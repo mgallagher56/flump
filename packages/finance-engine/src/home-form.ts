@@ -1,0 +1,570 @@
+/**
+ * The combined home form (owner, 10 December 2026: "Two rows, one form"). A home and its mortgage
+ * stay two stored rows, the Property row and the Mortgage row linked to it, and the Accounts lists
+ * keep both, but adding or editing either opens this one form for the pair. Shared by web's
+ * Accounts dialog and the mobile account form, so both read and send the same.
+ *
+ * Every field rule comes from the account form (`account-form.ts`): each side is turned into an
+ * ordinary account form state and sent by `accountFormToSend`, so the sign rule, the changed-fields
+ * rule and the share rule are the ones every other account follows.
+ */
+
+import {
+  accountFieldsFromValues,
+  accountFormFromSaved,
+  accountFormToSend,
+  newAccountForm,
+} from "./account-form.js";
+import type { AccountFormFields, AccountFormState, SavedAccountForForm } from "./account-form.js";
+import { isBuyToLetAccount } from "./buy-to-let.js";
+import { DEFAULT_JOINT_SHARE_PERCENT } from "./joint-share.js";
+import type { AccountOwnership } from "./joint-share.js";
+
+// ---------------------------------------------------------------------------------------------
+// Words, shared by web and mobile
+// ---------------------------------------------------------------------------------------------
+
+/** The add form's one entry for a home or property, with or without a mortgage. */
+export const HOME_FORM_TYPE = "Property";
+export const HOME_FORM_TYPE_LABEL = "Home or property";
+/** The name a new mortgage starts with, which the person can change. */
+export const DEFAULT_MORTGAGE_NAME = "Mortgage";
+/** The name a property added to a saved mortgage starts with. */
+export const DEFAULT_HOME_NAME = "Home";
+
+export const HOME_FORM_COPY = {
+  sections: {
+    about: "About the property",
+    worth: "What it is worth",
+    ownership: "Who it belongs to",
+    mortgage: "Mortgage",
+  },
+  name: "Name",
+  kind: "Home or rental",
+  value: "What it is worth (optional)",
+  valueHint: "Your own figure for the whole property.",
+  noValueNote:
+    "With no value typed, the mortgage is saved on its own. Add the value later to link them.",
+  hasMortgage: "There is a mortgage on it",
+  mortgageName: "Mortgage name",
+  owed: "Amount owed",
+  rate: "Interest rate (optional)",
+  monthly: "Monthly payment (optional)",
+  repaid: "How it is repaid (optional)",
+  yearsLeft: "Years left (optional)",
+  months: "Months",
+  fixedRateEnds: "Fixed rate ends (optional)",
+  whichProperty: "Which property is this mortgage on",
+  whichMortgage: "Which mortgage is on it",
+  notLinked: "Not linked",
+  propertyShare: "The property",
+  mortgageShare: "The mortgage",
+  sharesDiffer:
+    "The property and the mortgage are held in different shares, so each keeps its own. Change either here.",
+  deleteMortgage: "Delete the mortgage",
+  deleteMortgageBody:
+    "Its balance history will be deleted too. The property stays. This cannot be undone.",
+  deleteMortgageConfirm: "Delete mortgage",
+  nameRequired: "Enter a name",
+} as const;
+
+// ---------------------------------------------------------------------------------------------
+// The pair
+// ---------------------------------------------------------------------------------------------
+
+/** A saved account the form can open, as the accounts read lists it. */
+export type HomePairAccount = SavedAccountForForm & { id: string; updatedAt?: string | null };
+
+/** The two rows the form edits. Either may be missing: a home owned outright, or a mortgage alone. */
+export interface HomePair {
+  property: HomePairAccount | null;
+  mortgage: HomePairAccount | null;
+}
+
+/** Whether a saved account opens the combined form. */
+export const isHomeFormAccountType = (type: string | null | undefined): boolean =>
+  type === "Property" || type === "Mortgage";
+
+const isRentalKind = (account: { name?: string | null; accountSubtype?: string | null }) =>
+  isBuyToLetAccount(account);
+
+/** A property fits a mortgage when their kinds agree, or the property has no kind saved. */
+const propertyFits = (property: HomePairAccount, mortgage: HomePairAccount): boolean =>
+  !property.accountSubtype || isRentalKind(property) === isRentalKind(mortgage);
+
+/** Properties no mortgage but `except` is linked to. */
+const freeProperties = (
+  accounts: ReadonlyArray<HomePairAccount>,
+  except?: string,
+): Array<HomePairAccount> => {
+  const taken = new Set(
+    accounts.flatMap((a) =>
+      a.type === "Mortgage" && a.id !== except && a.linkedAccountId ? [a.linkedAccountId] : [],
+    ),
+  );
+  return accounts.filter((a) => a.type === "Property" && !taken.has(a.id));
+};
+
+const unlinkedMortgages = (accounts: ReadonlyArray<HomePairAccount>): Array<HomePairAccount> =>
+  accounts.filter((a) => a.type === "Mortgage" && !a.linkedAccountId);
+
+/** What the link select offers: properties for an unlinked mortgage, mortgages for a property. */
+export interface HomePairChoices {
+  /** Which side the select chooses, or null when the pair is linked and nothing is offered. */
+  side: "property" | "mortgage" | null;
+  options: Array<{ id: string; name: string }>;
+}
+
+/**
+ * The choices for the row the form opened on. An unlinked mortgage lists the properties of its
+ * kind (or with no kind) that no other mortgage is on; a property with no mortgage linked to it
+ * lists the mortgages linked to nothing. A linked pair offers nothing.
+ */
+export function homePairChoices(
+  opened: HomePairAccount,
+  accounts: ReadonlyArray<HomePairAccount>,
+): HomePairChoices {
+  if (opened.type === "Mortgage") {
+    if (opened.linkedAccountId && accounts.some((a) => a.id === opened.linkedAccountId)) {
+      return { side: null, options: [] };
+    }
+    return {
+      side: "property",
+      options: freeProperties(accounts, opened.id)
+        .filter((p) => propertyFits(p, opened))
+        .map((p) => ({ id: p.id, name: p.name ?? "" })),
+    };
+  }
+  if (accounts.some((a) => a.type === "Mortgage" && a.linkedAccountId === opened.id)) {
+    return { side: null, options: [] };
+  }
+  return {
+    side: "mortgage",
+    options: unlinkedMortgages(accounts)
+      .filter((m) => propertyFits(opened, m))
+      .map((m) => ({ id: m.id, name: m.name ?? "" })),
+  };
+}
+
+/**
+ * The pair the form opens with for a saved Property or Mortgage row. A link decides it (the first
+ * mortgage linked to a property, if more than one is). With no link, the existing pairing rule:
+ * the one row the link select would offer, when it offers exactly one; otherwise the row alone.
+ */
+export function homePairFor(
+  opened: HomePairAccount,
+  accounts: ReadonlyArray<HomePairAccount>,
+): HomePair {
+  if (opened.type === "Mortgage") {
+    const linked = opened.linkedAccountId
+      ? accounts.find((a) => a.id === opened.linkedAccountId && a.type === "Property")
+      : undefined;
+    if (linked) {
+      return { property: linked, mortgage: opened };
+    }
+    const { options } = homePairChoices(opened, accounts);
+    const only = options.length === 1 ? accounts.find((a) => a.id === options[0]?.id) : undefined;
+    return { property: only ?? null, mortgage: opened };
+  }
+  const linked = accounts.find((a) => a.type === "Mortgage" && a.linkedAccountId === opened.id);
+  if (linked) {
+    return { property: opened, mortgage: linked };
+  }
+  const { options } = homePairChoices(opened, accounts);
+  const only = options.length === 1 ? accounts.find((a) => a.id === options[0]?.id) : undefined;
+  return { property: opened, mortgage: only ?? null };
+}
+
+/** The pair after the person picks from the link select ("" for not linked). */
+export function homePairChoose(
+  opened: HomePairAccount,
+  accounts: ReadonlyArray<HomePairAccount>,
+  chosenId: string,
+): HomePair {
+  const chosen = chosenId ? (accounts.find((a) => a.id === chosenId) ?? null) : null;
+  return opened.type === "Mortgage"
+    ? { property: chosen, mortgage: opened }
+    : { property: opened, mortgage: chosen };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The form's state
+// ---------------------------------------------------------------------------------------------
+
+export type HomeKind = "" | "home" | "rental";
+
+/** Every field the combined form holds, as typed. Money is shown positive (owed, for the mortgage). */
+export interface HomeFormState {
+  /** The property's name. */
+  name: string;
+  /** Home or rental. The mortgage's kind follows it (residential or buy to let). */
+  kind: HomeKind;
+  /** What the whole property is worth. */
+  value: string;
+  /** The shared ownership and share, or the property's when the two differ. */
+  ownership: AccountOwnership;
+  sharePercent: number | null;
+  /**
+   * A saved pair whose ownership or share differ (decision 14 option B): both are kept and shown,
+   * never overwritten. False on a new pair, which takes one ownership for both.
+   */
+  splitOwnership: boolean;
+  mortgageOwnership: AccountOwnership;
+  mortgageSharePercent: number | null;
+  /** The switch "There is a mortgage on it". */
+  hasMortgage: boolean;
+  mortgageName: string;
+  owed: string;
+  interestRate: string;
+  monthlyPayment: string;
+  repaymentType: string;
+  termYears: string;
+  termExtraMonths: string;
+  fixedRateEndDate: string;
+}
+
+/** What the add form may open with. */
+export interface HomeFormPrefill {
+  name?: string;
+  kind?: HomeKind;
+  ownership?: AccountOwnership;
+  sharePercent?: number | null;
+  hasMortgage?: boolean;
+}
+
+/** The mortgage kind that follows the property's. */
+export const mortgageKindFor = (kind: HomeKind): string =>
+  kind === "rental" ? "btl_mortgage" : kind === "home" ? "residential_mortgage" : "";
+
+const kindOf = (pair: HomePair): HomeKind => {
+  const subtype = pair.property?.accountSubtype;
+  if (subtype === "home" || subtype === "rental") {
+    return subtype;
+  }
+  const mortgage = pair.mortgage;
+  if (!mortgage) {
+    return "";
+  }
+  if (isRentalKind(mortgage)) {
+    return "rental";
+  }
+  return mortgage.accountSubtype === "residential_mortgage" ? "home" : "";
+};
+
+const sameOwnership = (a: HomePairAccount, b: HomePairAccount): boolean => {
+  const aJoint = a.ownership === "joint";
+  const bJoint = b.ownership === "joint";
+  if (aJoint !== bJoint) {
+    return false;
+  }
+  return !aJoint || (a.sharePercent ?? null) === (b.sharePercent ?? null);
+};
+
+/** The add form's state. */
+export function newHomeForm(prefill: HomeFormPrefill = {}): HomeFormState {
+  const ownership: AccountOwnership = prefill.ownership === "joint" ? "joint" : "sole";
+  const share = prefill.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT;
+  return {
+    name: prefill.name ?? "",
+    kind: prefill.kind ?? "home",
+    value: "",
+    ownership,
+    sharePercent: share,
+    splitOwnership: false,
+    mortgageOwnership: ownership,
+    mortgageSharePercent: share,
+    hasMortgage: prefill.hasMortgage ?? false,
+    mortgageName: DEFAULT_MORTGAGE_NAME,
+    owed: "",
+    interestRate: "",
+    monthlyPayment: "",
+    repaymentType: "",
+    termYears: "",
+    termExtraMonths: "",
+    fixedRateEndDate: "",
+  };
+}
+
+/** The edit form's state for a saved pair (or one row of it). */
+export function homeFormFromPair(pair: HomePair): HomeFormState {
+  const { property, mortgage } = pair;
+  const p = property ? accountFormFromSaved(property) : null;
+  const m = mortgage ? accountFormFromSaved(mortgage) : null;
+  const shared = p ?? m;
+  const split = Boolean(property && mortgage && !sameOwnership(property, mortgage));
+  return {
+    name: p ? p.name : DEFAULT_HOME_NAME,
+    kind: kindOf(pair),
+    value: p ? p.balance : "",
+    ownership: shared?.ownership ?? "sole",
+    sharePercent: shared?.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
+    splitOwnership: split,
+    mortgageOwnership: m?.ownership ?? shared?.ownership ?? "sole",
+    mortgageSharePercent: m?.sharePercent ?? shared?.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
+    hasMortgage: m !== null,
+    mortgageName: m ? m.name : DEFAULT_MORTGAGE_NAME,
+    owed: m?.balance ?? "",
+    interestRate: m?.interestRate ?? "",
+    monthlyPayment: m?.monthlyContribution ?? "",
+    repaymentType: m?.repaymentType ?? "",
+    termYears: m?.termYears ?? "",
+    termExtraMonths: m?.termExtraMonths ?? "",
+    fixedRateEndDate: m?.fixedRateEndDate ?? "",
+  };
+}
+
+/** The property side as an ordinary account form. */
+const propertySide = (s: HomeFormState): AccountFormState => ({
+  ...newAccountForm({}),
+  name: s.name,
+  type: "Property",
+  accountSubtype: s.kind,
+  balance: s.value,
+  ownership: s.ownership,
+  sharePercent: s.sharePercent,
+});
+
+/** The mortgage side as an ordinary account form; its kind follows the property's. */
+const mortgageSide = (s: HomeFormState): AccountFormState => ({
+  ...newAccountForm({}),
+  name: s.mortgageName,
+  type: "Mortgage",
+  accountSubtype: mortgageKindFor(s.kind),
+  balance: s.owed,
+  interestRate: s.interestRate,
+  monthlyContribution: s.monthlyPayment,
+  repaymentType: s.repaymentType,
+  termYears: s.termYears,
+  termExtraMonths: s.termExtraMonths,
+  fixedRateEndDate: s.fixedRateEndDate,
+  ownership: s.splitOwnership ? s.mortgageOwnership : s.ownership,
+  sharePercent: s.splitOwnership ? s.mortgageSharePercent : s.sharePercent,
+});
+
+/** A typed value above 0: only then is a property added with the mortgage. */
+const valueAboveZero = (value: string): number | null => {
+  const n = Number(value);
+  return value.trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** Whether this state saves a property row: a saved one, a typed value, or no mortgage at all. */
+export const homeFormSavesProperty = (pair: HomePair, s: HomeFormState): boolean =>
+  pair.property !== null || !s.hasMortgage || valueAboveZero(s.value) !== null;
+
+/** What the form asks to be fixed before it saves, by field. */
+export function homeFormProblems(
+  pair: HomePair,
+  s: HomeFormState,
+): Partial<Record<"name" | "mortgageName", string>> {
+  const problems: Partial<Record<"name" | "mortgageName", string>> = {};
+  if (homeFormSavesProperty(pair, s) && s.name.trim() === "") {
+    problems.name = HOME_FORM_COPY.nameRequired;
+  }
+  if (s.hasMortgage && s.mortgageName.trim() === "") {
+    problems.mortgageName = HOME_FORM_COPY.nameRequired;
+  }
+  return problems;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The request a save makes
+// ---------------------------------------------------------------------------------------------
+
+/** One side of `POST /accounts/home-pair`: a saved row's changes, or a new row (no `accountId`). */
+/** The fields one side sends: the account form's fields and its name, never its type or link. */
+export type HomeSideFields = Omit<AccountFormFields, "linkedAccountId"> & { name?: string };
+
+/** A new row's body for `POST /accounts`. */
+export type HomeCreateBody = HomeSideFields & { type: "Property" | "Mortgage" };
+
+/** The account form's values as sent, by field key. */
+type SentValues = Record<string, string>;
+
+export interface HomePairSide {
+  accountId?: string;
+  expectedUpdatedAt?: string;
+  fields: HomeSideFields;
+}
+
+export interface HomePairBody {
+  property?: HomePairSide;
+  mortgage?: HomePairSide;
+}
+
+export type HomeFormRequest =
+  | { kind: "none" }
+  /** `POST /accounts`: a property alone, or a mortgage alone. */
+  | { kind: "create"; body: HomeCreateBody }
+  /** `POST /accounts/mortgage-with-property`: both new, linked, in one transaction. */
+  | {
+      kind: "createWithProperty";
+      body: { mortgage: HomeSideFields; property: HomeSideFields };
+    }
+  /** `POST /accounts/home-pair`: a saved pair's changes and any new row, in one transaction. */
+  | { kind: "savePair"; body: HomePairBody };
+
+const roundTo2dp = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+
+/** The fields to send for one side, read back as the backend takes them (name, never type). */
+const fieldsOf = (sent: SentValues): HomeSideFields => {
+  const get = (key: string): string | null => (key in sent ? (sent[key] ?? null) : null);
+  const { linkedAccountId: _link, ...fields } = accountFieldsFromValues(get);
+  const name = get("name");
+  return name === null ? fields : { name, ...fields };
+};
+
+const toAdd = (side: AccountFormState): HomeSideFields =>
+  fieldsOf(accountFormToSend({ editing: false, opened: side, current: side, linkedAccountId: "" }));
+
+const toEdit = (opened: AccountFormState, current: AccountFormState): HomeSideFields =>
+  fieldsOf(accountFormToSend({ editing: true, opened, current, linkedAccountId: "" }));
+
+const version = (account: HomePairAccount): { expectedUpdatedAt?: string } =>
+  account.updatedAt ? { expectedUpdatedAt: account.updatedAt } : {};
+
+/**
+ * What a save sends. Adding: no mortgage adds the property; a mortgage with a value above 0 adds
+ * both, linked; a mortgage with no value adds the mortgage alone, unlinked, as the mortgage form
+ * did before. Editing: each saved row sends only what changed, a row the form adds is new, and a
+ * pair that is not linked yet (a choice from the link select) gets linked. Nothing to do is
+ * "none". A saved mortgage is never removed here: deleting it is its own confirmed action.
+ */
+export function homeFormRequest(input: {
+  pair: HomePair;
+  opened: HomeFormState;
+  current: HomeFormState;
+}): HomeFormRequest {
+  const { pair, opened, current } = input;
+  const value = valueAboveZero(current.value);
+  if (!pair.property && !pair.mortgage) {
+    if (!current.hasMortgage) {
+      return { kind: "create", body: { ...toAdd(propertySide(current)), type: "Property" } };
+    }
+    const mortgage = toAdd(mortgageSide(current));
+    if (value === null) {
+      return { kind: "create", body: { ...mortgage, type: "Mortgage" } };
+    }
+    const joint = current.ownership === "joint";
+    return {
+      kind: "createWithProperty",
+      body: {
+        mortgage,
+        property: {
+          name: current.name,
+          balance: roundTo2dp(value),
+          ownership: current.ownership,
+          ...(joint && { sharePercent: mortgage.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT }),
+        },
+      },
+    };
+  }
+
+  let property: HomePairSide | undefined;
+  if (pair.property) {
+    property = {
+      accountId: pair.property.id,
+      ...version(pair.property),
+      fields: toEdit(propertySide(opened), propertySide(current)),
+    };
+  } else if (value !== null) {
+    property = { fields: toAdd(propertySide(current)) };
+  }
+
+  let mortgage: HomePairSide | undefined;
+  if (pair.mortgage) {
+    mortgage = {
+      accountId: pair.mortgage.id,
+      ...version(pair.mortgage),
+      fields: toEdit(mortgageSide(opened), mortgageSide(current)),
+    };
+  } else if (current.hasMortgage) {
+    mortgage = { fields: toAdd(mortgageSide(current)) };
+  }
+
+  const needsLink =
+    property !== undefined &&
+    mortgage !== undefined &&
+    (!property.accountId ||
+      !mortgage.accountId ||
+      pair.mortgage?.linkedAccountId !== pair.property?.id);
+  const changes = (side: HomePairSide | undefined): boolean =>
+    side !== undefined && (!side.accountId || Object.keys(side.fields).length > 0);
+  if (!needsLink && !changes(property) && !changes(mortgage)) {
+    return { kind: "none" };
+  }
+  const body: HomePairBody = {};
+  if (property && (needsLink || changes(property))) {
+    body.property = property;
+  }
+  if (mortgage && (needsLink || changes(mortgage))) {
+    body.mortgage = mortgage;
+  }
+  return { kind: "savePair", body };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sections and delete
+// ---------------------------------------------------------------------------------------------
+
+export type HomeFormSectionId = "about" | "worth" | "ownership" | "mortgage";
+
+/** The combined form's titled groups, in order; ownership only where the form shows it. */
+export function homeFormSections(input: {
+  showsOwnership: boolean;
+}): Array<{ id: HomeFormSectionId; heading: string }> {
+  const h = HOME_FORM_COPY.sections;
+  return [
+    { id: "about", heading: h.about },
+    { id: "worth", heading: h.worth },
+    ...(input.showsOwnership ? [{ id: "ownership" as const, heading: h.ownership }] : []),
+    { id: "mortgage", heading: h.mortgage },
+  ];
+}
+
+/** What the form's Delete removes, and the confirmation's words, naming each row. */
+export interface HomeDeletePlan {
+  propertyId?: string;
+  mortgageId?: string;
+  title: string;
+  body: string;
+  confirmLabel: string;
+}
+
+const nameOf = (a: HomePairAccount, fallback: string): string => a.name || fallback;
+
+/** The plan for one row on its own, by name. */
+const deleteOne = (
+  ids: { propertyId: string } | { mortgageId: string },
+  name: string,
+): HomeDeletePlan => ({
+  ...ids,
+  title: `Delete ${name}?`,
+  body: "Its balance history will be deleted too. This cannot be undone.",
+  confirmLabel: `Delete ${name}`,
+});
+
+export function homeDeletePlan(pair: HomePair): HomeDeletePlan | null {
+  const { property, mortgage } = pair;
+  if (property && mortgage) {
+    const p = nameOf(property, "the property");
+    const m = nameOf(mortgage, "the mortgage");
+    return {
+      propertyId: property.id,
+      mortgageId: mortgage.id,
+      title: `Delete ${p} and ${m}?`,
+      body: "Both balance histories will be deleted too. This cannot be undone.",
+      confirmLabel: "Delete both",
+    };
+  }
+  if (property) {
+    return deleteOne({ propertyId: property.id }, nameOf(property, "the property"));
+  }
+  if (mortgage) {
+    return deleteOne({ mortgageId: mortgage.id }, nameOf(mortgage, "the mortgage"));
+  }
+  return null;
+}
+
+/** The "Delete the mortgage" confirmation's title, naming it. */
+export const deleteMortgageTitle = (mortgage: HomePairAccount): string =>
+  `Delete ${mortgage.name || "the mortgage"}?`;

@@ -66,6 +66,8 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /accounts/:id/details": finance,
   "POST /accounts": finance,
   "POST /accounts/mortgage-with-property": finance,
+  "POST /accounts/home-pair": finance,
+  "POST /accounts/home-pair/delete": finance,
   "PATCH /accounts/:id": finance,
   "DELETE /accounts/:id": finance,
   "GET /account-goals": finance,

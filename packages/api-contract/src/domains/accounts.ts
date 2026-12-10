@@ -197,6 +197,43 @@ export const CreateMortgageWithPropertyRequest = z.strictObject({
   }),
 });
 
+/**
+ * One side of `POST /accounts/home-pair`. With `accountId`, the changes to one of the caller's
+ * own rows of that side's type, conditional on `expectedUpdatedAt` when given (the row's ETag
+ * value). Without it, a new row (its `name` is required). The type is the side's and the link is
+ * the route's job, so neither is taken here.
+ */
+export const HomePairSide = z.strictObject({
+  accountId: Uuid.optional(),
+  expectedUpdatedAt: IsoDateTime.optional(),
+  fields: UpdateAccountRequest.omit({ type: true, linkedAccountId: true, externalAccountId: true }),
+});
+
+/**
+ * POST /accounts/home-pair: a home and its mortgage saved together from the combined home form
+ * (owner, 10 December 2026: "Two rows, one form"), in one transaction. Each side updates a saved
+ * row or adds a new one; when both sides are sent the mortgage ends linked to the property.
+ * Ownership and share are each side's own (decision 14 option B).
+ */
+export const SaveHomePairRequest = z
+  .strictObject({
+    property: HomePairSide.optional(),
+    mortgage: HomePairSide.optional(),
+  })
+  .refine((body) => body.property !== undefined || body.mortgage !== undefined, {
+    message: "property or mortgage is required",
+  });
+
+/** POST /accounts/home-pair/delete: a home and its mortgage deleted together, in one transaction. */
+export const DeleteHomePairRequest = z
+  .strictObject({
+    propertyId: Uuid.optional(),
+    mortgageId: Uuid.optional(),
+  })
+  .refine((body) => body.propertyId !== undefined || body.mortgageId !== undefined, {
+    message: "propertyId or mortgageId is required",
+  });
+
 // ---------------------------------------------------------------------------------------------
 // Responses (the 2xx JSON body after JSON.stringify: Date -> ISO string, decimals as numbers).
 // ---------------------------------------------------------------------------------------------
@@ -329,6 +366,17 @@ export const CreateMortgageWithPropertyResponse = z.strictObject({
 });
 export type CreateMortgageWithPropertyResponse = z.infer<typeof CreateMortgageWithPropertyResponse>;
 
+/** POST /accounts/home-pair: both rows as saved, null for a side not sent. */
+export const SaveHomePairResponse = z.strictObject({
+  property: AccountDto.nullable(),
+  mortgage: AccountDto.nullable(),
+});
+export type SaveHomePairResponse = z.infer<typeof SaveHomePairResponse>;
+
+/** POST /accounts/home-pair/delete */
+export const DeleteHomePairResponse = z.strictObject({ success: z.literal(true) });
+export type DeleteHomePairResponse = z.infer<typeof DeleteHomePairResponse>;
+
 /** DELETE /accounts/:id */
 export const DeleteAccountResponse = z.strictObject({ success: z.literal(true) });
 export type DeleteAccountResponse = z.infer<typeof DeleteAccountResponse>;
@@ -449,3 +497,5 @@ export type PortfolioHistoryPointDto = z.infer<typeof PortfolioHistoryPointDto>;
 export type CreateAccountRequest = z.infer<typeof CreateAccountRequest>;
 export type UpdateAccountRequest = z.infer<typeof UpdateAccountRequest>;
 export type CreateMortgageWithPropertyRequest = z.infer<typeof CreateMortgageWithPropertyRequest>;
+export type SaveHomePairRequest = z.infer<typeof SaveHomePairRequest>;
+export type DeleteHomePairRequest = z.infer<typeof DeleteHomePairRequest>;

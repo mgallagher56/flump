@@ -1,0 +1,345 @@
+/**
+ * The combined home form's state on mobile (owner, 10 December 2026: "Two rows, one form"), as
+ * web's Accounts dialog holds it: the pair the form opened on, the typed values, what it opened
+ * with (an edit sends only what changed) and one idempotency key per opening. Every rule comes
+ * from the engine (`home-form.ts`); this hook keeps the state and runs the save and the deletes.
+ */
+import {
+  accountFormTypeOptions,
+  deleteMortgageTitle,
+  homeDeletePlan,
+  homeFormFromPair,
+  homeFormProblems,
+  homeFormRequest,
+  homePairChoices,
+  homePairChoose,
+  homePairFor,
+  newHomeForm,
+  propertyPrefillFor,
+} from "@flump/finance-engine/account-form";
+import type { HomeFormState, HomePair, HomePairAccount } from "@flump/finance-engine/account-form";
+import * as Crypto from "expo-crypto";
+import { useCallback, useMemo, useState } from "react";
+import { AccessibilityInfo } from "react-native";
+import { ACCOUNT_FORM, FIELD_ERRORS, FIX_FIELDS, saveFailedMessage } from "../../copy/accountForms";
+import { useAccountWrites } from "../../data/accountWrites";
+import type { AccountWriteResult } from "../../data/accountWrites";
+import type { FormAccount } from "./useAccountForm";
+
+/** The figures the form reads, by field, so an unreadable one is named before a save. */
+export type HomeFigureField =
+  | "value"
+  | "owed"
+  | "interestRate"
+  | "monthlyPayment"
+  | "termYears"
+  | "termExtraMonths"
+  | "sharePercent"
+  | "mortgageSharePercent"
+  | "fixedRateEndDate";
+
+export type HomeFormMode =
+  | { kind: "add"; estimate?: boolean; withMortgage?: boolean; name?: string }
+  | { kind: "edit"; account: FormAccount };
+
+export interface UseHomeFormInput {
+  mode: HomeFormMode;
+  accounts: ReadonlyArray<FormAccount>;
+  partnerMode: boolean;
+  onSaved: () => void;
+  onDeleted: () => void;
+}
+
+interface Start {
+  pair: HomePair;
+  state: HomeFormState;
+  openedRow: HomePairAccount | null;
+}
+
+/** What an unreadable figure says, by field: the account form's words. */
+const UNREAD_MESSAGE: Record<HomeFigureField, string> = {
+  value: FIELD_ERRORS.amount,
+  owed: FIELD_ERRORS.amount,
+  monthlyPayment: FIELD_ERRORS.amount,
+  interestRate: FIELD_ERRORS.rate,
+  termYears: FIELD_ERRORS.years,
+  termExtraMonths: FIELD_ERRORS.months,
+  sharePercent: FIELD_ERRORS.share,
+  mortgageSharePercent: FIELD_ERRORS.share,
+  fixedRateEndDate: FIELD_ERRORS.date,
+};
+
+const asPairAccounts = (accounts: ReadonlyArray<FormAccount>): Array<HomePairAccount> =>
+  accounts.map((a) => ({ ...a, updatedAt: a.updatedAt ?? undefined }));
+
+/** The start: an edit opens the row's pair; "Add an estimate" opens its mortgage's; else new. */
+function homeStartFor(mode: HomeFormMode, accounts: ReadonlyArray<FormAccount>): Start {
+  const rows = asPairAccounts(accounts);
+  if (mode.kind === "edit") {
+    const opened = rows.find((a) => a.id === mode.account.id) ?? {
+      ...mode.account,
+      updatedAt: mode.account.updatedAt ?? undefined,
+    };
+    const pair = homePairFor(opened, rows);
+    return { pair, state: homeFormFromPair(pair), openedRow: opened };
+  }
+  if (mode.estimate) {
+    const prefill = propertyPrefillFor(accounts);
+    const mortgage = prefill.linkMortgage
+      ? rows.find((a) => a.id === prefill.linkMortgage?.id)
+      : undefined;
+    if (mortgage) {
+      const pair = { property: null, mortgage };
+      const state = homeFormFromPair(pair);
+      return {
+        pair,
+        state: { ...state, name: prefill.name, kind: prefill.subtype },
+        openedRow: mortgage,
+      };
+    }
+    return {
+      pair: { property: null, mortgage: null },
+      state: newHomeForm({ name: prefill.name, kind: prefill.subtype }),
+      openedRow: null,
+    };
+  }
+  return {
+    pair: { property: null, mortgage: null },
+    state: newHomeForm({ name: mode.name, hasMortgage: mode.withMortgage }),
+    openedRow: null,
+  };
+}
+
+export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }: UseHomeFormInput) {
+  const writes = useAccountWrites();
+  const editing = mode.kind === "edit";
+  const [start, setStart] = useState<Start>(() => homeStartFor(mode, accounts));
+  const [form, setForm] = useState<HomeFormState>(start.state);
+  const [requestKey] = useState(() => Crypto.randomUUID());
+  const [unread, setUnread] = useState<ReadonlySet<HomeFigureField>>(new Set());
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState<"saving" | "deleting" | null>(null);
+  const [alert, setAlertState] = useState<string | null>(null);
+  const [alertCount, setAlertCount] = useState(0);
+
+  const setAlert = useCallback((message: string | null) => {
+    setAlertState(message);
+    if (message === null) {
+      return;
+    }
+    setAlertCount((n) => n + 1);
+    AccessibilityInfo.announceForAccessibility(message);
+  }, []);
+
+  const pair = start.pair;
+  const rows = useMemo(() => asPairAccounts(accounts), [accounts]);
+  const choices = useMemo(
+    () => (start.openedRow ? homePairChoices(start.openedRow, rows) : undefined),
+    [start.openedRow, rows],
+  );
+
+  const problems = useMemo(() => homeFormProblems(pair, form), [pair, form]);
+  const errors = useMemo(() => {
+    if (!tried) {
+      return {};
+    }
+    const out: Partial<Record<HomeFigureField | "name" | "mortgageName", string>> = {
+      ...problems,
+    };
+    for (const key of unread) {
+      out[key] = UNREAD_MESSAGE[key];
+    }
+    return out;
+  }, [tried, problems, unread]);
+
+  const patch = useCallback((next: Partial<HomeFormState>) => {
+    setForm((prev) => ({ ...prev, ...next }));
+  }, []);
+
+  /** A typed figure: its value as text, and whether the control could read what was typed. */
+  const setFigure = useCallback(
+    (
+      key: Exclude<HomeFigureField, "sharePercent" | "mortgageSharePercent" | "fixedRateEndDate">,
+      value: number | null,
+      text: string,
+    ) => {
+      setForm((prev) => ({ ...prev, [key]: value === null ? "" : String(value) }));
+      setUnread((prev) => {
+        const next = new Set(prev);
+        if (value === null && text.trim() !== "") {
+          next.add(key);
+        } else {
+          next.delete(key);
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const setShare = useCallback(
+    (key: "sharePercent" | "mortgageSharePercent", value: number | null, text: string) => {
+      setForm((prev) => ({ ...prev, [key]: value }));
+      setUnread((prev) => {
+        const next = new Set(prev);
+        if (value === null && text.trim() !== "") {
+          next.add(key);
+        } else {
+          next.delete(key);
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const setDate = useCallback((next: { iso: string | null; blank: boolean }) => {
+    setForm((prev) => ({ ...prev, fixedRateEndDate: next.iso ?? "" }));
+    setUnread((prev) => {
+      const out = new Set(prev);
+      if (next.iso === null && !next.blank) {
+        out.add("fixedRateEndDate");
+      } else {
+        out.delete("fixedRateEndDate");
+      }
+      return out;
+    });
+  }, []);
+
+  /** A choice from the link select: the form opens that pair, from what is saved. */
+  const choose = useCallback(
+    (id: string) => {
+      const opened = start.openedRow;
+      if (!opened) {
+        return;
+      }
+      const nextPair = homePairChoose(opened, rows, id);
+      const state = homeFormFromPair(nextPair);
+      setStart({ pair: nextPair, state, openedRow: opened });
+      setForm(state);
+    },
+    [start.openedRow, rows],
+  );
+
+  const fail = useCallback(
+    (result: Exclude<AccountWriteResult, { status: "saved" }>) => {
+      if (result.status === "conflict") {
+        setAlert(ACCOUNT_FORM.conflict);
+      } else if (result.status === "failed") {
+        setAlert(saveFailedMessage(result.kind));
+      } else {
+        setAlert(saveFailedMessage("client"));
+      }
+    },
+    [setAlert],
+  );
+
+  const save = useCallback(async () => {
+    if (busy) {
+      return;
+    }
+    const current = form;
+    if (Object.keys(homeFormProblems(pair, current)).length > 0 || unread.size > 0) {
+      setTried(true);
+      setAlert(FIX_FIELDS);
+      return;
+    }
+    setAlert(null);
+    const request = homeFormRequest({ pair, opened: start.state, current });
+    if (request.kind === "none") {
+      onSaved();
+      return;
+    }
+    setBusy("saving");
+    const key = `${requestKey}:home`;
+    const result =
+      request.kind === "savePair"
+        ? await writes.saveHomePair(request.body, key)
+        : request.kind === "createWithProperty"
+          ? await writes.createMortgageWithProperty(request.body, key)
+          : await writes.create(request.body, key);
+    setBusy(null);
+    if (result.status === "saved") {
+      onSaved();
+    } else {
+      fail(result);
+    }
+  }, [busy, form, pair, unread, start.state, requestKey, writes, onSaved, fail, setAlert]);
+
+  const deletePlan = useMemo(() => homeDeletePlan(pair), [pair]);
+
+  /** The form's Delete: the rows its question names, together. */
+  const remove = useCallback(async () => {
+    if (busy || !deletePlan) {
+      return;
+    }
+    setBusy("deleting");
+    setAlert(null);
+    const ids = [deletePlan.propertyId, deletePlan.mortgageId].filter(
+      (id): id is string => typeof id === "string",
+    );
+    const result = await writes.removeHomePair(
+      { propertyId: deletePlan.propertyId, mortgageId: deletePlan.mortgageId },
+      ids,
+    );
+    setBusy(null);
+    if (result.status === "saved") {
+      onDeleted();
+    } else {
+      fail(result);
+    }
+  }, [busy, deletePlan, writes, onDeleted, fail, setAlert]);
+
+  /** "Delete the mortgage": the saved mortgage alone; the property stays. */
+  const removeMortgage = useCallback(async () => {
+    const mortgage = pair.mortgage;
+    if (busy || !mortgage) {
+      return;
+    }
+    setBusy("deleting");
+    setAlert(null);
+    const result = await writes.removeHomePair({ mortgageId: mortgage.id }, [mortgage.id]);
+    setBusy(null);
+    if (result.status === "saved") {
+      onSaved();
+    } else {
+      fail(result);
+    }
+  }, [busy, pair.mortgage, writes, onSaved, fail, setAlert]);
+
+  const showsOwnership =
+    partnerMode ||
+    form.ownership === "joint" ||
+    (form.splitOwnership && form.mortgageOwnership === "joint") ||
+    pair.property?.ownership === "joint" ||
+    pair.mortgage?.ownership === "joint";
+  const shownAlert = alert === FIX_FIELDS && Object.keys(errors).length === 0 ? null : alert;
+
+  return {
+    editing,
+    form,
+    pair,
+    choices,
+    chosenId: choices?.side === "property" ? (pair.property?.id ?? "") : (pair.mortgage?.id ?? ""),
+    errors,
+    alert: shownAlert,
+    alertCount,
+    busy,
+    showsOwnership,
+    savedMortgage: pair.mortgage !== null,
+    deletePlan,
+    deleteMortgageTitle: pair.mortgage ? deleteMortgageTitle(pair.mortgage) : null,
+    /** The add form's type select, as the account form lists it. */
+    typeOptions: accountFormTypeOptions(null),
+    patch,
+    setFigure,
+    setShare,
+    setDate,
+    choose,
+    save,
+    remove,
+    removeMortgage,
+  };
+}
+
+export type HomeForm = ReturnType<typeof useHomeForm>;

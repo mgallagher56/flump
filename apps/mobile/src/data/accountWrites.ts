@@ -17,6 +17,10 @@ import {
   CreateMortgageWithPropertyRequest,
   CreateMortgageWithPropertyResponse,
   DeleteAccountResponse,
+  DeleteHomePairRequest,
+  DeleteHomePairResponse,
+  SaveHomePairRequest,
+  SaveHomePairResponse,
   UpdateAccountRequest,
 } from "@flump/api-contract";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +38,12 @@ const SavedPair = CreateMortgageWithPropertyResponse.extend({
   property: SavedAccount,
 }).loose();
 const Deleted = DeleteAccountResponse.loose();
+/** The pair as saved, each side read as loosely as one account. */
+const SavedHomePair = SaveHomePairResponse.extend({
+  property: SavedAccount.nullable(),
+  mortgage: SavedAccount.nullable(),
+}).loose();
+const DeletedPair = DeleteHomePairResponse.loose();
 
 /**
  * How a write ended. `conflict`: refused with 412 because the account changed somewhere else, so
@@ -96,6 +106,32 @@ export async function patchAccount(
     body: UpdateAccountRequest.parse(body),
     schema: SavedAccount,
     ...(ifMatch && { ifMatch }),
+  });
+}
+
+/**
+ * `POST /accounts/home-pair`: a home and its mortgage saved together from the combined home form,
+ * in one transaction, each saved row at the version the form read (in the body).
+ */
+export async function postHomePair(
+  api: ApiClient | null,
+  body: unknown,
+  idempotencyKey: string,
+): Promise<void> {
+  await need(api).request("/accounts/home-pair", {
+    method: "POST",
+    body: SaveHomePairRequest.parse(body),
+    schema: SavedHomePair,
+    idempotencyKey,
+  });
+}
+
+/** `POST /accounts/home-pair/delete`: the rows named, with their balance history, together. */
+export async function postDeleteHomePair(api: ApiClient | null, body: unknown): Promise<void> {
+  await need(api).request("/accounts/home-pair/delete", {
+    method: "POST",
+    body: DeleteHomePairRequest.parse(body),
+    schema: DeletedPair,
   });
 }
 
@@ -175,9 +211,15 @@ export interface AccountWrites {
     updatedAt: string | null | undefined,
   ): Promise<AccountWriteResult>;
   remove(id: string): Promise<AccountWriteResult>;
+  saveHomePair(body: unknown, idempotencyKey: string): Promise<AccountWriteResult>;
+  /** Deletes the rows named; `ids` are taken out of the cached reads once it lands. */
+  removeHomePair(
+    body: { propertyId?: string; mortgageId?: string },
+    ids: ReadonlyArray<string>,
+  ): Promise<AccountWriteResult>;
 }
 
-/** The four writes, each reading the accounts again once it lands. */
+/** The writes, each reading the accounts again once it lands. */
 export function useAccountWrites(): AccountWrites {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -192,6 +234,16 @@ export function useAccountWrites(): AccountWrites {
         settle(() => deleteAccountById(api, id), queryClient, {
           awaitRefresh: false,
           landed: () => dropAccount(queryClient, id),
+        }),
+      saveHomePair: (body, key) => settle(() => postHomePair(api, body, key), queryClient),
+      removeHomePair: (body, ids) =>
+        settle(() => postDeleteHomePair(api, body), queryClient, {
+          awaitRefresh: false,
+          landed: () => {
+            for (const id of ids) {
+              dropAccount(queryClient, id);
+            }
+          },
         }),
     }),
     [api, queryClient],

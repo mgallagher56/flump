@@ -8,11 +8,24 @@ import {
   accountFormTypeOptions,
   accountFormValues,
   DEFAULT_JOINT_SHARE_PERCENT,
+  deleteMortgageTitle,
   describeJointLiabilityNotice,
   describeJointWholeValue,
+  HOME_FORM_COPY,
+  HOME_FORM_TYPE,
+  HOME_FORM_TYPE_LABEL,
+  homeDeletePlan,
+  homeFormFromPair,
+  homeFormProblems,
+  homeFormRequest,
+  homePairChoices,
+  homePairChoose,
+  homePairFor,
+  isHomeFormAccountType,
   MORTGAGE_REPAYMENT_OPTIONS,
   mortgageLinkChoices,
   newAccountForm,
+  newHomeForm,
   STUDENT_LOAN_PLAN_OPTIONS,
   typeChangeFlipsSign,
   withAccountType,
@@ -22,6 +35,10 @@ import type {
   AccountFormSectionId,
   AccountFormState,
   AccountOwnership,
+  HomeFormState,
+  HomeKind,
+  HomePair,
+  HomePairAccount,
   SavedAccountForForm,
 } from "@flump/finance-engine";
 import { Pencil } from "@flump/icons/web";
@@ -47,6 +64,7 @@ import { useFetcher, useLoaderData } from "react-router";
 import { AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
 import type { AccountType } from "~/containers/accounts/utils";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { HomeFormFields } from "~/features/accounts/components/HomeFormFields/HomeFormFields";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
@@ -90,6 +108,68 @@ const newRequestId = (): string => {
 };
 
 type AccountOption = SavedAccountForForm;
+
+/** No row saved yet: an add. */
+const NO_PAIR: HomePair = { property: null, mortgage: null };
+
+/** What the combined home form opens with: the pair, its state and the row the link select is for. */
+interface HomeStart {
+  pair: HomePair;
+  state: HomeFormState;
+  /** The saved row the form opened on (an edit, or the mortgage "Add an estimate" adds to). */
+  openedRow: HomePairAccount | null;
+}
+
+const homeKindOf = (subtype: string | undefined): HomeKind | undefined =>
+  subtype === "home" || subtype === "rental" ? subtype : undefined;
+
+/**
+ * The combined home form's start (owner, 10 December 2026: "Two rows, one form"). An edit of a
+ * Property or Mortgage row opens its pair. An add for a mortgage ("Add an estimate", JO-6) opens
+ * that mortgage's pair, so saving adds the property linked to it; any other add is a new pair,
+ * with the mortgage switched on when it was asked for as a Mortgage.
+ */
+const homeStartFor = (input: {
+  editing: boolean;
+  selected: AccountOption;
+  accounts: ReadonlyArray<AccountOption>;
+  prefill: AccountFormPrefill;
+  linkMortgageId?: string;
+}): HomeStart => {
+  const { editing, selected, accounts, prefill, linkMortgageId } = input;
+  const rows = accounts.filter((a): a is HomePairAccount => Boolean(a.id));
+  if (editing && selected.id) {
+    const opened = { ...selected, id: selected.id } as HomePairAccount;
+    const others = rows.filter((a) => a.id !== opened.id);
+    const pair = homePairFor(opened, [opened, ...others]);
+    return { pair, state: homeFormFromPair(pair), openedRow: opened };
+  }
+  const mortgage = linkMortgageId ? rows.find((a) => a.id === linkMortgageId) : undefined;
+  if (mortgage) {
+    const pair = { property: null, mortgage };
+    const state = homeFormFromPair(pair);
+    return {
+      pair,
+      state: {
+        ...state,
+        name: prefill.initialName || state.name,
+        kind: homeKindOf(prefill.initialSubtype) ?? state.kind,
+      },
+      openedRow: mortgage,
+    };
+  }
+  return {
+    pair: NO_PAIR,
+    state: newHomeForm({
+      name: prefill.initialName,
+      kind: homeKindOf(prefill.initialSubtype),
+      ownership: prefill.initialOwnership,
+      sharePercent: prefill.initialSharePercent,
+      hasMortgage: prefill.initialType === "Mortgage",
+    }),
+    openedRow: null,
+  };
+};
 
 /** A mortgage the new property is for: after the property saves, the action links them. */
 interface LinkMortgageTarget {
@@ -237,15 +317,39 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     initialOwnership,
     initialSharePercent,
   };
+  // An add asked for as a Mortgage opens the "Home or property" entry with the mortgage on.
+  const addPrefill: Prefill =
+    prefill.initialType === "Mortgage" ? { ...prefill, initialType: HOME_FORM_TYPE } : prefill;
   const [formInput, setFormInput] = useState<FormState>(() =>
-    isEditAccount ? accountFormFromSaved(selectedAccount) : newAccountForm(prefill),
+    isEditAccount ? accountFormFromSaved(selectedAccount) : newAccountForm(addPrefill),
   );
+  const homeStart = (): HomeStart =>
+    homeStartFor({
+      editing: Boolean(isEditAccount),
+      selected: selectedAccount,
+      accounts,
+      prefill,
+      linkMortgageId: linkMortgage?.id,
+    });
+  // The combined home form's pair, state and what it opened with (an edit sends only changes).
+  const [homeStartState, setHomeStartState] = useState<HomeStart>(homeStart);
+  const [home, setHome] = useState<HomeFormState>(homeStartState.state);
+  const [homeErrors, setHomeErrors] = useState<Partial<Record<"name" | "mortgageName", string>>>(
+    {},
+  );
+  const [confirmDeleteMortgage, setConfirmDeleteMortgage] = useState(false);
   // What the form opened with, so an edit sends only what the user changed (CH-3, slice 4): a
   // re-posted balance writes a current-month history row, which counts as a recorded month.
   const [opened, setOpened] = useState<FormState>(formInput);
 
   const resetForOpen = useCallback(
-    (state: FormState) => {
+    (state: FormState, start?: HomeStart) => {
+      if (start) {
+        setHomeStartState(start);
+        setHome(start.state);
+      }
+      setHomeErrors({});
+      setConfirmDeleteMortgage(false);
       setPlanError(null);
       setHomeValue(null);
       setLinkTouched(false);
@@ -261,18 +365,21 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
 
   // The latest prefill, read when a new open request arrives. The effect is keyed on the request
   // alone, so a parent re-render with new props never reopens or resets the dialog.
-  const reopenWith = useRef({ isEditAccount, prefill, resetForOpen });
-  reopenWith.current = { isEditAccount, prefill, resetForOpen };
+  const reopenWith = useRef({ isEditAccount, addPrefill, resetForOpen, homeStart });
+  reopenWith.current = { isEditAccount, addPrefill, resetForOpen, homeStart };
   useEffect(() => {
     const latest = reopenWith.current;
     if (openRequestKey > 0 && !latest.isEditAccount) {
-      latest.resetForOpen(newAccountForm(latest.prefill));
+      latest.resetForOpen(newAccountForm(latest.addPrefill), latest.homeStart());
     }
   }, [openRequestKey]);
 
   const handleOpenModal = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
-    resetForOpen(isEditAccount ? accountFormFromSaved(selectedAccount) : newAccountForm(prefill));
+    resetForOpen(
+      isEditAccount ? accountFormFromSaved(selectedAccount) : newAccountForm(addPrefill),
+      homeStart(),
+    );
   };
 
   const update = useCallback(<K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -311,7 +418,39 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   const equityOwed =
     typedOwed !== null && Number.isFinite(typedOwed) && typedOwed >= 0 ? typedOwed : null;
 
+  // The combined home form: a saved Property or Mortgage row, or an add of "Home or property".
+  const homeMode = isEditAccount
+    ? isHomeFormAccountType(selectedAccount.type)
+    : formInput.type === HOME_FORM_TYPE;
+  const homePair = homeStartState.pair;
+
+  const onSaveHome = () => {
+    const problems = homeFormProblems(homePair, home);
+    setHomeErrors(problems);
+    if (Object.keys(problems).length > 0) {
+      return;
+    }
+    const request = homeFormRequest({
+      pair: homePair,
+      opened: homeStartState.state,
+      current: home,
+    });
+    if (request.kind === "none") {
+      handleCloseModal();
+      return;
+    }
+    saveOutcome.begin();
+    void fetcher.submit(
+      { intent: "saveHome", requestId, payload: JSON.stringify(request) },
+      { method: "POST" },
+    );
+  };
+
   const onSave = () => {
+    if (homeMode) {
+      onSaveHome();
+      return;
+    }
     if (accountFormNeedsPlan(formInput)) {
       setPlanError(PLAN_REQUIRED_MESSAGE);
       return;
@@ -348,8 +487,30 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     );
   };
 
+  const homeDelete = homeDeletePlan(
+    homePair.property || homePair.mortgage
+      ? homePair
+      : { property: null, mortgage: { ...selectedAccount, id: accountId || "" } },
+  );
   const handleConfirmRemoveAccount = useCallback(() => {
     deleteOutcome.begin();
+    if (homeMode) {
+      // The form's Delete removes the pair it shows, in one transaction, as its question says.
+      void fetcher.submit(
+        {
+          intent: "deleteHome",
+          // An empty id is not sent on (home-pair.server.ts).
+          ...(confirmDeleteMortgage
+            ? { propertyId: "", mortgageId: homePair.mortgage?.id ?? "" }
+            : {
+                propertyId: homeDelete?.propertyId ?? "",
+                mortgageId: homeDelete?.mortgageId ?? "",
+              }),
+        },
+        { method: "POST" },
+      );
+      return;
+    }
     void fetcher.submit(
       {
         intent: "delete",
@@ -357,19 +518,44 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       },
       { method: "POST" },
     );
-  }, [accountId, fetcher, deleteOutcome.begin]);
+  }, [
+    accountId,
+    fetcher,
+    deleteOutcome.begin,
+    homeMode,
+    confirmDeleteMortgage,
+    homePair.mortgage?.id,
+    homeDelete?.propertyId,
+    homeDelete?.mortgageId,
+  ]);
 
   const cancelDelete = useCallback(() => {
     if (deleteOutcome.pending) {
       return;
     }
     setConfirmDeleteOpen(false);
+    setConfirmDeleteMortgage(false);
     dismissDelete();
   }, [deleteOutcome.pending, dismissDelete]);
 
   const isConfirmDisabled = saveOutcome.pending || deleteOutcome.pending;
   const deleteName = selectedAccount.name || "this account";
   const confirming = Boolean(isEditAccount && confirmDeleteOpen);
+  // The question's words: the account's, or for the home form the rows it deletes, by name.
+  const confirmWords =
+    homeMode && confirmDeleteMortgage && homePair.mortgage
+      ? {
+          title: deleteMortgageTitle(homePair.mortgage),
+          body: HOME_FORM_COPY.deleteMortgageBody,
+          confirm: HOME_FORM_COPY.deleteMortgageConfirm,
+        }
+      : homeMode && homeDelete
+        ? { title: homeDelete.title, body: homeDelete.body, confirm: homeDelete.confirmLabel }
+        : {
+            title: `Delete ${deleteName}?`,
+            body: "Its balance history will be deleted too. This cannot be undone.",
+            confirm: `Delete ${deleteName}`,
+          };
   const isLiability = isLiabilityType(accountType);
   const jointLiabilityNotice = describeJointLiabilityNotice({
     type: accountType,
@@ -395,6 +581,73 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   });
   const headingOf = (id: AccountFormSectionId): string | undefined =>
     sections.find((section) => section.id === id)?.heading;
+
+  // The type select, which the combined home form also shows on an add.
+  const typeSelectField = (
+    <FormField label="Account type">
+      {(field) => (
+        <Select
+          {...controlProps(field)}
+          name="type"
+          // A saved Overdraft keeps its type listed; adding one is no longer offered.
+          options={accountFormTypeOptions(isEditAccount ? selectedAccount.type : null).map(
+            (type) => ({
+              value: type,
+              // The add form's one entry for a home, with or without its mortgage.
+              label:
+                !isEditAccount && type === HOME_FORM_TYPE
+                  ? HOME_FORM_TYPE_LABEL
+                  : (TYPE_LABEL[type] ?? type),
+            }),
+          )}
+          value={accountType ?? ""}
+          onChange={(e) => changeType(e.target.value)}
+        />
+      )}
+    </FormField>
+  );
+
+  // Changing the type of an add: "Home or property" opens the combined form with the name kept.
+  const changeType = (type: string) => {
+    if (!isEditAccount && type === HOME_FORM_TYPE && formInput.type !== HOME_FORM_TYPE) {
+      const start = homeStart();
+      setHomeStartState(start);
+      setHome({ ...start.state, name: formInput.name || start.state.name });
+    }
+    if (!isEditAccount && formInput.type === HOME_FORM_TYPE && type !== HOME_FORM_TYPE) {
+      setFormInput((prev) => withAccountType({ ...prev, name: home.name }, type));
+      return;
+    }
+    setFormInput((prev) => withAccountType(prev, type));
+  };
+
+  // Ownership on the home form: the account form's rule, with either saved row joint counting.
+  const homeShowsOwnership =
+    partnerMode ||
+    home.ownership === "joint" ||
+    (home.splitOwnership && home.mortgageOwnership === "joint") ||
+    homePair.property?.ownership === "joint" ||
+    homePair.mortgage?.ownership === "joint";
+  const homeChoices = homeStartState.openedRow
+    ? homePairChoices(
+        homeStartState.openedRow,
+        accounts.filter((a): a is HomePairAccount => Boolean(a.id)),
+      )
+    : undefined;
+  const chooseHomePair = (id: string) => {
+    const opened = homeStartState.openedRow;
+    if (!opened) {
+      return;
+    }
+    const pair = homePairChoose(
+      opened,
+      accounts.filter((a): a is HomePairAccount => Boolean(a.id)),
+      id,
+    );
+    const state = homeFormFromPair(pair);
+    setHomeStartState({ pair, state, openedRow: opened });
+    setHome(state);
+  };
 
   return (
     <>
@@ -450,7 +703,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 type="button"
                 variant="destructive"
               >
-                {`Delete ${deleteName}`}
+                {confirmWords.confirm}
               </Button>
             </div>
           ) : (
@@ -484,9 +737,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         }
         id="account-dialog"
         open={modalOpen}
-        title={
-          confirming ? `Delete ${deleteName}?` : t(isEditAccount ? "editAccount" : "addAccount")
-        }
+        title={confirming ? confirmWords.title : t(isEditAccount ? "editAccount" : "addAccount")}
         onOpenChange={(open) => {
           if (open) {
             return;
@@ -501,9 +752,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
       >
         {confirming ? (
           <>
-            <p className={deleteConsequence()}>
-              Its balance history will be deleted too. This cannot be undone.
-            </p>
+            <p className={deleteConsequence()}>{confirmWords.body}</p>
             {deleteOutcome.error ? (
               <p role="alert" className={saveError()}>
                 {deleteOutcome.error}
@@ -512,375 +761,400 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
           </>
         ) : (
           <form className={sectionStack()} id={accountId} onSubmit={(e) => e.preventDefault()}>
-            <fieldset
-              className={formSection()}
-              data-testid="account-form-section-about"
-              id="account-form-section-about"
-            >
-              <legend className={formSectionLegend()}>{headingOf("about")}</legend>
-              <FormField label="Name">
-                {(field) => (
-                  <TextInput
-                    {...controlProps(field)}
-                    name="name"
-                    value={formInput.name}
-                    onChange={(e) => update("name", e.target.value)}
-                  />
-                )}
-              </FormField>
-              <FormField label="Account type">
-                {(field) => (
-                  <Select
-                    {...controlProps(field)}
-                    name="type"
-                    // A saved Overdraft keeps its type listed; adding one is no longer offered.
-                    options={accountFormTypeOptions(
-                      isEditAccount ? selectedAccount.type : null,
-                    ).map((type) => ({
-                      value: type,
-                      label: TYPE_LABEL[type] ?? type,
-                    }))}
-                    value={accountType ?? ""}
-                    onChange={(e) => setFormInput((prev) => withAccountType(prev, e.target.value))}
-                  />
-                )}
-              </FormField>
-              {typeFlipsSign ? (
-                <p className={jointNotice()} data-testid="type-flips-sign-note" role="note">
-                  {TYPE_FLIPS_SIGN_NOTE}
-                </p>
-              ) : null}
-              {fieldSet.kind ? (
-                <FormField label={fieldSet.kind.label}>
-                  {(field) => (
-                    <Select
-                      {...controlProps(field)}
-                      name="accountSubtype"
-                      options={[
-                        { value: "", label: "Not set" },
-                        ...(fieldSet.kind?.options ?? []).map((o) => ({
-                          value: o.value,
-                          label: o.label,
-                        })),
-                      ]}
-                      value={formInput.accountSubtype}
-                      onChange={(e) => update("accountSubtype", e.target.value)}
-                    />
-                  )}
-                </FormField>
-              ) : null}
-              {fieldSet.studentLoanPlan ? (
-                <FormField error={planError ?? undefined} label="Repayment plan">
-                  {(field) => (
-                    <Select
-                      {...controlProps(field)}
-                      name="studentLoanPlan"
-                      options={studentLoanPlans}
-                      value={formInput.studentLoanPlan}
-                      onChange={(e) => {
-                        setPlanError(null);
-                        update("studentLoanPlan", e.target.value);
-                      }}
-                    />
-                  )}
-                </FormField>
-              ) : null}
-            </fieldset>
-            <fieldset
-              className={formSection()}
-              data-testid="account-form-section-amount"
-              id="account-form-section-amount"
-            >
-              <legend className={formSectionLegend()}>{headingOf("amount")}</legend>
-              <FormField
-                hint={
-                  [fieldSet.balanceHint, wholeBalanceHint].filter(Boolean).join(" ") || undefined
+            {homeMode ? (
+              <HomeFormFields
+                choices={homeChoices}
+                chosenId={
+                  homeChoices?.side === "property"
+                    ? (homePair.property?.id ?? "")
+                    : (homePair.mortgage?.id ?? "")
                 }
-                label={isLiability ? "Amount owed" : "Balance"}
-              >
-                {(field) => (
-                  <CurrencyInput
-                    {...controlProps(field)}
-                    min={isLiability ? 0 : undefined}
-                    name="balance"
-                    value={formInput.balance === "" ? null : Number(formInput.balance)}
-                    onValueChange={(v) => update("balance", asText(v))}
-                  />
-                )}
-              </FormField>
-              {fieldSet.interestRate ? (
-                <FormField label={fieldSet.interestRate.label}>
-                  {(field) => (
-                    <PercentInput
-                      {...controlProps(field)}
-                      max={100}
-                      min={0}
-                      name="interestRate"
-                      value={formInput.interestRate === "" ? null : Number(formInput.interestRate)}
-                      onValueChange={(v) => update("interestRate", asText(v))}
-                    />
-                  )}
-                </FormField>
-              ) : null}
-              {fieldSet.monthlyContribution ? (
-                <FormField label={fieldSet.monthlyContribution.label}>
-                  {(field) => (
-                    <CurrencyInput
-                      {...controlProps(field)}
-                      min={0}
-                      name="monthlyContribution"
-                      value={
-                        formInput.monthlyContribution === ""
-                          ? null
-                          : Number(formInput.monthlyContribution)
+                errors={homeErrors}
+                savedMortgage={homePair.mortgage !== null}
+                showsOwnership={homeShowsOwnership}
+                state={home}
+                typeSelect={isEditAccount ? undefined : typeSelectField}
+                onChange={(patch) => setHome((prev) => ({ ...prev, ...patch }))}
+                onChoose={chooseHomePair}
+                onDeleteMortgage={
+                  isEditAccount && homePair.mortgage
+                    ? () => {
+                        dismissDelete();
+                        setConfirmDeleteMortgage(true);
+                        setConfirmDeleteOpen(true);
                       }
-                      onValueChange={(v) => update("monthlyContribution", asText(v))}
-                    />
-                  )}
-                </FormField>
-              ) : null}
-              {fieldSet.creditFields ? (
-                <>
+                    : undefined
+                }
+              />
+            ) : (
+              <>
+                <fieldset
+                  className={formSection()}
+                  data-testid="account-form-section-about"
+                  id="account-form-section-about"
+                >
+                  <legend className={formSectionLegend()}>{headingOf("about")}</legend>
+                  <FormField label="Name">
+                    {(field) => (
+                      <TextInput
+                        {...controlProps(field)}
+                        name="name"
+                        value={formInput.name}
+                        onChange={(e) => update("name", e.target.value)}
+                      />
+                    )}
+                  </FormField>
+                  {typeSelectField}
+                  {typeFlipsSign ? (
+                    <p className={jointNotice()} data-testid="type-flips-sign-note" role="note">
+                      {TYPE_FLIPS_SIGN_NOTE}
+                    </p>
+                  ) : null}
+                  {fieldSet.kind ? (
+                    <FormField label={fieldSet.kind.label}>
+                      {(field) => (
+                        <Select
+                          {...controlProps(field)}
+                          name="accountSubtype"
+                          options={[
+                            { value: "", label: "Not set" },
+                            ...(fieldSet.kind?.options ?? []).map((o) => ({
+                              value: o.value,
+                              label: o.label,
+                            })),
+                          ]}
+                          value={formInput.accountSubtype}
+                          onChange={(e) => update("accountSubtype", e.target.value)}
+                        />
+                      )}
+                    </FormField>
+                  ) : null}
+                  {fieldSet.studentLoanPlan ? (
+                    <FormField error={planError ?? undefined} label="Repayment plan">
+                      {(field) => (
+                        <Select
+                          {...controlProps(field)}
+                          name="studentLoanPlan"
+                          options={studentLoanPlans}
+                          value={formInput.studentLoanPlan}
+                          onChange={(e) => {
+                            setPlanError(null);
+                            update("studentLoanPlan", e.target.value);
+                          }}
+                        />
+                      )}
+                    </FormField>
+                  ) : null}
+                </fieldset>
+                <fieldset
+                  className={formSection()}
+                  data-testid="account-form-section-amount"
+                  id="account-form-section-amount"
+                >
+                  <legend className={formSectionLegend()}>{headingOf("amount")}</legend>
                   <FormField
-                    hint="Your card or overdraft limit, even if the balance is £0."
-                    label="Credit limit (optional)"
+                    hint={
+                      [fieldSet.balanceHint, wholeBalanceHint].filter(Boolean).join(" ") ||
+                      undefined
+                    }
+                    label={isLiability ? "Amount owed" : "Balance"}
                   >
                     {(field) => (
                       <CurrencyInput
                         {...controlProps(field)}
-                        min={0}
-                        name="creditLimit"
-                        value={formInput.creditLimit === "" ? null : Number(formInput.creditLimit)}
-                        onValueChange={(v) => update("creditLimit", asText(v))}
+                        min={isLiability ? 0 : undefined}
+                        name="balance"
+                        value={formInput.balance === "" ? null : Number(formInput.balance)}
+                        onValueChange={(v) => update("balance", asText(v))}
                       />
                     )}
                   </FormField>
-                  <FormField
-                    hint="When any 0% promotional interest period ends."
-                    label="0% interest period ends (optional)"
-                  >
-                    {(field) => (
-                      <DatePicker
-                        {...controlProps(field)}
-                        clearable
-                        name="promoZeroPercentUntil"
-                        value={formInput.promoZeroPercentUntil}
-                        onValueChange={(v) => update("promoZeroPercentUntil", v)}
-                      />
-                    )}
-                  </FormField>
-                </>
-              ) : null}
-            </fieldset>
-            {headingOf("overdraft") && fieldSet.overdraft ? (
-              <fieldset
-                className={formSection()}
-                data-testid="account-form-section-overdraft"
-                id="account-form-section-overdraft"
-              >
-                <legend className={formSectionLegend()}>{headingOf("overdraft")}</legend>
-                <FormField
-                  hint={fieldSet.overdraft.limit.hint}
-                  label={fieldSet.overdraft.limit.label}
-                >
-                  {(field) => (
-                    <CurrencyInput
-                      {...controlProps(field)}
-                      min={0}
-                      name="creditLimit"
-                      value={formInput.creditLimit === "" ? null : Number(formInput.creditLimit)}
-                      onValueChange={(v) => update("creditLimit", asText(v))}
-                    />
-                  )}
-                </FormField>
-                <FormField label={fieldSet.overdraft.rate.label}>
-                  {(field) => (
-                    <PercentInput
-                      {...controlProps(field)}
-                      max={100}
-                      min={0}
-                      name="interestRate"
-                      value={formInput.interestRate === "" ? null : Number(formInput.interestRate)}
-                      onValueChange={(v) => update("interestRate", asText(v))}
-                    />
-                  )}
-                </FormField>
-              </fieldset>
-            ) : null}
-            {headingOf("ownership") ? (
-              <fieldset
-                className={formSection()}
-                data-testid="account-form-section-ownership"
-                id="account-form-section-ownership"
-              >
-                <legend className={formSectionLegend()}>{headingOf("ownership")}</legend>
-                {showsJoint ? (
-                  <>
-                    <JointOwnershipFields
-                      ownership={formInput.ownership}
-                      sharePercent={formInput.sharePercent}
-                      onOwnershipChange={(next) =>
-                        setFormInput((prev) => ({
-                          ...prev,
-                          ownership: next,
-                          sharePercent: prev.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
-                        }))
-                      }
-                      onSharePercentChange={(v) => update("sharePercent", v)}
-                    />
-                    {jointLiabilityNotice ? (
-                      <p className={jointNotice()} role="note">
-                        {jointLiabilityNotice}
-                      </p>
-                    ) : null}
-                  </>
-                ) : becomesSole ? (
-                  <p className={jointNotice()} role="note">
-                    An ISA or pension is held in one name, so this account will be saved as sole.
-                  </p>
-                ) : null}
-              </fieldset>
-            ) : null}
-            {headingOf("mortgageTerm") ? (
-              <fieldset
-                className={formSection()}
-                data-testid="account-form-section-mortgageTerm"
-                id="account-form-section-mortgageTerm"
-              >
-                <legend className={formSectionLegend()}>{headingOf("mortgageTerm")}</legend>
-                <FormField label="How it is repaid (optional)">
-                  {(field) => (
-                    <Select
-                      {...controlProps(field)}
-                      name="repaymentType"
-                      options={[{ value: "", label: "Not set" }, ...MORTGAGE_REPAYMENT_OPTIONS]}
-                      value={formInput.repaymentType}
-                      onChange={(e) => update("repaymentType", e.target.value)}
-                    />
-                  )}
-                </FormField>
-                <div className={fieldPair()}>
-                  <FormField label="Years left (optional)">
-                    {(field) => (
-                      <WholeNumberInput
-                        {...controlProps(field)}
-                        max={50}
-                        min={0}
-                        name="termYears"
-                        value={formInput.termYears === "" ? null : Number(formInput.termYears)}
-                        onValueChange={(v) => update("termYears", asText(v))}
-                      />
-                    )}
-                  </FormField>
-                  <FormField label="Months">
-                    {(field) => (
-                      <WholeNumberInput
-                        {...controlProps(field)}
-                        max={11}
-                        min={0}
-                        name="termExtraMonths"
-                        value={
-                          formInput.termExtraMonths === ""
-                            ? null
-                            : Number(formInput.termExtraMonths)
-                        }
-                        onValueChange={(v) => update("termExtraMonths", asText(v))}
-                      />
-                    )}
-                  </FormField>
-                </div>
-                <FormField label="Fixed rate ends (optional)">
-                  {(field) => (
-                    <DatePicker
-                      {...controlProps(field)}
-                      clearable
-                      name="fixedRateEndDate"
-                      value={formInput.fixedRateEndDate}
-                      onValueChange={(v) => update("fixedRateEndDate", v)}
-                    />
-                  )}
-                </FormField>
-              </fieldset>
-            ) : null}
-            {headingOf("property") ? (
-              <fieldset
-                className={formSection()}
-                data-testid="account-form-section-property"
-                id="account-form-section-property"
-              >
-                <legend className={formSectionLegend()}>{headingOf("property")}</legend>
-                {showLinkSelect ? (
-                  <FormField label="Which property is this mortgage on">
-                    {(field) => (
-                      <Select
-                        {...controlProps(field)}
-                        name="linkedAccountId"
-                        options={[
-                          { value: "", label: NOT_LINKED_LABEL },
-                          ...linkableProperties.map((p) => ({
-                            value: p.id,
-                            label: p.name || "Property",
-                          })),
-                        ]}
-                        value={linkedAccountId}
-                        onChange={(e) => {
-                          setLinkTouched(true);
-                          update("linkedAccountId", e.target.value);
-                        }}
-                      />
-                    )}
-                  </FormField>
-                ) : null}
-                {showHomeValue ? (
-                  <>
-                    <FormField
-                      label={
-                        propertyIsRental
-                          ? "What the property is worth (optional)"
-                          : "What your home is worth (optional)"
-                      }
-                      labelAddon={
-                        <InfoTip
-                          descriptionId={HOME_VALUE_NOTE_ID}
-                          label={
-                            propertyIsRental ? "About the property value" : "About your home value"
-                          }
-                          term={propertyIsRental ? "Property value" : "Home value"}
-                        >
-                          {propertyIsRental
-                            ? "Your own estimate. We add it as a rental property, linked to this mortgage."
-                            : "Your own estimate. We add it as your home, so you do not need a separate property account."}
-                        </InfoTip>
-                      }
-                    >
+                  {fieldSet.interestRate ? (
+                    <FormField label={fieldSet.interestRate.label}>
                       {(field) => (
-                        <CurrencyInput
-                          {...controlProps({
-                            ...field,
-                            describedBy: [field.describedBy, HOME_VALUE_NOTE_ID]
-                              .filter(Boolean)
-                              .join(" "),
-                          })}
+                        <PercentInput
+                          {...controlProps(field)}
+                          max={100}
                           min={0}
-                          name="homeValue"
-                          value={homeValue}
-                          onValueChange={setHomeValue}
+                          name="interestRate"
+                          value={
+                            formInput.interestRate === "" ? null : Number(formInput.interestRate)
+                          }
+                          onValueChange={(v) => update("interestRate", asText(v))}
                         />
                       )}
                     </FormField>
-                    {/* The property is added at the mortgage's share, so both sides use it. */}
-                    {propertyIsRental ? null : (
-                      <HomeEquityLine
-                        homeSharePercent={resolvedShare}
-                        homeValue={homeValue}
-                        mortgageBalance={equityOwed}
-                        mortgageSharePercent={resolvedShare}
-                      />
-                    )}
-                  </>
+                  ) : null}
+                  {fieldSet.monthlyContribution ? (
+                    <FormField label={fieldSet.monthlyContribution.label}>
+                      {(field) => (
+                        <CurrencyInput
+                          {...controlProps(field)}
+                          min={0}
+                          name="monthlyContribution"
+                          value={
+                            formInput.monthlyContribution === ""
+                              ? null
+                              : Number(formInput.monthlyContribution)
+                          }
+                          onValueChange={(v) => update("monthlyContribution", asText(v))}
+                        />
+                      )}
+                    </FormField>
+                  ) : null}
+                  {fieldSet.creditFields ? (
+                    <>
+                      <FormField
+                        hint="Your card or overdraft limit, even if the balance is £0."
+                        label="Credit limit (optional)"
+                      >
+                        {(field) => (
+                          <CurrencyInput
+                            {...controlProps(field)}
+                            min={0}
+                            name="creditLimit"
+                            value={
+                              formInput.creditLimit === "" ? null : Number(formInput.creditLimit)
+                            }
+                            onValueChange={(v) => update("creditLimit", asText(v))}
+                          />
+                        )}
+                      </FormField>
+                      <FormField
+                        hint="When any 0% promotional interest period ends."
+                        label="0% interest period ends (optional)"
+                      >
+                        {(field) => (
+                          <DatePicker
+                            {...controlProps(field)}
+                            clearable
+                            name="promoZeroPercentUntil"
+                            value={formInput.promoZeroPercentUntil}
+                            onValueChange={(v) => update("promoZeroPercentUntil", v)}
+                          />
+                        )}
+                      </FormField>
+                    </>
+                  ) : null}
+                </fieldset>
+                {headingOf("overdraft") && fieldSet.overdraft ? (
+                  <fieldset
+                    className={formSection()}
+                    data-testid="account-form-section-overdraft"
+                    id="account-form-section-overdraft"
+                  >
+                    <legend className={formSectionLegend()}>{headingOf("overdraft")}</legend>
+                    <FormField
+                      hint={fieldSet.overdraft.limit.hint}
+                      label={fieldSet.overdraft.limit.label}
+                    >
+                      {(field) => (
+                        <CurrencyInput
+                          {...controlProps(field)}
+                          min={0}
+                          name="creditLimit"
+                          value={
+                            formInput.creditLimit === "" ? null : Number(formInput.creditLimit)
+                          }
+                          onValueChange={(v) => update("creditLimit", asText(v))}
+                        />
+                      )}
+                    </FormField>
+                    <FormField label={fieldSet.overdraft.rate.label}>
+                      {(field) => (
+                        <PercentInput
+                          {...controlProps(field)}
+                          max={100}
+                          min={0}
+                          name="interestRate"
+                          value={
+                            formInput.interestRate === "" ? null : Number(formInput.interestRate)
+                          }
+                          onValueChange={(v) => update("interestRate", asText(v))}
+                        />
+                      )}
+                    </FormField>
+                  </fieldset>
                 ) : null}
-              </fieldset>
-            ) : null}
+                {headingOf("ownership") ? (
+                  <fieldset
+                    className={formSection()}
+                    data-testid="account-form-section-ownership"
+                    id="account-form-section-ownership"
+                  >
+                    <legend className={formSectionLegend()}>{headingOf("ownership")}</legend>
+                    {showsJoint ? (
+                      <>
+                        <JointOwnershipFields
+                          ownership={formInput.ownership}
+                          sharePercent={formInput.sharePercent}
+                          onOwnershipChange={(next) =>
+                            setFormInput((prev) => ({
+                              ...prev,
+                              ownership: next,
+                              sharePercent: prev.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
+                            }))
+                          }
+                          onSharePercentChange={(v) => update("sharePercent", v)}
+                        />
+                        {jointLiabilityNotice ? (
+                          <p className={jointNotice()} role="note">
+                            {jointLiabilityNotice}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : becomesSole ? (
+                      <p className={jointNotice()} role="note">
+                        An ISA or pension is held in one name, so this account will be saved as
+                        sole.
+                      </p>
+                    ) : null}
+                  </fieldset>
+                ) : null}
+                {headingOf("mortgageTerm") ? (
+                  <fieldset
+                    className={formSection()}
+                    data-testid="account-form-section-mortgageTerm"
+                    id="account-form-section-mortgageTerm"
+                  >
+                    <legend className={formSectionLegend()}>{headingOf("mortgageTerm")}</legend>
+                    <FormField label="How it is repaid (optional)">
+                      {(field) => (
+                        <Select
+                          {...controlProps(field)}
+                          name="repaymentType"
+                          options={[{ value: "", label: "Not set" }, ...MORTGAGE_REPAYMENT_OPTIONS]}
+                          value={formInput.repaymentType}
+                          onChange={(e) => update("repaymentType", e.target.value)}
+                        />
+                      )}
+                    </FormField>
+                    <div className={fieldPair()}>
+                      <FormField label="Years left (optional)">
+                        {(field) => (
+                          <WholeNumberInput
+                            {...controlProps(field)}
+                            max={50}
+                            min={0}
+                            name="termYears"
+                            value={formInput.termYears === "" ? null : Number(formInput.termYears)}
+                            onValueChange={(v) => update("termYears", asText(v))}
+                          />
+                        )}
+                      </FormField>
+                      <FormField label="Months">
+                        {(field) => (
+                          <WholeNumberInput
+                            {...controlProps(field)}
+                            max={11}
+                            min={0}
+                            name="termExtraMonths"
+                            value={
+                              formInput.termExtraMonths === ""
+                                ? null
+                                : Number(formInput.termExtraMonths)
+                            }
+                            onValueChange={(v) => update("termExtraMonths", asText(v))}
+                          />
+                        )}
+                      </FormField>
+                    </div>
+                    <FormField label="Fixed rate ends (optional)">
+                      {(field) => (
+                        <DatePicker
+                          {...controlProps(field)}
+                          clearable
+                          name="fixedRateEndDate"
+                          value={formInput.fixedRateEndDate}
+                          onValueChange={(v) => update("fixedRateEndDate", v)}
+                        />
+                      )}
+                    </FormField>
+                  </fieldset>
+                ) : null}
+                {headingOf("property") ? (
+                  <fieldset
+                    className={formSection()}
+                    data-testid="account-form-section-property"
+                    id="account-form-section-property"
+                  >
+                    <legend className={formSectionLegend()}>{headingOf("property")}</legend>
+                    {showLinkSelect ? (
+                      <FormField label="Which property is this mortgage on">
+                        {(field) => (
+                          <Select
+                            {...controlProps(field)}
+                            name="linkedAccountId"
+                            options={[
+                              { value: "", label: NOT_LINKED_LABEL },
+                              ...linkableProperties.map((p) => ({
+                                value: p.id,
+                                label: p.name || "Property",
+                              })),
+                            ]}
+                            value={linkedAccountId}
+                            onChange={(e) => {
+                              setLinkTouched(true);
+                              update("linkedAccountId", e.target.value);
+                            }}
+                          />
+                        )}
+                      </FormField>
+                    ) : null}
+                    {showHomeValue ? (
+                      <>
+                        <FormField
+                          label={
+                            propertyIsRental
+                              ? "What the property is worth (optional)"
+                              : "What your home is worth (optional)"
+                          }
+                          labelAddon={
+                            <InfoTip
+                              descriptionId={HOME_VALUE_NOTE_ID}
+                              label={
+                                propertyIsRental
+                                  ? "About the property value"
+                                  : "About your home value"
+                              }
+                              term={propertyIsRental ? "Property value" : "Home value"}
+                            >
+                              {propertyIsRental
+                                ? "Your own estimate. We add it as a rental property, linked to this mortgage."
+                                : "Your own estimate. We add it as your home, so you do not need a separate property account."}
+                            </InfoTip>
+                          }
+                        >
+                          {(field) => (
+                            <CurrencyInput
+                              {...controlProps({
+                                ...field,
+                                describedBy: [field.describedBy, HOME_VALUE_NOTE_ID]
+                                  .filter(Boolean)
+                                  .join(" "),
+                              })}
+                              min={0}
+                              name="homeValue"
+                              value={homeValue}
+                              onValueChange={setHomeValue}
+                            />
+                          )}
+                        </FormField>
+                        {/* The property is added at the mortgage's share, so both sides use it. */}
+                        {propertyIsRental ? null : (
+                          <HomeEquityLine
+                            homeSharePercent={resolvedShare}
+                            homeValue={homeValue}
+                            mortgageBalance={equityOwed}
+                            mortgageSharePercent={resolvedShare}
+                          />
+                        )}
+                      </>
+                    ) : null}
+                  </fieldset>
+                ) : null}
+              </>
+            )}
             {saveOutcome.error ? (
               <p role="alert" className={saveError()}>
                 {saveOutcome.error}

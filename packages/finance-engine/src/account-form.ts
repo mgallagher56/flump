@@ -18,7 +18,10 @@ import { HOME_ESTIMATE_LABEL } from "./picture/selectors/portfolio-totals.js";
 
 /**
  * The account types the add form offers, in the order the type select lists them. An overdraft is
- * not a type of its own: it is set on its current account (owner, 10 December 2026).
+ * not a type of its own: it is set on its current account (owner, 10 December 2026). "Property"
+ * is the one "Home or property" entry, which opens the combined home form (`home-form.ts`) and
+ * adds the mortgage too when there is one, so "Mortgage" is not listed for an add (owner, 10
+ * December 2026: "Two rows, one form").
  */
 export const ACCOUNT_FORM_TYPES = [
   "Current",
@@ -27,7 +30,6 @@ export const ACCOUNT_FORM_TYPES = [
   "Pension",
   "Property",
   "Credit Card",
-  "Mortgage",
   "Loan",
   "Student Loan",
   "Owed",
@@ -40,12 +42,17 @@ export const ACCOUNT_FORM_TYPES = [
 export const SAVED_ONLY_ACCOUNT_TYPES = ["Overdraft"] as const;
 
 /**
- * The type select's options for a form: the add form's types, and for an edit of an account saved
- * with a type the add form no longer offers, that type too, after Credit Card.
+ * The type select's options for a form: the add form's types. An edit (a saved type given) also
+ * lists Mortgage before Loan, so another debt can still become one, and a type the add form no
+ * longer offers, when the account is saved with it, after Credit Card.
  */
 export function accountFormTypeOptions(savedType?: string | null): ReadonlyArray<string> {
   const types: Array<string> = [...ACCOUNT_FORM_TYPES];
-  if (savedType && (SAVED_ONLY_ACCOUNT_TYPES as ReadonlyArray<string>).includes(savedType)) {
+  if (!savedType) {
+    return types;
+  }
+  types.splice(types.indexOf("Loan"), 0, "Mortgage");
+  if ((SAVED_ONLY_ACCOUNT_TYPES as ReadonlyArray<string>).includes(savedType)) {
     types.splice(types.indexOf("Credit Card") + 1, 0, savedType);
   }
   return types;

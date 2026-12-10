@@ -9,6 +9,8 @@ export {
   CreateMortgageWithPropertyResponse,
   DeleteAccountGoalResponse,
   DeleteAccountResponse,
+  DeleteHomePairResponse,
+  SaveHomePairResponse,
   UpdateAccountResponse,
 } from "./domains/accounts.js";
 export {

@@ -37,7 +37,7 @@ const getter =
     values[key] ?? null;
 
 describe("the types and options", () => {
-  it("lists the ten types the add form offers, in the type select's order, with no Overdraft", () => {
+  it("lists the nine types the add form offers, with one Property entry and no Mortgage or Overdraft", () => {
     expect(ACCOUNT_FORM_TYPES).toEqual([
       "Current",
       "Saving",
@@ -45,20 +45,22 @@ describe("the types and options", () => {
       "Pension",
       "Property",
       "Credit Card",
-      "Mortgage",
       "Loan",
       "Student Loan",
       "Owed",
     ]);
   });
 
-  it("lists a saved Overdraft's type after Credit Card on its edit form, and no other extra type", () => {
+  it("lists a saved Overdraft's type after Credit Card and Mortgage before Loan on an edit form", () => {
     const withOverdraft = accountFormTypeOptions("Overdraft");
     expect(withOverdraft).toHaveLength(11);
-    expect(withOverdraft.slice(5, 7)).toEqual(["Credit Card", "Overdraft"]);
-    expect(accountFormTypeOptions("Current")).toEqual([...ACCOUNT_FORM_TYPES]);
-    expect(accountFormTypeOptions("Nonsense")).toEqual([...ACCOUNT_FORM_TYPES]);
+    expect(withOverdraft.slice(5, 9)).toEqual(["Credit Card", "Overdraft", "Mortgage", "Loan"]);
+    const edit = accountFormTypeOptions("Current");
+    expect(edit).toHaveLength(10);
+    expect(edit.slice(5, 8)).toEqual(["Credit Card", "Mortgage", "Loan"]);
+    expect(accountFormTypeOptions("Nonsense")).toEqual(edit);
     expect(accountFormTypeOptions(null)).toEqual([...ACCOUNT_FORM_TYPES]);
+    expect(accountFormTypeOptions(undefined)).not.toContain("Mortgage");
   });
 
   it("names the student loan plans as stored", () => {

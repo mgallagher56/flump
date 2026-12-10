@@ -78,30 +78,39 @@ describe("the form's titled sections", () => {
     ]);
   });
 
-  test("a new mortgage with no property adds its term and the property, which asks its value", async () => {
+  test("Home or property opens the combined form: about, worth and mortgage, each a named group", async () => {
     const { getByLabelText, getByRole, user } = await openAdd();
-    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
+    await user.selectOptions(getByLabelText("Account type"), "Property");
     expect(sectionHeadings(formOf(getByRole("dialog")))).toEqual([
-      "About the account",
-      "What you owe",
-      "Mortgage term",
-      "The property",
+      "About the property",
+      "What it is worth",
+      "Mortgage",
     ]);
-    const term = getByRole("group", { name: "Mortgage term" });
-    expect(within(term).getByLabelText("How it is repaid (optional)")).toBeDefined();
-    expect(within(term).getByLabelText("Years left (optional)")).toBeDefined();
-    expect(within(term).getByLabelText("Fixed rate ends (optional)")).toBeDefined();
-    const property = getByRole("group", { name: "The property" });
-    expect(within(property).getByLabelText("What your home is worth (optional)")).toBeDefined();
+    const about = getByRole("group", { name: "About the property" });
+    expect(within(about).getByLabelText("Name")).toBeDefined();
+    expect(within(about).getByLabelText("Account type")).toBeDefined();
+    expect(within(about).getByLabelText("Home or rental")).toBeDefined();
+    const worth = getByRole("group", { name: "What it is worth" });
+    expect(within(worth).getByLabelText("What it is worth (optional)")).toBeDefined();
+    const mortgage = getByRole("group", { name: "Mortgage" });
+    expect(within(mortgage).queryByLabelText("Amount owed")).toBeNull();
+    await user.click(within(mortgage).getByRole("switch", { name: "There is a mortgage on it" }));
+    expect(within(mortgage).getByLabelText("Amount owed")).toBeDefined();
+    expect(within(mortgage).getByLabelText("How it is repaid (optional)")).toBeDefined();
+    expect(within(mortgage).getByLabelText("Years left (optional)")).toBeDefined();
+    expect(within(mortgage).getByLabelText("Fixed rate ends (optional)")).toBeDefined();
+    // No separate mortgage kind: it follows Home or rental.
+    expect(within(mortgage).queryByLabelText(/Kind of mortgage/)).toBeNull();
   });
 
-  test("a new mortgage with a property to link asks which one in the property section", async () => {
-    const { getByLabelText, getByRole, user } = await openAdd([
-      { id: "p1", name: "Flat", type: "Property", accountSubtype: "home", balance: 300_000 },
+  test("the combined form's ownership sits between worth and mortgage when it shows", async () => {
+    const { getByLabelText, getByRole, user } = await openAdd([], true);
+    await user.selectOptions(getByLabelText("Account type"), "Property");
+    expect(sectionHeadings(formOf(getByRole("dialog")))).toEqual([
+      "About the property",
+      "What it is worth",
+      "Who it belongs to",
+      "Mortgage",
     ]);
-    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
-    const property = getByRole("group", { name: "The property" });
-    expect(within(property).getByLabelText("Which property is this mortgage on")).toBeDefined();
-    expect(within(property).queryByLabelText("What your home is worth (optional)")).toBeNull();
   });
 });

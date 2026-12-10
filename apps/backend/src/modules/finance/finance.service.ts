@@ -35,6 +35,8 @@ import { AccountIntakeService } from "./account-intake.service";
 import type {
   CreateAccountDto,
   CreateMortgageWithPropertyDto,
+  DeleteHomePairDto,
+  SaveHomePairDto,
   UpdateAccountDto,
 } from "./account-intake.service";
 
@@ -95,6 +97,16 @@ export class FinanceService {
 
   async createMortgageWithProperty(userId: string, body: CreateMortgageWithPropertyDto) {
     return this.accountIntakeService.createMortgageWithProperty(userId, body);
+  }
+
+  /** A home and its mortgage saved together from the combined home form, in one transaction. */
+  async saveHomePair(userId: string, body: SaveHomePairDto) {
+    return this.accountIntakeService.saveHomePair(userId, body);
+  }
+
+  /** A home and its mortgage deleted together, in one transaction. */
+  async deleteHomePair(userId: string, body: DeleteHomePairDto) {
+    return this.accountIntakeService.deleteHomePair(userId, body);
   }
 
   /**

@@ -5,6 +5,8 @@ import {
   deleteAccountById,
   patchAccount,
   postAccount,
+  postDeleteHomePair,
+  postHomePair,
   postMortgageWithProperty,
   useAccountWrites,
 } from "./accountWrites";
@@ -56,6 +58,40 @@ describe("account writes", () => {
     await postMortgageWithProperty(api.client, body, "key-2");
     expect(api.calls).toEqual([
       { method: "POST", path: "/accounts/mortgage-with-property", body, idempotencyKey: "key-2" },
+    ]);
+  });
+
+  it("saves a home and its mortgage together with POST /accounts/home-pair and the form's key", async () => {
+    const propertyId = randomUUID();
+    const api = fakeApi({
+      "POST /accounts/home-pair": () => ({
+        property: saved(propertyId),
+        mortgage: saved(randomUUID()),
+      }),
+    });
+    const body = {
+      property: { accountId: propertyId, fields: { balance: 310_000 } },
+      mortgage: { fields: { name: "Mortgage", balance: -200_000 } },
+    };
+    await postHomePair(api.client, body, "key-3:home");
+    expect(api.calls).toEqual([
+      { method: "POST", path: "/accounts/home-pair", body, idempotencyKey: "key-3:home" },
+    ]);
+  });
+
+  it("refuses a home pair with neither side, before any request", async () => {
+    const api = fakeApi({});
+    await expect(postHomePair(api.client, {}, "key")).rejects.toThrow();
+    await expect(postDeleteHomePair(api.client, {})).rejects.toThrow();
+    expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it("deletes the rows named with POST /accounts/home-pair/delete", async () => {
+    const mortgageId = randomUUID();
+    const api = fakeApi({ "POST /accounts/home-pair/delete": () => ({ success: true }) });
+    await postDeleteHomePair(api.client, { mortgageId });
+    expect(api.calls).toEqual([
+      { method: "POST", path: "/accounts/home-pair/delete", body: { mortgageId } },
     ]);
   });
 

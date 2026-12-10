@@ -158,6 +158,18 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
         body: { mortgage: { name: "x", balance: 1 }, property: { balance: 2 } },
       },
       {
+        key: "POST /accounts/home-pair",
+        method: "post",
+        path: () => "/accounts/home-pair",
+        body: { property: { fields: { name: "x", balance: 1 } } },
+      },
+      {
+        key: "POST /accounts/home-pair/delete",
+        method: "post",
+        path: () => "/accounts/home-pair/delete",
+        body: { propertyId: accountId },
+      },
+      {
         key: "PATCH /accounts/:id",
         method: "patch",
         path: () => `/accounts/${accountId}`,
@@ -450,6 +462,60 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
       expect(sansRequestId(linkA.body)).toEqual(sansRequestId(linkMissing.body));
       expect((await accounts().findOneBy({ id: bMortgage.body.id }))?.linkedAccountId).toBeNull();
       ran("POST /accounts/mortgage-with-property");
+    });
+
+    it("POST /accounts/home-pair: A saves a linked pair; B cannot change, link or reach A's rows", async () => {
+      const own = await h.call("post", "/accounts/mortgage-with-property", h.tokens.a, {
+        mortgage: { name: "A mortgage", balance: 186_000 },
+        property: { balance: 310_000 },
+      });
+      expect(own.status).toBe(201);
+      const propertyId = String(own.body.property.id);
+      const mortgageId = String(own.body.mortgage.id);
+      const saved = await h.call("post", "/accounts/home-pair", h.tokens.a, {
+        property: { accountId: propertyId, fields: { balance: 320_000 } },
+        mortgage: { accountId: mortgageId, fields: { balance: 185_000 } },
+      });
+      expect(saved.status).toBe(200);
+      expect(Number((await accounts().findOneBy({ id: mortgageId }))?.balance)).toBe(-185_000);
+
+      // B naming A's rows is the same 404 as a row that does not exist, and nothing changes.
+      const asB = await h.call("post", "/accounts/home-pair", h.tokens.b, {
+        property: { accountId: propertyId, fields: { balance: 1 } },
+      });
+      const missing = await h.call("post", "/accounts/home-pair", h.tokens.b, {
+        property: { accountId: MISSING_ID, fields: { balance: 1 } },
+      });
+      expect(asB.status).toBe(404);
+      expect(sansRequestId(asB.body)).toEqual(sansRequestId(missing.body));
+      // B's new mortgage cannot be linked to A's property through the pair route either.
+      const linkA = await h.call("post", "/accounts/home-pair", h.tokens.b, {
+        property: { accountId: propertyId, fields: {} },
+        mortgage: { fields: { name: "B mortgage", balance: 1 } },
+      });
+      expect(linkA.status).toBe(404);
+      expect(await accounts().findBy({ userId: USER_B })).toHaveLength(0);
+      expect(Number((await accounts().findOneBy({ id: propertyId }))?.balance)).toBe(320_000);
+      ran("POST /accounts/home-pair");
+    });
+
+    it("POST /accounts/home-pair/delete: B 404 identical to not-found, rows kept; A deletes both", async () => {
+      const own = await h.call("post", "/accounts/mortgage-with-property", h.tokens.a, {
+        mortgage: { name: "A mortgage", balance: 186_000 },
+        property: { balance: 310_000 },
+      });
+      const body = { propertyId: own.body.property.id, mortgageId: own.body.mortgage.id };
+      const asB = await h.call("post", "/accounts/home-pair/delete", h.tokens.b, body);
+      const missing = await h.call("post", "/accounts/home-pair/delete", h.tokens.b, {
+        propertyId: MISSING_ID,
+      });
+      expect(asB.status).toBe(404);
+      expect(sansRequestId(asB.body)).toEqual(sansRequestId(missing.body));
+      expect(await accounts().findBy({ userId: USER_A })).toHaveLength(3);
+      const mine = await h.call("post", "/accounts/home-pair/delete", h.tokens.a, body);
+      expect(mine.status).toBe(200);
+      expect(await accounts().findBy({ userId: USER_A })).toHaveLength(1);
+      ran("POST /accounts/home-pair/delete");
     });
 
     it("DELETE /accounts/:id: B 404 identical to not-found, row kept; A 200 removes it", async () => {

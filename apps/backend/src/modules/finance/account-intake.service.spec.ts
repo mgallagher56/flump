@@ -8,6 +8,7 @@ import type { BankConnection } from "../../entities/bank-connection.entity";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { at } from "../../testing/must";
 import { AccountIntakeService, newAccountFields } from "./account-intake.service";
+import type { UpdateAccountDto } from "./account-intake.service";
 
 /** Builds the service over test doubles, which stand in for the TypeORM repositories. */
 const intakeOver = (
@@ -1230,6 +1231,160 @@ describe("system audit slice 4: a mortgage linked to its property", () => {
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
     }
+    expect(accounts.rows).toHaveLength(0);
+  });
+});
+
+/** A seeded row, loose as the in-memory repository holds it. */
+type SeedRow = NonNullable<Parameters<typeof createInMemoryRepository>[0]>[number];
+const byNumber = (a: unknown, b: unknown): number => Number(a) - Number(b);
+
+describe("the combined home form: POST /accounts/home-pair (two rows, one form)", () => {
+  const connections = { findOne: vi.fn().mockResolvedValue(null) };
+  const HOME = "6f1c6a4e-5b0e-4a63-9d0a-00000000b001";
+  const MORT = "6f1c6a4e-5b0e-4a63-9d0a-00000000b002";
+  const THEIRS = "6f1c6a4e-5b0e-4a63-9d0a-00000000b003";
+  const home = (extra: SeedRow = {}) => ({
+    id: HOME,
+    userId: "userA",
+    name: "Home",
+    type: "Property",
+    accountSubtype: "home",
+    balance: 400_000,
+    ownership: "sole",
+    sharePercent: null,
+    ...extra,
+  });
+  const mortgage = (extra: SeedRow = {}) => ({
+    id: MORT,
+    userId: "userA",
+    name: "Nationwide",
+    type: "Mortgage",
+    accountSubtype: "residential_mortgage",
+    balance: -280_000,
+    ownership: "sole",
+    sharePercent: null,
+    ...extra,
+  });
+  const setup = (rows: Array<SeedRow>) => {
+    const accounts = createInMemoryRepository(rows);
+    const details = createInMemoryRepository();
+    const svc = intakeOver(accounts, details, connections);
+    const row = async (id: string): Promise<SeedRow> =>
+      (await accounts.findOne({ where: { id } })) ?? {};
+    return { svc, row, accounts, details };
+  };
+
+  it("updates both rows of a linked pair, the mortgage stored as minus the amount owed", async () => {
+    const { svc, row, details } = setup([home(), mortgage({ linkedAccountId: HOME })]);
+    const { property, mortgage: m } = await svc.saveHomePair("userA", {
+      property: { accountId: HOME, fields: { balance: 410_000 } },
+      mortgage: { accountId: MORT, fields: { balance: 275_500, interestRate: 4.1 } },
+    });
+    expect(property).toMatchObject({ id: HOME, balance: 410_000 });
+    // Owed 275,500 is stored as -275,500.
+    expect(m).toMatchObject({
+      id: MORT,
+      balance: -275_500,
+      interestRate: 4.1,
+      linkedAccountId: HOME,
+    });
+    expect((await row(HOME)).balance).toBe(410_000);
+    expect((await row(MORT)).balance).toBe(-275_500);
+    // Each changed balance records this month's history row, as a single edit does.
+    expect(details.rows.map((r) => r.value).sort(byNumber)).toEqual([-275_500, 410_000]);
+  });
+
+  it("adds a mortgage to a saved home and links it, at the home's ownership when sent", async () => {
+    const { svc, row, accounts } = setup([home({ ownership: "joint", sharePercent: 50 })]);
+    const { mortgage: m } = await svc.saveHomePair("userA", {
+      property: { accountId: HOME, fields: {} },
+      mortgage: {
+        fields: {
+          name: "Mortgage",
+          accountSubtype: "residential_mortgage",
+          balance: 120_000,
+          ownership: "joint",
+          sharePercent: 50,
+        },
+      },
+    });
+    expect(m).toMatchObject({
+      type: "Mortgage",
+      balance: -120_000,
+      linkedAccountId: HOME,
+      sharePercent: 50,
+    });
+    expect(accounts.rows).toHaveLength(2);
+    // The home is untouched (decision 14 B: nothing copies one side's share to the other).
+    expect((await row(HOME)).sharePercent).toBe(50);
+  });
+
+  it("adds a property to a lone mortgage and links them", async () => {
+    const { svc, row } = setup([mortgage()]);
+    const { property } = await svc.saveHomePair("userA", {
+      property: { fields: { name: "Home", accountSubtype: "home", balance: 300_000 } },
+      mortgage: { accountId: MORT, fields: {} },
+    });
+    expect(property).toMatchObject({ type: "Property", balance: 300_000 });
+    expect((await row(MORT)).linkedAccountId).toBe(property?.id);
+  });
+
+  it("links an unlinked pair with no field changed, and keeps each side's share", async () => {
+    const { svc, row } = setup([
+      home({ ownership: "joint", sharePercent: 40 }),
+      mortgage({ ownership: "joint", sharePercent: 60 }),
+    ]);
+    await svc.saveHomePair("userA", {
+      property: { accountId: HOME, fields: {} },
+      mortgage: { accountId: MORT, fields: {} },
+    });
+    expect((await row(MORT)).linkedAccountId).toBe(HOME);
+    expect((await row(HOME)).sharePercent).toBe(40);
+    expect((await row(MORT)).sharePercent).toBe(60);
+  });
+
+  it("takes neither a type nor a link from a side's fields", async () => {
+    const { svc, row } = setup([home(), mortgage()]);
+    // Sent past the contract, which refuses both: the service still ignores them.
+    const smuggled: UpdateAccountDto = { type: "Loan", linkedAccountId: THEIRS, name: "Barclays" };
+    await svc.saveHomePair("userA", {
+      mortgage: {
+        accountId: MORT,
+        fields: smuggled,
+      },
+    });
+    expect(await row(MORT)).toMatchObject({ type: "Mortgage", name: "Barclays" });
+    expect((await row(MORT)).linkedAccountId ?? null).toBeNull();
+  });
+
+  it("refuses another user's row, or a row of the wrong type, and writes nothing on either side", async () => {
+    const { svc, row } = setup([
+      home(),
+      mortgage({ linkedAccountId: HOME }),
+      mortgage({ id: THEIRS, userId: "userB" }),
+    ]);
+    await expect(
+      svc.saveHomePair("userA", {
+        property: { accountId: HOME, fields: { balance: 1 } },
+        mortgage: { accountId: THEIRS, fields: { balance: 2 } },
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      svc.saveHomePair("userA", {
+        property: { accountId: MORT, fields: { balance: 1 } },
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect((await row(HOME)).balance).toBe(400_000);
+    expect((await row(MORT)).balance).toBe(-280_000);
+  });
+
+  it("refuses an empty request and a new row with no name", async () => {
+    const { svc, accounts } = setup([]);
+    await expect(svc.saveHomePair("userA", {})).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      svc.saveHomePair("userA", { property: { fields: { balance: 1 } } }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(accounts.rows).toHaveLength(0);
   });
 });

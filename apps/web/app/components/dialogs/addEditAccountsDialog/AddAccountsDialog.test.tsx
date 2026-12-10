@@ -1,4 +1,3 @@
-import { fireEvent } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import type { ReactNode } from "react";
 import { vi } from "vite-plus/test";
@@ -110,99 +109,13 @@ describe("before hydration (#701)", () => {
   });
 });
 
-const openAsMortgage = async (accounts: Array<unknown> = []) => {
-  mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
-  const utils = customRender(<AddEditAccountsDialogBtn />);
-  await utils.user.click(utils.getByText("addAccount"));
-  await utils.user.selectOptions(utils.getByLabelText("Account type"), "Mortgage");
-  return utils;
-};
-
-describe("adding a mortgage with the home's value", () => {
-  test("offers the home value for a new mortgage when no property is saved, and sends it", async () => {
-    mocks.mockFetcherSubmit.mockClear();
-    const { getByLabelText, getByRole, getByText, getByTestId, getAllByText, user } =
-      await openAsMortgage();
-    // The note sits behind an info button; the field names its hidden copy in aria-describedby.
-    const note = getByText(
-      "Your own estimate. We add it as your home, so you do not need a separate property account.",
-    );
-    expect(
-      getByLabelText(/^What your home is worth \(optional\)/)
-        .getAttribute("aria-describedby")
-        ?.split(" "),
-    ).toContain(note.id);
-    expect(getByRole("button", { name: "About your home value" })).toBeDefined();
-    fireEvent.change(getByLabelText("Amount owed"), { target: { value: "200000" } });
-    fireEvent.change(getByLabelText(/^What your home is worth \(optional\)/), {
-      target: { value: "300000" },
-    });
-    // 300,000 - 200,000 = 100,000.
-    expect(getByTestId("home-equity-line").textContent).toContain("£100,000");
-    await user.click(getAllByText("addAccount").at(-1));
-    expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ intent: "create", type: "Mortgage", homeValue: "300000" }),
-      { method: "POST" },
-    );
-  });
-
-  test("is not offered when a residential property is already saved", async () => {
-    const { queryByLabelText, queryByText } = await openAsMortgage([
-      { id: "h1", name: "Home (your estimate)", type: "Property", balance: 300_000 },
-    ]);
-    expect(queryByLabelText(/What your home is worth/)).toBeNull();
-    expect(queryByText(/separate property account/)).toBeNull();
-  });
-
-  test("offers the link instead when a property with no kind saved is there, and preselects it", async () => {
-    const { getByLabelText, queryByLabelText } = await openAsMortgage([
-      { id: "b1", name: "Buy to let flat", type: "Property", balance: 200_000 },
-    ]);
-    expect(queryByLabelText(/^What your home is worth/)).toBeNull();
-    const link = getByLabelText("Which property is this mortgage on") as HTMLSelectElement;
-    expect([...link.options].map((o) => o.text)).toEqual(["Not linked", "Buy to let flat"]);
-    expect(link.value).toBe("b1");
-  });
-
-  test("asks for the property's value for a buy-to-let mortgage, by kind or by name", async () => {
-    const { getByLabelText, queryByLabelText, user } = await openAsMortgage();
-    expect(getByLabelText(/^What your home is worth/)).toBeDefined();
-    await user.selectOptions(getByLabelText("Kind of mortgage (optional)"), "btl_mortgage");
-    expect(queryByLabelText(/What your home is worth/)).toBeNull();
-    expect(getByLabelText(/^What the property is worth \(optional\)/)).toBeDefined();
-    await user.selectOptions(getByLabelText("Kind of mortgage (optional)"), "");
-    fireEvent.change(getByLabelText("Name"), { target: { value: "Buy to let flat" } });
-    expect(getByLabelText(/^What the property is worth/)).toBeDefined();
-  });
-
-  test("treats a negative typed balance as no mortgage balance in the equity line", async () => {
-    const { getByLabelText, getByTestId } = await openAsMortgage();
-    fireEvent.change(getByLabelText("Amount owed"), { target: { value: "-5000" } });
-    fireEvent.change(getByLabelText(/^What your home is worth \(optional\)/), {
-      target: { value: "300000" },
-    });
-    // A balance below 0 counts as none: 300,000 - 0 = 300,000, never 300,000 + 5,000.
-    const line = getByTestId("home-equity-line");
-    expect(line.textContent).toContain("£300,000");
-    expect(line.textContent).not.toContain("£305,000");
-  });
-
+// The mortgage's home value, its link select and its equity line moved to the combined home
+// form (owner, 10 December 2026: "Two rows, one form"): AddEditAccountsDialog.home.test.tsx.
+describe("the home value", () => {
   test("is not offered for other account types", async () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [] });
     const { getByText, queryByLabelText, user } = customRender(<AddEditAccountsDialogBtn />);
     await user.click(getByText("addAccount"));
-    expect(queryByLabelText(/What your home is worth/)).toBeNull();
-  });
-
-  test("is not offered when editing a mortgage", async () => {
-    mocks.mockUseLoaderData.mockReturnValue({
-      user: mockUser,
-      accounts: [{ id: "m1", name: "Mortgage", type: "Mortgage", balance: -200_000 }],
-    });
-    const { getByRole, queryByLabelText, user } = customRender(
-      <AddEditAccountsDialogBtn accountId="m1" isEditAccount isIconButton />,
-    );
-    await user.click(getByRole("button"));
-    expect(queryByLabelText(/What your home is worth/)).toBeNull();
+    expect(queryByLabelText(/What it is worth/)).toBeNull();
   });
 });

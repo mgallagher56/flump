@@ -3,6 +3,8 @@ import type {
   ConnectBankRequest,
   CreateAccountRequest,
   CreateMortgageWithPropertyRequest,
+  DeleteHomePairRequest,
+  SaveHomePairRequest,
   UpdateAccountRequest,
 } from "@flump/api-contract";
 import { AccountDetailsOption } from "@flump/api-contract";
@@ -150,6 +152,28 @@ export class FinanceController {
       body,
     );
     return { mortgage: toPublicAccount(mortgage), property: toPublicAccount(property) };
+  }
+
+  /**
+   * A home and its mortgage saved together from the combined home form (owner, 10 December 2026:
+   * "Two rows, one form"), in one transaction, each saved side at its version.
+   */
+  @Post("accounts/home-pair")
+  @HttpCode(200)
+  async saveHomePair(@Req() req: AuthenticatedRequest, @Body() body: SaveHomePairRequest) {
+    const { property, mortgage } = await this.financeService.saveHomePair(req.user.id, body);
+    return {
+      property: property ? toPublicAccount(property) : null,
+      mortgage: mortgage ? toPublicAccount(mortgage) : null,
+    };
+  }
+
+  /** A home and its mortgage deleted together, in one transaction. */
+  @Post("accounts/home-pair/delete")
+  @HttpCode(200)
+  @RateLimit("destructive")
+  async deleteHomePair(@Req() req: AuthenticatedRequest, @Body() body: DeleteHomePairRequest) {
+    return this.financeService.deleteHomePair(req.user.id, body);
   }
 
   @Patch("accounts/:id")
