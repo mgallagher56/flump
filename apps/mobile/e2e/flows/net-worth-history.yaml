@@ -20,10 +20,13 @@ appId: app.flump.mobile
     visible:
       id: "history-hero"
     timeout: 30000
-# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
+# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it. The chart,
+# whose spoken name carries the summary: the summary's own text is hidden from screen readers while
+# the chart is drawn (SAID_BY_CHART), so iOS leaves it out of the tree Maestro reads, as
+# account-detail.yaml checks the account chart.
 - scrollUntilVisible:
     element:
-      id: "history-chart-summary"
+      id: "history-chart"
     direction: DOWN
     timeout: 15000
 - assertNotVisible:

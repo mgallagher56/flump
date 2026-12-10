@@ -15,6 +15,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-settings"
     direction: DOWN
+    centerElement: true
     timeout: 10000
 - tapOn:
     id: "more-row-settings"
@@ -49,6 +50,7 @@ appId: app.flump.mobile
     element:
       id: "delete-account-confirm-field"
     direction: UP
+    centerElement: true
     timeout: 10000
 - tapOn:
     id: "delete-account-confirm-field"

@@ -22,6 +22,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-invoicing"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "more-row-invoicing"

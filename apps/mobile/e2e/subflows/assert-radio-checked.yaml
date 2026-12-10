@@ -1,0 +1,25 @@
+# Asserts that the radio button with test id ID is the checked one, on both platforms.
+#
+# Android: Maestro reads `checked` from the view. iOS: Maestro's `checked` is only a switch's
+# value ("1"), and React Native gives a radio button's state as its accessibility value, "radio
+# button, checked" or "radio button, unchecked", which Maestro reads as the element's text. So iOS
+# matches that value in full: "unchecked" never matches (settings-theme, 10 December 2026).
+appId: app.flump.mobile
+---
+- assertTrue:
+    condition: ${!!ID}
+    label: assert-radio-checked ID is set
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: ${ID}
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: ${ID}
+          text: "radio button, checked"

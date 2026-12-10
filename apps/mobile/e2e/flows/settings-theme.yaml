@@ -16,6 +16,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-settings"
     direction: DOWN
+    centerElement: true
     timeout: 10000
 - tapOn:
     id: "more-row-settings"
@@ -29,14 +30,16 @@ appId: app.flump.mobile
     visible:
       id: "settings-theme-system"
     timeout: 10000
-- assertVisible:
-    id: "settings-theme-system"
-    checked: true
+- runFlow:
+    file: ../subflows/assert-radio-checked.yaml
+    env:
+      ID: "settings-theme-system"
 - tapOn:
     id: "settings-theme-dark"
-- assertVisible:
-    id: "settings-theme-dark"
-    checked: true
+- runFlow:
+    file: ../subflows/assert-radio-checked.yaml
+    env:
+      ID: "settings-theme-dark"
 - takeScreenshot: settings-theme-dark-${THEME}
 # Read before the first frame: still Dark after the app is stopped and opened again.
 - stopApp
@@ -51,6 +54,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-settings"
     direction: DOWN
+    centerElement: true
     timeout: 10000
 - tapOn:
     id: "more-row-settings"
@@ -60,12 +64,14 @@ appId: app.flump.mobile
     visible:
       id: "settings-theme-dark"
     timeout: 10000
-- assertVisible:
-    id: "settings-theme-dark"
-    checked: true
+- runFlow:
+    file: ../subflows/assert-radio-checked.yaml
+    env:
+      ID: "settings-theme-dark"
 - tapOn:
     id: "settings-theme-system"
-- assertVisible:
-    id: "settings-theme-system"
-    checked: true
+- runFlow:
+    file: ../subflows/assert-radio-checked.yaml
+    env:
+      ID: "settings-theme-system"
 - takeScreenshot: settings-theme-system-${THEME}

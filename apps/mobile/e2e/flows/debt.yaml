@@ -18,6 +18,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-debt"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "more-row-debt"

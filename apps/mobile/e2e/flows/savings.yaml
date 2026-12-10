@@ -19,6 +19,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-savings"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "more-row-savings"
@@ -43,6 +44,7 @@ appId: app.flump.mobile
     element:
       id: "savings-hero-working-trigger"
     direction: UP
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "savings-hero-working-trigger"
@@ -56,6 +58,7 @@ appId: app.flump.mobile
     element:
       id: "savings-hero-working-trigger"
     direction: UP
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "savings-hero-working-trigger"

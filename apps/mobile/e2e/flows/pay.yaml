@@ -38,6 +38,7 @@ appId: app.flump.mobile
     element:
       id: "pay-hero-working-trigger"
     direction: UP
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "pay-hero-working-trigger"
@@ -52,6 +53,7 @@ appId: app.flump.mobile
     element:
       id: "pay-what-if-toggle"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "pay-what-if-toggle"
@@ -59,6 +61,7 @@ appId: app.flump.mobile
     element:
       id: "pay-change-amount"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "pay-change-amount"
@@ -95,6 +98,7 @@ appId: app.flump.mobile
     element:
       id: "pay-edit"
     direction: UP
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "pay-edit"
