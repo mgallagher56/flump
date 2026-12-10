@@ -31,10 +31,14 @@ export function formatWholePounds(value: number | null): string {
   return formatPounds(value, 0);
 }
 
-/** "+£2,575" and "-£300": a change with its sign, as web's Money with `signDisplay: "always"`. */
-function formatSignedPounds(value: number | null, fractionDigits: 0 | 2 = 0): string {
+/**
+ * "+£2,575" and "-£300": a change with its sign, as web's Money with `signDisplay: "always"`. A
+ * figure that rounds to zero has no sign ("£0", never "+£0"), as on web.
+ */
+export function formatSignedPounds(value: number | null, fractionDigits: 0 | 2 = 0): string {
   const text = formatPounds(value, fractionDigits);
-  return value === null || text.startsWith("-") ? text : `+${text}`;
+  const zero = value !== null && Number(value.toFixed(fractionDigits)) === 0;
+  return value === null || zero || text.startsWith("-") ? text : `+${text}`;
 }
 
 /** How a screen reader hears a figure: "minus £300", and "plus £2,575" for a signed rise. */

@@ -57,17 +57,17 @@ appId: app.flump.mobile
     id: "pay-what-if-toggle"
 - scrollUntilVisible:
     element:
-      id: "pay-rise-amount"
+      id: "pay-change-amount"
     direction: DOWN
     timeout: 15000
 - tapOn:
-    id: "pay-rise-amount"
+    id: "pay-change-amount"
 - eraseText: 10
 - inputText: "10000"
 - runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
-      id: "pay-rise-outcome"
+      id: "pay-change-outcome"
     direction: DOWN
     timeout: 15000
 - scrollUntilVisible:

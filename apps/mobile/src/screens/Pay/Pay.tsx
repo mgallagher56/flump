@@ -1,4 +1,4 @@
-import { DEFAULT_RAISE, selectPayRise } from "@flump/finance-engine/pay";
+import { DEFAULT_PAY_CHANGE, payChangeMin, selectPayChange } from "@flump/finance-engine/pay";
 import type { MonthlyPayParts, PayPage } from "@flump/finance-engine/pay";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -11,12 +11,12 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
+import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
 import { PayDetailsForm } from "../../components/PayDetailsForm/PayDetailsForm";
 import type {
   PayDetailsUpdate,
   PayDetailsValues,
 } from "../../components/PayDetailsForm/PayDetailsForm";
-import { PayRiseTool } from "../../components/PayRiseTool/PayRiseTool";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
@@ -72,8 +72,8 @@ export interface PayProps {
   links: PayWebLinks;
   /** Opens the app's own Pension page for employer contributions. */
   onOpenPension: () => void;
-  /** "The next £1,000": the app's pay rise calculator, handed this page's saved details (S14). */
-  onOpenNextThousand: (page: PayPage) => void;
+  /** The link under "Change your pay": the app's pay rise calculator, handed this page's saved details (S14). */
+  onOpenPayCalculator: (page: PayPage) => void;
   /** Opens the pay details sheet once (for example from Budget's "Add your salary"). */
   openDetails?: boolean;
   /**
@@ -94,14 +94,14 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
  * strip of three with theirs, "Show details" and the pay rise what-if closed under the saved
  * figures, in web's order and words. "Edit pay details" opens the details sheet, which saves the
  * six facts the estimate needs. Every figure comes from the engine (`selectPayPage`,
- * `selectPayRise`); tax is never shown in a warning colour.
+ * `selectPayChange`); tax is never shown in a warning colour.
  */
 export function Pay({
   onSignOut,
   marketingOrigin,
   links,
   onOpenPension,
-  onOpenNextThousand,
+  onOpenPayCalculator,
   openDetails = false,
   onDetailsOpened,
   now = () => new Date(),
@@ -142,7 +142,7 @@ export function Pay({
         skeleton={skeleton}
         links={links}
         onOpenPension={onOpenPension}
-        onOpenNextThousand={onOpenNextThousand}
+        onOpenPayCalculator={onOpenPayCalculator}
         openDetails={openDetails}
         onDetailsOpened={onDetailsOpened}
         onMessage={showMessages}
@@ -156,7 +156,7 @@ function Body({
   skeleton,
   links,
   onOpenPension,
-  onOpenNextThousand,
+  onOpenPayCalculator,
   openDetails,
   onDetailsOpened,
   onMessage,
@@ -165,7 +165,7 @@ function Body({
   skeleton: boolean;
   links: PayWebLinks;
   onOpenPension: () => void;
-  onOpenNextThousand: (page: PayPage) => void;
+  onOpenPayCalculator: (page: PayPage) => void;
   openDetails: boolean;
   onDetailsOpened?: () => void;
   onMessage: () => void;
@@ -201,7 +201,7 @@ function Body({
       data={data}
       links={links}
       onOpenPension={onOpenPension}
-      onOpenNextThousand={onOpenNextThousand}
+      onOpenPayCalculator={onOpenPayCalculator}
       openDetails={openDetails}
       onDetailsOpened={onDetailsOpened}
       onMessage={onMessage}
@@ -233,7 +233,7 @@ function Ready({
   data,
   links,
   onOpenPension,
-  onOpenNextThousand,
+  onOpenPayCalculator,
   openDetails,
   onDetailsOpened,
   onMessage,
@@ -241,7 +241,7 @@ function Ready({
   data: ReadyData;
   links: PayWebLinks;
   onOpenPension: () => void;
-  onOpenNextThousand: (page: PayPage) => void;
+  onOpenPayCalculator: (page: PayPage) => void;
   openDetails: boolean;
   onDetailsOpened?: () => void;
   onMessage: () => void;
@@ -355,7 +355,7 @@ function Ready({
         page={page}
         state={state}
         taxYear={rates.ratesYear}
-        onOpenNextThousand={onOpenNextThousand}
+        onOpenPayCalculator={onOpenPayCalculator}
       />
     );
   }
@@ -413,12 +413,12 @@ function WorkedOut({
   page,
   state,
   taxYear,
-  onOpenNextThousand,
+  onOpenPayCalculator,
 }: {
   page: PayPage;
   state: WorkedOutState;
   taxYear: string;
-  onOpenNextThousand: (page: PayPage) => void;
+  onOpenPayCalculator: (page: PayPage) => void;
 }) {
   const { strip, loanLeftOutNotice, otherAssumptions, payAfterPension, shareNotTakenHome } = state;
   const v = state.takeHome;
@@ -522,32 +522,31 @@ function WorkedOut({
       <PayRise
         page={page}
         savedSalary={page.savedSalary}
-        onOpenNextThousand={() => onOpenNextThousand(page)}
+        onOpenPayCalculator={() => onOpenPayCalculator(page)}
       />
     </>
   );
 }
 
 /**
- * Web's "Estimate a change" with "A pay rise", closed under the saved figures. Its input
- * lives here only: it never reaches the hero, the strip, storage or the network. "The next £1,000"
- * opens the app's pay rise calculator with this page's saved details (S14 device check).
+ * Web's "Estimate a change" with "Change your pay", closed under the saved figures. Its input
+ * lives here only: it never reaches the hero, the strip, storage or the network. The link under it
+ * opens the app's pay rise calculator with this page's saved details (S14 device check), where
+ * the other salaries, bonuses and pension choices are, as web links to its calculator.
  */
 function PayRise({
   page,
   savedSalary,
-  onOpenNextThousand,
+  onOpenPayCalculator,
 }: {
   page: PayPage;
   savedSalary: number;
-  onOpenNextThousand: () => void;
+  onOpenPayCalculator: () => void;
 }) {
-  const [salaryIncrease, setSalaryIncrease] = useState<number | null>(DEFAULT_RAISE);
-  const monthlyIncrease = useMemo(
-    () => selectPayRise(page, salaryIncrease ?? 0),
-    [page, salaryIncrease],
-  );
-  const modified = salaryIncrease !== DEFAULT_RAISE;
+  const [change, setChange] = useState<number | null>(DEFAULT_PAY_CHANGE);
+  const payChange = useMemo(() => selectPayChange(page, change ?? 0), [page, change]);
+  const monthly = payChange?.monthly ?? 0;
+  const modified = change !== DEFAULT_PAY_CHANGE;
   return (
     <ScenarioZone
       title={ZONE.title}
@@ -555,30 +554,31 @@ function PayRise({
       collapsible
       showLabel={ZONE.show}
       summary={
-        modified && salaryIncrease !== null && monthlyIncrease > 0
-          ? zoneSummaryModified(salaryIncrease, monthlyIncrease)
+        modified && change !== null && monthly !== 0
+          ? zoneSummaryModified(change, monthly)
           : zoneSummarySaved(savedSalary)
       }
       isModified={modified}
-      onReset={() => setSalaryIncrease(DEFAULT_RAISE)}
-      announcement={modified ? zoneAnnouncement(monthlyIncrease) : ""}
+      onReset={() => setChange(DEFAULT_PAY_CHANGE)}
+      announcement={modified ? zoneAnnouncement(monthly) : ""}
       noticeLead={ZONE.unverifiedBanner}
       footer={
         <Button
-          label={ZONE.nextThousand}
+          label={ZONE.calculator}
           variant="link"
           size="sm"
           accessibilityRole="link"
-          testID="pay-next-thousand"
-          onPress={onOpenNextThousand}
+          testID="pay-calculator-link"
+          onPress={onOpenPayCalculator}
         />
       }
       testID="pay-what-if"
     >
-      <PayRiseTool
-        salaryIncrease={salaryIncrease}
-        monthlyIncrease={monthlyIncrease}
-        onSalaryIncreaseChange={setSalaryIncrease}
+      <PayChangeTool
+        change={change}
+        min={payChangeMin(savedSalary)}
+        payChange={payChange}
+        onChangeChange={setChange}
       />
     </ScenarioZone>
   );

@@ -81,7 +81,9 @@ const formatWith = (
   if (negative) {
     return { text: `-${magnitude}`, spoken: `minus ${magnitude}` };
   }
-  if (signDisplay === "always") {
+  // Anything that rounds to zero must not read as a signed figure ("£0", never "+£0"), as in
+  // compact notation below.
+  if (signDisplay === "always" && normalised > 0) {
     return { text: `+${magnitude}`, spoken: `plus ${magnitude}` };
   }
   return { text: magnitude };

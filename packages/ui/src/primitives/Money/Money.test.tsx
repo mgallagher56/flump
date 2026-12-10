@@ -79,6 +79,14 @@ describe("Money", () => {
     expect(formatMoney(50, { signDisplay: "auto" }).text).toBe("£50");
   });
 
+  it("never signs a figure that rounds to zero, even when signDisplay is always", () => {
+    expect(formatMoney(0, { signDisplay: "always", fractionDigits: 0 })).toEqual({ text: "£0" });
+    expect(formatMoney(0.4, { signDisplay: "always", fractionDigits: 0 })).toEqual({ text: "£0" });
+    expect(formatMoney(-0.4, { signDisplay: "always", fractionDigits: 0 })).toEqual({ text: "£0" });
+    // The edge: half a pound rounds up to £1, which is signed.
+    expect(formatMoney(0.5, { signDisplay: "always", fractionDigits: 0 }).text).toBe("+£1");
+  });
+
   it("supports other currencies", () => {
     expect(formatMoney(1000, { currency: "EUR" }).text).toBe("€1,000");
   });

@@ -1,21 +1,20 @@
 import {
-  DEFAULT_RAISE,
+  DEFAULT_PAY_CHANGE,
   getUkTaxYearContext,
+  payChangeMin,
+  selectPayChange,
   selectPayPage,
-  selectPayRise,
 } from "@flump/finance-engine";
 import type { PayThirdCard } from "@flump/finance-engine";
 import {
   ButtonLink,
   DELTA_PANEL_COPY,
-  EXPLORER_COPY,
   HeroFigure,
   KpiCard,
   KpiStrip,
   Money,
   ProjectionNotice,
   ScenarioZone,
-  Tabs,
   TaxRatesStatusBanner,
 } from "@repo/ui";
 import { useMemo, useState } from "react";
@@ -25,8 +24,7 @@ import { TaxEstimateNote } from "~/components/tax/TaxEstimateNote/TaxEstimateNot
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
-import { NextPoundExplorer, useNextPoundScenario } from "../NextPoundExplorer/NextPoundExplorer";
-import { PayRiseTool } from "../PayRiseTool/PayRiseTool";
+import { PayChangeTool } from "../PayChangeTool/PayChangeTool";
 import { TakeHomeBreakdown } from "../TakeHomeBreakdown/TakeHomeBreakdown";
 import {
   calculatorRoot,
@@ -39,10 +37,8 @@ import {
   zoneLink,
 } from "./TakeHomeCalculator.styles";
 
-const TOOLS = [
-  { value: "pay-rise", label: "A pay rise" },
-  { value: "next-pound", label: EXPLORER_COPY.tabNextThousand },
-];
+/** The pay rise calculator: every other salary, bonus and pension option, with its chart. */
+const CALCULATOR_HREF = "/tools/uk-pay-rise-take-home-calculator";
 const PROFILE_HREF = "/app/profile";
 /** Salary lives in the age and pay section of the Profile page. */
 const SALARY_HREF = "/app/profile#settings-age-and-pay";
@@ -77,7 +73,8 @@ export interface TakeHomeCalculatorProps {
  * estimate" inside it (owner ruling 2026-11-15: a calculator-style page leads with the answer it
  * exists to give), the saved pay before tax and what comes off it in the strip, every part of the
  * pay behind one quiet "Show details",
- * then one ScenarioZone holding the what-ifs ("A pay rise", "The next £1,000").
+ * then one ScenarioZone holding the one what-if, "Change your pay" (owner, 10 December 2026: the
+ * "next £1,000" chart and its options left this page; the pay rise calculator keeps them).
  */
 export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   initialSalary,
@@ -104,33 +101,12 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   );
   const { facts, savedSalary, state } = page;
 
-  const [salaryIncrease, setSalaryIncrease] = useState<number>(DEFAULT_RAISE);
-  const [tool, setTool] = useState("pay-rise");
+  const [change, setChange] = useState<number>(DEFAULT_PAY_CHANGE);
+  const payChange = useMemo(() => selectPayChange(page, change), [page, change]);
+  const monthly = payChange?.monthly ?? 0;
 
-  const monthlyIncrease = useMemo(
-    () => selectPayRise(page, salaryIncrease),
-    [page, salaryIncrease],
-  );
-
-  // "The next £1,000" starts from the same saved figures and resets with the zone.
-  const nextPound = useNextPoundScenario({
-    salary: savedSalary,
-    taxRegion: profile?.taxRegion,
-    studentLoanPlans: profile?.studentLoanPlans,
-    studentLoanPlan: profile?.studentLoanPlan,
-    // The same value selectTakeHome uses: salary sacrifice is a payroll arrangement, so it is off
-    // for self-employed people, and the explorer starts from the same take-home as the KPI.
-    isSalarySacrifice:
-      facts.employmentType === "self-employed" ? false : facts.isSalarySacrifice === true,
-    pensionPercent: facts.pensionPercent ?? 0,
-    taxYear,
-  });
-
-  const payRiseModified = salaryIncrease !== DEFAULT_RAISE;
-  const resetScenario = () => {
-    nextPound.reset();
-    setSalaryIncrease(DEFAULT_RAISE);
-  };
+  const changeModified = change !== DEFAULT_PAY_CHANGE;
+  const resetScenario = () => setChange(DEFAULT_PAY_CHANGE);
 
   const profileLink = (label: string, variant: "primary" | "link", href = PROFILE_HREF) =>
     variant === "primary" ? (
@@ -346,44 +322,40 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
 
       <ScenarioZone
         announcement={
-          payRiseModified && tool === "pay-rise"
-            ? `estimated change in take-home pay ${formatCurrency(monthlyIncrease)} a month`
+          changeModified
+            ? monthly < 0
+              ? `estimated change in take-home pay: ${formatCurrency(-monthly)} a month less`
+              : `estimated change in take-home pay: ${formatCurrency(monthly)} a month more`
             : undefined
         }
         collapsible
         id="scenario-zone"
-        isModified={payRiseModified || nextPound.isModified}
+        isModified={changeModified}
         notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}
-        intro="Thinking about a new job, a promotion or a pay rise? See what your take-home pay would be."
+        intro="Thinking about a new job, a pay rise or a change in hours? See how your take-home pay would change."
         showLabel="Show estimate: change your pay"
         summary={
-          payRiseModified && monthlyIncrease > 0
-            ? `Your illustration: a ${formatCurrency(salaryIncrease)} pay rise adds an estimated ${formatCurrency(monthlyIncrease)} a month to your take-home pay.`
+          changeModified && monthly !== 0
+            ? change > 0
+              ? `Your illustration: a ${formatCurrency(change)} pay rise adds an estimated ${formatCurrency(monthly)} a month to your take-home pay.`
+              : `Your illustration: ${formatCurrency(-change)} less pay a year takes an estimated ${formatCurrency(-monthly)} a month off your take-home pay.`
             : `Starting from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`
         }
         title="Estimate a change"
         onReset={resetScenario}
       >
-        {/* Real tab panels; only the active one is mounted, so the explorer's curve is not worked out until opened. */}
-        <Tabs
-          aria-label={EXPLORER_COPY.tabsLabel}
-          items={TOOLS}
-          size="sm"
-          value={tool}
-          onValueChange={setTool}
-        >
-          <Tabs.Panel value="pay-rise">
-            <PayRiseTool
-              monthlyIncrease={monthlyIncrease}
-              salaryIncrease={salaryIncrease}
-              onApplyIncrease={onApplyIncrease}
-              onSalaryIncreaseChange={setSalaryIncrease}
-            />
-          </Tabs.Panel>
-          <Tabs.Panel value="next-pound">
-            <NextPoundExplorer scenario={nextPound} unverifiedInPageNotice />
-          </Tabs.Panel>
-        </Tabs>
+        <PayChangeTool
+          change={change}
+          min={payChangeMin(salary)}
+          payChange={payChange}
+          onChangeChange={setChange}
+          onTryInSavings={onApplyIncrease}
+        />
+        {profileLink(
+          "Try other salaries, bonuses and pensions in the pay rise calculator",
+          "link",
+          CALCULATOR_HREF,
+        )}
       </ScenarioZone>
     </div>
   );

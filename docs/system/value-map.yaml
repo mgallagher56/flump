@@ -4077,7 +4077,7 @@ figures:
       - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
     links: [L24, L31]
     verdict: not-checked
-    note: "Built on selectTakeHome (take-home) and selectPayRise; web and the mobile app call the same builder. Added after the audit; not checked by it."
+    note: "Built on selectTakeHome (take-home) and selectPayChange; web and the mobile app call the same builder. Added after the audit; not checked by it."
 
   - id: pension-page
     name: Pension page (pots total, going in, contribution what-if, tax trap)

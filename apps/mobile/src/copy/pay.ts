@@ -1,6 +1,6 @@
 /**
  * The Pay tab's words (E12 S13, plan 9.10d), copied from web's Take-home pay page so both apps say
- * the same: `TakeHomeContainer`, `TakeHomeCalculator`, `TakeHomeBreakdown`, `PayRiseTool`,
+ * the same: `TakeHomeContainer`, `TakeHomeCalculator`, `TakeHomeBreakdown`, `PayChangeTool`,
  * `TaxEstimateNote`, `DELTA_PANEL_COPY` and, for the pay details sheet, the fields of web's
  * `AgeAndPaySection`, `ProfileTab` and `PensionDetails`. Web's `payCopyParity.test.tsx` pins each
  * one to web's own. Where a web link opens a page the app does not have, the words say "on the
@@ -8,7 +8,7 @@
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. "Estimate" for
  * what Flump works out; facts only, with no advice about pay or pensions (advice policy R1). The
- * figures come from the engine (`selectPayPage`, `selectPayRise`); these functions only put them
+ * figures come from the engine (`selectPayPage`, `selectPayChange`); these functions only put them
  * into words.
  */
 import type { PayThirdCard } from "@flump/finance-engine/pay";
@@ -20,7 +20,7 @@ const pounds = (value: number) => formatCurrency(value);
 /** Web's `PageHeader` on the Take-home pay page. */
 export const PAY = {
   title: "Take-home pay",
-  description: "What you take home each month, and what a pay rise would change.",
+  description: "What you take home each month, and what a change in pay would do to it.",
   /** Opens the pay details sheet. Mobile only: web edits these on Profile and Pension. */
   editDetails: "Edit pay details",
   /** Read out while the figures load. Mobile only. */
@@ -97,38 +97,49 @@ export const sharePercent = (share: number) => formatPercent(share, { fraction: 
 export const taxEstimateNote = (taxYear: string) =>
   `Estimate for ${taxYear}, based on the figures you entered`;
 
-/** Web's what-if zone around "A pay rise". */
+/** Web's what-if zone around "Change your pay". */
 export const ZONE = {
   title: "Estimate a change",
   /** Web's zone `intro`: the invitation under the heading, open or closed. */
   intro:
-    "Thinking about a new job, a promotion or a pay rise? See what your take-home pay would be.",
+    "Thinking about a new job, a pay rise or a change in hours? See how your take-home pay would change.",
   show: "Show estimate: change your pay",
   /** Web's `DELTA_PANEL_COPY.unverifiedBanner`, first in the zone's notice. */
   unverifiedBanner:
     "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
-  /** Web's tab name for "The next £1,000" (`EXPLORER_COPY.tabNextThousand`): the app's tool. */
-  nextThousand: "The next £1,000",
+  /** Web's link to the pay rise calculator, which holds every other option (the app's tool). */
+  calculator: "Try other salaries, bonuses and pensions in the pay rise calculator",
 } as const;
 
 /** Web's summary while the zone is closed and nothing has changed. */
 export const zoneSummarySaved = (salary: number) =>
   `Starting from your saved salary of ${pounds(salary)} a year and your take-home pay above.`;
 
-/** Web's summary once a pay rise is tried that adds something. */
-export const zoneSummaryModified = (salaryIncrease: number, monthlyIncrease: number) =>
-  `Your illustration: a ${pounds(salaryIncrease)} pay rise adds an estimated ${pounds(monthlyIncrease)} a month to your take-home pay.`;
+/**
+ * Web's summary once a change in pay is tried that changes the take-home pay. A rise and a fall
+ * each have their own words, so no figure needs a sign.
+ */
+export const zoneSummaryModified = (change: number, monthly: number) =>
+  change > 0
+    ? `Your illustration: a ${pounds(change)} pay rise adds an estimated ${pounds(monthly)} a month to your take-home pay.`
+    : `Your illustration: ${pounds(-change)} less pay a year takes an estimated ${pounds(-monthly)} a month off your take-home pay.`;
 
-/** Web's announcement once the pay rise changes. */
-export const zoneAnnouncement = (monthlyIncrease: number) =>
-  `estimated change in take-home pay ${pounds(monthlyIncrease)} a month`;
+/** Web's announcement once the change in pay changes. */
+export const zoneAnnouncement = (monthly: number) =>
+  monthly < 0
+    ? `estimated change in take-home pay: ${pounds(-monthly)} a month less`
+    : `estimated change in take-home pay: ${pounds(monthly)} a month more`;
 
-/** Web's `PayRiseTool`, with a typed amount in place of the slider. */
-export const PAY_RISE = {
-  label: "Pay rise a year, before tax",
+/** Web's `PayChangeTool`, with a typed amount in place of the slider. */
+export const PAY_CHANGE = {
+  label: "Change in pay a year, before tax",
+  hint: "For less pay, use a minus, such as -£5,000.",
   result: "Change in take-home pay",
   /** After the signed figure: "+£283 a month". */
   unit: "a month",
+  /** The list of what changes, from the engine's `selectPayChange` parts. */
+  partsHeading: "What changes each month",
+  payBeforeTax: "Pay before tax",
 } as const;
 
 /** The pay details sheet: web's field labels and options, where web edits each. */

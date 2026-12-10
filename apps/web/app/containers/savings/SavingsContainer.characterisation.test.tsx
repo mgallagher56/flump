@@ -424,12 +424,14 @@ describe("How it could grow", () => {
 });
 
 describe("a pay rise handed over from Take-home pay", () => {
-  it("opens the zone, says the yearly amount and adds the monthly rise to the forecast", () => {
-    // 125.4 a month is kept as a whole 125 (parsePayRise); 125 x 12 = 1,500 a year. The forecast
+  it("opens the zone, says the monthly amount and adds it to the forecast", () => {
+    // 125.4 a month is kept as a whole 125 (parsePayRise), shown as it is added. The forecast
     // runs on 300 + 125 = 425 a month: 425 x 60 = 25,500 paid in.
     mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 125.4 } };
     const result = forecast(OWNER);
-    expect(pageText()).toContain("Pay rise from the take-home pay tool: £1,500 a year");
+    expect(pageText()).toContain(
+      "Extra take-home pay from the pay rise you tried: £125 a month, added to what you save",
+    );
     expect(result.split).toBe("You pay in£25,500Interest~£6,610");
   });
 });

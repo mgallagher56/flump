@@ -35,7 +35,7 @@ export default function PayTab() {
           ageAndPay: webLink(shell, SALARY_WEB_ROUTE),
         }}
         onOpenPension={() => router.push({ pathname: "/page/[key]", params: { key: "pension" } })}
-        onOpenNextThousand={(page) => openPayRiseFromPay(router, page)}
+        onOpenPayCalculator={(page) => openPayRiseFromPay(router, page)}
       />
     </OfflineReading>
   );

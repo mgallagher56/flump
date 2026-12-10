@@ -320,7 +320,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         marketingOrigin={ORIGIN}
         links={{ ageAndPay: LINK }}
         onOpenPension={noop}
-        onOpenNextThousand={noop}
+        onOpenPayCalculator={noop}
         now={NOW}
       />
     ),
@@ -479,7 +479,7 @@ beforeAll(async () => {
           marketingOrigin={ORIGIN}
           links={{ ageAndPay: LINK }}
           onOpenPension={noop}
-          onOpenNextThousand={noop}
+          onOpenPayCalculator={noop}
           now={NOW}
         />
       </ShellContext.Provider>

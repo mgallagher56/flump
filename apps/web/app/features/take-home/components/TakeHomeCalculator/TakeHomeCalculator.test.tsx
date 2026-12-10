@@ -1,6 +1,6 @@
 import { selectPayPage } from "@flump/finance-engine";
 import { findFigures } from "@repo/ui/testing";
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -17,18 +17,6 @@ vi.mock("@flump/finance-engine", async (importOriginal) => {
   return { ...actual, selectPayPage: vi.fn(actual.selectPayPage) };
 });
 
-const scenarioSpy = vi.hoisted(() => vi.fn());
-vi.mock("../NextPoundExplorer/NextPoundExplorer", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../NextPoundExplorer/NextPoundExplorer")>();
-  return {
-    ...actual,
-    useNextPoundScenario: (args: Parameters<typeof actual.useNextPoundScenario>[0]) => {
-      scenarioSpy(args);
-      return actual.useNextPoundScenario(args);
-    },
-  };
-});
-
 const SAVED: Partial<UserProfile> = {
   employmentType: "employed",
   pensionPercent: 5,
@@ -41,13 +29,6 @@ const withProfile = (overrides: Partial<UserProfile> = {}) => ({
 });
 
 const hero = (container: HTMLElement) => container.querySelector('[data-tone="hero"]');
-
-const openTool = (getByRole: (role: string, opts: { name: string }) => HTMLElement) => {
-  const tab = getByRole("tab", { name: "The next £1,000" });
-  fireEvent.pointerDown(tab, { button: 0 });
-  fireEvent.mouseDown(tab, { button: 0 });
-  fireEvent.keyDown(tab, { key: "Enter", code: "Enter" });
-};
 
 describe("<TakeHomeCalculator /> saved figures", () => {
   afterEach(() => vi.useRealTimers());
@@ -205,21 +186,6 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     expect(sacrifice.container.textContent).not.toBe(netText);
   });
 
-  test("the explorer starts without salary sacrifice for a self-employed user, as the KPI does", () => {
-    scenarioSpy.mockClear();
-    customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
-      withProfile({
-        employmentType: "self-employed",
-        isSalarySacrifice: true,
-        pensionEmployerPercent: 4,
-      }),
-    );
-    expect(scenarioSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ isSalarySacrifice: false }),
-    );
-  });
-
   test("says which rates are used when the calendar is past the latest supported year", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2028-06-01T12:00:00Z"));
@@ -271,6 +237,8 @@ const ZONE_SHOW = "Show estimate: change your pay";
 const openZone = (getByRole: (role: string, opts: { name: string }) => HTMLElement) =>
   fireEvent.click(getByRole("button", { name: ZONE_SHOW }));
 
+const CHANGE_LABEL = "Change in pay a year, before tax";
+
 describe("<TakeHomeCalculator /> the scenario zone", () => {
   test("starts closed with the saved salary and take-home, then the last illustration", () => {
     const { container, getByLabelText, getByRole, queryByLabelText } = customRender(
@@ -280,7 +248,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     const summary = () => container.querySelector('[data-testid="scenario-zone-summary"]');
     const toggle = getByRole("button", { name: ZONE_SHOW });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(queryByLabelText("Pay rise a year, before tax")).toBeNull();
+    expect(queryByLabelText(CHANGE_LABEL)).toBeNull();
     expect(container.querySelectorAll('[data-notice="projection"]')).toHaveLength(0);
     // The take-home figure stays in the hero alone (one headline figure), so the summary names
     // the salary and points at it.
@@ -288,16 +256,46 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
       "Starting from your saved salary of £45,000 a year and your take-home pay above.",
     );
     fireEvent.click(toggle);
-    fireEvent.change(getByLabelText("Pay rise a year, before tax"), {
-      target: { value: "10000" },
-    });
+    fireEvent.change(getByLabelText(CHANGE_LABEL), { target: { value: "10000" } });
     fireEvent.click(getByRole("button", { name: "Hide estimate" }));
     expect(summary()?.textContent).toMatch(
       /^Your illustration: a £10,000 pay rise adds an estimated £[\d,]+ a month to your take-home pay\.$/,
     );
   });
 
-  test("a pay rise changes the outcome, never the headline, sends no request, and resets", () => {
+  test("a fall in pay has its own summary, with no minus signs in the words", () => {
+    const { container, getByLabelText, getByRole } = customRender(
+      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      withProfile(),
+    );
+    openZone(getByRole);
+    fireEvent.change(getByLabelText(CHANGE_LABEL), { target: { value: "-5000" } });
+    fireEvent.click(getByRole("button", { name: "Hide estimate" }));
+    expect(container.querySelector('[data-testid="scenario-zone-summary"]')?.textContent).toMatch(
+      /^Your illustration: £5,000 less pay a year takes an estimated £[\d,]+ a month off your take-home pay\.$/,
+    );
+  });
+
+  test("the slider runs from £50,000 less to £50,000 more, and never below the salary", () => {
+    const high = customRender(
+      <TakeHomeCalculator initialSalary={80_000} onApplyIncrease={vi.fn()} />,
+      withProfile(),
+    );
+    openZone(high.getByRole);
+    const slider = high.getByRole("slider");
+    expect(slider.getAttribute("min")).toBe("-50000");
+    expect(slider.getAttribute("max")).toBe("50000");
+    high.unmount();
+    const low = customRender(
+      <TakeHomeCalculator initialSalary={20_000} onApplyIncrease={vi.fn()} />,
+      withProfile(),
+    );
+    openZone(low.getByRole);
+    // £500 of pay is the least left: 20,000 - 500 = 19,500.
+    expect(low.getByRole("slider").getAttribute("min")).toBe("-19500");
+  });
+
+  test("a change in pay changes the outcome, never the headline, sends no request, and resets", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { container, getByLabelText, getByRole, getByText, queryByRole } = customRender(
       <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
@@ -309,9 +307,9 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     expect(getByText("Illustration, not saved")).toBeDefined();
     expect(queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
 
-    const input = getByLabelText("Pay rise a year, before tax") as HTMLInputElement;
+    const input = getByLabelText(CHANGE_LABEL) as HTMLInputElement;
     expect(input.type).not.toBe("number");
-    fireEvent.change(input, { target: { value: "10000" } });
+    fireEvent.change(input, { target: { value: "-10000" } });
     expect(hero(container)?.textContent).toBe(saved);
     expect(reset()).toBeDefined();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -321,39 +319,55 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     fetchSpy.mockRestore();
   });
 
-  test("sends the monthly change to savings", () => {
-    const onApplyIncrease = vi.fn();
+  test("lists what changes each month, from the engine's parts", () => {
     const { getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={onApplyIncrease} />,
+      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
-    fireEvent.click(getByRole("button", { name: "Model this in savings" }));
-    expect(onApplyIncrease.mock.calls[0][0]).toBeGreaterThan(0);
+    // The default £5,000 rise on £32,000 (pay-page.test.ts works it out by hand).
+    const rows = within(getByRole("list"))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent?.replace(/plus £[\d,]+$/, ""));
+    expect(rows).toEqual([
+      "Pay before tax+£416",
+      "Income Tax+£79",
+      "National Insurance+£33",
+      "Pension+£21",
+      "Take-home pay+£283",
+    ]);
   });
 
-  test("switches to the next £1,000, seeded from the saved salary, and resets with the zone", () => {
-    const { container, getByRole, getByLabelText } = customRender(
+  test("tries a rise in the savings forecast with the monthly change, and offers none for a fall", () => {
+    const onApplyIncrease = vi.fn();
+    const { getByLabelText, getByRole, queryByRole } = customRender(
+      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={onApplyIncrease} />,
+      withProfile(),
+    );
+    openZone(getByRole);
+    fireEvent.click(getByRole("button", { name: "Try this in your savings forecast" }));
+    expect(onApplyIncrease).toHaveBeenCalledWith(283);
+    fireEvent.change(getByLabelText(CHANGE_LABEL), { target: { value: "-5000" } });
+    expect(queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
+  });
+
+  test("has no 'next £1,000' tab or options, and links to the pay rise calculator for them", () => {
+    const { container, getByRole, queryByRole } = customRender(
       <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
+    expect(queryByRole("tab")).toBeNull();
+    expect(queryByRole("button", { name: "Salary and deduction options" })).toBeNull();
     expect(container.querySelector('[data-testid="marginal-rate-explorer"]')).toBeNull();
-    openTool(getByRole);
-    expect(container.querySelector('[data-testid="marginal-rate-explorer"]')).not.toBeNull();
-    // The pay starts at the saved salary, so it waits under "Salary and deduction options".
-    fireEvent.click(getByRole("button", { name: "Salary and deduction options" }));
-    const pay = () => getByLabelText("Pay before tax a year input") as HTMLInputElement;
-    expect(pay().value).toBe("£45,000");
-    fireEvent.change(getByLabelText("Pay before tax a year"), {
-      target: { value: "80000" },
-    });
-    expect(pay().value).toBe("£80,000");
-    fireEvent.click(getByRole("button", { name: "Reset to saved figures" }));
-    expect(pay().value).toBe("£45,000");
+    expect(
+      getByRole("link", {
+        name: "Try other salaries, bonuses and pensions in the pay rise calculator",
+      }).getAttribute("href"),
+    ).toBe("/tools/uk-pay-rise-take-home-calculator");
   });
 
-  test("shows the 'Unverified estimate' sentence once, in the zone's one notice, in either tab", () => {
+  test("shows the 'Unverified estimate' sentence once, in the zone's one notice", () => {
     const { container, getByRole } = customRender(
       <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
       withProfile(),
@@ -361,9 +375,6 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     const count = () =>
       (container.textContent?.match(/These tax figures have not yet been checked/g) ?? []).length;
     openZone(getByRole);
-    expect(container.querySelectorAll('[data-notice="projection"]')).toHaveLength(1);
-    expect(count()).toBe(1);
-    openTool(getByRole);
     expect(container.querySelectorAll('[data-notice="projection"]')).toHaveLength(1);
     expect(count()).toBe(1);
   });

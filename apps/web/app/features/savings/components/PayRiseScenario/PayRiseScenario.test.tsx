@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { PayRiseScenario } from "./PayRiseScenario";
 
 describe("<PayRiseScenario />", () => {
-  it("shows the pay rise as a yearly scenario input", () => {
+  it("shows the extra take-home pay a month, as the forecast adds it", () => {
     render(<PayRiseScenario monthlyIncrease={230} onRemove={vi.fn()} />);
-    expect(screen.getByText(/Pay rise from the take-home pay tool:/)).toBeDefined();
-    expect(screen.getByText("£2,760")).toBeDefined();
+    expect(screen.getByText(/Extra take-home pay from the pay rise you tried:/).textContent).toBe(
+      "Extra take-home pay from the pay rise you tried: £230 a month, added to what you save",
+    );
   });
 
   it("can be removed", () => {
