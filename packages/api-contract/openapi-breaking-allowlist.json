@@ -247,6 +247,6 @@
   {
     "kind": "removed-path",
     "where": "/v1/accounts/{id}/goal",
-    "reason": "Several goals per account (owner, 10 Dec 2026): the one-goal GET, PUT and DELETE are replaced by GET /account-goals, GET and POST /accounts/{id}/goals, PATCH and DELETE /account-goals/{id}. Only the web app called them, and it moves in the same change; the mobile app never called them and is not released."
+    "reason": "Several goals per account (owner, 10 Dec 2026; independent Fable decider guard sign-off 10 Dec 2026): the one-goal GET, PUT and DELETE are replaced by GET /account-goals, GET and POST /accounts/{id}/goals, PATCH and DELETE /account-goals/{id}. Only the web app called them, and it moves in the same change; the mobile app never called them and is not released."
   }
 ]
