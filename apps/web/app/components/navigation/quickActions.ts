@@ -27,7 +27,7 @@ export const ADD_PARAM = "add";
 export const ADD_ACCOUNT_ROUTE = `/app/accounts?${ADD_PARAM}=1`;
 /** Accounts: the monthly check-in. */
 export const CHECK_IN_ROUTE = "/app/accounts?checkIn=1";
-/** Budget: the editor, with the add row of the top spending section open. */
+/** Budget: the editor, with the everyday expenses add row open (as on the app). */
 const ADD_EXPENSE_ROUTE = `/app/budget?${ADD_PARAM}=1`;
 /** Cards and loans: the add a debt dialog. */
 const ADD_DEBT_ROUTE = `/app/debt?${ADD_PARAM}=1`;

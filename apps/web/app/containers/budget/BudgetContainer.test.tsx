@@ -522,16 +522,16 @@ describe("BudgetContainer", () => {
       expect(update(new URLSearchParams("setup=common&month=6")).toString()).toBe("month=6");
     });
 
-    it("?add=1 (Add an expense) opens the editor with the top spending section's add row open", () => {
+    it("?add=1 (Add an expense) opens the editor with the everyday expenses add row open", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
       mockSearchParams = new URLSearchParams("add=1&month=6");
       mockSetSearchParams.mockClear();
       render(<BudgetContainer />);
       expect(screen.getByTestId("budget-editor")).toBeDefined();
       const names = document.querySelectorAll<HTMLInputElement>('[id^="budget-editor-new-name-"]');
-      // One add row open, in a spending section (never Money in), with its name focused.
+      // One add row open, in everyday expenses (as on the app), with its name focused.
       expect(names).toHaveLength(1);
-      expect(names[0]?.id).not.toBe("budget-editor-new-name-income");
+      expect(names[0]?.id).toBe("budget-editor-new-name-expenses");
       expect(document.activeElement).toBe(names[0]);
       // Dropped without moving the reader (useAddParam's own test checks the others are kept).
       expect(mockSetSearchParams).toHaveBeenCalledWith(expect.any(Function), {

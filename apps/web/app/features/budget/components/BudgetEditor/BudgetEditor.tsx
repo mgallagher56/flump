@@ -109,11 +109,14 @@ export interface BudgetEditorProps {
   /** Show sole/joint ownership and share controls for sole/new items (profile preference). */
   partnerMode?: boolean;
   /**
-   * Opens with the add row of the first spending section open and its name focused: the editor
+   * Opens with the add row of everyday expenses (else the first spending section) open and its name focused: the editor
    * as the "Add an expense" quick action (`?add=1`) opens it.
    */
   startAdding?: boolean;
 }
+
+/** Everyday expenses: where "Add an expense" starts, as on the app. */
+const EVERYDAY_EXPENSES = "expenses";
 
 const FREQUENCY_OPTIONS = [
   { value: "monthly", label: "a month" },
@@ -899,10 +902,17 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   const sectionOrder = Array.from(
     new Set([INCOME, ...rankedOrder.filter((c) => categories.includes(c)), ...categories]),
   );
-  // Where "Add an expense" starts: the first spending section, taken once on opening.
-  const [addingIn] = useState(() =>
-    startAdding ? sectionOrder.find((category) => category !== INCOME) : undefined,
-  );
+  // Where "Add an expense" starts: everyday expenses, as on the app, or the first spending section
+  // when this budget has no such category. Taken once on opening.
+  const [addingIn] = useState(() => {
+    if (!startAdding) {
+      return undefined;
+    }
+    if (sectionOrder.includes(EVERYDAY_EXPENSES)) {
+      return EVERYDAY_EXPENSES;
+    }
+    return sectionOrder.find((category) => category !== INCOME);
+  });
 
   // Saved rows a linked row stands in for count nowhere, so they are not listed.
   const listed = entries.filter((e) => !shadowedIds.includes(e.id));
