@@ -18,4 +18,7 @@ export const createStyles = (theme: Theme) =>
     // The name and category wrap at large text rather than clip.
     label: { flex: 1, gap: theme.spacing["1"] },
     amount: { alignItems: "flex-end" },
+    // At large text: the seal and chevron sit level with the name; the amount goes under it.
+    rowStacked: { alignItems: "flex-start" },
+    amountStacked: { alignItems: "flex-start", paddingTop: theme.spacing["1"] },
   });

@@ -515,33 +515,37 @@ function Ready({
           openLabel={RECORDS.drawer}
           testID="self-assessment-records"
         >
-          {page.recordSources.map((source) => (
-            <View key={source} style={styles.group} testID={`self-assessment-records-${source}`}>
-              {/* Web's group heading: the source's seal, its name and what it holds. */}
-              <View style={styles.groupHeader}>
-                <IconTile name={SOURCE_TILE[source]} size={32} tone="violet" />
-                <View style={styles.groupTitles}>
-                  <Text accessibilityRole="header" textStyle="heading.sm">
-                    {SOURCE_LABEL[source]}
-                  </Text>
-                  <Text textStyle="body.sm" color="secondary" tabular>
-                    {recordTypeCounts(
-                      records.filter(
-                        (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
-                      ),
-                    )}
-                  </Text>
+          {page.recordSources.map((source) => {
+            const groupRecords = records.filter(
+              (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
+            );
+            return (
+              <View key={source} style={styles.group} testID={`self-assessment-records-${source}`}>
+                {/* Web's group heading: the source's seal, its name and what it holds. */}
+                <View style={styles.groupHeader}>
+                  <IconTile name={SOURCE_TILE[source]} size={32} tone="violet" />
+                  <View style={styles.groupTitles}>
+                    <Text accessibilityRole="header" textStyle="heading.sm">
+                      {SOURCE_LABEL[source]}
+                    </Text>
+                    <Text
+                      textStyle="body.sm"
+                      color="secondary"
+                      tabular
+                      testID={`self-assessment-records-${source}-counts`}
+                    >
+                      {recordTypeCounts(groupRecords)}
+                    </Text>
+                  </View>
                 </View>
+                <TaxRecordList
+                  records={groupRecords}
+                  onOpen={(id) => setSheet({ mode: "edit", id })}
+                  testID={`self-assessment-records-${source}-list`}
+                />
               </View>
-              <TaxRecordList
-                records={records.filter(
-                  (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
-                )}
-                onOpen={(id) => setSheet({ mode: "edit", id })}
-                testID={`self-assessment-records-${source}-list`}
-              />
-            </View>
-          ))}
+            );
+          })}
           {page.otherDateRecords.length > 0 ? (
             <View style={styles.group} testID="self-assessment-records-other">
               <Text accessibilityRole="header" textStyle="heading.sm">

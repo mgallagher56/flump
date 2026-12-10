@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { categoryShortLabel, PER, RECORD_TYPE, untilDate } from "../../copy/selfAssessment";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Card } from "../Card/Card";
 import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
@@ -59,6 +60,9 @@ export function TaxRecordList({
 }: TaxRecordListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // At large text the seal keeps its size and the amount goes under the name, as the source rows
+  // do, so the name keeps the row's width rather than breaking mid-word.
+  const stacked = useLargeText();
   const sorted = useMemo(
     () =>
       [...records].sort(
@@ -82,6 +86,18 @@ export function TaxRecordList({
             Number.isInteger(record.amount) ? 0 : 2,
           );
           const spokenAmount = amount.replace(/^-/, "minus ");
+          const amountView = (
+            <View style={stacked ? styles.amountStacked : styles.amount}>
+              <Text tabular testID={`${testID}-${record.id}-amount`}>
+                {amount}
+              </Text>
+              {PER[record.frequency] ? (
+                <Text textStyle="body.sm" color="secondary">
+                  {PER[record.frequency]}
+                </Text>
+              ) : null}
+            </View>
+          );
           const per = PER[record.frequency];
           const detail = `${categoryName(record.category, record.source)}${
             record.endDate ? untilDate(shortDate(record.endDate)) : ""
@@ -98,6 +114,7 @@ export function TaxRecordList({
               ].join(", ")}
               style={({ pressed }) => [
                 styles.row,
+                stacked ? styles.rowStacked : null,
                 i > 0 ? styles.divided : null,
                 pressed ? styles.pressed : null,
               ]}
@@ -107,26 +124,19 @@ export function TaxRecordList({
               {/* Web's seal: coins in sage for income, a receipt in sky for an expense. The
                   label says the type in words; the minus says it in the amount. */}
               <IconTile
+                growWithText={!stacked}
                 name={record.type === "income" ? "hand-coins" : "receipt"}
                 size={32}
                 tone={record.type === "income" ? "sage" : "sky"}
               />
-              <View style={styles.label}>
+              <View style={styles.label} testID={`${testID}-${record.id}-words`}>
                 <Text>{record.name}</Text>
                 <Text textStyle="body.sm" color="secondary" tabular>
                   {detail}
                 </Text>
+                {stacked ? amountView : null}
               </View>
-              <View style={styles.amount}>
-                <Text tabular testID={`${testID}-${record.id}-amount`}>
-                  {amount}
-                </Text>
-                {per ? (
-                  <Text textStyle="body.sm" color="secondary">
-                    {per}
-                  </Text>
-                ) : null}
-              </View>
+              {stacked ? null : amountView}
               <Icon name="chevron-right" size="sm" />
             </Pressable>
           );

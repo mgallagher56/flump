@@ -1,5 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TaxRecordList } from "./TaxRecordList";
@@ -53,6 +53,19 @@ describe("TaxRecordList", () => {
     expect(screen.getByText("a year")).toBeOnTheScreen();
   });
 
+  it("at standard text the amount sits beside the name", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
+    await draw(taxRecordListStates.rental);
+    expect(
+      within(screen.getByTestId("tax-record-list-rent-words")).queryByTestId(
+        "tax-record-list-rent-amount",
+      ),
+    ).toBeNull();
+    jest.restoreAllMocks();
+  });
+
   it("a row opens its record", async () => {
     const onOpen = jest.fn();
     await draw({ ...taxRecordListStates.rental, onOpen });
@@ -68,5 +81,19 @@ describe("TaxRecordList", () => {
 
   it.each(Object.entries(taxRecordListStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<TaxRecordList {...props} />);
+  });
+
+  it("at large text the seal keeps its size and the amount goes under the name", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 2 });
+    await draw(taxRecordListStates.rental);
+    // The amount sits in the name's column, not beside it.
+    expect(
+      within(screen.getByTestId("tax-record-list-rent-words")).getByTestId(
+        "tax-record-list-rent-amount",
+      ),
+    ).toBeOnTheScreen();
+    jest.restoreAllMocks();
   });
 });

@@ -379,6 +379,41 @@ describe("SelfAssessment", () => {
   });
 
   describe("records", () => {
+    it("each source group says what it holds this year, as web's heading", async () => {
+      const api = fakeApi(
+        routesFor({
+          records: [
+            ...TRADING,
+            taxRecord({
+              id: IDS.expense,
+              name: "Laptop",
+              type: "expense",
+              category: "office_costs",
+              amount: 900,
+              frequency: "one-off",
+              date: "2026-06-01",
+            }),
+            // An earlier year's expense: not this year's, so not counted.
+            taxRecord({
+              id: IDS.interest,
+              name: "Old laptop",
+              type: "expense",
+              category: "office_costs",
+              amount: 700,
+              frequency: "one-off",
+              date: "2025-06-01",
+            }),
+          ],
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-hero");
+      await user().press(screen.getByTestId("self-assessment-records-toggle"));
+      expect(screen.getByTestId("self-assessment-records-self-employed-counts")).toHaveTextContent(
+        "1 income, 1 expense",
+      );
+    });
+
     it("adds a record: a POST with web's fields, one idempotency key, no link or receipt", async () => {
       let records: Array<TaxRecordDto> = [];
       const post = jest.fn((body: unknown) => {
