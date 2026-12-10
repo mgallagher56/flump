@@ -19,6 +19,7 @@ import {
 } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import {
   balancesLabel,
   formatDate,
@@ -122,6 +123,8 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
 
   return (
     <PageBody data-testid="imports-list" id="imports-list">
+      {/* Opened from Settings > Connect AI. */}
+      <BackLink to="/app/settings?tab=connect-ai">Back to settings</BackLink>
       <PageHeader description={LIST_DESCRIPTION} title="Imports" />
       {batches.length === 0 ? (
         <EmptyState description={LIST_EMPTY_BODY} id="imports-empty" title={LIST_EMPTY_TITLE} />

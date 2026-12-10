@@ -25,6 +25,7 @@ import {
 import { Suspense, lazy, useMemo, useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { Link } from "react-router";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import {
   HOME_VALUE_MISSING_TEXT,
   leftOutSentence,
@@ -339,6 +340,8 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
 
   return (
     <PageBody data-testid="snapshot-history" id="snapshot-history">
+      {/* Opened from Home, Accounts and an import; it sits under Accounts (/app/accounts/history). */}
+      <BackLink to="/app/accounts">Back to accounts</BackLink>
       <PageHeader
         actions={headerActions}
         description={HISTORY_COPY.description}

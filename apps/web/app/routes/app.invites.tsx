@@ -10,6 +10,7 @@ import { Button, FormField, PageBody, PageHeader, PageSection, TextInput } from 
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, useFetcher, useLoaderData } from "react-router";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { InviteList } from "~/features/invites/components/InviteList/InviteList";
 import { MemberList } from "~/features/invites/components/MemberList/MemberList";
 import { NewInviteLink } from "~/features/invites/components/NewInviteLink/NewInviteLink";
@@ -124,6 +125,8 @@ const InvitesRoute = (): ReactElement => {
 
   return (
     <PageBody>
+      {/* Opened from Settings > Security ("Manage invites"). */}
+      <BackLink to="/app/settings?tab=security">Back to settings</BackLink>
       <PageHeader
         description="Invite links let people join the private test. Each works once."
         title="Invites"

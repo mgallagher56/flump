@@ -11,22 +11,6 @@ export const pageRoot = cva({
   },
 });
 
-/** "Back to Self Assessment", above the h1. */
-export const backLink = cva({
-  base: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "2",
-    width: "fit-content",
-    color: "text.secondary",
-    textStyle: "label.md",
-    textDecoration: "none",
-    borderRadius: "sm",
-    _hover: { color: "primary", textDecoration: "underline" },
-    _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
-  },
-});
-
 /** "Add income" and "Add expense", side by side, wrapping on a narrow screen. */
 export const addActions = cva({
   base: { display: "inline-flex", flexWrap: "wrap", gap: "2" },

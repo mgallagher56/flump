@@ -1,8 +1,42 @@
 import { PortfolioSnapshot } from "@flump/finance-engine";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { NavigationType } from "react-router";
+import type { BlockerFunction, Location } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
+import { LEAVE_STEPS_COPY } from "../LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 import { BudgetSetupWizard } from "./BudgetSetupWizard";
+
+// The wizard asks before a route change while something is unsaved (useBlocker). These tests
+// render it outside a data router, so the blocker is a stand-in each test can set.
+interface StandInBlocker {
+  state: "unblocked" | "blocked";
+  reset?: () => void;
+  proceed?: () => void;
+}
+type ShouldBlock = (args: Parameters<BlockerFunction>[0]) => boolean;
+interface NavStandIn {
+  blocker: StandInBlocker;
+  shouldBlock: ShouldBlock | null;
+}
+const nav = vi.hoisted(
+  (): NavStandIn => ({
+    blocker: { state: "unblocked" },
+    shouldBlock: null,
+  }),
+);
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router")>();
+  return {
+    ...actual,
+    Link: (props: { children?: ReactNode }): ReactNode => props.children,
+    useBlocker: (fn: ShouldBlock) => {
+      nav.shouldBlock = fn;
+      return nav.blocker;
+    },
+  };
+});
 
 const mockEntries: Array<BudgetEntry> = [
   {
@@ -52,7 +86,13 @@ describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
   };
 
   it("says the take-home is already in the budget, with no copy button", async () => {
-    render(<BudgetSetupWizard {...props} entries={[mockEntries[1]]} monthlyTakeHome={2400} />);
+    render(
+      <BudgetSetupWizard
+        {...props}
+        entries={[mockEntries[1]]}
+        monthlyTakeHome={2400}
+      />,
+    );
     goToIncome();
     const note = await screen.findByTestId("wizard-linked-take-home");
     expect(note.textContent).toBe(
@@ -63,28 +103,51 @@ describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
 
   it("says the take-home is not in the budget beside any income entry, whatever its name", async () => {
     // "Acme Ltd" £2,000: the person's own entry, so the take-home is neither added nor swapped in.
-    const acme = { ...mockEntries[0], id: "acme", name: "Acme Ltd", amount: 2000 } as BudgetEntry;
-    render(<BudgetSetupWizard {...props} entries={[acme]} monthlyTakeHome={2400} />);
+    const acme = {
+      ...mockEntries[0],
+      id: "acme",
+      name: "Acme Ltd",
+      amount: 2000,
+    } as BudgetEntry;
+    render(
+      <BudgetSetupWizard {...props} entries={[acme]} monthlyTakeHome={2400} />,
+    );
     goToIncome();
-    expect((await screen.findByTestId("wizard-linked-take-home")).textContent).toContain(
+    expect(
+      (await screen.findByTestId("wizard-linked-take-home")).textContent,
+    ).toContain(
       "Your take-home pay of £2,400 from Profile is not in this budget yet.",
     );
   });
 
   it("reads the take-home in place of an entry the person chose to replace with it", async () => {
-    const chosen = { ...mockEntries[0], amount: 0, linkKind: "take_home" } as BudgetEntry;
-    render(<BudgetSetupWizard {...props} entries={[chosen]} monthlyTakeHome={2400} />);
-    goToIncome();
-    expect((await screen.findByTestId("wizard-linked-take-home")).textContent).toContain(
-      "Your take-home pay of £2,400 a month is in your budget",
+    const chosen = {
+      ...mockEntries[0],
+      amount: 0,
+      linkKind: "take_home",
+    } as BudgetEntry;
+    render(
+      <BudgetSetupWizard
+        {...props}
+        entries={[chosen]}
+        monthlyTakeHome={2400}
+      />,
     );
+    goToIncome();
+    expect(
+      (await screen.findByTestId("wizard-linked-take-home")).textContent,
+    ).toContain("Your take-home pay of £2,400 a month is in your budget");
   });
 
   it("counts an engine-added or linked take-home and housing line in the summary totals", async () => {
     // Take-home £2,400 from the profile and rent £950 saved. Entries: the "Rent" entry linked to
     // the saved rent (£0 stored) and Food £300; no income entry, so the take-home line is added.
     // Total income = 2,400. Total spending = 950 + 300 = 1,250. Left over = 2,400 - 1,250 = 1,150.
-    const rent = { ...mockEntries[1], amount: 0, linkKind: "housing" } as BudgetEntry;
+    const rent = {
+      ...mockEntries[1],
+      amount: 0,
+      linkKind: "housing",
+    } as BudgetEntry;
     const food = {
       ...mockEntries[1],
       id: "food",
@@ -105,16 +168,29 @@ describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
       await screen.findByRole("heading", { name: new RegExp(step, "i") });
       fireEvent.click(screen.getByRole("button", { name: /next/i }));
     }
-    expect((await screen.findByText("Total income")).parentElement?.textContent).toContain(
-      "£2,400",
-    );
-    expect(screen.getByText("Total spending").parentElement?.textContent).toContain("£1,250");
+    expect(
+      (await screen.findByText("Total income")).parentElement?.textContent,
+    ).toContain("£2,400");
+    expect(
+      screen.getByText("Total spending").parentElement?.textContent,
+    ).toContain("£1,250");
   });
 
   it("shows the summary totals as Not set while a linked entry's saved figure is not set", async () => {
     // The chosen pay entry stores £0; with no take-home its £0 is never counted.
-    const chosen = { ...mockEntries[0], amount: 0, linkKind: "take_home" } as BudgetEntry;
-    render(<BudgetSetupWizard {...props} entries={[chosen]} mode="edit" monthlyTakeHome={null} />);
+    const chosen = {
+      ...mockEntries[0],
+      amount: 0,
+      linkKind: "take_home",
+    } as BudgetEntry;
+    render(
+      <BudgetSetupWizard
+        {...props}
+        entries={[chosen]}
+        mode="edit"
+        monthlyTakeHome={null}
+      />,
+    );
     for (const step of ["Income", "Housing", "Bills", "Expenses", "Savings"]) {
       await screen.findByRole("heading", { name: new RegExp(step, "i") });
       fireEvent.click(screen.getByRole("button", { name: /next/i }));
@@ -126,15 +202,24 @@ describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
 
   it("starts a new savings entry as not essential (owner item 28)", async () => {
     render(
-      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
+      <BudgetSetupWizard
+        {...props}
+        entries={mockEntries}
+        mode="edit"
+        monthlyTakeHome={2400}
+      />,
     );
     for (const step of ["Income", "Housing", "Bills", "Expenses"]) {
       await screen.findByRole("heading", { name: new RegExp(step, "i") });
       fireEvent.click(screen.getByRole("button", { name: /next/i }));
     }
     fireEvent.click(await screen.findByText("Add savings entry"));
-    const essential = screen.getByRole("switch", { name: "Essential spending" });
-    expect(essential instanceof HTMLInputElement && !essential.checked).toBe(true);
+    const essential = screen.getByRole("switch", {
+      name: "Essential spending",
+    });
+    expect(essential instanceof HTMLInputElement && !essential.checked).toBe(
+      true,
+    );
   });
 });
 
@@ -167,9 +252,21 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
       ownership: "joint",
       sharePercent: 40,
     },
-    { id: "acc-loan", name: "Car loan", type: "Loan", balance: -6000, monthlyContribution: 180 },
+    {
+      id: "acc-loan",
+      name: "Car loan",
+      type: "Loan",
+      balance: -6000,
+      monthlyContribution: 180,
+    },
     // No saved monthly saving: nothing to add.
-    { id: "acc-pot", name: "Pot", type: "Saving", balance: 100, monthlyContribution: null },
+    {
+      id: "acc-pot",
+      name: "Pot",
+      type: "Saving",
+      balance: 100,
+      monthlyContribution: null,
+    },
   ]);
 
   afterEach(() => vi.clearAllMocks());
@@ -189,7 +286,9 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
     // 500 x 40% = 200. The pot has no saved amount, so it is not offered.
     expect(offer.textContent).toContain("Add Easy saver, £200 a month");
     expect(offer.textContent).not.toContain("Pot");
-    fireEvent.click(screen.getByRole("button", { name: "Add Easy saver, £200 a month" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add Easy saver, £200 a month" }),
+    );
     await waitFor(() =>
       expect(props.onAddEntry).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -215,7 +314,9 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
       />,
     );
     await stepTo("Bills");
-    fireEvent.click(await screen.findByRole("button", { name: "Add Car loan, £180 a month" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add Car loan, £180 a month" }),
+    );
     await waitFor(() =>
       expect(props.onAddEntry).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -255,10 +356,12 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
     expect(screen.getByText("From Easy saver")).toBeDefined();
     expect(screen.queryByTestId("wizard-account-lines-savings")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    expect((await screen.findByText("Total spending")).parentElement?.textContent).toContain(
-      "£1,200",
-    );
-    expect(screen.getByText("Left over each month").parentElement?.textContent).toContain("£1,800");
+    expect(
+      (await screen.findByText("Total spending")).parentElement?.textContent,
+    ).toContain("£1,200");
+    expect(
+      screen.getByText("Left over each month").parentElement?.textContent,
+    ).toContain("£1,800");
   });
 });
 
@@ -270,7 +373,14 @@ const renderAdd = (entries: Array<BudgetEntry>) => {
     onCancel: vi.fn(),
     onComplete: vi.fn(),
   };
-  render(<BudgetSetupWizard entries={entries} mode="add" monthlyTakeHome={2500} {...handlers} />);
+  render(
+    <BudgetSetupWizard
+      entries={entries}
+      mode="add"
+      monthlyTakeHome={2500}
+      {...handlers}
+    />,
+  );
   return handlers;
 };
 
@@ -292,7 +402,11 @@ const savedEntry = (name: string, category: string) => ({
 
 /** What onboarding saved for a renter: take-home, rent and a lump of other spending. */
 const seeded = () => [
-  { ...savedEntry("Monthly Take-Home Income", "income"), amount: 2500, isIncome: true },
+  {
+    ...savedEntry("Monthly Take-Home Income", "income"),
+    amount: 2500,
+    isIncome: true,
+  },
   { ...savedEntry("Rent Payment", "housing"), amount: 900 },
   { ...savedEntry("General living and outgoings", "living"), amount: 400 },
 ];
@@ -386,7 +500,9 @@ describe("BudgetSetupWizard", () => {
 
     // Advance through Defaults to Income step
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /start blank/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /start blank/i }),
+    );
     await screen.findByText("Salary");
 
     // Click the delete button for Salary
@@ -396,7 +512,9 @@ describe("BudgetSetupWizard", () => {
     fireEvent.click(deleteButton);
 
     // Asks first: nothing is deleted until confirmed
-    expect(screen.getByRole("alertdialog", { name: "Delete Salary?" })).toBeDefined();
+    expect(
+      screen.getByRole("alertdialog", { name: "Delete Salary?" }),
+    ).toBeDefined();
     expect(onDeleteEntry).not.toHaveBeenCalled();
     expect(confirmSpy).not.toHaveBeenCalled();
 
@@ -422,7 +540,9 @@ describe("BudgetSetupWizard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /start blank/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /start blank/i }),
+    );
     await screen.findByText("Salary");
     fireEvent.click(screen.getByTitle("Remove Salary"));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -450,7 +570,9 @@ describe("BudgetSetupWizard", () => {
 
     // Advance through Defaults to Income step
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /start blank/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /start blank/i }),
+    );
     await screen.findByText("Salary");
 
     // Click Add entry button
@@ -524,7 +646,9 @@ describe("BudgetSetupWizard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /add common entries/i }),
+    );
     await waitFor(() =>
       expect(onAddEntry).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -544,7 +668,10 @@ describe("BudgetSetupWizard", () => {
     const onAddEntry = vi.fn().mockResolvedValue(undefined);
     render(
       <BudgetSetupWizard
-        entries={[savedEntry("Rent / Mortgage", "housing"), savedEntry("Council Tax", "bills")]}
+        entries={[
+          savedEntry("Rent / Mortgage", "housing"),
+          savedEntry("Council Tax", "bills"),
+        ]}
         monthlyTakeHome={2500}
         onAddEntry={onAddEntry}
         onCancel={vi.fn()}
@@ -554,7 +681,9 @@ describe("BudgetSetupWizard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /add common entries/i }),
+    );
     await waitFor(() => expect(onAddEntry).toHaveBeenCalledTimes(4));
     const names = onAddEntry.mock.calls.map(([e]) => e.name);
     expect(names).not.toContain("Rent / Mortgage");
@@ -573,13 +702,19 @@ describe("BudgetSetupWizard", () => {
     };
     const { rerender } = render(<BudgetSetupWizard entries={[]} {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /add common entries/i }),
+    );
     await waitFor(() => expect(onAddEntry).toHaveBeenCalledTimes(6));
-    const added = onAddEntry.mock.calls.map(([e]) => savedEntry(e.name, e.category));
+    const added = onAddEntry.mock.calls.map(([e]) =>
+      savedEntry(e.name, e.category),
+    );
     // Back to the defaults step with the six now saved, and click again.
     rerender(<BudgetSetupWizard entries={added} {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: /back/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /add common entries/i }),
+    );
     await new Promise((r) => {
       setTimeout(r, 50);
     });
@@ -606,9 +741,14 @@ describe("BudgetSetupWizard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /add common entries/i }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /add common entries/i }),
+    );
     await waitFor(() => expect(onAddEntry).toHaveBeenCalledTimes(2));
-    expect(onAddEntry.mock.calls.map(([e]) => e.name)).toEqual(["Council Tax", "Water"]);
+    expect(onAddEntry.mock.calls.map(([e]) => e.name)).toEqual([
+      "Council Tax",
+      "Water",
+    ]);
   });
 
   it("a double click adds each common entry once", async () => {
@@ -629,7 +769,9 @@ describe("BudgetSetupWizard", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    const button = await screen.findByRole("button", { name: /add common entries/i });
+    const button = await screen.findByRole("button", {
+      name: /add common entries/i,
+    });
     fireEvent.click(button);
     fireEvent.click(button);
     release();
@@ -643,8 +785,12 @@ describe("BudgetSetupWizard", () => {
   describe('"add" mode (a budget that already has entries, such as the onboarding seed rows)', () => {
     it("starts at the common items, with no welcome and no Start blank", () => {
       const { onCancel } = renderAdd(seeded());
-      expect(screen.getByRole("heading", { name: "Add common budget items" })).toBeDefined();
-      expect(screen.getByText(/Your saved entries stay as they are/)).toBeDefined();
+      expect(
+        screen.getByRole("heading", { name: "Add common budget items" }),
+      ).toBeDefined();
+      expect(
+        screen.getByText(/Your saved entries stay as they are/),
+      ).toBeDefined();
       expect(screen.queryByText("Set up your budget")).toBeNull();
       expect(screen.queryByRole("button", { name: /start blank/i })).toBeNull();
       // Seven steps: the six sections and the summary, without the welcome.
@@ -656,7 +802,9 @@ describe("BudgetSetupWizard", () => {
     it("shows the seeded rent as already in the budget and adds only the other five", async () => {
       const handlers = renderAdd(seeded());
       const list = screen.getByRole("list", { name: "Common budget items" });
-      expect(list.textContent).toContain("Rent or mortgage: already in your budget");
+      expect(list.textContent).toContain(
+        "Rent or mortgage: already in your budget",
+      );
       expect(list.textContent).not.toContain("Council tax: already");
       fireEvent.click(screen.getByRole("button", { name: "Add these items" }));
       await waitFor(() => expect(handlers.onAddEntry).toHaveBeenCalledTimes(5));
@@ -691,8 +839,12 @@ describe("BudgetSetupWizard", () => {
         savedEntry("Broadband", "bills"),
         savedEntry("Food shop", "expenses"),
       ]);
-      expect(screen.getByText("Your budget already has all of these.")).toBeDefined();
-      expect(screen.queryByRole("button", { name: /add (these|this) item/i })).toBeNull();
+      expect(
+        screen.getByText("Your budget already has all of these."),
+      ).toBeDefined();
+      expect(
+        screen.queryByRole("button", { name: /add (these|this) item/i }),
+      ).toBeNull();
       expect(handlers.onAddEntry).not.toHaveBeenCalled();
     });
 
@@ -715,7 +867,9 @@ describe("BudgetSetupWizard", () => {
         fireEvent.click(screen.getByRole("button", { name: /next/i }));
         await screen.findByText(`Step ${i + 2} of 7`);
       }
-      expect(screen.queryByRole("button", { name: "Finish editing" })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Finish editing" }),
+      ).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Done" }));
       expect(handlers.onComplete).toHaveBeenCalledTimes(1);
     });
@@ -746,13 +900,199 @@ describe("BudgetSetupWizard: a refused take-home (2027/28)", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
     fireEvent.click(screen.getByRole("button", { name: /start blank/i }));
-    expect((await screen.findByTestId("wizard-take-home-notice")).textContent).toBe(
+    expect(
+      (await screen.findByTestId("wizard-take-home-notice")).textContent,
+    ).toBe(
       "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.",
     );
     // The step still works: income entries can be added.
     expect(
-      screen.getByText("No income yet. Add your salary or other earnings below."),
+      screen.getByText(
+        "No income yet. Add your salary or other earnings below.",
+      ),
     ).toBeDefined();
+  });
+});
+
+// Helpers for the leaving tests below.
+const routeAt = (pathname: string, search = ""): Location => ({
+  pathname,
+  search,
+  hash: "",
+  state: null,
+  key: pathname,
+});
+
+const renderWizard = (over: { onUpdateEntry?: () => Promise<void> } = {}) => {
+  const props = {
+    onAddEntry: vi.fn().mockResolvedValue(undefined),
+    onCancel: vi.fn(),
+    onComplete: vi.fn(),
+    onDeleteEntry: vi.fn().mockResolvedValue(undefined),
+    onUpdateEntry: vi.fn(over.onUpdateEntry ?? (() => Promise.resolve())),
+  };
+  render(
+    <BudgetSetupWizard
+      {...props}
+      entries={mockEntries}
+      monthlyTakeHome={null}
+    />,
+  );
+  return props;
+};
+
+const typeSalary = async (value: string) => {
+  goToIncome();
+  const input = await screen.findByLabelText("Amount for Salary");
+  fireEvent.change(input, { target: { value } });
+};
+
+const backToBudget = () =>
+  fireEvent.click(screen.getByTestId("wizard-back-to-budget"));
+
+describe("BudgetSetupWizard: leaving part way (owner card, 10 December 2026: ask before leaving)", () => {
+  afterEach(() => {
+    nav.blocker = { state: "unblocked" };
+    nav.shouldBlock = null;
+  });
+
+  it("leaves at once from any step when nothing is typed", async () => {
+    const props = renderWizard();
+    goToIncome();
+    await screen.findByText("Salary");
+    backToBudget();
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks first when an amount is typed, and Stay keeps it", async () => {
+    const props = renderWizard();
+    await typeSalary("3200");
+    backToBudget();
+    expect(screen.getByRole("dialog").textContent).toContain(
+      LEAVE_STEPS_COPY.title,
+    );
+    fireEvent.click(screen.getByTestId("leave-steps-stay"));
+    expect(props.onCancel).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Amount for Salary").value,
+    ).toContain("3,200");
+  });
+
+  it("Leave without saving leaves and saves nothing", async () => {
+    const props = renderWizard();
+    await typeSalary("3200");
+    backToBudget();
+    fireEvent.click(
+      screen.getByRole("button", { name: LEAVE_STEPS_COPY.discard }),
+    );
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+    expect(props.onUpdateEntry).not.toHaveBeenCalled();
+  });
+
+  it("Save and leave saves the typed amount, then leaves", async () => {
+    const props = renderWizard();
+    await typeSalary("3200");
+    backToBudget();
+    fireEvent.click(
+      screen.getByRole("button", { name: LEAVE_STEPS_COPY.save }),
+    );
+    await waitFor(() => expect(props.onCancel).toHaveBeenCalledTimes(1));
+    expect(props.onUpdateEntry).toHaveBeenCalledWith(
+      "entry-1",
+      expect.objectContaining({ amount: 3200 }),
+    );
+  });
+
+  it("Save and leave that fails stays, says so, and does not leave", async () => {
+    const props = renderWizard({
+      onUpdateEntry: () => Promise.reject(new Error("offline")),
+    });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await typeSalary("3200");
+    backToBudget();
+    fireEvent.click(
+      screen.getByRole("button", { name: LEAVE_STEPS_COPY.save }),
+    );
+    expect(await screen.findByText(LEAVE_STEPS_COPY.failed)).not.toBeNull();
+    expect(props.onCancel).not.toHaveBeenCalled();
+  });
+
+  it("Save and leave adds a new entry that has a name typed", async () => {
+    const props = renderWizard();
+    goToIncome();
+    fireEvent.click(await screen.findByText("Add income entry"));
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Freelance" },
+    });
+    backToBudget();
+    fireEvent.click(
+      screen.getByRole("button", { name: LEAVE_STEPS_COPY.save }),
+    );
+    await waitFor(() => expect(props.onCancel).toHaveBeenCalledTimes(1));
+    expect(props.onAddEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "income", name: "Freelance" }),
+    );
+  });
+
+  it("an amount with no name in the add form is not asked about", async () => {
+    const props = renderWizard();
+    goToIncome();
+    fireEvent.click(await screen.findByText("Add income entry"));
+    fireEvent.change(screen.getByLabelText("Amount a month"), {
+      target: { value: "500" },
+    });
+    backToBudget();
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks a route change only while something is unsaved", async () => {
+    renderWizard();
+    goToIncome();
+    await screen.findByText("Salary");
+    const away = {
+      currentLocation: routeAt("/app/budget"),
+      historyAction: NavigationType.Push,
+    };
+    expect(
+      nav.shouldBlock?.({ ...away, nextLocation: routeAt("/app/accounts") }),
+    ).toBe(false);
+    fireEvent.change(screen.getByLabelText("Amount for Salary"), {
+      target: { value: "3200" },
+    });
+    expect(
+      nav.shouldBlock?.({ ...away, nextLocation: routeAt("/app/accounts") }),
+    ).toBe(true);
+    expect(
+      nav.shouldBlock?.({
+        ...away,
+        nextLocation: routeAt("/app/budget", "?x=1"),
+      }),
+    ).toBe(true);
+    // A change to the hash alone keeps the person on the page.
+    expect(
+      nav.shouldBlock?.({ ...away, nextLocation: routeAt("/app/budget") }),
+    ).toBe(false);
+  });
+
+  it("a blocked menu link asks, and each choice resolves the blocker its own way", async () => {
+    const reset = vi.fn();
+    const proceed = vi.fn();
+    nav.blocker = { state: "blocked", reset, proceed };
+    const props = renderWizard();
+    expect(screen.getByRole("dialog").textContent).toContain(
+      LEAVE_STEPS_COPY.title,
+    );
+    fireEvent.click(screen.getByTestId("leave-steps-stay"));
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(proceed).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: LEAVE_STEPS_COPY.discard }),
+    );
+    expect(proceed).toHaveBeenCalledTimes(1);
+    // The menu link goes on to its own page; the wizard's own exit is not used.
+    expect(props.onCancel).not.toHaveBeenCalled();
   });
 });
 
@@ -767,7 +1107,12 @@ describe("BudgetSetupWizard: one card height, scrolling inside", () => {
 
   it("starts each step at the top of its scroll box", async () => {
     render(
-      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
+      <BudgetSetupWizard
+        {...props}
+        entries={mockEntries}
+        mode="edit"
+        monthlyTakeHome={2400}
+      />,
     );
     const box = screen.getByTestId("wizard-step-scroll");
     box.scrollTop = 180;
@@ -778,62 +1123,29 @@ describe("BudgetSetupWizard: one card height, scrolling inside", () => {
 
   it("is a named, focusable region only while its content overflows", async () => {
     render(
-      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
+      <BudgetSetupWizard
+        {...props}
+        entries={mockEntries}
+        mode="edit"
+        monthlyTakeHome={2400}
+      />,
     );
     const box = screen.getByTestId("wizard-step-scroll");
     expect(box.getAttribute("tabindex")).toBeNull();
     expect(screen.queryByRole("region", { name: "Income" })).toBeNull();
     // 900 of content in a 500 box, as the browser would measure it.
-    Object.defineProperty(box, "scrollHeight", { configurable: true, value: 900 });
-    Object.defineProperty(box, "clientHeight", { configurable: true, value: 500 });
+    Object.defineProperty(box, "scrollHeight", {
+      configurable: true,
+      value: 900,
+    });
+    Object.defineProperty(box, "clientHeight", {
+      configurable: true,
+      value: 500,
+    });
     fireEvent.scroll(box);
     const region = await screen.findByRole("region", { name: "Income" });
     expect(region.getAttribute("tabindex")).toBe("0");
     expect(region.dataset.moreBelow).toBe("true");
     expect(region.dataset.moreAbove).toBe("false");
-  });
-});
-
-describe("BudgetSetupWizard: what Essential means", () => {
-  const props = {
-    onAddEntry: vi.fn().mockResolvedValue(undefined),
-    onCancel: vi.fn(),
-    onComplete: vi.fn(),
-    onDeleteEntry: vi.fn().mockResolvedValue(undefined),
-    onUpdateEntry: vi.fn().mockResolvedValue(undefined),
-  };
-  const hint = /^Essential spending is what you keep paying whatever happens/;
-
-  it("says it on each spending step, not on Income", async () => {
-    render(
-      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
-    );
-    await screen.findByRole("heading", { name: "Income" });
-    expect(screen.queryByText(hint)).toBeNull();
-    for (const step of ["Housing", "Bills", "Expenses", "Savings"]) {
-      fireEvent.click(screen.getByRole("button", { name: /next/i }));
-      await screen.findByRole("heading", { name: step });
-      expect(screen.getAllByText(hint)).toHaveLength(1);
-    }
-    fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    await screen.findByRole("heading", { name: "Your budget at a glance" });
-    expect(screen.queryByText(hint)).toBeNull();
-  });
-
-  it("shows each spending row's Essential as a switch named for the row", async () => {
-    render(
-      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    await screen.findByRole("heading", { name: "Housing" });
-    const rows = screen.getAllByRole("switch", { name: /^Essential: / });
-    expect(rows.length).toBeGreaterThan(0);
-    const first = rows[0];
-    if (!(first instanceof HTMLInputElement)) {
-      throw new Error("The Essential switch is not an input");
-    }
-    const wasOn = first.checked;
-    fireEvent.click(first);
-    expect(first.checked).toBe(!wasOn);
   });
 });

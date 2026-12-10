@@ -138,6 +138,16 @@ export function BudgetSetupWizard({
 
   return (
     <View style={styles.root} testID={testID}>
+      {/* The way out from any step, as web's: the wizard sits in place on the Budget tab, which has
+          no header Back. Nothing is typed in the app's steps (amounts are filled in the editor),
+          so leaving loses nothing and asks nothing. */}
+      <Button
+        label={WIZARD.backToBudget}
+        variant="link"
+        disabled={adding}
+        onPress={onCancel}
+        testID={`${testID}-exit`}
+      />
       <Text color="secondary" tabular testID={`${testID}-progress`}>
         {`${isAdd ? WIZARD.addTitle : WIZARD.setupLabel}. ${WIZARD.stepOf(index + 1, steps.length)}`}
       </Text>

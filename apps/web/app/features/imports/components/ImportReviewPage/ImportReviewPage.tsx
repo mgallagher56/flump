@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import {
   COMMIT_ERROR,
   commitButtonLabel,
@@ -53,11 +54,8 @@ export interface ImportReviewPageProps {
   now?: Date;
 }
 
-const BACK_LINK = (
-  <Button asChild variant="secondary">
-    <Link to="/app/imports">All imports</Link>
-  </Button>
-);
+/** The way back to the list, above the heading in every state (one pattern for every sub-page). */
+const BACK_LINK = <BackLink to="/app/imports">Back to imports</BackLink>;
 
 /**
  * The review, commit and undo flow for a staged import (E17 re-plan PR E). Nothing is written
@@ -172,13 +170,9 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
   if (batch.status === "expired" || (batch.status === "staged" && !preview)) {
     return (
       <PageBody data-testid="import-review" id="import-review">
+        {BACK_LINK}
         <PageHeader badge={badge} title="Review import" />
-        <EmptyState
-          action={BACK_LINK}
-          description={EXPIRED_BODY}
-          id="import-expired"
-          title={EXPIRED_TITLE}
-        />
+        <EmptyState description={EXPIRED_BODY} id="import-expired" title={EXPIRED_TITLE} />
       </PageBody>
     );
   }
@@ -187,11 +181,8 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
     const reverted = batch.status === "reverted";
     return (
       <PageBody data-testid="import-review" id="import-review">
-        <PageHeader
-          actions={BACK_LINK}
-          badge={badge}
-          title={reverted ? "Import undone" : "Import saved"}
-        />
+        {BACK_LINK}
+        <PageHeader badge={badge} title={reverted ? "Import undone" : "Import saved"} />
         {reverted && batch.revertedAt ? (
           <p className={statusLine()}>Undone on {formatDate(batch.revertedAt)}.</p>
         ) : batch.committedAt ? (
@@ -249,8 +240,8 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
   const writes = plan ? plan.new + plan.overwrite : 0;
   return (
     <PageBody data-testid="import-review" id="import-review">
+      {BACK_LINK}
       <PageHeader
-        actions={BACK_LINK}
         badge={badge}
         description={reviewDescription(p.rows.length, p.accounts.length, monthRange(p.rows))}
         title="Review import"
