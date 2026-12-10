@@ -366,7 +366,7 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
     if (name.length < 1 || name.length > 120) {
       throw new BadRequestException("account name must be 1-120 characters");
     }
-    const alias = typeof a.type === "string" ? IMPORT_TYPE_ALIASES[a.type] : undefined;
+    const alias = IMPORT_TYPE_ALIASES.get(a.type);
     if (!alias && !ACCOUNT_TYPES.has(a.type)) {
       throw new BadRequestException("account type is not recognised");
     }

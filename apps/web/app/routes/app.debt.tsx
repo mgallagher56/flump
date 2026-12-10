@@ -3,6 +3,7 @@ import {
   DeleteAccountResponse,
   UpdateAccountResponse,
 } from "@flump/api-contract";
+import { debtPageOverdrawnAccounts } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
@@ -155,6 +156,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // Home's "What you owe" (`consumerDebtTotal`). With no debt account it is the overdrawn current
     // accounts' total at the person's share, said under the empty state (27 November 2026).
     overdrawnCurrentTotal: picture?.consumerDebtTotal ?? null,
+    // Current accounts below zero, listed read-only in "Your debts" (owner, 10 December 2026).
+    overdrawnAccounts: debtPageOverdrawnAccounts(accounts, accountDetails),
     user,
   });
 };

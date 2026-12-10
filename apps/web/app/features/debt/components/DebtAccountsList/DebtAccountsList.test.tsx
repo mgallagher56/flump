@@ -171,7 +171,7 @@ describe("DebtAccountsList: overdrawn current accounts", () => {
     const list = within(screen.getByRole("list", { name: "Overdrawn current accounts" }));
     const rows = list.getAllByRole("listitem");
     expect(rows).toHaveLength(2);
-    const first = within(rows[0] as HTMLElement);
+    const first = within(rows[0]);
     // To the pound, as the debt rows: 120.50 below zero rounds half up to £121; the limit is £500.
     expect(first.getByText("£121")).toBeDefined();
     expect(first.getByText("Overdraft limit £500")).toBeDefined();
@@ -180,7 +180,7 @@ describe("DebtAccountsList: overdrawn current accounts", () => {
     );
     // No edit or delete control on a derived row.
     expect(first.queryByRole("button")).toBeNull();
-    expect(within(rows[1] as HTMLElement).queryByText(/Overdraft limit/)).toBeNull();
+    expect(within(rows[1]).queryByText(/Overdraft limit/)).toBeNull();
     // Three rows in all: the card and the two current accounts.
     expect(container.querySelectorAll("[data-list-row]")).toHaveLength(3);
     expect(onDeleteDebt).not.toHaveBeenCalled();
