@@ -107,19 +107,25 @@ describe("More", () => {
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
   });
 
-  it("with Self Assessment switched on, shows it as its own row with no Pay heading", async () => {
-    const { onOpenPage } = await more(["savings", "pension", "debt", "mortgage", "tax"]);
+  it("with Self Assessment switched on, Pay holds it and Work log and invoicing whatever the main work", async () => {
+    const { onOpenPage } = await more(
+      ["savings", "pension", "debt", "mortgage", "tax"],
+      undefined,
+      undefined,
+      "employed",
+    );
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
+      "Pay",
       "Savings and pension",
       "Debt and borrowing",
       "Settings and tools",
     ]);
-    expect(screen.queryByRole("header", { name: "Pay" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Work log and invoicing" })).toBeTruthy();
     await userEvent.setup().press(screen.getByRole("link", { name: "Self Assessment" }));
     expect(onOpenPage.mock.calls).toEqual([["tax"]]);
   });
 
-  it("shows Work log and invoicing under Pay only when employmentType is self-employed", async () => {
+  it("shows Work log and invoicing for the self-employed, and not for others with Self Assessment off", async () => {
     // With Self Assessment on, Pay holds both rows under its heading.
     const { onOpenPage } = await more(
       ["savings", "pension", "debt", "mortgage", "tax"],

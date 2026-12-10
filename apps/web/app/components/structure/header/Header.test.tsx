@@ -108,7 +108,7 @@ describe("<Header />", () => {
     expect(hrefs).toContain("/app/budget");
   });
 
-  test("signed-in header shows Work log and invoicing only when employmentType is self-employed", () => {
+  test("signed-in header shows Work log and invoicing only when self-employed or with Self Assessment on", () => {
     // Not self-employed: Pay has one page left, so it is a direct link with no menu to open.
     mocks.mockUseLoaderData.mockReturnValue({
       user: mockUser,
@@ -129,11 +129,25 @@ describe("<Header />", () => {
       user: mockUser,
       userProfile: { employmentType: "self-employed" },
     });
+    const selfEmployed = customRender(<Header />);
+    nav = screen.getByRole("navigation", { name: "Primary" });
+    fireEvent.click(within(nav).getByRole("button", { name: "taxAndPay" }));
+    let hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/app/take-home");
+    expect(hrefs).toContain("/app/invoicing");
+    selfEmployed.unmount();
+
+    // Employed with self-employed work on the side: Self Assessment on is enough.
+    resetRememberedRootUser();
+    mocks.mockUseLoaderData.mockReturnValue({
+      user: mockUser,
+      userProfile: { employmentType: "employed", enabledPages: ["accounts", "budget", "tax"] },
+    });
     customRender(<Header />);
     nav = screen.getByRole("navigation", { name: "Primary" });
     fireEvent.click(within(nav).getByRole("button", { name: "taxAndPay" }));
-    const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/app/take-home");
+    hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/app/self-assessment");
     expect(hrefs).toContain("/app/invoicing");
   });
 
