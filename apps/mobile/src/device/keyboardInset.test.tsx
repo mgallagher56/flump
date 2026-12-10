@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
-import { scrollToShowField, useKeyboardInset } from "./keyboardInset";
+import { scrollToShowField, useKeyboardInset, useKeyboardShown } from "./keyboardInset";
 
 describe("scrollToShowField", () => {
   // A 700 point scroll area with a 330 point keyboard leaves 370 points to see, from scrollY.
@@ -66,5 +66,52 @@ describe("useKeyboardInset", () => {
     expect(result.current).toBe(336);
     await act(async () => hide?.({} as never));
     expect(result.current).toBe(0);
+  });
+});
+
+/** A keyboard event of this height, as iOS sends it. */
+const keyboardEvent = (height: number): KeyboardEvent => ({
+  duration: 0,
+  easing: "keyboard",
+  endCoordinates: { height, screenX: 0, screenY: 800 - height, width: 400 },
+  startCoordinates: { height: 0, screenX: 0, screenY: 800, width: 400 },
+  isEventFromThisApp: true,
+});
+
+/** Holds the keyboard listeners a hook adds, to show and hide the keyboard by hand. */
+function listen() {
+  const listeners = new Map<string, (e: KeyboardEvent) => void>();
+  const remove = jest.fn();
+  jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
+    listeners.set(name, fn);
+    return { remove };
+  });
+  const show = () => listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
+  const hide = () => listeners.get("keyboardWillHide") ?? listeners.get("keyboardDidHide");
+  return { show, hide, remove };
+}
+
+describe("useKeyboardShown", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("is true while the keyboard is open, of any height, and false once it closes", async () => {
+    const { show, hide } = listen();
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    const { result } = await renderHook(() => useKeyboardShown());
+    expect(result.current).toBe(false);
+    // A floating keyboard: open, with no height.
+    await act(async () => show()?.(keyboardEvent(0)));
+    expect(result.current).toBe(true);
+    await act(async () => hide()?.(keyboardEvent(0)));
+    expect(result.current).toBe(false);
+  });
+
+  it("starts true when the keyboard is already open, and stops listening on unmount", async () => {
+    const { remove } = listen();
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    const { result, unmount } = await renderHook(() => useKeyboardShown());
+    expect(result.current).toBe(true);
+    await act(async () => unmount());
+    expect(remove).toHaveBeenCalledTimes(2);
   });
 });

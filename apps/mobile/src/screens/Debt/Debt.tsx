@@ -231,8 +231,11 @@ function Ready({
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
   // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
+  // With no debts the empty state's own button is the way in, so there is none, as on web.
   usePageActions(
-    offline ? [] : [{ id: "add-debt", label: DEBT.addDebt, onPress: onAddDebt, sameAs: "addDebt" }],
+    offline || !page.hasDebts
+      ? []
+      : [{ id: "add-debt", label: DEBT.addDebt, onPress: onAddDebt, sameAs: "addDebt" }],
   );
   if (!page.hasDebts) {
     return (

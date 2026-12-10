@@ -222,8 +222,9 @@ function Ready({
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
   // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
+  // With no accounts the empty state's own button is the way in, so there is none, as on web.
   usePageActions(
-    offline
+    offline || page.accountCount === 0
       ? []
       : [
           {
