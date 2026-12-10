@@ -9,6 +9,7 @@ import {
   MINT_CARD_PAIRS,
   PASSING_PAIRS,
   POINTER_LIGHT_PAIRS,
+  ROW_HOVER_PAIRS,
   PRIMARY_FOREGROUND_OK,
   SLIP_FOCUS_PAIR,
   SLIP_PAIRS,
@@ -1461,6 +1462,47 @@ describe("G14 pointer light contrast matrix", () => {
   it("resolves material.pointerLight to the prototype's peak alpha in both themes", () => {
     expect(resolveColor("material.pointerLight", "light")).toBe("rgba(11, 107, 93, 0.08)");
     expect(resolveColor("material.pointerLight", "dark")).toBe("rgba(111, 208, 186, 0.07)");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The row hover and pressed layer (surface.hover): every text ink on a row clears its floor with
+// the layer over each card ground the rows sit on, both themes.
+// ---------------------------------------------------------------------------
+
+describe("row hover layer contrast matrix", () => {
+  it("covers every text role over a plain card and the grained card grounds", () => {
+    const grounds = [
+      ["surface.card"],
+      ["surface.card", "material.grain.standard"],
+      ["surface.overlay", "material.grain.standard"],
+    ];
+    for (const under of grounds) {
+      const rows = ROW_HOVER_PAIRS.filter(
+        (p) => p.bg === "surface.hover" && JSON.stringify(p.under) === JSON.stringify(under),
+      );
+      expect(
+        rows.map((p) => [p.fg, p.min, p.themes]),
+        `surface.hover over ${under.join(" + ")}`,
+      ).toEqual([
+        ["text.primary", 4.5, BOTH],
+        ["text.onCard.secondary", 4.5, BOTH],
+        ["text.muted", 4.5, BOTH],
+        ["primary", 4.5, BOTH],
+        ["text.onCard.secondary", 5, ["dark"]],
+      ]);
+    }
+  });
+
+  it("is part of the shared matrix, so the native theme runs it too", () => {
+    for (const pair of ROW_HOVER_PAIRS) {
+      expect(PASSING_PAIRS).toContain(pair);
+    }
+  });
+
+  it("is translucent, so the card's grain and sheen show through it", () => {
+    expect(resolveColor("surface.hover", "light")).toBe("rgba(11, 107, 93, 0.07)");
+    expect(resolveColor("surface.hover", "dark")).toBe("rgba(5, 7, 9, 0.24)");
   });
 });
 

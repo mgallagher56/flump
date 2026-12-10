@@ -204,6 +204,8 @@ const toItem = (row: AccountRow & { belowZeroToCheck?: true }): DataListItem => 
           <Link
             aria-describedby={row.belowZeroToCheck ? `below-zero-${row.id}` : undefined}
             className={accountLink()}
+            // The row draws the focus ring around itself (DataList interactive), not the name.
+            data-focus-managed=""
             to={`/app/accounts/${row.id}`}
           >
             {row.name}
@@ -256,6 +258,7 @@ const Group: FC<GroupProps> = ({ id, title, description, icon, domain, rows, tot
     <Card grain="standard" material="glass" padding="none">
       <DataList
         className={listInCard()}
+        interactive
         items={rows.map(toItem)}
         label={title}
         limit={VISIBLE_ROWS}

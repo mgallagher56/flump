@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
+import { Card } from "../Card/Card";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { DataList } from "./DataList";
 import type { DataListItem } from "./DataList";
@@ -64,6 +65,56 @@ export const Default: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("listitem")).toHaveLength(8);
     await expect(canvas.getByRole("button", { name: "Show all 12 accounts" })).toBeInTheDocument();
+  },
+};
+
+const interactiveCard = css({ width: "min(560px, 92vw)" });
+
+/** A row link stretched over its row, as the Accounts list draws its account names. */
+const rowLink = css({
+  color: "text.primary",
+  textDecoration: "none",
+  outline: "none",
+  "&::after": { content: '""', position: "absolute", inset: "0" },
+  _hover: { color: "primary" },
+  _focusVisible: { color: "primary" },
+});
+
+const linkedAccounts: Array<DataListItem> = BANKS.slice(0, 3).map((bank, i) => ({
+  id: bank,
+  label: (
+    <a className={rowLink} data-focus-managed="" href={`#${bank}`}>
+      {bank}
+    </a>
+  ),
+  secondary: "Current account",
+  value: (i + 1) * 1234.56,
+  valueProps: { fractionDigits: 2 },
+}));
+
+/**
+ * Rows that open something, in a list that runs to its card's edges (the Accounts list). Tabbing
+ * to the first row's link rings the row's rounded layer, inset from the card's corners.
+ */
+export const Interactive: Story = {
+  args: { interactive: true, items: linkedAccounts },
+  decorators: [
+    (Story) => (
+      <Card className={interactiveCard} grain="standard" material="glass" padding="none">
+        <Story />
+      </Card>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    const link = canvas.getByRole("link", { name: "Monzo" });
+    await expect(link).toHaveFocus();
+    // The row draws the ring (its rounded layer), not the link.
+    await expect(link).toHaveAttribute("data-focus-managed");
+    await expect(getComputedStyle(link).outlineStyle).toBe("none");
+    const row = link.closest("li");
+    await expect(row && getComputedStyle(row, "::before").outlineStyle).toBe("solid");
   },
 };
 

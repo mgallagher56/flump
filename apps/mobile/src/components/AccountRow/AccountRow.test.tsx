@@ -1,13 +1,14 @@
-import { light } from "@flump/tokens/native";
+import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
-import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountRow } from "./AccountRow";
 import { accountRowStates } from "./AccountRow.states";
+import { createStyles } from "./AccountRow.styles";
 
 const ui = (props: Parameters<typeof AccountRow>[0]) => (
   <ThemeProvider scheme="light">
@@ -22,7 +23,26 @@ const at = (textScale: number) =>
     </ThemeProvider>,
   );
 
+/** Reads the row's pressed fill from the theme the provider gives. */
+function PressedProbe({ seen }: { seen: Array<unknown> }) {
+  seen.push(createStyles(useTheme()).pressed.backgroundColor);
+  return null;
+}
+
 describe("AccountRow", () => {
+  it("presses with the translucent row layer, as web's hover, not the opaque subtle step", async () => {
+    const seen: Array<unknown> = [];
+    for (const scheme of ["light", "dark"] as const) {
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <PressedProbe seen={seen} />
+        </ThemeProvider>,
+      );
+    }
+    expect(seen).toEqual([light.colors["surface.hover"], dark.colors["surface.hover"]]);
+    expect(seen[0]).not.toBe(light.colors["surface.subtle"]);
+  });
+
   it("with the balance off, neither draws nor reads a figure (the Pension list's one pot)", async () => {
     await render(ui(accountRowStates.balanceHidden));
     expect(screen.getByRole("link", { name: "Workplace pension, Current pot" })).toBeOnTheScreen();

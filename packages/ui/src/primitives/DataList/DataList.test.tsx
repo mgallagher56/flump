@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { DataList } from "./DataList";
 import type { DataListItem } from "./DataList";
+import { dataListRow } from "./DataList.styles";
 
 const makeItems = (n: number): Array<DataListItem> =>
   Array.from({ length: n }, (_, i) => ({
@@ -13,6 +14,18 @@ const makeItems = (n: number): Array<DataListItem> =>
   }));
 
 describe("DataList", () => {
+  it("draws interactive rows with the rounded inset layer, and plain rows without it", () => {
+    const { rerender } = render(<DataList interactive items={makeItems(2)} label="Accounts" />);
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(row.className).toBe(dataListRow({ interactive: true }));
+    }
+    rerender(<DataList items={makeItems(2)} label="Accounts" />);
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(row.className).toBe(dataListRow());
+    }
+    expect(dataListRow({ interactive: true })).not.toBe(dataListRow());
+  });
+
   it("shows every row without a button when at or under the cap", () => {
     render(<DataList items={makeItems(8)} label="Accounts" />);
     expect(screen.getAllByRole("listitem")).toHaveLength(8);

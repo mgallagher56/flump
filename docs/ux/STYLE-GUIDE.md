@@ -587,13 +587,15 @@ Storybook is the living specification: every component has stories in light and 
 | State                | Treatment                                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Default              | As specified                                                                                                    |
-| Hover (pointer only) | `surface.subtle` fill or `primary.hover`; never the only sign that something is clickable                       |
+| Hover (pointer only) | `surface.subtle` fill or `primary.hover`; a row on a card takes `surface.hover` (below); never the only cue     |
 | Focus (keyboard)     | 2px `border.focusRing` outline, 2px offset, never removed, never hidden behind a sticky bar                     |
 | Pressed              | A darker fill; on touch, immediate feedback                                                                     |
 | Selected             | `primary.subtle` fill with `primary` text or icon, plus a non-colour cue (weight, tick or thumb)                |
 | Disabled             | Lower contrast and no pointer; a visible reason nearby. Prefer leaving a button enabled and explaining on press |
 | Loading              | The control keeps its size; its label is replaced by a spinner with an accessible "loading" name                |
 | Error                | `status.danger.text` message under the control with an icon; the control gets a `status.danger.border`          |
+
+A row that opens something on a card (DataList `interactive`, web's Accounts list) shows hover, press and keyboard focus as one rounded layer (radius `lg`) inset 8px from the row's sides and 4px from its dividers, so it never meets the card's corners. Its fill is `surface.hover`, translucent so the grain and sheen show through: a faint teal wash in light and a faint shade in Midnight. The phone's `AccountRow` presses with the same token. **Enforced by** `ROW_HOVER_PAIRS` (contrast) and the DataList and AccountRow tests.
 
 **ST1.** Focus is always visible. **Enforced by** Storybook a11y and component tests; **Proposed check** for pages. **ST2.** No information on hover only. **Review only**.
 
