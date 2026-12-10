@@ -335,6 +335,24 @@ describe("overdrawn accounts in the markdown (E23 C-15)", () => {
     expect(md).toContain("-£120 (overdrawn)");
     expect(md).not.toContain("£-120");
   });
+  it("names a current account's rate as its overdraft's, never a plain rate", () => {
+    const pack = buildFlumpAiContextPack(
+      {
+        netWorthBasis: DEFAULT_NET_WORTH_BASIS,
+        baseline: { ...DEFAULT_FINANCIAL_BASELINE, userId: "u", annualGrossSalary: 40_000 },
+        accounts: [
+          { id: "c1", name: "Everyday", type: "Current", balance: -120, interestRate: 39.9 },
+          { id: "s1", name: "Pot", type: "Saving", balance: 500, interestRate: 4.5 },
+        ],
+        budgetEntries: [],
+      },
+      { anonymizeInstitutions: true },
+    );
+    const md = formatAiContextPackMarkdown(pack);
+    expect(md).toContain("-£120 (overdrawn) (overdraft rate 39.9%)");
+    expect(md).not.toContain("@ 39.9%");
+    expect(md).toContain("@ 4.5%");
+  });
 });
 
 describe("an overdrawn current account is consumer debt in the pack", () => {

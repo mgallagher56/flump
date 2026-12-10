@@ -25,6 +25,7 @@ import { storedBalance } from "../snapshots/stored-balance";
 import {
   ACCOUNT_TYPES,
   ChangeError,
+  IMPORT_TYPE_ALIASES,
   IDEMPOTENCY_KEY,
   ImportBatchView,
   ImportValidationError,
@@ -355,6 +356,8 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
   if (input.accounts.length + input.balances.length > MAX_IMPORT_ROWS) {
     throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
   }
+  // Refs staged under an alias (an "Overdraft" as Current): their balances are amounts overdrawn.
+  const overdrawnRefs = new Set<string>();
   const accounts = input.accounts.map((a): StagedAccount => {
     if (!a || typeof a.ref !== "string" || !REF.test(a.ref)) {
       throw new BadRequestException("each account needs a valid ref");
@@ -363,17 +366,26 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
     if (name.length < 1 || name.length > 120) {
       throw new BadRequestException("account name must be 1-120 characters");
     }
-    if (!ACCOUNT_TYPES.has(a.type)) {
+    const alias = typeof a.type === "string" ? IMPORT_TYPE_ALIASES[a.type] : undefined;
+    if (!alias && !ACCOUNT_TYPES.has(a.type)) {
       throw new BadRequestException("account type is not recognised");
     }
+    if (alias) {
+      overdrawnRefs.add(a.ref);
+    }
     const details = parseDetails(a.details);
-    return { ref: a.ref, name, type: a.type, ...(details && { details }) };
+    return { ref: a.ref, name, type: alias ?? a.type, ...(details && { details }) };
   });
   const balances = input.balances.map((b): StagedBalance => {
     if (!b || typeof b.accountRef !== "string" || !REF.test(b.accountRef)) {
       throw new BadRequestException("each balance needs a valid accountRef");
     }
-    return { accountRef: b.accountRef, month: String(b.month), value: b.value };
+    // An overdraft's balance, sent either sign, is a current account below zero: 300 is -300.
+    const value =
+      overdrawnRefs.has(b.accountRef) && typeof b.value === "number" && b.value !== 0
+        ? -Math.abs(b.value)
+        : b.value;
+    return { accountRef: b.accountRef, month: String(b.month), value };
   });
   return { key, accounts, balances };
 }
