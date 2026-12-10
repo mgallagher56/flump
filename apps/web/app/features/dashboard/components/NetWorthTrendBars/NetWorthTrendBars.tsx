@@ -154,6 +154,21 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
 
   const slotCount = plotSlots.length;
   const slotWidth = slotCount === 1 ? 40 : round2((VIEW_WIDTH - 36) / (slotCount - 1));
+  // Each bar's hit area reaches halfway to the next bar either side, so a missed month's dots
+  // belong to the bars around them and no part of the plot is dead (A5). Eight bars on a 213px
+  // plot still leave each about 26px wide.
+  const centres = plotSlots.flatMap((bar, i) =>
+    bar === null ? [] : [{ month: bar.month, cx: xFor(i, slotCount) }],
+  );
+  const hitBounds = new Map(
+    centres.map(({ month, cx }, i) => {
+      const prev = centres[i - 1];
+      const next = centres[i + 1];
+      const left = prev ? (prev.cx + cx) / 2 : cx - slotWidth / 2;
+      const right = next ? (cx + next.cx) / 2 : cx + slotWidth / 2;
+      return [month, { x: round2(left), width: round2(right - left) }];
+    }),
+  );
   const fitted = trend.scale === "fitted";
   const zeroY = fitted ? BASE + 2 : round2(TOP + (trend.zeroLine / 100) * PLOT_HEIGHT);
   const dotY = fitted ? BASE - 2 : zeroY;
@@ -205,18 +220,25 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   );
 
   return (
-    <div className={slots.root} data-testid={id} id={id} ref={rootRef}>
+    <div
+      className={slots.root}
+      data-testid={id}
+      id={id}
+      // On the root, not the plot, so the pointer can move onto the readout (WCAG 1.4.13). Back to
+      // the keyboard's month, if any, when the pointer leaves.
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "touch") {
+          setActive(focusedMonth);
+        }
+      }}
+      ref={rootRef}
+    >
       <svg
         aria-hidden="true"
         className={slots.plot}
         data-testid={`${id}-plot`}
         focusable="false"
         id={`${id}-plot`}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "touch" && focusedMonth === null) {
-            setActive(null);
-          }
-        }}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
       >
         <line
@@ -293,8 +315,8 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
                     setActive(bar.month);
                   }
                 }}
-                width={slotWidth}
-                x={round2(cx - slotWidth / 2)}
+                width={hitBounds.get(bar.month)?.width ?? slotWidth}
+                x={hitBounds.get(bar.month)?.x ?? round2(cx - slotWidth / 2)}
                 y={0}
               />
             </g>

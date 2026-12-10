@@ -59,9 +59,9 @@ export const trendBars = sva({
       fontVariantNumeric: "tabular-nums",
       whiteSpace: "nowrap",
       color: "text.onHero",
-      pointerEvents: "none",
       _highContrast: { color: "CanvasText" },
-      [BESIDE_FIGURE]: { top: "auto", bottom: "100%", mb: "1", textStyle: "label.md" },
+      // Padding, not margin, so the pointer crosses no gap between the plot and the readout.
+      [BESIDE_FIGURE]: { top: "auto", bottom: "100%", pb: "1", textStyle: "label.md" },
     },
   },
 });
