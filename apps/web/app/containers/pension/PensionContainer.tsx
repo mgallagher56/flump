@@ -21,6 +21,7 @@ import { PensionDetails } from "~/features/pension/components/PensionDetails/Pen
 import type { PensionDetailsSaveValues } from "~/features/pension/components/PensionDetails/PensionDetails";
 import { PensionRules } from "~/features/pension/components/PensionRules/PensionRules";
 import { PensionSummary } from "~/features/pension/components/PensionSummary/PensionSummary";
+import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
@@ -143,9 +144,18 @@ const PensionContainer: FC = () => {
   };
 
   const openAddPot = () => setIsAddModalOpen(true);
-  // The page's main action, decided once: on "Your details" from md, in the header on a phone.
+  // "?add=1" (the phone quick action "Add a pension pot") opens the add dialog.
+  useAddParam(openAddPot);
+  // The page's main action, decided once: on "Your details" from md, in the phone quick actions
+  // menu below md.
   const pageActions: Array<PageAction> = [
-    { id: "pension-add-pot", label: "Add pension pot", icon: Plus, onSelect: openAddPot },
+    {
+      id: "pension-add-pot",
+      label: "Add pension pot",
+      icon: Plus,
+      onSelect: openAddPot,
+      quickAction: "addPensionPot",
+    },
   ];
   const dialog = (
     <AddPensionAccountDialog isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />

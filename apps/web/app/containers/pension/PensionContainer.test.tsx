@@ -66,7 +66,11 @@ const defaultLoaderData = testLoaderData;
 const defaultProfileData = testProfileData;
 
 let mockHash = "";
+const search = vi.hoisted(() => ({ params: new URLSearchParams(), set: vi.fn() }));
+
 vi.mock("react-router", () => ({
+  // The add deep link (?add=1, useAddParam) reads the address; tests set `search.params`.
+  useSearchParams: () => [search.params, search.set],
   useLocation: () => ({ hash: mockHash, pathname: "/app/pension", search: "" }),
   Link: ({ children, to }: { children?: ReactNode; to: string }) => <a href={to}>{children}</a>,
   useLoaderData: () => testLoaderData,
@@ -982,7 +986,7 @@ describe("PensionContainer", () => {
       expect(scrolled.filter((id) => id === "pension-scenario-zone")).toHaveLength(2);
     });
 
-    it("puts Add pension pot on Your details from md, and in the header below md only", () => {
+    it("puts Add pension pot on Your details from md, and none in the header", () => {
       useFixture(FILLED);
       render(<PensionContainer />);
       const inSection = within(screen.getByTestId("pension-details-header")).getByRole("button", {
@@ -991,21 +995,35 @@ describe("PensionContainer", () => {
       expect(inSection.id).toBe("pension-add-pot");
       expect(inSection.getAttribute("data-variant")).toBe("primary");
       expect(inSection.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
-      const inHeader = screen.getByTestId("pension-add-pot-phone");
-      expect(inHeader.closest("header")).not.toBeNull();
-      expect(inHeader.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
+      // Below md the phone quick actions menu has it: the page draws no copy of its own.
+      expect(screen.queryByTestId("pension-add-pot-phone")).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Add pension pot" })).toHaveLength(1);
     });
 
-    it("opens and closes the add pot dialog from either spot", () => {
+    it("opens the add pot dialog from the ?add=1 deep link, filled or empty", () => {
+      search.params = new URLSearchParams("add=1");
+      try {
+        useFixture(FILLED);
+        const { unmount } = render(<PensionContainer />);
+        expect(screen.getByRole("dialog", { name: "Add a pension pot" })).toBeDefined();
+        expect(search.set).toHaveBeenCalledTimes(1);
+        unmount();
+        useFixture({
+          accounts: [],
+          accountDetails: [],
+          userProfile: { annualSalary: null, setupChecklistCompletedSteps: ["pension"] },
+        });
+        render(<PensionContainer />);
+        expect(screen.getByRole("dialog", { name: "Add a pension pot" })).toBeDefined();
+      } finally {
+        search.params = new URLSearchParams();
+      }
+    });
+
+    it("opens and closes the add pot dialog from the section button", () => {
       useFixture(FILLED);
       render(<PensionContainer />);
       expect(screen.queryByRole("dialog", { name: "Add a pension pot" })).toBeNull();
-      fireEvent.click(screen.getByTestId("pension-add-pot-phone"));
-      fireEvent.click(
-        within(screen.getByRole("dialog", { name: "Add a pension pot" })).getByRole("button", {
-          name: "Cancel",
-        }),
-      );
       fireEvent.click(screen.getByTestId("pension-add-pot"));
       const dialog = screen.getByRole("dialog", { name: "Add a pension pot" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));

@@ -48,6 +48,7 @@ import {
   goalChangeFields,
   goalCreateFields,
 } from "~/features/savings/goalFormFields";
+import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -219,13 +220,17 @@ const SavingsContainer: FC = () => {
         : "";
 
   const hasAccounts = saved.accountCount > 0;
-  // The page's main action, decided once: on "Your accounts" from md, in the header on a phone.
+  // "?add=1" (the phone quick action "Add a savings account") opens the add dialog.
+  useAddParam(() => setIsAddModalOpen(true));
+  // The page's main action, decided once: on "Your accounts" from md, in the phone quick actions
+  // menu below md.
   const pageActions: Array<PageAction> = [
     {
       id: "savings-add-account",
       label: "Add account",
       icon: Plus,
       onSelect: () => setIsAddModalOpen(true),
+      quickAction: "addSavingsAccount",
     },
   ];
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);

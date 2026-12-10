@@ -18,6 +18,7 @@ const loader = vi.hoisted((): LoaderBox => ({ value: {} }));
 const mockUpdateProfile = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router", () => ({
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   useLocation: () => ({ hash: "", pathname: "/app/pension", search: "" }),
   Link: ({ children, to }: { children?: ReactNode; to: string }) => <a href={to}>{children}</a>,
   useLoaderData: () => loader.value,

@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { TOOL_SLUGS } from "../../../packages/ui/src/tools/toolCatalog";
 import { MARKETING_URL } from "../support/env";
 import type { PersonaName } from "../support/personas";
+import { chooseQuickAction, quickActionsButton } from "../support/quick-actions";
 
 /**
  * Journeys for the phone audit (docs/audit/phone-audit-2026-11/JOURNEYS.md). Each set is one
@@ -52,14 +53,21 @@ const p = (path: string, extra: Partial<PhonePage> = {}): PhonePage => ({
   ...extra,
 });
 
-/** The first visible button or link with this name (phone layouts keep hidden desktop copies). */
+/**
+ * The first visible button or link with this name (phone layouts keep hidden desktop copies). A
+ * page's main action has no in-page button on a phone: it is in the quick actions menu.
+ */
 const button = (name: string | RegExp) => async (page: Page) => {
-  await page
+  const inPage = page
     .getByRole("button", { name })
     .or(page.getByRole("link", { name }))
     .filter({ visible: true })
-    .first()
-    .click();
+    .first();
+  if ((await inPage.count()) === 0 && (await quickActionsButton(page).isVisible())) {
+    await chooseQuickAction(page, name);
+    return;
+  }
+  await inPage.click();
 };
 const tabThen = (tab: RegExp, name: RegExp) => async (page: Page) => {
   await page.getByRole("tab", { name: tab }).first().click();
@@ -330,10 +338,7 @@ export const PHONE_SETS: Array<PhoneSet> = [
         name: "debt-apr-tip",
         url: "/app/debt",
         open: async (page) => {
-          await page
-            .getByRole("button", { name: /^Add a debt$/ })
-            .first()
-            .click();
+          await button(/^Add a debt$/)(page);
           await page
             .getByRole("button", { name: /Interest rate \(APR\)/ })
             .first()

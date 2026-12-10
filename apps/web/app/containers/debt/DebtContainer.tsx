@@ -34,6 +34,7 @@ import {
   debtTypeToAccountSubtype,
 } from "~/features/debt/utils/debtAccountMapping";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -281,9 +282,18 @@ export const DebtContainer: FC = () => {
     });
   };
 
-  // The page's main action, decided once: on "Your debts" from md, in the header on a phone.
+  // "?add=1" (the phone quick action "Add a debt") opens the add dialog.
+  useAddParam(() => setIsAddModalOpen(true));
+  // The page's main action, decided once: on "Your debts" from md, in the phone quick actions menu
+  // below md.
   const pageActions: Array<PageAction> = [
-    { id: "debt-add", label: "Add a debt", icon: Plus, onSelect: () => setIsAddModalOpen(true) },
+    {
+      id: "debt-add",
+      label: "Add a debt",
+      icon: Plus,
+      onSelect: () => setIsAddModalOpen(true),
+      quickAction: "addDebt",
+    },
   ];
   const header = (
     <PageHeader

@@ -422,8 +422,8 @@ describe("BudgetContainer", () => {
       const edit = section.getByRole("button", { name: "Edit budget" });
       // Reading order: the main action, then Edit budget.
       expect(add.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      // Below md the page header keeps it, for now.
-      expect(screen.getByTestId("add-common-items-btn-phone").closest("header")).not.toBeNull();
+      // Below md the phone quick actions menu has it: the header draws no copy.
+      expect(screen.queryByTestId("add-common-items-btn-phone")).toBeNull();
       fireEvent.click(add);
       expect(screen.getByRole("heading", { name: "Add common budget items" })).toBeDefined();
       expect(screen.getByText("Step 1 of 7")).toBeDefined();
@@ -520,6 +520,39 @@ describe("BudgetContainer", () => {
       expect(options).toMatchObject({ replace: true });
       // A reload then has no ?setup=common, so the wizard does not open again.
       expect(update(new URLSearchParams("setup=common&month=6")).toString()).toBe("month=6");
+    });
+
+    it("?add=1 (Add an expense) opens the editor with the top spending section's add row open", () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
+      mockSearchParams = new URLSearchParams("add=1&month=6");
+      mockSetSearchParams.mockClear();
+      render(<BudgetContainer />);
+      expect(screen.getByTestId("budget-editor")).toBeDefined();
+      const names = document.querySelectorAll<HTMLInputElement>('[id^="budget-editor-new-name-"]');
+      // One add row open, in a spending section (never Money in), with its name focused.
+      expect(names).toHaveLength(1);
+      expect(names[0]?.id).not.toBe("budget-editor-new-name-income");
+      expect(document.activeElement).toBe(names[0]);
+      // Dropped without moving the reader (useAddParam's own test checks the others are kept).
+      expect(mockSetSearchParams).toHaveBeenCalledWith(expect.any(Function), {
+        replace: true,
+        preventScrollReset: true,
+      });
+    });
+
+    it("?add=1 on an empty budget opens first-time setup, its one way in", () => {
+      mockSearchParams = new URLSearchParams("add=1");
+      render(<BudgetContainer />);
+      expect(screen.queryByTestId("budget-editor")).toBeNull();
+      expect(screen.getByText("Step 1 of 8")).toBeDefined();
+    });
+
+    it("the editor opened as usual has no add row open", () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(screen.getByTestId("budget-editor")).toBeDefined();
+      expect(document.querySelectorAll('[id^="budget-editor-new-name-"]')).toHaveLength(0);
     });
 
     it("ignores any other ?setup= value", () => {

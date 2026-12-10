@@ -347,11 +347,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
               {ACCOUNTS_LIST_COPY.seeHowItHasChanged}
             </Link>
             {pageActions ? (
-              <PageActions
-                actions={pageActions}
-                className={netWorthActions()}
-                placement="section"
-              />
+              <PageActions actions={pageActions} className={netWorthActions()} />
             ) : null}
           </div>
           {afterNetWorth}

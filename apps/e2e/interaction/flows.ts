@@ -1,7 +1,8 @@
 import { expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { waitForHydration } from "../support/page";
 import { applyPersona, clearToNewUser } from "../support/personas";
+import { quickActionsButton, quickActionsItem } from "../support/quick-actions";
 import type { Actor } from "./actor";
 
 /**
@@ -52,6 +53,20 @@ async function freshHomeowner(page: Page): Promise<void> {
 
 /** One minute of the backend's per-user write limit, and a second to spare. */
 const WRITE_WINDOW_MS = 61_000;
+
+/**
+ * Presses a page's main action: on its section from md, or on a phone from the quick actions
+ * menu ("On this page"), since a phone shows no in-page main button (owner, 10 Dec 2026).
+ */
+async function pressPageAction(actor: Actor, wide: Locator, name: string): Promise<void> {
+  const { page } = actor;
+  if (actor.mode === "phone-touch") {
+    await actor.press(quickActionsButton(page));
+    await actor.press(quickActionsItem(page, name));
+    return;
+  }
+  await actor.press(wide);
+}
 
 /** Opens a page from the app navigation: the phone's More pages drawer, or a desktop group menu. */
 async function openFromNav(actor: Actor, group: string, link: string): Promise<void> {
@@ -154,8 +169,10 @@ export const FLOWS: Array<Flow> = [
     start: "/app/accounts",
     async run(actor) {
       const { page } = actor;
-      await actor.press(
+      await pressPageAction(
+        actor,
         page.getByRole("main").getByRole("link", { name: "Add account", exact: true }),
+        "Add account",
       );
       const add = page.getByRole("dialog", { name: "Add account" });
       await actor.type(add.getByRole("textbox", { name: "Name" }), "Holiday fund");
@@ -192,7 +209,7 @@ export const FLOWS: Array<Flow> = [
     start: "/app/debt",
     async run(actor) {
       const { page } = actor;
-      await actor.press(page.getByRole("button", { name: "Add a debt" }));
+      await pressPageAction(actor, page.getByRole("button", { name: "Add a debt" }), "Add a debt");
       const add = page.getByRole("dialog", { name: "Add a debt" });
       await actor.type(add.getByRole("textbox", { name: "Name of the debt" }), "Store card");
       await actor.type(add.getByRole("textbox", { name: "Balance you owe" }), "600");

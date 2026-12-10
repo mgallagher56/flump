@@ -2621,10 +2621,26 @@ facts:
     area: preferences
     source_of_truth:
       { ref: user_profiles.quick_actions, path: apps/backend/src/entities/user-profile.entity.ts }
+    writers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx,
+          note: "Settings, General: four pickers in order (a repeat swaps, None closes the gap) and Use the default actions (null)",
+        }
     readers:
+      - {
+          surface: settings,
+          path: packages/api-contract/src/domains/quick-actions.ts,
+          note: "resolveQuickActions: the quick actions to show, in order, without unavailable ones",
+        }
+      - {
+          surface: navigation,
+          path: apps/web/app/components/navigation/quickActions.ts,
+          note: "quickActionsFor: the web phone plus button's Your quick actions, from the saved profile",
+        }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
-    note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show. Saved through PATCH /user-profile; the web and mobile Settings pickers and the plus menu come in later changes and add their writers and readers here.
+    note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show, dropping pages switched off and Log work unless isSelfEmployedWorkVisible. Saved through PATCH /user-profile. The mobile Settings picker and plus menu come in the mobile change and add their writer and reader here.
 
   - id: enabled-pages-and-widgets
     name: Enabled pages and dashboard widgets

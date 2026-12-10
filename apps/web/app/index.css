@@ -254,6 +254,15 @@ html {
   }
 }
 
+/* The phone quick actions button (below md, 48rem) sits 12px above the bar and is 56px tall, so a
+   page that draws it keeps focus clear of it too (WCAG 2.4.11): 72px + 12px + 56px. Keep in step
+   with --app-quick-actions-offset in root.tsx and QuickActionsButton.styles.ts. */
+@media (max-width: 47.98rem) {
+  html:has(#quick-actions-button) {
+    scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* <main> takes focus by script after a page change (and from the skip link), so keyboard and
    screen-reader users start on the new page. The whole page needs no focus ring. */
 main[tabindex="-1"]:focus {

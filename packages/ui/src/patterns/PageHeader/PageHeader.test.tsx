@@ -3,8 +3,18 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { OrbAreaProvider } from "../OrbGroup/OrbGroup";
+import { PageActionsProvider, useRegisteredPageActions } from "../PageActions/PageActions";
 import { PageHeader } from "./PageHeader";
 import { SHORT_VIEWPORT } from "./PageHeader.styles";
+
+/** Lists the page actions the header registered with the app shell's provider. */
+const Registered = () => (
+  <ul>
+    {useRegisteredPageActions().map((a) => (
+      <li key={a.id}>{a.label}</li>
+    ))}
+  </ul>
+);
 
 describe("PageHeader Pattern", () => {
   it("marks the title gap only on a header that had a page icon, and draws no icon", () => {
@@ -199,27 +209,41 @@ describe("PageHeader Pattern", () => {
     expect(aside).not.toContain("jc_flex-end");
   });
 
-  describe("the page's main action (button placement option B)", () => {
+  describe("the page's main action (button placement option B, phone quick actions)", () => {
     const pageActions = [
       { id: "check-in", label: "Start monthly check-in", variant: "outline" as const },
-      { id: "add", label: "Add account", icon: Plus },
+      { id: "add", label: "Add account", icon: Plus, quickAction: "addAccount" },
     ];
 
-    it("draws only the main action, below md only, and keeps no aside from md", () => {
-      render(<PageHeader description="Lead" pageActions={pageActions} title="Your accounts" />);
-      const add = screen.getByRole("button", { name: "Add account" });
-      expect(add.id).toBe("add-phone");
-      expect(screen.queryByRole("button", { name: "Start monthly check-in" })).toBeNull();
-      const spot = domAs(add.parentElement, HTMLElement);
-      expect(spot.getAttribute("data-shown-at")).toBe("below-md");
-      const aside = domAs(spot.parentElement, HTMLElement).className;
-      expect(aside).toContain("md:d_none");
-      // Read after the h1 and its description.
-      const h1 = screen.getByRole("heading", { level: 1 });
-      expect(h1.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    it("draws no button for it at any width, and keeps no aside", () => {
+      const { container } = render(
+        <PageHeader description="Lead" pageActions={pageActions} title="Your accounts" />,
+      );
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(container.querySelector("header")?.children.length).toBe(1);
     });
 
-    it("keeps the aside from md when it also holds actions that stay in the header", () => {
+    it("registers the actions, in order, with the app shell's provider while mounted", () => {
+      const { rerender } = render(
+        <PageActionsProvider>
+          <PageHeader pageActions={pageActions} title="Your accounts" />
+          <Registered />
+        </PageActionsProvider>,
+      );
+      expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+        "Start monthly check-in",
+        "Add account",
+      ]);
+      rerender(
+        <PageActionsProvider>
+          <Registered />
+        </PageActionsProvider>,
+      );
+      expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    });
+
+    it("keeps the header's own actions, which stay at every width", () => {
       render(
         <PageHeader
           actions={<a href="/app/mortgage/estimates">Mortgage estimates</a>}
@@ -227,19 +251,7 @@ describe("PageHeader Pattern", () => {
           title="Your mortgage"
         />,
       );
-      const aside = domAs(
-        screen.getByRole("link", { name: "Mortgage estimates" }).parentElement,
-        HTMLElement,
-      ).className;
-      expect(aside).not.toContain("md:d_none");
-      expect(screen.getByRole("button", { name: "Add account" }).id).toBe("add-phone");
-    });
-
-    it("draws no aside when the page has no primary action", () => {
-      const { container } = render(
-        <PageHeader pageActions={[{ id: "c", label: "Check in", variant: "outline" }]} title="X" />,
-      );
-      expect(container.querySelector("header")?.children.length).toBe(1);
+      expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["Mortgage estimates"]);
     });
   });
 

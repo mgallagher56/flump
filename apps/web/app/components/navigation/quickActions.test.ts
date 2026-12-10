@@ -1,0 +1,79 @@
+// @vitest-environment node
+import { QUICK_ACTION_KEYS } from "@flump/api-contract";
+import { describe, expect, it } from "vite-plus/test";
+import { LOG_WORK_ROUTE } from "~/features/dashboard/components/WorkLogRow/WorkLogRow";
+import { isQuickActionAvailable, QUICK_ACTION_ROUTES, quickActionsFor } from "./quickActions";
+
+describe("QUICK_ACTION_ROUTES", () => {
+  it("gives every quick action its deep link", () => {
+    expect(QUICK_ACTION_ROUTES).toEqual({
+      addAccount: "/app/accounts?add=1",
+      addExpense: "/app/budget?add=1",
+      logWork: "/app/invoicing#log-work",
+      checkIn: "/app/accounts?checkIn=1",
+      addDebt: "/app/debt?add=1",
+      addPensionPot: "/app/pension?add=1",
+      addSavingsAccount: "/app/savings?add=1",
+    });
+    expect(Object.keys(QUICK_ACTION_ROUTES).sort()).toEqual([...QUICK_ACTION_KEYS].sort());
+  });
+
+  it("reuses the Work log link agreed with Home rather than a second one", () => {
+    expect(QUICK_ACTION_ROUTES.logWork).toBe(LOG_WORK_ROUTE);
+  });
+});
+
+describe("isQuickActionAvailable", () => {
+  it("follows each action's page switch in Sections you use", () => {
+    const on = ["accounts", "pension"];
+    expect(isQuickActionAvailable(on, "addAccount")).toBe(true);
+    expect(isQuickActionAvailable(on, "checkIn")).toBe(true);
+    expect(isQuickActionAvailable(on, "addPensionPot")).toBe(true);
+    expect(isQuickActionAvailable(on, "addExpense")).toBe(false);
+    expect(isQuickActionAvailable(on, "addDebt")).toBe(false);
+    expect(isQuickActionAvailable(on, "addSavingsAccount")).toBe(false);
+    expect(isQuickActionAvailable(["savings", "debt", "budget"], "addSavingsAccount")).toBe(true);
+    expect(isQuickActionAvailable(["savings", "debt", "budget"], "addDebt")).toBe(true);
+    expect(isQuickActionAvailable(["savings", "debt", "budget"], "addExpense")).toBe(true);
+    expect(isQuickActionAvailable(["savings", "debt", "budget"], "addAccount")).toBe(false);
+  });
+
+  it("offers Log work only when isSelfEmployedWorkVisible: self-employed, or Self Assessment on", () => {
+    expect(isQuickActionAvailable([], "logWork")).toBe(false);
+    expect(isQuickActionAvailable([], "logWork", { selfEmployed: true })).toBe(true);
+    expect(isQuickActionAvailable(["accounts", "tax"], "logWork")).toBe(true);
+  });
+});
+
+describe("quickActionsFor", () => {
+  it("nothing saved: the defaults, in order", () => {
+    expect(quickActionsFor({ quickActions: null, enabledPages: [] })).toEqual([
+      "addExpense",
+      "addAccount",
+      "checkIn",
+    ]);
+  });
+
+  it("keeps the saved order and drops actions whose page is off, without refilling", () => {
+    expect(
+      quickActionsFor({
+        quickActions: ["addDebt", "logWork", "addExpense", "addAccount"],
+        enabledPages: ["accounts", "debt"],
+      }),
+    ).toEqual(["addDebt", "addAccount"]);
+  });
+
+  it("an employment type of self-employed brings Log work back", () => {
+    expect(
+      quickActionsFor({
+        quickActions: ["logWork"],
+        enabledPages: ["accounts"],
+        employmentType: "self-employed",
+      }),
+    ).toEqual(["logWork"]);
+  });
+
+  it("an empty saved pick shows no quick actions", () => {
+    expect(quickActionsFor({ quickActions: [], enabledPages: [] })).toEqual([]);
+  });
+});

@@ -52,6 +52,7 @@ import {
   housingTenureLabel,
 } from "~/features/housing/components/HousingDetails/HousingDetails";
 import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
+import { useAddParam } from "~/hooks/useAddParam";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.budget";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
@@ -303,6 +304,19 @@ const BudgetContainer: FC = () => {
     );
   }, [setupParam, setSearchParams]);
 
+  // "?add=1" (the phone quick action "Add an expense") opens the editor with the top spending
+  // section's add row open. Only that editor starts adding: the other ways in reset it. An empty budget has no editor yet: the wizard, its one way in, opens.
+  const [startAdding, setStartAdding] = useState(false);
+  useAddParam(() => {
+    if (isBudgetEmpty) {
+      openWizard();
+      return;
+    }
+    setChoosingEntry(false);
+    setStartAdding(true);
+    setView("editing");
+  });
+
   const [actionError, setActionError] = useState<string | null>(null);
   // The saved entries as of the last write, so adds made one after another (before a re-render)
   // see each other.
@@ -477,6 +491,7 @@ const BudgetContainer: FC = () => {
    */
   const chooseEntry = () => {
     setChoosingEntry(true);
+    setStartAdding(false);
     setView("editing");
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>('[id^="budget-editor-use-link-"]')?.focus(),
@@ -485,6 +500,7 @@ const BudgetContainer: FC = () => {
 
   const openEditor = () => {
     setChoosingEntry(false);
+    setStartAdding(false);
     setView("editing");
     requestAnimationFrame(() =>
       document.getElementById("budget-editor-heading")?.focus({ preventScroll: false }),
@@ -661,6 +677,7 @@ const BudgetContainer: FC = () => {
                 housingStatus={housingStatus}
                 onSaveHousing={handleSaveHousing}
                 onFinishEditing={() => setView("budget")}
+                startAdding={startAdding}
               />
             </>
           ) : isBudgetEmpty ? (

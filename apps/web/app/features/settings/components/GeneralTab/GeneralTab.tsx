@@ -5,6 +5,7 @@ import { CheckInDaySetting } from "~/features/settings/components/CheckInDaySett
 import { MotionSetting } from "~/features/settings/components/MotionSetting/MotionSetting";
 import { NetWorthChoices } from "~/features/settings/components/NetWorthChoices/NetWorthChoices";
 import { PhoneTabsSetting } from "~/features/settings/components/PhoneTabsSetting/PhoneTabsSetting";
+import { QuickActionsSetting } from "~/features/settings/components/QuickActionsSetting/QuickActionsSetting";
 import { SectionsYouUse } from "~/features/settings/components/SectionsYouUse/SectionsYouUse";
 import { tabGrid } from "~/features/settings/settings.styles";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -22,8 +23,9 @@ export interface GeneralTabProps {
 }
 
 /**
- * Settings' General tab: how the app behaves for you. Phone tabs, sections you use, what counts in
- * your net worth, the monthly check-in day and Motion. Every change saves straight away.
+ * Settings' General tab: how the app behaves for you. Phone tabs, quick actions, sections you use,
+ * what counts in your net worth, the monthly check-in day and Motion. Every change saves straight
+ * away.
  */
 export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) => {
   const { updateProfile } = useUserProfile();
@@ -35,6 +37,13 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) =>
       <PhoneTabsSetting
         enabledPages={profile.enabledPages || []}
         phoneTabs={profile.phoneTabs ?? null}
+        selfEmployed={profile.employmentType === "self-employed"}
+        onSave={(update) => updateProfile(update)}
+      />
+      {/* QUICK ACTIONS: what the phone plus button's menu offers, beside Phone tabs. */}
+      <QuickActionsSetting
+        enabledPages={profile.enabledPages || []}
+        quickActions={profile.quickActions ?? null}
         selfEmployed={profile.employmentType === "self-employed"}
         onSave={(update) => updateProfile(update)}
       />

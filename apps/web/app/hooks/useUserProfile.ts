@@ -68,6 +68,11 @@ export interface UserProfile {
    * default tabs (Accounts, Budget, Pay).
    */
   phoneTabs?: Array<string> | null;
+  /**
+   * The phone quick actions button's "Your quick actions" (quick action keys from
+   * @flump/api-contract, 0 to 4 in order); null = the default actions.
+   */
+  quickActions?: Array<string> | null;
   customBudgetCategories?: Array<string>;
   /** Net worth choices: property with its mortgage (default on), student loan (default off). */
   netWorthCountsProperty?: boolean;
@@ -113,6 +118,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   // Empty: the dashboard's default section order until the user moves a section.
   dashboardWidgetOrder: [],
   phoneTabs: null,
+  quickActions: null,
   customBudgetCategories: [],
   partnerMode: false,
   hasResetFinancialData: false,
@@ -208,6 +214,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
     ? stripRetiredKeys(p.dashboardWidgetOrder)
     : DEFAULT_PROFILE.dashboardWidgetOrder,
   phoneTabs: Array.isArray(p.phoneTabs) ? p.phoneTabs : null,
+  quickActions: Array.isArray(p.quickActions) ? p.quickActions : null,
 });
 
 function messageFrom(err: unknown, fallback: string): Error {

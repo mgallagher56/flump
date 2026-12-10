@@ -422,6 +422,7 @@
 | `employment-type`                 | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
 | `employment-type`                 | `web.self-assessment.mtd-notice`                                  | web/self-assessment                  | `/app/self-assessment`         |
 | `employment-type`                 | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
+| `employment-type`                 | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |
 | `employment-type`                 | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |
 | `enabled-pages-and-widgets`       | `mobile.mobile-more-page.self-assessment-opt-in-gate`             | mobile/mobile-more-page              | `/page/:key`                   |
 | `enabled-pages-and-widgets`       | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
@@ -437,6 +438,7 @@
 | `enabled-pages-and-widgets`       | `web.dashboard.work-log-row`                                      | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.self-assessment.opt-in-gate`                                 | web/self-assessment                  | `/app/self-assessment`         |
 | `enabled-pages-and-widgets`       | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
+| `enabled-pages-and-widgets`       | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |
 | `enabled-pages-and-widgets`       | `web.settings.sections-you-use`                                   | web/settings                         | `/app/settings`                |
 | `home-value`                      | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `home-value`                      | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
@@ -653,6 +655,7 @@
 | `phone-tabs`                      | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
 | `property-kind`                   | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `property-kind`                   | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
+| `quick-actions`                   | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |
 | `rental-share-for-tax`            | `mobile.mobile-more-page.self-assessment-calculation-drawer`      | mobile/mobile-more-page              | `/page/:key`                   |
 | `rental-share-for-tax`            | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `rental-share-for-tax`            | `mobile.mobile-more-page.self-assessment-mtd-notice`              | mobile/mobile-more-page              | `/page/:key`                   |

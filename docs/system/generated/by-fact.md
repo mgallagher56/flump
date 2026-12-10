@@ -1721,7 +1721,7 @@ Read by:
 - Id: `quick-actions` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
 - Source of truth: `user_profiles.quick_actions` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show. Saved through PATCH /user-profile; the web and mobile Settings pickers and the plus menu come in later changes and add their writers and readers here.
+- Note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show, dropping pages switched off and Log work unless isSelfEmployedWorkVisible. Saved through PATCH /user-profile. The mobile Settings picker and plus menu come in the mobile change and add their writer and reader here.
 
 Other stores:
 
@@ -1729,10 +1729,12 @@ Other stores:
 
 Entered or changed by:
 
-- none
+- Settings: `apps/web/app/features/settings/components/QuickActionsSetting/QuickActionsSetting.tsx` (Settings, General: four pickers in order (a repeat swaps, None closes the gap) and Use the default actions (null))
 
 Read by:
 
+- Settings: `packages/api-contract/src/domains/quick-actions.ts` (resolveQuickActions: the quick actions to show, in order, without unavailable ones)
+- App navigation (header: `apps/web/app/components/navigation/quickActions.ts` (quickActionsFor: the web phone plus button's Your quick actions, from the saved profile)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Enabled pages and dashboard widgets
