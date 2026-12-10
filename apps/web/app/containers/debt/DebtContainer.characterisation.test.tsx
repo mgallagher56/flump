@@ -19,6 +19,7 @@ import DebtContainer from "./DebtContainer";
 const loader = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 
 vi.mock("react-router", () => ({
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   useLoaderData: () => loader.value,
   useFetcher: () => ({ state: "idle", data: undefined, submit: vi.fn() }),
   useNavigate: () => vi.fn(),

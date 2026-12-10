@@ -757,6 +757,9 @@ flowchart LR
   f_phone_tabs -.-> s_navigation
   f_phone_tabs -.-> s_export
   f_quick_actions(["Phone quick actions"])
+  s_settings --> f_quick_actions
+  f_quick_actions -.-> s_settings
+  f_quick_actions -.-> s_navigation
   f_quick_actions -.-> s_export
   f_enabled_pages_and_widgets(["Enabled pages and dashboard widgets"])
   s_settings --> f_enabled_pages_and_widgets

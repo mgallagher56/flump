@@ -3,7 +3,7 @@ import { cx } from "../../../styled-system/css";
 import type { IllustrationScene } from "../../primitives/Illustration/Illustration.scenes";
 import { OrbGroup, useOrbArea } from "../OrbGroup/OrbGroup";
 import type { OrbArea } from "../OrbGroup/OrbGroup";
-import { firstPrimaryAction, PageActions } from "../PageActions/PageActions";
+import { useRegisterPageActions } from "../PageActions/PageActions";
 import type { PageAction } from "../PageActions/PageActions";
 import {
   pageHeaderAside,
@@ -30,8 +30,8 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /**
    * The page's main action, described once and also passed to the section it acts on, which draws
-   * it from md. Below md the header draws the first primary here, until the phone quick actions
-   * button takes it over; from md the header never shows it.
+   * it from md. The header never draws it: it registers the list with the app shell's
+   * `PageActionsProvider`, so below md the phone quick actions button lists it under "On this page".
    */
   pageActions?: ReadonlyArray<PageAction>;
   /**
@@ -74,7 +74,8 @@ export const PageHeader: FC<PageHeaderProps> = ({
   const orbArea = area && area !== "settings" ? area : undefined;
   const withOrbs = orbArea !== undefined;
   const text = description ?? subtitle;
-  const phoneAction = firstPrimaryAction(pageActions);
+  // Below md the phone quick actions button lists them under "On this page"; the header draws none.
+  useRegisterPageActions(pageActions);
   return (
     <header
       className={cx(pageHeaderContainer({ withOrbs }), className)}
@@ -87,18 +88,9 @@ export const PageHeader: FC<PageHeaderProps> = ({
         <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
         {text && <p className={pageHeaderDescription()}>{text}</p>}
       </div>
-      {(badge || actions || phoneAction) && (
-        <div
-          className={pageHeaderAside({
-            afterText: Boolean(text),
-            // Only the phone copy of the main action: nothing to hold from md.
-            phoneOnly: !badge && !actions,
-          })}
-        >
+      {(badge || actions) && (
+        <div className={pageHeaderAside({ afterText: Boolean(text) })}>
           {typeof badge === "string" ? <span className={pageHeaderBadge()}>{badge}</span> : badge}
-          {pageActions && phoneAction ? (
-            <PageActions actions={pageActions} placement="header" />
-          ) : null}
           {actions}
         </div>
       )}

@@ -20,10 +20,11 @@ describe("<GeneralTab />", () => {
     mockUpdateProfile.mockResolvedValue(undefined);
   });
 
-  it("holds Phone tabs, Sections you use, the net worth choices, the check-in day and Motion, in that order", () => {
+  it("holds Phone tabs, Quick actions, Sections you use, the net worth choices, the check-in day and Motion, in that order", () => {
     render(<GeneralTab profile={DEFAULT_PROFILE} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Phone tabs",
+      "Quick actions",
       "Sections you use",
       "What counts in your net worth",
       "Monthly check-in",
@@ -69,6 +70,16 @@ describe("<GeneralTab />", () => {
       expect(mockUpdateProfile).toHaveBeenCalledWith({
         phoneTabs: ["accounts", "budget", "pension"],
       }),
+    );
+  });
+
+  it("saves quick actions through the same profile save as the phone tabs", async () => {
+    render(<GeneralTab profile={{ ...DEFAULT_PROFILE, quickActions: ["addDebt"] }} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Second action" }), {
+      target: { value: "checkIn" },
+    });
+    await waitFor(() =>
+      expect(mockUpdateProfile).toHaveBeenCalledWith({ quickActions: ["addDebt", "checkIn"] }),
     );
   });
 });

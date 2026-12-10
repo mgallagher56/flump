@@ -26,7 +26,7 @@ const meta: Meta<typeof PageActions> = {
   title: "3. Patterns/PageActions",
   component: PageActions,
   parameters: { layout: "padded" },
-  args: { actions: ACCOUNTS, placement: "section" },
+  args: { actions: ACCOUNTS },
 };
 
 export default meta;

@@ -20,7 +20,11 @@ const loaderState = vi.hoisted(() => ({
 
 const rawLoader = vi.hoisted(() => ({ use: false, value: undefined as unknown }));
 
+const search = vi.hoisted(() => ({ params: new URLSearchParams(), set: vi.fn() }));
+
 vi.mock("react-router", () => ({
+  // The add deep link (?add=1, useAddParam) reads the address; tests set `search.params`.
+  useSearchParams: () => [search.params, search.set],
   useLoaderData: () =>
     rawLoader.use
       ? rawLoader.value
@@ -345,18 +349,37 @@ describe("DebtContainer", () => {
     expect(screen.getByLabelText(/Average arranged overdraft balance/i)).toBeDefined();
   });
 
-  it("puts Add a debt on the Your debts heading from md, and in the header below md only", () => {
+  it("puts Add a debt on the Your debts heading from md, and none in the header", () => {
     render(<DebtContainer />);
     const inSection = addInSection();
     expect(inSection.id).toBe("debt-add");
     expect(inSection.getAttribute("data-variant")).toBe("primary");
     expect(inSection.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
-    const inHeader = screen.getByTestId("debt-add-phone");
-    expect(inHeader.closest("header")?.querySelector("h1")?.textContent).toBe("Cards and loans");
-    expect(inHeader.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
-    // Both open the same dialog.
-    fireEvent.click(inHeader);
-    expect(screen.getByRole("dialog", { name: "Add a debt" })).toBeDefined();
+    // Below md the phone quick actions menu has it: the page draws no copy of its own.
+    expect(screen.queryByTestId("debt-add-phone")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Add a debt" })).toHaveLength(1);
+  });
+
+  it("opens the add dialog from the ?add=1 deep link, then drops the parameter", () => {
+    search.params = new URLSearchParams("add=1");
+    try {
+      render(<DebtContainer />);
+      expect(screen.getByRole("dialog", { name: "Add a debt" })).toBeDefined();
+      // Dropped without moving the reader (useAddParam's own test checks what is kept).
+      expect(search.set).toHaveBeenCalledTimes(1);
+      expect(search.set).toHaveBeenCalledWith(expect.any(Function), {
+        replace: true,
+        preventScrollReset: true,
+      });
+    } finally {
+      search.params = new URLSearchParams();
+    }
+  });
+
+  it("opens no dialog without the deep link", () => {
+    render(<DebtContainer />);
+    expect(screen.queryByRole("dialog", { name: "Add a debt" })).toBeNull();
+    expect(search.set).not.toHaveBeenCalled();
   });
 
   it("adds a debt through the route action", () => {

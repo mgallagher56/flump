@@ -1,0 +1,276 @@
+import { Plus } from "@flump/icons/web";
+import { PageActionsProvider, useRegisterPageActions } from "@repo/ui";
+import type { MenuEntry, PageAction } from "@repo/ui";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { FC } from "react";
+import { MemoryRouter, useLocation } from "react-router";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import type { QuickActionsProfile } from "../quickActions";
+import { QUICK_ACTIONS_BUTTON_ID } from "../quickActions";
+import { buildQuickActionsMenu, QuickActionsButton } from "./QuickActionsButton";
+import type { QuickActionsMenuInput } from "./QuickActionsButton";
+import { quickActionsSpot } from "./QuickActionsButton.styles";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+/** What each entry shows: "label:" for a group label, "---" for a separator, else the item. */
+const shape = (entries: Array<MenuEntry>) =>
+  entries.map((e) =>
+    e.type === "separator" ? "---" : e.type === "label" ? `${e.label}:` : e.label,
+  );
+
+const ACCOUNTS_PAGE: Array<PageAction> = [
+  { id: "check-in", label: "Start monthly check-in", variant: "outline", quickAction: "checkIn" },
+  { id: "add", label: "Add account", icon: Plus, quickAction: "addAccount" },
+];
+
+describe("buildQuickActionsMenu", () => {
+  it("lists the page's actions, then the person's quick actions, then the Settings link", () => {
+    const entries = buildQuickActionsMenu({
+      pageActions: [{ id: "debt-add", label: "Add a debt", quickAction: "addDebt" }],
+      quickActions: ["addExpense", "addAccount"],
+      run: vi.fn(),
+    });
+    expect(shape(entries)).toEqual([
+      "On this page:",
+      "Add a debt",
+      "---",
+      "Your quick actions:",
+      "Add an expense",
+      "Add an account",
+      "---",
+      "Choose quick actions",
+    ]);
+  });
+
+  it("leaves out a quick action the page already lists", () => {
+    const entries = buildQuickActionsMenu({
+      pageActions: ACCOUNTS_PAGE,
+      quickActions: ["addExpense", "addAccount", "checkIn"],
+      run: vi.fn(),
+    });
+    expect(shape(entries)).toEqual([
+      "On this page:",
+      "Start monthly check-in",
+      "Add account",
+      "---",
+      "Your quick actions:",
+      "Add an expense",
+      "---",
+      "Choose quick actions",
+    ]);
+  });
+
+  it("drops a part with nothing in it, and its label", () => {
+    expect(
+      shape(buildQuickActionsMenu({ pageActions: [], quickActions: [], run: vi.fn() })),
+    ).toEqual(["Choose quick actions"]);
+    expect(
+      shape(buildQuickActionsMenu({ pageActions: [], quickActions: ["checkIn"], run: vi.fn() })),
+    ).toEqual(["Your quick actions:", "Start monthly check-in", "---", "Choose quick actions"]);
+    expect(
+      shape(
+        buildQuickActionsMenu({
+          pageActions: ACCOUNTS_PAGE,
+          quickActions: ["checkIn"],
+          run: vi.fn(),
+        }),
+      ),
+    ).toEqual([
+      "On this page:",
+      "Start monthly check-in",
+      "Add account",
+      "---",
+      "Choose quick actions",
+    ]);
+  });
+
+  it("runs a page action's own onSelect and link, and each quick action's deep link", () => {
+    const run = vi.fn<QuickActionsMenuInput["run"]>();
+    const onSelect = vi.fn();
+    const entries = buildQuickActionsMenu({
+      pageActions: [{ id: "a", label: "Add account", href: "/app/accounts?add=1", onSelect }],
+      quickActions: ["addPensionPot", "logWork"],
+      run,
+    });
+    for (const entry of entries) {
+      if (entry.type !== "separator" && entry.type !== "label") {
+        entry.onSelect?.(new Event("select"));
+      }
+    }
+    expect(run.mock.calls.map(([target]) => target)).toEqual([
+      { onSelect, href: "/app/accounts?add=1" },
+      { href: "/app/pension?add=1" },
+      { href: "/app/invoicing#log-work" },
+      { href: "/app/settings?tab=general#settings-quick-actions" },
+    ]);
+  });
+});
+
+const Where: FC = () => {
+  const { pathname, search, hash } = useLocation();
+  return <output aria-label="where">{`${pathname}${search}${hash}`}</output>;
+};
+
+const Page: FC<{ actions?: ReadonlyArray<PageAction> }> = ({ actions }) => {
+  useRegisterPageActions(actions);
+  return null;
+};
+
+const SIGNED_IN = { id: "1" };
+const NOTHING_SAVED: QuickActionsProfile = { quickActions: null, enabledPages: [] };
+
+const renderButton = ({
+  user = SIGNED_IN,
+  profile = NOTHING_SAVED,
+  actions,
+}: {
+  user?: unknown;
+  profile?: QuickActionsProfile | null;
+  actions?: ReadonlyArray<PageAction>;
+} = {}) =>
+  render(
+    <MemoryRouter initialEntries={["/app/debt"]}>
+      <PageActionsProvider>
+        <Page actions={actions} />
+        <QuickActionsButton profile={profile} user={user} />
+        <Where />
+      </PageActionsProvider>
+    </MemoryRouter>,
+  );
+
+const plus = () => screen.getByRole("button", { name: "Quick actions" });
+const items = () => screen.getAllByRole("menuitem").map((i) => i.textContent);
+
+describe("<QuickActionsButton />", () => {
+  it("is a 56px round menu button named Quick actions, drawn below md only", () => {
+    renderButton();
+    const button = plus();
+    expect(button.id).toBe(QUICK_ACTIONS_BUTTON_ID);
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.getAttribute("data-variant")).toBe("primary");
+    // IconButton lg: 14 = 3.5rem = 56px.
+    expect(button.className).toContain("w_14");
+    expect(button.className).toContain("h_14");
+    // Fixed, round and below md only through its wrapper, which wins over the button recipe.
+    const spot = button.parentElement?.className ?? "";
+    expect(spot).toBe(quickActionsSpot());
+    expect(spot).toContain("pos_fixed");
+    expect(spot).toContain("md:d_none");
+    expect(spot).toContain("bdr_full");
+  });
+
+  it("is not drawn for a signed-out visitor", () => {
+    renderButton({ user: null });
+    expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
+  });
+
+  it("opens a menu with the page's actions and the person's quick actions, focus inside", async () => {
+    renderButton({
+      actions: [{ id: "debt-add", label: "Add a debt", quickAction: "addDebt" }],
+      profile: { quickActions: ["addDebt", "addSavingsAccount"], enabledPages: [] },
+    });
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    const menu = await screen.findByRole("menu", { name: "Quick actions" });
+    expect(plus().getAttribute("aria-expanded")).toBe("true");
+    // Add a debt is the page's own, so it is not listed again under Your quick actions.
+    expect(items()).toEqual(["Add a debt", "Add a savings account", "Choose quick actions"]);
+    expect(menu.textContent).toContain("On this page");
+    expect(menu.textContent).toContain("Your quick actions");
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+  });
+
+  it("shows the default quick actions when none are saved, without switched-off pages", async () => {
+    renderButton({ profile: { quickActions: null, enabledPages: ["accounts", "debt"] } });
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    await screen.findByRole("menu");
+    // The defaults are Add an expense, Add an account and the check-in; Budget is switched off.
+    expect(items()).toEqual(["Add an account", "Start monthly check-in", "Choose quick actions"]);
+  });
+
+  it("shows Log work only to people who work for themselves", async () => {
+    const { unmount } = renderButton({
+      profile: { quickActions: ["logWork", "addDebt"], enabledPages: [] },
+    });
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    await screen.findByRole("menu");
+    expect(items()).toEqual(["Add a debt", "Choose quick actions"]);
+    unmount();
+    renderButton({
+      profile: {
+        quickActions: ["logWork", "addDebt"],
+        enabledPages: [],
+        employmentType: "self-employed",
+      },
+    });
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    await screen.findByRole("menu");
+    expect(items()).toEqual(["Log work", "Add a debt", "Choose quick actions"]);
+  });
+
+  it("Escape closes the menu and returns focus to the plus", async () => {
+    renderButton();
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(document.activeElement).toBe(plus());
+    expect(plus().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("runs a page action once the menu has closed and focus is back on the plus", async () => {
+    let focusedWhenRun: Element | null = null;
+    const onSelect = vi.fn(() => {
+      focusedWhenRun = document.activeElement;
+    });
+    renderButton({ actions: [{ id: "debt-add", label: "Add a debt", onSelect }] });
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Add a debt" }));
+    await waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(focusedWhenRun).toBe(plus());
+    expect(screen.getByRole("status", { name: "where" }).textContent).toBe("/app/debt");
+  });
+
+  it("follows a quick action's deep link, and the Settings link", async () => {
+    renderButton({ profile: { quickActions: ["addPensionPot"], enabledPages: [] } });
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Add a pension pot" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "where" }).textContent).toBe("/app/pension?add=1"),
+    );
+    fireEvent.keyDown(plus(), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Choose quick actions" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status", { name: "where" }).textContent).toBe(
+        "/app/settings?tab=general#settings-quick-actions",
+      ),
+    );
+  });
+
+  it("follows the page it is on: a new page's actions replace the last page's", async () => {
+    const { rerender } = renderButton({ actions: ACCOUNTS_PAGE });
+    rerender(
+      <MemoryRouter initialEntries={["/app/debt"]}>
+        <PageActionsProvider>
+          <Page actions={[{ id: "debt-add", label: "Add a debt" }]} />
+          <QuickActionsButton profile={{ quickActions: [], enabledPages: [] }} user={{ id: "1" }} />
+        </PageActionsProvider>
+      </MemoryRouter>,
+    );
+    await act(async () => {
+      fireEvent.keyDown(plus(), { key: "Enter" });
+    });
+    await screen.findByRole("menu");
+    expect(items()).toEqual(["Add a debt", "Choose quick actions"]);
+  });
+});

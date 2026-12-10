@@ -35,6 +35,8 @@ const loader = vi.hoisted(() => ({
   overrides: {} as Record<string, unknown>,
 }));
 
+const search = vi.hoisted(() => ({ params: new URLSearchParams(), set: vi.fn() }));
+
 vi.mock("react-router", async () => {
   // The loader sends the shared picture's savings figures (audit slice 3); built here the same
   // way from the same accounts.
@@ -42,6 +44,8 @@ vi.mock("react-router", async () => {
     typeof import("~/utils/financialPicture")
   >("~/utils/financialPicture");
   return {
+    // The add deep link (?add=1, useAddParam) reads the address; tests set `search.params`.
+    useSearchParams: () => [search.params, search.set],
     useInRouterContext: () => false,
     useLoaderData: () => {
       const picture = buildWorkspacePicture({ accounts: loader.accounts as never });
@@ -567,7 +571,7 @@ describe("SavingsContainer", () => {
       );
     });
 
-    it("puts Add account on Your accounts from md, and in the header below md only", () => {
+    it("puts Add account on Your accounts from md, and none in the header", () => {
       render(<SavingsContainer />);
       const inSection = within(screen.getByTestId("savings-accounts-header")).getByRole("button", {
         name: "Add account",
@@ -575,9 +579,20 @@ describe("SavingsContainer", () => {
       expect(inSection.id).toBe("savings-add-account");
       expect(inSection.getAttribute("data-variant")).toBe("primary");
       expect(inSection.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
-      const inHeader = screen.getByTestId("savings-add-account-phone");
-      expect(inHeader.closest("header")).not.toBeNull();
-      expect(inHeader.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
+      // Below md the phone quick actions menu has it: the page draws no copy of its own.
+      expect(screen.queryByTestId("savings-add-account-phone")).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Add account" })).toHaveLength(1);
+    });
+
+    it("opens the add account dialog from the ?add=1 deep link", () => {
+      search.params = new URLSearchParams("add=1");
+      try {
+        render(<SavingsContainer />);
+        expect(screen.getByRole("dialog", { name: "Add a savings account" })).toBeDefined();
+        expect(search.set).toHaveBeenCalledTimes(1);
+      } finally {
+        search.params = new URLSearchParams();
+      }
     });
 
     it("opens and closes the add account dialog from the section button", () => {

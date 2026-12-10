@@ -1,13 +1,14 @@
 import {
   MOTION_INIT_SCRIPT,
   OrbAreaProvider,
+  PageActionsProvider,
   THEME_INIT_SCRIPT,
   ToastProvider,
   useThemePreference,
   VisuallyHidden,
 } from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import {
@@ -31,6 +32,7 @@ import Header from "./components/structure/header/Header";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell } from "./features/onboarding/focusedShell";
+import { useHydrated } from "./hooks/useHydrated";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
 import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth";
@@ -217,6 +219,16 @@ const DOCUMENT_LANG = "en-GB";
  * replaces it in one step when its data is ready. No generic page skeleton: one that does not match
  * the destination moves the layout twice (UX-GUIDELINES "Loading").
  */
+/**
+ * The phone quick actions button and its menu, loaded after first paint so the menu primitive
+ * stays out of every page's first-load script (UX-GUIDELINES AT9). Drawn once the page has
+ * hydrated: before that a press could not open it.
+ */
+const QuickActionsButton = lazy(async () => ({
+  default: (await import("./components/navigation/QuickActionsButton/QuickActionsButton"))
+    .QuickActionsButton,
+}));
+
 function RouteOutlet() {
   return <Outlet />;
 }
@@ -234,6 +246,7 @@ interface AppShellProps {
  */
 function AppShell({ user, focused = false, children }: AppShellProps) {
   const hasBottomBarOffset = Boolean(user) && !focused;
+  const hydrated = useHydrated();
   // The phone bar's three middle tabs come from the saved profile (Settings, General).
   const profile = useSavedProfile();
   // The hydration signal, set here so pages and the error boundary both raise it: chrome controls
@@ -268,36 +281,50 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
             base: hasBottomBarOffset ? "72px" : "0px",
             _navInline: "0px",
           },
+          // The phone quick actions button above the bar: 56px and its 12px gap (spacing token
+          // 3), which the footer also reserves so the button never covers the page's end. Drawn
+          // below md only, where the section spots are not.
+          "--app-quick-actions-offset": {
+            base: hasBottomBarOffset ? "68px" : "0px",
+            md: "0px",
+          },
         })}
       >
-        <ToastProvider>
-          <OrbAreaProvider value={hasOrbs(area) ? area : undefined}>
-            {!focused && <Header />}
-            <div
-              className={css({
-                maxWidth: "1536px",
-                margin: "0 auto",
-                paddingX: { base: "12px", md: "24px" },
-              })}
-            >
-              <main
-                data-page-shell="web"
-                id="main-content"
-                tabIndex={-1}
+        <PageActionsProvider>
+          <ToastProvider>
+            <OrbAreaProvider value={hasOrbs(area) ? area : undefined}>
+              {!focused && <Header />}
+              <div
                 className={css({
-                  // One gap between the sticky header and every page's first block, so no
-                  // page title or banner sits flush against the header.
-                  paddingTop: { base: "4", md: "6" },
-                  paddingBottom: "0",
+                  maxWidth: "1536px",
+                  margin: "0 auto",
+                  paddingX: { base: "12px", md: "24px" },
                 })}
               >
-                {children}
-              </main>
-              {!focused && <AppBottomBar profile={profile} user={user} />}
-            </div>
-            {hasBottomBarOffset && <AppFooter />}
-          </OrbAreaProvider>
-        </ToastProvider>
+                <main
+                  data-page-shell="web"
+                  id="main-content"
+                  tabIndex={-1}
+                  className={css({
+                    // One gap between the sticky header and every page's first block, so no
+                    // page title or banner sits flush against the header.
+                    paddingTop: { base: "4", md: "6" },
+                    paddingBottom: "0",
+                  })}
+                >
+                  {children}
+                </main>
+                {!focused && <AppBottomBar profile={profile} user={user} />}
+                {!focused && hydrated && Boolean(user) ? (
+                  <Suspense fallback={null}>
+                    <QuickActionsButton profile={profile} user={user} />
+                  </Suspense>
+                ) : null}
+              </div>
+              {hasBottomBarOffset && <AppFooter />}
+            </OrbAreaProvider>
+          </ToastProvider>
+        </PageActionsProvider>
       </div>
     </>
   );

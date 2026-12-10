@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { waitForHydration } from "../support/page";
+import { chooseQuickAction } from "../support/quick-actions";
 
 /**
  * A phone's on-screen keyboard shrinks the visual viewport, not the layout viewport. A bottom sheet
@@ -53,7 +54,8 @@ const setKeyboard = (page: Page, px: number) =>
 async function openAddAccount(page: Page) {
   await page.goto("/app/accounts");
   await waitForHydration(page);
-  await page.getByRole("link", { name: "Add account", exact: true }).first().click();
+  // A phone shows no in-page main button: Add account is in the quick actions menu.
+  await chooseQuickAction(page, "Add account");
   const dialog = page.getByRole("dialog", { name: "Add account" });
   await expect(dialog).toBeVisible();
   return dialog;

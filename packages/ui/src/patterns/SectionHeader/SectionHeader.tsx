@@ -78,9 +78,7 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
         </div>
         {action || hasPageActions ? (
           <div className={slots.action}>
-            {pageActions && hasPageActions ? (
-              <PageActions actions={pageActions} placement="section" />
-            ) : null}
+            {pageActions && hasPageActions ? <PageActions actions={pageActions} /> : null}
             {action}
           </div>
         ) : null}

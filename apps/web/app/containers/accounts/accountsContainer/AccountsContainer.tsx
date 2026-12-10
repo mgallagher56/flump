@@ -2,13 +2,18 @@ import type { RawAccountDetail } from "@flump/finance-engine";
 import { propertyPrefillFor } from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
-import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
+import { EmptyState, PageBody, PageHeader } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
-import type { FC, MouseEvent } from "react";
+import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useLoaderData, useSearchParams } from "react-router";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
+import {
+  ADD_ACCOUNT_ROUTE,
+  CHECK_IN_ROUTE,
+  QUICK_ACTIONS_BUTTON_ID,
+} from "~/components/navigation/quickActions";
 import { buildAccountRows } from "~/features/accounts/accountRows";
 import { AccountsGroupList } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import {
@@ -19,21 +24,19 @@ import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts._index";
-import { emptyWrap, phoneOnly } from "./AccountsContainer.styles";
+import { emptyWrap } from "./AccountsContainer.styles";
 
-const ADD_HREF = "/app/accounts?add=1";
-const CHECK_IN_HREF = "/app/accounts?checkIn=1";
+const ADD_HREF = ADD_ACCOUNT_ROUTE;
+const CHECK_IN_HREF = CHECK_IN_ROUTE;
 /** The empty list's words, also pinned by the mobile app's copy parity test (E12 S6). */
 export const ACCOUNTS_EMPTY = {
   title: "No accounts yet",
   description: "Add a current account, savings or pension and your totals will appear here.",
 } as const;
 
-// Opened from "?checkIn=1", the check-in returns focus to whichever "Start monthly check-in" is shown.
-const RETURN_FOCUS_TO = firstShownElement([
-  "accounts-open-check-in",
-  "accounts-open-check-in-phone",
-]);
+// Opened from "?checkIn=1", the check-in returns focus to the "Start monthly check-in" shown from
+// md, or on a phone to the quick actions button whose menu opened it.
+const RETURN_FOCUS_TO = firstShownElement(["accounts-open-check-in", QUICK_ACTIONS_BUTTON_ID]);
 
 /**
  * The accounts list (E16 PR 5): the h1, then net worth once with the page's main action at the
@@ -72,12 +75,8 @@ const AccountsContainer: FC = () => {
       setParams(next, { replace: true, preventScrollReset: true });
     }
   }, [params, setParams]);
-  const openCheckIn = (e: MouseEvent) => {
-    e.preventDefault();
-    setCheckInOpen(true);
-  };
   // The page's main action, decided here once: Add account, with the check-in beside it from md.
-  // A phone shows Add account in the header and the check-in under the totals.
+  // A phone shows neither in the page: the quick actions menu lists both under "On this page".
   const pageActions: Array<PageAction> = [
     {
       id: "accounts-open-check-in",
@@ -85,6 +84,7 @@ const AccountsContainer: FC = () => {
       variant: "outline",
       href: CHECK_IN_HREF,
       onSelect: () => setCheckInOpen(true),
+      quickAction: "checkIn",
     },
     {
       id: "add-account-link",
@@ -95,6 +95,7 @@ const AccountsContainer: FC = () => {
         setAddPropertyMode(false);
         setOpenRequestKey((k) => k + 1);
       },
+      quickAction: "addAccount",
     },
   ];
   const saveSnapshot = useSaveSnapshot(accountDetails);
@@ -138,20 +139,6 @@ const AccountsContainer: FC = () => {
       {hasAccounts && netWorth ? (
         <>
           <AccountsGroupList
-            afterNetWorth={
-              <div className={phoneOnly()}>
-                <Button asChild variant="outline">
-                  <a
-                    data-testid="accounts-open-check-in-phone"
-                    href={CHECK_IN_HREF}
-                    id="accounts-open-check-in-phone"
-                    onClick={openCheckIn}
-                  >
-                    Start monthly check-in
-                  </a>
-                </Button>
-              </div>
-            }
             leftOut={netWorth.leftOut}
             netWorth={netWorth.netWorth}
             pageActions={pageActions}

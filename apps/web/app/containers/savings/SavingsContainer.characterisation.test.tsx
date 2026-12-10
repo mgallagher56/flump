@@ -28,6 +28,7 @@ vi.mock("react-router", async () => {
     typeof import("~/utils/financialPicture")
   >("~/utils/financialPicture");
   return {
+    useSearchParams: () => [new URLSearchParams(), vi.fn()],
     useInRouterContext: () => false,
     useLoaderData: () => {
       const picture = buildWorkspacePicture({

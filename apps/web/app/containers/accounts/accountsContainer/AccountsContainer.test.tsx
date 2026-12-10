@@ -1,5 +1,6 @@
+import { PageActionsProvider, useRegisteredPageActions } from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
-import { fireEvent, waitFor } from "@testing-library/react";
+import { fireEvent, waitFor, within } from "@testing-library/react";
 import mockAccounts from "__mocks__/accounts";
 import type { ReactNode } from "react";
 import { vi } from "vite-plus/test";
@@ -82,6 +83,19 @@ const oneAccount = () =>
 
 const netWorthText = (container: HTMLElement) =>
   container.querySelector('[data-testid="accounts-net-worth"]')?.textContent ?? "";
+
+/** Lists the page actions the page registered for the phone quick actions menu. */
+const Registered = () => (
+  <ul aria-label="Registered">
+    {useRegisteredPageActions().map((a) => (
+      <li key={a.id}>
+        <button type="button" onClick={a.onSelect}>
+          {`${a.label} (${a.quickAction})`}
+        </button>
+      </li>
+    ))}
+  </ul>
+);
 
 describe("<AccountsContainer />", () => {
   test("shows an empty state with one primary add button when no accounts exist", () => {
@@ -304,39 +318,43 @@ describe("<AccountsContainer />", () => {
     expect(checkIn.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(add.closest("header")).toBeNull();
     expect(add.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
-    // Below md the header keeps Add account alone.
-    const phoneAdd = getByTestId("add-account-link-phone");
-    expect(phoneAdd.closest("header")).not.toBeNull();
-    expect(phoneAdd.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
     expect(queryByText("View history")).toBeNull();
-    // One primary per range of widths: the section's from md and the header's below md.
+    // Below md the page draws no main button: the one primary is the section's, from md.
     const primaries = [...container.querySelectorAll('[data-variant="primary"]')].map((el) =>
       el.closest("[data-shown-at]")?.getAttribute("data-shown-at"),
     );
-    expect(primaries.sort()).toEqual(["below-md", "md-up"]);
+    expect(primaries).toEqual(["md-up"]);
   });
 
-  test("either Add account button opens the one add dialog in place", async () => {
+  test("the Add account button opens the one add dialog in place", async () => {
     mocks.mockUseLoaderData.mockReturnValue(oneAccount());
     const view = customRender(<AccountsContainer />);
     expect(view.queryByRole("dialog")).toBeNull();
     expect(fireEvent.click(view.getByTestId("add-account-link"))).toBe(false);
     await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
-    fireEvent.keyDown(view.getByRole("dialog"), { key: "Escape" });
-    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
-    fireEvent.click(view.getByTestId("add-account-link-phone"));
-    await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
   });
 
-  test("a phone-only Start monthly check-in button sits under net worth", () => {
-    mocks.mockUseLoaderData.mockReturnValue(
-      loaderData({
-        accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
-        accountDetails: [],
-      }),
+  test("on a phone the actions go to the quick actions menu, standing for checkIn and addAccount", async () => {
+    mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+    const view = customRender(
+      <PageActionsProvider>
+        <AccountsContainer />
+        <Registered />
+      </PageActionsProvider>,
     );
-    const { getByTestId } = customRender(<AccountsContainer />);
-    expect(getByTestId("accounts-open-check-in-phone").textContent).toBe("Start monthly check-in");
+    // No phone copies in the page any more: the header and the totals hold none.
+    expect(view.queryByTestId("add-account-link-phone")).toBeNull();
+    expect(view.queryByTestId("accounts-open-check-in-phone")).toBeNull();
+    await waitFor(() =>
+      expect(
+        within(view.getByRole("list", { name: "Registered" }))
+          .getAllByRole("listitem")
+          .map((li) => li.textContent),
+      ).toEqual(["Start monthly check-in (checkIn)", "addAccount (addAccount)"]),
+    );
+    // Chosen from the menu, Add account opens the same dialog in place.
+    fireEvent.click(view.getByRole("button", { name: "addAccount (addAccount)" }));
+    await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
   });
 
   test("a home value saved on the profile hides the not-counted home notice (P41)", () => {

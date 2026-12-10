@@ -108,6 +108,11 @@ export interface BudgetEditorProps {
   onFinishEditing?: () => void;
   /** Show sole/joint ownership and share controls for sole/new items (profile preference). */
   partnerMode?: boolean;
+  /**
+   * Opens with the add row of the first spending section open and its name focused: the editor
+   * as the "Add an expense" quick action (`?add=1`) opens it.
+   */
+  startAdding?: boolean;
 }
 
 const FREQUENCY_OPTIONS = [
@@ -631,14 +636,15 @@ interface NewEntryFields {
  * the editor does not show an empty form under every section. It holds the same fields, in the
  * same sizes and columns, as a saved row: name, amount, how often, Essential and sole or joint.
  */
-const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
+const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; defaultOpen?: boolean }> = ({
   category,
   slug,
   label,
   onAdd,
   partnerMode = false,
+  defaultOpen = false,
 }) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const nameRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   // Set when the row closes from an Add or a Cancel, so focus goes back to the opener (UX A3).
@@ -850,6 +856,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   onSaveHousing,
   onFinishEditing,
   partnerMode = false,
+  startAdding = false,
 }) => {
   const toastApi = useOptionalToast();
   const { formatCurrency } = useFormatCurrency();
@@ -891,6 +898,10 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   );
   const sectionOrder = Array.from(
     new Set([INCOME, ...rankedOrder.filter((c) => categories.includes(c)), ...categories]),
+  );
+  // Where "Add an expense" starts: the first spending section, taken once on opening.
+  const [addingIn] = useState(() =>
+    startAdding ? sectionOrder.find((category) => category !== INCOME) : undefined,
   );
 
   // Saved rows a linked row stands in for count nowhere, so they are not listed.
@@ -1180,6 +1191,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
               )}
               <AddEntryRow
                 category={category}
+                defaultOpen={category === addingIn}
                 partnerMode={partnerMode}
                 label={label}
                 slug={slug}

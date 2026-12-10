@@ -10,7 +10,8 @@ export const appFooterSpacing = cva({
     marginTop: { base: "8", md: "12" },
     paddingInline: { base: "4", md: "6" },
     paddingBottom: {
-      base: "calc(token(spacing.3) + var(--app-bottom-bar-offset, 0px) + env(safe-area-inset-bottom, 0px))",
+      // The phone quick actions button sits above the bar: its offset keeps the footer line clear.
+      base: "calc(token(spacing.3) + var(--app-bottom-bar-offset, 0px) + var(--app-quick-actions-offset, 0px) + env(safe-area-inset-bottom, 0px))",
       _navInline: "3",
     },
     "& > div": {
