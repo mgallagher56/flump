@@ -82,16 +82,9 @@ export const dialogDescriptionRecipe = cva({
   base: { textStyle: "body.sm", color: "text.muted", marginTop: "1", marginBottom: 0 },
 });
 
-/** Footer action row: primary last on desktop, stacked full width (primary on top) on a phone. */
+/** Space above the footer's action row; the row itself is `FormActions`. */
 export const dialogFooterRecipe = cva({
-  base: {
-    display: "flex",
-    flexDirection: { base: "column-reverse", sm: "row" },
-    justifyContent: "flex-end",
-    gap: "3",
-    marginTop: "2",
-    "& > *": { width: { base: "100%", sm: "auto" } },
-  },
+  base: { marginTop: "2" },
 });
 
 export const dialogCloseRecipe = cva({

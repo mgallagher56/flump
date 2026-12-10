@@ -34,11 +34,13 @@ export const accountLinkNotice = sva({
     entry: { margin: "0", fontWeight: "semibold", color: "text.primary" },
     text: { margin: "0" },
     amount: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+    // 12px, wrapped or not: on a phone the two buttons wrap onto two lines, and at 8px the second
+    // sat cramped under the first.
     actions: {
       display: "flex",
       flexWrap: { base: "wrap", md: "nowrap" },
       alignItems: "center",
-      gap: "2",
+      gap: "3",
     },
     keepButton: {
       "&[data-variant='ghost']": {

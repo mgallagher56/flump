@@ -115,11 +115,13 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
       })}
       {onChooseEntry ? (
         <div className={slots.actions}>
+          {/* A link, not a ghost button: a ghost draws no edge, so its label sat 16px in from the
+              outlined Add buttons above and the column looked out of line. */}
           <Button
             data-testid="budget-link-notice-choose"
             id="budget-link-notice-choose"
             size="sm"
-            variant="ghost"
+            variant="link"
             onClick={onChooseEntry}
           >
             Replace one of your entries instead

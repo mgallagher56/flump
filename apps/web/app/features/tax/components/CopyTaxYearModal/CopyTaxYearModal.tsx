@@ -15,6 +15,7 @@ import {
   CurrencyInput,
   controlProps,
   Dialog,
+  FormActions,
   FormField,
   Icon,
   Select,
@@ -506,7 +507,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             <strong>{selectedCount}</strong> of {candidateRecords.length} records selected to copy
             into <strong>{targetYear}</strong>.
           </p>
-          <div className={s.footerActions()}>
+          <FormActions className={s.footerActions()}>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
@@ -520,7 +521,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
               <Icon icon={Copy} size="sm" />
               Copy records
             </Button>
-          </div>
+          </FormActions>
         </div>
       </div>
     </Dialog>

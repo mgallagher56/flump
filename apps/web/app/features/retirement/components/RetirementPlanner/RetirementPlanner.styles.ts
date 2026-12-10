@@ -71,11 +71,16 @@ export const fieldLabel = cva({
   },
 });
 
+/**
+ * A row of pressed or unpressed choice buttons. 12px between them, wrapped or not, and 12px to a
+ * control after it (the field group's 6px gap is for a label and its own control).
+ */
 export const toggleRow = cva({
   base: {
     display: "flex",
     flexWrap: "wrap",
-    gap: "2",
+    gap: "3",
+    "& + *": { marginTop: "1.5" },
   },
 });
 

@@ -196,6 +196,7 @@ export const footer = cva({
   },
 });
 
+/** `FormActions` fills the rest of the footer line, so its phone stack is full width. */
 export const footerActions = cva({
-  base: { display: "flex", flexWrap: "wrap", gap: "2" },
+  base: { flexGrow: 1 },
 });

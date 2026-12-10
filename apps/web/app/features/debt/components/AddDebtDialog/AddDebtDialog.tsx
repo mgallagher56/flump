@@ -12,19 +12,19 @@ import {
   DatePicker,
   Dialog,
   FormField,
+  formFieldRowRecipe,
   InfoTip,
   InlineAlert,
   PercentInput,
   Select,
   TextInput,
 } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { debtTypeToAccountType } from "~/features/debt/utils/debtAccountMapping";
 import { optionValue } from "~/utils/optionValue";
-import { debtForm, deleteAction, fieldRow, footerButton } from "./AddDebtDialog.styles";
+import { debtForm, footerButton } from "./AddDebtDialog.styles";
 
 /**
  * What the edit form needs on top of a debt row, whose minimum payment is at the user's share: the
@@ -270,7 +270,7 @@ const DebtForm: FC<DebtFormProps> = ({
         )}
       </FormField>
 
-      <div className={fieldRow()}>
+      <div className={formFieldRowRecipe()}>
         {isEdit ? null : (
           <FormField label="Type">
             {(field) => (
@@ -308,7 +308,7 @@ const DebtForm: FC<DebtFormProps> = ({
         />
       ) : null}
 
-      <div className={fieldRow()}>
+      <div className={formFieldRowRecipe()}>
         <FormField
           error={aprError}
           label={fieldSet.interestRate?.label ?? "Interest rate (APR) (optional)"}
@@ -340,7 +340,7 @@ const DebtForm: FC<DebtFormProps> = ({
         </FormField>
       </div>
       {supportsCreditFields ? (
-        <div className={fieldRow()}>
+        <div className={formFieldRowRecipe()}>
           <FormField
             error={creditLimitError}
             label="Credit limit (optional)"
@@ -401,21 +401,23 @@ export const AddDebtDialog: FC<AddDebtDialogProps> = ({
           ? "Change any detail. Leave the APR or minimum blank if you do not know it yet."
           : "Add a credit card, loan or overdraft. Only the name and balance are needed."
       }
+      footerLeading={
+        debt && onDeleteDebt ? (
+          <Button
+            className={footerButton}
+            type="button"
+            variant="dangerSubtle"
+            onClick={() => {
+              onClose();
+              onDeleteDebt(debt.id);
+            }}
+          >
+            Delete debt
+          </Button>
+        ) : null
+      }
       footer={
         <>
-          {debt && onDeleteDebt ? (
-            <Button
-              className={cx(deleteAction, footerButton)}
-              type="button"
-              variant="dangerSubtle"
-              onClick={() => {
-                onClose();
-                onDeleteDebt(debt.id);
-              }}
-            >
-              Delete debt
-            </Button>
-          ) : null}
           <Button className={footerButton} type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

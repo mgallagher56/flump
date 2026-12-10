@@ -153,6 +153,8 @@ export * from "./primitives/FigureWorkingGroup/FigureWorkingGroup";
 export * from "./primitives/FigureWorkingGroup/FigureWorkingGroup.styles";
 export * from "./primitives/FlumpLogo/FlumpLogo";
 export { flumpLogoRecipe } from "./primitives/FlumpLogo/FlumpLogo.styles";
+export * from "./primitives/FormActions/FormActions";
+export * from "./primitives/FormActions/FormActions.styles";
 export * from "./primitives/FormField/FormField";
 export * from "./primitives/FormField/FormField.styles";
 export * from "./primitives/Heading/Heading";

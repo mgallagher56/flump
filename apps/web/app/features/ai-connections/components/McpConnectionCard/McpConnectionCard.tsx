@@ -5,6 +5,7 @@ import {
   CollapsibleDrawer,
   ConfirmDialog,
   controlProps,
+  FormActions,
   FormField,
   Icon,
   InlineAlert,
@@ -24,7 +25,6 @@ import { sectionCard, statusText, tabStack } from "~/features/settings/settings.
 import {
   actionRow,
   factList,
-  formActions,
   formGrid,
   formStack,
   serverRow,
@@ -459,7 +459,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                 onChange={(e) => setAllowStaging(e.target.checked)}
               />
 
-              <div className={formActions()}>
+              <FormActions>
                 <Button size="sm" variant="ghost" onClick={() => setShowGenerateForm(false)}>
                   Cancel
                 </Button>
@@ -474,7 +474,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                 >
                   Create token
                 </Button>
-              </div>
+              </FormActions>
             </div>
           )}
 

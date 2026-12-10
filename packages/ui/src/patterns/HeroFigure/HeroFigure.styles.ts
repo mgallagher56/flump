@@ -86,11 +86,15 @@ export const heroFigure = sva({
       overflowWrap: "anywhere",
     },
     // The estimate label: a quiet outlined pill in the hero's own ink, so it reads on the fill in
-    // both themes and under forced colours without a status colour.
+    // both themes and under forced colours without a status colour. The content stack's 4px gap
+    // pairs the label with its figure; the pill is a separate bordered box, so it stands 12px
+    // clear of the label row and its info button.
     estimate: {
       alignSelf: "flex-start",
       textStyle: "label.sm",
-      margin: "0",
+      marginTop: "2",
+      marginBottom: "0",
+      marginInline: "0",
       px: "2",
       py: "0.5",
       borderRadius: "full",
