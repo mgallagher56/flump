@@ -26,6 +26,7 @@ import {
   mortgageLinkChoices,
   newAccountForm,
   newHomeForm,
+  otherMortgagesNote,
   STUDENT_LOAN_PLAN_OPTIONS,
   typeChangeFlipsSign,
   withAccountType,
@@ -501,10 +502,11 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
           intent: "deleteHome",
           // An empty id is not sent on (home-pair.server.ts).
           ...(confirmDeleteMortgage
-            ? { propertyId: "", mortgageId: homePair.mortgage?.id ?? "" }
+            ? { propertyId: "", mortgageIds: homePair.mortgage?.id ?? "" }
             : {
                 propertyId: homeDelete?.propertyId ?? "",
-                mortgageId: homeDelete?.mortgageId ?? "",
+                // Every mortgage the question named, comma separated.
+                mortgageIds: homeDelete?.mortgageIds.join(",") ?? "",
               }),
         },
         { method: "POST" },
@@ -526,7 +528,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     confirmDeleteMortgage,
     homePair.mortgage?.id,
     homeDelete?.propertyId,
-    homeDelete?.mortgageId,
+    homeDelete?.mortgageIds,
   ]);
 
   const cancelDelete = useCallback(() => {
@@ -776,6 +778,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 typeSelect={isEditAccount ? undefined : typeSelectField}
                 onChange={(patch) => setHome((prev) => ({ ...prev, ...patch }))}
                 onChoose={chooseHomePair}
+                otherMortgagesNote={otherMortgagesNote(homePair)}
                 onDeleteMortgage={
                   isEditAccount && homePair.mortgage
                     ? () => {

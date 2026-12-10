@@ -75,23 +75,28 @@ describe("sendHomeIntent", () => {
     ).rejects.toThrow();
   });
 
-  it("deletes the rows named, together, and says which", async () => {
+  it("deletes the rows named, every mortgage on the property with it, and says which", async () => {
     const result = await sendHomeIntent({
       intent: "deleteHome",
       token: "t",
-      formData: form({ propertyId: "p1", mortgageId: "m1" }),
+      formData: form({ propertyId: "p1", mortgageIds: "m1,m2" }),
     });
     expect(backendFetch).toHaveBeenCalledWith(
       "/accounts/home-pair/delete",
-      expect.objectContaining({ method: "POST", body: { propertyId: "p1", mortgageId: "m1" } }),
+      expect.objectContaining({
+        method: "POST",
+        body: { propertyId: "p1", mortgageIds: ["m1", "m2"] },
+      }),
     );
-    expect(result).toEqual({ deleted: ["p1", "m1"] });
+    expect(result).toEqual({ deleted: ["p1", "m1", "m2"] });
     const mortgageOnly = await sendHomeIntent({
       intent: "deleteHome",
       token: "t",
-      formData: form({ mortgageId: "m1" }),
+      formData: form({ propertyId: "", mortgageIds: "m1" }),
     });
-    expect(backendFetch.mock.calls.at(-1)?.[1]).toMatchObject({ body: { mortgageId: "m1" } });
+    expect(backendFetch.mock.calls.at(-1)?.[1]).toMatchObject({
+      body: { propertyId: undefined, mortgageIds: ["m1"] },
+    });
     expect(mortgageOnly).toEqual({ deleted: ["m1"] });
   });
 });

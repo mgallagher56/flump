@@ -14,7 +14,12 @@ import {
   HOME_ESTIMATE_LABEL,
 } from "@flump/finance-engine";
 import type { AccountOwnership } from "@flump/finance-engine";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import type { InsertResult } from "typeorm";
@@ -100,17 +105,22 @@ export interface HomePairSideDto {
 export interface SaveHomePairDto {
   property?: HomePairSideDto;
   mortgage?: HomePairSideDto;
+  /** The saved property's other mortgages, each already linked to it (a kind change, say). */
+  otherMortgages?: Array<HomePairSideDto & { accountId: string }>;
 }
 
 export interface HomePair {
   property: Account | null;
   mortgage: Account | null;
+  /** The other mortgages sent, as saved; absent when none were sent. */
+  otherMortgages?: Array<Account>;
 }
 
 /** POST /accounts/home-pair/delete */
 export interface DeleteHomePairDto {
   propertyId?: string;
-  mortgageId?: string;
+  /** Every mortgage to delete: with a property, all of those linked to it. */
+  mortgageIds?: Array<string>;
 }
 
 const DEFAULT_ACCOUNT_CURRENCY = "GBP";
@@ -1025,10 +1035,18 @@ export class AccountIntakeService implements IAccountIntake {
     if (!sides.some(({ side }) => side)) {
       throw new BadRequestException("property or mortgage is required");
     }
-    for (const { side } of sides) {
+    const others = body?.otherMortgages ?? [];
+    if (!Array.isArray(others)) {
+      throw new BadRequestException("otherMortgages must be a list");
+    }
+    for (const side of [...sides.map(({ side }) => side), ...others]) {
       if (side && (typeof side !== "object" || typeof side.fields !== "object" || !side.fields)) {
         throw new BadRequestException("each side needs its fields");
       }
+    }
+    const propertyId = body.property?.accountId;
+    if (others.length > 0 && !propertyId) {
+      throw new BadRequestException("otherMortgages needs the saved property they are on");
     }
     return this.runInTransaction(async (accounts, details) => {
       // Every saved row is checked first, so a refused side writes nothing on the other.
@@ -1041,6 +1059,17 @@ export class AccountIntakeService implements IAccountIntake {
           if (found.type !== type) {
             throw new BadRequestException(`${type.toLowerCase()}.accountId must be a ${type}`);
           }
+        }
+      }
+      // Each other mortgage is one of the caller's own, already on this property: this route
+      // never links or moves one, it only carries the form's change (a kind) to all of them.
+      for (const other of others) {
+        const found = await accounts.findOne({ where: { id: other.accountId, userId } });
+        if (!found) {
+          throw new NotFoundException("Account not found");
+        }
+        if (found.type !== "Mortgage" || found.linkedAccountId !== propertyId) {
+          throw new BadRequestException("otherMortgages must be mortgages on this property");
         }
       }
       const property = body.property
@@ -1058,7 +1087,14 @@ export class AccountIntakeService implements IAccountIntake {
         }
         linked = toAccountResponse(fresh);
       }
-      return { property, mortgage: linked };
+      if (others.length === 0) {
+        return { property, mortgage: linked };
+      }
+      const otherMortgages: Array<Account> = [];
+      for (const other of others) {
+        otherMortgages.push(await this.saveHomeSide(accounts, details, userId, "Mortgage", other));
+      }
+      return { property, mortgage: linked, otherMortgages };
     });
   }
 
@@ -1123,17 +1159,30 @@ export class AccountIntakeService implements IAccountIntake {
   }
 
   /**
-   * A home and its mortgage deleted together, with their history and transactions, in one
-   * transaction. Both rows are checked to be the caller's own, of the right type, before either
-   * is deleted; another user's id deletes nothing and is a 404. Each delete is audited.
+   * A home and its mortgages deleted together, with their history and transactions, in one
+   * transaction. Every row is checked to be the caller's own, of the right type, before any is
+   * deleted; another user's id deletes nothing and is a 404. A property is deleted only with every
+   * mortgage linked to it named, so none is unlinked or removed without the person being told; a
+   * mortgage linked since the form opened is a 409 and deletes nothing. Each delete is audited.
    */
   async deleteHomePair(userId: string, body: DeleteHomePairDto): Promise<DeleteAccountResponse> {
-    const targets = [
-      { id: body?.propertyId, type: "Property" },
-      { id: body?.mortgageId, type: "Mortgage" },
-    ].filter((t): t is { id: string; type: string } => typeof t.id === "string" && t.id !== "");
-    if (targets.length === 0) {
-      throw new BadRequestException("propertyId or mortgageId is required");
+    const propertyId =
+      typeof body?.propertyId === "string" && body.propertyId !== "" ? body.propertyId : undefined;
+    const rawMortgageIds: unknown = body?.mortgageIds ?? [];
+    if (!Array.isArray(rawMortgageIds)) {
+      throw new BadRequestException("mortgageIds must be a list of ids");
+    }
+    const mortgageIds: Array<string> = [];
+    for (const id of rawMortgageIds) {
+      if (typeof id !== "string") {
+        throw new BadRequestException("mortgageIds must be a list of ids");
+      }
+      if (id !== "" && !mortgageIds.includes(id)) {
+        mortgageIds.push(id);
+      }
+    }
+    if (!propertyId && mortgageIds.length === 0) {
+      throw new BadRequestException("propertyId or mortgageIds is required");
     }
     const manager = this.accountRepository.manager;
     if (!manager?.transaction) {
@@ -1145,6 +1194,10 @@ export class AccountIntakeService implements IAccountIntake {
         details: em.getRepository(AccountDetail),
         transactions: em.getRepository(Transaction),
       };
+      const targets = [
+        ...(propertyId ? [{ id: propertyId, type: "Property" }] : []),
+        ...mortgageIds.map((id) => ({ id, type: "Mortgage" })),
+      ];
       for (const target of targets) {
         const found = await repos.accounts.findOne({ where: { id: target.id, userId } });
         if (!found) {
@@ -1154,7 +1207,17 @@ export class AccountIntakeService implements IAccountIntake {
           throw new BadRequestException(`${target.id} is not a ${target.type}`);
         }
       }
-      // The mortgage first, so the property is never deleted while a row still links to it.
+      if (propertyId) {
+        const onProperty = await repos.accounts.find({
+          where: { linkedAccountId: propertyId, userId },
+        });
+        if (onProperty.some((m) => !mortgageIds.includes(m.id))) {
+          throw new ConflictException(
+            "A mortgage on this property was not named. Reload and try again.",
+          );
+        }
+      }
+      // The mortgages first, so the property is never deleted while a row still links to it.
       for (const target of [...targets].reverse()) {
         await deleteOwnedAccount(repos, userId, target.id);
         await recordAuditEvent(em, { userId, action: "account.deleted", targetId: target.id });

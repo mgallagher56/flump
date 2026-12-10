@@ -504,7 +504,7 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
         mortgage: { name: "A mortgage", balance: 186_000 },
         property: { balance: 310_000 },
       });
-      const body = { propertyId: own.body.property.id, mortgageId: own.body.mortgage.id };
+      const body = { propertyId: own.body.property.id, mortgageIds: [own.body.mortgage.id] };
       const asB = await h.call("post", "/accounts/home-pair/delete", h.tokens.b, body);
       const missing = await h.call("post", "/accounts/home-pair/delete", h.tokens.b, {
         propertyId: MISSING_ID,

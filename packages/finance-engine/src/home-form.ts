@@ -79,6 +79,12 @@ export type HomePairAccount = SavedAccountForForm & { id: string; updatedAt?: st
 export interface HomePair {
   property: HomePairAccount | null;
   mortgage: HomePairAccount | null;
+  /**
+   * Any other mortgages linked to the same property. The form edits `mortgage` only and names
+   * these (each is edited from its own row), but a kind change reaches them too, and deleting the
+   * property deletes them with it, named in the confirmation. Absent when there are none.
+   */
+  otherMortgages?: ReadonlyArray<HomePairAccount>;
 }
 
 /** Whether a saved account opens the combined form. */
@@ -146,10 +152,26 @@ export function homePairChoices(
   };
 }
 
+/** The mortgages linked to a property, in the accounts list's order. */
+const mortgagesOn = (
+  propertyId: string,
+  accounts: ReadonlyArray<HomePairAccount>,
+): Array<HomePairAccount> =>
+  accounts.filter((a) => a.type === "Mortgage" && a.linkedAccountId === propertyId);
+
+const withOthers = (
+  property: HomePairAccount,
+  mortgage: HomePairAccount | null,
+  others: ReadonlyArray<HomePairAccount>,
+): HomePair =>
+  others.length > 0 ? { property, mortgage, otherMortgages: others } : { property, mortgage };
+
 /**
- * The pair the form opens with for a saved Property or Mortgage row. A link decides it (the first
- * mortgage linked to a property, if more than one is). With no link, the existing pairing rule:
- * the one row the link select would offer, when it offers exactly one; otherwise the row alone.
+ * The pair the edit form opens with for a saved Property or Mortgage row. Only the saved link
+ * pairs rows: an unlinked row opens alone, with the link select (`homePairChoices`) showing "Not
+ * linked", so an unchanged save never links rows and the form's Delete never removes a row the
+ * person did not link. A property with several mortgages opens on the first (or the one opened),
+ * the others named in `otherMortgages`.
  */
 export function homePairFor(
   opened: HomePairAccount,
@@ -159,20 +181,32 @@ export function homePairFor(
     const linked = opened.linkedAccountId
       ? accounts.find((a) => a.id === opened.linkedAccountId && a.type === "Property")
       : undefined;
-    if (linked) {
-      return { property: linked, mortgage: opened };
+    if (!linked) {
+      return { property: null, mortgage: opened };
     }
-    const { options } = homePairChoices(opened, accounts);
-    const only = options.length === 1 ? accounts.find((a) => a.id === options[0]?.id) : undefined;
-    return { property: only ?? null, mortgage: opened };
+    const others = mortgagesOn(linked.id, accounts).filter((m) => m.id !== opened.id);
+    return withOthers(linked, opened, others);
   }
-  const linked = accounts.find((a) => a.type === "Mortgage" && a.linkedAccountId === opened.id);
-  if (linked) {
-    return { property: opened, mortgage: linked };
+  const [first, ...others] = mortgagesOn(opened.id, accounts);
+  return withOthers(opened, first ?? null, others);
+}
+
+/** "A", "A and B", "A, B and C". */
+const listOf = (names: ReadonlyArray<string>): string =>
+  names.length <= 1
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
+
+/** The line naming the other mortgages on the property, or null when there are none. */
+export function otherMortgagesNote(pair: HomePair): string | null {
+  const others = pair.otherMortgages ?? [];
+  if (others.length === 0) {
+    return null;
   }
-  const { options } = homePairChoices(opened, accounts);
-  const only = options.length === 1 ? accounts.find((a) => a.id === options[0]?.id) : undefined;
-  return { property: opened, mortgage: only ?? null };
+  const names = listOf(others.map((m) => m.name || "A mortgage"));
+  return others.length === 1
+    ? `${names} is also on this property. Edit it from its own row.`
+    : `${names} are also on this property. Edit each from its own row.`;
 }
 
 /** The pair after the person picks from the link select ("" for not linked). */
@@ -347,6 +381,15 @@ const valueAboveZero = (value: string): number | null => {
   return value.trim() !== "" && Number.isFinite(n) && n > 0 ? n : null;
 };
 
+/**
+ * The typed amount owed as the equity line takes it: empty, not a number or below 0 counts as no
+ * mortgage balance, so a stray minus never adds to the equity.
+ */
+export function homeEquityOwed(owed: string): number | null {
+  const n = Number(owed);
+  return owed.trim() !== "" && Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 /** Whether this state saves a property row: a saved one, a typed value, or no mortgage at all. */
 export const homeFormSavesProperty = (pair: HomePair, s: HomeFormState): boolean =>
   pair.property !== null || !s.hasMortgage || valueAboveZero(s.value) !== null;
@@ -389,6 +432,8 @@ export interface HomePairSide {
 export interface HomePairBody {
   property?: HomePairSide;
   mortgage?: HomePairSide;
+  /** The property's other mortgages, given the new kind when the kind changes. */
+  otherMortgages?: Array<HomePairSide & { accountId: string }>;
 }
 
 export type HomeFormRequest =
@@ -489,7 +534,15 @@ export function homeFormRequest(input: {
       pair.mortgage?.linkedAccountId !== pair.property?.id);
   const changes = (side: HomePairSide | undefined): boolean =>
     side !== undefined && (!side.accountId || Object.keys(side.fields).length > 0);
-  if (!needsLink && !changes(property) && !changes(mortgage)) {
+  // A kind change reaches every mortgage on the property, not only the one the form edits.
+  const kind = mortgageKindFor(current.kind);
+  const otherMortgages =
+    pair.property && mortgageKindFor(opened.kind) !== kind
+      ? (pair.otherMortgages ?? [])
+          .filter((m) => (m.accountSubtype ?? "") !== kind)
+          .map((m) => ({ accountId: m.id, ...version(m), fields: { accountSubtype: kind } }))
+      : [];
+  if (!needsLink && !changes(property) && !changes(mortgage) && otherMortgages.length === 0) {
     return { kind: "none" };
   }
   const body: HomePairBody = {};
@@ -498,6 +551,11 @@ export function homeFormRequest(input: {
   }
   if (mortgage && (needsLink || changes(mortgage))) {
     body.mortgage = mortgage;
+  }
+  if (otherMortgages.length > 0) {
+    // The backend checks each is on this property, so the property side is always sent with them.
+    body.property = property ?? { accountId: pair.property?.id ?? "", fields: {} };
+    body.otherMortgages = otherMortgages;
   }
   return { kind: "savePair", body };
 }
@@ -524,7 +582,8 @@ export function homeFormSections(input: {
 /** What the form's Delete removes, and the confirmation's words, naming each row. */
 export interface HomeDeletePlan {
   propertyId?: string;
-  mortgageId?: string;
+  /** Every mortgage deleted: with a property, all of those linked to it. */
+  mortgageIds: Array<string>;
   title: string;
   body: string;
   confirmLabel: string;
@@ -532,35 +591,47 @@ export interface HomeDeletePlan {
 
 const nameOf = (a: HomePairAccount, fallback: string): string => a.name || fallback;
 
-/** The plan for one row on its own, by name. */
-const deleteOne = (
-  ids: { propertyId: string } | { mortgageId: string },
-  name: string,
-): HomeDeletePlan => ({
-  ...ids,
-  title: `Delete ${name}?`,
-  body: "Its balance history will be deleted too. This cannot be undone.",
-  confirmLabel: `Delete ${name}`,
-});
+const COUNT_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n);
 
+/**
+ * The form's Delete: the row it opened alone, or the property with every mortgage linked to it,
+ * in one transaction. Every row it deletes is named in the question, so nothing goes unnamed.
+ */
 export function homeDeletePlan(pair: HomePair): HomeDeletePlan | null {
   const { property, mortgage } = pair;
-  if (property && mortgage) {
+  if (property) {
+    const mortgages = [...(mortgage ? [mortgage] : []), ...(pair.otherMortgages ?? [])];
     const p = nameOf(property, "the property");
-    const m = nameOf(mortgage, "the mortgage");
+    if (mortgages.length === 0) {
+      return {
+        propertyId: property.id,
+        mortgageIds: [],
+        title: `Delete ${p}?`,
+        body: "Its balance history will be deleted too. This cannot be undone.",
+        confirmLabel: `Delete ${p}`,
+      };
+    }
+    const rows = 1 + mortgages.length;
     return {
       propertyId: property.id,
-      mortgageId: mortgage.id,
-      title: `Delete ${p} and ${m}?`,
-      body: "Both balance histories will be deleted too. This cannot be undone.",
-      confirmLabel: "Delete both",
+      mortgageIds: mortgages.map((m) => m.id),
+      title: `Delete ${listOf([p, ...mortgages.map((m) => nameOf(m, "the mortgage"))])}?`,
+      body:
+        rows === 2
+          ? "Both balance histories will be deleted too. This cannot be undone."
+          : `All ${countWord(rows)} balance histories will be deleted too. This cannot be undone.`,
+      confirmLabel: rows === 2 ? "Delete both" : `Delete all ${countWord(rows)}`,
     };
   }
-  if (property) {
-    return deleteOne({ propertyId: property.id }, nameOf(property, "the property"));
-  }
   if (mortgage) {
-    return deleteOne({ mortgageId: mortgage.id }, nameOf(mortgage, "the mortgage"));
+    const m = nameOf(mortgage, "the mortgage");
+    return {
+      mortgageIds: [mortgage.id],
+      title: `Delete ${m}?`,
+      body: "Its balance history will be deleted too. This cannot be undone.",
+      confirmLabel: `Delete ${m}`,
+    };
   }
   return null;
 }

@@ -15,6 +15,7 @@ import {
   homePairChoose,
   homePairFor,
   newHomeForm,
+  otherMortgagesNote,
   propertyPrefillFor,
 } from "@flump/finance-engine/account-form";
 import type { HomeFormState, HomePair, HomePairAccount } from "@flump/finance-engine/account-form";
@@ -275,11 +276,15 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     }
     setBusy("deleting");
     setAlert(null);
-    const ids = [deletePlan.propertyId, deletePlan.mortgageId].filter(
-      (id): id is string => typeof id === "string",
-    );
+    const ids = [
+      ...(deletePlan.propertyId ? [deletePlan.propertyId] : []),
+      ...deletePlan.mortgageIds,
+    ];
     const result = await writes.removeHomePair(
-      { propertyId: deletePlan.propertyId, mortgageId: deletePlan.mortgageId },
+      {
+        ...(deletePlan.propertyId && { propertyId: deletePlan.propertyId }),
+        ...(deletePlan.mortgageIds.length > 0 && { mortgageIds: deletePlan.mortgageIds }),
+      },
       ids,
     );
     setBusy(null);
@@ -298,7 +303,7 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     }
     setBusy("deleting");
     setAlert(null);
-    const result = await writes.removeHomePair({ mortgageId: mortgage.id }, [mortgage.id]);
+    const result = await writes.removeHomePair({ mortgageIds: [mortgage.id] }, [mortgage.id]);
     setBusy(null);
     if (result.status === "saved") {
       onSaved();
@@ -328,6 +333,8 @@ export function useHomeForm({ mode, accounts, partnerMode, onSaved, onDeleted }:
     showsOwnership,
     savedMortgage: pair.mortgage !== null,
     deletePlan,
+    /** The line naming the property's other mortgages, each edited from its own row. */
+    otherMortgagesNote: otherMortgagesNote(pair),
     deleteMortgageTitle: pair.mortgage ? deleteMortgageTitle(pair.mortgage) : null,
     /** The add form's type select, as the account form lists it. */
     typeOptions: accountFormTypeOptions(null),

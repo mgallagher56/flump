@@ -3,6 +3,7 @@ import {
   describeJointLiabilityNotice,
   describeJointWholeValue,
   HOME_FORM_COPY,
+  homeEquityOwed,
   HOME_FORM_TYPE,
   HOME_FORM_TYPE_LABEL,
   homeFormSections,
@@ -949,7 +950,7 @@ function HomeFields({
       {values.hasMortgage && values.kind !== "rental" ? (
         <HomeEquityLine
           homeValue={numberOrNull(values.value)}
-          mortgageBalance={numberOrNull(values.owed)}
+          mortgageBalance={homeEquityOwed(values.owed)}
           testID="home-form-equity"
         />
       ) : null}
@@ -976,6 +977,9 @@ function HomeFields({
 
       <SectionHeader title={headingOf("mortgage")} testID="home-form-section-mortgage" />
       {linkSelect("mortgage")}
+      {form.otherMortgagesNote ? (
+        <Note testID="home-form-other-mortgages">{form.otherMortgagesNote}</Note>
+      ) : null}
       {form.savedMortgage ? null : (
         <Switch
           label={C.hasMortgage}

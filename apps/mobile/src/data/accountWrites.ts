@@ -214,7 +214,7 @@ export interface AccountWrites {
   saveHomePair(body: unknown, idempotencyKey: string): Promise<AccountWriteResult>;
   /** Deletes the rows named; `ids` are taken out of the cached reads once it lands. */
   removeHomePair(
-    body: { propertyId?: string; mortgageId?: string },
+    body: { propertyId?: string; mortgageIds?: Array<string> },
     ids: ReadonlyArray<string>,
   ): Promise<AccountWriteResult>;
 }

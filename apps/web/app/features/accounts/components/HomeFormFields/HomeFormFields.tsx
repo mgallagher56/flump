@@ -2,6 +2,7 @@ import {
   describeJointLiabilityNotice,
   describeJointWholeValue,
   HOME_FORM_COPY,
+  homeEquityOwed,
   homeFormSections,
   MORTGAGE_REPAYMENT_OPTIONS,
   PROPERTY_SUBTYPE_OPTIONS,
@@ -55,6 +56,8 @@ export interface HomeFormFieldsProps {
   onChoose?: (id: string) => void;
   /** The add form's type select, shown under the name. */
   typeSelect?: ReactNode;
+  /** The line naming the property's other mortgages (`otherMortgagesNote`), when it has some. */
+  otherMortgagesNote?: string | null;
 }
 
 const numberOrNull = (text: string): number | null => (text === "" ? null : Number(text));
@@ -93,6 +96,7 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
   chosenId = "",
   onChoose,
   typeSelect,
+  otherMortgagesNote,
 }) => {
   const sections = homeFormSections({ showsOwnership });
   const headingOf = (id: HomeFormSectionId): string | undefined =>
@@ -197,7 +201,7 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
           <HomeEquityLine
             homeSharePercent={propertyShare}
             homeValue={numberOrNull(state.value)}
-            mortgageBalance={numberOrNull(state.owed)}
+            mortgageBalance={homeEquityOwed(state.owed)}
             mortgageSharePercent={mortgageOwnership === "joint" ? mortgageShare : null}
           />
         ) : null}
@@ -252,6 +256,16 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
       >
         <legend className={homeSectionLegend()}>{headingOf("mortgage")}</legend>
         {linkSelect("mortgage")}
+        {otherMortgagesNote ? (
+          <p
+            className={homeNote()}
+            data-testid="home-form-other-mortgages"
+            id="home-form-other-mortgages"
+            role="note"
+          >
+            {otherMortgagesNote}
+          </p>
+        ) : null}
         {savedMortgage ? null : (
           <Switch
             checked={state.hasMortgage}

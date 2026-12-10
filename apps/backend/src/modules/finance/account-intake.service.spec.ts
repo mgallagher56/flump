@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import type { Repository } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
@@ -1386,6 +1386,123 @@ describe("the combined home form: POST /accounts/home-pair (two rows, one form)"
       svc.saveHomePair("userA", { property: { fields: { balance: 1 } } }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(accounts.rows).toHaveLength(0);
+  });
+
+  const SECOND = "6f1c6a4e-5b0e-4a63-9d0a-00000000b004";
+
+  it("gives the property's other mortgages the new kind in the same save", async () => {
+    const { svc, row } = setup([
+      home(),
+      mortgage({ linkedAccountId: HOME }),
+      mortgage({ id: SECOND, name: "Barclays", linkedAccountId: HOME }),
+    ]);
+    const saved = await svc.saveHomePair("userA", {
+      property: { accountId: HOME, fields: { accountSubtype: "rental" } },
+      mortgage: { accountId: MORT, fields: { accountSubtype: "btl_mortgage" } },
+      otherMortgages: [{ accountId: SECOND, fields: { accountSubtype: "btl_mortgage" } }],
+    });
+    expect(saved.otherMortgages).toEqual([
+      expect.objectContaining({ id: SECOND, accountSubtype: "btl_mortgage" }),
+    ]);
+    expect((await row(HOME)).accountSubtype).toBe("rental");
+    expect((await row(MORT)).accountSubtype).toBe("btl_mortgage");
+    expect((await row(SECOND)).accountSubtype).toBe("btl_mortgage");
+    expect((await row(SECOND)).linkedAccountId).toBe(HOME);
+  });
+
+  it("refuses another mortgage that is not on the property, and writes nothing", async () => {
+    const { svc, row } = setup([
+      home(),
+      mortgage({ linkedAccountId: HOME }),
+      mortgage({ id: SECOND, name: "Barclays", linkedAccountId: null }),
+      mortgage({ id: THEIRS, userId: "userB", linkedAccountId: HOME }),
+    ]);
+    for (const id of [SECOND, THEIRS, HOME]) {
+      await expect(
+        svc.saveHomePair("userA", {
+          property: { accountId: HOME, fields: { accountSubtype: "rental" } },
+          otherMortgages: [{ accountId: id, fields: { accountSubtype: "btl_mortgage" } }],
+        }),
+      ).rejects.toBeDefined();
+    }
+    await expect(
+      svc.saveHomePair("userA", {
+        mortgage: { accountId: MORT, fields: { accountSubtype: "btl_mortgage" } },
+        otherMortgages: [{ accountId: SECOND, fields: { accountSubtype: "btl_mortgage" } }],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect((await row(HOME)).accountSubtype).toBe("home");
+    expect((await row(SECOND)).accountSubtype).toBe("residential_mortgage");
+  });
+});
+
+describe("the combined home form: POST /accounts/home-pair/delete", () => {
+  const HOME = "6f1c6a4e-5b0e-4a63-9d0a-00000000c001";
+  const MORT = "6f1c6a4e-5b0e-4a63-9d0a-00000000c002";
+  const SECOND = "6f1c6a4e-5b0e-4a63-9d0a-00000000c003";
+  const rows = (): Array<SeedRow> => [
+    { id: HOME, userId: "userA", name: "Home", type: "Property", balance: 400_000 },
+    {
+      id: MORT,
+      userId: "userA",
+      name: "Nationwide",
+      type: "Mortgage",
+      balance: -1,
+      linkedAccountId: HOME,
+    },
+    {
+      id: SECOND,
+      userId: "userA",
+      name: "Barclays",
+      type: "Mortgage",
+      balance: -2,
+      linkedAccountId: HOME,
+    },
+  ];
+  const setup = () => {
+    const accounts = createInMemoryRepository(rows());
+    const details = createInMemoryRepository();
+    const audit = { insert: vi.fn() };
+    const transactions = { delete: vi.fn() };
+    type Repo = typeof accounts | typeof audit | typeof transactions;
+    const em = {
+      getRepository: (entity: { name: string }): Repo =>
+        entity.name === "AccountDetail"
+          ? details
+          : entity.name === "Transaction"
+            ? transactions
+            : entity.name === "AuditEvent"
+              ? audit
+              : accounts,
+    };
+    Object.assign(accounts, {
+      manager: { transaction: <T>(work: (m: typeof em) => Promise<T>): Promise<T> => work(em) },
+    });
+    const svc = intakeOver(accounts, details, { findOne: vi.fn() });
+    return { svc, accounts };
+  };
+
+  it("deletes the property with every mortgage named, in one go", async () => {
+    const { svc, accounts } = setup();
+    await svc.deleteHomePair("userA", { propertyId: HOME, mortgageIds: [MORT, SECOND] });
+    expect(accounts.rows).toHaveLength(0);
+  });
+
+  it("refuses to delete a property while a mortgage on it goes unnamed, and deletes nothing", async () => {
+    const { svc, accounts } = setup();
+    await expect(
+      svc.deleteHomePair("userA", { propertyId: HOME, mortgageIds: [MORT] }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(svc.deleteHomePair("userA", { propertyId: HOME })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(accounts.rows).toHaveLength(3);
+  });
+
+  it("deletes a mortgage alone, leaving the property and the other mortgage", async () => {
+    const { svc, accounts } = setup();
+    await svc.deleteHomePair("userA", { mortgageIds: [SECOND] });
+    expect(accounts.rows.map((r) => r.id)).toEqual([HOME, MORT]);
   });
 });
 
