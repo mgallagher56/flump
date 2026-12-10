@@ -1,6 +1,7 @@
 import type { DebtItem } from "@flump/finance-engine";
 
-export type DebtAccountType = "Credit Card" | "Loan" | "Overdraft";
+/** There is no Overdraft type: an overdraft is set on its current account (10 December 2026). */
+export type DebtAccountType = "Credit Card" | "Loan";
 
 export interface DebtAccountPayload {
   name: string;
@@ -11,7 +12,7 @@ export interface DebtAccountPayload {
   interestRate: number | null;
   /** The minimum monthly payment, or null when unknown or estimated. */
   monthlyContribution: number | null;
-  /** Credit card / overdraft limit (usable even at £0 balance), or null when unset. */
+  /** Credit card limit (usable even at £0 balance), or null when unset. */
   creditLimit: number | null;
   /** 0% promotional interest end date (YYYY-MM-DD), or null when unset. */
   promoZeroPercentUntil: string | null;
@@ -20,9 +21,6 @@ export interface DebtAccountPayload {
 export function debtTypeToAccountType(type: DebtItem["type"]): DebtAccountType {
   if (type === "credit_card") {
     return "Credit Card";
-  }
-  if (type === "overdraft") {
-    return "Overdraft";
   }
   return "Loan";
 }

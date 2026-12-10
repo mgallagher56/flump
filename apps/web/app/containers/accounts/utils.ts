@@ -6,7 +6,6 @@ export enum AccountTypeEnum {
   MORTGAGE = "Mortgage",
   LOAN = "Loan",
   CREDIT_CARD = "Credit Card",
-  OVERDRAFT = "Overdraft",
   OWED = "Owed",
   INVESTMENT = "Investment",
   PENSION = "Pension",
@@ -17,7 +16,7 @@ export enum AccountTypeEnum {
 export type AccountType = `${AccountTypeEnum}` | string;
 
 /**
- * Mortgages, loans, credit cards, overdrafts and student loans are shown as amounts owed: the
+ * Mortgages, loans, credit cards and student loans are shown as amounts owed: the
  * engine's one list (E12 S6). (A student loan is still excluded from headline net worth, see
  * DECISIONS E23 D-5-B.)
  */

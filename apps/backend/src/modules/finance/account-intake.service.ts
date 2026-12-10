@@ -184,12 +184,12 @@ function subtypeAppliesTo(type: string | undefined, subtype: string): boolean {
   return Boolean(allowed && (allowed as ReadonlyArray<string>).includes(subtype));
 }
 
-/** A card's limit, a current account's arranged overdraft limit, or a saved Overdraft's. */
+/** A card's limit, or a current account's arranged overdraft limit. */
 function takesCreditLimit(type: string | undefined): boolean {
   return Boolean(type && (CREDIT_LIMIT_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
 }
 
-/** The 0% end date: cards and saved Overdraft accounts, never a current account. */
+/** The 0% end date: cards only, never a current account. */
 function takesPromoDate(type: string | undefined): boolean {
   return Boolean(type && (PROMO_RATE_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
 }
@@ -210,18 +210,14 @@ function assertTypeScopedFields(type: string | undefined, fields: Partial<Accoun
     throw new BadRequestException(`accountSubtype ${subtype} does not apply to a ${type} account`);
   }
   if (!takesCreditLimit(type) && fields.creditLimit !== undefined && fields.creditLimit !== null) {
-    throw new BadRequestException(
-      "creditLimit applies to Credit Card, Current and Overdraft accounts only",
-    );
+    throw new BadRequestException("creditLimit applies to Credit Card and Current accounts only");
   }
   if (
     !takesPromoDate(type) &&
     fields.promoZeroPercentUntil !== undefined &&
     fields.promoZeroPercentUntil !== null
   ) {
-    throw new BadRequestException(
-      "promoZeroPercentUntil applies to Credit Card and Overdraft accounts only",
-    );
+    throw new BadRequestException("promoZeroPercentUntil applies to Credit Card accounts only");
   }
   if (!takesMortgageFields(type)) {
     if (fields.linkedAccountId !== undefined && fields.linkedAccountId !== null) {

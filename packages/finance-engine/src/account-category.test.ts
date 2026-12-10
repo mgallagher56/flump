@@ -28,7 +28,8 @@ describe("categorizeAccountType", () => {
     ["Credit Card", "debt"],
     ["credit_card", "debt"],
     ["Loan", "debt"],
-    ["Overdraft", "debt"],
+    // No longer a type (owner, 10 December 2026): a stray value is read as other, never debt.
+    ["Overdraft", "other"],
     ["Property", "property"],
     ["Student Loan", "studentLoans"],
     ["student_loan", "studentLoans"],

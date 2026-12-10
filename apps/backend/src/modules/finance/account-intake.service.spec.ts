@@ -100,7 +100,6 @@ describe("AccountIntakeService (Deep Module)", () => {
         ["Credit Card", -500, -500],
         ["Mortgage", 200_000, -200_000],
         ["Loan", 1200, -1200],
-        ["Overdraft", 300, -300],
         ["Student Loan", 42_000, -42_000],
         ["Current", -150, -150],
         ["Saving", 3000, 3000],
@@ -158,13 +157,13 @@ describe("AccountIntakeService (Deep Module)", () => {
       expect(mockAccountDetailRepo.upsert).not.toHaveBeenCalled();
     });
 
-    it("keeps an overdraft overdrawn when it becomes a current account", async () => {
-      // Overdraft at -500 changed to Current Account with no balance sent: an overdrawn current
+    it("keeps a loan overdrawn when it becomes a current account", async () => {
+      // Loan at -500 changed to Current Account with no balance sent: an overdrawn current
       // account still owes 500, so today stays -500 and no history row is rewritten.
       mockAccountRepo.findOne.mockResolvedValueOnce({
         id: "a1",
         userId: "userA",
-        type: "Overdraft",
+        type: "Loan",
         balance: -500,
       });
       mockAccountDetailRepo.find.mockResolvedValueOnce([{ id: 1, accountId: "a1", value: -320 }]);
@@ -176,12 +175,12 @@ describe("AccountIntakeService (Deep Module)", () => {
       expect(mockAccountDetailRepo.save).not.toHaveBeenCalled();
     });
 
-    it("re-signs an overdraft positive when it becomes a saving (a saving cannot be overdrawn)", async () => {
-      // Overdraft at -500, past month -320, changed to Saving: today reads +500, the month +320.
+    it("re-signs a loan positive when it becomes a saving (a saving cannot be overdrawn)", async () => {
+      // Loan at -500, past month -320, changed to Saving: today reads +500, the month +320.
       mockAccountRepo.findOne.mockResolvedValueOnce({
         id: "a1",
         userId: "userA",
-        type: "Overdraft",
+        type: "Loan",
         balance: -500,
       });
       mockAccountDetailRepo.find.mockResolvedValueOnce([{ id: 1, accountId: "a1", value: -320 }]);
@@ -896,20 +895,36 @@ describe("AccountIntakeService (Deep Module)", () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
-    it.each(["Credit Card", "Overdraft"])(
-      "saves a credit limit and 0%% date on a %s, even at a £0 balance",
-      async (type) => {
-        const saved = await service.createAccount("userA", {
-          name: "Card",
-          type,
-          balance: 0,
-          creditLimit: 5000,
-          promoZeroPercentUntil: "2027-06-30",
-        });
-        expect(saved.creditLimit).toBe(5000);
-        expect(saved.promoZeroPercentUntil).toBe("2027-06-30");
-      },
-    );
+    it("saves a credit limit and 0% date on a Credit Card, even at a £0 balance", async () => {
+      const saved = await service.createAccount("userA", {
+        name: "Card",
+        type: "Credit Card",
+        balance: 0,
+        creditLimit: 5000,
+        promoZeroPercentUntil: "2027-06-30",
+      });
+      expect(saved.creditLimit).toBe(5000);
+      expect(saved.promoZeroPercentUntil).toBe("2027-06-30");
+    });
+
+    it("refuses the Overdraft type with a 400 naming the ten types, on create and edit", async () => {
+      // Saved Overdraft accounts became current accounts (OverdraftToCurrent1796930000000).
+      const message =
+        "type must be one of Current, Saving, Mortgage, Loan, Credit Card, Owed, Investment, Pension, Property, Student Loan";
+      await expect(
+        service.createAccount("userA", { name: "OD", type: "Overdraft", balance: -300 }),
+      ).rejects.toThrow(new BadRequestException(message));
+      expect(mockAccountRepo.save).not.toHaveBeenCalled();
+      mockAccountRepo.findOne.mockResolvedValueOnce({
+        id: "a1",
+        userId: "userA",
+        type: "Current",
+        balance: -300,
+      });
+      await expect(service.updateAccount("userA", "a1", { type: "Overdraft" })).rejects.toThrow(
+        new BadRequestException(message),
+      );
+    });
 
     it("saves an arranged overdraft limit and rate on a current account, overdrawn", async () => {
       const saved = await service.createAccount("userA", {
@@ -996,15 +1011,16 @@ describe("AccountIntakeService (Deep Module)", () => {
       expect(loan.creditLimit).toBeNull();
       expect(loan.promoZeroPercentUntil).toBeNull();
 
-      // A saved Overdraft moved to Current keeps its limit as the arranged overdraft, not the 0% date.
+      // A Current account converted from an Overdraft (OverdraftToCurrent1796930000000) with a 0%
+      // date: its next edit keeps the limit as the arranged overdraft and clears the date.
       const overdraft = overOne({
         name: "Bank overdraft",
-        type: "Overdraft",
+        type: "Current",
         balance: -300,
         creditLimit: 1000,
         promoZeroPercentUntil: "2027-01-31",
       });
-      const current = await overdraft.updateAccount("userA", "a1", { type: "Current" });
+      const current = await overdraft.updateAccount("userA", "a1", { name: "Bank" });
       expect(current.creditLimit).toBe(1000);
       expect(current.promoZeroPercentUntil).toBeNull();
 

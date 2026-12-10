@@ -15,7 +15,6 @@ import {
   EyeOff,
   HandCoins,
   Home,
-  Landmark,
   LineChart,
   PiggyBank,
   ShieldCheck,
@@ -133,7 +132,6 @@ const {
   CREDIT_CARD,
   MORTGAGE,
   LOAN,
-  OVERDRAFT,
   STUDENT_LOAN,
 } = AccountTypeEnum;
 
@@ -148,7 +146,6 @@ export const TYPE_LABEL: Record<string, string> = {
   [MORTGAGE]: "Mortgage",
   [CREDIT_CARD]: "Credit card",
   [LOAN]: "Loan",
-  [OVERDRAFT]: "Overdraft",
   [STUDENT_LOAN]: "Student loan",
 };
 
@@ -162,7 +159,6 @@ const TYPE_ICON: Record<string, IconComponent> = {
   [MORTGAGE]: Home,
   [CREDIT_CARD]: CreditCard,
   [LOAN]: HandCoins,
-  [OVERDRAFT]: Landmark,
   [STUDENT_LOAN]: HandCoins,
 };
 
@@ -177,7 +173,6 @@ const TYPE_DOMAIN: Record<string, IconTileDomain> = {
   [MORTGAGE]: "debt",
   [CREDIT_CARD]: "debt",
   [LOAN]: "debt",
-  [OVERDRAFT]: "debt",
   [STUDENT_LOAN]: "debt",
 };
 

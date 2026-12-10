@@ -48,7 +48,6 @@ const ALL_TYPES = [
   "Pension",
   "Property",
   "Student Loan",
-  "Overdraft",
 ] as const;
 const LIABILITY = new Set<string>(STORED_NEGATIVE_ACCOUNT_TYPES);
 // Signed inputs, including the edge cases (zero, a penny, a large debt).
@@ -56,6 +55,8 @@ const VALUES = [500, -500, 0.01, -0.01, 0, 123_456.78];
 const expected = (type: string, value: number): number =>
   LIABILITY.has(type) && value !== 0 ? -Math.abs(value) : value;
 
+// Orders rows of monthly values by their first month.
+const byFirst = (a: Array<number>, b: Array<number>): number => (a[0] ?? 0) - (b[0] ?? 0);
 const stamp = (m: MigrationClass) => Number(m.name.match(/(\d{13})$/)?.[1] ?? 0);
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
@@ -474,7 +475,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       it("staged import commit, for new and mapped accounts", async () => {
         const svc = new ImportsService(ds);
         const mapped = await insertAccount("Mortgage", -1000);
-        const types = ALL_TYPES.filter((t) => t !== "Property");
+        // Every type but Property, and an incoming "Overdraft", which the import still takes.
+        const types = [...ALL_TYPES.filter((t) => t !== "Property"), "Overdraft"];
         const staged = await svc.stage(
           USER,
           {
@@ -506,9 +508,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         // amounts overdrawn, so 300 and -400 are both stored as minus the amount (-300, -400).
         // The staged "Current" keeps its sign (300, -400). Exactly one of each.
         const currentRows = rows.filter((r) => r.type === "Current");
-        expect(
-          currentRows.map((r) => r.values.map(Number)).sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0)),
-        ).toEqual([
+        expect(currentRows.map((r) => r.values.map(Number)).sort(byFirst)).toEqual([
           [-300, -400],
           [300, -400],
         ]);
@@ -577,11 +577,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await historyOf(card)).toEqual([-640]);
         expect(await balanceOf(flex)).toBe(120);
 
-        // The provider now reports the saver as an overdraft: balance and history follow.
+        // The provider now reports the saver as a loan: balance and history follow.
         await ds.query("UPDATE account_details SET source = 'manual' WHERE account_id = $1", [
           flex,
         ]);
-        provided = [{ ...at(provided, 1), type: "Overdraft", balance: 130 }];
+        provided = [{ ...at(provided, 1), type: "Loan", balance: 130 }];
         await finance.syncBankConnection(USER, connection.id);
         expect(await balanceOf(flex)).toBe(-120);
         expect(await historyOf(flex)).toEqual([-120]);

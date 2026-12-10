@@ -1,9 +1,10 @@
 // Support for migration LiabilitySignRule1794358050000 (BE-05) and its dry run. It lives outside
 // src/migrations because TypeORM loads every exported function in that folder as a migration.
 //
-// The type list is frozen here on purpose: a migration must keep meaning what it meant. It must
-// equal STORED_NEGATIVE_ACCOUNT_TYPES in packages/banking (liability-sign-backfill.spec.ts checks);
-// adding a type there needs a new migration that re-signs those rows and replaces the checks.
+// The type list is frozen here on purpose: a migration must keep meaning what it meant. It was
+// STORED_NEGATIVE_ACCOUNT_TYPES in packages/banking until OverdraftToCurrent1796930000000 replaced
+// the checks with its own frozen list (without Overdraft), which liability-sign-backfill.spec.ts
+// now keeps equal to it. Changing the types again needs a new migration of the same kind.
 export const LIABILITY_TYPES_AT_MIGRATION = [
   "Mortgage",
   "Credit Card",

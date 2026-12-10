@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { LIABILITY_TYPES_AT_1796930000000 } from "../migrations/OverdraftToCurrent1796930000000";
 import { STORED_NEGATIVE_ACCOUNT_TYPES } from "../modules/snapshots/stored-balance";
 import {
   describeLiabilitySignPlan,
@@ -7,10 +8,20 @@ import {
 } from "./liability-sign-backfill";
 
 describe("liability sign backfill (BE-05)", () => {
-  it("freezes the same liability list the write paths use", () => {
+  it("freezes the same liability list the write paths use, in its latest migration", () => {
     // If this fails, the rule changed: add a migration that re-signs the new type's rows and
-    // replaces CHK_accounts_liability_balance_non_positive and the history trigger.
-    expect([...LIABILITY_TYPES_AT_MIGRATION]).toEqual([...STORED_NEGATIVE_ACCOUNT_TYPES]);
+    // replaces CHK_accounts_liability_balance_non_positive and the history trigger. The latest
+    // list is OverdraftToCurrent1796930000000's (Overdraft accounts became current accounts).
+    expect([...LIABILITY_TYPES_AT_1796930000000]).toEqual([...STORED_NEGATIVE_ACCOUNT_TYPES]);
+  });
+
+  it("keeps BE-05's own list frozen as it shipped", () => {
+    // A migration keeps meaning what it meant: the list BE-05 and AccountIdForeignKeys used.
+    expect([...LIABILITY_TYPES_AT_MIGRATION]).toEqual([
+      ...STORED_NEGATIVE_ACCOUNT_TYPES.slice(0, 3),
+      "Overdraft",
+      "Student Loan",
+    ]);
     expect(LIABILITY_TYPES_SQL).toBe(
       "'Mortgage', 'Credit Card', 'Loan', 'Overdraft', 'Student Loan'",
     );

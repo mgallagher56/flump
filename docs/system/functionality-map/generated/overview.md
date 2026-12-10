@@ -89,7 +89,7 @@ Mapped pages: 75 | Sections: 501 | Excluded routes: 23
 ### debt: Cards and loans
 
 - Route: `/app/debt` (auth: `required`, file: `apps/web/app/routes/app.debt.tsx`)
-- Purpose: Track saved credit cards and loans (and saved Overdraft accounts), list overdrawn current accounts read-only, see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order, open the UK debt calculators drawer, and follow a link to the overpay or save calculator.
+- Purpose: Track saved credit cards and loans, list overdrawn current accounts read-only, see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order, open the UK debt calculators drawer, and follow a link to the overpay or save calculator.
 
 | Section               | Component                                                                               | Facts read                                                                                                                                        | Figures                                                   |
 | --------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |

@@ -8,7 +8,7 @@ import {
   Percent,
   Uuid,
 } from "../primitives.js";
-import { AccountDetailSource, AccountType, TermMonths } from "./accounts.js";
+import { ACCOUNT_TYPES, AccountDetailSource, StoredAccountType, TermMonths } from "./accounts.js";
 import { SnapshotMonth } from "./snapshots.js";
 
 /** Rows (accounts plus balances) one import batch may hold across all its chunks. */
@@ -29,10 +29,16 @@ export const ImportRowKey = z
   .string()
   .regex(/^[A-Za-z0-9_.-]{1,64}:\d{4}-(0[1-9]|1[0-2])$/, "must be ref:YYYY-MM");
 
+/**
+ * The type an import row may send: the ten account types, and "Overdraft", which the import still
+ * takes (an older client or AI tool) and stages as a current account below zero.
+ */
+const ImportAccountType = z.enum([...ACCOUNT_TYPES, "Overdraft"]);
+
 export const ImportAccount = z.strictObject({
   ref: ImportRef,
   name: EncryptedStoreName,
-  type: AccountType,
+  type: ImportAccountType,
   details: z
     .strictObject({
       interestRate: Percent.optional(),
@@ -306,7 +312,7 @@ export const ImportPreviewResponse = z.strictObject({
     z.strictObject({
       ref: ImportRef,
       name: z.string(),
-      type: AccountType,
+      type: StoredAccountType,
       /** The existing account this ref is mapped to in the request, or null for a new account. */
       mappedAccountId: Uuid.nullable(),
       /** An existing account with the same name and type, when exactly one matches. */

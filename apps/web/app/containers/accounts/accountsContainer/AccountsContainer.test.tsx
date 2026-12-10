@@ -200,7 +200,7 @@ describe("<AccountsContainer />", () => {
         accounts: [
           { id: "a1", name: "Current", type: "Current", balance: 5000 },
           { id: "d1", name: "Barclaycard", type: "Credit Card", balance: -1200 },
-          { id: "d2", name: "Arranged overdraft", type: "Overdraft", balance: -300 },
+          { id: "d2", name: "Personal loan", type: "Loan", balance: -300 },
         ],
         accountDetails: [],
       }),

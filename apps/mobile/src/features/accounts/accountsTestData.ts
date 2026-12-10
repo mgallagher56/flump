@@ -16,7 +16,7 @@ interface Persona {
   monthlyChange: number;
 }
 
-const LIABILITY = new Set(["Mortgage", "Credit Card", "Loan", "Overdraft", "Student Loan"]);
+const LIABILITY = new Set(["Mortgage", "Credit Card", "Loan", "Student Loan"]);
 
 /** personas.ts `RENTER`. */
 export const RENTER: ReadonlyArray<Persona> = [

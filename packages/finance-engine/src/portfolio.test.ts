@@ -51,8 +51,9 @@ describe("PortfolioSnapshot domain module", () => {
     },
     {
       id: "acc_7",
+      // A saved Overdraft as the migration leaves it: a current account below zero.
       name: "Bank Overdraft",
-      type: "Overdraft",
+      type: "Current",
       balance: -500,
       interestRate: 39.9,
     },
@@ -151,12 +152,11 @@ describe("PortfolioSnapshot domain module", () => {
       const snapshot = new PortfolioSnapshot(sampleAccounts, sampleDetails);
       const debts = snapshot.toDebtItems();
 
-      expect(debts.length).toBe(3);
+      // The card and the loan; the overdrawn current account (acc_7) is listed read-only instead.
+      expect(debts.map((d) => d.id)).toEqual(["acc_5", "acc_8"]);
       const card = debts.find((d) => d.id === "acc_5")!;
       expect(card.type).toBe("credit_card");
-
-      const overdraft = debts.find((d) => d.id === "acc_7")!;
-      expect(overdraft.type).toBe("overdraft");
+      expect(snapshot.getOverdrawnCurrentAccounts().map((a) => a.id)).toEqual(["acc_7"]);
 
       const loan = debts.find((d) => d.id === "acc_8")!;
       expect(loan.type).toBe("loan");

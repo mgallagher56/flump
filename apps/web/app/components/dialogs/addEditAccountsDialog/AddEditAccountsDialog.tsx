@@ -591,7 +591,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         <Select
           {...controlProps(field)}
           name="type"
-          // A saved Overdraft keeps its type listed; adding one is no longer offered.
+          // An edit also lists Mortgage, so another debt can still become one.
           options={accountFormTypeOptions(isEditAccount ? selectedAccount.type : null).map(
             (type) => ({
               value: type,

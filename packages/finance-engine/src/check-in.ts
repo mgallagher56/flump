@@ -466,7 +466,6 @@ export const CHECK_IN_TYPE_ORDER: ReadonlyArray<string> = [
   "Current",
   "Saving",
   "Credit Card",
-  "Overdraft",
   "Investment",
   "Owed",
   "Loan",

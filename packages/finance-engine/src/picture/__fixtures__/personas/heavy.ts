@@ -162,8 +162,9 @@ export const heavy: PersonaFixture = {
     {
       id: "heavy-overdraft",
       name: "Arranged overdraft",
-      type: "Overdraft",
-      balance: 700,
+      // A saved Overdraft as the migration to Current leaves it (owner, 10 December 2026).
+      type: "Current",
+      balance: -700,
       interestRate: 39.9,
     },
     { id: "heavy-owed", name: "Owed by my brother", type: "Owed", balance: 1500 },

@@ -51,13 +51,11 @@ describe("the types and options", () => {
     ]);
   });
 
-  it("lists a saved Overdraft's type after Credit Card and Mortgage before Loan on an edit form", () => {
-    const withOverdraft = accountFormTypeOptions("Overdraft");
-    expect(withOverdraft).toHaveLength(11);
-    expect(withOverdraft.slice(5, 9)).toEqual(["Credit Card", "Overdraft", "Mortgage", "Loan"]);
+  it("lists Mortgage before Loan on an edit form only", () => {
     const edit = accountFormTypeOptions("Current");
     expect(edit).toHaveLength(10);
     expect(edit.slice(5, 8)).toEqual(["Credit Card", "Mortgage", "Loan"]);
+    expect(accountFormTypeOptions("Overdraft")).toEqual(edit);
     expect(accountFormTypeOptions("Nonsense")).toEqual(edit);
     expect(accountFormTypeOptions(null)).toEqual([...ACCOUNT_FORM_TYPES]);
     expect(accountFormTypeOptions(undefined)).not.toContain("Mortgage");
@@ -650,17 +648,11 @@ describe("withAccountType", () => {
     expect(withAccountType(current, "Current").interestRate).toBe("39.9");
   });
 
-  it("keeps the overdraft rate and limit between a saved Overdraft and Current", () => {
-    const overdraft = form({ type: "Overdraft", interestRate: "39.9", creditLimit: "1000" });
-    expect(withAccountType(overdraft, "Current")).toMatchObject({
-      type: "Current",
-      interestRate: "39.9",
-      creditLimit: "1000",
-    });
+  it("clears the rate between a card and Current, where it changes meaning", () => {
     const current = form({ type: "Current", interestRate: "39.9", creditLimit: "1000" });
-    expect(withAccountType(current, "Overdraft")).toMatchObject({
-      type: "Overdraft",
-      interestRate: "39.9",
+    expect(withAccountType(current, "Credit Card")).toMatchObject({
+      type: "Credit Card",
+      interestRate: "",
       creditLimit: "1000",
     });
     const card = form({ type: "Credit Card", interestRate: "24.9" });
@@ -668,27 +660,27 @@ describe("withAccountType", () => {
   });
 
   it("shows a debt moved to Current as overdrawn, keeping its stored sign", () => {
-    expect(withAccountType(form({ type: "Overdraft", balance: "500" }), "Current").balance).toBe(
+    expect(withAccountType(form({ type: "Credit Card", balance: "500" }), "Current").balance).toBe(
       "-500",
     );
     expect(withAccountType(form({ type: "Loan", balance: "1200.5" }), "Current").balance).toBe(
       "-1200.5",
     );
-    expect(withAccountType(form({ type: "Overdraft", balance: "0" }), "Current").balance).toBe("0");
-    expect(withAccountType(form({ type: "Overdraft", balance: "" }), "Current").balance).toBe("");
+    expect(withAccountType(form({ type: "Credit Card", balance: "0" }), "Current").balance).toBe(
+      "0",
+    );
+    expect(withAccountType(form({ type: "Credit Card", balance: "" }), "Current").balance).toBe("");
   });
 
   it("shows a current account moved to a debt as the amount owed", () => {
-    expect(withAccountType(form({ type: "Current", balance: "-500" }), "Overdraft").balance).toBe(
-      "500",
-    );
+    expect(withAccountType(form({ type: "Current", balance: "-500" }), "Loan").balance).toBe("500");
     expect(withAccountType(form({ type: "Current", balance: "300" }), "Credit Card").balance).toBe(
       "300",
     );
   });
 
   it("leaves the shown amount of a debt moved to a type that cannot be overdrawn (CH-4)", () => {
-    expect(withAccountType(form({ type: "Overdraft", balance: "500" }), "Saving").balance).toBe(
+    expect(withAccountType(form({ type: "Credit Card", balance: "500" }), "Saving").balance).toBe(
       "500",
     );
     expect(withAccountType(form({ type: "Loan", balance: "500" }), "Credit Card").balance).toBe(
@@ -702,7 +694,7 @@ describe("withAccountType", () => {
 
 describe("accountFormToSend", () => {
   it("an edit whose type change leaves the stored balance as it was sends no balance", () => {
-    const opened = form({ type: "Overdraft", name: "OD", balance: "500" });
+    const opened = form({ type: "Credit Card", name: "Card", balance: "500" });
     // As withAccountType shows it: 500 owed is -500 on Current, the same stored figure.
     const moved = { ...opened, type: "Current", balance: "-500" };
     expect(
@@ -1178,10 +1170,6 @@ describe("the field set of every type (each label as web shows it)", () => {
       { ...none, interestRate: debtRate, monthlyContribution: debtMonthly, creditFields: true },
     ],
     [
-      "Overdraft",
-      { ...none, interestRate: debtRate, monthlyContribution: debtMonthly, creditFields: true },
-    ],
-    [
       "Loan",
       {
         ...none,
@@ -1301,13 +1289,13 @@ describe("accountFormSections", () => {
       { id: "overdraft", heading: "Overdraft" },
       { id: "ownership", heading: "Who it belongs to" },
     ]);
-    for (const type of ["Saving", "Credit Card", "Overdraft", "Owed"]) {
+    for (const type of ["Saving", "Credit Card", "Owed"]) {
       expect(ids({ type, ...none })).toEqual(["about", "amount"]);
     }
   });
 
   it("calls the amount what you owe for a debt, what you are owed for money owed to you, and what it is worth otherwise", () => {
-    for (const type of ["Mortgage", "Loan", "Credit Card", "Overdraft", "Student Loan"]) {
+    for (const type of ["Mortgage", "Loan", "Credit Card", "Student Loan"]) {
       expect(accountFormSections({ type, ...none })[1]?.heading).toBe("What you owe");
     }
     for (const type of ["Current", "Saving", "Investment", "Pension", "Property"]) {

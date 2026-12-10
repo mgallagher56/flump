@@ -37,8 +37,9 @@ export interface Queryable {
 /** Today on the London clock, or the `--today` date. $1 is that date or null. */
 const TODAY = `COALESCE($1::date, (now() AT TIME ZONE 'Europe/London')::date)`;
 
-/** The account types that are debts (stored negative), as in apps/web isLiabilityType. */
-const LIABILITY_TYPES = `('Mortgage', 'Loan', 'Credit Card', 'Overdraft', 'Student Loan')`;
+/** The account types that are debts (stored negative), as in apps/web isLiabilityType. Overdraft
+ * accounts became current accounts (OverdraftToCurrent1796930000000). */
+const LIABILITY_TYPES = `('Mortgage', 'Loan', 'Credit Card', 'Student Loan')`;
 
 /** Each measure: a label for its lines and one aggregate query. No query selects an id. */
 export const MEASURES: ReadonlyArray<{

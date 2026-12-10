@@ -894,9 +894,11 @@ describe("accountCounts", () => {
 describe("ownerPageFor", () => {
   test("links mortgages to the mortgage page and debts to the debts page", () => {
     expect(ownerPageFor("Mortgage")).toEqual({ to: "/app/mortgage", label: "See your mortgage" });
-    for (const type of ["Loan", "Credit Card", "Overdraft", "Student Loan"]) {
+    for (const type of ["Loan", "Credit Card", "Student Loan"]) {
       expect(ownerPageFor(type)).toEqual({ to: "/app/debt", label: "See your debts" });
     }
     expect(ownerPageFor("Saving")).toBeNull();
+    // No longer a type: saved Overdraft accounts became current accounts (10 December 2026).
+    expect(ownerPageFor("Overdraft")).toBeNull();
   });
 });

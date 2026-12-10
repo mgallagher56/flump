@@ -187,7 +187,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertDetail(card, OWNER_A, 1, 50);
         // A type change to a liability with positive history is refused (accounts trigger).
         await expect(
-          ds.query("UPDATE accounts SET type = 'Overdraft', balance = -50 WHERE id = $1", [card]),
+          ds.query("UPDATE accounts SET type = 'Loan', balance = -50 WHERE id = $1", [card]),
         ).rejects.toThrow(/liability history must be stored negative/);
         // A positive history row on a liability is refused (account_details trigger).
         const loan = await insertAccount(OWNER_A, "Loan", -10);
@@ -210,7 +210,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await count("transactions WHERE account_id = $1", [a])).toBe(1);
         // BE-05's checks still work on the text column after the revert.
         await expect(
-          ds.query("UPDATE accounts SET type = 'Overdraft', balance = -100 WHERE id = $1", [a]),
+          ds.query("UPDATE accounts SET type = 'Loan', balance = -100 WHERE id = $1", [a]),
         ).rejects.toThrow(/liability history must be stored negative/);
 
         // Up again on top of the reverted schema.

@@ -25,9 +25,15 @@ export const ACCOUNT_TYPES = [
   "Pension",
   "Property",
   "Student Loan",
-  "Overdraft",
 ] as const;
+/** The type a request may send: one of the ten. "Overdraft" is refused with a 400. */
 export const AccountType = z.enum(ACCOUNT_TYPES);
+/**
+ * The type a response may carry. A backend from before OverdraftToCurrent1796930000000 (owner, 10
+ * December 2026) may still send "Overdraft", so a newer app reading an older backend keeps parsing
+ * it (section 20); this backend never sends it.
+ */
+export const StoredAccountType = z.enum([...ACCOUNT_TYPES, "Overdraft"]);
 
 export const ACCOUNT_SUBTYPES = [
   "easy_access",
@@ -77,18 +83,17 @@ export type MortgageRepaymentType = z.infer<typeof MortgageRepaymentType>;
 
 /**
  * The account types that take a credit limit: a card's limit, or a current account's arranged
- * overdraft limit. "Overdraft" stays for saved Overdraft accounts until they move to Current.
+ * overdraft limit. There is no Overdraft type: saved ones became current accounts (owner, 10
+ * December 2026, migration OverdraftToCurrent1796930000000).
  */
 export const CREDIT_LIMIT_ACCOUNT_TYPES: ReadonlyArray<(typeof ACCOUNT_TYPES)[number]> = [
   "Credit Card",
   "Current",
-  "Overdraft",
 ];
 
-/** The account types that take a 0% promotional interest end date (cards, and saved Overdrafts). */
+/** The account types that take a 0% promotional interest end date: cards only. */
 export const PROMO_RATE_ACCOUNT_TYPES: ReadonlyArray<(typeof ACCOUNT_TYPES)[number]> = [
   "Credit Card",
-  "Overdraft",
 ];
 
 export const TermMonths = z.number().int().min(1).max(600);
@@ -113,7 +118,7 @@ export const CreateAccountRequest = z.strictObject({
   accountSubtype: AccountSubtype.nullish(),
   /**
    * Either sign is accepted. The backend stores a liability (Mortgage, Credit Card, Loan,
-   * Overdraft, Student Loan) as minus its absolute value and keeps any other type's sign (BE-05
+   * Student Loan) as minus its absolute value and keeps any other type's sign (BE-05
    * stored-balance rule, E23 C-15).
    */
   balance: Money,
@@ -121,11 +126,11 @@ export const CreateAccountRequest = z.strictObject({
   interestRate: Percent.nullish(),
   monthlyContribution: MoneyNonNegative.nullish(),
   /**
-   * Credit Card, Current and Overdraft accounts: optional credit or arranged overdraft limit
+   * Credit Card and Current accounts: optional credit or arranged overdraft limit
    * (usable even at a £0 balance). On a Current account `interestRate` is the overdraft's rate.
    */
   creditLimit: MoneyNonNegative.nullish(),
-  /** Credit Card and Overdraft accounts: optional 0% promotional interest end date (YYYY-MM-DD). */
+  /** Credit Card accounts: optional 0% promotional interest end date (YYYY-MM-DD). */
   promoZeroPercentUntil: IsoDate.nullish(),
   /** Student Loan accounts only. */
   studentLoanPlan: StudentLoanPlan.nullish(),
@@ -297,11 +302,11 @@ export type AccountDetailDto = z.infer<typeof AccountDetailDto>;
 const accountShape = {
   id: Uuid,
   name: z.string(),
-  type: AccountType,
+  type: StoredAccountType,
   /** Optional so a response from a backend without the column still parses. */
   accountSubtype: AccountSubtype.nullish(),
   /**
-   * Signed: a liability (Mortgage, Credit Card, Loan, Overdraft, Student Loan) is always negative
+   * Signed: a liability (Mortgage, Credit Card, Loan, Student Loan) is always negative
    * (BE-05 stored-balance rule, enforced by a database check); other types keep their sign.
    */
   balance: Amount,
@@ -471,7 +476,7 @@ export const AccountCategory = z.enum(ACCOUNT_CATEGORIES);
 export const ResolvedAccountDto = z.strictObject({
   id: z.string().min(1),
   name: z.string(),
-  rawType: AccountType,
+  rawType: StoredAccountType,
   category: AccountCategory,
   isAsset: z.boolean(),
   isLiability: z.boolean(),

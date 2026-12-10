@@ -67,10 +67,10 @@ describe("useAccountForm balanceTextRef", () => {
   });
 });
 
-const overdraft: FormAccount = {
+const card: FormAccount = {
   id: "od-1",
-  name: "Overdraft",
-  type: "Overdraft",
+  name: "Card",
+  type: "Credit Card",
   balance: -500,
 };
 
@@ -92,9 +92,9 @@ const editHook = async (account: FormAccount) => {
 };
 
 describe("useAccountForm type change and the shown balance", () => {
-  it("shows a saved Overdraft of 500 owed as -500 on Current; an edit there sends it negative", async () => {
+  it("shows a card of 500 owed as -500 on Current; an edit there sends it negative", async () => {
     // The answer is not read here: the request body is what this checks.
-    const { result, api } = await editHook(overdraft);
+    const { result, api } = await editHook(card);
     expect(result.current.form.balance).toBe("500");
     await act(async () => result.current.setType("Current"));
     expect(result.current.form.balance).toBe("-500");
@@ -111,14 +111,14 @@ describe("useAccountForm type change and the shown balance", () => {
     });
   });
 
-  it("keeps the overdraft rate and limit on Overdraft to Current", async () => {
-    const { result } = await editHook({ ...overdraft, interestRate: 39.9, creditLimit: 1000 });
+  it("clears a card's rate on Card to Current, where it would read as the overdraft's", async () => {
+    const { result } = await editHook({ ...card, interestRate: 24.9, creditLimit: 1000 });
     await act(async () => result.current.setType("Current"));
-    expect(result.current.form).toMatchObject({ interestRate: "39.9", creditLimit: "1000" });
+    expect(result.current.form).toMatchObject({ interestRate: "", creditLimit: "1000" });
   });
 
-  it("leaves the shown amount of an Overdraft moved to Saving (CH-4 turns it positive)", async () => {
-    const { result } = await editHook(overdraft);
+  it("leaves the shown amount of a card moved to Saving (CH-4 turns it positive)", async () => {
+    const { result } = await editHook(card);
     await act(async () => result.current.setType("Saving"));
     expect(result.current.form.balance).toBe("500");
   });

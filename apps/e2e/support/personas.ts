@@ -331,12 +331,14 @@ export const DEBT_PAYER: Persona = {
       monthlyChange: -180,
     },
     {
+      // An arranged overdraft is a current account below zero (owner, 10 December 2026), its rate
+      // stored as the account's interest rate. Paid down by 50 a month: 50 nearer zero each month.
       name: "Overdraft",
-      type: "Overdraft",
-      balance: 400,
+      type: "Current",
+      balance: -400,
       interestRate: 39.9,
       monthlyContribution: 50,
-      monthlyChange: -50,
+      monthlyChange: 50,
     },
   ],
   budget: [
@@ -831,7 +833,14 @@ function planFor(persona: Persona, now: Date): SeedPlan {
     const back = HISTORY_MONTHS - i;
     return {
       month: monthKey(now, back),
-      values: persona.accounts.map((a) => round2(Math.max(0, a.balance - a.monthlyChange * back))),
+      // An overdrawn current account stays below zero; any other balance never goes past zero.
+      values: persona.accounts.map((a) =>
+        round2(
+          a.balance < 0
+            ? a.balance - a.monthlyChange * back
+            : Math.max(0, a.balance - a.monthlyChange * back),
+        ),
+      ),
     };
   });
   return {

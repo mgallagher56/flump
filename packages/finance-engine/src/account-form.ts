@@ -36,15 +36,8 @@ export const ACCOUNT_FORM_TYPES = [
 ] as const;
 
 /**
- * Types the add form no longer offers that a saved account may still have. "Overdraft" stays until
- * saved Overdraft accounts are moved to Current ones; editing one still shows and keeps its type.
- */
-export const SAVED_ONLY_ACCOUNT_TYPES = ["Overdraft"] as const;
-
-/**
  * The type select's options for a form: the add form's types. An edit (a saved type given) also
- * lists Mortgage before Loan, so another debt can still become one, and a type the add form no
- * longer offers, when the account is saved with it, after Credit Card.
+ * lists Mortgage before Loan, so another debt can still become one.
  */
 export function accountFormTypeOptions(savedType?: string | null): ReadonlyArray<string> {
   const types: Array<string> = [...ACCOUNT_FORM_TYPES];
@@ -52,9 +45,6 @@ export function accountFormTypeOptions(savedType?: string | null): ReadonlyArray
     return types;
   }
   types.splice(types.indexOf("Loan"), 0, "Mortgage");
-  if ((SAVED_ONLY_ACCOUNT_TYPES as ReadonlyArray<string>).includes(savedType)) {
-    types.splice(types.indexOf("Credit Card") + 1, 0, savedType);
-  }
   return types;
 }
 
@@ -143,7 +133,7 @@ export interface AccountFieldSet {
   interestRate: { label: string } | null;
   /** The monthly amount (saved, paid in or paid off), with the label for this type, or null. */
   monthlyContribution: { label: string } | null;
-  /** Credit limit and the 0% interest end date (Credit Card, and saved Overdraft accounts). */
+  /** Credit limit and the 0% interest end date (Credit Card). */
   creditFields: boolean;
   /**
    * A current account's arranged overdraft (Current): the limit, stored as `creditLimit`, and the
@@ -233,11 +223,6 @@ const BY_TYPE: Record<string, Omit<AccountFieldSet, "joint">> = {
     kind: { label: "Home or rental", options: PROPERTY_SUBTYPE_OPTIONS },
   }),
   "Credit Card": base({
-    interestRate: DEBT_RATE,
-    monthlyContribution: DEBT_MONTHLY,
-    creditFields: true,
-  }),
-  Overdraft: base({
     interestRate: DEBT_RATE,
     monthlyContribution: DEBT_MONTHLY,
     creditFields: true,
@@ -562,9 +547,6 @@ export function withPotStatus(state: AccountFormState, isCurrent: boolean): Acco
   return state.isCurrent === isCurrent ? state : { ...state, isCurrent, monthlyContribution: "" };
 }
 
-/** Overdraft and Current share a rate (the overdraft's EAR) and a limit (the arranged overdraft). */
-const OVERDRAFT_PAIR = new Set(["Current", "Overdraft"]);
-
 /**
  * The shown balance for the new type, by the stored sign rule. A debt shows the amount owed (stored
  * negative). Moving to Current, which keeps its sign and can be overdrawn, the debt stays owed, so
@@ -590,16 +572,14 @@ const balanceForType = (balance: string, from: string, to: string): string => {
 
 /**
  * Changes the form's type. The kind always clears. A rate typed for a current account is its
- * overdraft's, so it clears when the type changes to or from Current, except between Current and a
- * saved Overdraft, where it is the same overdraft rate: it never becomes a savings AER or a card's
- * APR unseen. The shown balance follows the stored sign rule for the new type (balanceForType).
+ * overdraft's, so it clears when the type changes to or from Current: it never becomes a savings
+ * AER or a card's APR unseen. The shown balance follows the stored sign rule for the new type (balanceForType).
  */
 export function withAccountType(state: AccountFormState, type: string): AccountFormState {
   if (state.type === type) {
     return { ...state, accountSubtype: "" };
   }
-  const rateKeepsMeaning = OVERDRAFT_PAIR.has(state.type) && OVERDRAFT_PAIR.has(type);
-  const rateChangesMeaning = !rateKeepsMeaning && (state.type === "Current" || type === "Current");
+  const rateChangesMeaning = state.type === "Current" || type === "Current";
   return {
     ...state,
     type,

@@ -8,7 +8,7 @@
 import {
   accountFieldSet,
   accountFormFromSaved,
-  accountFormTypeOptions,
+  ACCOUNT_FORM_TYPES,
   DEFAULT_JOINT_SHARE_PERCENT,
   describeJointLiabilityNotice,
   describeJointWholeValue,
@@ -267,10 +267,9 @@ export function useAccountForm({
   );
 
   /**
-   * A new type clears the kind (and an overdraft rate moving to or from Current, except between
-   * Current and a saved Overdraft), as web's select does through the engine's `withAccountType`,
-   * which also re-derives the shown balance for the new type's sign rule (500 owed on an Overdraft
-   * shows -500 on Current). A typed negative balance a debt refused is re-evaluated.
+   * A new type clears the kind (and an overdraft rate moving to or from Current), as web's select
+   * does through the engine's `withAccountType`, which also re-derives the shown balance for the
+   * new type's sign rule (500 owed on a card shows -500 on Current). A typed negative balance a debt refused is re-evaluated.
    */
   const setType = useCallback(
     (type: string) => {
@@ -444,8 +443,8 @@ export function useAccountForm({
       owed ? "amount owed" : "balance",
     ),
     typeFlipsSign: editing && typeChangeFlipsSign(saved?.type, form.type),
-    /** The type select's options: a saved Overdraft keeps its type listed (engine's rule). */
-    typeOptions: accountFormTypeOptions(saved?.type ?? null),
+    /** The type select's options: the add form's types, on an edit too. */
+    typeOptions: ACCOUNT_FORM_TYPES,
     becomesSole: Boolean(startedJoint && !fieldSet.joint),
     set,
     setPotStatus,

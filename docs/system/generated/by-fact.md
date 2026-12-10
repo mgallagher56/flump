@@ -736,7 +736,7 @@ Read by:
 - Id: `card-limit-and-zero-percent-end` (stored fact)
 - Verdict: Holds. Findings: SD-4, SD-5. Links: L44, L72.
 - Source of truth: `accounts.credit_limit, accounts.promo_zero_percent_until` in `apps/backend/src/entities/account.entity.ts`
-- Note: SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect. accounts.credit_limit is a card's limit or, on a Current account, its arranged overdraft limit (owner, 10 December 2026), shown on the Debt page's read-only row for an overdrawn current account (getOverdrawnCurrentAccounts). The 0% end date is for cards and saved Overdraft accounts only (PROMO_RATE_ACCOUNT_TYPES).
+- Note: SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect. accounts.credit_limit is a card's limit or, on a Current account, its arranged overdraft limit (owner, 10 December 2026), shown on the Debt page's read-only row for an overdrawn current account (getOverdrawnCurrentAccounts). The 0% end date is for cards only (PROMO_RATE_ACCOUNT_TYPES); a Current account converted from an Overdraft (OverdraftToCurrent1796930000000) keeps a stored date until its next edit clears it.
 
 Other stores:
 
@@ -761,7 +761,7 @@ Read by:
 
 - Id: `account-type` (stored fact)
 - Verdict: Broken. Findings: SD-12, DB-6, JO-11. Links: L01, L44, L71.
-- Source of truth: `accounts.type, accounts.account_subtype, accounts.is_current` in `apps/backend/src/entities/account.entity.ts` (type sets the sign, the category and every figure the account counts in; no database check limits its values)
+- Source of truth: `accounts.type, accounts.account_subtype, accounts.is_current` in `apps/backend/src/entities/account.entity.ts` (type sets the sign, the category and every figure the account counts in; CHK_accounts_type limits it to the ten types of the API contract (no Overdraft since OverdraftToCurrent1796930000000, 10 December 2026))
 
 Other stores:
 
@@ -773,7 +773,8 @@ Entered or changed by:
 - Savings: `apps/web/app/routes/app.savings.tsx`
 - Debt: `apps/web/app/features/debt/utils/debtAccountMapping.ts` (three kinds of debt are all saved as Loan)
 - Pension: `apps/web/app/routes/app.pension.tsx` (is_current marks a pot still being paid into)
-- Staged import: `apps/backend/src/modules/imports/imports.service.ts` (never sets a subtype)
+- Staged import: `apps/backend/src/modules/imports/imports.service.ts` (never sets a subtype; an incoming Overdraft is staged as Current below zero (IMPORT_TYPE_ALIASES))
+- Backend account service: `apps/backend/src/migrations/OverdraftToCurrent1796930000000.ts` (one-off: every saved Overdraft account became a Current account, all else kept (owner, 10 December 2026))
 - Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
@@ -1974,7 +1975,7 @@ Read by:
 - Verdict: Holds. Findings: none. Links: none.
 - Computed by: `selectHomeStrip` in `packages/finance-engine/src/home-strip.ts`
 - Built from: `budget-entries`, `salary`, `typed-take-home`, `pension-rates`, `tax-region`, `student-loan-plan`, `account-balance`, `ownership-share`
-- Note: The rules web held outside the engine (spending only from a real amount, no left over without an income row, income only, owed before pension, one prompt when half or more cards are not set) moved into the engine in E12 S5b with no figure change. What you owe is selectConsumerDebtTotal (the picture's consumerDebtTotal on web): cards, loans, Overdraft accounts and overdrawn Current accounts, null only at 0 or less, with or without a debt account (fable-decider, 27 November 2026). The debt summary keeps its own no-debt-account rule. A savings, investment, pension or property balance below zero is not counted here; the accounts list flags it (belowZeroToCheck). On mobile with Hide amounts on, the accounts list groups by kind alone (the account stays in its own group, no note), so the sign is not revealed; amounts shown, the rule above applies unchanged.
+- Note: The rules web held outside the engine (spending only from a real amount, no left over without an income row, income only, owed before pension, one prompt when half or more cards are not set) moved into the engine in E12 S5b with no figure change. What you owe is selectConsumerDebtTotal (the picture's consumerDebtTotal on web): cards, loans and overdrawn Current accounts (saved Overdraft accounts became Current ones), null only at 0 or less, with or without a debt account (fable-decider, 27 November 2026). The debt summary keeps its own no-debt-account rule. A savings, investment, pension or property balance below zero is not counted here; the accounts list flags it (belowZeroToCheck). On mobile with Hide amounts on, the accounts list groups by kind alone (the account stays in its own group, no note), so the sign is not revealed; amounts shown, the rule above applies unchanged.
 
 Other code paths that compute it:
 

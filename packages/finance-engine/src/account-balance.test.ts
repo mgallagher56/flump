@@ -23,11 +23,21 @@ const row = (month: number, year: number, value: number | string | null, extra =
 });
 
 describe("isOwedAccountType and toShownBalance", () => {
-  it("names the five stored types shown as amounts owed, by their exact stored names", () => {
-    for (const type of ["Mortgage", "Loan", "Credit Card", "Overdraft", "Student Loan"]) {
+  it("names the four stored types shown as amounts owed, by their exact stored names", () => {
+    for (const type of ["Mortgage", "Loan", "Credit Card", "Student Loan"]) {
       expect(isOwedAccountType(type)).toBe(true);
     }
-    for (const type of ["Property", "Current", "Owed", "mortgage", "", null, undefined]) {
+    // Overdraft is no longer a type: saved ones became current accounts (owner, 10 December 2026).
+    for (const type of [
+      "Property",
+      "Current",
+      "Owed",
+      "Overdraft",
+      "mortgage",
+      "",
+      null,
+      undefined,
+    ]) {
       expect(isOwedAccountType(type)).toBe(false);
     }
   });
@@ -35,7 +45,7 @@ describe("isOwedAccountType and toShownBalance", () => {
   it("shows an amount owed as positive and leaves anything else as it is", () => {
     // Stored -40,000 and -300 are owed 40,000 and 300.
     expect(toShownBalance("Student Loan", -40_000)).toBe(40_000);
-    expect(toShownBalance("Overdraft", -300)).toBe(300);
+    expect(toShownBalance("Credit Card", -300)).toBe(300);
     expect(toShownBalance("Property", 250_000)).toBe(250_000);
     // An overdrawn current account is not a debt type: it stays negative here.
     expect(toShownBalance("Current", -400)).toBe(-400);
@@ -820,7 +830,6 @@ describe("selectAccountGroups", () => {
       "Mortgage",
       "Credit Card",
       "Loan",
-      "Overdraft",
       "Student Loan",
     ]);
   });

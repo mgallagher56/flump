@@ -563,15 +563,15 @@ describe("AccountForm: edit and delete", () => {
     expect(props.onSaved).toHaveBeenCalledTimes(1);
   });
 
-  it("editing a saved Overdraft account shows and keeps its type", async () => {
-    const h = household([{ name: "Bank overdraft", type: "Overdraft", balance: -300 }]);
+  it("editing a current account converted from an Overdraft keeps it a current account", async () => {
+    const h = household([{ name: "Bank overdraft", type: "Current", balance: -300 }]);
     const id = h.idOf("Bank overdraft");
     const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => ({ id }) }));
     await form(api, { kind: "edit", id });
     expect(screen.getByTestId("account-form-type").props.accessibilityLabel).toBe(
-      "Account type, Overdraft",
+      "Account type, Current account",
     );
-    expect(screen.getByLabelText("Amount owed")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Balance")).toBeOnTheScreen();
     await type("account-form-name", "Bank overdraft 2");
     await save();
     expect(posts(api)[0]?.body).toEqual({ name: "Bank overdraft 2" });

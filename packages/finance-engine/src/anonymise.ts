@@ -137,7 +137,6 @@ const ACCOUNT_TYPE_VOCABULARY: ReadonlyArray<string> = [
   "Pension",
   "Property",
   "Student Loan",
-  "Overdraft",
   "Checking",
   "Savings",
   "Investments",
