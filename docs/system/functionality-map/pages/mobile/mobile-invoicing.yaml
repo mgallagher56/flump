@@ -1,0 +1,17 @@
+id: mobile-invoicing
+app: mobile
+route: /invoicing
+title: Work log and invoicing
+auth: required
+purpose: Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing. Home's Log work lands here with its add sheet open when Work log is a tab.
+route_file: apps/mobile/app/(app)/(tabs)/invoicing.tsx
+
+sections:
+  - id: workspace
+    component: apps/mobile/src/screens/Invoicing/Invoicing.tsx
+    facts_read:
+      - work-log-entries
+      - invoices
+    figures_shown:
+      - invoicing-kpis
+      - invoice-totals

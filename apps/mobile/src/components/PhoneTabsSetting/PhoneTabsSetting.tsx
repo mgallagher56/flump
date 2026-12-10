@@ -20,6 +20,8 @@ export interface PhoneTabsSettingProps {
   phoneTabs: ReadonlyArray<string> | null;
   /** The pages switched on (the profile's `enabledPages`). */
   enabledPages: ReadonlyArray<string> | null | undefined;
+  /** The profile's main work is self-employed (one way Work log and invoicing is offered). */
+  selfEmployed?: boolean;
   /** A save is running: pickers and the reset button ignore presses until it ends. */
   busy?: boolean;
   /** Offline: controls are disabled and show the saved pick as it was. */
@@ -37,6 +39,7 @@ export interface PhoneTabsSettingProps {
 export function PhoneTabsSetting({
   phoneTabs,
   enabledPages,
+  selfEmployed = false,
   busy = false,
   disabled = false,
   onChange,
@@ -44,11 +47,14 @@ export function PhoneTabsSetting({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const pick = pickOf(phoneTabs);
-  const options = PHONE_TAB_KEYS.map((key) => ({
+  const isOn = (key: PhoneTabKey) => isPhoneTabEnabled(enabledPages, key, { selfEmployed });
+  // As web: Work log is offered only to people who work for themselves (or kept if already
+  // picked); every other page is offered, marked when switched off.
+  const options = PHONE_TAB_KEYS.filter(
+    (key) => key !== "invoicing" || isOn(key) || pick.includes(key),
+  ).map((key) => ({
     value: key,
-    label: isPhoneTabEnabled(enabledPages, key)
-      ? phoneTabLabel(key)
-      : `${phoneTabLabel(key)} ${PHONE_TABS.switchedOff}`,
+    label: isOn(key) ? phoneTabLabel(key) : `${phoneTabLabel(key)} ${PHONE_TABS.switchedOff}`,
   }));
   const isDefault = phoneTabs === null;
 
@@ -65,7 +71,7 @@ export function PhoneTabsSetting({
             label={slotLabel}
             // Web ties its note to each select (aria-describedby); here it sits under the slot
             // holding the switched-off page.
-            hint={isPhoneTabEnabled(enabledPages, key) ? undefined : PHONE_TABS.switchedOffNote}
+            hint={isOn(key) ? undefined : PHONE_TABS.switchedOffNote}
             testID={`settings-phone-tab-field-${slot + 2}`}
           >
             <SelectField<PhoneTabKey>

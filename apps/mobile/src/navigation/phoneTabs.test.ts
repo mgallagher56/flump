@@ -20,6 +20,29 @@ describe("phoneTabs", () => {
     );
   });
 
+  it("keeps Work log for people who work for themselves and skips it for others", () => {
+    const pick = ["invoicing", "debt", "mortgage"];
+    expect(
+      resolveMobilePhoneTabs({
+        phoneTabs: pick,
+        enabledPages: [],
+        employmentType: "self-employed",
+      }),
+    ).toEqual(["invoicing", "debt", "mortgage"]);
+    expect(
+      resolveMobilePhoneTabs({
+        phoneTabs: pick,
+        enabledPages: ["accounts", "budget", "tax"],
+        employmentType: "employed",
+      }),
+    ).toEqual(["invoicing", "accounts", "budget"]);
+    expect(
+      resolveMobilePhoneTabs({ phoneTabs: pick, enabledPages: [], employmentType: "employed" }),
+    ).toEqual(["debt", "mortgage", "accounts"]);
+    expect(isPhoneTabEnabled([], "invoicing")).toBe(false);
+    expect(phoneTabLabel("invoicing")).toBe("Work log");
+  });
+
   it("keeps a saved pick in order when all picked pages are switched on", () => {
     expect(
       resolveMobilePhoneTabs({

@@ -236,18 +236,33 @@ export const PHONE_TABS: Readonly<Record<PhoneTabKey, BottomBarTab>> = {
   retirement: { key: "retirement", labelKey: "retirement", to: "/app/retirement", icon: Briefcase },
   debt: { key: "debt", labelKey: "phoneTabDebt", to: "/app/debt", icon: TrendingDown },
   mortgage: { key: "mortgage", labelKey: "mortgage", to: "/app/mortgage", icon: Building2 },
+  invoicing: {
+    key: "invoicing",
+    labelKey: "phoneTabWorkLog",
+    to: "/app/invoicing",
+    icon: ClipboardList,
+  },
 };
 
-/** Whether a phone tab's page is switched on. Take-home pay is always on. */
+/**
+ * Whether a phone tab's page is on for this person. Take-home pay is always on; Work log and
+ * invoicing follows `isSelfEmployedWorkVisible`, as in the menus.
+ */
 export const isPhoneTabEnabled = (
   enabledPages: Array<string> | null | undefined,
   key: PhoneTabKey,
-): boolean => key === "takeHome" || isPageEnabled(enabledPages, key);
+  facts: NavRouteFacts = {},
+): boolean =>
+  key === "takeHome" ||
+  (key === "invoicing"
+    ? isSelfEmployedWorkVisible(enabledPages ?? [], isPageEnabled, facts)
+    : isPageEnabled(enabledPages, key));
 
 /** The profile fields the phone bar reads. */
 export interface PhoneBarProfile {
   phoneTabs?: ReadonlyArray<string> | null;
   enabledPages?: Array<string> | null;
+  employmentType?: string | null;
 }
 
 /**
@@ -257,7 +272,11 @@ export interface PhoneBarProfile {
  */
 export function bottomBarTabs(profile?: PhoneBarProfile | null): Array<BottomBarTab> {
   const middle = profile
-    ? resolvePhoneTabs(profile.phoneTabs, (key) => isPhoneTabEnabled(profile.enabledPages, key))
+    ? resolvePhoneTabs(profile.phoneTabs, (key) =>
+        isPhoneTabEnabled(profile.enabledPages, key, {
+          selfEmployed: profile.employmentType === "self-employed",
+        }),
+      )
     : DEFAULT_PHONE_TABS;
   return [HOME_TAB, ...middle.map((key) => PHONE_TABS[key])];
 }

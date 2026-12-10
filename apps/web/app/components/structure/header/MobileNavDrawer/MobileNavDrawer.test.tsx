@@ -223,7 +223,9 @@ describe("<MobileNavDrawer /> keyboard", () => {
     );
 
     // A salary with self-employed work on the side: Self Assessment on is enough.
-    mockRootData.current = { userProfile: { employmentType: "employed", enabledPages: ["tax"] } };
+    mockRootData.current = {
+      userProfile: { employmentType: "employed", enabledPages: ["accounts", "budget", "tax"] },
+    };
     rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     expect(screen.getByRole("link", { name: /invoicing/i }).getAttribute("href")).toBe(
       "/app/invoicing",

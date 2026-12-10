@@ -411,6 +411,7 @@
 | `employment-type`                 | `web.retirement.self-employed-pensions`                           | web/retirement                       | `/app/retirement`              |
 | `employment-type`                 | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
 | `employment-type`                 | `web.self-assessment.mtd-notice`                                  | web/self-assessment                  | `/app/self-assessment`         |
+| `employment-type`                 | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
 | `employment-type`                 | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |
 | `enabled-pages-and-widgets`       | `mobile.mobile-more-page.self-assessment-opt-in-gate`             | mobile/mobile-more-page              | `/page/:key`                   |
 | `enabled-pages-and-widgets`       | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
@@ -480,6 +481,7 @@
 | `investment-return`               | `mobile.mobile-savings.recorded-returns`                          | mobile/mobile-savings                | `/savings`                     |
 | `investment-return`               | `web.account-detail.balance-history`                              | web/account-detail                   | `/app/accounts/:account`       |
 | `investment-return`               | `web.savings.investment-returns`                                  | web/savings                          | `/app/savings`                 |
+| `invoices`                        | `mobile.mobile-invoicing.workspace`                               | mobile/mobile-invoicing              | `/invoicing`                   |
 | `invoices`                        | `web.invoicing.invoices-panel`                                    | web/invoicing                        | `/app/invoicing`               |
 | `invoices`                        | `web.invoicing.kpi-strip`                                         | web/invoicing                        | `/app/invoicing`               |
 | `invoices`                        | `web.invoicing.print-sheet`                                       | web/invoicing                        | `/app/invoicing`               |
@@ -838,6 +840,7 @@
 | `typed-take-home`                 | `web.mortgage-estimates.hero-and-kpis`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `typed-take-home`                 | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `typed-take-home`                 | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |
+| `work-log-entries`                | `mobile.mobile-invoicing.workspace`                               | mobile/mobile-invoicing              | `/invoicing`                   |
 | `work-log-entries`                | `web.invoicing.invoices-panel`                                    | web/invoicing                        | `/app/invoicing`               |
 | `work-log-entries`                | `web.invoicing.kpi-strip`                                         | web/invoicing                        | `/app/invoicing`               |
 | `work-log-entries`                | `web.invoicing.work-log-panel`                                    | web/invoicing                        | `/app/invoicing`               |
@@ -900,9 +903,11 @@
 | `housing-room`                      | `mobile.mobile-more-page.mortgage-estimates-housing-room-details` | mobile/mobile-more-page         | `/page/:key`                   |
 | `housing-room`                      | `web.mortgage-estimates.hero-and-kpis`                            | web/mortgage-estimates          | `/app/mortgage-estimates`      |
 | `housing-room`                      | `web.mortgage-estimates.housing-room-details`                     | web/mortgage-estimates          | `/app/mortgage-estimates`      |
+| `invoice-totals`                    | `mobile.mobile-invoicing.workspace`                               | mobile/mobile-invoicing         | `/invoicing`                   |
 | `invoice-totals`                    | `web.invoicing.invoices-panel`                                    | web/invoicing                   | `/app/invoicing`               |
 | `invoice-totals`                    | `web.invoicing.kpi-strip`                                         | web/invoicing                   | `/app/invoicing`               |
 | `invoice-totals`                    | `web.invoicing.print-sheet`                                       | web/invoicing                   | `/app/invoicing`               |
+| `invoicing-kpis`                    | `mobile.mobile-invoicing.workspace`                               | mobile/mobile-invoicing         | `/invoicing`                   |
 | `invoicing-kpis`                    | `web.invoicing.kpi-strip`                                         | web/invoicing                   | `/app/invoicing`               |
 | `isa-allowance-used`                | `mobile.mobile-more-page.savings-hero-and-kpis`                   | mobile/mobile-more-page         | `/page/:key`                   |
 | `isa-allowance-used`                | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings           | `/savings`                     |

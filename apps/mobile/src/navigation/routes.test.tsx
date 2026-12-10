@@ -8,6 +8,7 @@ import AccountsTab from "../../app/(app)/(tabs)/accounts";
 import BudgetTab from "../../app/(app)/(tabs)/budget";
 import DebtTab from "../../app/(app)/(tabs)/debt";
 import HomeTab from "../../app/(app)/(tabs)/index";
+import InvoicingTab from "../../app/(app)/(tabs)/invoicing";
 import MoreTab from "../../app/(app)/(tabs)/more";
 import MortgageTab from "../../app/(app)/(tabs)/mortgage";
 import PayTab from "../../app/(app)/(tabs)/pay";
@@ -156,6 +157,7 @@ async function openApp(
       "(app)/(tabs)/budget": BudgetTab,
       "(app)/(tabs)/pay": PayTab,
       "(app)/(tabs)/tax": TaxTab,
+      "(app)/(tabs)/invoicing": InvoicingTab,
       "(app)/(tabs)/savings": SavingsTab,
       "(app)/(tabs)/pension": PensionTab,
       "(app)/(tabs)/retirement": RetirementTab,
@@ -967,6 +969,33 @@ describe("the signed-in routes", () => {
 
       await user.press(screen.getByRole("link", { name: "Accounts" }));
       expect(router.getPathname()).toBe("/accounts");
+    });
+
+    it("Work log as a tab: Home's Log work opens its add sheet on the tab", async () => {
+      const h = household();
+      h.profile = {
+        ...h.profile,
+        employmentType: "self-employed",
+        phoneTabs: ["invoicing", "accounts", "budget"],
+      };
+      const { router } = await openApp("/", { status: "signedIn" }, h);
+      await screen.findByTestId("tab-invoicing");
+      await userEvent.setup().press(await screen.findByRole("button", { name: "Log work" }));
+      expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/invoicing");
+      expect(tab("Work log").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it("skips Work log for someone who does not work for themselves", async () => {
+      const h = household();
+      h.profile = {
+        ...h.profile,
+        employmentType: "employed",
+        phoneTabs: ["invoicing", "debt", "mortgage"],
+      };
+      await openApp("/", { status: "signedIn" }, h);
+      await screen.findByTestId("tab-debt");
+      expect(screen.queryByTestId("tab-invoicing")).toBeNull();
     });
 
     it("skips a switched-off pick and fills the gap from the defaults", async () => {

@@ -1670,7 +1670,7 @@ Read by:
 - Id: `phone-tabs` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
 - Source of truth: `user_profiles.phone_tabs` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. Web and the mobile app both read and write it through the shared contract.
+- Note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. Web and the mobile app both read and write it through the shared contract. Work log ("invoicing", owner choice 10 Dec 2026) shows only for people self-employed or with Self Assessment on.
 
 Other stores:
 

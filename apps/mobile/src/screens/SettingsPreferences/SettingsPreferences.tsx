@@ -26,7 +26,7 @@ import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { CHECK_IN_REMINDER, checkInDayLabel, PHONE_TABS, PROFILE, SAVE } from "../../copy/settings";
 import { useAccounts } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
-import { useProfile } from "../../data/profile";
+import { profileEmploymentType, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
@@ -255,6 +255,7 @@ function PhoneTabs({ profile, saves }: { profile: AppProfile; saves: ProfileSave
       <PhoneTabsSetting
         phoneTabs={shown}
         enabledPages={enabledPages}
+        selfEmployed={profileEmploymentType(profile) === "self-employed"}
         busy={saves.busy.has("phoneTabs")}
         disabled={saves.offline}
         onChange={(next) => void saves.save("phoneTabs", { phoneTabs: next })}

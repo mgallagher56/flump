@@ -16,6 +16,9 @@ export const PHONE_TAB_KEYS = [
   "retirement",
   "debt",
   "mortgage",
+  // Work log and invoicing (owner choice, 10 Dec 2026): offered to people who work for
+  // themselves; the apps decide that, not the contract.
+  "invoicing",
 ] as const;
 
 export type PhoneTabKey = (typeof PHONE_TAB_KEYS)[number];

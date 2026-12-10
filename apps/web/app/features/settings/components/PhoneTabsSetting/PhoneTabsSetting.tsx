@@ -42,6 +42,8 @@ export interface PhoneTabsSettingProps {
   phoneTabs: ReadonlyArray<string> | null;
   /** The pages switched on (the profile's `enabledPages`). */
   enabledPages: Array<string>;
+  /** The profile's main work is self-employed (one way Work log and invoicing is offered). */
+  selfEmployed?: boolean;
   /** Saves the change through the profile update. Rejects when the save fails. */
   onSave: (update: PhoneTabsUpdate) => Promise<void>;
 }
@@ -74,6 +76,7 @@ export function placePhoneTab(
 export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
   phoneTabs,
   enabledPages,
+  selfEmployed = false,
   onSave,
 }) => {
   const toast = useOptionalToast()?.toast;
@@ -85,13 +88,17 @@ export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
   const [shown, setShown] = useState<{ from: string; pick: Array<PhoneTabKey> } | null>(null);
   const pick = shown?.from === savedKey ? shown.pick : pickOf(phoneTabs);
 
-  const options: ReadonlyArray<SelectOption> = PHONE_TAB_KEYS.map((key) => ({
+  const facts = { selfEmployed };
+  const isOn = (key: PhoneTabKey) => isPhoneTabEnabled(enabledPages, key, facts);
+  // Work log is offered only to people who work for themselves (or kept if already picked); every
+  // other page is offered, marked when switched off.
+  const options: ReadonlyArray<SelectOption> = PHONE_TAB_KEYS.filter(
+    (key) => key !== "invoicing" || isOn(key) || pick.includes(key),
+  ).map((key) => ({
     value: key,
-    label: isPhoneTabEnabled(enabledPages, key)
-      ? phoneTabLabel(key)
-      : `${phoneTabLabel(key)} ${PHONE_TABS_SWITCHED_OFF}`,
+    label: isOn(key) ? phoneTabLabel(key) : `${phoneTabLabel(key)} ${PHONE_TABS_SWITCHED_OFF}`,
   }));
-  const anySwitchedOff = pick.some((key) => !isPhoneTabEnabled(enabledPages, key));
+  const anySwitchedOff = pick.some((key) => !isOn(key));
 
   const save = async (next: Array<PhoneTabKey> | null) => {
     if (saving) {

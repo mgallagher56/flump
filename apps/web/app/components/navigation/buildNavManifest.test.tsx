@@ -150,6 +150,37 @@ describe("buildBottomBarItems", () => {
   });
 });
 
+describe("Work log as a phone tab", () => {
+  it("shows for people who work for themselves and marks the invoicing page as its own", () => {
+    const tabs = bottomBarTabs({
+      phoneTabs: ["invoicing", "accounts", "budget"],
+      enabledPages: ["accounts", "budget", "tax"],
+      employmentType: "employed",
+    });
+    expect(buildBottomBarItems(t, tabs).map((i) => [i.label, i.href])[1]).toEqual([
+      "Work log",
+      "/app/invoicing",
+    ]);
+    expect(findActiveBottomBarKey("/app/invoicing", tabs)).toBe("invoicing");
+    const selfEmployed = bottomBarTabs({
+      phoneTabs: ["invoicing", "accounts", "budget"],
+      enabledPages: ["accounts", "budget"],
+      employmentType: "self-employed",
+    });
+    expect(selfEmployed.map((tab) => tab.key)).toContain("invoicing");
+  });
+
+  it("is skipped, with the next default filling in, for others", () => {
+    const tabs = bottomBarTabs({
+      phoneTabs: ["invoicing", "accounts", "budget"],
+      enabledPages: ["accounts", "budget"],
+      employmentType: "employed",
+    });
+    expect(tabs.map((tab) => tab.key)).toEqual(["home", "accounts", "budget", "taxAndPay"]);
+    expect(findActiveBottomBarKey("/app/invoicing", tabs)).toBe("taxAndPay");
+  });
+});
+
 describe("a bar with the person's own tabs", () => {
   const tabs = bottomBarTabs({
     phoneTabs: ["tax", "pension", "debt"],

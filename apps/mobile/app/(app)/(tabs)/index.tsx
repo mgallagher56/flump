@@ -7,9 +7,12 @@ import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shel
 import { Home } from "../../../src/screens/Home/Home";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
-/** Work log and invoicing, opened at its add sheet (Home's "Log work", web's `#log-work`). */
+/**
+ * Work log and invoicing, opened at its add sheet (Home's "Log work", web's `#log-work`). A fresh
+ * `log` each press, so the page kept mounted as a tab opens the sheet again.
+ */
 const openLogWork = () =>
-  router.push({ pathname: "/page/[key]", params: { key: "invoicing", log: "1" } });
+  router.push({ pathname: "/page/[key]", params: { key: "invoicing", log: String(Date.now()) } });
 
 const openBudgetWizard = () =>
   router.navigate({ pathname: "/budget", params: { setup: "common" } });

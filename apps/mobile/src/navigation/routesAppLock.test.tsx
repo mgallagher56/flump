@@ -84,6 +84,7 @@ async function openLocked(initialUrl: string) {
       "(app)/(tabs)/budget": () => null,
       "(app)/(tabs)/pay": () => null,
       "(app)/(tabs)/tax": () => null,
+      "(app)/(tabs)/invoicing": () => null,
       "(app)/(tabs)/savings": () => null,
       "(app)/(tabs)/pension": () => null,
       "(app)/(tabs)/retirement": () => null,

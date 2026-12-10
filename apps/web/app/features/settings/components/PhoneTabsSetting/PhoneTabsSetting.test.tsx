@@ -24,6 +24,7 @@ const setup = (props: Partial<PhoneTabsSettingProps> = {}) => {
 };
 
 const slot = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
+const labels = () => Array.from(slot("Second tab").options).map((o) => o.textContent);
 const values = () => ["Second tab", "Third tab", "Fourth tab"].map((name) => slot(name).value);
 
 describe("<PhoneTabsSetting />", () => {
@@ -59,6 +60,21 @@ describe("<PhoneTabsSetting />", () => {
       "Debt",
       "Mortgage",
     ]);
+  });
+
+  test("offers Work log only to people who work for themselves, or when already picked", () => {
+    const { unmount } = setup({ enabledPages: ["accounts", "budget", "tax"] });
+    expect(labels()).toContain("Work log");
+    unmount();
+    const selfEmployed = setup({ selfEmployed: true });
+    expect(labels()).toContain("Work log");
+    selfEmployed.unmount();
+    const employed = setup();
+    expect(labels()).not.toContain("Work log");
+    employed.unmount();
+    // Picked before Self Assessment went off: kept, marked like any switched-off page.
+    setup({ phoneTabs: ["invoicing", "accounts", "budget"] });
+    expect(labels()).toContain("Work log (switched off)");
   });
 
   test("shows the saved pick", () => {

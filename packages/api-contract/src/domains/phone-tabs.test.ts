@@ -14,7 +14,7 @@ const except =
     !off.includes(key);
 
 describe("phone tab keys", () => {
-  it("are the nine agreed pages, with accounts, budget and take-home as the default", () => {
+  it("are the ten agreed pages (Work log added 10 Dec 2026), with accounts, budget and take-home as the default", () => {
     expect([...PHONE_TAB_KEYS]).toEqual([
       "accounts",
       "budget",
@@ -25,6 +25,7 @@ describe("phone tab keys", () => {
       "retirement",
       "debt",
       "mortgage",
+      "invoicing",
     ]);
     expect(DEFAULT_PHONE_TABS).toEqual(["accounts", "budget", "takeHome"]);
   });

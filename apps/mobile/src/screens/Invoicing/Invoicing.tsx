@@ -141,10 +141,10 @@ export interface InvoicingProps {
   /** "View in Self Assessment": the app's own Self Assessment page (`flump://page/tax`). */
   onOpenSelfAssessment: () => void;
   /**
-   * Opened from Home's "Log work": starts with the add sheet open on the Work log, as web's
-   * `startLogging` focuses its add form.
+   * Home's "Log work" (a fresh value for each press): opens the add sheet on the Work log, as web's
+   * `startLogging` focuses its add form. A fresh value also reaches the page kept mounted as a tab.
    */
-  startLogging?: boolean;
+  logRequest?: string;
   /** Injected clock for tests. */
   now?: () => Date;
   /** The CSV exports' files and share sheet; the phone's own when left out (tests inject them). */
@@ -247,7 +247,7 @@ export function Invoicing({
   onSignOut,
   marketingOrigin,
   onOpenSelfAssessment,
-  startLogging = false,
+  logRequest,
   now = () => new Date(),
   csvShare,
   pdfShare,
@@ -255,10 +255,17 @@ export function Invoicing({
   const shell = useContext(ShellContext);
   const offline = shell?.offline ?? false;
   // Held above the offline gate so an open sheet keeps what was typed if the connection drops.
-  const [sheet, setSheet] = useState<InvoicingSheetState>(() =>
-    // Offline the page shows Offline with Try again, never a sheet that cannot save.
-    startLogging && !offline ? { mode: "add", requestKey: Crypto.randomUUID() } : null,
-  );
+  const [sheet, setSheet] = useState<InvoicingSheetState>(null);
+  // Each new "Log work" opens the add sheet once, unless another sheet is open. Offline the page
+  // shows Offline with Try again, never a sheet that cannot save. Adjusted during render (React's
+  // pattern for state that follows a prop).
+  const [handledLog, setHandledLog] = useState<string | undefined>(undefined);
+  if (logRequest !== undefined && logRequest !== handledLog) {
+    setHandledLog(logRequest);
+    if (!offline && sheet === null) {
+      setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
+    }
+  }
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);

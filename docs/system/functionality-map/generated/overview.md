@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 74 | Sections: 496 | Excluded routes: 23
+Mapped pages: 75 | Sections: 497 | Excluded routes: 23
 
 ## web
 
@@ -357,30 +357,30 @@ Mapped pages: 74 | Sections: 496 | Excluded routes: 23
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
-- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites (admins only), Connect AI tokens and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves), manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites (admins only), Connect AI tokens and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 
-| Section                   | Component                                                                                    | Facts read                                | Figures                   |
-| ------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------- |
-| `header`                  | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`                    | -                                         | -                         |
-| `phone-tabs`              | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx`            | `phone-tabs`, `enabled-pages-and-widgets` | -                         |
-| `sections-you-use`        | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`                | `enabled-pages-and-widgets`               | -                         |
-| `net-worth-choices`       | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx`              | `net-worth-choices`                       | -                         |
-| `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`          | `check-in-day`                            | -                         |
-| `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                  | -                                         | -                         |
-| `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | `sign-in-email`                           | -                         |
-| `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                         | -                         |
-| `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`    | -                                         | -                         |
-| `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                    | -                                         | -                         |
-| `data-export`             | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`          | -                                         | -                         |
-| `privacy-choices`         | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx`  | -                                         | -                         |
-| `reset-financial-data`    | `apps/web/app/features/settings/components/DataTab/DataTab.tsx`                              | -                                         | -                         |
-| `delete-account`          | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx`    | -                                         | -                         |
-| `household-membership`    | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx`                   | -                                         | -                         |
-| `household-invitation`    | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx`     | -                                         | -                         |
-| `household-what-i-share`  | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx`         | -                                         | -                         |
-| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx`           | -                                         | `household-joint-summary` |
-| `household-leave`         | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | -                                         | -                         |
-| `household-help-line`     | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx`             | -                                         | -                         |
+| Section                   | Component                                                                                    | Facts read                                                   | Figures                   |
+| ------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------- |
+| `header`                  | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`                    | -                                                            | -                         |
+| `phone-tabs`              | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx`            | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | -                         |
+| `sections-you-use`        | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`                | `enabled-pages-and-widgets`                                  | -                         |
+| `net-worth-choices`       | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx`              | `net-worth-choices`                                          | -                         |
+| `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`          | `check-in-day`                                               | -                         |
+| `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                  | -                                                            | -                         |
+| `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | `sign-in-email`                                              | -                         |
+| `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                                            | -                         |
+| `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`    | -                                                            | -                         |
+| `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                    | -                                                            | -                         |
+| `data-export`             | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`          | -                                                            | -                         |
+| `privacy-choices`         | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx`  | -                                                            | -                         |
+| `reset-financial-data`    | `apps/web/app/features/settings/components/DataTab/DataTab.tsx`                              | -                                                            | -                         |
+| `delete-account`          | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx`    | -                                                            | -                         |
+| `household-membership`    | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx`                   | -                                                            | -                         |
+| `household-invitation`    | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx`     | -                                                            | -                         |
+| `household-what-i-share`  | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx`         | -                                                            | -                         |
+| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx`           | -                                                            | `household-joint-summary` |
+| `household-leave`         | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | -                                                            | -                         |
+| `household-help-line`     | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx`             | -                                                            | -                         |
 
 ### take-home: Take-home pay
 
@@ -762,6 +762,15 @@ Mapped pages: 74 | Sections: 496 | Excluded routes: 23
 | `help`                    | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | -                                                                                                                 | -                                            |
 | `empty-state`             | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                 | -                                            |
 
+### mobile-invoicing: Work log and invoicing
+
+- Route: `/invoicing` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/invoicing.tsx`)
+- Purpose: Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing. Home's Log work lands here with its add sheet open when Work log is a tab.
+
+| Section     | Component                                         | Facts read                     | Figures                            |
+| ----------- | ------------------------------------------------- | ------------------------------ | ---------------------------------- |
+| `workspace` | `apps/mobile/src/screens/Invoicing/Invoicing.tsx` | `work-log-entries`, `invoices` | `invoicing-kpis`, `invoice-totals` |
+
 ### mobile-more: More
 
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
@@ -996,7 +1005,7 @@ Mapped pages: 74 | Sections: 496 | Excluded routes: 23
 ### mobile-settings-preferences: Preferences
 
 - Route: `/settings/preferences` (auth: `required`, file: `apps/mobile/app/(app)/settings/preferences.tsx`)
-- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar and Use the default tabs), what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
+- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
 | Section             | Component                                                             | Facts read                                | Figures |
 | ------------------- | --------------------------------------------------------------------- | ----------------------------------------- | ------- |
