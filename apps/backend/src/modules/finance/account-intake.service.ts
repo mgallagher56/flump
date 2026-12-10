@@ -1163,7 +1163,9 @@ export class AccountIntakeService implements IAccountIntake {
    * transaction. Every row is checked to be the caller's own, of the right type, before any is
    * deleted; another user's id deletes nothing and is a 404. A property is deleted only with every
    * mortgage linked to it named, so none is unlinked or removed without the person being told; a
-   * mortgage linked since the form opened is a 409 and deletes nothing. Each delete is audited.
+   * mortgage linked since the form opened is a 409 and deletes nothing. With a property sent, a
+   * named mortgage not linked to it is a 409 too, so only the property's own go. Each delete is
+   * audited.
    */
   async deleteHomePair(userId: string, body: DeleteHomePairDto): Promise<DeleteAccountResponse> {
     const propertyId =
@@ -1205,6 +1207,12 @@ export class AccountIntakeService implements IAccountIntake {
         }
         if (found.type !== target.type) {
           throw new BadRequestException(`${target.id} is not a ${target.type}`);
+        }
+        // With a property sent, only its own mortgages go through this route.
+        if (propertyId && target.type === "Mortgage" && found.linkedAccountId !== propertyId) {
+          throw new ConflictException(
+            "A mortgage named is not on this property. Reload and try again.",
+          );
         }
       }
       if (propertyId) {
