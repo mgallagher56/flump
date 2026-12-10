@@ -409,3 +409,4 @@ Mobile follows the ruling. When the web PR merges, the row moves to table 1 with
 ```text
 | YYYY-MM-DD | What changed for the user on web | PR number | What the mobile app must do to match | Slice | Not started |
 ```
+| 2026-12-10 | Content under a quiet details button ("Hide details", "Hide data") now opens 16px below the button instead of 8px (PR 1187) | 1187 | Mobile `CollapsibleDrawer` opens its content 16px under the toggle (this PR); a phone look is owed | Spacing | Done (device look owed) |
