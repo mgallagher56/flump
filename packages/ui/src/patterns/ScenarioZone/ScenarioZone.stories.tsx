@@ -403,6 +403,31 @@ export const Collapsible: Story = {
 
 export const CollapsibleDark: Story = { ...Collapsible, globals: { theme: "dark" } };
 
+/**
+ * A closed zone with its intro: one line under the heading naming a real-life moment the zone
+ * helps with, shown open or closed, the same for everyone.
+ */
+export const CollapsibleWithIntro: Story = {
+  ...Collapsible,
+  args: {
+    ...Collapsible.args,
+    intro:
+      "Fixed rate ending, or thinking about overpaying? See how a new rate or an overpayment would change your mortgage.",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId("scenario-zone-intro")).toHaveTextContent(
+      "Fixed rate ending, or thinking about overpaying?",
+    );
+    await expect(canvas.getByTestId("scenario-zone-summary")).toBeInTheDocument();
+  },
+};
+
+export const CollapsibleWithIntroDark: Story = {
+  ...CollapsibleWithIntro,
+  globals: { theme: "dark" },
+};
+
 /** A collapsible zone that starts open, for a page that hands a figure over to it. */
 export const CollapsibleOpen: Story = {
   ...Collapsible,

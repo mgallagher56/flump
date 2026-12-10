@@ -236,6 +236,7 @@ const MortgageEstimatesContainer: FC = () => {
 
       <ScenarioZone
         id="mortgage-estimates-scenario"
+        intro="Thinking about buying a home or moving? See an estimate of the loan a monthly payment or your income would cover."
         isModified={scenario.isModified}
         notice={
           <div>

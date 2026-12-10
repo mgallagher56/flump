@@ -7,6 +7,7 @@ import { asAtTaxYear, DELTA_PANEL_COPY, DELTA_TABLE_ROWS } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
 import { REGION_ASSUMPTION_LABEL } from "~/utils/taxTrapCopy";
 import {
+  PENSION_ZONE_INTRO,
   PENSION_ZONE_SHOW_LABEL,
   PENSION_ZONE_TITLE,
 } from "./components/PensionContributionScenario/PensionContributionScenario";
@@ -154,6 +155,7 @@ describe("the mobile Pension screen says what web's Pension page says", () => {
     const { ZONE } = await load();
     expect(ZONE.title).toBe(PENSION_ZONE_TITLE);
     expect(ZONE.show).toBe(PENSION_ZONE_SHOW_LABEL);
+    expect(ZONE.intro).toBe(PENSION_ZONE_INTRO);
     expect(scenario).toContain(`label="${ZONE.input}"`);
     expect(ZONE.noSalary).toBe(
       "Add your salary in Profile to see the effect of a change on your take-home pay.",

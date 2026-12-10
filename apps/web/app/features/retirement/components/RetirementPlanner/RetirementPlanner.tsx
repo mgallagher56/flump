@@ -689,6 +689,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             title={ESTIMATE_A_CHANGE_TITLE}
             basis={view.basis}
             collapsible
+            intro="Wondering when you could stop working? See how a different retirement age or contribution would change your plan."
             showLabel="Show estimate: change your plan"
             footer={
               <Button size="sm" type="button" variant="ghost" onClick={openDetails}>

@@ -242,6 +242,7 @@ const SavingsContainer: FC = () => {
             // page land here.
             id="forecast"
             isModified={isModified}
+            intro="Saving for a holiday, a home or a rainy day? See how your savings could grow and how long a goal could take."
             showLabel="Show estimate: grow your savings"
             summary={
               <span className={zoneSummary()}>

@@ -341,6 +341,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       isModified={isScenarioModified}
       notice={<ProjectionNotice />}
       result={result}
+      intro="Facing redundancy, or planning time out of work? See how long your money would last with a lump sum or less spending."
       showLabel="Show estimate: redundancy pay, a spending cut"
       summary={
         <span className={zoneSummary()}>

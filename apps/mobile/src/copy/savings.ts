@@ -170,6 +170,9 @@ export const assumedReturnLine = (percent: number) =>
 /** Web's `ScenarioZone` on the Savings page and its two tools. */
 export const ZONE = {
   title: "Estimate a change",
+  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  intro:
+    "Saving for a holiday, a home or a rainy day? See how your savings could grow and how long a goal could take.",
   basis: "Starting from your saved accounts.",
   show: "Show estimate: grow your savings",
   tools: "Ways to model your savings",

@@ -56,6 +56,9 @@ export interface PensionContributionScenarioProps {
 }
 
 export const PENSION_ZONE_SHOW_LABEL = "Show estimate: change your contribution";
+/** The zone's invitation under its heading, shown with or without a salary. */
+export const PENSION_ZONE_INTRO =
+  "Thinking about paying more or less into your pension? See how a different contribution would change your take-home pay.";
 
 // Formats the pounds in the slider's helper text. The zone summary (from the engine) sits in
 // ScenarioZone's summary line, which sets tabular-nums. SliderField's helper text does not set
@@ -102,7 +105,12 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
 
   if (!hasSalary) {
     return (
-      <ScenarioZone id={PENSION_SCENARIO_ZONE_ID} notice={notice} title={PENSION_ZONE_TITLE}>
+      <ScenarioZone
+        id={PENSION_SCENARIO_ZONE_ID}
+        intro={PENSION_ZONE_INTRO}
+        notice={notice}
+        title={PENSION_ZONE_TITLE}
+      >
         <p className={noSalaryNote()}>
           Add your salary in{" "}
           <Link className={noSalaryLink()} to="/app/profile#settings-age-and-pay">
@@ -121,6 +129,7 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
       isModified={scenario.isModified}
       notice={notice}
       open={open}
+      intro={PENSION_ZONE_INTRO}
       showLabel={PENSION_ZONE_SHOW_LABEL}
       summary={pensionZoneSummary(
         salary,

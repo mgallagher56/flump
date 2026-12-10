@@ -358,6 +358,7 @@ function Ready({
       {hasSalary ? (
         <ScenarioZone
           title={ZONE.title}
+          intro={ZONE.intro}
           collapsible
           open={zoneOpen}
           onOpenChange={setZoneOpen}
@@ -392,6 +393,7 @@ function Ready({
         // No salary: the zone asks for it and has no input, as web's.
         <ScenarioZone
           title={ZONE.title}
+          intro={ZONE.intro}
           basis={ZONE.noSalary}
           noticeLead={taxTrap.showTrapNote ? TAKE_HOME.unverifiedLead : undefined}
           testID="pension-what-if-zone"

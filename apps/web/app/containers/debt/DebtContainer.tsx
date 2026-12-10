@@ -368,6 +368,7 @@ export const DebtContainer: FC = () => {
             }
             collapsible
             isModified={scenario.isModified}
+            intro="Got a bonus, a pay rise or some money freed up? See how paying more each month would change your debt-free date."
             showLabel="Show estimate: pay more each month"
             summary={
               debtHeadline

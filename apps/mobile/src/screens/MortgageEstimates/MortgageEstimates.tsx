@@ -258,6 +258,7 @@ function Ready({
       />
       <ScenarioZone
         title={ZONE.title}
+        intro={ZONE.intro}
         isModified={isModified}
         onReset={() => setEdits({})}
         noticeLead={est.showsStampDuty ? ZONE.unverifiedLead : undefined}

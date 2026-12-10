@@ -331,6 +331,7 @@ function WhatIf({
   return (
     <ScenarioZone
       title={ZONE.title}
+      intro={ZONE.intro}
       collapsible
       showLabel={ZONE.show}
       basis={ZONE.basis}

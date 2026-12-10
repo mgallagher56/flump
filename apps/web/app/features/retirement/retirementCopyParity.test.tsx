@@ -107,6 +107,7 @@ describe("the mobile Retirement screen says what web's Retirement page says", ()
     expect(scenarioZone).toContain(`title = "${z.title}"`);
     expect(planner).toContain(`ESTIMATE_A_CHANGE_TITLE = "${z.tryTitle}"`);
     expect(planner).toContain(`showLabel="${z.tryShow}"`);
+    expect(planner).toContain(`intro="${z.intro}"`);
     expect(planner).toContain(`UPDATE_DETAILS_LABEL = "${z.updateDetails}"`);
     expect(planner).toContain(`<ProjectionNotice lead="${z.noticeLead}" />`);
     expect(planner).toContain(`<SliderField label="${z.retirementAge}"`);
