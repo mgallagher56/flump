@@ -403,16 +403,22 @@ describe("E15 motion", () => {
     });
   });
 
-  it("drift moves an orb out to its vector and size and back, transform only (G6, spec 5.2)", () => {
+  it("drift moves an orb across and changes its size, and driftCross moves it up or down (G6, spec 5.2)", () => {
     expect(motionKeyframes.drift).toEqual({
       "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
-      "50%": { transform: "translate3d(var(--orb-dx), var(--orb-dy), 0) scale(var(--orb-ds))" },
+      "50%": { transform: "translate3d(var(--orb-dx), 0, 0) scale(var(--orb-ds))" },
+    });
+    // Its own property, so the two can run a quarter cycle apart on one orb.
+    expect(motionKeyframes.driftCross).toEqual({
+      "0%, 100%": { translate: "0 0" },
+      "50%": { translate: "0 var(--orb-dy)" },
     });
   });
 
   it("defines the motion keyframes", () => {
     expect(Object.keys(motionKeyframes).sort()).toEqual([
       "drift",
+      "driftCross",
       "fadeIn",
       "pulse",
       "scaleIn",

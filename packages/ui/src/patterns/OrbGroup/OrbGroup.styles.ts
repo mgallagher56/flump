@@ -25,31 +25,38 @@ const PAUSED = "[data-motion-state=paused] > &";
 /** The Pause motion choice, from the pre-paint script: wins before React has run. */
 const NOT_CHOSEN_STILL = "html:not([data-motion=reduce])";
 
+/** One drift cycle, and a quarter of it: the cross axis's lag behind the first. */
+const CYCLE = "token(durations.drift)";
+
 /**
- * The drift (spec 5.2): `drift` keyframes over `durations.drift` with `easings.drift`, transform
- * only. It runs while the group is `running`, holds its phase while `paused` (off screen, hidden
- * tab, or before hydration), and is absent while `still` (reduced motion or the Pause motion
- * choice), so the orbs snap to rest. The media query and the `<html>` attribute give the same
- * stillness before script runs. `will-change` only while running.
+ * The drift (spec 5.2): two animations over `durations.drift` with `easings.drift` on each half.
+ * `drift` moves the orb across and changes its size; `driftCross` moves it up or down a quarter
+ * cycle behind, so the orb circles a small ellipse and never comes to a stop (one axis is at full
+ * speed while the other turns). Each orb starts `--orb-phase` of the way into its cycle. They run
+ * while the group is `running`, hold their phase while `paused` (off screen, hidden tab, or before
+ * hydration), and are absent while `still` (reduced motion or the Pause motion choice), so the orbs
+ * snap to rest. The media query and the `<html>` attribute give the same stillness before script
+ * runs. Transform and translate only, both on the compositor; `will-change` only while running.
  */
 const drift = {
   _motionSafe: {
     [`${NOT_CHOSEN_STILL} ${RUNNING}, ${NOT_CHOSEN_STILL} ${PAUSED}`]: {
-      animationName: "drift",
-      animationDuration: "drift",
-      animationTimingFunction: "drift",
+      animationName: "drift, driftCross",
+      animationDuration: `${CYCLE}, ${CYCLE}`,
+      animationTimingFunction: "token(easings.drift)",
       animationIterationCount: "infinite",
       animationFillMode: "both",
+      animationDelay: `calc(${CYCLE} * var(--orb-phase, 0) * -1), calc(${CYCLE} * (var(--orb-phase, 0) + 0.25) * -1)`,
     },
-    [`${NOT_CHOSEN_STILL} ${RUNNING}`]: { willChange: "transform" },
+    [`${NOT_CHOSEN_STILL} ${RUNNING}`]: { willChange: "transform, translate" },
     [`${NOT_CHOSEN_STILL} ${PAUSED}`]: { animationPlayState: "paused" },
   },
 } as const;
 
 /**
- * Each orb's slot: size, place, drift vector (`--orb-dx`, `--orb-dy`, towards the group's middle)
- * and size change (`--orb-ds`), per spec 4 and 5.2. Phases are shares of the drift token
- * (-1.2s, -2.1s and -0.6s of 16s), so each orb is on its own phase.
+ * Each orb's slot: size, place, drift reach (`--orb-dx`, `--orb-dy`, towards the group's middle),
+ * size change (`--orb-ds`) and phase (`--orb-phase`, a share of the cycle), per spec 4 and 5.2.
+ * Phases 0, 0.075, 0.13125 and 0.0375 (0, 1.2s, 2.1s and 0.6s of 16s), so each orb is on its own.
  */
 const orbSlots = {
   1: {
@@ -67,7 +74,7 @@ const orbSlots = {
     "--orb-dx": { base: "-6px", md: "-14px" },
     "--orb-dy": { base: "-5px", md: "-10px" },
     "--orb-ds": "1.04",
-    animationDelay: "calc(token(durations.drift) * -0.075)",
+    "--orb-phase": "0.075",
   },
   3: {
     "--orb-size": { base: "16px", md: "26px" },
@@ -76,7 +83,7 @@ const orbSlots = {
     "--orb-dx": { base: "7px", md: "16px" },
     "--orb-dy": { base: "-4px", md: "-9px" },
     "--orb-ds": "1.05",
-    animationDelay: "calc(token(durations.drift) * -0.13125)",
+    "--orb-phase": "0.13125",
   },
   // Hidden on a phone: three orbs fit beside a phone title, so three move there at most.
   4: {
@@ -87,7 +94,7 @@ const orbSlots = {
     "--orb-dx": { base: "6px", md: "12px" },
     "--orb-dy": { base: "5px", md: "11px" },
     "--orb-ds": "1.04",
-    animationDelay: "calc(token(durations.drift) * -0.0375)",
+    "--orb-phase": "0.0375",
   },
 };
 

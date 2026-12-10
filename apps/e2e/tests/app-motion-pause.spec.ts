@@ -12,19 +12,26 @@ import { waitForHydration } from "../support/page";
 
 const ORB_PAGE = "/app/accounts";
 
-/** The orbs' animations that are playing: none means every orb is still or held. */
-function runningOrbAnimations(page: Page): Promise<number> {
+/**
+ * How many orbs are moving: none means every orb is still or held. Each orb runs two animations
+ * (across, and up or down a quarter cycle behind), so the count is of orbs, which is the number of
+ * moving layers.
+ */
+function runningOrbs(page: Page): Promise<number> {
   return page.evaluate(
     () =>
-      document
-        .getAnimations()
-        .filter(
-          (a) =>
-            a.playState === "running" &&
-            a.effect instanceof KeyframeEffect &&
-            a.effect.target instanceof Element &&
-            a.effect.target.closest("[data-orb-group]") !== null,
-        ).length,
+      new Set(
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === "running" &&
+              a.effect instanceof KeyframeEffect &&
+              a.effect.target instanceof Element &&
+              a.effect.target.closest("[data-orb-group]") !== null,
+          )
+          .map((a) => (a.effect instanceof KeyframeEffect ? a.effect.target : null)),
+      ).size,
   );
 }
 
@@ -45,7 +52,7 @@ test.describe("Pause motion in the app header", () => {
     await expect(group).toHaveAttribute("aria-hidden", "true");
     await expect(group.locator("[data-orb]")).toHaveCount(4);
     // Moving to start: the four orbs drift (at most four layers).
-    await expect.poll(() => runningOrbAnimations(page)).toBe(4);
+    await expect.poll(() => runningOrbs(page)).toBe(4);
 
     const pause = page.getByRole("banner").getByRole("button", { name: "Pause motion" });
     await expect(pause).toHaveAttribute("aria-pressed", "false");
@@ -54,24 +61,24 @@ test.describe("Pause motion in the app header", () => {
     // The tooltip is the name in both states (WCAG 2.5.3); aria-pressed carries the state.
     await expect(pause).toHaveAttribute("title", "Pause motion");
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
-    await expect.poll(() => runningOrbAnimations(page)).toBe(0);
+    await expect.poll(() => runningOrbs(page)).toBe(0);
     expect(new Set(await orbAnimationNames(page))).toEqual(new Set(["none"]));
 
     await page.reload();
     // Before hydration: the pre-paint script has already applied the choice.
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
-    expect(await runningOrbAnimations(page)).toBe(0);
+    expect(await runningOrbs(page)).toBe(0);
     await waitForHydration(page);
     await expect(
       page.getByRole("banner").getByRole("button", { name: "Pause motion" }),
     ).toHaveAttribute("aria-pressed", "true");
-    expect(await runningOrbAnimations(page)).toBe(0);
+    expect(await runningOrbs(page)).toBe(0);
     expect(new Set(await orbAnimationNames(page))).toEqual(new Set(["none"]));
 
     // Pressed again, the orbs move again.
     await page.getByRole("banner").getByRole("button", { name: "Pause motion" }).click();
     await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
-    await expect.poll(() => runningOrbAnimations(page)).toBe(4);
+    await expect.poll(() => runningOrbs(page)).toBe(4);
   });
 
   test("a stored pause looks pressed, with the Play glyph, before any script of the app runs", async ({
@@ -124,7 +131,7 @@ test.describe("under the device's reduced motion", () => {
     await page.goto(ORB_PAGE);
     await waitForHydration(page);
     await expect(page.locator("main header [data-orb-group] [data-orb]")).toHaveCount(4);
-    expect(await runningOrbAnimations(page)).toBe(0);
+    expect(await runningOrbs(page)).toBe(0);
     expect(new Set(await orbAnimationNames(page))).toEqual(new Set(["none"]));
     await expect(page.getByRole("button", { name: "Pause motion" })).toHaveCount(0);
   });

@@ -163,7 +163,7 @@ describe("OrbGroup", () => {
     expect(stateOf(container)).toBe("running");
   });
 
-  it("animates transform only, and asks for will-change only while running", () => {
+  it("animates transform and translate only, and asks for will-change only while running", () => {
     const { container } = render(<OrbGroup area="accounts" />);
     expect(groupOf(container).querySelector('[data-orb="1"]')).not.toBeNull();
     const drift = at("[data-orb]")._motionSafe;
@@ -171,8 +171,13 @@ describe("OrbGroup", () => {
     const running = `${still} [data-motion-state=running] > &`;
     const paused = `${still} [data-motion-state=paused] > &`;
     // will-change sits under the running state alone, never on the orb itself.
-    expect(drift?.[running]).toEqual({ willChange: "transform" });
-    expect(drift?.[`${running}, ${paused}`]?.animationName).toBe("drift");
+    expect(drift?.[running]).toEqual({ willChange: "transform, translate" });
+    // Across and up-or-down a quarter cycle apart, so each orb circles and never stops.
+    const both = drift?.[`${running}, ${paused}`];
+    expect(both?.animationName).toBe("drift, driftCross");
+    expect(both?.animationDelay).toBe(
+      "calc(token(durations.drift) * var(--orb-phase, 0) * -1), calc(token(durations.drift) * (var(--orb-phase, 0) + 0.25) * -1)",
+    );
     expect(drift?.[paused]).toEqual({ animationPlayState: "paused" });
     // No blur and no blend mode on any orb (performance limits).
     expect(JSON.stringify(orbGroupGlobalCss)).not.toMatch(/filter|blend|will-change/i);
@@ -181,11 +186,11 @@ describe("OrbGroup", () => {
   it("phases each orb apart as a share of the drift token, and hides the fourth under 48rem", () => {
     const { container } = render(<OrbGroup area="home" />);
     expect(groupOf(container).querySelector('[data-orb="4"]')).not.toBeNull();
-    expect(slot(1).animationDelay).toBeUndefined();
-    // -1.2s, -2.1s and -0.6s of a 16s cycle (spec 5.2).
-    expect(slot(2).animationDelay).toBe("calc(token(durations.drift) * -0.075)");
-    expect(slot(3).animationDelay).toBe("calc(token(durations.drift) * -0.13125)");
-    expect(slot(4).animationDelay).toBe("calc(token(durations.drift) * -0.0375)");
+    expect(slot(1)["--orb-phase"]).toBeUndefined();
+    // 1.2s, 2.1s and 0.6s into a 16s cycle (spec 5.2).
+    expect(slot(2)["--orb-phase"]).toBe("0.075");
+    expect(slot(3)["--orb-phase"]).toBe("0.13125");
+    expect(slot(4)["--orb-phase"]).toBe("0.0375");
     expect(slot(4).display).toEqual({ base: "none", md: "block" });
   });
 });
