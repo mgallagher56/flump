@@ -411,12 +411,19 @@ describe("BudgetContainer", () => {
       row({ id: "s-3", name: "General living and outgoings", category: "living", amount: 400 }),
     ];
 
-    it("is offered beside Edit budget on a saved budget, as a secondary button", () => {
+    it("is the main action on Where your money goes, before Edit budget, from md", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
       render(<BudgetContainer />);
-      const add = screen.getByRole("button", { name: "Add common budget items" });
+      const section = within(screen.getByTestId("budget-categories-header"));
+      const add = section.getByRole("button", { name: "Add common budget items" });
       expect(add.id).toBe("add-common-items-btn");
-      expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
+      expect(add.getAttribute("data-variant")).toBe("primary");
+      expect(add.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
+      const edit = section.getByRole("button", { name: "Edit budget" });
+      // Reading order: the main action, then Edit budget.
+      expect(add.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Below md the page header keeps it, for now.
+      expect(screen.getByTestId("add-common-items-btn-phone").closest("header")).not.toBeNull();
       fireEvent.click(add);
       expect(screen.getByRole("heading", { name: "Add common budget items" })).toBeDefined();
       expect(screen.getByText("Step 1 of 7")).toBeDefined();
@@ -432,7 +439,7 @@ describe("BudgetContainer", () => {
         row({ id: `new-${init?.body?.name}`, ...init?.body }),
       );
       render(<BudgetContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "Add common budget items" }));
+      fireEvent.click(screen.getByTestId("add-common-items-btn"));
       fireEvent.click(screen.getByRole("button", { name: "Add these items" }));
       await screen.findByText("Monthly Take-Home Income");
       const calls = vi.mocked(apiFetch).mock.calls;
@@ -468,6 +475,7 @@ describe("BudgetContainer", () => {
       render(<BudgetContainer />);
       // The empty page has no header action; its one button is the empty state's (P52).
       expect(screen.queryByTestId("add-common-items-btn")).toBeNull();
+      expect(screen.queryByTestId("add-common-items-btn-phone")).toBeNull();
     });
 
     it("?setup=common opens the add wizard on load for a saved budget", () => {

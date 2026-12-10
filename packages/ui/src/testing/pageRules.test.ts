@@ -258,6 +258,19 @@ describe("expectPageRules", () => {
     expect(() => expectPageRules(two)).toThrow(/2 primary buttons; at most one/);
   });
 
+  it("counts a main action drawn per range of widths once for each range", () => {
+    const phone = '<div data-shown-at="below-md"><a data-variant="primary" href="#">Add</a></div>';
+    const wide = '<div data-shown-at="md-up"><button data-variant="primary">Add</button></div>';
+    // One spot per range: a phone and a wide screen each draw one primary.
+    expect(() => expectPageRules(page(phone + wide))).not.toThrow();
+    // A primary drawn at every width adds to both ranges: two on either.
+    expect(() =>
+      expectPageRules(page(`${phone}${wide}<button data-variant="primary">Save</button>`)),
+    ).toThrow(/2 primary buttons/);
+    // Two in the wide range alone are still two.
+    expect(() => expectPageRules(page(wide + wide))).toThrow(/2 primary buttons/);
+  });
+
   it("allows no projection notice by default, fails with two", () => {
     expect(() => expectPageRules(page("<p>£1</p>"))).not.toThrow();
     const root = page('<p data-notice="projection">One</p><p data-notice="projection">Two</p>');

@@ -133,8 +133,13 @@ export const pageHeaderAside = cva({
       true: { order: { base: 6, md: 2 }, flexBasis: "100%" },
       false: { order: 2, flexBasis: { md: "100%" } },
     },
+    /** Holds only the phone copy of the page's main action, so from md it takes no row. */
+    phoneOnly: {
+      true: { display: { base: "flex", md: "none" } },
+      false: {},
+    },
   },
-  defaultVariants: { afterText: false },
+  defaultVariants: { afterText: false, phoneOnly: false },
 });
 
 /** Quiet outlined pill, for example "Sample data". */

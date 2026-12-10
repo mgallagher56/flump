@@ -24,13 +24,13 @@ import {
   DataList,
   DebtHelpLink,
   EmptyState,
-  Icon,
   InlineAlert,
   PageBody,
   PageHeader,
   TaxRatesStatusBanner,
   useOptionalToast,
 } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
@@ -569,6 +569,21 @@ const BudgetContainer: FC = () => {
   );
 
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
+  // The page's main action, decided once: on "Where your money goes" from md, before "Edit
+  // budget", and in the header on a phone. A saved budget is edited from that section (owner
+  // item 30); the wizard adds the common items it does not have yet (never touching saved
+  // entries). An empty page has none: its empty state holds the one way in (phone audit P52).
+  const addCommonItemsAction: Array<PageAction> | undefined =
+    view === "budget" && !isBudgetEmpty && hasMissingCommonItems
+      ? [
+          {
+            id: "add-common-items-btn",
+            label: "Add common budget items",
+            icon: ListPlus,
+            onSelect: openWizard,
+          },
+        ]
+      : undefined;
 
   return (
     <PageBody>
@@ -582,22 +597,9 @@ const BudgetContainer: FC = () => {
             >
               Finish editing
             </Button>
-          ) : view === "budget" && !isBudgetEmpty && hasMissingCommonItems ? (
-            // A saved budget is edited from "Where your money goes" (owner item 30), the page's
-            // one edit action; the wizard adds the common items it does not have yet (never
-            // touching saved entries). An empty page has no header action: its empty state holds
-            // the one way in (phone audit P52).
-            <Button
-              data-testid="add-common-items-btn"
-              id="add-common-items-btn"
-              variant="outline"
-              onClick={openWizard}
-            >
-              <Icon icon={ListPlus} size="sm" stamp="small" />
-              Add common budget items
-            </Button>
           ) : undefined
         }
+        pageActions={addCommonItemsAction}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="onboarding"
         subtitle="Your income, spending and how long your money lasts."
@@ -704,6 +706,7 @@ const BudgetContainer: FC = () => {
               openCategory={openCategory}
               renderEntries={renderEntries}
               onEditBudget={openEditor}
+              pageActions={addCommonItemsAction}
               onToggleCategory={(cat) => setOpenCategory((prev) => (prev === cat ? null : cat))}
             />
           )}

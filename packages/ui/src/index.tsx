@@ -79,6 +79,8 @@ export * from "./patterns/NavDrawer/NavDrawer";
 export * from "./patterns/NavDrawer/NavDrawer.styles";
 export * from "./patterns/OrbGroup/OrbGroup";
 export { orbGroupGlobalCss } from "./patterns/OrbGroup/OrbGroup.styles";
+export * from "./patterns/PageActions/PageActions";
+export * from "./patterns/PageActions/PageActions.styles";
 export * from "./patterns/PageHeader/PageHeader";
 export * from "./patterns/PageHeader/PageHeader.styles";
 export * from "./patterns/PageSection/PageSection";

@@ -119,6 +119,11 @@ export const netWorthLinks = cva({
   },
 });
 
+/** The page's main action at the right end of the links row; it wraps under them when narrow. */
+export const netWorthActions = cva({
+  base: { marginInlineStart: "auto", alignSelf: "center" },
+});
+
 /** The ISA row's link to its allowance, under the account name at every width. */
 export const isaLink = cva({
   base: {

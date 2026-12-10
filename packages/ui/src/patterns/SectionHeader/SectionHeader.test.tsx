@@ -1,4 +1,4 @@
-import { PiggyBank } from "@flump/icons/web";
+import { PiggyBank, Plus } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
@@ -62,6 +62,53 @@ describe("SectionHeader", () => {
     expect(root.id).toBe("details-header");
     expect(screen.getByRole("button", { name: "Edit" })).toBeDefined();
     expect(screen.getByText("Estimate")).toBeDefined();
+  });
+
+  it("draws the page's main action before the quiet action, from md, after the heading", () => {
+    render(
+      <SectionHeader
+        action={<button type="button">Edit budget</button>}
+        icon={PiggyBank}
+        pageActions={[{ id: "add-common", label: "Add common budget items", icon: Plus }]}
+        title="Where your money goes"
+      />,
+    );
+    const add = screen.getByRole("button", { name: "Add common budget items" });
+    const edit = screen.getByRole("button", { name: "Edit budget" });
+    const heading = screen.getByRole("heading", { level: 2 });
+    // Reading and focus order: heading, the main action, then "Edit budget".
+    expect(heading.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(add.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(domAs(add.parentElement, HTMLElement).getAttribute("data-shown-at")).toBe("md-up");
+    // With a quiet action the slot is drawn at every width.
+    expect(domAs(edit.parentElement, HTMLElement).className).not.toContain("d_none");
+  });
+
+  it("with only the page's main action, draws no slot below md", () => {
+    render(
+      <SectionHeader
+        icon={PiggyBank}
+        pageActions={[{ id: "add-debt", label: "Add a debt", icon: Plus }]}
+        title="Your debts"
+      />,
+    );
+    const spot = domAs(
+      screen.getByRole("button", { name: "Add a debt" }).parentElement,
+      HTMLElement,
+    );
+    const slot = domAs(spot.parentElement, HTMLElement).className;
+    expect(slot).toContain("d_none");
+    expect(slot).toContain("md:d_flex");
+  });
+
+  it("wraps the actions under the text, the tile staying beside the title (320px, 200% text)", () => {
+    const raw = sectionHeader.raw();
+    // The tile and the body share a row that never wraps; the body wraps text then actions.
+    expect(raw.root?.flexWrap).toBeUndefined();
+    expect(raw.body?.flexWrap).toBe("wrap");
+    // The text gives way to the actions only down to 9rem (rem: it follows the text size).
+    expect(raw.text?.minWidth).toBe("min(100%, 9rem)");
+    expect(raw.action?.flexWrap).toBe("wrap");
   });
 
   it("leaves the description out when none is given", () => {

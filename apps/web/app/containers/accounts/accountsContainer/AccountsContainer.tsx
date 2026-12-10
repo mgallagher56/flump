@@ -1,9 +1,12 @@
 import type { RawAccountDetail } from "@flump/finance-engine";
 import { propertyPrefillFor } from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
+import { Plus } from "@flump/icons/web";
 import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useLoaderData, useSearchParams } from "react-router";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import { buildAccountRows } from "~/features/accounts/accountRows";
@@ -16,7 +19,7 @@ import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts._index";
-import { emptyWrap, headerActions, phoneOnly, wideOnly } from "./AccountsContainer.styles";
+import { emptyWrap, phoneOnly } from "./AccountsContainer.styles";
 
 const ADD_HREF = "/app/accounts?add=1";
 const CHECK_IN_HREF = "/app/accounts?checkIn=1";
@@ -33,10 +36,12 @@ const RETURN_FOCUS_TO = firstShownElement([
 ]);
 
 /**
- * The accounts list (E16 PR 5): the h1 with one primary action, then what you own, what you owe
- * and net worth once. No hero (P6) and no summary strip: the list is the summary.
+ * The accounts list (E16 PR 5): the h1, then net worth once with the page's main action at the
+ * end of its links row (button placement option B), then what you own and what you owe. No
+ * summary strip: the list is the summary.
  */
 const AccountsContainer: FC = () => {
+  const { t } = useTranslation();
   const {
     accounts = [],
     accountDetails = [],
@@ -71,6 +76,27 @@ const AccountsContainer: FC = () => {
     e.preventDefault();
     setCheckInOpen(true);
   };
+  // The page's main action, decided here once: Add account, with the check-in beside it from md.
+  // A phone shows Add account in the header and the check-in under the totals.
+  const pageActions: Array<PageAction> = [
+    {
+      id: "accounts-open-check-in",
+      label: "Start monthly check-in",
+      variant: "outline",
+      href: CHECK_IN_HREF,
+      onSelect: () => setCheckInOpen(true),
+    },
+    {
+      id: "add-account-link",
+      label: t("addAccount"),
+      icon: Plus,
+      href: ADD_HREF,
+      onSelect: () => {
+        setAddPropertyMode(false);
+        setOpenRequestKey((k) => k + 1);
+      },
+    },
+  ];
   const saveSnapshot = useSaveSnapshot(accountDetails);
 
   // Net worth and its parts come from the one financial picture the shared loader built (E23,
@@ -102,31 +128,7 @@ const AccountsContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
-        actions={
-          hasAccounts ? (
-            <div className={headerActions()}>
-              {/* E30 monthly check-in. From md only: a phone header holds one action. */}
-              <Button asChild className={wideOnly()} variant="outline">
-                <a
-                  data-testid="accounts-open-check-in"
-                  href={CHECK_IN_HREF}
-                  id="accounts-open-check-in"
-                  onClick={openCheckIn}
-                >
-                  Start monthly check-in
-                </a>
-              </Button>
-              <AddEditAccountsDialogBtn
-                {...addDialogProps}
-                partnerMode={partnerMode}
-                defaultOpen={arrivedToAdd}
-                fallbackHref={ADD_HREF}
-                openRequestKey={openRequestKey}
-                variant="primary"
-              />
-            </div>
-          ) : undefined
-        }
+        pageActions={hasAccounts && netWorth ? pageActions : undefined}
         description="Everything you own and owe, in one place."
         // The page icon, empty or filled in; the empty state below has none, so one is in view.
         illustration="empty-accounts"
@@ -152,6 +154,7 @@ const AccountsContainer: FC = () => {
             }
             leftOut={netWorth.leftOut}
             netWorth={netWorth.netWorth}
+            pageActions={pageActions}
             profileHomeValue={
               (userProfile as { homeValue?: number | string | null } | null)?.homeValue != null
                 ? Number((userProfile as { homeValue?: number | string | null }).homeValue)
@@ -161,6 +164,14 @@ const AccountsContainer: FC = () => {
             totalOwe={netWorth.totalLiabilities}
             totalOwn={netWorth.totalAssets}
             workings={netWorth.workings}
+          />
+          {/* The dialog alone: the page's own Add account buttons open it. */}
+          <AddEditAccountsDialogBtn
+            {...addDialogProps}
+            partnerMode={partnerMode}
+            defaultOpen={arrivedToAdd}
+            openRequestKey={openRequestKey}
+            showTrigger={false}
           />
           <CheckInSheet
             accountDetails={accountDetails as Array<RawAccountDetail>}

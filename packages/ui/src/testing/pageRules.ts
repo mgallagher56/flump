@@ -198,7 +198,8 @@ export interface PageRulesOptions {
  * - at most one `[data-tone="hero"]` (P2.2);
  * - at most one shown primary button or button-styled link (P7.4), found by the
  *   `data-variant="primary"` that the Button primitives render; hidden ones (`hidden`,
- *   `aria-hidden="true"`, such as an inactive tab panel) do not count;
+ *   `aria-hidden="true"`, such as an inactive tab panel) do not count, and a primary drawn only
+ *   below md or only from md (`data-shown-at`) counts for that range of widths alone;
  * - at most one `[data-notice="projection"]`, or exactly `projectionNotices` (P4.1);
  * - no projection notice before the page's h1 in document order (P4.1, "never above the h1").
  */
@@ -227,9 +228,15 @@ export function expectPageRules(root: Element, options: PageRulesOptions = {}): 
     problems.push(`Has ${heroes} hero blocks; at most one is allowed`);
   }
 
-  const primaries = Array.from(root.querySelectorAll(PRIMARY_SELECTOR)).filter(
+  // A page's main action is drawn in one spot per range of widths (`PageActions`): the section
+  // spot from md and the header below md, never both at once. The DOM holds both, so count the
+  // primaries a wide screen draws and those a phone draws, and take the larger.
+  const shown = Array.from(root.querySelectorAll(PRIMARY_SELECTOR)).filter(
     (el) => !isInSkipped(el, root),
-  ).length;
+  );
+  const drawnAt = (other: string) =>
+    shown.filter((el) => !el.closest(`[data-shown-at="${other}"]`));
+  const primaries = Math.max(drawnAt("below-md").length, drawnAt("md-up").length);
   if (primaries > 1) {
     problems.push(`Has ${primaries} primary buttons; at most one is allowed (P7.4)`);
   }

@@ -7,7 +7,15 @@ import { pageSection } from "./PageSection.styles";
 
 export interface PageSectionProps extends Pick<
   SectionHeaderProps,
-  "title" | "description" | "icon" | "domain" | "tone" | "as" | "titleAddon" | "action"
+  | "title"
+  | "description"
+  | "icon"
+  | "domain"
+  | "tone"
+  | "as"
+  | "titleAddon"
+  | "action"
+  | "pageActions"
 > {
   /** The section's content: a card, a list, a `ResultBlock`. */
   children?: ReactNode;

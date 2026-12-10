@@ -214,6 +214,11 @@ interface AddEditAccountsDialogBtnProp {
   openRequestKey?: number;
   /** Show sole/joint ownership and share controls for sole/new accounts (profile preference). */
   partnerMode?: boolean;
+  /**
+   * False when the page draws its own Add account button (a `PageAction`) and opens the dialog
+   * with `openRequestKey` or `defaultOpen`: only the dialog renders here.
+   */
+  showTrigger?: boolean;
 }
 
 type FormState = AccountFormState;
@@ -245,6 +250,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   linkMortgage,
   openRequestKey = 0,
   partnerMode = false,
+  showTrigger = true,
 }) => {
   const { accounts = [] }: { accounts?: Array<AccountOption> } =
     useLoaderData<typeof loader>() ?? {};
@@ -653,7 +659,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
 
   return (
     <>
-      {isIconButton ? (
+      {!showTrigger ? null : isIconButton ? (
         <Button aria-label={editLabel} size="icon" variant="ghost" onClick={handleOpenModal}>
           <Icon icon={Pencil} size="sm" stamp="small" />
         </Button>

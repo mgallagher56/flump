@@ -2,6 +2,7 @@ import { rankBudgetCategories } from "@flump/finance-engine";
 import type { BudgetCategoryRank } from "@flump/finance-engine";
 import { ChartPie, Pencil, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useMemo } from "react";
@@ -62,6 +63,8 @@ export interface BudgetCategoryListProps {
    * page's one edit action (owner item 30).
    */
   onEditBudget?: () => void;
+  /** The page's main action, before "Edit budget" from md (button placement option B). */
+  pageActions?: ReadonlyArray<PageAction>;
 }
 
 export interface CategoryRow extends BudgetCategoryRank {
@@ -100,6 +103,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
   hrefFor,
   noticeFor,
   onEditBudget,
+  pageActions,
 }) => {
   const slots = categoryList();
   const rows = useMemo(() => rankCategories(categories, entries), [categories, entries]);
@@ -123,6 +127,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
       description="Your regular monthly spending, by category (not one-off purchases). Open one to see its entries."
       domain="budget"
       icon={ChartPie}
+      pageActions={pageActions}
       id="budget-categories"
       title="Where your money goes"
     >
