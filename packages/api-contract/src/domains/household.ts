@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { IsoDateTime, ResponseMoney } from "../primitives.js";
-import { AccountType } from "./accounts.js";
+import { StoredAccountType } from "./accounts.js";
 
 /**
  * Households for couples (E34 slice C3, plan docs/audit/plans/E34-shared-finances-research.md).
@@ -129,7 +129,7 @@ export type HouseholdDoneResponse = z.infer<typeof HouseholdDoneResponse>;
  */
 export const HouseholdJointSummaryItem = z.strictObject({
   name: z.string(),
-  type: AccountType,
+  type: StoredAccountType,
   wholeBalance: ResponseMoney,
   addedBy: z.enum(["you", "other"]),
 });

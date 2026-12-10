@@ -21,7 +21,8 @@ export interface StagedAccount {
   /**
    * The type it arrived as when the import took it as another (IMPORT_TYPE_ALIASES): "Overdraft",
    * staged as Current with its balances below zero. It may be matched only to a current account
-   * or a saved Overdraft (IMPORT_ALIAS_MATCH_TYPES).
+   * (IMPORT_ALIAS_MATCH_TYPES). OverdraftToCurrent1796930000000 restaged batches that held
+   * "Overdraft" as their type.
    */
   importedAs?: string;
   details?: {

@@ -71,7 +71,6 @@ describe("normalizeStoredBalance (BE-05 stored-balance rule)", () => {
       "Mortgage",
       "Credit Card",
       "Loan",
-      "Overdraft",
       "Student Loan",
     ]);
   });
@@ -93,6 +92,8 @@ describe("normalizeStoredBalance (BE-05 stored-balance rule)", () => {
       "Pension",
       "Property",
       "Owed",
+      // No longer a type: saved Overdraft accounts became current accounts (10 December 2026).
+      "Overdraft",
       "",
       "credit card",
     ]) {

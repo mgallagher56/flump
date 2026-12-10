@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
+import type { ImportPayload } from "../entities/import-batch.entity";
 import {
   DROPPED_PROFILE_COLUMNS,
   PROFILE_COLUMN_DROP_TABLE,
@@ -88,6 +89,11 @@ import {
 } from "./InvoiceTaxRecordCategory1795640000000";
 import { LinkBudgetLinesToAccounts1795490000000 } from "./LinkBudgetLinesToAccounts1795490000000";
 import { MoveBuyToLetProfileIntoAccounts1795470200000 } from "./MoveBuyToLetProfileIntoAccounts1795470200000";
+import {
+  ACCOUNT_TYPES_AT_1796930000000,
+  LIABILITY_TYPES_AT_1796930000000,
+  OverdraftToCurrent1796930000000,
+} from "./OverdraftToCurrent1796930000000";
 import { PensionAnswersNullable1795480000000 } from "./PensionAnswersNullable1795480000000";
 import { RemovePayeSalaryRecords1795480300000 } from "./RemovePayeSalaryRecords1795480300000";
 import {
@@ -3582,6 +3588,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     it("accepts each of the eleven types, refuses any other spelling, and a second run changes nothing", async () => {
       await ds.runMigrations();
+      // The eleven held until OverdraftToCurrent1796930000000 took Overdraft out.
+      await undoThrough("OverdraftToCurrent1796930000000");
       expect(await applied()).toContain(NAME);
       expect(await check()).toHaveLength(1);
       for (const type of ACCOUNT_TYPES_AT_1795510100000) {
@@ -3650,6 +3658,290 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await undoThrough(NAME);
       expect(await check()).toEqual([]);
       await account("savings");
+    });
+  });
+
+  // OverdraftToCurrent1796930000000's helpers: an account with the fields an Overdraft carried.
+  type OverdraftExtras = {
+    credit_limit?: number;
+    interest_rate?: number;
+    monthly_contribution?: number;
+    promo_zero_percent_until?: string;
+    ownership?: string;
+    share_percent?: number;
+  };
+  interface OverdraftRow {
+    type: string;
+    balance: string;
+    credit_limit: string | null;
+    interest_rate: string | null;
+    monthly_contribution: string | null;
+    promo: string | null;
+    ownership: string;
+    share_percent: number | null;
+    name: string;
+    touched: boolean;
+  }
+  const odInsert = async (
+    type: string,
+    balance: number,
+    extra: OverdraftExtras = {},
+    user = "u1",
+  ): Promise<string> => {
+    const entries = Object.entries<string | number | undefined>(extra);
+    const cols = ["user_id", "name", "type", "balance", "currency", ...entries.map(([k]) => k)];
+    const values = [user, `${type} account`, type, balance, "GBP", ...entries.map(([, v]) => v)];
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO accounts (${cols.map((c) => `"${c}"`).join(", ")})
+       VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING id`,
+      values,
+    );
+    return at(rows, 0).id;
+  };
+  const odHistory = async (
+    accountId: string,
+    month: number,
+    value: number,
+    user = "u1",
+  ): Promise<void> => {
+    await ds.query(
+      `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+       VALUES ($1, $2, 2026, $3, $4, $5, 'manual')`,
+      [accountId, user, month, value, `2026-${String(month).padStart(2, "0")}-28`],
+    );
+  };
+  const odRow = async (id: string): Promise<OverdraftRow> => {
+    const rows: Array<OverdraftRow> = await ds.query(
+      `SELECT type, balance::text AS balance, credit_limit::text AS credit_limit,
+         interest_rate::text AS interest_rate, monthly_contribution::text AS monthly_contribution,
+         promo_zero_percent_until::text AS promo, ownership, share_percent, name,
+         updated_at > created_at AS touched
+       FROM accounts WHERE id = $1`,
+      [id],
+    );
+    return at(rows, 0);
+  };
+  const odValues = async (id: string): Promise<Array<string>> => {
+    const rows: Array<{ value: string }> = await ds.query(
+      "SELECT value::text AS value FROM account_details WHERE account_id = $1 ORDER BY month",
+      [id],
+    );
+    return rows.map((r) => r.value);
+  };
+  let odBatchCount = 0;
+  const odStageBatch = async (payload: ImportPayload, status = "staged"): Promise<string> => {
+    odBatchCount += 1;
+    const rows: Array<{ id: string }> = await ds.query(
+      `INSERT INTO import_batches (user_id, idempotency_key, status, payload, counts, validation_errors, expires_at)
+       VALUES ('u1', $1, $2, $3, '{}'::jsonb, '[]'::jsonb, now() + interval '7 days') RETURNING id`,
+      [`od-batch-${odBatchCount}`, status, JSON.stringify(payload)],
+    );
+    return at(rows, 0).id;
+  };
+  const odPayload = async (id: string): Promise<ImportPayload> => {
+    const rows: Array<{ payload: ImportPayload }> = await ds.query(
+      "SELECT payload FROM import_batches WHERE id = $1",
+      [id],
+    );
+    return at(rows, 0).payload;
+  };
+
+  describe("OverdraftToCurrent1796930000000 (owner, 10 December 2026: convert to current accounts)", () => {
+    const NAME = "OverdraftToCurrent1796930000000";
+    const insert = odInsert;
+    const history = odHistory;
+    const row = odRow;
+    const values = odValues;
+    const stageBatch = odStageBatch;
+    const payloadOf = odPayload;
+
+    it("makes each Overdraft a Current account and keeps everything else on it", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      // A joint overdraft (60% share) owing 412.50 on a 1,000 limit at 39.9%, a 0% date and a
+      // minimum of 25, with two months of history; and a sole one owing nothing.
+      const joint = await insert("Overdraft", -412.5, {
+        credit_limit: 1000,
+        interest_rate: 39.9,
+        monthly_contribution: 25,
+        promo_zero_percent_until: "2027-03-31",
+        ownership: "joint",
+        share_percent: 60,
+      });
+      await history(joint, 9, -380);
+      await history(joint, 10, -412.5);
+      const sole = await insert("Overdraft", 0);
+      const card = await insert("Credit Card", -200, { credit_limit: 3000 });
+      await ds.query("UPDATE accounts SET updated_at = created_at");
+
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      expect(await row(joint)).toEqual({
+        type: "Current",
+        balance: "-412.50",
+        credit_limit: "1000.00",
+        interest_rate: "39.90",
+        monthly_contribution: "25.00",
+        promo: "2027-03-31",
+        ownership: "joint",
+        share_percent: 60,
+        name: "Overdraft account",
+        touched: true,
+      });
+      expect(await values(joint)).toEqual(["-380.00", "-412.50"]);
+      expect(await row(sole)).toMatchObject({
+        type: "Current",
+        balance: "0.00",
+        ownership: "sole",
+        share_percent: null,
+      });
+      // Any other account is untouched, its ETag too.
+      expect(await row(card)).toMatchObject({
+        type: "Credit Card",
+        balance: "-200.00",
+        credit_limit: "3000.00",
+        touched: false,
+      });
+      const left: Array<unknown> = await ds.query(
+        "SELECT 1 FROM accounts WHERE type = 'Overdraft'",
+      );
+      expect(left).toEqual([]);
+    });
+
+    it("refuses Overdraft from then on, lets a Current go below zero and keeps the rule for the rest", async () => {
+      await ds.runMigrations();
+      await expect(insert("Overdraft", -10)).rejects.toThrow(/CHK_accounts_type/);
+      const current = await insert("Current", -250);
+      await history(current, 10, -250);
+      await ds.query("UPDATE accounts SET balance = -900 WHERE id = $1", [current]);
+      for (const type of ACCOUNT_TYPES_AT_1796930000000) {
+        await insert(type, 0);
+      }
+      for (const type of LIABILITY_TYPES_AT_1796930000000) {
+        await expect(insert(type, 1), type).rejects.toThrow(
+          /CHK_accounts_liability_balance_non_positive/,
+        );
+        const id = await insert(type, -1);
+        await expect(history(id, 3, 5), type).rejects.toThrow(/liability history/);
+      }
+      // A type change to a liability with positive history is still refused.
+      const saving = await insert("Saving", 50);
+      await history(saving, 4, 50);
+      await expect(
+        ds.query("UPDATE accounts SET type = 'Loan', balance = -50 WHERE id = $1", [saving]),
+      ).rejects.toThrow(/liability history/);
+      // A Current account may hold positive history and a positive balance.
+      await history(current, 11, 75);
+      expect(await values(current)).toEqual(["-250.00", "75.00"]);
+      await ds.query("UPDATE accounts SET balance = 75 WHERE id = $1", [current]);
+      expect(await row(current)).toMatchObject({ balance: "75.00" });
+    });
+
+    it("restages a staged import's Overdraft as the alias does, and leaves other batches alone", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      const staged = {
+        accounts: [
+          { ref: "od", name: "Bank overdraft", type: "Overdraft", details: { interestRate: 39.9 } },
+          { ref: "cur", name: "Everyday", type: "Current" },
+        ],
+        balances: [
+          // 300 overdrawn as sent, and -120.5 sent below zero: both stored -300 and -120.5.
+          { accountRef: "od", month: "2026-09", value: 300 },
+          { accountRef: "od", month: "2026-10", value: -120.5 },
+          { accountRef: "od", month: "2026-11", value: 0 },
+          { accountRef: "cur", month: "2026-10", value: 450 },
+        ],
+        chunkKeys: [],
+      };
+      const open = await stageBatch(staged);
+      const committed = await stageBatch(staged, "committed");
+      const plain = await stageBatch({
+        accounts: [{ ref: "cur", name: "Everyday", type: "Current" }],
+        balances: [{ accountRef: "cur", month: "2026-10", value: 450 }],
+        chunkKeys: [],
+      });
+      const before = await payloadOf(plain);
+
+      const logged = vi.spyOn(Logger.prototype, "log");
+      await ds.runMigrations();
+      expect(logged).toHaveBeenCalledWith(
+        "Overdraft accounts made current accounts: 0; staged import batches restaged: 1",
+      );
+      logged.mockRestore();
+      expect(await payloadOf(open)).toEqual({
+        accounts: [
+          {
+            ref: "od",
+            name: "Bank overdraft",
+            type: "Current",
+            importedAs: "Overdraft",
+            details: { interestRate: 39.9 },
+          },
+          { ref: "cur", name: "Everyday", type: "Current" },
+        ],
+        balances: [
+          { accountRef: "od", month: "2026-09", value: -300 },
+          { accountRef: "od", month: "2026-10", value: -120.5 },
+          { accountRef: "od", month: "2026-11", value: 0 },
+          { accountRef: "cur", month: "2026-10", value: 450 },
+        ],
+        chunkKeys: [],
+      });
+      expect(await payloadOf(committed)).toEqual(staged);
+      expect(await payloadOf(plain)).toEqual(before);
+    });
+
+    it("logs counts only, and a second run changes nothing", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await insert("Overdraft", -10);
+      await insert("Overdraft", -20, {}, "u2");
+      const logged = vi.spyOn(Logger.prototype, "log");
+      await ds.runMigrations();
+      expect(logged).toHaveBeenCalledWith(
+        "Overdraft accounts made current accounts: 2; staged import batches restaged: 0",
+      );
+      logged.mockClear();
+      await runUpInTransaction(new OverdraftToCurrent1796930000000());
+      expect(logged).toHaveBeenCalledWith(
+        "Overdraft accounts made current accounts: 0; staged import batches restaged: 0",
+      );
+      logged.mockRestore();
+      expect(await check()).toHaveLength(1);
+    });
+
+    it("with an off-list type stored, converts, keeps the liability rule and adds no type check", async () => {
+      await ds.runMigrations();
+      await undoThrough("AccountTypeCheck1795510100000");
+      const od = await insert("Overdraft", -10);
+      await insert("savings", 5);
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      expect(await check()).toEqual([]);
+      expect(await row(od)).toMatchObject({ type: "Current", balance: "-10.00" });
+      await expect(insert("Loan", 1)).rejects.toThrow(
+        /CHK_accounts_liability_balance_non_positive/,
+      );
+    });
+
+    it("down restores the old checks and leaves converted accounts as Current", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      const od = await insert("Overdraft", -60);
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      expect(await row(od)).toMatchObject({ type: "Current", balance: "-60.00" });
+      expect(await check()).toHaveLength(1);
+      // The old rule again: Overdraft is a type, and a liability.
+      const back = await insert("Overdraft", -5);
+      await expect(
+        ds.query("UPDATE accounts SET balance = 5 WHERE id = $1", [back]),
+      ).rejects.toThrow(/CHK_accounts_liability_balance_non_positive/);
+      await expect(history(back, 2, 5)).rejects.toThrow(/liability history/);
+      // Up again on top of it converts the new one.
+      await ds.runMigrations();
+      expect(await row(back)).toMatchObject({ type: "Current", balance: "-5.00" });
     });
   });
 

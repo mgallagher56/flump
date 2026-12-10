@@ -8,7 +8,8 @@ const accounts: Array<RawAccount> = [
   { id: "p", name: "Home", type: "Property", balance: 260_000 },
   { id: "m", name: "Mortgage", type: "Mortgage", balance: 180_000 },
   { id: "s", name: "Plan 2", type: "Student Loan", balance: 45_000 },
-  { id: "o", name: "Overdraft", type: "Overdraft", balance: 1500 },
+  // A saved Overdraft as the migration leaves it: a current account 1,500 below zero.
+  { id: "o", name: "Overdraft", type: "Current", balance: -1500 },
 ];
 
 describe("E23 account types", () => {
@@ -16,7 +17,8 @@ describe("E23 account types", () => {
     expect(categorizeAccountType("Property")).toBe("property");
     expect(categorizeAccountType("Student Loan")).toBe("studentLoans");
     expect(categorizeAccountType("student_loan")).toBe("studentLoans");
-    expect(categorizeAccountType("Overdraft")).toBe("debt");
+    // No longer a type (owner, 10 December 2026): a stray value is other, never debt.
+    expect(categorizeAccountType("Overdraft")).toBe("other");
   });
 
   it("counts property as an asset in net worth but not as liquid cash", () => {
@@ -29,15 +31,18 @@ describe("E23 account types", () => {
   it("excludes student loans from net worth, liabilities and debt items but reports them", () => {
     const snap = new PortfolioSnapshot(accounts);
     expect(snap.getTotalStudentLoans()).toBe(45_000);
+    // Mortgage 180,000 plus the 1,500 overdrawn; the student loan is left out.
     expect(snap.getTotalLiabilities(DEFAULT_NET_WORTH_BASIS)).toBe(181_500);
     expect(snap.getTotalNetWorth(DEFAULT_NET_WORTH_BASIS)).toBe(262_000 - 181_500);
-    expect(snap.toDebtItems().map((d) => d.id)).toEqual(["o"]);
+    // Neither the student loan nor the overdrawn current account is a debt item.
+    expect(snap.toDebtItems().map((d) => d.id)).toEqual([]);
   });
 
-  it("treats an overdraft as consumer debt", () => {
+  it("treats an overdrawn current account as consumer debt, listed read-only", () => {
     const snap = new PortfolioSnapshot(accounts);
+    // Only the 1,500 overdrawn: the mortgage and student loan are not consumer debt.
     expect(snap.getTotalConsumerDebt()).toBe(1500);
-    expect(snap.toDebtItems()[0]?.type).toBe("overdraft");
+    expect(snap.getOverdrawnCurrentAccounts().map((a) => a.id)).toEqual(["o"]);
   });
 
   it("treats Owed (money owed to the user) as a non-liquid asset, never a debt", () => {

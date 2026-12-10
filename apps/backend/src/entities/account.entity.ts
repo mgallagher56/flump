@@ -12,18 +12,20 @@ import { numericTransformer } from "./numeric.transformer";
 // Every page loads a user's accounts in creation order. (AddUserIdIndexes1794358100000)
 @Index("IDX_accounts_user_created", ["userId", "createdAt"])
 @Entity("accounts")
-// BE-05 stored-balance rule (migration LiabilitySignRule1794358050000). Declared here too so a
-// synchronize-built dev database keeps it instead of dropping it as an unknown check.
+// BE-05 stored-balance rule (migration LiabilitySignRule1794358050000, list replaced by
+// OverdraftToCurrent1796930000000). Declared here too so a synchronize-built dev database keeps it
+// instead of dropping it as an unknown check.
 @Check(
   "CHK_accounts_liability_balance_non_positive",
-  `"type" NOT IN ('Mortgage', 'Credit Card', 'Loan', 'Overdraft', 'Student Loan') OR "balance" <= 0`,
+  `"type" NOT IN ('Mortgage', 'Credit Card', 'Loan', 'Student Loan') OR "balance" <= 0`,
 )
 @Check("CHK_accounts_ownership", `"ownership" IN ('sole', 'joint')`)
-// System audit slice 9 (AccountTypeCheck1795510100000): the eleven account types of the API
-// contract's ACCOUNT_TYPES. account.entity.spec.ts keeps this list equal to it.
+// System audit slice 9 (AccountTypeCheck1795510100000, Overdraft removed by
+// OverdraftToCurrent1796930000000): the ten account types of the API contract's ACCOUNT_TYPES.
+// account.entity.spec.ts keeps this list equal to it.
 @Check(
   "CHK_accounts_type",
-  `"type" IN ('Current', 'Saving', 'Mortgage', 'Loan', 'Credit Card', 'Owed', 'Investment', 'Pension', 'Property', 'Student Loan', 'Overdraft')`,
+  `"type" IN ('Current', 'Saving', 'Mortgage', 'Loan', 'Credit Card', 'Owed', 'Investment', 'Pension', 'Property', 'Student Loan')`,
 )
 // System audit slice 4 (AddAccountLinkAndRepaymentType1795470000000).
 @Check(
@@ -66,8 +68,7 @@ export class Account {
     | "Investment"
     | "Pension"
     | "Property"
-    | "Student Loan"
-    | "Overdraft";
+    | "Student Loan";
 
   /**
    * Optional subtype (e.g. easy_access, cash_isa, stocks_and_shares_isa, residential_mortgage,
@@ -98,7 +99,7 @@ export class Account {
   })
   monthlyContribution: number | null;
 
-  /** Credit Card and Overdraft accounts: the credit limit; Current accounts: the arranged overdraft limit. */
+  /** Credit Card accounts: the credit limit; Current accounts: the arranged overdraft limit. */
   @Column("decimal", {
     name: "credit_limit",
     precision: 12,
@@ -108,7 +109,10 @@ export class Account {
   })
   creditLimit: number | null;
 
-  /** Credit Card and Overdraft accounts: optional 0% promotional interest end date. */
+  /**
+   * Credit Card accounts: optional 0% promotional interest end date. A Current account converted
+   * from an Overdraft (OverdraftToCurrent1796930000000) may still hold one until its next edit.
+   */
   @Column({ name: "promo_zero_percent_until", type: "date", nullable: true })
   promoZeroPercentUntil: string | null;
 

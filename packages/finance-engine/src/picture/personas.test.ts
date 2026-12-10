@@ -489,7 +489,7 @@ describe("heavy persona", () => {
     expect(heavy.budget).toHaveLength(22);
     expect(heavy.taxRecords).toHaveLength(28);
     const types = new Set(heavy.accounts.map((a) => a.type));
-    for (const t of ["Property", "Student Loan", "Owed", "Overdraft"]) {
+    for (const t of ["Property", "Student Loan", "Owed"]) {
       expect(types.has(t)).toBe(true);
     }
   });

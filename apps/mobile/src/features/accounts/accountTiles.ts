@@ -23,7 +23,6 @@ const TYPE_TILE: Readonly<Record<string, AccountTile>> = {
   Mortgage: { name: "house", tone: "apricot" },
   "Credit Card": { name: "credit-card", tone: "apricot" },
   Loan: { name: "hand-coins", tone: "apricot" },
-  Overdraft: { name: "landmark", tone: "apricot" },
   "Student Loan": { name: "hand-coins", tone: "apricot" },
 };
 

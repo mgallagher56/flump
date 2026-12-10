@@ -1239,11 +1239,11 @@ describe("the strip's figures from the picture (characterisation)", () => {
     });
   });
 
-  it("an overdraft account only is consumer debt", () => {
-    // One Overdraft account owing 400: the total owed is 400.
+  it("a credit card only is consumer debt", () => {
+    // One card owing 400 (saved Overdraft accounts are current accounts now): the total owed is 400.
     expect(
       stripFigures({
-        accounts: [CURRENT, { id: "acc-od", name: "Overdraft", type: "Overdraft", balance: 400 }],
+        accounts: [CURRENT, { id: "acc-cc", name: "Card", type: "Credit Card", balance: 400 }],
         budgetEntries: [INCOME, ...SPENDING],
       }),
     ).toEqual({ budget: TYPED_INCOME_BUDGET, takeHome: EMPLOYEE_TAKE_HOME, totalDebt: 400 });

@@ -105,7 +105,6 @@ const LIABILITY_TYPES: ReadonlySet<string> = new Set([
   "Mortgage",
   "Credit Card",
   "Loan",
-  "Overdraft",
   "Student Loan",
 ]);
 

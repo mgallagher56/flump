@@ -28,7 +28,7 @@ export function categorizeAccountType(rawType?: string | null): AccountCategory 
   if (t === "pension" || t === "pensions" || t === "sipp") {
     return "pensions";
   }
-  if (t === "credit card" || t === "credit_card" || t === "loan" || t === "overdraft") {
+  if (t === "credit card" || t === "credit_card" || t === "loan") {
     return "debt";
   }
   // "Owed" is money someone owes the user (an IOU): an asset, not cash in hand and never a debt

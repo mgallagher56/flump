@@ -2,15 +2,21 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ACCOUNT_SUBTYPES,
   ACCOUNT_SUBTYPES_BY_TYPE,
+  ACCOUNT_TYPES,
+  AccountType,
   CREDIT_LIMIT_ACCOUNT_TYPES,
   PROMO_RATE_ACCOUNT_TYPES,
   PortfolioHistoryPointDto,
+  StoredAccountType,
 } from "./domains/accounts.js";
+import { ImportAccount } from "./domains/imports.js";
 
 const typesTaking = (subtype: string): Array<string> =>
   Object.entries(ACCOUNT_SUBTYPES_BY_TYPE)
     .filter(([, subtypes]) => (subtypes as ReadonlyArray<string>).includes(subtype))
     .map(([type]) => type);
+
+const importRow = (type: string) => ImportAccount.safeParse({ ref: "od", name: "Bank", type });
 
 describe("account subtypes by type", () => {
   // A subtype on any other type is refused (account-intake.service.ts), so a subtype no type
@@ -35,12 +41,30 @@ describe("account subtypes by type", () => {
 });
 
 describe("credit limit and 0% date account types", () => {
-  it("take a limit on a card, a current account's arranged overdraft and a saved Overdraft", () => {
-    expect([...CREDIT_LIMIT_ACCOUNT_TYPES].sort()).toEqual(["Credit Card", "Current", "Overdraft"]);
+  it("take a limit on a card and a current account's arranged overdraft", () => {
+    expect([...CREDIT_LIMIT_ACCOUNT_TYPES].sort()).toEqual(["Credit Card", "Current"]);
   });
 
-  it("take a 0% end date on a card and a saved Overdraft only, never a current account", () => {
-    expect([...PROMO_RATE_ACCOUNT_TYPES].sort()).toEqual(["Credit Card", "Overdraft"]);
+  it("take a 0% end date on a card only, never a current account", () => {
+    expect([...PROMO_RATE_ACCOUNT_TYPES].sort()).toEqual(["Credit Card"]);
+  });
+});
+
+describe("account types", () => {
+  it("has no Overdraft: saved ones became current accounts (owner, 10 December 2026)", () => {
+    expect(ACCOUNT_TYPES).toHaveLength(10);
+    expect(AccountType.safeParse("Overdraft").success).toBe(false);
+    expect(AccountType.safeParse("Current").success).toBe(true);
+  });
+
+  it("still reads Overdraft in a response, as a backend from before the conversion sends it", () => {
+    expect(StoredAccountType.safeParse("Overdraft").success).toBe(true);
+    expect(StoredAccountType.safeParse("Overdrafts").success).toBe(false);
+  });
+
+  it("takes an import row of type Overdraft, which the import stages as a current account", () => {
+    expect(importRow("Overdraft").success).toBe(true);
+    expect(importRow("Overdrafts").success).toBe(false);
   });
 });
 

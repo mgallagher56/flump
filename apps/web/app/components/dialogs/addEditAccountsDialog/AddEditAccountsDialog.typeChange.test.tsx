@@ -49,8 +49,8 @@ const openEdit = async (type: string, balance: number) => {
 };
 
 describe("AddEditAccountsDialog type change (CH-4)", () => {
-  test("says net worth rises when an overdraft becomes a saving", async () => {
-    const { getByLabelText, queryByText, user } = await openEdit("Overdraft", -500);
+  test("says net worth rises when a loan becomes a saving", async () => {
+    const { getByLabelText, queryByText, user } = await openEdit("Loan", -500);
     expect(queryByText(SENTENCE)).toBeNull();
     await user.selectOptions(getByLabelText("Account type"), "Saving");
     expect(queryByText(SENTENCE)).not.toBeNull();
@@ -69,25 +69,24 @@ describe("AddEditAccountsDialog type change (CH-4)", () => {
   });
 });
 
-describe("a saved Overdraft account (the add form no longer offers the type)", () => {
-  test("shows its type on edit, as an amount owed, and can be changed to a current account", async () => {
-    const { getByLabelText, queryByLabelText, user } = await openEdit("Overdraft", -500);
+describe("a current account converted from an Overdraft (OverdraftToCurrent1796930000000)", () => {
+  test("edits as a current account below zero, with no Overdraft type offered", async () => {
+    const { getByLabelText, queryByLabelText } = await openEdit("Current", -500);
     const select = getByLabelText("Account type");
     if (!(select instanceof HTMLSelectElement)) {
       throw new Error("Account type is not a select");
     }
-    expect(select.value).toBe("Overdraft");
-    expect([...select.options].map((o) => o.value)).toContain("Overdraft");
-    expect(getByLabelText("Amount owed")).toBeInstanceOf(HTMLInputElement);
-    await user.selectOptions(select, "Current");
+    expect(select.value).toBe("Current");
+    expect([...select.options].map((o) => o.value)).not.toContain("Overdraft");
+    expect(shown(getByLabelText("Balance"))).toBe("-500");
     expect(getByLabelText("Arranged overdraft limit (optional)")).toBeInstanceOf(HTMLInputElement);
     expect(queryByLabelText("0% interest period ends (optional)")).toBeNull();
   });
 });
 
 describe("the shown balance follows the sign rule of the new type", () => {
-  test("an overdraft of 500 owed moved to Current shows -500 and keeps the stored -500", async () => {
-    const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
+  test("a card of 500 owed moved to Current shows -500 and keeps the stored -500", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("Credit Card", -500);
     expect(shown(getByLabelText("Amount owed"))).toBe("500");
     await user.selectOptions(getByLabelText("Account type"), "Current");
     expect(shown(getByLabelText("Balance"))).toBe("-500");
@@ -97,8 +96,8 @@ describe("the shown balance follows the sign rule of the new type", () => {
     expect(submitted()).not.toHaveProperty("balance");
   });
 
-  test("an overdraft moved to Current and edited to -600 saves -600", async () => {
-    const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
+  test("a card moved to Current and edited to -600 saves -600", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("Credit Card", -500);
     await user.selectOptions(getByLabelText("Account type"), "Current");
     fireEvent.change(getByLabelText("Balance"), { target: { value: "-600" } });
     await user.click(getByText("save"));
@@ -114,8 +113,8 @@ describe("the shown balance follows the sign rule of the new type", () => {
     expect(submitted()).not.toHaveProperty("balance");
   });
 
-  test("an overdraft moved to Saving keeps its shown amount, which turns positive (CH-4)", async () => {
-    const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
+  test("a loan moved to Saving keeps its shown amount, which turns positive (CH-4)", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("Loan", -500);
     await user.selectOptions(getByLabelText("Account type"), "Saving");
     expect(shown(getByLabelText("Balance"))).toBe("500");
     await user.click(getByText("save"));

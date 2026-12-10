@@ -14,7 +14,8 @@ const base: Omit<DebtItem, "id"> = {
 describe("debtItemToAccountPayload", () => {
   it.each([
     ["credit_card", "Credit Card"],
-    ["overdraft", "Overdraft"],
+    // No Overdraft account type any more: a debt item of that kind is saved as a loan.
+    ["overdraft", "Loan"],
     ["loan", "Loan"],
     ["bnpl", "Loan"],
     ["car_finance", "Loan"],

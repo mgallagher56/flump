@@ -16,17 +16,19 @@ export const heavyExpected: PersonaExpected = {
   portfolio: {
     // Assets: 3,850 + 9,200 + 14,000 + 36,000 + 88,000 + 34,000 + 380,000 + 260,000 + 1,500
     totalAssets: 826_550, // joint current (-640) is not a positive asset; owed 1,500 is an asset
-    // Liabilities: mortgages 355,000 + debts 16,800 + overdrawn 640
+    // Liabilities: mortgages 355,000 + debts 16,100 + overdrawn 1,340 (joint current 640 and the
+    // arranged overdraft's current account 700)
     totalLiabilities: 372_440,
     netWorth: 454_110, // 826,550 - 372,440; student loan excluded (D-5-B)
-    consumerDebt: 17_440, // PCP 9,800 + cards 6,300 + overdraft 700 + overdrawn 640
+    consumerDebt: 17_440, // PCP 9,800 + cards 6,300 + overdrawn 640 + 700
     liquidCash: 27_050, // current 3,850 + savers 9,200 + 14,000; owed is not cash
     investments: 36_000,
     pensions: 122_000, // 88,000 + 34,000
     property: 640_000, // 380,000 + 260,000
     studentLoans: 38_200,
     mortgageBalance: 355_000, // 205,000 + 150,000
-    debtItemIds: ["heavy-pcp", "heavy-card-a", "heavy-card-b", "heavy-overdraft"],
+    // The overdrawn current accounts are listed read-only, never as debt items.
+    debtItemIds: ["heavy-pcp", "heavy-card-a", "heavy-card-b"],
   },
   budget: {
     income: 6990, // 5,390 net salary (engine take-home monthly) + 400 + 1,200
@@ -36,10 +38,11 @@ export const heavyExpected: PersonaExpected = {
     surplus: 2195, // 6,990 - (3,245 + 900 + 650)
   },
   cover: {
-    monthsOfCover: 17.8, // (27,050 cash + 36,000 investments) / (3,245 - 120 budgeted debt + max(410 minimums, 120)) = 17.84
-    essentialCommitments: 3535,
-    // Audit slice 5: from the budget's income, as left over is: 6,990 - 3,535 - 900 = 2,555.
-    safeToSpendMonthly: 2555,
+    // Minimums: PCP 265 + card A 70 + card B 50 = 385 (an overdrawn current account has none).
+    monthsOfCover: 18, // (27,050 cash + 36,000 investments) / (3,245 - 120 budgeted debt + max(385 minimums, 120)) = 63,050 / 3,510 = 17.96
+    essentialCommitments: 3510, // 3,245 - 120 + 385
+    // Audit slice 5: from the budget's income, as left over is: 6,990 - 3,510 - 900 = 2,580.
+    safeToSpendMonthly: 2580,
   },
 };
 

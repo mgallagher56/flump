@@ -2,13 +2,7 @@
  * Debt account types: stored as minus the amount owed. Must match the banking package's
  * STORED_NEGATIVE_ACCOUNT_TYPES (a backend test keeps the two in step).
  */
-export const DEBT_ACCOUNT_TYPES = [
-  "Mortgage",
-  "Credit Card",
-  "Loan",
-  "Overdraft",
-  "Student Loan",
-] as const;
+export const DEBT_ACCOUNT_TYPES = ["Mortgage", "Credit Card", "Loan", "Student Loan"] as const;
 
 /** Asset types whose balance can go below zero: an overdrawn current account. */
 export const OVERDRAWABLE_ACCOUNT_TYPES = ["Current"] as const;

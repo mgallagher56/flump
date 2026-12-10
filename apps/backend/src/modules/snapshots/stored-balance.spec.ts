@@ -52,11 +52,11 @@ describe("resignHistoryForType", () => {
     expect(asset.saved).toHaveLength(0);
   });
 
-  it("an overdraft that becomes a current account stays overdrawn", async () => {
-    // Overdraft at -500 and -320 changed to Current: an overdrawn current account is
+  it("a loan that becomes a current account stays overdrawn", async () => {
+    // Loan at -500 and -320 changed to Current: an overdrawn current account is
     // still money owed, so the months keep their sign and nothing is written.
     const h = historyOf([-500, -320]);
-    expect(await resignHistoryForType(h.repo, "a1", "Current", "Overdraft")).toBe(0);
+    expect(await resignHistoryForType(h.repo, "a1", "Current", "Loan")).toBe(0);
     expect(h.rows.map((r) => r.value)).toEqual([-500, -320]);
     expect(h.saved).toHaveLength(0);
   });
@@ -67,11 +67,11 @@ describe("resignHistoryForType", () => {
     expect(h.rows.map((r) => r.value)).toEqual([-500]);
   });
 
-  it("an overdraft that becomes a saving re-signs positive (a saving cannot be overdrawn)", async () => {
-    // Overdraft at -500 and -320 changed to Saving: a saving account cannot be overdrawn, so the
+  it("a mortgage that becomes a saving re-signs positive (a saving cannot be overdrawn)", async () => {
+    // Mortgage at -500 and -320 changed to Saving: a saving account cannot be overdrawn, so the
     // months are money held, +500 and +320, like any other debt that becomes an asset.
     const h = historyOf([-500, -320]);
-    expect(await resignHistoryForType(h.repo, "a1", "Saving", "Overdraft")).toBe(2);
+    expect(await resignHistoryForType(h.repo, "a1", "Saving", "Mortgage")).toBe(2);
     expect(h.rows.map((r) => r.value)).toEqual([500, 320]);
   });
 
@@ -88,10 +88,12 @@ describe("resignHistoryForType", () => {
 describe("debtBecomesAsset", () => {
   it("flips only when a debt moves to an asset type that cannot be overdrawn", () => {
     // Keeps its sign: any debt moving to Current (it can be overdrawn).
-    expect(debtBecomesAsset("Overdraft", "Current")).toBe(false);
+    expect(debtBecomesAsset("Loan", "Current")).toBe(false);
     expect(debtBecomesAsset("Credit Card", "Current")).toBe(false);
     // Flips: a debt moving to an asset that cannot go below zero.
-    expect(debtBecomesAsset("Overdraft", "Saving")).toBe(true);
+    expect(debtBecomesAsset("Mortgage", "Saving")).toBe(true);
+    // Overdraft is no longer a debt type (OverdraftToCurrent1796930000000).
+    expect(debtBecomesAsset("Overdraft", "Saving")).toBe(false);
     expect(debtBecomesAsset("Loan", "Saving")).toBe(true);
     expect(debtBecomesAsset("Credit Card", "Investment")).toBe(true);
     // No flip: debt to debt, asset to anything, or no old type (bank sync).

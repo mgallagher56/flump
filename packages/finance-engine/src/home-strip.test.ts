@@ -544,7 +544,7 @@ describe("selectHomeStripFromRows", () => {
     expect(
       selectHomeStripFromRows({
         budgetEntries: [null, row("Salary", "income", 2085, { isIncome: true }), undefined],
-        accounts: [{ id: "acc-od", name: "Overdraft", type: "Overdraft", balance: 400 }],
+        accounts: [{ id: "acc-cc", name: "Card", type: "Credit Card", balance: 400 }],
         profile: { monthlyTakeHome: 2085 },
         today: new Date("2027-06-01T12:00:00Z"),
       }),

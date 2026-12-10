@@ -80,15 +80,21 @@ describe("checkAliasMatches: a staged overdraft matches only a current account",
   ];
   const toAccount = new Map([["od", ACCOUNT]]);
 
-  it.each(["Current", "Overdraft"])("lets it match a %s account", (type) => {
-    expect(() => checkAliasMatches(overdraft, toAccount, new Map([[ACCOUNT, type]]))).not.toThrow();
+  it("lets it match a Current account", () => {
+    expect(() =>
+      checkAliasMatches(overdraft, toAccount, new Map([[ACCOUNT, "Current"]])),
+    ).not.toThrow();
   });
 
-  it.each(["Saving", "Credit Card", "Loan"])("refuses to match it to a %s account", (type) => {
-    expect(() => checkAliasMatches(overdraft, toAccount, new Map([[ACCOUNT, type]]))).toThrow(
-      "Imported account in row od: an overdraft can be matched only to a current account",
-    );
-  });
+  // "Overdraft": no saved account has that type any more (OverdraftToCurrent1796930000000).
+  it.each(["Saving", "Credit Card", "Loan", "Overdraft"])(
+    "refuses to match it to a %s account",
+    (type) => {
+      expect(() => checkAliasMatches(overdraft, toAccount, new Map([[ACCOUNT, type]]))).toThrow(
+        "Imported account in row od: an overdraft can be matched only to a current account",
+      );
+    },
+  );
 
   it("lets a ref staged as Current, or left unmatched, through as before", () => {
     const plain = [{ ref: "od", name: "Everyday", type: "Current" }];

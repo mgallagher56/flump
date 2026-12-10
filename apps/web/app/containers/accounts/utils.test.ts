@@ -2,7 +2,7 @@
 import { AccountTypeEnum, isLiabilityType } from "./utils";
 
 describe("isLiabilityType", () => {
-  test.each([AccountTypeEnum.STUDENT_LOAN, AccountTypeEnum.OVERDRAFT, AccountTypeEnum.MORTGAGE])(
+  test.each([AccountTypeEnum.STUDENT_LOAN, AccountTypeEnum.CREDIT_CARD, AccountTypeEnum.MORTGAGE])(
     "treats %s as a liability",
     (type) => {
       expect(isLiabilityType(type)).toBe(true);

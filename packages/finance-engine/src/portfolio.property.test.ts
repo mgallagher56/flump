@@ -15,7 +15,7 @@ const pounds = fc.integer({ min: -2_000_000, max: 2_000_000 }); // pence-free wh
 const positive = fc.integer({ min: 1, max: 1_000_000 });
 
 const assetType = fc.constantFrom("Current", "Saving", "Investment", "Pension", "Property");
-const liabilityType = fc.constantFrom("Credit Card", "Loan", "Mortgage", "Overdraft");
+const liabilityType = fc.constantFrom("Credit Card", "Loan", "Mortgage");
 const anyType = fc.oneof(assetType, liabilityType, fc.constant("Student Loan"));
 
 const account = (id: string) =>
@@ -25,7 +25,7 @@ const accountList = fc
   .integer({ min: 0, max: 8 })
   .chain((n) => fc.tuple(...Array.from({ length: n }, (_, i) => account(`a${i}`))));
 
-const isLiab = (t: string) => ["Credit Card", "Loan", "Mortgage", "Overdraft"].includes(t);
+const isLiab = (t: string) => ["Credit Card", "Loan", "Mortgage"].includes(t);
 
 function expectedNetWorth(accounts: Array<RawAccount>): number {
   return accounts.reduce((sum, a) => {

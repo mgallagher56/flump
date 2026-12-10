@@ -9,7 +9,7 @@ export { isStoredNegativeAccountType, STORED_NEGATIVE_ACCOUNT_TYPES };
 
 /**
  * The one sign rule for a stored balance or monthly value (E30, BE-05): liabilities (Mortgage,
- * Credit Card, Loan, Overdraft, Student Loan) are stored negative, everything else keeps the sign
+ * Credit Card, Loan, Student Loan) are stored negative, everything else keeps the sign
  * it was given. Every write path uses this: account creation, balance and type edits, the
  * check-in batch, snapshot PUT, the onboarding snapshot, staged import commit and revert, and
  * bank sync. The database backs it with a CHECK on `accounts` and a deferred trigger on

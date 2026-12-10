@@ -27,7 +27,6 @@ export type RawAccountType =
   | "Pension"
   | "Property"
   | "Student Loan"
-  | "Overdraft"
   | "checking"
   | "savings"
   | "credit_card"
@@ -469,8 +468,6 @@ export class PortfolioSnapshot {
         let type: DebtType = "loan";
         if (rawLower.includes("card")) {
           type = "credit_card";
-        } else if (rawLower.includes("overdraft")) {
-          type = "overdraft";
         } else if (rawLower.includes("car")) {
           type = "car_finance";
         }

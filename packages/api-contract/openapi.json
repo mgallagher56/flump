@@ -1401,8 +1401,7 @@
                       "Investment",
                       "Pension",
                       "Property",
-                      "Student Loan",
-                      "Overdraft"
+                      "Student Loan"
                     ],
                     "type": "string"
                   }
@@ -4531,8 +4530,7 @@
                       "Investment",
                       "Pension",
                       "Property",
-                      "Student Loan",
-                      "Overdraft"
+                      "Student Loan"
                     ],
                     "type": "string"
                   }

@@ -31,15 +31,15 @@ export function isLiabilityCategory(category: FlumpAccountCategory): boolean {
 /**
  * Account types whose stored balance and monthly history are always negative (BE-05, audit H6).
  * The one list behind the stored-balance sign rule: every backend write path goes through
- * `normalizeStoredBalance`, and migration LiabilitySignRule1794358050000 copies this list into
- * a database CHECK and trigger (a test keeps the two in step). Adding a type here needs a new
- * migration that re-signs existing rows and replaces the constraint.
+ * `normalizeStoredBalance`, and the database backs it with a CHECK and triggers over a frozen copy,
+ * last replaced by migration OverdraftToCurrent1796930000000 (Overdraft accounts became current
+ * accounts; a test keeps the two in step). Changing the types needs a new migration that re-signs
+ * existing rows and replaces the constraint.
  */
 export const STORED_NEGATIVE_ACCOUNT_TYPES = [
   "Mortgage",
   "Credit Card",
   "Loan",
-  "Overdraft",
   "Student Loan",
 ] as const;
 

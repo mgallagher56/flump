@@ -63,7 +63,7 @@ export type RefAccount = { id: string; type: string; connected: boolean };
 
 /**
  * Refuses a ref staged under an alias matched to an existing account its balances do not fit: an
- * incoming Overdraft, staged below zero, matches only a current account or a saved Overdraft.
+ * incoming Overdraft, staged below zero, matches only a current account.
  */
 export function checkAliasMatches(
   staged: ReadonlyArray<StagedAccount>,

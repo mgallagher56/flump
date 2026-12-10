@@ -17,8 +17,9 @@ export const importMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "must be 
 export const batchIdSchema = z.uuid();
 
 /**
- * The import backend's account types (the same list as the accounts API). "Overdraft" is still
- * taken so an older client keeps working: Flump stages it as a `Current` account below zero.
+ * The import backend's account types: the accounts API's ten, plus "Overdraft", still taken so an
+ * older client keeps working. Flump stages it as a `Current` account below zero (there is no
+ * Overdraft account type since 10 December 2026).
  */
 export const IMPORT_ACCOUNT_TYPES = [
   "Current",

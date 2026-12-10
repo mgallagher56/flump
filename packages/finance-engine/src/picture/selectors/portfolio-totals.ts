@@ -159,7 +159,7 @@ export function buildConsumerDebtWorking(
 }
 
 /**
- * What the person owes on cards, loans, Overdraft accounts and overdrawn Current accounts, or null
+ * What the person owes on cards, loans and overdrawn Current accounts, or null
  * when that is £0 or less. Home's "What you owe" reads it, with or without a debt account (ruled
  * by `fable-decider`, 27 November 2026: an overdrawn current account alone is owed). A savings,
  * investment, pension or property balance below zero is not counted: it is a balance to check,

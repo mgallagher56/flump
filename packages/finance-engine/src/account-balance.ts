@@ -18,12 +18,11 @@ export const OWED_ACCOUNT_TYPES: ReadonlyArray<string> = [
   "Mortgage",
   "Loan",
   "Credit Card",
-  "Overdraft",
   "Student Loan",
 ];
 
 /**
- * Mortgages, loans, credit cards, overdrafts and student loans are shown as amounts owed. (A
+ * Mortgages, loans, credit cards and student loans are shown as amounts owed. (A
  * student loan is still left out of net worth by default; that is `countsTowardNetWorth`.)
  */
 export function isOwedAccountType(type?: string | null): boolean {
@@ -342,7 +341,6 @@ export const ACCOUNT_TYPE_ORDER: ReadonlyArray<string> = [
   "Mortgage",
   "Credit Card",
   "Loan",
-  "Overdraft",
   "Student Loan",
 ];
 

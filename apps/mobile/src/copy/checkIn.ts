@@ -97,7 +97,6 @@ const TYPE_LABEL: Readonly<Record<string, string>> = {
   Mortgage: "Mortgage",
   "Credit Card": "Credit card",
   Loan: "Loan",
-  Overdraft: "Overdraft",
   "Student Loan": "Student loan",
 };
 

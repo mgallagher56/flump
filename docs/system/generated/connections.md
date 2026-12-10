@@ -354,6 +354,7 @@ flowchart LR
   s_debt --> f_account_type
   s_pension --> f_account_type
   s_imports --> f_account_type
+  s_account_service --> f_account_type
   s_mobile_account_form --> f_account_type
   f_account_type -.-> s_picture
   f_account_type -.-> s_account_service

@@ -248,5 +248,15 @@
     "kind": "removed-path",
     "where": "/v1/accounts/{id}/goal",
     "reason": "Several goals per account (owner, 10 Dec 2026; independent Fable decider guard sign-off 10 Dec 2026): the one-goal GET, PUT and DELETE are replaced by GET /account-goals, GET and POST /accounts/{id}/goals, PATCH and DELETE /account-goals/{id}. Only the web app called them, and it moves in the same change; the mobile app never called them and is not released."
+  },
+  {
+    "kind": "narrowed-request-type",
+    "where": "POST /v1/accounts request body.type",
+    "reason": "Owner decision (10 December 2026, \"Convert to current accounts\"): saved Overdraft accounts became Current accounts (migration OverdraftToCurrent1796930000000) and Overdraft is no longer an account type, so a request naming it gets a 400 instead of a database error. The web and mobile add forms stopped offering it in the overdraft-on-current change; imports and the AI tools still take it as a current account below zero. Responses still allow it for an older backend."
+  },
+  {
+    "kind": "narrowed-request-type",
+    "where": "PATCH /v1/accounts/{id} request body.type",
+    "reason": "Owner decision (10 December 2026, \"Convert to current accounts\"): saved Overdraft accounts became Current accounts (migration OverdraftToCurrent1796930000000) and Overdraft is no longer an account type, so a request naming it gets a 400 instead of a database error. The web and mobile add forms stopped offering it in the overdraft-on-current change; imports and the AI tools still take it as a current account below zero. Responses still allow it for an older backend."
   }
 ]
