@@ -98,8 +98,8 @@ export const Scenario: Story = {
     const hero = canvasElement.querySelector("[data-tone='hero']");
     const saved = hero.parentElement;
     const before = saved.textContent;
-    const slider = canvas.getAllByRole("slider", { name: /Extra payment each month/i })[0];
-    await fireEvent.change(slider, { target: { value: "300" } });
+    const amount = canvas.getAllByRole("textbox", { name: /Extra payment each month input/i })[0];
+    await fireEvent.change(amount, { target: { value: "300" } });
     await expect(
       canvas.getAllByRole("button", { name: "Reset to saved figures" }).length,
     ).toBeGreaterThan(0);
