@@ -106,6 +106,14 @@ const BudgetContainer: FC = () => {
   const { updateProfile, markChecklistStep } = useUserProfile();
 
   const [view, setView] = useState<BudgetView>("budget");
+  /**
+   * True once the person asked to replace one of their entries with a saved figure ("Replace one
+   * of your entries instead"). Only then do entries offer "Use your take-home pay" (or rent): the
+   * engine cannot tell which row is pay (rows carry no income type and a name decides nothing), so
+   * an offer on every row in plain editing put it on self-employed and rental income too (owner,
+   * 10 Dec 2026).
+   */
+  const [choosingEntry, setChoosingEntry] = useState(false);
   // Fixed when the wizard opens, so saving amounts part way through never switches its mode.
   const [wizardMode, setWizardMode] = useState<"setup" | "add">("setup");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -464,6 +472,7 @@ const BudgetContainer: FC = () => {
    * fold. Focus moves to its heading and scrolls it into view (phone audit P33, UX A3).
    */
   const openEditor = () => {
+    setChoosingEntry(false);
     setView("editing");
     requestAnimationFrame(() =>
       document.getElementById("budget-editor-heading")?.focus({ preventScroll: false }),
@@ -615,7 +624,11 @@ const BudgetContainer: FC = () => {
             <>
               {/* Removing or zeroing every entry keeps the editor open until Finish editing. */}
               {!isBudgetEmpty && <BudgetOverview entries={entries} picture={picture} />}
-              <BudgetLinkNotice offers={picture.budgetLinkOffers} onAdd={addLinkedEntry} />
+              <BudgetLinkNotice
+                offers={picture.budgetLinkOffers}
+                onAdd={addLinkedEntry}
+                onChooseEntry={choosingEntry ? undefined : () => setChoosingEntry(true)}
+              />
               <BudgetEditor
                 categories={allCategories}
                 partnerMode={Boolean(userProfile?.partnerMode)}
@@ -630,7 +643,7 @@ const BudgetContainer: FC = () => {
                 linkableAccounts={linkableAccounts}
                 accountLinkOffers={picture.budgetAccountLinkOffers}
                 shadowedIds={picture.shadowedBudgetRowIds}
-                linkOffers={picture.budgetLinkOffers}
+                linkOffers={choosingEntry ? picture.budgetLinkOffers : []}
                 housingStatus={housingStatus}
                 onSaveHousing={handleSaveHousing}
                 onFinishEditing={() => setView("budget")}
@@ -659,7 +672,10 @@ const BudgetContainer: FC = () => {
               <BudgetLinkNotice
                 offers={picture.budgetLinkOffers}
                 onAdd={addLinkedEntry}
-                onChooseEntry={() => setView("editing")}
+                onChooseEntry={() => {
+                  setChoosingEntry(true);
+                  setView("editing");
+                }}
               />
             </>
           )}
