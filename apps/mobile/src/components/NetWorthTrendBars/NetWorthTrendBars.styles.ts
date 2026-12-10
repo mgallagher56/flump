@@ -42,12 +42,18 @@ export const trendInk = (theme: Theme) => ({
   latest: theme.colors["text.heroFigure"],
 });
 
-export const createStyles = () =>
+export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     root: { alignSelf: "stretch" },
     plot: { width: TREND_PLOT_WIDTH, height: TREND_PLOT_HEIGHT, maxWidth: "100%" },
     // The whole drawing is one touch (at least 48 points each way); the tap's x picks the bar.
     touch: { width: "100%", height: "100%" },
-    // Under the bars in the hero's end padding, so a tap never moves the card (web's narrow hero).
-    readout: { position: "absolute", top: "100%", right: 0 },
+    // A line under the bars, ending where they end. In flow, so at large text it wraps and the
+    // hero grows rather than drawing over the link below it.
+    readout: {
+      width: TREND_PLOT_WIDTH,
+      maxWidth: "100%",
+      marginTop: theme.spacing["1"],
+      textAlign: "right",
+    },
   });
