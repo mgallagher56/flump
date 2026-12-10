@@ -41,6 +41,10 @@ export function hitBounds(
   const centres = slots.flatMap((bar, i) =>
     bar === null ? [] : [{ month: bar.month, cx: xFor(i, slots.length) }],
   );
+  if (centres.length === 1 && centres[0]) {
+    // One bar alone takes the whole width.
+    return [{ month: centres[0].month, left: 0, right: V.width }];
+  }
   return centres.map(({ month, cx }, i) => {
     const prev = centres[i - 1];
     const next = centres[i + 1];
@@ -75,7 +79,9 @@ function trendSummary(trend: NetWorthTrend): string {
  * for a fall. The drawing is hidden from screen readers, which hear the same months as one list.
  * Where amounts are hidden (E12 S18) every bar is drawn level and the summary says "Hidden".
  *
- * A tap on a bar names its month and figure under the bars and lifts the bar to full ink, as web's
+ * A tap on a bar names its month and figure on a line under the bars (in flow, so it wraps and
+ * grows with the person's text size rather than spilling out of the hero) and lifts the bar to
+ * full ink, as web's
  * readout (C8; Marc, 10 Dec 2026: history stays on the link under the hero). The whole drawing is
  * one touch, at least 48 points each way, and the tap picks the bar whose share of the width it
  * lands in, each bar's share reaching halfway to its neighbours. Tapping the same bar again clears
@@ -83,7 +89,7 @@ function trendSummary(trend: NetWorthTrend): string {
  */
 export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWorthTrendBarsProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(), []);
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const ink = trendInk(theme);
   const hidden = useAmountsHidden();
   const [active, setActive] = useState<string | null>(null);
@@ -132,71 +138,77 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
           style={styles.touch}
           testID={`${testID}-touch`}
         >
-          <Svg
-            width="100%"
-            height="100%"
-            viewBox={`0 0 ${V.width} ${V.height}`}
-            testID={`${testID}-plot`}
-          >
-            <Line
-              testID={`${testID}-zero`}
-              x1={0}
-              x2={V.width}
-              y1={zeroY}
-              y2={zeroY}
-              stroke={ink.earlier}
-              strokeOpacity={MARK_OPACITY}
-              strokeWidth={V.zeroStroke}
-            />
-            {slots.map((bar, i) => {
-              const cx = xFor(i, slots.length);
-              if (bar === null) {
+          {/* The touch is always the Pressable's, so locationX is measured from its left edge (on
+            iOS a touch on an svg shape would otherwise be measured from that shape). */}
+          <View pointerEvents="none" style={styles.touch}>
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox={`0 0 ${V.width} ${V.height}`}
+              testID={`${testID}-plot`}
+            >
+              <Line
+                testID={`${testID}-zero`}
+                x1={0}
+                x2={V.width}
+                y1={zeroY}
+                y2={zeroY}
+                stroke={ink.earlier}
+                strokeOpacity={MARK_OPACITY}
+                strokeWidth={V.zeroStroke}
+              />
+              {slots.map((bar, i) => {
+                const cx = xFor(i, slots.length);
+                if (bar === null) {
+                  return (
+                    <Circle
+                      key={`gap-${i}`}
+                      testID={`${testID}-gap-${i}`}
+                      cx={cx}
+                      cy={dotY}
+                      r={V.gapDotRadius}
+                      fill={ink.earlier}
+                      fillOpacity={MARK_OPACITY}
+                    />
+                  );
+                }
+                const percent = hidden ? HIDDEN_LEVEL : fitted ? bar.fittedHeight : bar.height;
+                const h = round2((percent / 100) * plotHeight);
+                if (h === 0) {
+                  return null;
+                }
+                const y = fitted
+                  ? round2(V.base - h)
+                  : round2(V.top + (bar.top / 100) * plotHeight);
                 return (
-                  <Circle
-                    key={`gap-${i}`}
-                    testID={`${testID}-gap-${i}`}
-                    cx={cx}
-                    cy={dotY}
-                    r={V.gapDotRadius}
-                    fill={ink.earlier}
-                    fillOpacity={MARK_OPACITY}
+                  <Rect
+                    key={bar.month}
+                    testID={`${testID}-bar-${bar.month}`}
+                    x={round2(cx - V.barWidth / 2)}
+                    y={y}
+                    width={V.barWidth}
+                    height={h}
+                    rx={V.barRadius}
+                    fill={bar.latest ? ink.latest : ink.earlier}
+                    fillOpacity={bar.latest || bar.month === active ? 1 : MARK_OPACITY}
                   />
                 );
-              }
-              const percent = hidden ? HIDDEN_LEVEL : fitted ? bar.fittedHeight : bar.height;
-              const h = round2((percent / 100) * plotHeight);
-              if (h === 0) {
-                return null;
-              }
-              const y = fitted ? round2(V.base - h) : round2(V.top + (bar.top / 100) * plotHeight);
-              return (
-                <Rect
-                  key={bar.month}
-                  testID={`${testID}-bar-${bar.month}`}
-                  x={round2(cx - V.barWidth / 2)}
-                  y={y}
-                  width={V.barWidth}
-                  height={h}
-                  rx={V.barRadius}
-                  fill={bar.latest ? ink.latest : ink.earlier}
-                  fillOpacity={bar.latest || bar.month === active ? 1 : MARK_OPACITY}
-                />
-              );
-            })}
-          </Svg>
+              })}
+            </Svg>
+          </View>
         </Pressable>
-        {activeBar ? (
-          <Text
-            color="onHero"
-            style={styles.readout}
-            tabular
-            testID={`${testID}-readout`}
-            textStyle="label.sm"
-          >
-            {readoutLine(activeBar, hidden)}
-          </Text>
-        ) : null}
       </View>
+      {activeBar ? (
+        <Text
+          color="onHero"
+          style={styles.readout}
+          tabular
+          testID={`${testID}-readout`}
+          textStyle="label.sm"
+        >
+          {readoutLine(activeBar, hidden)}
+        </Text>
+      ) : null}
     </View>
   );
 }

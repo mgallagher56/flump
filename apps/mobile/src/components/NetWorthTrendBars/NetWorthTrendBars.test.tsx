@@ -189,6 +189,13 @@ describe("NetWorthTrendBars", () => {
       ]);
     });
 
+    it("gives one bar alone the whole width", async () => {
+      await draw("oneMonth");
+      // The bar centres at 256; a tap at the far left still reads it.
+      await tapAt(5);
+      expect(readout()).toHaveTextContent("October 2026: £4,000");
+    });
+
     it("is one touch the screen reader passes by", async () => {
       await draw("sevenMonths");
       expect(props("net-worth-trend-touch").accessible).toBe(false);
