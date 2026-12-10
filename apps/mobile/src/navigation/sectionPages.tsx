@@ -38,7 +38,7 @@ const addAccount = (type: string) => router.push({ pathname: "/accounts/new", pa
 const editAccount = (id: string) =>
   router.push({ pathname: "/accounts/[id]/edit", params: { id } });
 
-/** A goal's account page, from Savings' "Your goals". */
+/** An account's own page (a goal's account from Savings, an overdrawn current account on Debt). */
 const openAccount = (id: string) => router.push({ pathname: "/accounts/[id]", params: { id } });
 
 /** Mortgage's and Savings' links to Mortgage estimates, on top of the page so Back returns here. */
@@ -59,6 +59,7 @@ export function DebtSectionPage() {
         onOpenCalculators={() => openPage("tools")}
         onAddDebt={() => addAccount("Credit Card")}
         onEditDebt={editAccount}
+        onOpenAccount={openAccount}
         onOpenBudget={() => openTab("/budget")}
       />
     </OfflineReading>

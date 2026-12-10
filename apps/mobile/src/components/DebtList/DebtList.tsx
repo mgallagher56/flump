@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Ref } from "react";
 import { View } from "react-native";
-import { editDebt, LIST } from "../../copy/debt";
+import { editDebt, LIST, viewAccount } from "../../copy/debt";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountRow } from "../AccountRow/AccountRow";
 import { Card } from "../Card/Card";
@@ -26,6 +26,13 @@ export interface DebtListProps {
   onEdit?: (id: string) => void;
   /** The "Your debts" heading, for the what-if's "Update your details" to move focus to. */
   headingRef?: Ref<TextRef>;
+  /**
+   * Current accounts below zero, after the debts (web's read-only rows): each opens its account,
+   * never the debt form. Their amount is in the total above; they are not in the payoff plan.
+   */
+  overdrawn?: ReadonlyArray<DebtListRow>;
+  /** Opens an overdrawn current account's page. */
+  onOpenAccount?: (id: string) => void;
   /** Defaults to "debt-list". */
   testID?: string;
 }
@@ -36,7 +43,14 @@ export interface DebtListProps {
  * ordinary text colour. Each row is the one control that opens the debt's edit form; past eight
  * rows the rest sit behind "Show all debts". Offline the rows are read-only.
  */
-export function DebtList({ debts, onEdit, headingRef, testID = "debt-list" }: DebtListProps) {
+export function DebtList({
+  debts,
+  onEdit,
+  overdrawn = [],
+  onOpenAccount,
+  headingRef,
+  testID = "debt-list",
+}: DebtListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const row = (debt: DebtListRow) => (
@@ -73,6 +87,17 @@ export function DebtList({ debts, onEdit, headingRef, testID = "debt-list" }: De
             {rest.map(row)}
           </CollapsibleDrawer>
         ) : null}
+        {overdrawn.map((account) => (
+          <AccountRow
+            key={account.id}
+            name={account.name}
+            typeLine={account.detail}
+            balance={account.balance}
+            onPress={onOpenAccount ? () => onOpenAccount(account.id) : undefined}
+            accessibilityHint={onOpenAccount ? viewAccount(account.name) : undefined}
+            testID={`${testID}-overdrawn-${account.id}`}
+          />
+        ))}
       </Card>
     </View>
   );

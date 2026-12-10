@@ -218,6 +218,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenCalculators={noop}
         onAddDebt={noop}
         onEditDebt={noop}
+        onOpenAccount={noop}
         onOpenBudget={noop}
         now={NOW}
       />

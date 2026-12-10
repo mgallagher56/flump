@@ -26,6 +26,7 @@ import {
   debtHeadline,
   debtRowDetail,
   overdrawnCurrentSentence,
+  overdrawnRowDetail,
   PROMO_REVERT_ASSUMED_LINE,
   payingCaption,
   SUMMARY,
@@ -62,6 +63,8 @@ export interface DebtProps {
   onAddDebt: () => void;
   /** Opens S8's account form for this debt; delete sits inside it. */
   onEditDebt: (id: string) => void;
+  /** Opens an overdrawn current account's page (its read-only row in "Your debts"). */
+  onOpenAccount: (id: string) => void;
   /** Opens the Budget tab, where the budget behind "left over" is set up. */
   onOpenBudget: () => void;
   /** Injected clock for tests. */
@@ -84,6 +87,7 @@ export function Debt({
   onOpenCalculators,
   onAddDebt,
   onEditDebt,
+  onOpenAccount,
   onOpenBudget,
   now = () => new Date(),
 }: DebtProps) {
@@ -122,6 +126,7 @@ export function Debt({
         onOpenCalculators={onOpenCalculators}
         onAddDebt={onAddDebt}
         onEditDebt={onEditDebt}
+        onOpenAccount={onOpenAccount}
         onOpenBudget={onOpenBudget}
         today={now}
         jump={jump}
@@ -168,6 +173,7 @@ function Body({
   onOpenCalculators(): void;
   onAddDebt(): void;
   onEditDebt(id: string): void;
+  onOpenAccount(id: string): void;
   onOpenBudget(): void;
   today: () => Date;
   jump: DebtJump;
@@ -207,6 +213,7 @@ function Ready({
   onOpenCalculators,
   onAddDebt,
   onEditDebt,
+  onOpenAccount,
   onOpenBudget,
   today,
   jump,
@@ -216,6 +223,7 @@ function Ready({
   onOpenCalculators: () => void;
   onAddDebt: () => void;
   onEditDebt: (id: string) => void;
+  onOpenAccount: (id: string) => void;
   onOpenBudget: () => void;
   today: () => Date;
   jump: DebtJump;
@@ -323,6 +331,13 @@ function Ready({
             balance: debt.balance ?? 0,
           }))}
           onEdit={offline ? undefined : onEditDebt}
+          overdrawn={page.overdrawnAccounts.map((account) => ({
+            id: account.id,
+            name: account.name,
+            detail: overdrawnRowDetail(account.limit),
+            balance: account.overdrawn,
+          }))}
+          onOpenAccount={onOpenAccount}
           testID="debt-list"
         />
       </View>

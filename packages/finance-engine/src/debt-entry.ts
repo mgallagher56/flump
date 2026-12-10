@@ -15,6 +15,7 @@ export {
   type DebtPageRows,
   debtLeftOver,
   debtPageDebts,
+  debtPageOverdrawnAccounts,
   debtScenarioOutcome,
   formatPayoffDuration,
   interestInFirstYear,
@@ -27,6 +28,7 @@ export {
   selectDebtPageFromRows,
   selectPayExtra,
 } from "./debt-page.js";
+export type { OverdrawnCurrentAccount } from "./portfolio.js";
 export {
   ASSUMED_PROMO_REVERT_APR_PCT,
   calculateDebtSchedule,

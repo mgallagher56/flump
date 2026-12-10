@@ -1,8 +1,9 @@
-import type { DebtItem } from "@flump/finance-engine";
+import type { DebtItem, OverdrawnCurrentAccount } from "@flump/finance-engine";
 import { CreditCard, Pencil } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, Icon, PageSection } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
+import { Link } from "react-router";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { AddDebtDialog } from "../AddDebtDialog/AddDebtDialog";
 import {
@@ -32,6 +33,12 @@ export interface DebtAccountsListProps {
   editingId?: string | null;
   onEditingIdChange?: (id: string | null) => void;
   partnerMode?: boolean;
+  /**
+   * Current accounts below zero (the engine's `debtPageOverdrawnAccounts`), listed after the debts.
+   * Read-only: each links to its account, where the overdraft is changed. Never edited or deleted
+   * here, and not in the payoff plan; their amount is in the total above.
+   */
+  overdrawnAccounts?: ReadonlyArray<OverdrawnCurrentAccount>;
   className?: string;
 }
 
@@ -77,6 +84,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
   editingId: controlledEditingId,
   onEditingIdChange,
   partnerMode = false,
+  overdrawnAccounts = [],
   className,
 }) => {
   const { formatCurrency } = useFormatCurrency();
@@ -149,11 +157,11 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
       title="Your debts"
     >
       <div className={listCard()}>
-        {debts.length === 0 ? (
+        {debts.length === 0 && overdrawnAccounts.length === 0 ? (
           <p className={listSubtitle}>No debts added</p>
         ) : (
           <>
-            {renderRows(visible, "Your debts")}
+            {visible.length > 0 ? renderRows(visible, "Your debts") : null}
             {rest.length > 0 ? (
               <div className={drawerWrap}>
                 <CollapsibleDrawer
@@ -166,6 +174,42 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
                   {renderRows(rest, "More debts")}
                 </CollapsibleDrawer>
               </div>
+            ) : null}
+            {overdrawnAccounts.length > 0 ? (
+              <ul aria-label="Overdrawn current accounts" className={listReset}>
+                {overdrawnAccounts.map((account) => (
+                  <li
+                    className={rowItem}
+                    data-list-row=""
+                    data-overdrawn-account={account.id}
+                    key={account.id}
+                  >
+                    <div className={rowMain}>
+                      <span className={rowName}>{account.name}</span>
+                      <span className={rowDetail}>
+                        Current account below zero
+                        {account.limit !== null ? (
+                          <>
+                            {" · "}
+                            <span>{`Overdraft limit ${formatCurrency(account.limit, { maximumFractionDigits: 0 })}`}</span>
+                          </>
+                        ) : null}
+                      </span>
+                    </div>
+                    <div className={rowFigures}>
+                      <span className={balanceFigure}>{formatCurrency(account.overdrawn)}</span>
+                      <Button asChild size="sm" variant="ghost">
+                        <Link
+                          aria-label={`View ${account.name}`}
+                          to={`/app/accounts/${account.id}`}
+                        >
+                          View
+                        </Link>
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             ) : null}
           </>
         )}

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   debtLeftOver,
   debtPageDebts,
+  debtPageOverdrawnAccounts,
   debtScenarioOutcome,
   formatPayoffDuration,
   interestInFirstYear,
@@ -690,6 +691,15 @@ describe("selectDebtPageFromRows", () => {
       monthlySurplusLeavesOut: null,
       consumerDebtTotal: 1400,
     });
+    // The overdrawn current account is listed read-only, not as a payoff debt: 200 below zero.
+    // The list adds up to the hero: 1,200 (card) + 200 (overdrawn) = 1,400.
+    expect(page.overdrawnAccounts).toEqual([
+      { id: "cur", name: "Current", overdrawn: 200, limit: null },
+    ]);
+    const listed =
+      page.debts.reduce((sum, d) => sum + (d.balance ?? 0), 0) +
+      page.overdrawnAccounts.reduce((sum, a) => sum + a.overdrawn, 0);
+    expect(listed).toBe(1400);
     expect(page.savedComparison.minimumOnly.months).toBe(12);
   });
 
@@ -702,6 +712,55 @@ describe("selectDebtPageFromRows", () => {
       monthlySurplus: null,
       consumerDebtTotal: null,
       overdrawnCurrentCount: 0,
+      overdrawnAccounts: [],
     });
+  });
+});
+
+describe("debtPageOverdrawnAccounts", () => {
+  it("lists current accounts below zero with their limit, at the user's share", () => {
+    // Sole, 120.50 below zero with a 500 limit: 120.50 overdrawn, limit 500.
+    // Joint at 50%, 300 below zero with a 1,000 limit: 300 x 50% = 150 overdrawn; the limit is
+    // the bank's, kept whole at 1,000.
+    // In credit (+40) and exactly 0: not listed. A savings account is never listed. A card is a
+    // payoff debt, not an overdrawn account.
+    const rows = debtPageOverdrawnAccounts(
+      [
+        { id: "a", name: "Everyday", type: "Current", balance: -120.5, creditLimit: 500 },
+        {
+          id: "b",
+          name: "Joint",
+          type: "Current",
+          balance: -300,
+          creditLimit: 1000,
+          ownership: "joint",
+          sharePercent: 50,
+        },
+        { id: "c", name: "Bills", type: "Current", balance: 40, creditLimit: 250 },
+        { id: "d", name: "Zero", type: "Current", balance: 0 },
+        { id: "e", name: "Pot", type: "Saving", balance: -10 },
+        { id: "f", name: "Card", type: "Credit Card", balance: -900 },
+      ],
+      [],
+    );
+    expect(rows).toEqual([
+      { id: "a", name: "Everyday", overdrawn: 120.5, limit: 500 },
+      { id: "b", name: "Joint", overdrawn: 150, limit: 1000 },
+    ]);
+  });
+
+  it("a limit of 0 or none is no limit", () => {
+    const rows = debtPageOverdrawnAccounts(
+      [
+        { id: "a", name: "A", type: "Current", balance: -10, creditLimit: 0 },
+        { id: "b", name: "B", type: "Current", balance: -20, creditLimit: null },
+      ],
+      [],
+    );
+    expect(rows.map((r) => r.limit)).toEqual([null, null]);
+  });
+
+  it("no rows lists nothing", () => {
+    expect(debtPageOverdrawnAccounts(null, undefined)).toEqual([]);
   });
 });

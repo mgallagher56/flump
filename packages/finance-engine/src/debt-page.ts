@@ -11,7 +11,7 @@ import type { Figure } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import { selectConsumerDebtTotal, selectDebtTotals } from "./picture/selectors/portfolio-totals.js";
 import { PortfolioSnapshot } from "./portfolio.js";
-import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import type { OverdrawnCurrentAccount, RawAccount, RawAccountDetail } from "./portfolio.js";
 import type {
   AvalancheVsSnowballComparison,
   DebtItem,
@@ -66,6 +66,21 @@ export function debtPageDebts(
         : {}),
     };
   });
+}
+
+/**
+ * The current accounts below zero that "Your debts" lists after the debts, read-only: each links
+ * to its account and is never edited, deleted or put in the payoff plan. With the debts' balances
+ * they add up to the hero's total (`getTotalConsumerDebt`).
+ */
+export function debtPageOverdrawnAccounts(
+  accounts: ReadonlyArray<RawAccount> | null | undefined,
+  details: ReadonlyArray<RawAccountDetail> | null | undefined,
+): Array<OverdrawnCurrentAccount> {
+  return new PortfolioSnapshot(
+    [...(accounts ?? [])],
+    [...(details ?? [])],
+  ).getOverdrawnCurrentAccounts();
 }
 
 /** The saved figures above the what-if: the hero, the strip and the one prompt. */
@@ -379,6 +394,8 @@ export type DebtPageRows = BudgetPageRows;
 /** The Debt page from the API rows: the one call the mobile app's Debt screen makes. */
 export interface DebtPage extends DebtPageFigures {
   debts: Array<DebtPageDebt>;
+  /** Current accounts below zero, listed read-only after the debts. */
+  overdrawnAccounts: Array<OverdrawnCurrentAccount>;
   /** What the budget leaves over each month, or null with no budget income. */
   monthlySurplus: number | null;
   monthlySurplusLeavesOut: string | null;
@@ -410,6 +427,7 @@ export function selectDebtPageFromRows(rows: DebtPageRows): DebtPage {
     }),
     ...debtLeftOver(budget),
     debts,
+    overdrawnAccounts: snapshot.getOverdrawnCurrentAccounts(),
     consumerDebtTotal: selectConsumerDebtTotal(snapshot),
     savedComparison: compareAvalancheAndSnowball(debts, 0),
   };

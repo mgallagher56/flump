@@ -30,6 +30,8 @@ interface Seed {
   nov?: number;
   interestRate?: number;
   monthlyContribution?: number;
+  /** A card's limit, or a current account's arranged overdraft limit. */
+  creditLimit?: number;
   /** Other recorded months of 2026, by month number (May is 5). */
   months?: Readonly<Partial<Record<number, number>>>;
   /** How a month's figure was given, by month number; "manual" when not named. */
@@ -94,6 +96,7 @@ export function household(
       balance: s.balance,
       interestRate: s.interestRate ?? null,
       monthlyContribution: s.monthlyContribution ?? null,
+      ...(s.creditLimit !== undefined && { creditLimit: s.creditLimit }),
       termMonths: null,
       fixedRateEndDate: null,
       isCurrent: true,

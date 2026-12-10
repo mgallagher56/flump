@@ -68,6 +68,16 @@ export interface RawAccountDetail {
   [key: string]: any;
 }
 
+/** A current account below zero, as the Debt page lists it (read-only). */
+export interface OverdrawnCurrentAccount {
+  id: string;
+  name: string;
+  /** The amount below zero at the user's share, a positive figure. */
+  overdrawn: number;
+  /** The arranged overdraft limit as stored, or null when none is set (or it is 0). */
+  limit: number | null;
+}
+
 export interface ResolvedAccount {
   id: string;
   name: string;
@@ -425,12 +435,31 @@ export class PortfolioSnapshot {
   }
 
   /**
+   * Current accounts below zero, each with the amount overdrawn at the user's share and its
+   * arranged overdraft limit as stored (null when none is set). The amounts add up to the cash
+   * part of getTotalConsumerDebt(). Read-only on the Debt page: they link to the account and are
+   * never edited or deleted there, and they are not payoff items (see toDebtItems).
+   */
+  getOverdrawnCurrentAccounts(): Array<OverdrawnCurrentAccount> {
+    return this.resolvedAccounts
+      .filter((a) => a.category === "cash" && a.overdrawnAmount > 0)
+      .map((a) => {
+        const raw = this.rawById.get(a.id);
+        const limit =
+          raw && hasStoredNumber(raw.creditLimit) && Number(raw.creditLimit) > 0
+            ? Number(raw.creditLimit)
+            : null;
+        return { id: a.id, name: a.name, overdrawn: a.overdrawnAmount, limit };
+      });
+  }
+
+  /**
    * Translates consumer debt accounts directly into DebtItem[] for consumption by the debt engine.
    *
    * Overdrawn cash accounts are deliberately NOT emitted: a DebtItem carries the real account id,
    * and the Debt page edits and deletes by that id, so it would delete the current account.
-   * Their overdrawn amount is in getTotalConsumerDebt()/getTotalLiabilities(). Follow-up: an
-   * overdraft line on the Debt page needs a read-only derived item (no account id actions).
+   * Their overdrawn amount is in getTotalConsumerDebt()/getTotalLiabilities(), and the Debt page
+   * lists them read-only from getOverdrawnCurrentAccounts().
    */
   toDebtItems(): Array<DebtItem> {
     return this.resolvedAccounts

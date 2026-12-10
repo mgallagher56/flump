@@ -58,6 +58,19 @@ describe("DebtList", () => {
     );
   });
 
+  it("an overdrawn current account's row comes after the debts and opens its account, not the form", async () => {
+    const onEdit = jest.fn();
+    const onOpenAccount = jest.fn();
+    await draw({ ...debtListStates.overdrawn, onEdit, onOpenAccount });
+    const row = screen.getByRole("link", {
+      name: "Everyday, Current account below zero, Overdraft limit £500, £240",
+    });
+    expect(row.props.accessibilityHint).toBe("View Everyday");
+    await userEvent.setup().press(row);
+    expect(onOpenAccount).toHaveBeenCalledWith("current");
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
   it("eight rows show; the rest sit behind Show all debts", async () => {
     await draw(debtListStates.long);
     expect(screen.getAllByRole("link")).toHaveLength(8);
