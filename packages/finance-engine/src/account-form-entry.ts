@@ -7,7 +7,11 @@
 
 export { isOwedAccountType } from "./account-balance.js";
 export {
+  ACCOUNT_FORM_SECTION_HEADINGS,
   ACCOUNT_FORM_TYPES,
+  type AccountFormSection,
+  type AccountFormSectionId,
+  accountFormSections,
   ACCOUNT_SUBTYPE_LABEL,
   type AccountFieldSet,
   type AccountFormFields,

@@ -1,9 +1,11 @@
 import {
   ACCOUNT_FORM_TYPES,
+  accountFormSections,
   MORTGAGE_REPAYMENT_OPTIONS,
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine/account-form";
+import type { AccountFormSectionId } from "@flump/finance-engine/account-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "../../components/Button/Button";
@@ -18,6 +20,7 @@ import { OptionList } from "../../components/OptionList/OptionList";
 import { PercentInput } from "../../components/PercentInput/PercentInput";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
+import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Text } from "../../components/Text/Text";
@@ -283,8 +286,17 @@ function Fields({ form }: { form: Form }) {
     ? [{ value: "", label: ACCOUNT_FORM.notSet }, ...fieldSet.kind.options]
     : [];
   const balanceLabel = form.owed ? ACCOUNT_FORM.owed : ACCOUNT_FORM.balance;
+  // Web's titled sections, from the engine so both read the same; an empty one is not listed.
+  const sections = accountFormSections({
+    type: values.type,
+    showsOwnership: form.showsJoint || form.becomesSole,
+    showsProperty: links.showLinkSelect || links.showHomeValue,
+  });
+  const headingOf = (id: AccountFormSectionId): string | undefined =>
+    sections.find((section) => section.id === id)?.heading;
   return (
     <>
+      <SectionHeader title={headingOf("about") ?? ""} testID="account-form-section-about" />
       <FormField label={ACCOUNT_FORM.name} error={errors.name}>
         <TextField
           value={values.name}
@@ -331,6 +343,7 @@ function Fields({ form }: { form: Form }) {
           />
         </FormField>
       ) : null}
+      <SectionHeader title={headingOf("amount") ?? ""} testID="account-form-section-amount" />
       <FormField
         label={balanceLabel}
         hint={form.wholeBalanceHint ?? undefined}
@@ -394,39 +407,83 @@ function Fields({ form }: { form: Form }) {
           />
         </FormField>
       ) : null}
-      {form.showsJoint ? (
+      {fieldSet.creditFields ? (
         <>
-          <FormField label={ACCOUNT_FORM.ownership}>
-            <SelectField
-              label={ACCOUNT_FORM.ownership}
-              options={OWNERSHIP_OPTIONS}
-              value={values.ownership}
-              onChange={(v) => form.setOwnership(v === "joint" ? "joint" : "sole")}
+          <FormField
+            label={ACCOUNT_FORM.creditLimit}
+            hint={ACCOUNT_FORM.creditLimitHint}
+            error={errors.creditLimit}
+          >
+            <CurrencyInput
+              value={values.creditLimit === "" ? null : Number(values.creditLimit)}
+              onValueChange={(v, text) => form.setFigure("creditLimit", v, text)}
+              accessibilityLabel={ACCOUNT_FORM.creditLimit}
+              accessibilityHint={ACCOUNT_FORM.creditLimitHint}
               editable={editable}
-              testID="account-form-ownership"
+              testID="account-form-credit-limit"
             />
           </FormField>
-          {values.ownership === "joint" ? (
-            <FormField label={ACCOUNT_FORM.yourShare} error={errors.sharePercent}>
-              <PercentInput
-                value={values.sharePercent}
-                decimals={0}
-                onValueChange={form.setShare}
-                accessibilityLabel={ACCOUNT_FORM.yourShare}
-                editable={editable}
-                testID="account-form-share"
-              />
-            </FormField>
-          ) : null}
-          {form.jointLiabilityNotice ? (
-            <Note testID="account-form-joint-notice">{form.jointLiabilityNotice}</Note>
+          <FormField
+            label={ACCOUNT_FORM.promoEnds}
+            hint={ACCOUNT_FORM.promoEndsHint}
+            error={errors.promoZeroPercentUntil}
+          >
+            <DateField
+              label={ACCOUNT_FORM.promoEnds}
+              value={values.promoZeroPercentUntil}
+              onValueChange={(next) => form.setDate("promoZeroPercentUntil", next)}
+              clearable
+              editable={editable}
+              testID="account-form-promo"
+            />
+          </FormField>
+        </>
+      ) : null}
+      {headingOf("ownership") ? (
+        <>
+          <SectionHeader
+            title={headingOf("ownership") ?? ""}
+            testID="account-form-section-ownership"
+          />
+          {form.showsJoint ? (
+            <>
+              <FormField label={ACCOUNT_FORM.ownership}>
+                <SelectField
+                  label={ACCOUNT_FORM.ownership}
+                  options={OWNERSHIP_OPTIONS}
+                  value={values.ownership}
+                  onChange={(v) => form.setOwnership(v === "joint" ? "joint" : "sole")}
+                  editable={editable}
+                  testID="account-form-ownership"
+                />
+              </FormField>
+              {values.ownership === "joint" ? (
+                <FormField label={ACCOUNT_FORM.yourShare} error={errors.sharePercent}>
+                  <PercentInput
+                    value={values.sharePercent}
+                    decimals={0}
+                    onValueChange={form.setShare}
+                    accessibilityLabel={ACCOUNT_FORM.yourShare}
+                    editable={editable}
+                    testID="account-form-share"
+                  />
+                </FormField>
+              ) : null}
+              {form.jointLiabilityNotice ? (
+                <Note testID="account-form-joint-notice">{form.jointLiabilityNotice}</Note>
+              ) : null}
+            </>
+          ) : form.becomesSole ? (
+            <Note testID="account-form-becomes-sole">{ACCOUNT_FORM.becomesSole}</Note>
           ) : null}
         </>
-      ) : form.becomesSole ? (
-        <Note testID="account-form-becomes-sole">{ACCOUNT_FORM.becomesSole}</Note>
       ) : null}
-      {fieldSet.mortgageFields ? (
+      {headingOf("mortgageTerm") ? (
         <>
+          <SectionHeader
+            title={headingOf("mortgageTerm") ?? ""}
+            testID="account-form-section-mortgageTerm"
+          />
           <FormField label={ACCOUNT_FORM.repaid}>
             <SelectField
               label={ACCOUNT_FORM.repaid}
@@ -465,6 +522,14 @@ function Fields({ form }: { form: Form }) {
               testID="account-form-fixed-rate"
             />
           </FormField>
+        </>
+      ) : null}
+      {headingOf("property") ? (
+        <>
+          <SectionHeader
+            title={headingOf("property") ?? ""}
+            testID="account-form-section-property"
+          />
           {links.showLinkSelect ? (
             <FormField label={ACCOUNT_FORM.whichProperty}>
               <SelectField
@@ -483,57 +548,25 @@ function Fields({ form }: { form: Form }) {
               />
             </FormField>
           ) : null}
-        </>
-      ) : null}
-      {links.showHomeValue ? (
-        <FormField
-          label={links.propertyIsRental ? ACCOUNT_FORM.propertyValue : ACCOUNT_FORM.homeValue}
-          hint={
-            links.propertyIsRental ? ACCOUNT_FORM.propertyValueHint : ACCOUNT_FORM.homeValueHint
-          }
-          error={errors.homeValue}
-        >
-          <CurrencyInput
-            value={form.homeValue}
-            onValueChange={form.setHome}
-            accessibilityLabel={
-              links.propertyIsRental ? ACCOUNT_FORM.propertyValue : ACCOUNT_FORM.homeValue
-            }
-            editable={editable}
-            testID="account-form-home-value"
-          />
-        </FormField>
-      ) : null}
-      {fieldSet.creditFields ? (
-        <>
-          <FormField
-            label={ACCOUNT_FORM.creditLimit}
-            hint={ACCOUNT_FORM.creditLimitHint}
-            error={errors.creditLimit}
-          >
-            <CurrencyInput
-              value={values.creditLimit === "" ? null : Number(values.creditLimit)}
-              onValueChange={(v, text) => form.setFigure("creditLimit", v, text)}
-              accessibilityLabel={ACCOUNT_FORM.creditLimit}
-              accessibilityHint={ACCOUNT_FORM.creditLimitHint}
-              editable={editable}
-              testID="account-form-credit-limit"
-            />
-          </FormField>
-          <FormField
-            label={ACCOUNT_FORM.promoEnds}
-            hint={ACCOUNT_FORM.promoEndsHint}
-            error={errors.promoZeroPercentUntil}
-          >
-            <DateField
-              label={ACCOUNT_FORM.promoEnds}
-              value={values.promoZeroPercentUntil}
-              onValueChange={(next) => form.setDate("promoZeroPercentUntil", next)}
-              clearable
-              editable={editable}
-              testID="account-form-promo"
-            />
-          </FormField>
+          {links.showHomeValue ? (
+            <FormField
+              label={links.propertyIsRental ? ACCOUNT_FORM.propertyValue : ACCOUNT_FORM.homeValue}
+              hint={
+                links.propertyIsRental ? ACCOUNT_FORM.propertyValueHint : ACCOUNT_FORM.homeValueHint
+              }
+              error={errors.homeValue}
+            >
+              <CurrencyInput
+                value={form.homeValue}
+                onValueChange={form.setHome}
+                accessibilityLabel={
+                  links.propertyIsRental ? ACCOUNT_FORM.propertyValue : ACCOUNT_FORM.homeValue
+                }
+                editable={editable}
+                testID="account-form-home-value"
+              />
+            </FormField>
+          ) : null}
         </>
       ) : null}
     </>
