@@ -9,7 +9,7 @@ import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OrbGroup } from "./OrbGroup";
 import { orbGroupStates } from "./OrbGroup.states";
 import {
-  CROSS_LAG,
+  CROSS_OFFSET,
   DRIFT_DURATION,
   DRIFT_EASING,
   driftFrames,
@@ -304,11 +304,11 @@ describe("driftFrames", () => {
     expect(outputRange[4]).toBeCloseTo(1, 6);
   });
 
-  it("runs the up-and-down move a quarter cycle behind the across move, so an orb never stops", () => {
+  it("runs the up-and-down move a quarter cycle apart from the across move, so an orb never stops", () => {
     const ease = Easing.bezier(...DRIFT_EASING);
     const across = driftFrames(0, ease).outputRange;
-    const upDown = driftFrames(CROSS_LAG, ease).outputRange;
-    expect(CROSS_LAG).toBe(0.25);
+    const upDown = driftFrames(CROSS_OFFSET, ease).outputRange;
+    expect(CROSS_OFFSET).toBe(0.25);
     // On one timing both axes turned at once and the orb stood still; a quarter apart, one axis
     // is always moving well (each step is at least a fifth of the fastest step).
     const steps = across.slice(1).map((value, i) => {
