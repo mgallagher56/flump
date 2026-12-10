@@ -25,22 +25,9 @@ export const entryName = cva({
   },
 });
 
-export const essentialToggle = cva({
-  base: {
-    background: "none",
-    border: "none",
-    padding: 0,
-    cursor: "pointer",
-    textStyle: "label.sm",
-    color: "text.muted",
-    textDecoration: "underline",
-    textUnderlineOffset: "3px",
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
-    },
-  },
+/** The row's Essential switch keeps its own width under the name, label then track. */
+export const essentialSwitch = cva({
+  base: { width: "fit-content", maxWidth: "100%" },
 });
 
 export const entryControls = cva({

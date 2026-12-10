@@ -28,6 +28,7 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
 import { optionValue } from "~/utils/optionValue";
+import { ESSENTIAL_SPENDING_HINT } from "../../essentialSpending";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { rankCategories } from "../BudgetCategoryList/BudgetCategoryList";
@@ -1095,6 +1096,8 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
           Edit your budget
         </h2>
         <p className={editor.hint}>Changes save as you go.</p>
+        {/* What the rows' Essential switches mean, said once where they are. */}
+        <p className={editor.hint}>{ESSENTIAL_SPENDING_HINT}</p>
       </div>
 
       <div className={editor.sections}>

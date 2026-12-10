@@ -1,6 +1,6 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
 import { Trash2 } from "@flump/icons/web";
-import { Button, CurrencyInput, Icon, Money, Select } from "@repo/ui";
+import { Button, CurrencyInput, Icon, Money, Select, Switch } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import type { BudgetEntry } from "~/types/budget";
@@ -10,7 +10,7 @@ import {
   entryControls,
   entryName,
   entryRow,
-  essentialToggle,
+  essentialSwitch,
   frequencySelect,
   linkedFigure,
   linkedSource,
@@ -29,7 +29,7 @@ export interface WizardEntryRowProps {
   linked?: { value: number | null; source: string };
 }
 
-/** One editable entry in a wizard step: amount, frequency, essential toggle and remove. */
+/** One editable entry in a wizard step: amount, frequency, essential switch and remove. */
 export const WizardEntryRow: FC<WizardEntryRowProps> = ({
   entry,
   onUpdate,
@@ -43,20 +43,20 @@ export const WizardEntryRow: FC<WizardEntryRowProps> = ({
   );
 
   return (
-    <div className={entryRow()}>
+    <div className={entryRow()} data-entry-id={entry.id}>
       <div>
         <p className={entryName()}>{entry.name}</p>
         {linked ? <p className={linkedSource()}>{linked.source}</p> : null}
         {!entry.isIncome && (
-          <button
-            aria-pressed={entry.isEssential}
-            className={essentialToggle()}
-            title="Switch between essential and flexible spending"
-            type="button"
-            onClick={() => onUpdate(entry.id, { isEssential: !entry.isEssential })}
-          >
-            {entry.isEssential ? "Essential" : "Flexible"}
-          </button>
+          // A switch, so it reads as an on and off choice (it was a small underlined word). Off is
+          // flexible spending; the step says what each means (ESSENTIAL_SPENDING_HINT).
+          <Switch
+            aria-label={`Essential: ${entry.name}`}
+            checked={entry.isEssential}
+            className={essentialSwitch()}
+            label="Essential"
+            onChange={(e) => onUpdate(entry.id, { isEssential: e.target.checked })}
+          />
         )}
       </div>
       {linked ? (

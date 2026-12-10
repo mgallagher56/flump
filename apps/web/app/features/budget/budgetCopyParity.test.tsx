@@ -26,6 +26,7 @@ import {
   MONEY_TO_DRAW_ON_LABEL,
 } from "~/utils/breathingRoom";
 import { housingTenureLabel } from "../housing/components/HousingDetails/HousingDetails";
+import { ESSENTIAL_SPENDING_HINT } from "./essentialSpending";
 import { linkedSourceText } from "./linkedEntries";
 
 /**
@@ -295,6 +296,9 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     }
     expect(dialog).toContain(`"${e.editTitle}"`);
     expect(dialog).toContain(`label="${e.essential}"`);
+    // What Essential means: one constant on web (wizard, editor), the switch's hint on mobile.
+    expect(e.essentialHint).toBe(ESSENTIAL_SPENDING_HINT);
+    expect(editor).toContain("{ESSENTIAL_SPENDING_HINT}");
     expect(dialog).toContain(`"${e.save}"`);
     expect(dialog).toContain(`${e.cancel}\n`);
     for (const { value, label } of m.FREQUENCY_OPTIONS) {

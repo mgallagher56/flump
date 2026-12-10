@@ -29,7 +29,10 @@ describe("<WizardEntryRow />", () => {
       target: { value: "annual" },
     });
     expect(onUpdate).toHaveBeenCalledWith("e1", { frequency: "annual" });
-    fireEvent.click(screen.getByRole("button", { name: "Essential" }));
+    // A switch named for its entry, on while the entry is essential.
+    const essential = screen.getByRole("switch", { name: "Essential: Energy" });
+    expect(essential instanceof HTMLInputElement && essential.checked).toBe(true);
+    fireEvent.click(essential);
     expect(onUpdate).toHaveBeenCalledWith("e1", { isEssential: false });
   });
 
