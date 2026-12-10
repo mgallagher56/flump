@@ -113,14 +113,16 @@ describe("linking a mortgage to the property it is on (the combined home form)",
     updatedAt: "2026-12-02T10:00:00.000Z",
   };
 
-  test("an unlinked mortgage opens with the one property it could be on, and saving links them", async () => {
+  test("an unlinked mortgage opens alone, and choosing its property then saving links them", async () => {
     mocks.mockUseLoaderData.mockReturnValue({ accounts: [mortgage, home] });
     const { getByText, getByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn accountId="m1" isEditAccount />,
     );
     await user.click(getByText("edit"));
     const link = getByLabelText("Which property is this mortgage on") as HTMLSelectElement;
-    expect(link.value).toBe("h1");
+    // Only the saved link pairs rows on an edit: the person picks the property to link it.
+    expect(link.value).toBe("");
+    await user.selectOptions(link, "h1");
     // The pair's property shows its saved value.
     expect((getByLabelText("What it is worth (optional)") as HTMLInputElement).value).toContain(
       "320,000",
@@ -142,6 +144,7 @@ describe("linking a mortgage to the property it is on (the combined home form)",
       <AddEditAccountsDialogBtn accountId="m1" isEditAccount />,
     );
     await user.click(getByText("edit"));
+    await user.selectOptions(getByLabelText("Which property is this mortgage on"), "h1");
     await user.selectOptions(getByLabelText("Which property is this mortgage on"), "");
     expect((getByLabelText("What it is worth (optional)") as HTMLInputElement).value).toBe("");
     await user.click(getByText("save"));

@@ -219,19 +219,34 @@ export const SaveHomePairRequest = z
   .strictObject({
     property: HomePairSide.optional(),
     mortgage: HomePairSide.optional(),
+    /**
+     * The saved property's other mortgages (each already linked to it), given the new kind when
+     * the form's kind changes, so every mortgage on the property follows it.
+     */
+    otherMortgages: z
+      .array(HomePairSide.extend({ accountId: Uuid }))
+      .max(50)
+      .optional(),
   })
   .refine((body) => body.property !== undefined || body.mortgage !== undefined, {
     message: "property or mortgage is required",
+  })
+  .refine((body) => !body.otherMortgages?.length || body.property?.accountId !== undefined, {
+    message: "otherMortgages needs the saved property they are on",
   });
 
-/** POST /accounts/home-pair/delete: a home and its mortgage deleted together, in one transaction. */
+/**
+ * POST /accounts/home-pair/delete: a home and its mortgages deleted together, in one transaction.
+ * A property is deleted only with every mortgage linked to it named in `mortgageIds`, so no
+ * mortgage is unlinked or removed without the person being told.
+ */
 export const DeleteHomePairRequest = z
   .strictObject({
     propertyId: Uuid.optional(),
-    mortgageId: Uuid.optional(),
+    mortgageIds: z.array(Uuid).max(50).optional(),
   })
-  .refine((body) => body.propertyId !== undefined || body.mortgageId !== undefined, {
-    message: "propertyId or mortgageId is required",
+  .refine((body) => body.propertyId !== undefined || (body.mortgageIds?.length ?? 0) > 0, {
+    message: "propertyId or mortgageIds is required",
   });
 
 // ---------------------------------------------------------------------------------------------
@@ -370,6 +385,8 @@ export type CreateMortgageWithPropertyResponse = z.infer<typeof CreateMortgageWi
 export const SaveHomePairResponse = z.strictObject({
   property: AccountDto.nullable(),
   mortgage: AccountDto.nullable(),
+  /** The other mortgages sent, as saved; absent when none were sent. */
+  otherMortgages: z.array(AccountDto).optional(),
 });
 export type SaveHomePairResponse = z.infer<typeof SaveHomePairResponse>;
 

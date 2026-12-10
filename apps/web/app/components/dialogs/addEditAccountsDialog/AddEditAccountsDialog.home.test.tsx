@@ -25,7 +25,7 @@ interface Submitted {
   payload?: string;
   requestId?: string;
   propertyId?: string;
-  mortgageId?: string;
+  mortgageIds?: string;
 }
 const submitted = (): Submitted => {
   const last: unknown = mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0];
@@ -252,7 +252,7 @@ describe("editing a home and its mortgage", () => {
     ).toBeDefined();
     await user.click(getByRole("button", { name: "Delete mortgage" }));
     // No property id: the property stays.
-    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "", mortgageId: "m1" });
+    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "", mortgageIds: "m1" });
   });
 
   test("the form's Delete names both rows and deletes the pair", async () => {
@@ -263,7 +263,75 @@ describe("editing a home and its mortgage", () => {
       getByText("Both balance histories will be deleted too. This cannot be undone."),
     ).toBeDefined();
     await user.click(getByRole("button", { name: "Delete both" }));
-    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "p1", mortgageId: "m1" });
+    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "p1", mortgageIds: "m1" });
+  });
+
+  const second = {
+    ...mortgage,
+    id: "m2",
+    name: "Barclays",
+    updatedAt: "2026-12-03T10:00:00.000Z",
+  };
+
+  test("a property with two mortgages names the other, and Delete names and deletes all three", async () => {
+    const { getByRole, getByTestId, getByText, user } = await openEdit("p1", [
+      home,
+      mortgage,
+      second,
+    ]);
+    expect(getByTestId("home-form-other-mortgages").textContent).toBe(
+      "Barclays is also on this property. Edit it from its own row.",
+    );
+    await user.click(getByRole("button", { name: "delete" }));
+    expect(
+      within(getByRole("dialog")).getByText("Delete Home, Nationwide and Barclays?"),
+    ).toBeDefined();
+    expect(
+      getByText("All three balance histories will be deleted too. This cannot be undone."),
+    ).toBeDefined();
+    await user.click(getByRole("button", { name: "Delete all three" }));
+    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "p1", mortgageIds: "m1,m2" });
+  });
+
+  test("a kind change reaches every mortgage on the property", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("m2", [home, mortgage, second]);
+    expect(valueOf(getByLabelText("Mortgage name"))).toBe("Barclays");
+    await user.selectOptions(getByLabelText("Home or rental"), "rental");
+    await user.click(getByText("save"));
+    expect(payload()).toMatchObject({
+      kind: "savePair",
+      body: {
+        property: { accountId: "p1", fields: { accountSubtype: "rental" } },
+        mortgage: { accountId: "m2", fields: { accountSubtype: "btl_mortgage" } },
+        otherMortgages: [
+          {
+            accountId: "m1",
+            expectedUpdatedAt: "2026-12-02T10:00:00.000Z",
+            fields: { accountSubtype: "btl_mortgage" },
+          },
+        ],
+      },
+    });
+  });
+
+  test("an unlinked property opens alone, and an unchanged save links nothing", async () => {
+    const loose = { ...mortgage, linkedAccountId: null };
+    const { getByLabelText, getByText, queryByLabelText, user } = await openEdit("p1", [
+      home,
+      loose,
+    ]);
+    expect(valueOf(getByLabelText("Which mortgage is on it"))).toBe("");
+    expect(queryByLabelText("Mortgage name")).toBeNull();
+    await user.click(getByText("save"));
+    expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
+  });
+
+  test("an unlinked mortgage's Delete names and deletes only the mortgage", async () => {
+    const loose = { ...mortgage, linkedAccountId: null };
+    const { getByRole, user } = await openEdit("m1", [home, loose]);
+    await user.click(getByRole("button", { name: "delete" }));
+    await user.click(getByRole("button", { name: "Delete Nationwide" }));
+    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "", mortgageIds: "m1" });
   });
 
   test("a pair held in different shares keeps both and says so (decision 14 B)", async () => {

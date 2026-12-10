@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   homeDeletePlan,
+  homeEquityOwed,
   homeFormFromPair,
   homeFormProblems,
   homeFormRequest,
@@ -13,6 +14,7 @@ import {
   isHomeFormAccountType,
   mortgageKindFor,
   newHomeForm,
+  otherMortgagesNote,
 } from "./home-form.js";
 import type { HomePairAccount } from "./home-form.js";
 
@@ -68,7 +70,7 @@ describe("the pair a row opens", () => {
     expect(homePairChoices(home, accounts).side).toBeNull();
   });
 
-  it("pairs an unlinked mortgage with the one free property of its kind, and offers it", () => {
+  it("offers an unlinked mortgage the one free property of its kind, but opens it alone", () => {
     const loose = { ...mortgage, linkedAccountId: null };
     const rental = { ...home, id: "p2", name: "Flat", accountSubtype: "rental" };
     const accounts = [home, rental, loose];
@@ -76,7 +78,19 @@ describe("the pair a row opens", () => {
       side: "property",
       options: [{ id: "p1", name: "Home" }],
     });
-    expect(homePairFor(loose, accounts)).toEqual({ property: home, mortgage: loose });
+    // Only the saved link pairs rows on an edit: linking is the person's choice.
+    expect(homePairFor(loose, accounts)).toEqual({ property: null, mortgage: loose });
+  });
+
+  it("never links or deletes a row the person did not link, on an unchanged save", () => {
+    const loose = { ...mortgage, linkedAccountId: null };
+    for (const opened of [loose, home]) {
+      const pair = homePairFor(opened, [home, loose]);
+      const s = homeFormFromPair(pair);
+      expect(homeFormRequest({ pair, opened: s, current: { ...s } })).toEqual({ kind: "none" });
+      const plan = homeDeletePlan(pair);
+      expect(plan?.propertyId === undefined || plan.mortgageIds.length === 0).toBe(true);
+    }
   });
 
   it("leaves an unlinked mortgage alone when two properties could be it", () => {
@@ -102,8 +116,37 @@ describe("the pair a row opens", () => {
       side: "mortgage",
       options: [{ id: "m1", name: "Nationwide" }],
     });
-    expect(homePairFor(home, accounts)).toEqual({ property: home, mortgage: loose });
+    expect(homePairFor(home, accounts)).toEqual({ property: home, mortgage: null });
+    expect(homePairChoose(home, accounts, "m1")).toEqual({ property: home, mortgage: loose });
     expect(homePairFor(home, [home])).toEqual({ property: home, mortgage: null });
+  });
+
+  it("opens a property with several mortgages on the first, naming the others", () => {
+    const second = {
+      ...mortgage,
+      id: "m2",
+      name: "Barclays",
+      updatedAt: "2026-12-03T10:00:00.000Z",
+    };
+    const accounts = [home, mortgage, second];
+    expect(homePairFor(home, accounts)).toEqual({
+      property: home,
+      mortgage,
+      otherMortgages: [second],
+    });
+    expect(homePairFor(second, accounts)).toEqual({
+      property: home,
+      mortgage: second,
+      otherMortgages: [mortgage],
+    });
+    expect(otherMortgagesNote(homePairFor(home, accounts))).toBe(
+      "Barclays is also on this property. Edit it from its own row.",
+    );
+    const third = { ...mortgage, id: "m3", name: "HSBC" };
+    expect(otherMortgagesNote(homePairFor(third, [...accounts, third]))).toBe(
+      "Nationwide and Barclays are also on this property. Edit each from its own row.",
+    );
+    expect(otherMortgagesNote({ property: home, mortgage })).toBeNull();
   });
 });
 
@@ -424,15 +467,61 @@ describe("what an edit sends", () => {
     });
   });
 
-  it("links a pair found by the pairing rule, even with no field changed", () => {
+  it("links a pair the person chose from the link select, even with no field changed", () => {
     const lone = { ...mortgage, linkedAccountId: null };
-    const found = { property: home, mortgage: lone };
+    const found = homePairChoose(lone, [home, lone], "p1");
     const s = homeFormFromPair(found);
     expect(homeFormRequest({ pair: found, opened: s, current: s })).toEqual({
       kind: "savePair",
       body: {
         property: { accountId: "p1", expectedUpdatedAt: "2026-12-01T10:00:00.000Z", fields: {} },
         mortgage: { accountId: "m1", expectedUpdatedAt: "2026-12-02T10:00:00.000Z", fields: {} },
+      },
+    });
+  });
+
+  it("gives every mortgage on the property the new kind", () => {
+    const second = {
+      ...mortgage,
+      id: "m2",
+      name: "Barclays",
+      updatedAt: "2026-12-03T10:00:00.000Z",
+    };
+    const several = homePairFor(home, [home, mortgage, second]);
+    const opened = homeFormFromPair(several);
+    const request = homeFormRequest({
+      pair: several,
+      opened,
+      current: { ...opened, kind: "rental" },
+    });
+    expect(request).toMatchObject({
+      kind: "savePair",
+      body: {
+        property: { accountId: "p1", fields: { accountSubtype: "rental" } },
+        mortgage: { accountId: "m1", fields: { accountSubtype: "btl_mortgage" } },
+        otherMortgages: [
+          {
+            accountId: "m2",
+            expectedUpdatedAt: "2026-12-03T10:00:00.000Z",
+            fields: { accountSubtype: "btl_mortgage" },
+          },
+        ],
+      },
+    });
+    // No kind change, no change to the other mortgages.
+    const renamed = homeFormRequest({
+      pair: several,
+      opened,
+      current: { ...opened, name: "Our house" },
+    });
+    expect(renamed).toEqual({
+      kind: "savePair",
+      body: {
+        property: {
+          accountId: "p1",
+          expectedUpdatedAt: "2026-12-01T10:00:00.000Z",
+          fields: { name: "Our house" },
+        },
       },
     });
   });
@@ -444,11 +533,33 @@ describe("what an edit sends", () => {
   });
 });
 
+describe("the equity line's amount owed", () => {
+  it("counts a negative, empty or unread typed amount as no mortgage balance", () => {
+    expect(homeEquityOwed("200000")).toBe(200_000);
+    expect(homeEquityOwed("0")).toBe(0);
+    expect(homeEquityOwed("-5000")).toBeNull();
+    expect(homeEquityOwed("")).toBeNull();
+    expect(homeEquityOwed("abc")).toBeNull();
+  });
+});
+
 describe("delete", () => {
+  it("names every mortgage on the property, and deletes them all with it", () => {
+    const second = { ...mortgage, id: "m2", name: "Barclays" };
+    const third = { ...mortgage, id: "m3", name: "HSBC" };
+    expect(homeDeletePlan(homePairFor(home, [home, mortgage, second, third]))).toEqual({
+      propertyId: "p1",
+      mortgageIds: ["m1", "m2", "m3"],
+      title: "Delete Home, Nationwide, Barclays and HSBC?",
+      body: "All four balance histories will be deleted too. This cannot be undone.",
+      confirmLabel: "Delete all four",
+    });
+  });
+
   it("names both rows of a pair", () => {
     expect(homeDeletePlan({ property: home, mortgage })).toEqual({
       propertyId: "p1",
-      mortgageId: "m1",
+      mortgageIds: ["m1"],
       title: "Delete Home and Nationwide?",
       body: "Both balance histories will be deleted too. This cannot be undone.",
       confirmLabel: "Delete both",
@@ -458,12 +569,13 @@ describe("delete", () => {
   it("names the one row of a home owned outright or a lone mortgage", () => {
     expect(homeDeletePlan({ property: home, mortgage: null })).toEqual({
       propertyId: "p1",
+      mortgageIds: [],
       title: "Delete Home?",
       body: "Its balance history will be deleted too. This cannot be undone.",
       confirmLabel: "Delete Home",
     });
     expect(homeDeletePlan({ property: null, mortgage })).toMatchObject({
-      mortgageId: "m1",
+      mortgageIds: ["m1"],
       confirmLabel: "Delete Nationwide",
     });
   });

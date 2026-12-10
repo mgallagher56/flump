@@ -89,9 +89,9 @@ describe("account writes", () => {
   it("deletes the rows named with POST /accounts/home-pair/delete", async () => {
     const mortgageId = randomUUID();
     const api = fakeApi({ "POST /accounts/home-pair/delete": () => ({ success: true }) });
-    await postDeleteHomePair(api.client, { mortgageId });
+    await postDeleteHomePair(api.client, { mortgageIds: [mortgageId] });
     expect(api.calls).toEqual([
-      { method: "POST", path: "/accounts/home-pair/delete", body: { mortgageId } },
+      { method: "POST", path: "/accounts/home-pair/delete", body: { mortgageIds: [mortgageId] } },
     ]);
   });
 

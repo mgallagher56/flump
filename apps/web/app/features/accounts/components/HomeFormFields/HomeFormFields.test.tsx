@@ -72,6 +72,27 @@ describe("HomeFormFields", () => {
     expect(screen.queryByRole("heading", { name: "The mortgage" })).toBeNull();
   });
 
+  test("treats a negative typed balance as no mortgage balance in the equity line", () => {
+    const state = { ...newHomeForm(), hasMortgage: true, value: "300000", owed: "-5000" };
+    render(<HomeFormFields {...props({ state })} />);
+    // A balance below 0 counts as none: 300,000 - 0 = 300,000, never 300,000 + 5,000.
+    const line = screen.getByTestId("home-equity-line");
+    expect(line.textContent).toContain("£300,000");
+    expect(line.textContent).not.toContain("£305,000");
+  });
+
+  test("names the property's other mortgages when there are some", () => {
+    const { unmount } = render(
+      <HomeFormFields {...props({ otherMortgagesNote: "Barclays is also on this property." })} />,
+    );
+    expect(screen.getByTestId("home-form-other-mortgages").textContent).toBe(
+      "Barclays is also on this property.",
+    );
+    unmount();
+    render(<HomeFormFields {...props()} />);
+    expect(screen.queryByTestId("home-form-other-mortgages")).toBeNull();
+  });
+
   test("offers the link select only for the side it chooses", () => {
     const onChoose = vi.fn();
     render(

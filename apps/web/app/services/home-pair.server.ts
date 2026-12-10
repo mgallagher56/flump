@@ -59,7 +59,7 @@ export function parseHomeRequest(raw: FormDataEntryValue | null): PostedHomeRequ
  * mortgage are written together or not at all: `POST /accounts` for a home owned outright or a
  * mortgage alone, `POST /accounts/mortgage-with-property` for a new pair, and
  * `POST /accounts/home-pair` for a saved pair (each saved row at its version). A delete removes
- * the rows the form named, in one transaction. The backend checks the body against the contract.
+ * the rows the form named (a property with every mortgage on it), in one transaction. The backend checks the body against the contract.
  * Returns the ids deleted, or null for a save; throws what the backend answered.
  */
 export async function sendHomeIntent(input: {
@@ -70,16 +70,22 @@ export async function sendHomeIntent(input: {
   const { intent, formData, token } = input;
   if (intent === "deleteHome") {
     const propertyId = String(formData.get("propertyId") ?? "");
-    const mortgageId = String(formData.get("mortgageId") ?? "");
+    // The mortgages to delete, comma separated: with a property, every one linked to it.
+    const mortgageIds = String(formData.get("mortgageIds") ?? "")
+      .split(",")
+      .filter(Boolean);
     // An id not sent is left out of the JSON body.
-    const body = { propertyId: propertyId || undefined, mortgageId: mortgageId || undefined };
+    const body = {
+      propertyId: propertyId || undefined,
+      mortgageIds: mortgageIds.length > 0 ? mortgageIds : undefined,
+    };
     await backendFetch("/accounts/home-pair/delete", {
       accessToken: token,
       method: "POST",
       schema: DeleteHomePairResponse,
       body,
     });
-    return { deleted: [propertyId, mortgageId].filter(Boolean) };
+    return { deleted: [propertyId, ...mortgageIds].filter(Boolean) };
   }
   const request = parseHomeRequest(formData.get("payload"));
   if (!request) {

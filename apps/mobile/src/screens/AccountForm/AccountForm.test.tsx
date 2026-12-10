@@ -698,9 +698,23 @@ describe("AccountForm: edit and delete", () => {
   });
 });
 
-/** The household with a home its mortgage is not linked to yet: the pairing rule pairs them. */
-const withHome = () =>
-  household([{ name: "Home", type: "Property", balance: 300_000, oct: 300_000 }, ...SEEDS]);
+/** The household with a home and its mortgage, linked unless `linked` is false. */
+const withHome = ({ linked = true, extraMortgage = false } = {}) => {
+  const h = household([
+    { name: "Home", type: "Property", balance: 300_000, oct: 300_000 },
+    ...SEEDS,
+    ...(extraMortgage
+      ? [{ name: "Second charge", type: "Mortgage" as const, balance: -20_000, oct: -20_000 }]
+      : []),
+  ]);
+  const homeId = h.idOf("Home");
+  for (const a of h.accounts) {
+    if (linked && a.type === "Mortgage") {
+      a.linkedAccountId = homeId;
+    }
+  }
+  return h;
+};
 
 describe("AccountForm: a home and its mortgage, one form (owner, 10 December 2026)", () => {
   beforeEach(() => jest.useFakeTimers());
@@ -717,7 +731,7 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     expect(screen.getByTestId("home-form-owed")).toBeOnTheScreen();
   });
 
-  it("editing the mortgage opens the combined form with the home; a rename saves both in one call", async () => {
+  it("editing the mortgage opens the combined form with its home; a rename saves in one call", async () => {
     const h = withHome();
     const mortgageId = h.idOf("Mortgage");
     const propertyId = h.idOf("Home");
@@ -746,8 +760,9 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
         expectedUpdatedAt: NOW().toISOString(),
         fields: { name: "Home loan" },
       },
-      property: { accountId: propertyId, expectedUpdatedAt: NOW().toISOString() },
     });
+    // The home is already linked and unchanged, so it is not sent.
+    expect(calls[0]?.body).not.toHaveProperty("property");
     expect(props.onSaved).toHaveBeenCalledTimes(1);
   });
 
@@ -772,10 +787,71 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     expect(posts(api)).toEqual([
       expect.objectContaining({
         path: "/accounts/home-pair/delete",
-        body: { propertyId, mortgageId },
+        body: { propertyId, mortgageIds: [mortgageId] },
       }),
     ]);
     expect(props.onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it("an unlinked home opens alone: an unchanged save links nothing, Delete names only it", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const h = withHome({ linked: false });
+    const propertyId = h.idOf("Home");
+    const api = fakeApi(
+      routes(h, { "POST /accounts/home-pair/delete": () => ({ success: true }) }),
+    );
+    const props = await form(api, { kind: "edit", id: propertyId });
+    expect(screen.queryByTestId("home-form-mortgage-name")).toBeNull();
+    await save();
+    expect(posts(api)).toEqual([]);
+    expect(props.onSaved).toHaveBeenCalledTimes(1);
+    await press("account-form-delete");
+    const [title, , buttons] = alert.mock.calls[0] ?? [];
+    expect(title).toBe("Delete Home?");
+    await act(async () => {
+      await buttons?.[1]?.onPress?.();
+    });
+    await settle();
+    expect(posts(api)).toEqual([
+      expect.objectContaining({ path: "/accounts/home-pair/delete", body: { propertyId } }),
+    ]);
+  });
+
+  it("a home with two mortgages names the other, and Delete names and deletes all three", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const h = withHome({ extraMortgage: true });
+    const propertyId = h.idOf("Home");
+    const api = fakeApi(
+      routes(h, { "POST /accounts/home-pair/delete": () => ({ success: true }) }),
+    );
+    await form(api, { kind: "edit", id: propertyId });
+    expect(screen.getByTestId("home-form-other-mortgages")).toHaveTextContent(
+      "Second charge is also on this property. Edit it from its own row.",
+    );
+    await press("account-form-delete");
+    const [title, message, buttons] = alert.mock.calls[0] ?? [];
+    expect(title).toBe("Delete Home, Mortgage and Second charge?");
+    expect(message).toBe("All three balance histories will be deleted too. This cannot be undone.");
+    expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete all three"]);
+    await act(async () => {
+      await buttons?.[1]?.onPress?.();
+    });
+    await settle();
+    expect(posts(api)).toEqual([
+      expect.objectContaining({
+        path: "/accounts/home-pair/delete",
+        body: { propertyId, mortgageIds: [h.idOf("Mortgage"), h.idOf("Second charge")] },
+      }),
+    ]);
+  });
+
+  it("treats a negative typed balance as no mortgage balance in the equity line", async () => {
+    await form(fakeApi(routes(household())), { kind: "add", type: "Mortgage" });
+    await type("home-form-value", "300000");
+    await type("home-form-owed", "-5000");
+    // A balance below 0 counts as none: 300,000 - 0 = 300,000, never 300,000 + 5,000.
+    expect(screen.getByTestId("home-form-equity")).toHaveTextContent(/£300,000/);
+    expect(screen.getByTestId("home-form-equity")).not.toHaveTextContent(/£305,000/);
   });
 
   it("Delete the mortgage asks first and removes only the mortgage", async () => {
@@ -799,7 +875,10 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     });
     await settle();
     expect(posts(api)).toEqual([
-      expect.objectContaining({ path: "/accounts/home-pair/delete", body: { mortgageId } }),
+      expect.objectContaining({
+        path: "/accounts/home-pair/delete",
+        body: { mortgageIds: [mortgageId] },
+      }),
     ]);
   });
 });
