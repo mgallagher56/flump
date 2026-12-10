@@ -59,8 +59,9 @@ type Story = StoryObj<typeof SavingsGoals>;
 export const WithGoals: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    // Savings £2,000 + £5,000 = £7,000; goals £3,000 + £1,200 = £4,200; £7,000 - £4,200 = £2,800.
     await expect(
-      canvas.getByText("With every goal spent today, your savings would be £5,800."),
+      canvas.getByText("With every goal spent today, your savings would be £2,800."),
     ).toBeVisible();
   },
 };
