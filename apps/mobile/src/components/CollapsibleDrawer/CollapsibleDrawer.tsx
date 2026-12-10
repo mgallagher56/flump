@@ -48,7 +48,8 @@ export function CollapsibleDrawer({
           <Icon name="chevron-right" size="sm" />
         </View>
       </Pressable>
-      {open ? children : null}
+      {/* One body, so the 16px falls only under the toggle and rows inside keep their 8px. */}
+      {open ? <View style={styles.body}>{children}</View> : null}
     </View>
   );
 }
