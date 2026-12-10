@@ -13,8 +13,9 @@ import {
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
 } from "@flump/api-contract";
+import { useEffect } from "react";
 import type { ReactElement } from "react";
-import { data, useFetcher, useLoaderData, useLocation } from "react-router";
+import { data, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
 import type {
   ActionFunctionArgs,
   LoaderFunctionArgs,
@@ -263,8 +264,20 @@ export default function InvoicingRoute(): ReactElement {
   const loaderData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const actionError = actionErrorFromFetcher(fetcher.state, fetcher.data);
-  // Home's "Log work" lands here with #log-work: open at the add form, ready to type.
-  const startLogging = useLocation().hash === "#log-work";
+  // Home's "Log work" lands here with #log-work: open at the add form, ready to type. The hash is
+  // then dropped from the address, so a later remount (a new settings etag) or Back and Forward
+  // never moves focus again.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const startLogging = location.hash === "#log-work";
+  useEffect(() => {
+    if (startLogging) {
+      void navigate(
+        { pathname: location.pathname, search: location.search, hash: "" },
+        { replace: true, preventScrollReset: true },
+      );
+    }
+  }, [startLogging, navigate, location.pathname, location.search]);
 
   const submitAction = (
     intent: string,

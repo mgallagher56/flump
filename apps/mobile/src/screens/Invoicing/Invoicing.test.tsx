@@ -514,6 +514,12 @@ describe("Invoicing screen (S23 PR B2)", () => {
     expect(screen.getByTestId("work-log-entry-form-description")).toBeOnTheScreen();
   });
 
+  it("opened from Log work while offline, shows Offline rather than a sheet that cannot save", async () => {
+    await renderInvoicing(fakeApi(routesFor()), { offline: true, startLogging: true });
+    expect(await screen.findByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    expect(screen.queryByTestId("work-log-sheet")).toBeNull();
+  });
+
   it("starts add form with empty rate and Line amount: Not set when no default rate is saved, and reuses one Idempotency-Key across retry", async () => {
     jest
       .spyOn(Crypto, "randomUUID")
