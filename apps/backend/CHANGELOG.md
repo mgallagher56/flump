@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.1](https://github.com/mgallagher56/flump/compare/flump/backend-v1.52.0...flump/backend-v1.52.1) (2026-12-10)
+
+
+### Bug Fixes 🪲
+
+* **backend:** bank name drop accepts the names demo mode saved, so staging boots ([75d2ca6](https://github.com/mgallagher56/flump/commit/75d2ca6184e5f4892104b48213e9fd25a0f7012a))
+
 ## [1.52.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.51.0...flump/backend-v1.52.0) (2026-12-09)
 
 
