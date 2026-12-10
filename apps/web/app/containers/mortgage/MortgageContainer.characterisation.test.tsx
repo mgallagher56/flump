@@ -164,7 +164,7 @@ function rateChange() {
 /** The overpay tool's outcome after typing an extra monthly payment. */
 function overpay(extra: number) {
   openZone();
-  fireEvent.change(screen.getByRole("slider", { name: /Extra each month/ }), {
+  fireEvent.change(screen.getByRole("textbox", { name: /Extra each month input/ }), {
     target: { value: String(extra) },
   });
   return text("#overpayment-outcome");

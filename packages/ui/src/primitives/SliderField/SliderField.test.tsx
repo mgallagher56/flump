@@ -1,7 +1,7 @@
 import { colors } from "@flump/tokens";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { parseSliderEntry, SliderField } from "./SliderField";
+import { parseSliderEntry, SliderField, sliderStops } from "./SliderField";
 import { sliderPillInput } from "./SliderField.styles";
 
 function lum(hex: string): number {
@@ -555,5 +555,117 @@ describe("SliderField entry and edges", () => {
   ])("asks phones for a keypad that fits %j: %s", (props, mode) => {
     render(<SliderField label="Rate" max={100} value={5} onChange={vi.fn()} {...props} />);
     expect(pill().getAttribute("inputmode")).toBe(mode);
+  });
+});
+
+describe("SliderField stepped bands", () => {
+  const bands = [
+    { upTo: 100, step: 10 },
+    { upTo: 1000, step: 100 },
+  ] as const;
+
+  it("lists the stops: fine steps low down, bigger ones higher up, the top always included", () => {
+    expect(sliderStops(0, 300, bands)).toEqual([
+      0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300,
+    ]);
+    // Past the last band its step carries on, and a top off the step is still a stop.
+    expect(sliderStops(0, 1250, bands).slice(-3)).toEqual([1100, 1200, 1250]);
+    expect(sliderStops(0.5, 1, [{ upTo: 1, step: 0.1 }])).toEqual([0.5, 0.6, 0.7, 0.8, 0.9, 1]);
+    expect(sliderStops(0, 50, [{ upTo: 50, step: 0 }])).toEqual([0, 50]);
+  });
+
+  it("runs the range over stop positions and reports real values to assistive tech", () => {
+    const onChange = vi.fn();
+    render(
+      <SliderField
+        bands={bands}
+        label="Extra"
+        max={1000}
+        min={0}
+        value={200}
+        onChange={onChange}
+      />,
+    );
+    const slider = screen.getByRole<HTMLInputElement>("slider");
+    expect(slider.max).toBe("19");
+    expect(slider.value).toBe("11");
+    expect(slider.getAttribute("aria-valuenow")).toBe("200");
+    expect(slider.getAttribute("aria-valuemin")).toBe("0");
+    expect(slider.getAttribute("aria-valuemax")).toBe("1000");
+    // Half way along the track is £100, not £500.
+    fireEvent.change(slider, { target: { value: "10" } });
+    expect(onChange).toHaveBeenLastCalledWith(100);
+    expect(slider.style.getPropertyValue("--slider-fill")).toBe(`${(11 / 19) * 100}%`);
+  });
+
+  it("steps one stop at a time by key, and from a typed value to the stops either side", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <SliderField bands={bands} label="Extra" max={1000} min={0} value={90} onChange={onChange} />,
+    );
+    const slider = screen.getByRole("slider");
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith(100);
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith(80);
+    // A page is a tenth of the stops, rounded: 2 of 19.
+    fireEvent.keyDown(slider, { key: "PageUp" });
+    expect(onChange).toHaveBeenLastCalledWith(200);
+    fireEvent.keyDown(slider, { key: "End" });
+    expect(onChange).toHaveBeenLastCalledWith(1000);
+    rerender(
+      <SliderField
+        bands={bands}
+        label="Extra"
+        max={1000}
+        min={0}
+        value={145}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.keyDown(slider, { key: "ArrowUp" });
+    expect(onChange).toHaveBeenLastCalledWith(200);
+    fireEvent.keyDown(slider, { key: "ArrowDown" });
+    expect(onChange).toHaveBeenLastCalledWith(100);
+    fireEvent.keyDown(slider, { key: "Home" });
+    expect(onChange).toHaveBeenLastCalledWith(0);
+    onChange.mockClear();
+    rerender(
+      <SliderField
+        bands={bands}
+        label="Extra"
+        max={1000}
+        min={0}
+        value={1000}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.keyDown(slider, { key: "Tab" });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("takes any typed figure up to the top, not only the stops", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <SliderField bands={bands} label="Extra" max={1000} min={0} value={0} onChange={onChange} />,
+    );
+    fireEvent.change(screen.getByLabelText("Extra input"), {
+      target: { value: "437" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(437);
+    rerender(
+      <SliderField
+        bands={bands}
+        label="Extra"
+        max={1000}
+        min={0}
+        value={437}
+        onChange={onChange}
+      />,
+    );
+    // The thumb sits on the nearest stop, £400; the field still reads £437.
+    expect(screen.getByRole<HTMLInputElement>("slider").value).toBe("13");
+    expect(screen.getByRole("slider").getAttribute("aria-valuenow")).toBe("437");
   });
 });

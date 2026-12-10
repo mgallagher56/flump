@@ -281,7 +281,7 @@ describe("SavingsContainer", () => {
       fireEvent.change(screen.getByLabelText("Years ahead"), {
         target: { value: "12" },
       });
-      fireEvent.change(screen.getByLabelText("Monthly amount"), { target: { value: "800" } });
+      fireEvent.change(screen.getByLabelText("Monthly amount input"), { target: { value: "800" } });
       fireEvent.click(screen.getByRole("button", { name: /Goal and inflation options/ }));
       fireEvent.click(screen.getByLabelText("Show in today's money"));
 
@@ -352,12 +352,12 @@ describe("SavingsContainer", () => {
       fireEvent.keyDown(tab, { key: "Enter", code: "Enter" });
       fireEvent.mouseDown(tab);
       // The tool opens on a default target (the next round £5,000 above the saved total).
-      const target = screen.getByLabelText("Target amount") as HTMLInputElement;
-      expect(target.value).toBe("25000");
+      const target = screen.getByLabelText("Target amount input");
+      expect(screen.getByLabelText("Target amount").getAttribute("aria-valuenow")).toBe("25000");
       expect(screen.getByTestId("deposit-timeline-outcome").textContent).not.toBe(
         "Enter a target amount to see an estimate.",
       );
-      expect((screen.getByLabelText("Monthly saving") as HTMLInputElement).value).toMatch(/300/);
+      expect(screen.getByLabelText("Monthly saving").getAttribute("aria-valuenow")).toMatch(/300/);
       fireEvent.change(target, { target: { value: "31000" } });
       expect(screen.getByTestId("deposit-timeline-outcome").textContent).toBe("2 years 10 months");
       expect(screen.getByText("Time to your target, not counting interest")).toBeDefined();
@@ -436,12 +436,12 @@ describe("SavingsContainer", () => {
       expect(screen.getByTestId("hero-figure").textContent).toContain("£27,000");
       expect(screen.getAllByText("Regular saver").length).toBeGreaterThan(0);
       openModel();
-      expect((screen.getByLabelText("Monthly amount") as HTMLInputElement).value).toMatch(/400/);
+      expect(screen.getByLabelText("Monthly amount").getAttribute("aria-valuenow")).toMatch(/400/);
       selectTab("Time to a target");
       // The default target is the next round £5,000 above £27,000: (floor(27,000 / 5,000) + 1)
       // x 5,000 = £30,000.
-      expect((screen.getByLabelText("Target amount") as HTMLInputElement).value).toBe("30000");
-      expect((screen.getByLabelText("Monthly saving") as HTMLInputElement).value).toMatch(/400/);
+      expect(screen.getByLabelText("Target amount").getAttribute("aria-valuenow")).toBe("30000");
+      expect(screen.getByLabelText("Monthly saving").getAttribute("aria-valuenow")).toMatch(/400/);
     });
 
     it("seeds the forecast rate with the balance-weighted rate, to one decimal place", () => {
@@ -490,7 +490,7 @@ describe("SavingsContainer", () => {
       const hide = () => fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
       render(<SavingsContainer />);
       openModel();
-      fireEvent.change(screen.getByLabelText("Monthly amount"), { target: { value: "800" } });
+      fireEvent.change(screen.getByLabelText("Monthly amount input"), { target: { value: "800" } });
       hide();
       expect(summaryText()).toMatch(/^Your illustration: ~£[\d,]+ in 5 years/);
 
@@ -502,7 +502,9 @@ describe("SavingsContainer", () => {
       expect(summaryText()).toMatch(/^Starting from your savings of £21,000/);
 
       openModel();
-      fireEvent.change(screen.getByLabelText("Target amount"), { target: { value: "31000" } });
+      fireEvent.change(screen.getByLabelText("Target amount input"), {
+        target: { value: "31000" },
+      });
       hide();
       // (31,000 - 21,000) / 300 = 33.3, so 34 months: 2 years 10 months.
       expect(summaryText()).toMatch(/^Your illustration: .*2 years 10 months/);
@@ -512,9 +514,9 @@ describe("SavingsContainer", () => {
       render(<SavingsContainer />);
       openModel();
       mockNavigate.mockClear();
-      fireEvent.change(screen.getByLabelText("Monthly amount"), { target: { value: "800" } });
+      fireEvent.change(screen.getByLabelText("Monthly amount input"), { target: { value: "800" } });
       fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
-      expect((screen.getByLabelText("Monthly amount") as HTMLInputElement).value).toMatch(/300/);
+      expect(screen.getByLabelText("Monthly amount").getAttribute("aria-valuenow")).toMatch(/300/);
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
@@ -522,11 +524,13 @@ describe("SavingsContainer", () => {
       render(<SavingsContainer />);
       openModel();
       selectTab("Time to a target");
-      const target = () => screen.getByLabelText("Target amount") as HTMLInputElement;
-      fireEvent.change(target(), { target: { value: "31000" } });
+      const target = () => screen.getByLabelText("Target amount");
+      fireEvent.change(screen.getByLabelText("Target amount input"), {
+        target: { value: "31000" },
+      });
       fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
       // The default target for £21,000 saved: (floor(21,000 / 5,000) + 1) x 5,000 = £25,000.
-      expect(target().value).toBe("25000");
+      expect(target().getAttribute("aria-valuenow")).toBe("25000");
     });
 
     it("does not leave the page on load without the old #takehome link", () => {

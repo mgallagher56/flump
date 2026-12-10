@@ -538,7 +538,9 @@ describe("DebtContainer live region", () => {
     expect(region.textContent).toBe("");
     openZone();
 
-    fireEvent.change(screen.getAllByRole("slider")[0], { target: { value: "300" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
+      target: { value: "300" },
+    });
     act(() => {
       vi.advanceTimersByTime(499);
     });
@@ -556,7 +558,9 @@ describe("DebtContainer live region", () => {
     render(<DebtContainer />);
     const region = screen.getByRole("status");
     openZone();
-    fireEvent.change(screen.getAllByRole("slider")[0], { target: { value: "300" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
+      target: { value: "300" },
+    });
     act(() => {
       vi.advanceTimersByTime(2000);
     });
@@ -614,7 +618,7 @@ describe("DebtContainer scenario zone", () => {
     expect(before).toContain("Total you owe");
     expect(before).toContain("Debt-free date");
 
-    fireEvent.change(screen.getByRole("slider", { name: /Extra payment each month/i }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
       target: { value: "300" },
     });
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Smallest balance first" }), { button: 0 });
@@ -632,7 +636,9 @@ describe("DebtContainer scenario zone", () => {
     openZone();
     const slider = () =>
       screen.getByRole("slider", { name: /Extra payment each month/i }) as HTMLInputElement;
-    fireEvent.change(slider(), { target: { value: "300" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
+      target: { value: "300" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
     expect(slider().value).toBe("0");
     expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
@@ -908,12 +914,13 @@ describe("DebtContainer saved figures and loader data", () => {
     render(<DebtContainer />);
     const toggle = screen.getByRole("button", { name: "Show estimate: pay more each month" });
     fireEvent.click(toggle);
-    const slider = screen.getByRole("slider", { name: /Extra payment each month/i });
-    fireEvent.change(slider, { target: { value: "100" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
+      target: { value: "100" },
+    });
     fireEvent.click(toggle);
     const at100 = byDataTestId("scenario-zone-summary").textContent;
     fireEvent.click(toggle);
-    fireEvent.change(screen.getByRole("slider", { name: /Extra payment each month/i }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
       target: { value: "500" },
     });
     fireEvent.click(toggle);
@@ -955,7 +962,7 @@ describe("DebtContainer saved figures and loader data", () => {
         expect(
           screen.getByRole("tab", { name: "Highest rate first" }).getAttribute("aria-selected"),
         ).toBe("true");
-        fireEvent.change(screen.getByRole("slider", { name: /Extra payment each month/i }), {
+        fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
           target: { value: "200" },
         });
         fireEvent.click(toggle);
@@ -1041,7 +1048,7 @@ describe("DebtContainer headline announcement", () => {
     render(<DebtContainer />);
     const region = screen.getByRole("status");
     openZone();
-    fireEvent.change(screen.getAllByRole("slider")[0] as HTMLElement, {
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
       target: { value: "100" },
     });
     act(() => {

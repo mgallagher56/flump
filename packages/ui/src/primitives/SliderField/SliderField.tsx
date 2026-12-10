@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, CSSProperties, FC, FocusEvent, KeyboardEvent, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { formatMoney, formatNumber } from "../Money/Money";
@@ -14,7 +14,61 @@ import {
   sliderPillInput,
 } from "./SliderField.styles";
 
+const decimalsOf = (n: number): number => {
+  const text = String(n);
+  const dot = text.indexOf(".");
+  return dot === -1 ? 0 : text.length - dot - 1;
+};
+
 export type SliderFieldFormat = "number" | "currency" | "percent";
+
+/**
+ * One stretch of a stepped slider: values up to `upTo` move in `step`s. Bands run from `min` in
+ * order; past the last band its step carries on to `max`.
+ */
+export interface SliderBand {
+  upTo: number;
+  step: number;
+}
+
+/**
+ * Every value a stepped slider can stop at, from `min` to `max` inclusive. Small steps low down
+ * keep small amounts precise; bigger steps higher up let one slider reach a large figure.
+ */
+export const sliderStops = (
+  min: number,
+  max: number,
+  bands: ReadonlyArray<SliderBand>,
+): Array<number> => {
+  const stops = [min];
+  let at = min;
+  const places = Math.max(decimalsOf(min), ...bands.map((band) => decimalsOf(band.step)));
+  bands.forEach((band, i) => {
+    const end = i === bands.length - 1 ? max : Math.min(band.upTo, max);
+    if (band.step <= 0) {
+      return;
+    }
+    while (at + band.step <= end + 1e-9) {
+      at = Number((at + band.step).toFixed(places));
+      stops.push(at);
+    }
+  });
+  if (at < max) {
+    stops.push(max);
+  }
+  return stops;
+};
+
+/** The stop nearest `value` (the lower one on a tie), as an index into `stops`. */
+const nearestStop = (stops: ReadonlyArray<number>, value: number): number => {
+  let best = 0;
+  stops.forEach((stop, i) => {
+    if (Math.abs(stop - value) < Math.abs((stops[best] ?? stop) - value)) {
+      best = i;
+    }
+  });
+  return best;
+};
 
 export interface SliderFieldProps {
   label: string;
@@ -23,6 +77,13 @@ export interface SliderFieldProps {
   min: number;
   max: number;
   step?: number;
+  /**
+   * Stepped slider: small steps low down, bigger ones higher up (see `SliderBand`), so one slider
+   * can reach a large figure and still set small amounts precisely. The pill still takes any
+   * figure from `min` to `max`; the slider stops at the nearest step. Without bands the slider
+   * moves in even `step`s.
+   */
+  bands?: ReadonlyArray<SliderBand>;
   /**
    * How the value is formatted and parsed (en-GB): `currency` shows a pound sign, `percent` shows
    * a percent sign (the value is a percentage figure, 4.5 means 4.5%). Defaults to `number`.
@@ -51,12 +112,6 @@ export interface SliderFieldProps {
   disabled?: boolean;
 }
 
-const decimalsOf = (n: number): number => {
-  const text = String(n);
-  const dot = text.indexOf(".");
-  return dot === -1 ? 0 : text.length - dot - 1;
-};
-
 /** Parses en-GB typed entry: strips currency and percent signs, grouping commas and spaces. */
 const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
 // Commas are only accepted as thousands grouping ("1,250" yes, "1,5" no).
@@ -79,6 +134,7 @@ export const SliderField: FC<SliderFieldProps> = ({
   min,
   max,
   step = 1,
+  bands,
   format = "number",
   fractionDigits,
   unitPrefix = "",
@@ -128,13 +184,18 @@ export const SliderField: FC<SliderFieldProps> = ({
   // approach as ProgressBar's dynamic width). Rendering it with the element, rather than from an
   // effect, means server-rendered markup already has the right fill and nothing flashes.
   const current = known ? clamp(value, min, max) : min;
-  const span = max - min;
-  const fillPct = span > 0 ? ((current - min) / span) * 100 : 0;
+  // A stepped slider's range input runs over stop positions (0 to the last stop), so each stop
+  // gets the same width of track; the field reports real values to assistive tech.
+  const stops = useMemo(() => (bands ? sliderStops(min, max, bands) : null), [bands, min, max]);
+  const position = stops ? nearestStop(stops, current) : current;
+  const span = stops ? stops.length - 1 : max - min;
+  const fillPct = span > 0 ? ((stops ? position : current - min) / span) * 100 : 0;
   const fillStyle = { "--slider-fill": `${fillPct}%` } as CSSProperties;
 
   const handleSliderChange = (e: ChangeEvent<HTMLInputElement>) => {
     setDraft(null);
-    onChange(Number(e.target.value));
+    const raw = Number(e.target.value);
+    onChange(stops ? (stops[raw] ?? current) : raw);
   };
 
   // Arrow keys step by `step`, PageUp/PageDown by a tenth of the range, Home/End jump to the ends.
@@ -142,6 +203,33 @@ export const SliderField: FC<SliderFieldProps> = ({
   // and testable.
   const handleSliderKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (disabled || e.altKey || e.ctrlKey || e.metaKey) {
+      return;
+    }
+    if (stops) {
+      const last = stops.length - 1;
+      const pageStops = Math.max(1, Math.round(last / 10));
+      // The next stop above or below the value, also from a typed value between stops.
+      const up = stops.findIndex((stop) => stop > current);
+      const down = stops.filter((stop) => stop < current).length - 1;
+      const target = new Map([
+        ["ArrowRight", up === -1 ? last : up],
+        ["ArrowUp", up === -1 ? last : up],
+        ["ArrowLeft", Math.max(0, down)],
+        ["ArrowDown", Math.max(0, down)],
+        ["PageUp", position + pageStops],
+        ["PageDown", position - pageStops],
+        ["Home", 0],
+        ["End", last],
+      ]).get(e.key);
+      if (target === undefined) {
+        return;
+      }
+      e.preventDefault();
+      const next = stops[clamp(target, 0, last)] ?? current;
+      setDraft(null);
+      if (next !== value) {
+        onChange(next);
+      }
       return;
     }
     const page = Math.max(step, Math.round((max - min) / 10 / step) * step);
@@ -276,12 +364,19 @@ export const SliderField: FC<SliderFieldProps> = ({
         className={sliderInputTrack()}
         disabled={disabled}
         id={inputId}
-        max={max}
-        min={min}
-        step={step}
+        {...(stops
+          ? {
+              "aria-valuemax": max,
+              "aria-valuemin": min,
+              "aria-valuenow": current,
+              max: stops.length - 1,
+              min: 0,
+              step: 1,
+              value: position,
+            }
+          : { max, min, step, value: current })}
         style={fillStyle}
         type="range"
-        value={current}
         onChange={handleSliderChange}
         onKeyDown={handleSliderKeyDown}
       />

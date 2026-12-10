@@ -578,7 +578,7 @@ describe("the what-if", () => {
       retirementAge: { min: 60, max: 80, step: 1 },
       planToAge: { min: 63, max: 105, step: 1 },
       contribution: { min: 0, max: 40, step: 0.5 },
-      extraMonthly: { min: 0, max: 2000, step: 50 },
+      extraMonthly: { min: 0, max: 5000, step: 50 },
     });
     const late = scenarioOf({
       ...ARGS,

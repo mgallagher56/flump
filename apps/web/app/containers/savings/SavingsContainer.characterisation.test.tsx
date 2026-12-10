@@ -286,8 +286,14 @@ describe("the first view", () => {
 const openZone = () =>
   fireEvent.click(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
 
+/** Types a figure into a slider's value box, as a person would for an exact amount. */
 const slide = (name: RegExp, value: number) =>
-  fireEvent.change(screen.getByRole("slider", { name }), { target: { value: String(value) } });
+  fireEvent.change(
+    screen.getByRole("textbox", { name: new RegExp(`${name.source} input`, name.flags) }),
+    {
+      target: { value: String(value) },
+    },
+  );
 
 /** The forecast tab after the given changes. */
 function forecast(accounts: Array<Row>, change?: () => void) {
@@ -307,7 +313,7 @@ function forecast(accounts: Array<Row>, change?: () => void) {
   const rows = [...document.querySelectorAll("table tbody tr")];
   const open = {
     rate: screen.getByRole<HTMLInputElement>("slider", { name: /Rate \(AER\)/i }).value,
-    monthly: screen.getByRole<HTMLInputElement>("slider", { name: /Monthly amount/i }).value,
+    monthly: screen.getByRole("slider", { name: /Monthly amount/i }).getAttribute("aria-valuenow"),
     outcome: pageText().match(/Estimated balance in \d+ years?~£[\d,]+/)?.[0] ?? null,
     split: text("#savings-forecast-split"),
     goal: text("#savings-forecast-goal"),
@@ -448,7 +454,7 @@ function deposit(accounts: Array<Row>, change?: () => void) {
   });
   const result = document.querySelector("#deposit-timeline-result");
   const open = {
-    target: screen.getByRole<HTMLInputElement>("slider", { name: /Target amount/i }).value,
+    target: screen.getByRole("slider", { name: /Target amount/i }).getAttribute("aria-valuenow"),
     result: result?.textContent ?? null,
   };
   return { ...open, summary: closedSummary() };

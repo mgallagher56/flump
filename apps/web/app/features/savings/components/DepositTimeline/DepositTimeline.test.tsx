@@ -1,4 +1,5 @@
 import { defaultDepositTarget } from "@flump/finance-engine";
+import { sliderStops } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -9,6 +10,10 @@ import {
   depositOutcomeText,
   depositRanges,
   reachedByMonth,
+  SAVINGS_MONTHLY_BANDS,
+  SAVINGS_MONTHLY_MAX,
+  SAVINGS_TARGET_BANDS,
+  SAVINGS_TARGET_MAX,
 } from "./DepositTimeline";
 import type { DepositTimelineValues } from "./DepositTimeline";
 
@@ -58,11 +63,29 @@ describe("defaults and ranges", () => {
     expect(defaultDepositTarget(null)).toBe(5000);
   });
 
-  it("sets slider ranges from the saved figures that hold them", () => {
-    const ranges = depositRanges(values({ targetDeposit: 25_000, startingAmount: 38_000 }));
-    expect(ranges.target.max).toBeGreaterThanOrEqual(76_000);
-    expect(ranges.monthly.max).toBe(2000);
-    expect(ranges.monthly.step).toBe(25);
+  it("reaches £500,000 and £10,000 a month, or twice a saved figure when that is higher", () => {
+    // About £30,000 saved and £2,000 a month once capped the sliders at £60,000 and £4,000.
+    const ranges = depositRanges(values({ startingAmount: 30_000, monthlySaving: 2000 }));
+    expect(ranges.target.max).toBe(500_000);
+    expect(ranges.monthly.max).toBe(10_000);
+    const rich = depositRanges(values({ startingAmount: 400_000, monthlySaving: 8000 }));
+    expect(rich.target.max).toBeGreaterThanOrEqual(800_000);
+    expect(rich.monthly.max).toBeGreaterThanOrEqual(16_000);
+  });
+
+  it("keeps small amounts precise: £100 target steps to £5,000, £25 monthly steps to £2,000", () => {
+    const target = sliderStops(0, SAVINGS_TARGET_MAX, SAVINGS_TARGET_BANDS);
+    expect(target.slice(0, 3)).toEqual([0, 100, 200]);
+    expect(target).toContain(5250);
+    expect(target).toContain(21_000);
+    expect(target).toContain(105_000);
+    expect(target.at(-1)).toBe(500_000);
+    expect(target).toHaveLength(271);
+    const monthly = sliderStops(0, SAVINGS_MONTHLY_MAX, SAVINGS_MONTHLY_BANDS);
+    expect(monthly.slice(0, 2)).toEqual([0, 25]);
+    expect(monthly).toContain(2000);
+    expect(monthly).toContain(2100);
+    expect(monthly.at(-1)).toBe(10_000);
   });
 
   it("names the month a target is met in en-GB", () => {
@@ -93,7 +116,7 @@ describe("<DepositTimeline />", () => {
     expect(screen.getByText(DEPOSIT_OUTCOME_LABEL)).toBeDefined();
     expect(screen.getByText("Reached by").nextElementSibling?.textContent).toBe("Feb 2027");
     expect(screen.getByText("Still to save: £1,000.")).toBeDefined();
-    fireEvent.change(screen.getByLabelText("Target amount"), { target: { value: "20000" } });
+    fireEvent.change(screen.getByLabelText("Target amount input"), { target: { value: "20000" } });
     expect(onChange).toHaveBeenCalled();
     expect(screen.getByTestId("deposit-timeline-outcome").textContent).toBe("3 years 2 months");
     // The tool starts from the saved total, which the zone already states: two sliders only.

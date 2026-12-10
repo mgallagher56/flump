@@ -161,6 +161,39 @@ export const KeyboardSteps: Story = {
   },
 };
 
+/** Fine steps low down, bigger ones higher up: £25 to £2,000, then £100 to £10,000. */
+export const SteppedBands: Story = {
+  args: {
+    label: "Monthly saving",
+    format: "currency",
+    value: 1975,
+    min: 0,
+    max: 10_000,
+    unitPrefix: "",
+    unitSuffix: "",
+    bands: [
+      { upTo: 2000, step: 25 },
+      { upTo: 10_000, step: 100 },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const slider = canvas.getByRole<HTMLInputElement>("slider");
+    slider.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(slider).toHaveAttribute("aria-valuenow", "2000");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(slider).toHaveAttribute("aria-valuenow", "2100");
+    await userEvent.keyboard("{End}");
+    await expect(slider).toHaveAttribute("aria-valuenow", "10000");
+  },
+};
+
+export const SteppedBandsDark: Story = {
+  ...SteppedBands,
+  globals: { theme: "dark" },
+};
+
 export const NotSet: Story = {
   args: {
     value: null,
