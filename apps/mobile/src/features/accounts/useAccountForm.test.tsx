@@ -67,29 +67,31 @@ describe("useAccountForm balanceTextRef", () => {
   });
 });
 
-describe("useAccountForm type change and the shown balance", () => {
-  const overdraft: FormAccount = {
-    id: "od-1",
-    name: "Overdraft",
-    type: "Overdraft",
-    balance: -500,
-  };
-  const editHook = async (account: FormAccount) => {
-    const api = fakeApi({});
-    const rendered = await renderHook(
-      () =>
-        useAccountForm({
-          mode: { kind: "edit", account },
-          accounts: [account],
-          partnerMode: false,
-          onSaved: jest.fn(),
-          onDeleted: jest.fn(),
-        }),
-      { wrapper: wrapper(api) },
-    );
-    return { ...rendered, api };
-  };
+const overdraft: FormAccount = {
+  id: "od-1",
+  name: "Overdraft",
+  type: "Overdraft",
+  balance: -500,
+};
 
+/** The form opened to edit this account, over a fake API whose calls the test reads. */
+const editHook = async (account: FormAccount) => {
+  const api = fakeApi({});
+  const rendered = await renderHook(
+    () =>
+      useAccountForm({
+        mode: { kind: "edit", account },
+        accounts: [account],
+        partnerMode: false,
+        onSaved: jest.fn(),
+        onDeleted: jest.fn(),
+      }),
+    { wrapper: wrapper(api) },
+  );
+  return { ...rendered, api };
+};
+
+describe("useAccountForm type change and the shown balance", () => {
   it("shows a saved Overdraft of 500 owed as -500 on Current; an edit there sends it negative", async () => {
     // The answer is not read here: the request body is what this checks.
     const { result, api } = await editHook(overdraft);

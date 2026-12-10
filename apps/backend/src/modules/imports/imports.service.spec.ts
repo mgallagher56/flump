@@ -281,7 +281,7 @@ describe("ImportsService", () => {
     });
 
     it("stages a later chunk's balance for an overdraft from an earlier chunk below zero", async () => {
-      batchRef.current = baseBatch({
+      const batch = baseBatch({
         payload: {
           accounts: [
             { ref: "od", name: "Bank overdraft", type: "Current", importedAs: "Overdraft" },
@@ -291,8 +291,9 @@ describe("ImportsService", () => {
           chunkKeys: [],
         },
         validationErrors: {},
-      } as Partial<ImportBatch>);
-      const { ds, m } = managerWith(() => []);
+      });
+      batchRef.current = batch;
+      const { ds } = managerWith(() => []);
       await new ImportsService(ds).stage(
         OWNER_ID,
         {
@@ -306,8 +307,8 @@ describe("ImportsService", () => {
         },
         NOW,
       );
-      const saved = m.save.mock.calls.at(-1)?.[0] as ImportBatch;
-      expect(saved.payload.balances.map((b) => b.value)).toEqual([-300, 250]);
+      // The open batch is updated in place and saved: its payload holds the staged values.
+      expect(batch.payload.balances.map((b) => b.value)).toEqual([-300, 250]);
     });
   });
 

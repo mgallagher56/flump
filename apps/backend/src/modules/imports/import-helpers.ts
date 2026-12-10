@@ -62,6 +62,28 @@ export type ExistingCell = {
 export type RefAccount = { id: string; type: string; connected: boolean };
 
 /**
+ * Refuses a ref staged under an alias matched to an existing account its balances do not fit: an
+ * incoming Overdraft, staged below zero, matches only a current account or a saved Overdraft.
+ */
+export function checkAliasMatches(
+  staged: ReadonlyArray<StagedAccount>,
+  accountMap: ReadonlyMap<string, string | null>,
+  typeById: ReadonlyMap<string, string>,
+): void {
+  for (const account of staged) {
+    const mapped = accountMap.get(account.ref);
+    const allowed = account.importedAs
+      ? IMPORT_ALIAS_MATCH_TYPES.get(account.importedAs)
+      : undefined;
+    if (mapped && allowed && !allowed.has(typeById.get(mapped) ?? "")) {
+      throw new BadRequestException(
+        `Imported account in row ${account.ref}: an overdraft can be matched only to a current account`,
+      );
+    }
+  }
+}
+
+/**
  * Checks the account map against the batch and the caller's accounts (same 404 as an unknown id
  * for an account that is not theirs). Each existing account can be mapped from one ref only.
  */
@@ -91,16 +113,7 @@ export async function resolveAccountMap(
   if (owned.length !== mappedIds.length) {
     throw new NotFoundException("Account not found");
   }
-  const ownedTypeById = new Map(owned.map((a) => [a.id, a.type]));
-  for (const staged of batch.payload.accounts) {
-    const mapped = accountMap.get(staged.ref);
-    const allowed = staged.importedAs ? IMPORT_ALIAS_MATCH_TYPES.get(staged.importedAs) : undefined;
-    if (mapped && allowed && !allowed.has(ownedTypeById.get(mapped) ?? "")) {
-      throw new BadRequestException(
-        `Imported account in row ${staged.ref}: an overdraft can be matched only to a current account`,
-      );
-    }
-  }
+  checkAliasMatches(batch.payload.accounts, accountMap, new Map(owned.map((a) => [a.id, a.type])));
   return { mappedIds, ownedById: new Map(owned.map((a) => [a.id, a])) };
 }
 
@@ -347,8 +360,8 @@ export interface ParsedStageInput {
 }
 
 /** An overdraft's amount as a current account's balance: minus its size, 0 never -0. */
-export function overdrawnValue<T>(value: T): T {
-  return typeof value === "number" && value !== 0 ? (-Math.abs(value) as T) : value;
+export function overdrawnValue(value: number): number {
+  return value === 0 ? value : -Math.abs(value);
 }
 
 /** Re-validates the request shape (the contract may run in shadow mode). */
@@ -410,7 +423,10 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
     // An overdraft's balance, sent either sign, is a current account below zero: 300 is -300. A
     // value that is not a number (a numeric string too) is left as sent: stage refuses it as
     // bad_value, so it is never staged unsigned.
-    const value = overdrawnRefs.has(b.accountRef) ? overdrawnValue(b.value) : b.value;
+    const value =
+      overdrawnRefs.has(b.accountRef) && typeof b.value === "number"
+        ? overdrawnValue(b.value)
+        : b.value;
     return { accountRef: b.accountRef, month: String(b.month), value };
   });
   return { key, accounts, balances };

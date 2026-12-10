@@ -4,7 +4,10 @@ import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
 
-const mocks = vi.hoisted(() => ({ mockUseLoaderData: vi.fn(), mockFetcherSubmit: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  mockUseLoaderData: vi.fn(),
+  mockFetcherSubmit: vi.fn<(body: Record<string, string>) => void>(),
+}));
 
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
@@ -25,8 +28,12 @@ vi.mock("react-router", async () => {
 const SENTENCE =
   "This turns the debt into something you own, so net worth this month and in every past month rises by twice its balance.";
 
-const submitted = (): Record<string, string> =>
-  mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
+const submitted = (): Record<string, string> | undefined =>
+  mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0];
+
+/** The text a field shows: its input's value. */
+const shown = (field: HTMLElement): string | null =>
+  field instanceof HTMLInputElement ? field.value : null;
 
 beforeEach(() => {
   mocks.mockFetcherSubmit.mockReset();
@@ -81,10 +88,9 @@ describe("a saved Overdraft account (the add form no longer offers the type)", (
 describe("the shown balance follows the sign rule of the new type", () => {
   test("an overdraft of 500 owed moved to Current shows -500 and keeps the stored -500", async () => {
     const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
-    expect((getByLabelText("Amount owed") as HTMLInputElement).value).toBe("500");
+    expect(shown(getByLabelText("Amount owed"))).toBe("500");
     await user.selectOptions(getByLabelText("Account type"), "Current");
-    const balance = getByLabelText("Balance") as HTMLInputElement;
-    expect(balance.value).toBe("-500");
+    expect(shown(getByLabelText("Balance"))).toBe("-500");
     // Unchanged, the stored -500 is kept: no balance is sent.
     await user.click(getByText("save"));
     expect(submitted()).toMatchObject({ type: "Current" });
@@ -102,7 +108,7 @@ describe("the shown balance follows the sign rule of the new type", () => {
   test("an overdrawn current account moved to Loan shows 500 owed, keeping the stored -500", async () => {
     const { getByLabelText, getByText, user } = await openEdit("Current", -500);
     await user.selectOptions(getByLabelText("Account type"), "Loan");
-    expect((getByLabelText("Amount owed") as HTMLInputElement).value).toBe("500");
+    expect(shown(getByLabelText("Amount owed"))).toBe("500");
     await user.click(getByText("save"));
     expect(submitted()).toMatchObject({ type: "Loan" });
     expect(submitted()).not.toHaveProperty("balance");
@@ -111,7 +117,7 @@ describe("the shown balance follows the sign rule of the new type", () => {
   test("an overdraft moved to Saving keeps its shown amount, which turns positive (CH-4)", async () => {
     const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
     await user.selectOptions(getByLabelText("Account type"), "Saving");
-    expect((getByLabelText("Balance") as HTMLInputElement).value).toBe("500");
+    expect(shown(getByLabelText("Balance"))).toBe("500");
     await user.click(getByText("save"));
     // The shown amount is unchanged, so no balance is sent: the server re-signs it positive.
     expect(submitted()).toMatchObject({ type: "Saving" });
