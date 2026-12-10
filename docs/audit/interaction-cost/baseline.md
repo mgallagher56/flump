@@ -22,7 +22,7 @@ Self Assessment has no record filter yet, so flow 5 adds and edits records but d
 | 1. Create and edit a budget | 1280 keyboard | 0 | 164 | 133 | 0 (0 + 0) |
 | 2. Complete a monthly check-in | 1280 mouse | 4 | 5 | 0 | 2 (1 + 1) |
 | 2. Complete a monthly check-in | 375 touch | 4 | 5 | 0 | 2 (1 + 1) |
-| 2. Complete a monthly check-in | 1280 keyboard | 0 | 27 | 18 | 2 (1 + 1) |
+| 2. Complete a monthly check-in | 1280 keyboard | 0 | 30 | 21 | 2 (1 + 1) |
 | 3. Add, edit, update the balance of and remove an account | 1280 mouse | 14 (1 select picks) | 36 | 0 | 5 (2 + 3) |
 | 3. Add, edit, update the balance of and remove an account | 375 touch | 14 (1 select picks) | 36 | 0 | 5 (2 + 3) |
 | 3. Add, edit, update the balance of and remove an account | 1280 keyboard | 0 | 100 | 54 | 5 (2 + 3) |
