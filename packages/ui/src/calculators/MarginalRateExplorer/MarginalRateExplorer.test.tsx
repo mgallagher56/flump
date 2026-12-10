@@ -40,69 +40,7 @@ const modelPension = () => {
   fireEvent.click(screen.getByRole("button", { name: "Model a pension contribution" }));
 };
 
-describe("MarginalRateExplorer inside a ScenarioZone", () => {
-  it("puts the outcome on the zone surface, with no card, and marks only your pay", () => {
-    render(
-      <MarginalRateExplorer
-        inScenarioZone
-        showNotice={false}
-        values={{ ...DEFAULTS_2026, grossPay: 58_000 }}
-        onChange={vi.fn()}
-      />,
-    );
-    const outcome = screen.getByTestId("explorer-outcomes");
-    expect(outcome.querySelector("[data-kpi-value]")).toBeNull();
-    expect(within(outcome).getByText("Estimated take-home from the next £1,000")).toBeDefined();
-    // One marker, "Your pay"; no threshold lines, no axis title, a short title.
-    expect(screen.queryAllByTestId("marginal-rate-threshold")).toHaveLength(0);
-    expect(screen.getByTestId("marginal-rate-your-pay")).toBeDefined();
-    expect(screen.queryByText("Pay before tax")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Share deducted, by pay" })).toBeDefined();
-    // The pay starts at the saved figure, so its slider waits under "Salary and deduction options".
-    expect(screen.queryByLabelText("Pay before tax a year")).toBeNull();
-    expect(screen.getByLabelText("Bonus a year")).toBeDefined();
-    // The tax year and the caption wait in the one disclosure, so the first view is the outcome.
-    expect(screen.queryByText(/^As at tax year/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "How this is worked out" }));
-    expect(screen.getByText(/^As at tax year/)).toBeDefined();
-    expect(screen.getByText("The rest goes to tax and other deductions.")).toBeDefined();
-  });
-
-  it("shows one line under the zone chart with the outcome in words, two figures at most", () => {
-    const values = { ...DEFAULTS_2026, grossPay: 58_000 };
-    render(
-      <MarginalRateExplorer inScenarioZone showNotice={false} values={values} onChange={vi.fn()} />,
-    );
-    const figure = screen.getByRole("figure", { name: "Share deducted, by pay" });
-    const summary = document.getElementById(figure.getAttribute("aria-describedby") ?? "");
-    expect(summary?.textContent).toMatch(/^Of the next £1,000, about £[\d,]+ reaches your pay\.$/);
-    expect(summary?.textContent?.match(/£[\d,]+/g)).toHaveLength(2);
-    expect(summary?.className).toContain("textStyle_body.sm");
-  });
-
-  it("ends with one quiet disclosure holding the breakdown, the assumptions and the chart data", () => {
-    render(
-      <MarginalRateExplorer
-        inScenarioZone
-        showNotice={false}
-        values={{ ...DEFAULTS_2026, grossPay: 58_000 }}
-        onChange={vi.fn()}
-      />,
-    );
-    expect(screen.queryByRole("button", { name: "Show data" })).toBeNull();
-    expect(screen.queryByRole("button", { name: BREAKDOWN })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "How this is worked out" }));
-    expect(screen.getByRole("table", { name: BREAKDOWN })).toBeDefined();
-    expect(screen.getByRole("table", { name: CHART_TITLE })).toBeDefined();
-    // "Salary and deduction options" is the quiet text-link drawer here, named by its title open or closed.
-    fireEvent.click(screen.getByRole("button", { name: "Salary and deduction options" }));
-    expect(
-      screen
-        .getByRole("button", { name: "Salary and deduction options" })
-        .getAttribute("aria-expanded"),
-    ).toBe("true");
-  });
-
+describe("MarginalRateExplorer on the tool pages", () => {
   it("keeps the card and every threshold on the tool pages", () => {
     render(<MarginalRateExplorerStandalone initialValues={{ taxYear: "2026/27" }} />);
     expect(

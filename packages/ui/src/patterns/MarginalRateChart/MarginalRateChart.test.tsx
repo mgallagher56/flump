@@ -24,15 +24,6 @@ const renderChart = (props: Partial<React.ComponentProps<typeof MarginalRateChar
   );
 
 describe("MarginalRateChart", () => {
-  it("in the zone draws one marker, no thresholds or axis title, and names the line at its end", () => {
-    renderChart({ variant: "zone", steppedZones: [], yourPay: 32_000 });
-    expect(screen.queryAllByTestId("marginal-rate-threshold")).toHaveLength(0);
-    expect(screen.getByTestId("marginal-rate-your-pay")).toBeDefined();
-    expect(screen.queryByText("Pay before tax")).toBeNull();
-    const label = screen.getByTestId("marginal-rate-line-label");
-    expect(label.getAttribute("text-anchor")).toBe("end");
-  });
-
   it("starts the line where a fall at the very start ends", () => {
     renderChart({
       points: [{ gross: 0, ratePct: 100 }, { gross: 250, ratePct: 100 }, ...SAMPLE_POINTS.slice(2)],
@@ -117,12 +108,6 @@ describe("MarginalRateChart", () => {
     const labelY = Number(label.getAttribute("y"));
     const payY = Number(yourPay.getAttribute("y"));
     expect(overlapsX && Math.abs(labelY - payY) < 14).toBe(false);
-  });
-
-  it("can leave out its own Show data and thresholds line when the caller shows them", () => {
-    renderChart({ showDataTable: false, showThresholdNote: false });
-    expect(screen.queryByRole("button", { name: "Show data" })).toBeNull();
-    expect(screen.queryByText(/Each dashed line marks a threshold/)).toBeNull();
   });
 
   it("can keep the summary for screen readers only", () => {

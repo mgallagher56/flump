@@ -19,19 +19,6 @@ const base: TakeHomeDeltaPanelProps = {
 const renderPanel = (props: Partial<TakeHomeDeltaPanelProps> = {}) =>
   render(<TakeHomeDeltaPanel {...base} {...props} />);
 
-describe("TakeHomeDeltaPanel mergeDisclosures", () => {
-  it("puts the table, the assumptions and the extra content in one closed disclosure", () => {
-    renderPanel({ mergeDisclosures: true, disclosureExtra: <p>chart data</p> });
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.queryByRole("heading")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "How this is worked out" }));
-    expect(screen.getByRole("table", { name: "Where the next £1,000 goes" })).toBeDefined();
-    expect(screen.getByRole("listitem")).toBeDefined();
-    expect(screen.getByText("chart data")).toBeDefined();
-  });
-});
-
 describe("TakeHomeDeltaPanel", () => {
   it("lists the next £1,000 in the table only, leaving out zero parts", () => {
     renderPanel();
@@ -165,13 +152,6 @@ describe("TakeHomeDeltaPanel", () => {
     expect(screen.getByText(/These tax figures have not yet been checked/)).toBeDefined();
   });
 
-  it("drops the unverified sentence when the page's one notice already leads with it", () => {
-    renderPanel({ showNotice: false, isUnverifiedEstimate: true, unverifiedInPageNotice: true });
-    expect(screen.queryByText(/These tax figures have not yet been checked/)).toBeNull();
-    // The page's notice carries it, so no header badge repeats it either.
-    expect(screen.queryByText("Unverified estimate")).toBeNull();
-  });
-
   it("renders the guidance notice by default and the fallback banner when rates are older", () => {
     renderPanel({ isFallback: true, calendarYear: "2027/28" });
     expect(screen.getByTestId("projection-notice")).toBeDefined();
@@ -286,11 +266,8 @@ describe("TakeHomeDeltaPanel assumptions and pension pence", () => {
   });
 
   it("offers no assumptions drawer, and no empty list, when there are none", () => {
-    const { unmount } = renderPanel({ assumptions: [] });
+    renderPanel({ assumptions: [] });
     expect(screen.queryByRole("button", { name: DELTA_PANEL_COPY.assumptionsHeading })).toBeNull();
-    unmount();
-    renderPanel({ assumptions: [], mergeDisclosures: true });
-    fireEvent.click(screen.getByRole("button", { name: DELTA_PANEL_COPY.assumptionsHeading }));
     expect(screen.queryByRole("list")).toBeNull();
   });
 

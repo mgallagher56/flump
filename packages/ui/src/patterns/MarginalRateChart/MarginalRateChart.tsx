@@ -70,34 +70,18 @@ export interface MarginalRateChartProps {
    * chart it draws them all.
    */
   thresholdFocus?: "all" | "near-pay";
-  /**
-   * Offer the data table behind the chart's own "Show data". Default true. Pass false only when
-   * the caller shows `MarginalRateDataTable` in another disclosure on the same view.
-   */
-  showDataTable?: boolean;
-  /**
-   * Show the one line under the chart that says what the dashed lines are. Default true. Pass
-   * false only when the caller shows `EXPLORER_COPY.chartThresholdsNote` elsewhere on the view.
-   */
-  showThresholdNote?: boolean;
-  /**
-   * "full" (default) is the tool pages' chart. "zone" is the quieter chart inside a ScenarioZone:
-   * one marker ("Your pay") and no threshold lines, no axis title, the line named at its end and
-   * a strong body-size title.
-   */
-  variant?: "full" | "zone";
   className?: string;
 }
 
 /** The chart's rows for a data table: the given rows, or the points every £5,000. */
-export const marginalRateTableRows = (
+const marginalRateTableRows = (
   points: ReadonlyArray<MarginalRatePoint>,
   dataTable?: ReadonlyArray<MarginalRatePoint>,
 ): ReadonlyArray<MarginalRatePoint> =>
   dataTable ?? points.filter((p) => p.gross % TABLE_STEP === 0);
 
 /** The chart's figures as a table: pay before tax and the estimated share deducted. */
-export const MarginalRateDataTable: FC<{
+const MarginalRateDataTable: FC<{
   caption: string;
   rows: ReadonlyArray<MarginalRatePoint>;
 }> = ({ caption, rows }) => (
@@ -303,12 +287,8 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   dataTable,
   headingLevel,
   thresholdFocus = "all",
-  showDataTable = true,
-  showThresholdNote = true,
-  variant = "full",
   className,
 }) => {
-  const zone = variant === "zone";
   // Keyed by gross pay so the open tooltip survives markers being added or removed.
   const [activeGross, setActiveGross] = useState<number | null>(null);
   const { ref, width: W } = useContainerWidth();
@@ -326,14 +306,11 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   const showYourPay =
     yourPay !== undefined && Number.isFinite(yourPay) && yourPay >= 0 && yourPay <= maxGross;
   const markers = useMemo(() => {
-    if (zone) {
-      return [];
-    }
     const all = groupThresholds(thresholds, maxGross);
     return thresholdFocus === "near-pay" && showYourPay && yourPay !== undefined
       ? markersNearPay(all, yourPay, maxGross * NEAR_SHARE)
       : all;
-  }, [zone, thresholds, maxGross, thresholdFocus, showYourPay, yourPay]);
+  }, [thresholds, maxGross, thresholdFocus, showYourPay, yourPay]);
   const xTicks: Array<number> = [];
   for (let g = 0; g <= maxGross + 1e-9; g += xTickStep(maxGross)) {
     xTicks.push(g);
@@ -427,21 +404,6 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
     return best ? { x: best.x, clear: !best.crosses, hidden: false } : { ...widest, hidden: true };
   })();
   const rateUnderLabel = rateUnder(labelSpot.x);
-  // In the zone the line is named at its end, right-aligned above its last point (below it when
-  // that would touch the "Your pay" text above the plot).
-  const endLabel = (() => {
-    if (!zone || !lastPoint) {
-      return null;
-    }
-    const ex = x(lastPoint.gross);
-    // Above the line everywhere under the label (a step just before the end included), so it
-    // never crosses the line; just below the last point if that would touch "Your pay" or the top.
-    const above = y(rateUnder(ex - labelW - LABEL_CLEARANCE)) - 8;
-    const touchesYourPay =
-      yourPayBox !== null && ex - labelW < yourPayBox.x2 && above - 11 < yourPayBox.y2;
-    const below = touchesYourPay || above - 11 < 0;
-    return { x: ex, y: below ? y(lastPoint.ratePct) + 16 : above };
-  })();
   const activeMarker = markers.find((m) => m.gross === activeGross) ?? null;
   const tipW = Math.min(TIP_W, W - 16);
   const activeX = activeMarker ? x(activeMarker.gross) : 0;
@@ -464,11 +426,9 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
 
   return (
     <ChartFigure
-      className={cx(marginalRateFigure({ variant }), className)}
+      className={cx(marginalRateFigure(), className)}
       dataTable={
-        showDataTable && rows.length > 0 ? (
-          <MarginalRateDataTable caption={title} rows={rows} />
-        ) : undefined
+        rows.length > 0 ? <MarginalRateDataTable caption={title} rows={rows} /> : undefined
       }
       directLabels
       headingLevel={headingLevel}
@@ -552,17 +512,7 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
           <polyline className={marginalRateLine()} data-testid="marginal-rate-line" points={line} />
           {/* Left out only when no spot keeps it off "Your pay" (a narrow phone): the title
               already names the line, so no label is better than one written over that line. */}
-          {endLabel ? (
-            <text
-              className={marginalRateDirectLabel({ tone: "line" })}
-              data-testid="marginal-rate-line-label"
-              textAnchor="end"
-              x={endLabel.x}
-              y={endLabel.y}
-            >
-              {EXPLORER_COPY.chartLineLabel}
-            </text>
-          ) : lastPoint && !labelSpot.hidden ? (
+          {lastPoint && !labelSpot.hidden ? (
             <text
               className={marginalRateDirectLabel({ tone: "line" })}
               data-testid="marginal-rate-line-label"
@@ -628,10 +578,8 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
             </foreignObject>
           ) : null}
         </svg>
-        {zone ? null : (
-          <p className={marginalRateAxisTitle({ position: "end" })}>{EXPLORER_COPY.chartXAxis}</p>
-        )}
-        {showThresholdNote && markers.length > 0 ? (
+        <p className={marginalRateAxisTitle({ position: "end" })}>{EXPLORER_COPY.chartXAxis}</p>
+        {markers.length > 0 ? (
           <p className={marginalRateNote()}>{EXPLORER_COPY.chartThresholdsNote}</p>
         ) : null}
       </div>
