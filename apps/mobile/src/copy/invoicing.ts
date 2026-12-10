@@ -3,9 +3,9 @@
  * `InvoicingWorkspace.tsx` and `CONFLICT_MESSAGE` (`apps/web/app/services/conflict.ts`).
  *
  * Pinned by `apps/web/app/features/invoicing/invoicingCopyParity.test.tsx`. Mobile-only strings
- * (loading, error heading, website link labels, edit titles, confirm dialogs, refusal, invalid and
- * unconfirmed lines, the selection limit line, the empty Invoices line, the share sheet line, and
- * toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
+ * (loading, error heading, the Share as PDF button and its failure line, edit titles, confirm
+ * dialogs, refusal, invalid and unconfirmed lines, the selection limit line, the empty Invoices
+ * line, the share sheet line, and toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
  * exclamation marks.
  */
 
@@ -204,8 +204,33 @@ export const INVOICE_CARD = {
   syncHelper: "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
   synced: "Added to Self Assessment",
   viewSelfAssessment: "View in Self Assessment",
-  /** Mobile only (ruling 3): printing is done on the website. */
-  printOnWebsite: "Print or save as PDF on the website",
+  /** Mobile only (S23 follow-ups ruling 3): the invoice as a PDF, handed to the share sheet. */
+  sharePdf: "Share as PDF",
+  /** Mobile only: the PDF could not be made or the share sheet could not open. */
+  sharePdfFailed: "We could not prepare that PDF. Try again.",
+} as const;
+
+/**
+ * The phone's PDF of one invoice (S23 follow-ups ruling 3): web's print sheet, word for word. The
+ * status labels, the VAT row (`vatRateLabel`) and the business name fallback
+ * (`DEFAULT_PRINT_BUSINESS_NAME`, from the engine) are shared with the rest of the screen.
+ */
+export const INVOICE_PDF = {
+  vatNumber: "VAT number:",
+  invoice: "Invoice",
+  status: "Status:",
+  issueDate: "Issue date:",
+  dueDate: "Due date:",
+  paidDate: "Paid date:",
+  billTo: "Bill to",
+  date: "Date",
+  description: "Description",
+  hours: "Hours",
+  rate: "Rate",
+  amount: "Amount",
+  subtotal: "Subtotal",
+  total: "Total",
+  paymentNotes: "Payment notes:",
 } as const;
 
 export const invoiceTitle = (invoiceNumber: string, clientName: string) =>

@@ -1,4 +1,4 @@
-import { createExportData, EXPORT_FOLDER, sweepExports } from "./exportData";
+import { createExportData, EXPORT_FOLDER, PRINT_FOLDER, sweepExports } from "./exportData";
 import type { ExportFiles, ShareSheet } from "./exportData";
 
 const CACHE = "file:///data/app/cache/";
@@ -279,19 +279,32 @@ describe("exportData", () => {
 });
 
 describe("sweepExports", () => {
-  it("removes the whole export folder in the cache, and nothing else", async () => {
+  it("removes the whole export folder and expo-print's folder in the cache, and nothing else", async () => {
     const fs = memoryFiles([]);
     fs.files.add(`${FOLDER}flump-export-2026-11-27.json`);
     fs.files.add(`${FOLDER}download-1.json`);
+    fs.files.add(`${FOLDER}invoice-INV-0001.pdf`);
+    // Where expo-print writes its PDF before it is moved (S23 follow-ups ruling 3).
+    fs.files.add(`${CACHE}${PRINT_FOLDER}/6F9619FF-8B86-D011-B42D-00C04FC964FF.pdf`);
     fs.files.add(`${CACHE}other-app-cache.bin`);
     await sweepExports(fs);
     expect([...fs.files]).toEqual([`${CACHE}other-app-cache.bin`]);
     expect(fs.remove).toHaveBeenCalledWith(FOLDER);
+    expect(fs.remove).toHaveBeenCalledWith(`${CACHE}Print/`);
   });
 
-  it("never throws", async () => {
+  it("never throws, and a failure on one folder still sweeps the other", async () => {
     const fs = memoryFiles([]);
+    fs.files.add(`${CACHE}${PRINT_FOLDER}/left.pdf`);
     jest.mocked(fs.remove).mockRejectedValueOnce(new Error("busy"));
     await expect(sweepExports(fs)).resolves.toBeUndefined();
+    expect([...fs.files]).toEqual([]);
+  });
+
+  it("does nothing off a phone", async () => {
+    const fs = memoryFiles([]);
+    fs.cacheDirectory = null;
+    await sweepExports(fs);
+    expect(fs.remove).not.toHaveBeenCalled();
   });
 });

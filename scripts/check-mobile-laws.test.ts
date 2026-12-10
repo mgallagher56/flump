@@ -229,11 +229,13 @@ describe("Oxlint: the raw primitives and the data door (apps/mobile)", () => {
       fixture("../../e2e/fixture-server/server"),
     ],
     // E12 S9: only the data door writes files or opens the share sheet (the export's temp file).
+    // S23 follow-ups ruling 3: and only it makes the invoice PDF.
     ...[
       "expo-file-system",
       "expo-file-system/legacy",
       "expo-file-system/next",
       "expo-sharing",
+      "expo-print",
     ].flatMap((module) => [
       [`${module} in a screen`, "apps/mobile/src/screens/Home/Home.tsx", importAll(module)],
       [`${module} in a route`, "apps/mobile/app/index.tsx", importAll(module)],
@@ -261,6 +263,7 @@ describe("Oxlint: the raw primitives and the data door (apps/mobile)", () => {
       "apps/mobile/src/data/deviceFiles.ts",
       importAll("expo-sharing"),
     ],
+    ["expo-print inside src/data", "apps/mobile/src/data/deviceFiles.ts", importAll("expo-print")],
   ])("%s passes", (_name, path, source) => {
     expect(lint(path, source)).toEqual({ exitCode: 0, output: expect.any(String) });
   });

@@ -6,13 +6,19 @@
  *
  * Where the file lives: an `exports` folder in the app's cache folder (left out of backups), never
  * shared storage. It is deleted when the share sheet closes, whether or not it was shared, and the
- * whole folder is swept on launch, sign-out and deletion (`sweepExports`). The files and the share
- * sheet are injected (`deviceFiles.ts` gives the real ones), so every path is tested on Node.
+ * whole folder (with expo-print's `Print` folder) is swept on launch, sign-out and deletion
+ * (`sweepExports`). The files and the share sheet are injected (`deviceFiles.ts` gives the real
+ * ones), so every path is tested on Node.
  */
 import type { Session } from "../auth/session";
 import { ACCOUNT_DELETED_CODE } from "./account";
 
 export const EXPORT_FOLDER = "exports";
+/**
+ * Where expo-print writes its PDF (`<cache>/Print/<uuid>.pdf` on iOS and Android, S23 follow-ups
+ * ruling 3): nothing else in the app writes there, so it is swept with `exports`.
+ */
+export const PRINT_FOLDER = "Print";
 
 /** The server's name for the file (`exportFileName` in the backend), checked before it is used. */
 const SERVER_FILE_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.json)"/i;
@@ -81,16 +87,23 @@ function exportFolder(files: Pick<ExportFiles, "cacheDirectory">): string | null
   return files.cacheDirectory ? `${files.cacheDirectory}${EXPORT_FOLDER}/` : null;
 }
 
-/** Deletes every export file left in the cache folder. Never throws. */
-export async function sweepExports(files: ExportFiles): Promise<void> {
+/**
+ * Deletes every export file left in the cache folder: the `exports` folder and expo-print's `Print`
+ * folder (an invoice PDF left by a crash). Never throws.
+ */
+export async function sweepExports(
+  files: Pick<ExportFiles, "cacheDirectory" | "remove">,
+): Promise<void> {
   const folder = exportFolder(files);
   if (!folder) {
     return;
   }
-  try {
-    await files.remove(folder);
-  } catch {
-    // Tried again on the next launch.
+  for (const target of [folder, `${files.cacheDirectory}${PRINT_FOLDER}/`]) {
+    try {
+      await files.remove(target);
+    } catch {
+      // Tried again on the next launch.
+    }
   }
 }
 

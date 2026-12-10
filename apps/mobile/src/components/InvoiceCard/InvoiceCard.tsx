@@ -22,10 +22,10 @@ import {
   paidOn,
   taxYearOf,
 } from "../../copy/invoicing";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatPounds } from "../Money/Money";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
@@ -46,8 +46,6 @@ export interface InvoiceCardProps<I extends InvoicingPageInvoice = InvoicingPage
   card: InvoicingPageSavedInvoice<I>;
   /** Saved VAT number, shown beside the VAT rate as web does. */
   vatNumber: string | null;
-  /** Whether the website link opens the invoicing page itself (`webLink`). */
-  websiteExact: boolean;
   /** Offline hides every write. */
   offline?: boolean;
   /** Another write is in flight: write buttons wait. */
@@ -59,7 +57,10 @@ export interface InvoiceCardProps<I extends InvoicingPageInvoice = InvoicingPage
   onDeleteDraft: (invoice: I) => void;
   onSyncToTax: (invoice: I) => void;
   onViewSelfAssessment: () => void;
-  onOpenWebsite: () => void;
+  /** "Share as PDF" (S23 follow-ups ruling 3): makes the invoice's PDF and opens the share sheet. */
+  onSharePdf: (invoice: I) => void;
+  /** The PDF of this invoice: being made (the button is busy), or it could not be (a line shows). */
+  pdf?: "idle" | "busy" | "failed";
   /** Defaults to `invoice-card-<id>`. */
   testID?: string;
 }
@@ -85,12 +86,12 @@ function metaPartText(part: InvoiceMetaPart): string {
  * through `formatDate`), the status, hours and items, subtotal, VAT and total as stored, the notes,
  * then the actions the engine's `invoiceCardActions` gives the status. A void invoice shows its
  * stored figures with 0 items (voiding unlinks the entries). No red and no warning on an unpaid
- * invoice. Printing is done on the website (ruling 3).
+ * invoice. "Share as PDF" makes the invoice's PDF on the phone and opens the share sheet (S23
+ * follow-ups ruling 3); it needs no connection, so it shows offline too.
  */
 export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoice>({
   card,
   vatNumber,
-  websiteExact,
   offline = false,
   busy = false,
   onEditDraft,
@@ -100,7 +101,8 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
   onDeleteDraft,
   onSyncToTax,
   onViewSelfAssessment,
-  onOpenWebsite,
+  onSharePdf,
+  pdf = "idle",
   testID,
 }: InvoiceCardProps<I>) {
   const theme = useTheme();
@@ -208,16 +210,13 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
         return (
           <Button
             key={kind}
-            label={websiteExact ? INVOICE_CARD.printOnWebsite : OPEN_FLUMP_WEBSITE}
-            accessibilityLabel={websiteButtonName(
-              { exact: websiteExact },
-              INVOICE_CARD.printOnWebsite,
-            )}
-            variant="link"
+            label={INVOICE_CARD.sharePdf}
+            accessibilityLabel={`${INVOICE_CARD.sharePdf} ${number}`}
+            variant="secondary"
             size="sm"
-            accessibilityRole="link"
-            testID={`${id}-print`}
-            onPress={onOpenWebsite}
+            pending={pdf === "busy"}
+            testID={`${id}-share-pdf`}
+            onPress={() => onSharePdf(invoice)}
           />
         );
     }
@@ -284,6 +283,9 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
 
         {visible.length > 0 ? (
           <View style={styles.actions}>{visible.map(renderAction)}</View>
+        ) : null}
+        {pdf === "failed" ? (
+          <InlineAlert message={INVOICE_CARD.sharePdfFailed} testID={`${id}-share-pdf-error`} />
         ) : null}
       </View>
     </Card>

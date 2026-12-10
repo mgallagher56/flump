@@ -83,13 +83,16 @@ import {
   useWorkLogWrites,
 } from "../../data/invoicing";
 import type { AppInvoice, AppWorkLogEntry, InvoicingWriteResult } from "../../data/invoicing";
-import { useCsvShare } from "../../data/invoicingExport";
-import type { CsvShareDeps } from "../../data/invoicingExport";
+import {
+  buildInvoicePdfArtifact,
+  useCsvShare,
+  useInvoicePdfShare,
+} from "../../data/invoicingExport";
+import type { CsvShareDeps, PdfShareDeps } from "../../data/invoicingExport";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -135,13 +138,14 @@ interface ToastState {
 export interface InvoicingProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  websiteLink: WebLink;
   /** "View in Self Assessment": the app's own Self Assessment page (`flump://page/tax`). */
   onOpenSelfAssessment: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
   /** The CSV exports' files and share sheet; the phone's own when left out (tests inject them). */
   csvShare?: CsvShareDeps;
+  /** The invoice PDF's printer, files and share sheet; the phone's own when left out (tests). */
+  pdfShare?: PdfShareDeps;
 }
 
 type CsvKind = "work-log" | "invoices";
@@ -231,14 +235,16 @@ function formatKpiItem(item: InvoicingKpiItem) {
  *   so they survive a lost connection, a conflict and a change of section
  * - Both CSV exports through the system share sheet (PR D, ruling 4); the work log file holds the
  *   list as filtered, as web
+ * - Share as PDF on each invoice (S23 follow-ups ruling 3): web's print sheet as a PDF, made on the
+ *   phone and handed to the share sheet; it replaces the website print link
  */
 export function Invoicing({
   onSignOut,
   marketingOrigin,
-  websiteLink,
   onOpenSelfAssessment,
   now = () => new Date(),
   csvShare,
+  pdfShare,
 }: InvoicingProps) {
   const shell = useContext(ShellContext);
   const offline = shell?.offline ?? false;
@@ -356,7 +362,7 @@ export function Invoicing({
           settingsDraft={settingsDraft}
           onSettingsDraftChange={setSettingsDraft}
           csvShare={csvShare}
-          websiteLink={websiteLink}
+          pdfShare={pdfShare}
           onOpenSelfAssessment={onOpenSelfAssessment}
           onScrollTop={scrollTop}
           now={now}
@@ -387,7 +393,7 @@ function Ready({
   settingsDraft,
   onSettingsDraftChange: setSettingsDraft,
   csvShare,
-  websiteLink,
+  pdfShare,
   onOpenSelfAssessment,
   onScrollTop,
   now,
@@ -411,7 +417,7 @@ function Ready({
   settingsDraft: InvoicingSettingsFormValues | null;
   onSettingsDraftChange: Dispatch<SetStateAction<InvoicingSettingsFormValues | null>>;
   csvShare: CsvShareDeps | undefined;
-  websiteLink: WebLink;
+  pdfShare: PdfShareDeps | undefined;
   onOpenSelfAssessment: () => void;
   onScrollTop: () => void;
   now: () => Date;
@@ -422,6 +428,7 @@ function Ready({
   const invoiceWrites = useInvoiceWrites();
   const settingsWrites = useInvoicingSettingsWrites();
   const shareCsv = useCsvShare(csvShare);
+  const sharePdf = useInvoicePdfShare(pdfShare);
   const reduceMotion = useReduceMotion();
 
   const { settings, workLogs, invoices, savedPage, today, mtdPosition } = data;
@@ -434,6 +441,8 @@ function Ready({
   const [toast, setToast] = useState<ToastState | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<CsvKind | null>(null);
+  // The invoice whose PDF is being made, or could not be (its card shows the line).
+  const [pdfFor, setPdfFor] = useState<{ id: string; state: "busy" | "failed" } | null>(null);
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
 
@@ -694,6 +703,17 @@ function Ready({
     }
   };
 
+  const handleSharePdf = async (invoice: (typeof invoices)[number]) => {
+    if (pdfFor?.state === "busy") {
+      return;
+    }
+    setPdfFor({ id: invoice.id, state: "busy" });
+    const outcome = await sharePdf(buildInvoicePdfArtifact(invoice, settings));
+    if (outcome !== null) {
+      setPdfFor(outcome === "failed" ? { id: invoice.id, state: "failed" } : null);
+    }
+  };
+
   const workLogSheetInitial =
     sheet?.mode === "add"
       ? {
@@ -824,7 +844,6 @@ function Ready({
                 key={card.invoice.id}
                 card={card}
                 vatNumber={settings.vatNumber}
-                websiteExact={websiteLink.exact}
                 offline={offline}
                 busy={saving}
                 onEditDraft={(invoice) => {
@@ -847,7 +866,8 @@ function Ready({
                 }}
                 onSyncToTax={(invoice) => void runInvoiceAction("sync-to-tax", invoice)}
                 onViewSelfAssessment={onOpenSelfAssessment}
-                onOpenWebsite={() => void Linking.openURL(websiteLink.url)}
+                pdf={pdfFor?.id === card.invoice.id ? pdfFor.state : "idle"}
+                onSharePdf={(invoice) => void handleSharePdf(invoice)}
               />
             ))
           )}

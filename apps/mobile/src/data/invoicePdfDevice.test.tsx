@@ -1,0 +1,90 @@
+/**
+ * The invoice PDF through the phone's own modules (S23 follow-ups ruling 3), with expo-print,
+ * expo-sharing and expo-file-system mocked: the screen's hook prints A4 from the HTML, moves
+ * expo-print's file into the cache `exports` folder, shares it as a PDF and deletes both files.
+ */
+import { renderHook } from "@testing-library/react-native";
+import { requireOptionalNativeModule } from "expo";
+import { deleteAsync, makeDirectoryAsync, moveAsync } from "expo-file-system/legacy";
+import { printToFileAsync } from "expo-print";
+import { isAvailableAsync, shareAsync } from "expo-sharing";
+import { createPdfPrinter } from "./deviceFiles";
+import { useInvoicePdfShare } from "./invoicingExport";
+
+const CACHE = "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/";
+const PRINTED = `${CACHE}Print/6F9619FF-8B86-D011-B42D-00C04FC964FF.pdf`;
+
+jest.mock("expo", () => ({ requireOptionalNativeModule: jest.fn(() => ({})) }));
+jest.mock("expo-file-system/legacy", () => ({
+  cacheDirectory: "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/",
+  deleteAsync: jest.fn(async () => {}),
+  downloadAsync: jest.fn(),
+  FileSystemSessionType: { FOREGROUND: 1 },
+  makeDirectoryAsync: jest.fn(async () => {}),
+  moveAsync: jest.fn(async () => {}),
+  readAsStringAsync: jest.fn(),
+  readDirectoryAsync: jest.fn(),
+  writeAsStringAsync: jest.fn(),
+}));
+jest.mock("expo-print", () => ({
+  printToFileAsync: jest.fn(async () => ({
+    uri: "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/Print/6F9619FF-8B86-D011-B42D-00C04FC964FF.pdf",
+    numberOfPages: 1,
+  })),
+}));
+jest.mock("expo-sharing", () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => {}),
+}));
+
+const ARTIFACT = { fileName: "invoice-INV-0001.pdf", html: "<!DOCTYPE html><p>INV-0001</p>" };
+const SHARED = `${CACHE}exports/invoice-INV-0001.pdf`;
+
+describe("the invoice PDF on the phone", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("prints A4, moves the file into exports, shares it as a PDF and deletes both files", async () => {
+    const { result } = await renderHook(() => useInvoicePdfShare());
+    expect(await result.current(ARTIFACT)).toBe("shared");
+    expect(printToFileAsync).toHaveBeenCalledWith({ html: ARTIFACT.html, width: 595, height: 842 });
+    expect(makeDirectoryAsync).toHaveBeenCalledWith(`${CACHE}exports/`, { intermediates: true });
+    expect(moveAsync).toHaveBeenCalledWith({ from: PRINTED, to: SHARED });
+    expect(shareAsync).toHaveBeenCalledWith(SHARED, {
+      mimeType: "application/pdf",
+      UTI: "com.adobe.pdf",
+    });
+    expect(deleteAsync).toHaveBeenCalledWith(PRINTED, { idempotent: true });
+    expect(deleteAsync).toHaveBeenCalledWith(SHARED, { idempotent: true });
+  });
+
+  it("deletes both files when the share sheet fails", async () => {
+    jest.mocked(shareAsync).mockRejectedValueOnce(new Error("sheet refused"));
+    const { result } = await renderHook(() => useInvoicePdfShare());
+    expect(await result.current(ARTIFACT)).toBe("failed");
+    expect(deleteAsync).toHaveBeenCalledWith(PRINTED, { idempotent: true });
+    expect(deleteAsync).toHaveBeenCalledWith(SHARED, { idempotent: true });
+  });
+
+  it("makes no PDF when the phone has no share sheet", async () => {
+    jest.mocked(isAvailableAsync).mockResolvedValueOnce(false);
+    const { result } = await renderHook(() => useInvoicePdfShare());
+    expect(await result.current(ARTIFACT)).toBe("failed");
+    expect(printToFileAsync).not.toHaveBeenCalled();
+  });
+
+  it("a second tap while one is being made does nothing", async () => {
+    const { result } = await renderHook(() => useInvoicePdfShare());
+    const first = result.current(ARTIFACT);
+    expect(await result.current(ARTIFACT)).toBeNull();
+    expect(await first).toBe("shared");
+    expect(printToFileAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("a build without expo-print says it could not, and never loads the module", async () => {
+    jest.mocked(requireOptionalNativeModule).mockReturnValueOnce(null);
+    await expect(createPdfPrinter().printToFile("<p></p>")).rejects.toThrow(
+      "expo-print is not in this build",
+    );
+    expect(printToFileAsync).not.toHaveBeenCalled();
+  });
+});

@@ -30,20 +30,19 @@ import {
 import { SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
-import type { CsvShareDeps } from "../../data/invoicingExport";
+import type { CsvShareDeps, PdfShareDeps } from "../../data/invoicingExport";
 import { useTaxRecordWrites } from "../../data/taxRecords";
 import type { TaxRecordWrites } from "../../data/taxRecords";
 import { SELF_EMPLOYED, taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { memoryCsvShare } from "../../testing/memoryCsvShare";
+import { memoryPdfShare } from "../../testing/memoryPdfShare";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Invoicing } from "./Invoicing";
 
 const TODAY_ISO = "2026-11-21";
 const FIXED_NOW = () => new Date("2026-11-21T12:00:00.000Z");
-
-const WEBSITE_LINK = { url: "https://app.test.invalid/app/invoicing", exact: true } as const;
 
 const SETTINGS: InvoicingSettingsDto = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -232,11 +231,13 @@ async function renderInvoicing(
     scheme = "light",
     extra = null,
     csvShare,
+    pdfShare,
   }: {
     offline?: boolean;
     scheme?: "light" | "dark";
     extra?: ReactNode;
     csvShare?: CsvShareDeps;
+    pdfShare?: PdfShareDeps;
   } = {},
 ) {
   const queryClient = testQueryClient();
@@ -255,10 +256,10 @@ async function renderInvoicing(
           <Invoicing
             onSignOut={shell.signOut}
             marketingOrigin="https://m.test.invalid"
-            websiteLink={WEBSITE_LINK}
             onOpenSelfAssessment={onOpenSelfAssessment}
             now={FIXED_NOW}
             csvShare={csvShare}
+            pdfShare={pdfShare}
           />
           {extra}
         </ShellContext.Provider>
@@ -930,7 +931,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
      *   subtotal £500 and total £500
      * Actions (web's InvoicingWorkspace): draft Edit draft, Issue invoice, Void invoice, Delete
      * draft; issued Mark as paid, Void invoice; paid Add to Self Assessment; void none; each card
-     * also links to printing on the website.
+     * also offers Share as PDF (S23 follow-ups ruling 3).
      */
     const page = selectInvoicingPage(SETTINGS, WORK_LOGS, INVOICES, TODAY_ISO);
     expect(page.invoices.map((c) => c.actions.actions)).toEqual([
@@ -989,11 +990,14 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(voided.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
     expect(voided.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
     expect(voided.getByLabelText("Total, £500")).toBeOnTheScreen();
-    expect(voided.queryAllByRole("button")).toHaveLength(0);
+    // Only Share as PDF, which writes nothing to the account.
+    expect(voided.getAllByRole("button")).toHaveLength(1);
 
-    // Printing is done on the website (ruling 3).
-    await user().press(within(screen.getByTestId(card(VOID))).getByRole("link"));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/invoicing");
+    // Share as PDF replaces the website print link (S23 follow-ups ruling 3).
+    for (const id of [DRAFT, ISSUED, PAID, VOID]) {
+      expect(within(screen.getByTestId(card(id))).getByText("Share as PDF")).toBeOnTheScreen();
+      expect(within(screen.getByTestId(card(id))).queryAllByRole("link")).toHaveLength(0);
+    }
   });
 
   it("an empty list shows the mobile empty line, and a failed invoices read never shows it", async () => {
@@ -1901,6 +1905,36 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     ]);
     expect(csv.shared[0]?.uri).toBe("file:///data/app/cache/exports/invoices-2026-11-21.csv");
     expect(csv.files.size).toBe(0);
+  });
+
+  it("Share as PDF makes the invoice's PDF, shares it under the engine's name and deletes it", async () => {
+    const pdf = memoryPdfShare();
+    await renderInvoicing(fakeApi(routesFor()), { pdfShare: pdf.deps });
+    await openInvoices();
+    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await settle();
+    expect(pdf.shared).toHaveLength(1);
+    expect(pdf.shared[0]?.uri).toBe("file:///data/app/cache/exports/invoice-INV-0002.pdf");
+    expect(pdf.shared[0]?.options).toEqual({ mimeType: "application/pdf", UTI: "com.adobe.pdf" });
+    expect(pdf.shared[0]?.html).toContain("Invoice INV-0002");
+    expect(pdf.shared[0]?.html).toContain("Albion Retail");
+    expect(pdf.shared[0]?.html).toContain("VAT number: GB123456789");
+    expect(pdf.files.size).toBe(0);
+    expect(screen.queryByTestId(`${card(ISSUED)}-share-pdf-error`)).toBeNull();
+  });
+
+  it("a PDF that could not be made shows the line on that invoice only, and leaves no file", async () => {
+    const pdf = memoryPdfShare({ printFails: true });
+    await renderInvoicing(fakeApi(routesFor()), { pdfShare: pdf.deps });
+    await openInvoices();
+    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await settle();
+    expect(screen.getByTestId(`${card(ISSUED)}-share-pdf-error`)).toHaveTextContent(
+      "We could not prepare that PDF. Try again.",
+    );
+    expect(screen.queryByTestId(`${card(DRAFT)}-share-pdf-error`)).toBeNull();
+    expect(pdf.shared).toEqual([]);
+    expect(pdf.files.size).toBe(0);
   });
 
   it("a share sheet that cannot open shows a plain line and leaves no file", async () => {

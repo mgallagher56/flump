@@ -77,5 +77,3 @@ export const saAllowanceComparisonWebRoute = (source: string, yearParam: string)
 export const IMPORTS_WEB_ROUTE = "/app/imports";
 /** The marketing guide linked from Connect AI's "How to connect" steps (E12 S16). */
 export const AI_GUIDE_MARKETING_PATH = "/features/ai-connection#setup";
-/** Web's Work log and invoicing page (E12 S23): linked for sections not built on the phone yet. */
-export const INVOICING_WEB_ROUTE = "/app/invoicing";

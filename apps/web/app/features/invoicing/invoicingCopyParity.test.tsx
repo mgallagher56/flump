@@ -32,6 +32,7 @@ interface MobileInvoicingCopy {
   INVOICING_SETTINGS_FORM: Record<string, string>;
   INVOICING_EXPORT: Record<string, string>;
   MARK_PAID_FORM: Record<string, string>;
+  INVOICE_PDF: Record<string, string>;
   META_SEPARATOR: string;
   markPaidTitle(invoiceNumber: string): string;
   nextInvoiceFormatLine(nextInvoiceNumber: string): string;
@@ -102,7 +103,8 @@ const MOBILE_ONLY = new Set([
   "DRAFT_INVOICE_FORM.noneSelected",
   "DRAFT_INVOICE_FORM.createdToast",
   "DRAFT_INVOICE_FORM.createFailed",
-  "INVOICE_CARD.printOnWebsite",
+  "INVOICE_CARD.sharePdf",
+  "INVOICE_CARD.sharePdfFailed",
   "INVOICING_SETTINGS_FORM.savedToast",
   "INVOICING_SETTINGS_FORM.saveFailed",
   "INVOICING_EXPORT.failed",
@@ -323,6 +325,40 @@ describe("the mobile Invoicing settings and CSV exports say what web's say (S23 
     expect(copy.nextInvoiceFormatLine("INV-0005")).toBe(
       "Next invoice will be formatted as INV-0005.",
     );
+  });
+});
+
+describe("the phone's invoice PDF says what web's print sheet says (S23 follow-ups ruling 3)", () => {
+  it("pins every label of the sheet, word for word", async () => {
+    const copy = await load();
+    expect(copy.INVOICE_PDF).toEqual({
+      vatNumber: "VAT number:",
+      invoice: "Invoice",
+      status: "Status:",
+      issueDate: "Issue date:",
+      dueDate: "Due date:",
+      paidDate: "Paid date:",
+      billTo: "Bill to",
+      date: "Date",
+      description: "Description",
+      hours: "Hours",
+      rate: "Rate",
+      amount: "Amount",
+      subtotal: "Subtotal",
+      total: "Total",
+      paymentNotes: "Payment notes:",
+    });
+    for (const words of Object.values(copy.INVOICE_PDF)) {
+      expect(webSays(words)).toBe(true);
+    }
+    expect(copy.vatRateLabel(20)).toBe("VAT (20%)");
+  });
+
+  it("names the button for what it does, and the website print link has gone", async () => {
+    const copy = await load();
+    expect(copy.INVOICE_CARD.sharePdf).toBe("Share as PDF");
+    expect(copy.INVOICE_CARD.sharePdfFailed).toBe("We could not prepare that PDF. Try again.");
+    expect(Object.values(copy.INVOICE_CARD)).not.toContain("Print or save as PDF on the website");
   });
 });
 

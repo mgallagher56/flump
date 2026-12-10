@@ -110,7 +110,6 @@ const cardAt = (index: number) => {
 
 const handlers = {
   vatNumber: "GB123456789",
-  websiteExact: true,
   onEditDraft: noop,
   onIssue: noop,
   onMarkPaid: noop,
@@ -118,7 +117,7 @@ const handlers = {
   onDeleteDraft: noop,
   onSyncToTax: noop,
   onViewSelfAssessment: noop,
-  onOpenWebsite: noop,
+  onSharePdf: noop,
 };
 
 export const invoiceCardStates = {
@@ -128,5 +127,6 @@ export const invoiceCardStates = {
   paidAdded: { ...handlers, card: cardAt(3) },
   void: { ...handlers, card: cardAt(4) },
   offlineDraft: { ...handlers, card: cardAt(0), offline: true },
-  websiteNotExact: { ...handlers, card: cardAt(1), websiteExact: false },
+  pdfBusy: { ...handlers, card: cardAt(1), pdf: "busy" },
+  pdfFailed: { ...handlers, card: cardAt(1), pdf: "failed" },
 } satisfies Record<string, InvoiceCardProps>;

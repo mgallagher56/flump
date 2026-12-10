@@ -64,6 +64,7 @@ export {
   type InvoicingPageWorkLogEntry,
   invoiceCardActions,
   invoiceMetaParts,
+  invoicePdfFileName,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
   isValidOptionalVatRateText,
