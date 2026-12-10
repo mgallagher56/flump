@@ -66,7 +66,7 @@ export const NoOverpaymentBudget: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvasElement.textContent).not.toMatch(/Overpay.{0,4} tab/);
-    const [amount] = canvas.getAllByLabelText("Amount each month");
+    const [amount] = canvas.getAllByLabelText("Amount each month input");
     fireEvent.change(amount, { target: { value: "200" } });
     await expect(args.onOverpaymentChange).toHaveBeenCalledWith(200);
   },
