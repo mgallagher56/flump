@@ -1,6 +1,6 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { numberProp, stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -229,5 +229,24 @@ describe("DateField depth", () => {
     const style = viewStyle(screen.getByTestId("date-day").props.style);
     expect(style.minHeight).toBe(48);
     expect(style.marginVertical).toBe(-1.5);
+  });
+});
+
+describe("DateField: the number pad's Done button", () => {
+  it.each([
+    ["ios", "Done"],
+    ["android", undefined],
+  ] as const)("%s: each part's number pad has a Done button above it on iOS", async (os, label) => {
+    const platformOs = jest.replaceProperty(Platform, "OS", os);
+    try {
+      await render(renderField().ui());
+      expect(
+        (["day", "month", "year"] as const).map((part) =>
+          stringProp(box(part), "inputAccessoryViewButtonLabel"),
+        ),
+      ).toEqual([label, label, label]);
+    } finally {
+      platformOs.restore();
+    }
   });
 });

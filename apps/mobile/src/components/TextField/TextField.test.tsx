@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -119,4 +119,28 @@ describe("TextField depth", () => {
     expect(style.minHeight).toBe(48);
     expect(style.marginVertical).toBe(-1.5);
   });
+});
+
+describe("TextField: the number pad's Done button", () => {
+  it.each([
+    ["ios", "Done"],
+    ["android", undefined],
+  ] as const)(
+    "%s: a number or decimal pad has a Done button above it on iOS; a text keyboard keeps its return key",
+    async (os, label) => {
+      const platformOs = jest.replaceProperty(Platform, "OS", os);
+      try {
+        await render(ui({ keyboardType: "decimal-pad" }));
+        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBe(label);
+        await render(ui({ keyboardType: "number-pad" }));
+        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBe(label);
+        await render(ui({ keyboardType: "email-address" }));
+        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBeUndefined();
+        await render(ui());
+        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBeUndefined();
+      } finally {
+        platformOs.restore();
+      }
+    },
+  );
 });

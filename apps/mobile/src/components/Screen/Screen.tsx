@@ -513,9 +513,9 @@ export function Screen({
         // Persist taps on every Screen so buttons on non-form screens and inside nested modal sheets
         // act on the first tap while a keyboard is open.
         keyboardShouldPersistTaps="handled"
-        // Dragging the page puts the keyboard away. iOS's number and decimal pads have no return
-        // key, so without this a figure field's keyboard stays up until a tap lands outside a
-        // control; Maestro's iOS hideKeyboard is the same small drag.
+        // Dragging the page puts the keyboard away, as people expect on both platforms. iOS's
+        // number pads also get a Done button above them (`numberPadDone`); the e2e flows tap that,
+        // not a drag (subflows/hide-keyboard.yaml).
         keyboardDismissMode="on-drag"
         stickyHeaderIndices={stickyHeader ? [scrollingTitle ? 1 : 0] : undefined}
         StickyHeaderComponent={stickyHeader ? StickyHeaderSlot : undefined}

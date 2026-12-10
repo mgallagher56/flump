@@ -1,9 +1,20 @@
-# Dismisses the software keyboard on both platforms. Both run Maestro's own hideKeyboard: on Android
-# it sends a back event; on iOS Maestro uses its iOS implementation (a swipe/tap outside the
-# keyboard, which Screen's keyboardDismissMode="on-drag" turns into a dismissal, number pads
-# included). A per-platform fix goes here so every flow picks it up. A tap on a fixed
-# screen point is not used: it lands on the nav header, outside the ScrollView
-# (keyboardShouldPersistTaps="handled"), and leaves the keyboard up.
+# Dismisses the software keyboard on both platforms, so a per-platform fix lands once.
+#
+# iOS's number and decimal pads have no return key. Maestro's iOS hideKeyboard is a small drag
+# that did not reliably close them, and people had only that drag too. So every input that opens a
+# number pad on iOS gets React Native's toolbar above the pad, with one "Done" button
+# (`numberPadDone`, src/device/numberPadDone.ts). The iOS branch closes a text keyboard with its
+# return key (single-line inputs blur on return) and a number pad with that toolbar's Done. The
+# return-key branch runs first, so it never presses return after Done has closed the keyboard.
+# Either key also fires the input's onSubmitEditing, as it does for a person.
+#
+# Android keeps Maestro's hideKeyboard: it sends Back, which closes any Android keyboard and
+# submits nothing.
+#
+# A tap on a fixed screen point is not used: it lands on the nav header, outside the ScrollView
+# (keyboardShouldPersistTaps="handled"), and leaves the keyboard up. Run the iOS flows with the
+# simulator's I/O > Keyboard > "Connect Hardware Keyboard" off: with it on, no software keyboard
+# shows (8 December 2026).
 appId: app.flump.mobile
 ---
 - runFlow:
@@ -14,8 +25,12 @@ appId: app.flump.mobile
 - runFlow:
     when:
       platform: iOS
+      notVisible: "Done"
     commands:
-      # Strict on iOS too. Run the iOS flows with the simulator's I/O > Keyboard > "Connect
-      # Hardware Keyboard" off: with it on, no software keyboard shows and Maestro reports it
-      # could not hide one (8 December 2026).
-      - hideKeyboard
+      - pressKey: Enter
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Done"
+    commands:
+      - tapOn: "Done"
