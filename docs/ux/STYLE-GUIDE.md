@@ -595,7 +595,7 @@ Storybook is the living specification: every component has stories in light and 
 | Loading              | The control keeps its size; its label is replaced by a spinner with an accessible "loading" name                |
 | Error                | `status.danger.text` message under the control with an icon; the control gets a `status.danger.border`          |
 
-A row that opens something on a card (DataList `interactive`, web's Accounts list) shows hover, press and keyboard focus as one rounded layer (radius `lg`) inset 8px from the row's sides and 4px from its dividers, so it never meets the card's corners. Its fill is `surface.hover`, translucent so the grain and sheen show through: a faint teal wash in light and a faint shade in Midnight. The phone's `AccountRow` presses with the same token. **Enforced by** `ROW_HOVER_PAIRS` (contrast) and the DataList and AccountRow tests.
+A row that opens something on a card (DataList `interactive`, web's Accounts list) shows hover, press and keyboard focus as one rounded layer (radius `lg`) inset 4px from the row's edges, so it never meets the card's corners; the row's link (`dataListRowLink`) draws its own focus ring on the same shape. Its fill is `surface.hover`, translucent so the grain and sheen show through: a faint teal wash in light and a faint shade in Midnight. The phone's `AccountRow` presses with the same token. **Enforced by** `ROW_HOVER_PAIRS` (contrast) and the DataList and AccountRow tests.
 
 **ST1.** Focus is always visible. **Enforced by** Storybook a11y and component tests; **Proposed check** for pages. **ST2.** No information on hover only. **Review only**.
 

@@ -23,7 +23,16 @@ import {
   Wallet,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
-import { Card, DataList, FigureWorking, HeroFigure, IconTile, Money, PageSection } from "@repo/ui";
+import {
+  Card,
+  DataList,
+  dataListRowLink,
+  FigureWorking,
+  HeroFigure,
+  IconTile,
+  Money,
+  PageSection,
+} from "@repo/ui";
 import type { DataListItem, IconTileDomain } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
@@ -203,8 +212,8 @@ const toItem = (row: AccountRow & { belowZeroToCheck?: true }): DataListItem => 
         <span className={accountName()}>
           <Link
             aria-describedby={row.belowZeroToCheck ? `below-zero-${row.id}` : undefined}
-            className={accountLink()}
-            // The row draws the focus ring around itself (DataList interactive), not the name.
+            className={cx(dataListRowLink(), accountLink())}
+            // The ring is drawn round the row by dataListRowLink, not round the name.
             data-focus-managed=""
             to={`/app/accounts/${row.id}`}
           >
