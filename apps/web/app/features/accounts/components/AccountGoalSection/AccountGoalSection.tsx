@@ -1,6 +1,6 @@
 import type { AccountGoalDto } from "@flump/api-contract";
 import { Button, InlineAlert } from "@repo/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { GoalForm } from "~/features/savings/components/GoalForm/GoalForm";
@@ -144,6 +144,14 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
     }
   }, [status, lastAction]);
 
+  // After a save the form is gone, so focus moves to the line that says what happened (A3).
+  const statusRef = useRef<HTMLOutputElement>(null);
+  useEffect(() => {
+    if (statusNote) {
+      statusRef.current?.focus();
+    }
+  }, [statusNote]);
+
   if (goals.length === 0 && !statusNote) {
     return null;
   }
@@ -163,7 +171,10 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
             }}
             key={goal.id}
             mode="change"
-            onCancel={() => setEditingId(null)}
+            onCancel={() => {
+              onOpen?.();
+              setEditingId(null);
+            }}
             onSave={(values) => {
               setLastAction("change");
               onSave(goal, values);
@@ -218,7 +229,12 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
         </p>
       ) : null}
       {statusNote ? (
-        <output className={goalSecondaryLine()} id="account-goal-status">
+        <output
+          className={goalSecondaryLine()}
+          id="account-goal-status"
+          ref={statusRef}
+          tabIndex={-1}
+        >
           {statusNote}
         </output>
       ) : null}

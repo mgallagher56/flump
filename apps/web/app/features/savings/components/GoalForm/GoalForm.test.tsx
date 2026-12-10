@@ -57,6 +57,10 @@ describe("GoalForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save goal" }));
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText("Enter what you are saving for or an amount.")).toBeTruthy();
+    // The message sits on its field, which is marked invalid and takes focus.
+    const labelInput = screen.getByLabelText("What are you saving for?");
+    expect(labelInput.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(labelInput);
     // An amount alone is enough.
     await userEvent.type(screen.getByLabelText("Amount"), "50");
     await userEvent.click(screen.getByRole("button", { name: "Save goal" }));

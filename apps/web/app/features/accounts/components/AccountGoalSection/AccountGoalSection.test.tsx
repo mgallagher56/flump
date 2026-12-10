@@ -182,6 +182,7 @@ describe("AccountGoalSection", () => {
       />,
     );
     expect(screen.getByTestId("account-goal-status").textContent).toBe("Goal changed.");
+    expect(document.activeElement).toBe(screen.getByTestId("account-goal-status"));
 
     await userEvent.click(screen.getByRole("button", { name: "Remove goal" }));
     expect(onRemove).toHaveBeenCalledOnce();

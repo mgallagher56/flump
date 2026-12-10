@@ -7,9 +7,15 @@ import {
   Select,
   TextInput,
 } from "@repo/ui";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FC, FormEvent } from "react";
 import { goalActions, goalFields, goalForm } from "./GoalForm.styles";
+
+/** A problem with one field, shown under it. */
+interface FieldError {
+  field: "label" | "amount" | "account";
+  message: string;
+}
 
 /** What a saved goal holds, as the form sends it. */
 export interface GoalFormValues {
@@ -53,23 +59,31 @@ export const GoalForm: FC<GoalFormProps> = ({
   const [label, setLabel] = useState(initial.label ?? "");
   const [targetAmount, setTargetAmount] = useState<number | null>(initial.targetAmount);
   const [targetDate, setTargetDate] = useState(initial.targetDate ?? "");
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<FieldError | null>(null);
+  const base = useId().replaceAll(":", "");
+  const ids = { label: `${base}-label`, amount: `${base}-amount`, account: `${base}-account` };
 
   const askAccount = mode === "create" && accounts !== undefined && accounts.length > 1;
+
+  /** Shows the message on its field and moves focus there, so the reader lands on the fix. */
+  const fail = (field: FieldError["field"], message: string) => {
+    setFieldError({ field, message });
+    document.getElementById(ids[field])?.focus();
+  };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmedLabel = label.trim();
     if (trimmedLabel === "" && targetAmount === null) {
-      setFieldError("Enter what you are saving for or an amount.");
+      fail("label", "Enter what you are saving for or an amount.");
       return;
     }
     if (targetAmount !== null && targetAmount < 0) {
-      setFieldError("Enter an amount of £0 or more.");
+      fail("amount", "Enter an amount of £0 or more.");
       return;
     }
     if (askAccount && accountId === "") {
-      setFieldError("Choose the account you are saving in.");
+      fail("account", "Choose the account you are saving in.");
       return;
     }
     setFieldError(null);
@@ -86,7 +100,11 @@ export const GoalForm: FC<GoalFormProps> = ({
   return (
     <form className={goalForm()} noValidate onSubmit={handleSubmit}>
       <div className={goalFields()}>
-        <FormField label="What are you saving for?">
+        <FormField
+          error={fieldError?.field === "label" ? fieldError.message : undefined}
+          id={ids.label}
+          label="What are you saving for?"
+        >
           {(fp) => (
             <TextInput
               {...controlProps(fp)}
@@ -99,7 +117,11 @@ export const GoalForm: FC<GoalFormProps> = ({
             />
           )}
         </FormField>
-        <FormField label="Amount">
+        <FormField
+          error={fieldError?.field === "amount" ? fieldError.message : undefined}
+          id={ids.amount}
+          label="Amount"
+        >
           {(fp) => (
             <CurrencyInput
               {...controlProps(fp)}
@@ -125,7 +147,11 @@ export const GoalForm: FC<GoalFormProps> = ({
           )}
         </FormField>
         {askAccount ? (
-          <FormField label="Saving in">
+          <FormField
+            error={fieldError?.field === "account" ? fieldError.message : undefined}
+            id={ids.account}
+            label="Saving in"
+          >
             {(fp) => (
               <Select
                 {...controlProps(fp)}
@@ -142,7 +168,7 @@ export const GoalForm: FC<GoalFormProps> = ({
         ) : null}
       </div>
 
-      {fieldError || error ? <InlineAlert tone="danger">{fieldError ?? error}</InlineAlert> : null}
+      {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
 
       <div className={goalActions()}>
         <Button disabled={pending} size="sm" type="submit">

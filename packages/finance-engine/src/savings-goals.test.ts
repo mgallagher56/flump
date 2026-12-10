@@ -334,14 +334,22 @@ describe("goal words", () => {
       "Spent today, it would leave your savings at £0.",
     );
     expect(goalSpentTodayText(view({ afterToday: -999.6 }), pounds)).toBe(
-      "Today this is £1,000 more than your savings.",
+      "This goal is £1,000 more than your savings today.",
     );
     expect(goalSpentTodayText(view({ afterToday: null }), pounds)).toBeNull();
+    // Between -0.5 and 0 rounds to -0, which must read as £0, not "-£0".
+    const signed = (value: number) => (Object.is(value, -0) ? "-£0" : pounds(value));
+    expect(goalSpentTodayText(view({ afterToday: -0.4 }), signed)).toBe(
+      "Spent today, it would leave your savings at £0.",
+    );
+    expect(goalSpentAtReachText(view({ afterAtReach: -0.4 }), signed)).toBe(
+      "Spent in April 2027, your savings could be £0.",
+    );
     expect(goalSpentAtReachText(view(), pounds)).toBe(
-      "Spent in April 2027, your savings could be about £5,000.",
+      "Spent in April 2027, your savings could be £5,000.",
     );
     expect(goalSpentAtReachText(view({ afterAtReach: -250 }), pounds)).toBe(
-      "In April 2027, this could still be about £250 more than your savings.",
+      "In April 2027, this goal could be £250 more than your savings.",
     );
     expect(
       goalSpentAtReachText(view({ afterAtReach: null, time: { status: "reached" } }), pounds),
@@ -357,5 +365,9 @@ describe("goal words", () => {
       "Your goals add up to £500 more than your savings today.",
     );
     expect(goalsSpentTodayText({ ...totals, afterAllToday: null }, pounds)).toBeNull();
+    const signed = (value: number) => (Object.is(value, -0) ? "-£0" : pounds(value));
+    expect(goalsSpentTodayText({ ...totals, afterAllToday: -0.2 }, signed)).toBe(
+      "With every goal spent today, your savings would be £0.",
+    );
   });
 });

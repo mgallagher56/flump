@@ -303,10 +303,11 @@ export function goalSpentTodayText(view: SavingsGoalView, pounds: GoalPounds): s
   if (view.afterToday === null) {
     return null;
   }
-  const after = Math.round(view.afterToday);
+  // `|| 0` turns -0 (a result between -0.5 and 0) into 0, so it never reads "-£0".
+  const after = Math.round(view.afterToday) || 0;
   return after >= 0
     ? `Spent today, it would leave your savings at ${pounds(after)}.`
-    : `Today this is ${pounds(-after)} more than your savings.`;
+    : `This goal is ${pounds(-after)} more than your savings today.`;
 }
 
 /** Savings with the goal spent when it is reached, or null without an estimated month. */
@@ -314,11 +315,11 @@ export function goalSpentAtReachText(view: SavingsGoalView, pounds: GoalPounds):
   if (view.afterAtReach === null || view.time.status !== "months") {
     return null;
   }
-  const after = Math.round(view.afterAtReach);
+  const after = Math.round(view.afterAtReach) || 0;
   const month = formatGoalMonth(view.time.reachBy);
   return after >= 0
-    ? `Spent in ${month}, your savings could be about ${pounds(after)}.`
-    : `In ${month}, this could still be about ${pounds(-after)} more than your savings.`;
+    ? `Spent in ${month}, your savings could be ${pounds(after)}.`
+    : `In ${month}, this goal could be ${pounds(-after)} more than your savings.`;
 }
 
 /** Savings with every goal spent today, or null without a goal amount. */
@@ -326,7 +327,7 @@ export function goalsSpentTodayText(goals: SavingsGoals, pounds: GoalPounds): st
   if (goals.afterAllToday === null) {
     return null;
   }
-  const after = Math.round(goals.afterAllToday);
+  const after = Math.round(goals.afterAllToday) || 0;
   return after >= 0
     ? `With every goal spent today, your savings would be ${pounds(after)}.`
     : `Your goals add up to ${pounds(-after)} more than your savings today.`;

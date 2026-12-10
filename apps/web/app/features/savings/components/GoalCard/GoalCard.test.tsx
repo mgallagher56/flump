@@ -39,15 +39,15 @@ describe("GoalCard", () => {
     renderCard(view());
     expect(screen.getByText("Holiday")).toBeTruthy();
     expect(screen.getByText("£2,000 of £3,000 saved.")).toBeTruthy();
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("66");
+    expect(screen.getByRole("progressbar", { name: "Holiday" }).getAttribute("aria-valuenow")).toBe(
+      "66",
+    );
     expect(
       screen.getByText("Estimated time to reach it: 4 months, around April 2027."),
     ).toBeTruthy();
     expect(screen.getByText("You set this for June 2027.")).toBeTruthy();
     expect(screen.getByText("Spent today, it would leave your savings at £4,000.")).toBeTruthy();
-    expect(
-      screen.getByText("Spent in April 2027, your savings could be about £5,000."),
-    ).toBeTruthy();
+    expect(screen.getByText("Spent in April 2027, your savings could be £5,000.")).toBeTruthy();
   });
 
   it("names the account only when asked", () => {

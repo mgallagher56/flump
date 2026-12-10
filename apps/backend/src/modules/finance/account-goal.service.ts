@@ -89,8 +89,9 @@ export class AccountGoalService {
 
   /**
    * Adds a goal to one of the user's savings or investment accounts (owner, 10 Dec 2026: other
-   * account types no longer take new goals; ones saved before stay and can be changed). The
-   * account row is locked so two creates at once cannot both slip under the caps.
+   * account types no longer take new goals; ones saved before stay and can be changed). A
+   * transaction lock keyed on the user, then the account row lock, mean two creates at once (on
+   * the same account or on two of the user's accounts) cannot both slip under a cap.
    */
   async createGoal(
     userId: string,
@@ -109,6 +110,8 @@ export class AccountGoalService {
       const accountRepo = em.getRepository(Account);
       const goalRepo = em.getRepository(AccountGoal);
 
+      // Serialises this user's goal creates for the per-user cap; released at commit.
+      await em.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`account_goals:${userId}`]);
       const account = await accountRepo.findOne({
         where: { id: accountId, userId },
         select: { id: true, type: true },

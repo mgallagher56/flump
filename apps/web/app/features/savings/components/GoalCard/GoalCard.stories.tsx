@@ -1,3 +1,4 @@
+import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, within } from "storybook/test";
 import { GoalCard } from "./GoalCard";
@@ -10,7 +11,7 @@ const meta: Meta<typeof GoalCard> = {
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, maxWidth: "28rem" }}>
+      <ul className={css({ listStyle: "none", margin: 0, padding: 0, maxWidth: "md" })}>
         <Story />
       </ul>
     ),
@@ -66,6 +67,11 @@ export const Reached: Story = {
       afterAtReach: null,
     },
   },
+};
+
+Reached.play = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByText("The account already holds this amount.")).toBeVisible();
 };
 
 export const ReachedDark: Story = { ...Reached, globals: { theme: "dark" } };

@@ -51,11 +51,7 @@ function renderGoals(records: Array<AccountGoalDto>, props: Partial<SavingsGoals
 describe("SavingsGoals", () => {
   it("invites a first goal when there is none", () => {
     renderGoals([]);
-    expect(
-      screen.getByText(
-        "Saving for a holiday or something to buy? Add a goal to see how long it could take.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("Add a goal to see how long it could take.")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Goals" })).toBeNull();
   });
 
@@ -129,6 +125,8 @@ describe("SavingsGoals", () => {
       />,
     );
     expect(screen.getByRole("status").textContent).toBe("Goal changed.");
+    // The form has gone, so focus is on the line that says the change went through.
+    expect(document.activeElement).toBe(screen.getByRole("status"));
     await userEvent.click(screen.getByRole("button", { name: "Remove Holiday" }));
     expect(onRemove).toHaveBeenCalledWith(saved);
   });
