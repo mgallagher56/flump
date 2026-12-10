@@ -2,15 +2,30 @@
  * E25-T6 properties. Hand-written seeded generators (E23 D-11: no fast-check for tax), so every failure
  * prints a reproducible scenario.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
 import type { UkTaxRegion, UkTaxYear } from "./types.js";
 import { computeUkTakeHome } from "./uk-take-home.js";
 import type { UkIncomeScenario, UkPensionMethod } from "./uk-take-home.js";
-import { scenarioAtGross } from "./uk-tax-thresholds.js";
 import { getUkTaxYearRules, UnsupportedUkTaxYearError } from "./uk-tax-year.js";
 import type { UkStudentLoanPlanKey } from "./uk-tax-year.js";
 import { marginalRateCurve, whatIfGrossChange, whatIfSacrificeChange } from "./uk-what-if.js";
+
+/**
+ * Counts every take-home calculation, the curve's own included, so its cost is checked as a number of
+ * calls rather than a wall-clock time (which a shared CI runner makes noisy). The real function runs.
+ */
+const takeHomeCalls = vi.hoisted(() => ({ count: 0 }));
+vi.mock("./uk-take-home.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./uk-take-home.js")>();
+  return {
+    ...actual,
+    computeUkTakeHome: (...args: Parameters<typeof actual.computeUkTakeHome>) => {
+      takeHomeCalls.count++;
+      return actual.computeUkTakeHome(...args);
+    },
+  };
+});
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -197,15 +212,14 @@ describe("what-if properties", () => {
 describe("marginalRateCurve", () => {
   const s: UkIncomeScenario = { taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 39_000 };
 
-  // The curve's own work is three take-home calculations per point (at g, g + 1 and g + 1,000) for
-  // 601 points: 1,803 calls of computeUkTakeHome, plus the what-if at your pay. Its cost is checked
-  // against those same 1,803 calls timed straight after it, not against a fixed number of
-  // milliseconds: CPU contention from tests running beside it slows both alike, so the check does
-  // not flake. What it catches: work added in the curve's own loop that grows four-fold or more,
-  // such as a re-sweep per point. What it does not catch: a slowdown inside computeUkTakeHome
-  // itself, which slows the reference equally (no test in this package guards that cost now; see
-  // E41 P4). The time itself is reported as an annotation.
-  // (E41: a wall-clock limit here failed when the backend specs began running in parallel.)
+  // The curve's own work is three take-home calculations per point (at g, g + 1 and g + 1,000), so
+  // its cost is checked by counting calls of computeUkTakeHome, not by timing. Two timed versions
+  // flaked on CI: a fixed limit (E41, once the backend specs ran in parallel) and then a ratio
+  // against the same calls timed beside it (10 Dec 2026: 274 ms against 244 ms, passed on re-run),
+  // because contention on a shared runner does not slow two back-to-back runs alike. What the count
+  // catches: any extra call per point, a re-sweep, or a second threshold search. What it does not
+  // catch: a slowdown inside computeUkTakeHome itself, or other work added inside the loop that
+  // makes no take-home call (no test in this package guards those costs now; see E41 P4).
   it("defaults to about 600 points from 0 to 150,000 at the cost of three take-home calls each", async ({
     annotate,
   }) => {
@@ -214,38 +228,28 @@ describe("marginalRateCurve", () => {
       studentLoans: ["plan2"],
       childBenefit: { children: 2 },
     };
-    const reference = () => {
-      for (let g = 0; g <= 150_000; g += 250) {
-        computeUkTakeHome(scenarioAtGross(scenario, g));
-        computeUkTakeHome(scenarioAtGross(scenario, g + 1));
-        computeUkTakeHome(scenarioAtGross(scenario, g + 1000));
-      }
+    const counted = (opts?: Parameters<typeof marginalRateCurve>[1]) => {
+      takeHomeCalls.count = 0;
+      const curve = marginalRateCurve(scenario, opts);
+      return { curve, calls: takeHomeCalls.count };
     };
-    marginalRateCurve(scenario); // warm up module caches
-    reference();
-    let curveMs = Number.POSITIVE_INFINITY;
-    let referenceMs = Number.POSITIVE_INFINITY;
-    let c = marginalRateCurve(scenario);
-    // Best of five, each pair back to back, so a pause in one run does not decide the result.
-    for (let i = 0; i < 5; i++) {
-      const t0 = performance.now();
-      c = marginalRateCurve(scenario);
-      const t1 = performance.now();
-      reference();
-      const t2 = performance.now();
-      curveMs = Math.min(curveMs, t1 - t0);
-      referenceMs = Math.min(referenceMs, t2 - t1);
-    }
+    const { curve: c, calls } = counted();
+    const half = counted({ step: 500 });
     expect(c.points).toHaveLength(601);
     expect(c.points[0]?.gross).toBe(0);
     expect(c.points.at(-1)?.gross).toBe(150_000);
-    // Measured ratio of curve to reference on a loaded laptop: 0.83 to 2.05 over nine rounds (the
-    // curve also builds 601 point objects and the what-if at your pay). Four times the reference
-    // leaves room for that and for noise. A reviewer's probe: twice the per-point work passed,
-    // four times failed, a quadratic re-sweep fails clearly.
-    expect(curveMs).toBeLessThan(4 * referenceMs);
+    expect(half.curve.points).toHaveLength(301);
+    // Each point costs three take-home calls (its pay, a pound more, the window more): doubling the
+    // points adds exactly three calls a point. The rest (the what-if at your pay, the labels, the
+    // threshold search) is the same whatever the number of points. A fourth call a point, or any
+    // re-sweep, fails. Counted rather than timed, so a busy runner cannot fail it.
+    const perPoint = (calls - half.calls) / (c.points.length - half.curve.points.length);
+    expect(perPoint).toBe(3);
+    // The rest, measured 10 Dec 2026: 2 for the what-if at your pay, 1 for the top of the range and
+    // 340 for the threshold search. A second search or any other extra sweep fails here.
+    expect(calls - 3 * c.points.length).toBeLessThanOrEqual(343);
     await annotate(
-      `curve ${curveMs.toFixed(1)} ms; the same 1,803 take-home calls ${referenceMs.toFixed(1)} ms (plan budget 50 ms in the browser)`,
+      `${calls} take-home calls for ${c.points.length} points: 3 a point and ${calls - 3 * c.points.length} for the rest`,
     );
   });
 
