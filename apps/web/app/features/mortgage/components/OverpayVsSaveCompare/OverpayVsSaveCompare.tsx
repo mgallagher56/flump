@@ -170,9 +170,9 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
       <SliderField
         format="currency"
         label="Amount each month"
+        bands={OVERPAYMENT_RANGE.bands}
         max={OVERPAYMENT_RANGE.max}
         min={OVERPAYMENT_RANGE.min}
-        step={OVERPAYMENT_RANGE.step}
         value={overpayment}
         onChange={onOverpaymentChange}
       />

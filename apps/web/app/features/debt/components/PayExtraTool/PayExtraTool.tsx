@@ -23,6 +23,7 @@ import {
   useChartFigure,
   useTableSort,
 } from "@repo/ui";
+import type { SliderBand } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -102,8 +103,16 @@ const ORDERS: Array<{ value: PayoffOrder; label: string; hint: string }> = [
 ];
 
 /** Slider ceiling: at least £1,000, and never below what is left over or the current amount. */
+/** £5,000 a month, or what is left over each month (or the extra already set) when higher. */
+const EXTRA_PAYMENT_MAX = 5000;
+/** £10 steps to £1,000 (the old range, unchanged), then £50 steps. */
+const EXTRA_PAYMENT_BANDS: ReadonlyArray<SliderBand> = [
+  { upTo: 1000, step: 10 },
+  { upTo: EXTRA_PAYMENT_MAX, step: 50 },
+];
+
 const sliderMax = (leftOver: number, extraPayment: number): number =>
-  Math.max(1000, Math.ceil(leftOver / 10) * 10, Math.ceil(extraPayment / 10) * 10);
+  Math.max(EXTRA_PAYMENT_MAX, Math.ceil(leftOver / 10) * 10, Math.ceil(extraPayment / 10) * 10);
 
 /**
  * "Sep 2029" for the month `offset` months from now. Built from a "YYYY-MM" key so the month never
@@ -349,9 +358,9 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
             On top of your minimum payments.
           </InfoTip>
         }
+        bands={EXTRA_PAYMENT_BANDS}
         max={max}
         min={0}
-        step={10}
         value={extraPayment}
         onChange={onChangeExtraPayment}
       />

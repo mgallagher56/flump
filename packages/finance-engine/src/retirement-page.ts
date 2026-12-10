@@ -694,7 +694,9 @@ export interface RetirementScenario {
 }
 
 /** The what-if's ceilings and steps (web's sliders). */
-export const RETIREMENT_EXTRA_MONTHLY_MAX = 2000;
+// £5,000 a month is £60,000 a year, the standard pension annual allowance (the engine applies
+// no allowance itself; this is only how far the what-if reaches).
+export const RETIREMENT_EXTRA_MONTHLY_MAX = 5000;
 const RETIREMENT_AGE_CEILING = 80;
 const PLAN_TO_AGE_CEILING = 105;
 

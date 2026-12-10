@@ -439,15 +439,15 @@ describe("Retirement", () => {
       expect(screen.queryByText(/in steps of 0.5/)).toBeNull();
     });
 
-    it("the extra monthly amount is whole pounds from £0 to £2,000", async () => {
+    it("the extra monthly amount is whole pounds from £0 to £5,000", async () => {
       await retirement(fakeApi(planRoutes(selfEmployedRetirementHousehold())));
       await screen.findByTestId("retirement-hero");
       await openZone();
-      await typeIn("retirement-what-if-extra-monthly", "2001");
+      await typeIn("retirement-what-if-extra-monthly", "5001");
       expect(
-        screen.getByText("Enter a whole number of pounds from £0 to £2,000."),
+        screen.getByText("Enter a whole number of pounds from £0 to £5,000."),
       ).toBeOnTheScreen();
-      await typeIn("retirement-what-if-extra-monthly", "2000");
+      await typeIn("retirement-what-if-extra-monthly", "5000");
       expect(screen.queryByText(/whole number of pounds/)).toBeNull();
     });
 

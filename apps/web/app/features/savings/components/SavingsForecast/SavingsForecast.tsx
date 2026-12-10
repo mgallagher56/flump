@@ -42,6 +42,10 @@ import {
 } from "recharts";
 import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import { chartCursorProps, chartXAxisProps } from "~/features/charts/utils/chartProps";
+import {
+  SAVINGS_MONTHLY_BANDS,
+  SAVINGS_MONTHLY_MAX,
+} from "~/features/savings/components/DepositTimeline/DepositTimeline";
 import { formatEstimate } from "~/utils/roundEstimate";
 import { nearDataAxis } from "~/utils/yAxisTicks";
 import {
@@ -206,10 +210,10 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
       {payRise}
       <SliderField
         format="currency"
+        bands={SAVINGS_MONTHLY_BANDS}
         label="Monthly amount"
-        max={2000}
+        max={SAVINGS_MONTHLY_MAX}
         min={0}
-        step={25}
         value={values.monthly}
         onChange={(value) => onChange("monthly", value)}
         onClear={() => onChange("monthly", null)}

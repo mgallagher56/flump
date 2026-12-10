@@ -300,7 +300,7 @@ function whatIf(household: Household, extra: number, snowball = false) {
   const view = render(<DebtContainer />);
   openZone();
   if (extra > 0) {
-    fireEvent.change(screen.getByRole("slider", { name: /Extra payment each month/i }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /Extra payment each month input/i }), {
       target: { value: String(extra) },
     });
   }

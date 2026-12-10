@@ -15,6 +15,7 @@ import {
   useChartFigure,
   useTableSort,
 } from "@repo/ui";
+import type { SliderBand } from "@repo/ui";
 import { useId, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -127,8 +128,19 @@ export const overpayEmptyPrompt = (
   return `Add your ${list} to see what overpaying would change.`;
 };
 
-/** The overpayment slider range, shared with the overpay or save tool so both tabs agree. */
-export const OVERPAYMENT_RANGE = { min: 0, max: 2500, step: 20 } as const;
+/**
+ * The overpayment slider range, shared with the overpay or save tool so both tabs agree: £20 steps
+ * to £2,500 (the old range, unchanged), then £100 steps to £10,000. The typed box takes any pound
+ * up to the top; the limits note says where a lender may charge.
+ */
+export const OVERPAYMENT_RANGE = {
+  min: 0,
+  max: 10_000,
+  bands: [
+    { upTo: 2500, step: 20 },
+    { upTo: 10_000, step: 100 },
+  ],
+} as const satisfies { min: number; max: number; bands: ReadonlyArray<SliderBand> };
 
 interface ChartRow {
   /** Calendar year, as "2030". */
@@ -339,9 +351,9 @@ export const OverpaymentSimulator: FC<OverpaymentSimulatorProps> = ({
             {OVERPAYMENT_ERC_NOTE}
           </InfoTip>
         }
+        bands={OVERPAYMENT_RANGE.bands}
         max={OVERPAYMENT_RANGE.max}
         min={OVERPAYMENT_RANGE.min}
-        step={OVERPAYMENT_RANGE.step}
         value={overpayment}
         onChange={onOverpaymentChange}
       />

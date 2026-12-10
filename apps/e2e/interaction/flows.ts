@@ -209,7 +209,8 @@ export const FLOWS: Array<Flow> = [
       await actor.press(page.getByRole("button", { name: "Show estimate: pay more each month" }));
       await actor.type(page.getByRole("textbox", { name: "Extra payment each month input" }), "50");
       await actor.key("Enter");
-      await expect(page.getByRole("slider", { name: "Extra payment each month" })).toHaveValue(
+      await expect(page.getByRole("slider", { name: "Extra payment each month" })).toHaveAttribute(
+        "aria-valuenow",
         "50",
       );
     },
@@ -288,7 +289,10 @@ export const FLOWS: Array<Flow> = [
       await actor.press(page.getByRole("button", { name: "Show estimate: overpay or a new rate" }));
       await actor.type(page.getByRole("textbox", { name: "Extra each month input" }), "200");
       await actor.key("Enter");
-      await expect(page.getByRole("slider", { name: "Extra each month" })).toHaveValue("200");
+      await expect(page.getByRole("slider", { name: "Extra each month" })).toHaveAttribute(
+        "aria-valuenow",
+        "200",
+      );
     },
   },
   {

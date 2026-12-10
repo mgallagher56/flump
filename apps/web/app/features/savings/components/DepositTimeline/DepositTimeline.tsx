@@ -12,6 +12,7 @@ import {
   SimulatorSplitLayout,
   SliderField,
 } from "@repo/ui";
+import type { SliderBand } from "@repo/ui";
 import type { FC } from "react";
 import { timelineControls } from "./DepositTimeline.styles";
 
@@ -45,21 +46,42 @@ export const DEPOSIT_OUTCOME_LABEL = "Time to your target, not counting interest
 
 /** A round slider top at least `value`, never below `floor`. */
 const roundUp = (value: number, floor: number): number => {
-  const top = Math.max(floor, value);
-  const step = niceStep(top / 4);
-  return Math.ceil(top / step) * step;
+  if (value <= floor) {
+    return floor;
+  }
+  const step = niceStep(value / 4);
+  return Math.ceil(value / step) * step;
 };
 
-/** Slider ranges from the saved figures, so dragging never moves them. */
+/**
+ * The savings sliders reach goals such as a house deposit while small amounts stay precise:
+ * fine steps low down, bigger steps higher up. The typed box takes any pound up to the top.
+ */
+export const SAVINGS_TARGET_MAX = 500_000;
+export const SAVINGS_TARGET_BANDS: ReadonlyArray<SliderBand> = [
+  { upTo: 5000, step: 100 },
+  { upTo: 20_000, step: 250 },
+  { upTo: 100_000, step: 1000 },
+  { upTo: SAVINGS_TARGET_MAX, step: 5000 },
+];
+/** Monthly saving: £25 steps to £2,000 (the old range, unchanged), then £100 steps. */
+export const SAVINGS_MONTHLY_MAX = 10_000;
+export const SAVINGS_MONTHLY_BANDS: ReadonlyArray<SliderBand> = [
+  { upTo: 2000, step: 25 },
+  { upTo: SAVINGS_MONTHLY_MAX, step: 100 },
+];
+
+/**
+ * Slider ranges, so dragging never moves them: the fixed tops above, or twice a saved figure
+ * when that is higher.
+ */
 export const depositRanges = (saved: DepositTimelineValues) => {
   const start = Math.max(0, saved.startingAmount ?? 0);
   const target = Math.max(0, saved.targetDeposit ?? defaultDepositTarget(start));
   const monthly = Math.max(0, saved.monthlySaving ?? 0);
-  const targetMax = roundUp(Math.max(target * 2, start * 2), 20_000);
-  const monthlyMax = roundUp(monthly * 2, 2000);
   return {
-    target: { max: targetMax, step: niceStep(targetMax / 200) },
-    monthly: { max: monthlyMax, step: monthlyMax > 2000 ? niceStep(monthlyMax / 100) : 25 },
+    target: { max: roundUp(Math.max(target * 2, start * 2), SAVINGS_TARGET_MAX) },
+    monthly: { max: roundUp(monthly * 2, SAVINGS_MONTHLY_MAX) },
   };
 };
 
@@ -117,9 +139,9 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
           <SliderField
             format="currency"
             label="Target amount"
+            bands={SAVINGS_TARGET_BANDS}
             max={ranges.target.max}
             min={0}
-            step={ranges.target.step}
             value={values.targetDeposit}
             onChange={(value) => onChange("targetDeposit", value)}
             onClear={() => onChange("targetDeposit", null)}
@@ -127,9 +149,9 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
           <SliderField
             format="currency"
             label="Monthly saving"
+            bands={SAVINGS_MONTHLY_BANDS}
             max={ranges.monthly.max}
             min={0}
-            step={ranges.monthly.step}
             value={values.monthlySaving}
             onChange={(value) => onChange("monthlySaving", value)}
             onClear={() => onChange("monthlySaving", null)}

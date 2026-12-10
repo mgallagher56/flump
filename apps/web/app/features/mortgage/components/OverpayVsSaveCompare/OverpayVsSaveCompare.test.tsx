@@ -91,11 +91,15 @@ describe("<OverpayVsSaveCompare />", () => {
     const { getByLabelText } = customRender(
       <OverpayVsSaveCompare {...defaultProps} onOverpaymentChange={onOverpaymentChange} />,
     );
-    const amount = getByLabelText("Amount each month") as HTMLInputElement;
-    expect(amount.value).toBe("300");
-    expect(amount.max).toBe("2500");
-    fireEvent.change(amount, { target: { value: "400" } });
+    const amount = getByLabelText("Amount each month");
+    expect(amount.getAttribute("aria-valuenow")).toBe("300");
+    // £20 steps to £2,500, then £100 steps to £10,000 (the same range as the overpay tab).
+    expect(amount.getAttribute("aria-valuemax")).toBe("10000");
+    fireEvent.change(getByLabelText("Amount each month input"), { target: { value: "400" } });
     expect(onOverpaymentChange).toHaveBeenCalledWith(400);
+    // The slider's next stop after £2,500 is £2,600.
+    fireEvent.change(amount, { target: { value: "126" } });
+    expect(onOverpaymentChange).toHaveBeenLastCalledWith(2600);
   });
 
   test("with no amount chosen it asks for one in place, not on the Overpay tab", () => {

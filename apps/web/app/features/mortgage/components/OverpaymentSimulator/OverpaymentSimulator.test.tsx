@@ -55,7 +55,7 @@ describe("<OverpaymentSimulator />", () => {
     const { getByLabelText } = customRender(
       <OverpaymentSimulator {...props} onOverpaymentChange={onOverpaymentChange} />,
     );
-    fireEvent.change(getByLabelText("Extra each month"), {
+    fireEvent.change(getByLabelText("Extra each month input"), {
       target: { value: "500" },
     });
     expect(onOverpaymentChange).toHaveBeenCalledWith(500);
