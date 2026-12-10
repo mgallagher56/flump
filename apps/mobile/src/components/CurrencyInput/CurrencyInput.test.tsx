@@ -2,6 +2,7 @@ import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard, Platform, TextInput } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
+import { onPlatform } from "../../testing/platformOs";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -219,12 +220,25 @@ describe("CurrencyInput", () => {
     expect(input().props.accessibilityState).toEqual({ disabled: true });
   });
 
-  it("passes submit through", async () => {
-    const onSubmitEditing = jest.fn();
-    const { ui } = renderInput({ onSubmitEditing });
-    await render(ui());
-    await fireEvent(input(), "submitEditing");
-    expect(onSubmitEditing).toHaveBeenCalledTimes(1);
+  it("Android: the keyboard's key submits", async () => {
+    await onPlatform("android", async () => {
+      const onSubmitEditing = jest.fn();
+      const { ui } = renderInput({ onSubmitEditing });
+      await render(ui());
+      await fireEvent(input(), "submitEditing");
+      expect(onSubmitEditing).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // React Native sends the native submit only to the input itself (a test's fireEvent would also
+  // reach this component's own prop), so the input's props are what the phone acts on.
+  it("iOS: the keyboard's key only closes the keyboard; the input has no submit handler", async () => {
+    await onPlatform("ios", async () => {
+      const { ui } = renderInput({ onSubmitEditing: jest.fn() });
+      await render(ui());
+      expect(input().props.submitBehavior).toBe("blurAndSubmit");
+      expect(input().props.onSubmitEditing).toBeUndefined();
+    });
   });
 
   it.each(Object.entries(currencyInputStates))("%s holds at 200%% text", async (_name, props) => {
@@ -312,18 +326,16 @@ describe("CurrencyInput depth", () => {
 
 describe("CurrencyInput: the number pad's Done button", () => {
   it.each([
-    ["ios", "Done"],
-    ["android", undefined],
+    ["ios", "Done", "blurAndSubmit"],
+    ["android", undefined, undefined],
   ] as const)(
     "%s: iOS's decimal pad has no return key, so a Done button above it closes the keyboard",
-    async (os, label) => {
-      const platformOs = jest.replaceProperty(Platform, "OS", os);
-      try {
+    async (os, label, submitBehavior) => {
+      await onPlatform(os, async () => {
         await render(renderInput().ui());
         expect(input().props.inputAccessoryViewButtonLabel).toBe(label);
-      } finally {
-        platformOs.restore();
-      }
+        expect(input().props.submitBehavior).toBe(submitBehavior);
+      });
     },
   );
 });

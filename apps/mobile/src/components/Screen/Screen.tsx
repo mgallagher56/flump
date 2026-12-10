@@ -514,7 +514,7 @@ export function Screen({
         // act on the first tap while a keyboard is open.
         keyboardShouldPersistTaps="handled"
         // Dragging the page puts the keyboard away, as people expect on both platforms. iOS's
-        // number pads also get a Done button above them (`numberPadDone`); the e2e flows tap that,
+        // number pads also get a Done button above them (`numericKeyboardProps`); the e2e flows tap that,
         // not a drag (subflows/hide-keyboard.yaml).
         keyboardDismissMode="on-drag"
         stickyHeaderIndices={stickyHeader ? [scrollingTitle ? 1 : 0] : undefined}

@@ -92,8 +92,17 @@ stop_port_8081() {
   if [ -n "$on_port" ]; then
     # shellcheck disable=SC2086 # one process id per word
     kill $on_port 2> /dev/null || true
-    sleep 1
   fi
+  # The next Metro needs the port: poll until nothing listens on it, for up to 10 s, else stop.
+  local polls=0
+  while [ -n "$(lsof -nP -ti tcp:8081 -sTCP:LISTEN 2> /dev/null || true)" ]; do
+    polls=$((polls + 1))
+    if [ "$polls" -gt 50 ]; then
+      echo "Port 8081 is still in use 10 s after stopping what listened on it" >&2
+      return 1
+    fi
+    sleep 0.2
+  done
 }
 
 pids=()

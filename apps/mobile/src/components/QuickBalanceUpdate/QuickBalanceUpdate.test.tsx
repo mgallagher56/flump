@@ -2,6 +2,7 @@ import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { onPlatform } from "../../testing/platformOs";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { QuickBalanceUpdate } from "./QuickBalanceUpdate";
 import { quickBalanceUpdateStates } from "./QuickBalanceUpdate.states";
@@ -80,6 +81,32 @@ describe("QuickBalanceUpdate", () => {
     expect(onSave.mock.calls).toEqual([[1300.25]]);
     await waitFor(() => expect(screen.queryByTestId("quick-balance-form")).toBeNull());
     expect(screen.getByTestId("quick-balance-open")).toBeOnTheScreen();
+  });
+
+  it("iOS: the keyboard's Done closes the keyboard and saves nothing; Save does the saving", async () => {
+    await onPlatform("ios", async () => {
+      const onSave = jest.fn(async () => null);
+      await render(ui({ onSave }));
+      await openIt();
+      await fireEvent.changeText(field(), "1300");
+      // React Native sends the native submit only to the input itself, so with no handler on it
+      // the key closes the keyboard and nothing else.
+      expect(field().props.submitBehavior).toBe("blurAndSubmit");
+      expect(field().props.onSubmitEditing).toBeUndefined();
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByTestId("quick-balance-cancel")).toBeOnTheScreen();
+    });
+  });
+
+  it("Android: the keyboard's key saves, as before", async () => {
+    await onPlatform("android", async () => {
+      const onSave = jest.fn(async () => null);
+      await render(ui({ onSave }));
+      await openIt();
+      await fireEvent.changeText(field(), "1300");
+      await fireEvent(field(), "submitEditing");
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith(1300));
+    });
   });
 
   it("a failed save keeps the field and what was typed, and says what went wrong", async () => {

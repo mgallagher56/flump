@@ -5,7 +5,7 @@ import { Platform, TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
-import { numberPadDone } from "../../device/numberPadDone";
+import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
 import { Text } from "../Text/Text";
@@ -210,11 +210,9 @@ export function CurrencyInput({
           showField();
         }}
         onBlur={handleBlur}
-        onSubmitEditing={onSubmitEditing}
         // `inputMode` would override the keyboard chosen above, so it is set only for the plain
         // decimal pad.
-        keyboardType={keyboardType}
-        {...numberPadDone(keyboardType)}
+        {...numericKeyboardProps(keyboardType, onSubmitEditing)}
         {...(allowNegative ? {} : { inputMode: "decimal" as const })}
         accessibilityLabel={spokenName}
         accessibilityHint={accessibilityHint}

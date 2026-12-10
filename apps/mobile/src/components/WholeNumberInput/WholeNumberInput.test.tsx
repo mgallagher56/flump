@@ -1,6 +1,7 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Dimensions, Keyboard, Platform, TextInput } from "react-native";
+import { onPlatform } from "../../testing/platformOs";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -355,18 +356,16 @@ describe("WholeNumberInput depth", () => {
 
 describe("WholeNumberInput: the number pad's Done button", () => {
   it.each([
-    ["ios", "Done"],
-    ["android", undefined],
+    ["ios", "Done", "blurAndSubmit"],
+    ["android", undefined, undefined],
   ] as const)(
     "%s: iOS's number pad has no return key, so a Done button above it closes the keyboard",
-    async (os, label) => {
-      const platformOs = jest.replaceProperty(Platform, "OS", os);
-      try {
+    async (os, label, submitBehavior) => {
+      await onPlatform(os, async () => {
         await render(renderInput().ui());
         expect(input().props.inputAccessoryViewButtonLabel).toBe(label);
-      } finally {
-        platformOs.restore();
-      }
+        expect(input().props.submitBehavior).toBe(submitBehavior);
+      });
     },
   );
 });

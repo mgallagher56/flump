@@ -2,6 +2,7 @@ import { dark, light, sizes } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 import { numberProp, stringProp } from "../../testing/hostTree";
+import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -237,16 +238,13 @@ describe("DateField: the number pad's Done button", () => {
     ["ios", "Done"],
     ["android", undefined],
   ] as const)("%s: each part's number pad has a Done button above it on iOS", async (os, label) => {
-    const platformOs = jest.replaceProperty(Platform, "OS", os);
-    try {
+    await onPlatform(os, async () => {
       await render(renderField().ui());
       expect(
         (["day", "month", "year"] as const).map((part) =>
           stringProp(box(part), "inputAccessoryViewButtonLabel"),
         ),
       ).toEqual([label, label, label]);
-    } finally {
-      platformOs.restore();
-    }
+    });
   });
 });

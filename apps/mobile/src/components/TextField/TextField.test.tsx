@@ -2,6 +2,7 @@ import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
+import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TextField } from "./TextField";
@@ -121,26 +122,45 @@ describe("TextField depth", () => {
   });
 });
 
-describe("TextField: the number pad's Done button", () => {
+const field = () => screen.getByTestId("field");
+
+describe("TextField: the keyboard's key", () => {
   it.each([
     ["ios", "Done"],
     ["android", undefined],
   ] as const)(
     "%s: a number or decimal pad has a Done button above it on iOS; a text keyboard keeps its return key",
     async (os, label) => {
-      const platformOs = jest.replaceProperty(Platform, "OS", os);
-      try {
+      await onPlatform(os, async () => {
         await render(ui({ keyboardType: "decimal-pad" }));
-        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBe(label);
+        expect(field().props.inputAccessoryViewButtonLabel).toBe(label);
         await render(ui({ keyboardType: "number-pad" }));
-        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBe(label);
+        expect(field().props.inputAccessoryViewButtonLabel).toBe(label);
         await render(ui({ keyboardType: "email-address" }));
-        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBeUndefined();
+        expect(field().props.inputAccessoryViewButtonLabel).toBeUndefined();
         await render(ui());
-        expect(screen.getByTestId("field").props.inputAccessoryViewButtonLabel).toBeUndefined();
-      } finally {
-        platformOs.restore();
-      }
+        expect(field().props.inputAccessoryViewButtonLabel).toBeUndefined();
+      });
+    },
+  );
+
+  // React Native sends the native submit only to the input itself (a test's fireEvent would also
+  // reach TextField's own prop), so the input's props are what the phone acts on.
+  it.each([
+    ["ios", "decimal-pad", "blurAndSubmit", false],
+    ["ios", "number-pad", "blurAndSubmit", false],
+    ["ios", "email-address", undefined, true],
+    ["android", "decimal-pad", undefined, true],
+    ["android", "email-address", undefined, true],
+  ] as const)(
+    "%s, %s: submit behaviour %s, key submits: %s (a figure field's key on iOS only closes the keyboard)",
+    async (os, keyboardType, submitBehavior, submits) => {
+      await onPlatform(os, async () => {
+        const onSubmitEditing = jest.fn();
+        await render(ui({ keyboardType, onSubmitEditing }));
+        expect(field().props.submitBehavior).toBe(submitBehavior);
+        expect(field().props.onSubmitEditing).toBe(submits ? onSubmitEditing : undefined);
+      });
     },
   );
 });
