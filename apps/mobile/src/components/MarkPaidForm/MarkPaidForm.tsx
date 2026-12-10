@@ -14,9 +14,8 @@ export interface MarkPaidFormProps {
   invoiceNumber: string;
   /** The invoice's issue date, "YYYY-MM-DD": the earliest paid date. */
   issueDate: string;
-  /** Today in Europe/London, "YYYY-MM-DD": the default and latest paid date. */
+  /** Today in Europe/London, "YYYY-MM-DD", read as the sheet opened: the default and latest date. */
   todayIso: string;
-  saving?: boolean;
   onConfirm: (paidDate: string) => void;
   onCancel: () => void;
   /** Defaults to "mark-paid-form". */
@@ -28,13 +27,14 @@ const formatIssueDate = (iso: string) => formatDate(iso, { placeholder: iso });
 /**
  * Asks for the paid date before an issued invoice is marked as paid, in a native sheet (S23
  * follow-ups, rulings 1 and 2). Web's dialog word for word; the engine's validatePaidDate gives
- * the field line, and the backend applies the same check.
+ * the field line, and the backend applies the same check. As the void and delete confirmations,
+ * Mark as paid closes the sheet at once and a refusal shows as the action line above the sections,
+ * so the sheet has no saving state of its own.
  */
 export function MarkPaidForm({
   invoiceNumber,
   issueDate,
   todayIso,
-  saving = false,
   onConfirm,
   onCancel,
   testID = "mark-paid-form",
@@ -43,16 +43,14 @@ export function MarkPaidForm({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // "" while the three boxes do not make a real date.
   const [paidDate, setPaidDate] = useState(todayIso);
-  const [tried, setTried] = useState(false);
+  // As the other invoicing sheets' fields: the line shows on a submit and clears on the next edit.
+  const [shownLine, setShownLine] = useState<string | null>(null);
   const fieldLine = validatePaidDate(paidDate, issueDate, todayIso, formatIssueDate);
   const taxYear = fieldLine ? null : paidDateTaxYearLine(paidDate);
 
   const submit = () => {
-    if (saving) {
-      return;
-    }
-    setTried(true);
     if (fieldLine) {
+      setShownLine(fieldLine);
       return;
     }
     onConfirm(paidDate);
@@ -67,13 +65,16 @@ export function MarkPaidForm({
       <FormField
         label={MARK_PAID_FORM.paidDateLabel}
         hint={MARK_PAID_FORM.paidDateHint}
-        error={tried && fieldLine ? fieldLine : undefined}
+        error={shownLine ?? undefined}
       >
         <DateField
           label={MARK_PAID_FORM.paidDateLabel}
           value={todayIso}
           clearable={false}
-          onValueChange={({ iso }) => setPaidDate(iso ?? "")}
+          onValueChange={({ iso }) => {
+            setPaidDate(iso ?? "");
+            setShownLine(null);
+          }}
           testID={`${testID}-date`}
         />
       </FormField>
@@ -88,16 +89,10 @@ export function MarkPaidForm({
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <Button
-          label={MARK_PAID_FORM.confirm}
-          pending={saving}
-          testID={`${testID}-submit`}
-          onPress={submit}
-        />
+        <Button label={MARK_PAID_FORM.confirm} testID={`${testID}-submit`} onPress={submit} />
         <Button
           label={MARK_PAID_FORM.cancel}
           variant="ghost"
-          disabled={saving}
           testID={`${testID}-cancel`}
           onPress={onCancel}
         />

@@ -23,6 +23,7 @@ import {
 } from "expo-file-system/legacy";
 import type * as Print from "expo-print";
 import type * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
 import type { ExportFiles, ShareSheet } from "./exportData";
 import type { SweepFiles } from "./httpCacheSweep";
 import type { CsvFiles, PdfPrinter } from "./invoicingExport";
@@ -76,6 +77,19 @@ export function createShareSheet(): ShareSheet {
 const A4 = { width: 595, height: 842 };
 
 /**
+ * 15mm on each side in points (15 / 25.4 * 72). iOS's printer ignores CSS `@page` margins, so
+ * expo-print takes them as its iOS-only `margins` option; Android honours the stylesheet's
+ * `@page { margin: 15mm }` in `invoicePdfHtml.ts`, so it gets no option and no doubled margin.
+ */
+const PAGE_MARGIN_PT = (15 / 25.4) * 72;
+const IOS_MARGINS = {
+  left: PAGE_MARGIN_PT,
+  top: PAGE_MARGIN_PT,
+  right: PAGE_MARGIN_PT,
+  bottom: PAGE_MARGIN_PT,
+};
+
+/**
  * expo-print, required only once its native module is known to be there (as expo-sharing): a
  * development build from before the PDF says it could not prepare the file instead of failing to
  * start. It writes the PDF to `<cache>/Print/<uuid>.pdf` on both platforms.
@@ -95,7 +109,10 @@ export function createPdfPrinter(): PdfPrinter {
       if (!isPrintModule(print)) {
         throw new Error("expo-print did not load");
       }
-      const { uri } = await print.printToFileAsync({ html, ...A4 });
+      const page = { html, ...A4 };
+      const { uri } = await print.printToFileAsync(
+        Platform.OS === "ios" ? { ...page, margins: IOS_MARGINS } : page,
+      );
       return { uri };
     },
   };

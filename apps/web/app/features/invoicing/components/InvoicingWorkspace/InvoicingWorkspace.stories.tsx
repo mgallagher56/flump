@@ -215,7 +215,13 @@ export const NoDefaultRate: Story = {
 
 /** "Mark as paid" asks for the paid date first, then sends the date picked (S23 follow-ups). */
 export const MarkAsPaid: Story = {
-  args: { ...baseArgs, initialTab: "invoices", onMarkInvoicePaid: fn() },
+  args: {
+    ...baseArgs,
+    initialTab: "invoices",
+    // Midday on the fixtures' today, so the dialog opens on 21 November whatever the real date.
+    now: () => new Date("2026-11-21T12:00:00Z"),
+    onMarkInvoicePaid: fn(),
+  },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301"));

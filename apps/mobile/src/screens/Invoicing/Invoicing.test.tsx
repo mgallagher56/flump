@@ -1937,6 +1937,40 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     expect(pdf.files.size).toBe(0);
   });
 
+  it("two Share as PDF taps in one render make one PDF, and the card that started settles", async () => {
+    const pdf = memoryPdfShare();
+    let closeSheet: (() => void) | undefined;
+    jest.mocked(pdf.deps.share.share).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          closeSheet = resolve;
+        }),
+    );
+    await renderInvoicing(fakeApi(routesFor()), { pdfShare: pdf.deps });
+    await openInvoices();
+    const issued = screen.getByLabelText("Share as PDF INV-0002");
+    const paid = screen.getByLabelText("Share as PDF INV-0003");
+    // Both presses land before React renders again, so both read the same state.
+    await act(async () => {
+      void fireEvent.press(issued);
+      void fireEvent.press(paid);
+    });
+    await settle();
+    expect(pdf.deps.print.printToFile).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Share as PDF INV-0002")).toBeBusy();
+    expect(screen.getByLabelText("Share as PDF INV-0003")).not.toBeBusy();
+
+    // The sheet closes: the card that started is idle again, and the next tap works.
+    await act(async () => closeSheet?.());
+    await settle();
+    expect(screen.getByLabelText("Share as PDF INV-0002")).not.toBeBusy();
+    expect(screen.getByLabelText("Share as PDF INV-0003")).not.toBeBusy();
+    await user().press(screen.getByLabelText("Share as PDF INV-0003"));
+    await settle();
+    expect(pdf.deps.print.printToFile).toHaveBeenCalledTimes(2);
+    expect(screen.getByLabelText("Share as PDF INV-0003")).not.toBeBusy();
+  });
+
   it("a share sheet that cannot open shows a plain line and leaves no file", async () => {
     const csv = memoryCsvShare({ available: false });
     await renderInvoicing(fakeApi(routesFor()), { csvShare: csv.deps });

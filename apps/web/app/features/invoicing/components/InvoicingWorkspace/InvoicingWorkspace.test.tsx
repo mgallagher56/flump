@@ -2,7 +2,7 @@ import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/a
 import { INVOICING_FIELD_MESSAGES as LINES } from "@flump/finance-engine/invoicing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
 
 const HOURS_LINE = LINES.hours;
@@ -173,6 +173,15 @@ const renderForSettings = () => {
 };
 
 describe("InvoicingWorkspace (E37 S2)", () => {
+  // The "Mark as paid" dialog reads today in London as it opens: midday on the fixtures' today.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-21T12:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("renders the 4 KPI strip figures from @repo/finance-engine and the VAT helper line", () => {
     render(
       <InvoicingWorkspace
@@ -372,22 +381,29 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const field = within(dialog).getByLabelText("Paid date");
     const confirm = within(dialog).getByRole("button", { name: "Mark as paid" });
 
-    // Before the issue date (6 Nov 2026): the field line names it and nothing is sent.
+    // Before the issue date (6 Nov 2026): the field line names it on submit and nothing is sent.
     fireEvent.change(field, { target: { value: "2026-11-05" } });
+    expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe("");
+    expect(
+      within(dialog).queryByText("The paid date cannot be before the issue date, 6 Nov 2026."),
+    ).toBeNull();
+    fireEvent.click(confirm);
     expect(
       within(dialog).getByText("The paid date cannot be before the issue date, 6 Nov 2026."),
     ).toBeTruthy();
-    expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe("");
-    fireEvent.click(confirm);
     expect(onMarkInvoicePaid).not.toHaveBeenCalled();
 
-    // Tomorrow is refused too.
+    // Tomorrow is refused too; the edit clears the old line until the next submit.
     fireEvent.change(field, { target: { value: "2026-11-22" } });
+    expect(within(dialog).queryByText(/The paid date cannot be/)).toBeNull();
+    fireEvent.click(confirm);
     expect(within(dialog).getByText("The paid date cannot be after today.")).toBeTruthy();
 
     // Cleared: not a date.
     fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(confirm);
     expect(within(dialog).getByText("Enter a valid paid date.")).toBeTruthy();
+    expect(onMarkInvoicePaid).not.toHaveBeenCalled();
 
     // The issue date itself is fine, and its tax year shows.
     fireEvent.change(field, { target: { value: "2026-11-06" } });
@@ -400,6 +416,52 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       { paidDate: "2026-11-06" },
       '"2026-11-06T09:00:00.000Z"',
     );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("reads today in London as the dialog opens, so a page left open past midnight allows it", () => {
+    // The page loaded on 21 November; the dialog opens at 00:30 on the 22nd, London time.
+    vi.setSystemTime(new Date("2026-11-22T00:30:00Z"));
+    const onMarkInvoicePaid = vi.fn();
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        initialTab="invoices"
+        onMarkInvoicePaid={onMarkInvoicePaid}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301"));
+    const dialog = screen.getByRole("dialog", { name: "Mark INV-0001 as paid?" });
+    const field = within(dialog).getByLabelText("Paid date");
+    expect(field).toHaveProperty("value", "2026-11-22");
+    expect(field.getAttribute("max")).toBe("2026-11-22");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    expect(onMarkInvoicePaid).toHaveBeenCalledWith(
+      "33333333-3333-4333-8333-333333333301",
+      { paidDate: "2026-11-22" },
+      '"2026-11-06T09:00:00.000Z"',
+    );
+  });
+
+  it("keeps Mark as paid shut while another write is in flight", () => {
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        initialTab="invoices"
+        isSubmitting
+      />,
+    );
+    const open = screen.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301");
+    expect(open).toHaveProperty("disabled", true);
+    fireEvent.click(open);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

@@ -8,9 +8,11 @@ export interface MarkPaidDialogProps {
   open: boolean;
   /** The invoice being marked; null while nothing has been picked. */
   invoice: { invoiceNumber: string; issueDate: string } | null;
-  /** Today in Europe/London, "YYYY-MM-DD": the default and latest paid date. */
+  /**
+   * Today in Europe/London, "YYYY-MM-DD", read when the dialog was opened: the default and latest
+   * paid date.
+   */
   todayIso: string;
-  isSubmitting?: boolean;
   onCancel: () => void;
   onConfirm: (paidDate: string) => void;
 }
@@ -20,12 +22,13 @@ const formatIssueDate = (iso: string) => formatDate(iso, { placeholder: iso });
 /**
  * Asks for the paid date before an issued invoice is marked as paid (S23 follow-ups, rulings 1
  * and 2). The engine's validatePaidDate gives the field line; the backend applies the same check.
+ * As every invoicing write on the page, Mark as paid closes the dialog at once and a refusal shows
+ * as the action line above the tabs, so the dialog has no pending state of its own.
  */
 export const MarkPaidDialog: FC<MarkPaidDialogProps> = ({
   open,
   invoice,
   todayIso,
-  isSubmitting = false,
   onCancel,
   onConfirm,
 }) => (
@@ -45,7 +48,6 @@ export const MarkPaidDialog: FC<MarkPaidDialogProps> = ({
       <MarkPaidForm
         issueDate={invoice.issueDate}
         todayIso={todayIso}
-        isSubmitting={isSubmitting}
         onCancel={onCancel}
         onConfirm={onConfirm}
       />
@@ -56,27 +58,21 @@ export const MarkPaidDialog: FC<MarkPaidDialogProps> = ({
 interface MarkPaidFormProps {
   issueDate: string;
   todayIso: string;
-  isSubmitting: boolean;
   onCancel: () => void;
   onConfirm: (paidDate: string) => void;
 }
 
-const MarkPaidForm: FC<MarkPaidFormProps> = ({
-  issueDate,
-  todayIso,
-  isSubmitting,
-  onCancel,
-  onConfirm,
-}) => {
+const MarkPaidForm: FC<MarkPaidFormProps> = ({ issueDate, todayIso, onCancel, onConfirm }) => {
   const [paidDate, setPaidDate] = useState(todayIso);
-  const [showError, setShowError] = useState(false);
+  // As the page's other invoicing fields: the line shows on a submit and clears on the next edit.
+  const [shownLine, setShownLine] = useState<string | null>(null);
   const fieldLine = validatePaidDate(paidDate, issueDate, todayIso, formatIssueDate);
   const taxYear = fieldLine ? null : paidDateTaxYearLine(paidDate);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (fieldLine) {
-      setShowError(true);
+      setShownLine(fieldLine);
       return;
     }
     onConfirm(paidDate);
@@ -88,7 +84,7 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({
         id="mark-paid-date"
         label="Paid date"
         hint="The date the money reached you."
-        error={showError && fieldLine ? fieldLine : undefined}
+        error={shownLine ?? undefined}
         required
       >
         {(field) => (
@@ -101,7 +97,7 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({
             value={paidDate}
             onChange={(e) => {
               setPaidDate(e.target.value);
-              setShowError(true);
+              setShownLine(null);
             }}
           />
         )}
@@ -124,17 +120,10 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({
         >
           Cancel
         </Button>
-        <Button
-          id="mark-paid-confirm"
-          data-testid="mark-paid-confirm"
-          type="submit"
-          pending={isSubmitting}
-        >
+        <Button id="mark-paid-confirm" data-testid="mark-paid-confirm" type="submit">
           Mark as paid
         </Button>
       </div>
     </form>
   );
 };
-
-export default MarkPaidDialog;

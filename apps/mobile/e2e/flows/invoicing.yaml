@@ -1,10 +1,10 @@
 # E12 S23: Work log and invoicing for the `self-employed` household (invoicing settings saved with
 # a £60 default rate, no work log and no invoices yet), opened from More. "Log billable work" adds
 # a one-hour entry at the saved rate (£60); the entry is selected and a draft invoice made for it
-# (INV-0001); the draft is issued, marked as paid (after the confirm dialog, which names today's
-# date) and added to Self Assessment. Then the strip: nothing outstanding, and £60 paid this tax
-# year. `scripts/assert-account-data.js` with INVOICING_WRITES fails the flow unless exactly the
-# five writes landed. The fixture server holds the writes until the next reset
+# (INV-0001); the draft is issued, marked as paid (through the paid-date sheet, which starts on
+# today in London and names the tax year it counts in) and added to Self Assessment. Then the
+# strip: nothing outstanding, and £60 paid this tax year. `scripts/assert-account-data.js` with
+# INVOICING_WRITES fails the flow unless exactly the five writes landed. The fixture server holds the writes until the next reset
 # (`fixture-server/invoicing.ts`). Jest covers the figures by hand, the settings form, both CSV
 # exports, the field lines, conflicts, refusals, offline and every state (Invoicing.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.

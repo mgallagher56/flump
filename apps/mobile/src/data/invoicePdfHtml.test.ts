@@ -58,6 +58,12 @@ const text = (html: string) =>
     .trim();
 
 describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
+  it("is a well-formed document that starts with the doctype, as expo-print asks", () => {
+    const html = buildInvoicePdfHtml(buildInvoicePrintModel(INVOICE, SETTINGS));
+    expect(html.startsWith('<!DOCTYPE html>\n<html lang="en-GB">')).toBe(true);
+    expect(html.trimEnd().endsWith("</html>")).toBe(true);
+  });
+
   it("holds exactly web's print sheet, in its order, with money and dates formatted as the app does", () => {
     const html = buildInvoicePdfHtml(buildInvoicePrintModel(INVOICE, SETTINGS));
     expect(text(html)).toBe(
