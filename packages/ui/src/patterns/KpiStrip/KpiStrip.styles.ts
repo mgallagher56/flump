@@ -16,12 +16,14 @@ import { cva } from "../../../styled-system/css";
  * 200% text on a phone the cards stack, so a figure such as "£10,950" never runs out of its card
  * (phone sweep 4). Never more than two: each column is at least half the row less the gap.
  */
-const TWO_UP = "repeat(auto-fit, minmax(max(7rem, calc(50% - token(spacing.density.gap))), 1fr))";
+const TWO_UP = "repeat(auto-fit, minmax(max(7rem, calc(50% - token(spacing.4))), 1fr))";
 
 export const kpiStripGrid = cva({
   base: {
     display: "grid",
-    gap: "density.gap",
+    // 16px like the cards elsewhere, not the compact 10px its cards' own padding uses: stacked on
+    // a phone, 10px between figure cards read as cramped (owner, 10 Dec 2026).
+    gap: "4",
     width: "100%",
     // Every card is as tall as the row, so a card without a caption leaves no ragged bottom.
     alignItems: "stretch",
@@ -50,10 +52,10 @@ export const kpiStripGrid = cva({
         "& > :nth-child(3):last-child": { gridColumn: { base: "1 / -1", sm: "auto" } },
         // The full-width third card shows the same figure size as the two above it (P22). Those
         // step to md when their content box is 7rem or less; the third card is then two cards
-        // plus the gap wide, 2 x 7rem + padding + gap = 17.5rem, so it steps at that width.
+        // plus the gap wide, 2 x 7rem + padding + gap = 17.875rem, so it steps at that width.
         "& > :nth-child(3):last-child [data-kpi-value]": {
           "@media screen and (max-width: 39.99em)": {
-            "@container (max-width: 17.5rem)": { fontSize: "md" },
+            "@container (max-width: 17.875rem)": { fontSize: "md" },
           },
         },
       },

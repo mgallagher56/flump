@@ -61,7 +61,7 @@ export const housekeepingGroup = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "8px",
+    gap: "3",
     minWidth: 0,
     _empty: { display: "none" },
   },
@@ -76,6 +76,8 @@ export const noticeLeadLine = cva({
 export const historyLink = cva({
   base: {
     alignSelf: "flex-start",
+    // 16px under the cards above (the group's 12px plus this), so the link reads as its own line.
+    marginTop: "1",
     textStyle: "label.sm",
     color: "primary",
     textDecoration: "underline",

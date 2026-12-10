@@ -1,13 +1,13 @@
 import { sva } from "../../../styled-system/css";
 
-/** `PageSection`'s spacing (E17 5A): the header, then the content 12px below. */
+/** `PageSection`'s spacing (E17 5A): the header, then the content 20px below its rule. */
 export const collapsibleSection = sva({
   slots: ["root", "content", "toggle", "lastWord", "chevron", "summary"],
   base: {
     root: {
       display: "flex",
       flexDirection: "column",
-      gap: "3",
+      gap: "5",
       minWidth: "0",
     },
     content: {
