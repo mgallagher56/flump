@@ -177,13 +177,13 @@
       "evidence": [
         {
           "kind": "present",
-          "pattern": "\"/privacy\"",
-          "paths": ["apps/marketing/src/utils/toolSlugs.ts"]
+          "pattern": "\"/privacy\": \"PrivacyPage\"",
+          "paths": ["apps/marketing/src/pageSet.ts"]
         },
         {
           "kind": "present",
-          "pattern": "\"/terms\"",
-          "paths": ["apps/marketing/src/utils/toolSlugs.ts"]
+          "pattern": "\"/terms\": \"TermsPage\"",
+          "paths": ["apps/marketing/src/pageSet.ts"]
         },
         {
           "kind": "owner",
@@ -346,8 +346,8 @@
       "evidence": [
         {
           "kind": "present",
-          "pattern": "\"/accessibility\"",
-          "paths": ["apps/marketing/src/utils/toolSlugs.ts"]
+          "pattern": "\"/accessibility\": \"AccessibilityPage\"",
+          "paths": ["apps/marketing/src/pageSet.ts"]
         },
         {
           "kind": "owner",

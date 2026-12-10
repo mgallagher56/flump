@@ -227,6 +227,20 @@ describe("docs/launch/readiness.json", () => {
     expect(missing).toEqual([]);
   });
 
+  // The legal pages read their paths from LEGAL_PAGES, so a literal "/privacy" left the sitemap
+  // list and the report showed published pages as missing. Route evidence reads the marketing
+  // route table instead, and the published pages must keep passing: a refactor that moves the
+  // routes fails here rather than quietly turning the launch report red.
+  test("route evidence for published marketing pages passes", () => {
+    const routeEvidence = readiness.items.flatMap((item) =>
+      item.evidence
+        .filter((e) => e.kind === "present" && e.paths.includes("apps/marketing/src/pageSet.ts"))
+        .map((e) => ({ id: item.id, result: evaluateEvidence(e, defaultContext(repoRoot)) })),
+    );
+    expect(routeEvidence.map((r) => r.id).sort()).toEqual(["a11y", "legal-pages", "legal-pages"]);
+    expect(routeEvidence.filter((r) => r.result.status !== "pass")).toEqual([]);
+  });
+
   // A file that is still to be written is a real gap, but its folder must exist: a missing
   // folder means the evidence points at a layout that has moved (apps/web/e2e was apps/e2e/tests).
   test("file evidence points into a folder that exists", () => {
