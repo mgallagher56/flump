@@ -121,7 +121,7 @@ interface ScrollThenTap {
  * them. No exemption below may cover one, whatever flow it is in.
  */
 const TAB_SCREEN_TARGET =
-  /^(id:(home-|kpi-strip-|more-row-|more-sign-out|accounts-|budget-categories-|breathing-room-|runway-|pay-(edit|hero|what-if|rise-amount))|text:Sign out$)/;
+  /^(id:(home-|kpi-strip-|more-row-|more-sign-out|accounts-|budget-categories-|breathing-room-|runway-|pay-(edit|hero|what-if|change-))|text:Sign out$)/;
 
 /**
  * Scrolls down on screens with no tab bar, which stay uncentred (centring a control that ends its
@@ -171,11 +171,15 @@ const NO_TAB_BAR: ReadonlyArray<{ match: RegExp; reason: string }> = [
 /** A scroll up, whose target arrives from under the page header, which every screen has. */
 const SCROLLS_UP = /^\s+direction:\s*UP\s*$/m;
 
+/** A YAML scalar without its surrounding quotes. */
+function unquote(value: string): string {
+  return value.trim().replace(/^(["'])(.*)\1$/, "$2");
+}
+
 /** The selector under a scroll's `element:`, as `id:<regex>`, `text:<regex>` or both. */
 function scrollTarget(blockLines: Array<string>): string {
   const elementIndex = blockLines.findIndex((text) => /^\s+element:/.test(text));
   const elementLine = blockLines[elementIndex] ?? "";
-  const unquote = (value: string) => value.trim().replace(/^(["'])(.*)\1$/, "$2");
   const bare = /^\s+element:\s*(\S.*)$/.exec(elementLine)?.[1];
   if (bare !== undefined) {
     return `text:${unquote(bare)}`;

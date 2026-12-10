@@ -1,6 +1,6 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { Platform, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { numberProp, stringProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";

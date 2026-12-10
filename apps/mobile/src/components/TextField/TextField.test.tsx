@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Platform, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
