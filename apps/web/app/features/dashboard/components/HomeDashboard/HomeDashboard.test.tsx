@@ -324,6 +324,22 @@ describe("HomeDashboard", () => {
     );
   });
 
+  it("offers Log work after the check-in row only with Self Assessment on", () => {
+    mockEnabledPages.current = ALL_ENABLED;
+    const { unmount } = renderDashboard(noDebt);
+    const logWork = screen.getByRole("link", { name: "Log work" });
+    expect(logWork.getAttribute("href")).toBe("/app/invoicing#log-work");
+    expect(
+      screen.getByTestId("monthly-check-in-card").compareDocumentPosition(logWork) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    unmount();
+    mockEnabledPages.current = ALL_ENABLED.filter((key) => key !== "tax");
+    renderDashboard(noDebt);
+    expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
+    mockEnabledPages.current = null;
+  });
+
   it("has no history link when net worth is unknown", () => {
     renderDashboard({
       ...noDebt,

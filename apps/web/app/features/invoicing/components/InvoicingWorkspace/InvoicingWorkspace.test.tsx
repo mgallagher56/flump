@@ -182,6 +182,21 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     vi.useRealTimers();
   });
 
+  it("opened from Home's Log work, starts on the Work log with the description focused", () => {
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        initialTab="settings"
+        startLogging
+      />,
+    );
+    expect(document.activeElement).toBe(screen.getByTestId("work-log-description"));
+  });
+
   it("renders the 4 KPI strip figures from @repo/finance-engine and the VAT helper line", () => {
     render(
       <InvoicingWorkspace

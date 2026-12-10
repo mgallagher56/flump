@@ -22,6 +22,13 @@ export const INVOICING_PAGE = {
   loadErrorHeading: "We could not show Work log and invoicing",
 } as const;
 
+/** Home's "Log work" row, as web's `WORK_LOG_ROW_COPY` (`WorkLogRow.tsx`). */
+export const WORK_LOG_ROW = {
+  heading: "Work log and invoicing",
+  line: "Log hours as you go, then invoice from them.",
+  action: "Log work",
+} as const;
+
 export const INVOICING_SECTIONS = {
   workLog: "Work log",
   invoicesTitle: "Invoices",

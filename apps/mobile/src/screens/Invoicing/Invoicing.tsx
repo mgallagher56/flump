@@ -140,6 +140,11 @@ export interface InvoicingProps {
   marketingOrigin: string;
   /** "View in Self Assessment": the app's own Self Assessment page (`flump://page/tax`). */
   onOpenSelfAssessment: () => void;
+  /**
+   * Opened from Home's "Log work": starts with the add sheet open on the Work log, as web's
+   * `startLogging` focuses its add form.
+   */
+  startLogging?: boolean;
   /** Injected clock for tests. */
   now?: () => Date;
   /** The CSV exports' files and share sheet; the phone's own when left out (tests inject them). */
@@ -242,6 +247,7 @@ export function Invoicing({
   onSignOut,
   marketingOrigin,
   onOpenSelfAssessment,
+  startLogging = false,
   now = () => new Date(),
   csvShare,
   pdfShare,
@@ -249,7 +255,9 @@ export function Invoicing({
   const shell = useContext(ShellContext);
   const offline = shell?.offline ?? false;
   // Held above the offline gate so an open sheet keeps what was typed if the connection drops.
-  const [sheet, setSheet] = useState<InvoicingSheetState>(null);
+  const [sheet, setSheet] = useState<InvoicingSheetState>(() =>
+    startLogging ? { mode: "add", requestKey: Crypto.randomUUID() } : null,
+  );
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);

@@ -14,7 +14,7 @@ import {
   WorkLogEntryResponse,
 } from "@flump/api-contract";
 import type { ReactElement } from "react";
-import { data, useFetcher, useLoaderData } from "react-router";
+import { data, useFetcher, useLoaderData, useLocation } from "react-router";
 import type {
   ActionFunctionArgs,
   LoaderFunctionArgs,
@@ -263,6 +263,8 @@ export default function InvoicingRoute(): ReactElement {
   const loaderData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const actionError = actionErrorFromFetcher(fetcher.state, fetcher.data);
+  // Home's "Log work" lands here with #log-work: open at the add form, ready to type.
+  const startLogging = useLocation().hash === "#log-work";
 
   const submitAction = (
     intent: string,
@@ -290,6 +292,7 @@ export default function InvoicingRoute(): ReactElement {
       workLogs={loaderData.workLogs}
       invoices={loaderData.invoices}
       todayIso={loaderData.today}
+      startLogging={startLogging}
       actionError={actionError}
       notice={<MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} />}
       isSubmitting={fetcher.state !== "idle"}

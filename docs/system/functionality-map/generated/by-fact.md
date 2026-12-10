@@ -403,6 +403,8 @@
 | `employment-type`                 | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `employment-type`                 | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `employment-type`                 | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax                    | `/tax`                         |
+| `employment-type`                 | `mobile.sign-in.work-log-row`                                     | mobile/sign-in                       | `/`                            |
+| `employment-type`                 | `web.dashboard.work-log-row`                                      | web/dashboard                        | `/`                            |
 | `employment-type`                 | `web.invoicing.mtd-notice`                                        | web/invoicing                        | `/app/invoicing`               |
 | `employment-type`                 | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `employment-type`                 | `web.profile.age-and-pay`                                         | web/profile                          | `/app/profile`                 |
@@ -417,9 +419,11 @@
 | `enabled-pages-and-widgets`       | `mobile.mobile-settings-preferences.sections`                     | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `enabled-pages-and-widgets`       | `mobile.mobile-tax.opt-in-gate`                                   | mobile/mobile-tax                    | `/tax`                         |
 | `enabled-pages-and-widgets`       | `mobile.sign-in.setup-checklist`                                  | mobile/sign-in                       | `/`                            |
+| `enabled-pages-and-widgets`       | `mobile.sign-in.work-log-row`                                     | mobile/sign-in                       | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.housekeeping`                                      | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.visibility-sheet`                                  | web/dashboard                        | `/`                            |
+| `enabled-pages-and-widgets`       | `web.dashboard.work-log-row`                                      | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.self-assessment.opt-in-gate`                                 | web/self-assessment                  | `/app/self-assessment`         |
 | `enabled-pages-and-widgets`       | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
 | `enabled-pages-and-widgets`       | `web.settings.sections-you-use`                                   | web/settings                         | `/app/settings`                |
