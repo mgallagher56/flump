@@ -5,7 +5,9 @@ import {
   CurrencyInput,
   controlProps,
   Dialog,
+  FormActions,
   FormField,
+  formFieldRowRecipe,
   Icon,
   InlineAlert,
   PercentInput,
@@ -18,7 +20,7 @@ import { useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { versionField } from "~/services/conflict";
-import { accountForm, deleteAction, fieldRow, formActions } from "./AddPensionAccountDialog.styles";
+import { accountForm } from "./AddPensionAccountDialog.styles";
 
 export interface AddPensionAccountDialogProps {
   accountToEdit?: Account | null;
@@ -167,7 +169,7 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
         }}
       />
 
-      <div className={fieldRow()}>
+      <div className={formFieldRowRecipe()}>
         <FormField label="Current value">
           {(field) => (
             <CurrencyInput
@@ -213,22 +215,23 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
 
       {saveOutcome.error ? <InlineAlert tone="danger">{saveOutcome.error}</InlineAlert> : null}
 
-      <div className={formActions()}>
-        {isEditing && onDeleteRequest ? (
-          <span className={deleteAction()}>
+      <FormActions
+        leading={
+          isEditing && onDeleteRequest ? (
             <Button type="button" variant="dangerSubtle" onClick={onDeleteRequest}>
               <Icon icon={Trash2} size="sm" stamp="small" />
               Delete pot
             </Button>
-          </span>
-        ) : null}
+          ) : null
+        }
+      >
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
         <Button disabled={!canSave || saveOutcome.pending} type="submit">
           {isEditing ? "Save changes" : "Add pot"}
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 };

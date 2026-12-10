@@ -44,7 +44,3 @@ export const suggestionChip = cva({
   },
   defaultVariants: { selected: false },
 });
-
-export const modalActions = cva({
-  base: { display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" },
-});

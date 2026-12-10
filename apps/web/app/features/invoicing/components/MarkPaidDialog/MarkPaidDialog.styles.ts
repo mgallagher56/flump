@@ -12,14 +12,3 @@ export const taxYearLine = cva({
     fontVariantNumeric: "tabular-nums",
   },
 });
-
-/** On a phone the primary is full width above Cancel; from `sm` one row, right-aligned. */
-export const markPaidActions = cva({
-  base: {
-    display: "flex",
-    flexDirection: { base: "column-reverse", sm: "row" },
-    justifyContent: "flex-end",
-    gap: "3",
-    "& > *": { width: { base: "100%", sm: "auto" } },
-  },
-});

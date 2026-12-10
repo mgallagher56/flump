@@ -7,7 +7,9 @@ import {
   controlProps,
   DatePicker,
   Dialog,
+  FormActions,
   FormField,
+  formFieldRowRecipe,
   Select,
   TextInput,
 } from "@repo/ui";
@@ -15,7 +17,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { oneOf } from "~/utils/optionValue";
-import { entryForm, fieldRow, formActions } from "./BudgetEntryDialog.styles";
+import { entryForm } from "./BudgetEntryDialog.styles";
 
 export interface EntryFormValues {
   name: string;
@@ -94,7 +96,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
             />
           )}
         </FormField>
-        <div className={fieldRow()}>
+        <div className={formFieldRowRecipe()}>
           <FormField label="Amount" required>
             {(field) => (
               <CurrencyInput
@@ -153,14 +155,14 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
             onChange={(e) => set("isEssential", e.target.checked)}
           />
         )}
-        <div className={formActions()}>
+        <FormActions>
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={!canSave} type="submit">
             {saving ? "Saving" : "Save"}
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Dialog>
   );

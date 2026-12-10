@@ -93,6 +93,25 @@ describe("Dialog primitive ARIA and footer", () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
+
+  it("puts footerLeading in the action row's leading group, apart from the footer", () => {
+    render(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title="T"
+        footer={<button type="button">Save</button>}
+        footerLeading={<button type="button">Delete</button>}
+      >
+        <p>body</p>
+      </Dialog>,
+    );
+    const remove = screen.getByRole("button", { name: "Delete" });
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(remove.closest("[data-form-actions-leading]")).not.toBeNull();
+    expect(save.closest("[data-form-actions-main]")).not.toBeNull();
+    expect(remove.closest("[data-form-actions]")).toBe(save.closest("[data-form-actions]"));
+  });
 });
 
 describe("Dialog primitive", () => {

@@ -67,16 +67,18 @@ export const entryRow = cva({
     // The last column is the delete button's, fixed so the add row (which has none) keeps the
     // same widths as a saved row (owner item 26).
     gridTemplateColumns: { md: "minmax(0, 1fr) 140px 120px 136px 44px" },
-    // A 4px gap on a phone so how often, essential and delete share the second line at 375.
-    columnGap: { base: "1", md: "3" },
-    rowGap: "2",
+    // 12px between bordered controls both ways: how often (about 100px), Essential (about 120px)
+    // and delete (about 50px) still share the second line at 375. At 4px across and 8px down the
+    // fields ran together.
+    columnGap: "3",
+    rowGap: "3",
     alignItems: "center",
     py: "3",
     fontVariantNumeric: "tabular-nums",
-    // The name: fills the first line beside the amount (104px plus the 4px gap) on a phone.
+    // The name: fills the first line beside the amount (104px plus the 12px gap) on a phone.
     "& > :first-child": {
       order: { base: 1, md: 0 },
-      flex: { base: "1 1 calc(100% - 108px)", md: "none" },
+      flex: { base: "1 1 calc(100% - 116px)", md: "none" },
       minWidth: 0,
     },
     "&:not(:last-child)": {
@@ -143,14 +145,14 @@ export const addRow = cva({
     display: { base: "flex", md: "grid" },
     flexWrap: "wrap",
     gridTemplateColumns: { md: "minmax(0, 1fr) 140px 120px 136px 44px" },
-    columnGap: { base: "1", md: "3" },
-    rowGap: "2",
+    columnGap: "3",
+    rowGap: "3",
     alignItems: "center",
     py: "3",
     fontVariantNumeric: "tabular-nums",
     "& > :first-child": {
       order: { base: 1, md: 0 },
-      flex: { base: "1 1 calc(100% - 108px)", md: "none" },
+      flex: { base: "1 1 calc(100% - 116px)", md: "none" },
       minWidth: 0,
     },
   },

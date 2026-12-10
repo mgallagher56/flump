@@ -1,8 +1,16 @@
 import { paidDateTaxYearLine, validatePaidDate } from "@flump/finance-engine/invoicing";
-import { Button, controlProps, Dialog, formatDate, FormField, TextInput } from "@repo/ui";
+import {
+  Button,
+  controlProps,
+  Dialog,
+  FormActions,
+  formatDate,
+  FormField,
+  TextInput,
+} from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
-import { markPaidActions, markPaidForm, taxYearLine } from "./MarkPaidDialog.styles";
+import { markPaidForm, taxYearLine } from "./MarkPaidDialog.styles";
 
 export interface MarkPaidDialogProps {
   open: boolean;
@@ -110,7 +118,7 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({ issueDate, todayIso, onCancel, on
       >
         {taxYear}
       </p>
-      <div className={markPaidActions()}>
+      <FormActions>
         <Button
           id="mark-paid-cancel"
           data-testid="mark-paid-cancel"
@@ -123,7 +131,7 @@ const MarkPaidForm: FC<MarkPaidFormProps> = ({ issueDate, todayIso, onCancel, on
         <Button id="mark-paid-confirm" data-testid="mark-paid-confirm" type="submit">
           Mark as paid
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 };

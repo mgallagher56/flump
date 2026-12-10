@@ -2,6 +2,7 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { FormActions } from "../FormActions/FormActions";
 import { Icon } from "../Icon/Icon";
 import { visuallyHiddenRecipe } from "../VisuallyHidden/VisuallyHidden.styles";
 import {
@@ -26,10 +27,16 @@ export interface DialogProps {
   description?: string;
   children: ReactNode;
   /**
-   * Action row, primary action last. Right-aligned from `sm` up; stacked full width on a phone
-   * with the primary action on top.
+   * Action row (`FormActions`), primary action last. Right-aligned from `sm` up; stacked full width
+   * on a phone with the primary action on top. A form whose buttons sit inside the `<form>` uses
+   * `FormActions` there instead.
    */
   footer?: ReactNode;
+  /**
+   * An action kept apart from `footer`, such as a `dangerSubtle` delete: at the start of the row
+   * from `sm`, at the foot of the stack on a phone. Shown only with a `footer`.
+   */
+  footerLeading?: ReactNode;
   size?: "sm" | "md" | "lg";
   /** Accessible name for the close button. */
   closeLabel?: string;
@@ -56,6 +63,7 @@ export const Dialog: FC<DialogProps> = ({
   description,
   children,
   footer,
+  footerLeading,
   size = "md",
   closeLabel = "Close",
   id,
@@ -100,7 +108,11 @@ export const Dialog: FC<DialogProps> = ({
               </RadixDialog.Close>
             </div>
             {children}
-            {footer ? <div className={dialogFooterRecipe()}>{footer}</div> : null}
+            {footer ? (
+              <FormActions className={dialogFooterRecipe()} leading={footerLeading}>
+                {footer}
+              </FormActions>
+            ) : null}
           </RadixDialog.Content>
         </RadixDialog.Overlay>
       </RadixDialog.Portal>

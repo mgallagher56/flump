@@ -37,10 +37,6 @@ export const formGrid = cva({
   },
 });
 
-export const formActions = cva({
-  base: { display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: "2" },
-});
-
 /** The raw token, shown once. Monospace and breakable so it never overflows at 375px. */
 export const tokenValue = cva({
   base: {

@@ -14,6 +14,6 @@ export const budgetLinkNotice = sva({
     item: { display: "flex", flexDirection: "column", gap: "2" },
     text: { margin: "0", color: "text.primary" },
     amount: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-    actions: { display: "flex", flexWrap: "wrap", gap: "2" },
+    actions: { display: "flex", flexWrap: "wrap", gap: "3" },
   },
 });

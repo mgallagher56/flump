@@ -1,8 +1,7 @@
-import { Button, controlProps, Dialog, FormField, TextInput } from "@repo/ui";
+import { Button, controlProps, Dialog, FormActions, FormField, TextInput } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import {
-  modalActions,
   modalForm,
   suggestionChip,
   suggestionLabel,
@@ -126,7 +125,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
           </div>
         </div>
 
-        <div className={modalActions()}>
+        <FormActions>
           <Button
             data-testid="cancel-new-category-btn"
             id="cancel-new-category-btn"
@@ -144,7 +143,7 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
           >
             {saving ? "Adding" : "Add category"}
           </Button>
-        </div>
+        </FormActions>
       </form>
     </Dialog>
   );

@@ -87,13 +87,16 @@ export const fieldLabel = cva({
   base: { display: "block", marginBottom: "4px", textStyle: "label.sm", color: "text.primary" },
 });
 
-/** The step's buttons at their own width on both layouts, so each looks the same on a phone. */
+/**
+ * The step's buttons at their own width on both layouts, so each looks the same on a phone. 12px
+ * apart, so two that wrap onto two lines are not cramped.
+ */
 export const actions = cva({
   base: {
     display: "flex",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: "8px",
+    gap: "12px",
   },
   variants: {
     layout: {
@@ -186,12 +189,15 @@ export const checkInButton = cva({
   ],
 });
 
-/** The field and its buttons: stacked on a card, one line in a desktop row. */
+/**
+ * The amount field and its buttons. 12px apart on both layouts: in a narrow column the row layout
+ * wraps the buttons under the field, where 8px read as cramped between two bordered controls.
+ */
 export const controls = cva({
-  base: { display: "flex", gap: "8px", minWidth: 0 },
+  base: { display: "flex", gap: "12px", minWidth: 0 },
   variants: {
     layout: {
-      card: { flexDirection: "column", gap: "12px" },
+      card: { flexDirection: "column" },
       row: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end" },
     },
   },

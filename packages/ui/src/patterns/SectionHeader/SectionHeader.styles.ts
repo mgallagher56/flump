@@ -27,11 +27,17 @@ export const sectionHeader = sva({
       flex: "1 1 auto",
       minWidth: "0",
     },
+    // The title addon (an info tip or a badge) stays beside the title: the title wraps as text
+    // instead. With a wrapping row, a title wider than the row pushed the addon onto a line of
+    // its own under the title (the budget page's "How long your money lasts" at 390px).
+    // The addon must stay icon-sized (an info tip, a working button): it never shrinks or wraps.
     titleRow: {
       display: "flex",
-      flexWrap: "wrap",
       alignItems: "center",
       gap: "2",
+      minWidth: "0",
+      "& > :first-child": { minWidth: "0", overflowWrap: "anywhere" },
+      "& > :not(:first-child)": { flexShrink: "0" },
       // App redesign 2.14: a section title is 20px, 24px on a wide screen (the prototype grows it
       // fluidly from 20 to 24px; steps on the type scale here), with the heading tracking.
       "& h2": { fontSize: { base: "xl", lg: "2xl" }, letterSpacing: "heading" },
