@@ -49,12 +49,16 @@ appId: app.flump.mobile
 - takeScreenshot: pay-working-${THEME}
 - tapOn:
     id: "pay-hero-working-trigger"
+# Closed, "Estimate a change" ends the page and its toggle is the last thing on it (with the
+# zone's intro line above it, the toggle stops below the middle), so it cannot be centred. It can
+# first show under the tab bar, which iOS still counts as on screen; one more scroll takes the page
+# to its end, where it sits above the bar.
 - scrollUntilVisible:
     element:
       id: "pay-what-if-toggle"
     direction: DOWN
-    centerElement: true
     timeout: 15000
+- scroll
 - tapOn:
     id: "pay-what-if-toggle"
 - scrollUntilVisible:
