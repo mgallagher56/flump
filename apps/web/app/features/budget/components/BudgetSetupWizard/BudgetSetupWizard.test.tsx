@@ -584,6 +584,9 @@ describe("BudgetSetupWizard", () => {
     expect(essential).toHaveProperty("disabled", true);
     fireEvent.keyDown(nameInput, { key: "Enter" });
     expect(onAddEntry).toHaveBeenCalledTimes(1);
+    // Escape no longer clears it part way through the save.
+    fireEvent.keyDown(nameInput, { key: "Escape" });
+    expect(nameInput).toHaveProperty("value", "Swimming");
     expect(onAddEntry).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Swimming", isEssential: false }),
     );

@@ -779,8 +779,8 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
       {partnerMode ? (
         <div className={ownershipCell()}>
           <EntryOwnershipField
-            disabled={adding}
             entryName={newLabel}
+            locked={adding}
             idPrefix={`budget-editor-new-${slug}`}
             ownership={ownership}
             sharePercent={sharePercent}
@@ -808,11 +808,17 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
           {adding ? "Adding…" : "Add"}
         </Button>
         <Button
+          // Nothing to cancel once the add is sent: it stays focusable but ignores presses.
+          aria-disabled={adding || undefined}
           data-testid={`budget-editor-cancel-add-${slug}`}
           id={`budget-editor-cancel-add-${slug}`}
           size="sm"
           variant="ghost"
-          onClick={close}
+          onClick={() => {
+            if (!adding) {
+              close();
+            }
+          }}
         >
           Cancel
         </Button>

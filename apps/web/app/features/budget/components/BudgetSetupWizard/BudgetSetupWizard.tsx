@@ -649,7 +649,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                   if (e.key === "Enter") {
                     void handleAddItem();
                   }
-                  if (e.key === "Escape") {
+                  if (e.key === "Escape" && !adding) {
                     resetAddForm();
                   }
                 }}
@@ -667,7 +667,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                   if (e.key === "Enter") {
                     void handleAddItem();
                   }
-                  if (e.key === "Escape") {
+                  if (e.key === "Escape" && !adding) {
                     resetAddForm();
                   }
                 }}
@@ -691,7 +691,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
             Cancel
           </Button>
           <Button
-            disabled={adding || !newName.trim()}
+            // Pending, not disabled, while it saves, so keyboard focus never drops to the page.
+            disabled={!newName.trim()}
+            pending={adding}
             type="button"
             onClick={() => void handleAddItem()}
           >

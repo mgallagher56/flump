@@ -957,6 +957,9 @@ describe("BudgetEditor", () => {
     fireEvent.change(screen.getByTestId("budget-editor-new-name-expenses"), {
       target: { value: "Swimming" },
     });
+    fireEvent.change(screen.getByTestId("budget-editor-new-expenses-ownership"), {
+      target: { value: "joint" },
+    });
     fireEvent.click(screen.getByTestId("budget-editor-add-expenses"));
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     const essential = screen.getByRole("switch", {
@@ -978,8 +981,18 @@ describe("BudgetEditor", () => {
       "disabled",
       true,
     );
+    expect(screen.getByRole("textbox", { name: "Your share of Swimming" })).toHaveProperty(
+      "readOnly",
+      true,
+    );
     fireEvent.click(essential);
     expect(essential).toHaveProperty("checked", false);
+    // Nothing to cancel once it is sent: Cancel ignores presses and the row stays until it saves.
+    fireEvent.click(screen.getByTestId("budget-editor-cancel-add-expenses"));
+    expect(screen.getByTestId("budget-editor-new-name-expenses")).toHaveProperty(
+      "value",
+      "Swimming",
+    );
     expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ isEssential: false }));
     finish?.();
     await waitFor(() => expect(screen.queryByTestId("budget-editor-new-name-expenses")).toBeNull());
