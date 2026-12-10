@@ -45,16 +45,21 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
       return { batch, initialPreview: null, existingAccounts };
     }
 
-    const preview = (accountMap: Record<string, string | null>) =>
+    // A change set has no account map: the backend refuses one (400).
+    const preview = (accountMap?: Record<string, string | null>) =>
       backendFetch(`/imports/${safeId}/preview`, {
         accessToken,
         signal,
         schema: ImportPreviewResponse,
         method: "POST",
-        body: { accountMap },
+        body: accountMap === undefined ? {} : { accountMap },
       });
     let initialPreview: ImportPreview;
     try {
+      if (batch.mode === "changes") {
+        initialPreview = await preview();
+        return { batch, initialPreview, existingAccounts };
+      }
       initialPreview = await preview({});
       const map = initialAccountMap(initialPreview.accounts);
       if (Object.values(map).some((v) => v !== null)) {

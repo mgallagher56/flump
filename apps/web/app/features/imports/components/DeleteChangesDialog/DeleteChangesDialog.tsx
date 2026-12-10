@@ -1,0 +1,72 @@
+import { ConfirmDialog } from "@repo/ui";
+import type { FC } from "react";
+import {
+  andMore,
+  DELETE_CONFIRM_LABEL,
+  DELETE_DIALOG_UNDO,
+  deleteDialogLead,
+  deleteDialogTitle,
+  UNTITLED,
+} from "../../importCopy";
+import { firstOf } from "../../importModel";
+import type { ChangeRow } from "../../importModel";
+import { body, line, titleList } from "./DeleteChangesDialog.styles";
+
+/** The warning lists this many titles, then a count of the rest. */
+const MAX_LISTED_DELETES = 10;
+
+export interface DeleteChangesDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The ticked, ready deletes. */
+  deletes: ReadonlyArray<ChangeRow>;
+  /** Commits with `confirmDeletes: true`. Only this dialog's confirm calls it. */
+  onConfirm: () => void | Promise<void>;
+  pending?: boolean;
+  error?: string | null;
+}
+
+/**
+ * The warning before a change set that deletes records is saved. It names the ticked deletes
+ * (their titles as plain text) and says the whole change can be undone for 30 days.
+ */
+export const DeleteChangesDialog: FC<DeleteChangesDialogProps> = ({
+  open,
+  onOpenChange,
+  deletes,
+  onConfirm,
+  pending = false,
+  error,
+}) => {
+  const n = deletes.length;
+  const kinds = [...new Set(deletes.map((d) => d.kind))];
+  const { shown, more } = firstOf(deletes, MAX_LISTED_DELETES);
+  return (
+    <ConfirmDialog
+      cancelLabel="Cancel"
+      confirmLabel={DELETE_CONFIRM_LABEL}
+      description={
+        <div className={body()}>
+          <p className={line()}>{deleteDialogLead(n)}</p>
+          <ul className={titleList()} data-testid="delete-changes-list" id="delete-changes-list">
+            {shown.map((d) => (
+              <li key={d.ref}>{d.title.trim() === "" ? UNTITLED : d.title}</li>
+            ))}
+            {more > 0 ? <li>{andMore(more)}</li> : null}
+          </ul>
+          <p className={line()}>{DELETE_DIALOG_UNDO}</p>
+        </div>
+      }
+      error={error}
+      id="delete-changes-dialog"
+      onConfirm={onConfirm}
+      onOpenChange={onOpenChange}
+      open={open}
+      pending={pending}
+      pendingLabel="Saving…"
+      scope={n === 1 ? "single" : "bulk"}
+      title={deleteDialogTitle(n, kinds)}
+      tone="danger"
+    />
+  );
+};

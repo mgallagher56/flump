@@ -2,7 +2,17 @@
 import { describe, expect, it } from "vite-plus/test";
 import { PREVIEW_ROWS } from "./fixtures";
 import {
+  changePlanSentence,
+  changeReason,
+  changesCommitLabel,
+  changesDescription,
+  changesExpiryLine,
+  changesSavedSentence,
+  changesUndoneSentence,
   commitButtonLabel,
+  conflictNotice,
+  deleteDialogLead,
+  deleteDialogTitle,
   expiryLine,
   planSentence,
   replaceLabel,
@@ -49,5 +59,53 @@ describe("importCopy", () => {
     expect(undoneSentence({ restored: 1, removed: 2, kept: 1 })).toBe(
       "Import undone: 1 restored, 2 removed, 1 left as they are now.",
     );
+  });
+});
+
+describe("change set copy", () => {
+  it("titles the delete warning by count and kind", () => {
+    expect(deleteDialogTitle(3, ["work_log"])).toBe("Delete 3 work log entries?");
+    expect(deleteDialogTitle(1, ["work_log"])).toBe("Delete 1 work log entry?");
+    expect(deleteDialogTitle(2, ["work_log", "tax_record"])).toBe("Delete 2 records?");
+    expect(deleteDialogLead(1)).toBe("This deletes this entry from Flump:");
+    expect(deleteDialogLead(2)).toBe("This deletes these entries from Flump:");
+  });
+
+  it("states the plan and the commit button", () => {
+    expect(changePlanSentence({ add: 1, edit: 1, delete: 2, skipped: 0, unavailable: 0 })).toBe(
+      "1 to add, 1 to edit, 2 to delete.",
+    );
+    expect(changePlanSentence({ add: 0, edit: 1, delete: 0, skipped: 1, unavailable: 2 })).toBe(
+      "0 to add, 1 to edit, 0 to delete, 1 skipped, 2 cannot be saved.",
+    );
+    expect(changesCommitLabel(0)).toBe("Nothing to save");
+    expect(changesCommitLabel(1)).toBe("Save 1 change");
+    expect(changesCommitLabel(1200)).toBe("Save 1,200 changes");
+  });
+
+  it("explains why a change cannot be saved", () => {
+    expect(changeReason({ status: "conflict", code: "stale_target" })).toContain(
+      "changed since the change was prepared",
+    );
+    expect(changeReason({ status: "blocked", code: "locked" })).toContain("on an invoice");
+    expect(changeReason({ status: "conflict" })).toBe("This change cannot be saved.");
+  });
+
+  it("describes the outcome of a commit, a refused commit and an undo", () => {
+    expect(changesSavedSentence(4, 1)).toBe("4 changes saved, 1 skipped.");
+    expect(changesSavedSentence(1, 0)).toBe("1 change saved.");
+    expect(conflictNotice(1)).toContain("1 entry has changed");
+    expect(conflictNotice(2)).toContain("2 entries have changed");
+    expect(changesUndoneSentence({ restored: 3, removed: 1, kept: 0 })).toBe(
+      "Changes undone: 3 restored, 1 removed.",
+    );
+    expect(changesUndoneSentence({ restored: 1, removed: 0, kept: 2 })).toBe(
+      "Changes undone: 1 restored, 0 removed, 2 left as they are now.",
+    );
+    expect(changesDescription(7, ["work_log"])).toBe(
+      "7 changes prepared for your work log. Nothing is saved until you confirm.",
+    );
+    expect(changesExpiryLine(0)).toBe("These changes expire today.");
+    expect(changesExpiryLine(1)).toBe("These changes expire in 1 day.");
   });
 });

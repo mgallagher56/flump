@@ -1,7 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { BATCH_LIST, STAGED_BATCH } from "../../fixtures";
+import {
+  BATCH_LIST,
+  CHANGE_COMMITTED_BATCH,
+  CHANGE_STAGED_BATCH,
+  STAGED_BATCH,
+} from "../../fixtures";
 import { ImportsListPage } from "./ImportsListPage";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -23,6 +28,16 @@ describe("ImportsListPage", () => {
     const review = screen.getByTestId(`import-open-${BATCH_LIST[0]?.batchId}`);
     expect(review.getAttribute("href")).toBe(`/app/imports/${BATCH_LIST[0]?.batchId}`);
     expect(review.textContent).toBe("Review");
+  });
+
+  it("counts a change set by its changes, not by balances", () => {
+    renderList([
+      CHANGE_STAGED_BATCH,
+      { ...CHANGE_COMMITTED_BATCH, batchId: "b0000000-0000-4000-8000-000000000011" },
+    ]);
+    // 2 adds + 2 edits + 3 deletes staged; 4 saved at commit.
+    expect(screen.getByText("7 changes to review")).toBeDefined();
+    expect(screen.getByText("4 saved")).toBeDefined();
   });
 
   it("shows an empty state with no imports", () => {

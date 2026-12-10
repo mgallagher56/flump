@@ -1,5 +1,7 @@
 /** Illustrative import fixtures for stories and tests. Example figures only; no real data. */
 import type {
+  ChangeField,
+  ChangeRow,
   ExistingAccount,
   ImportBatch,
   ImportPreview,
@@ -140,3 +142,170 @@ export const BATCH_LIST: Array<ImportBatch> = [
     createdAt: "2026-11-01T09:00:00.000Z",
   },
 ];
+
+// --- Change sets: illustrative work log changes (example figures only) ---
+
+const CHANGE_BATCH_ID = "b0000000-0000-4000-8000-000000000010";
+
+const workLogFields = (
+  before: Partial<Record<string, string | number>>,
+  after: Partial<Record<string, string | number>>,
+): Array<ChangeField> => {
+  const formats = new Map<string, ChangeField["format"]>([
+    ["date", "date"],
+    ["hoursWorked", "number"],
+    ["hourlyRate", "money"],
+    ["amount", "money"],
+  ]);
+  const names = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  return names.map((name) => ({
+    name,
+    before: before[name] ?? null,
+    after: after[name] ?? null,
+    format: formats.get(name) ?? "text",
+  }));
+};
+
+const entry = (description: string, date: string, hours: number, rate: number) => ({
+  date,
+  description,
+  hoursWorked: hours,
+  hourlyRate: rate,
+  amount: Math.round(hours * rate * 100) / 100,
+});
+
+export const CHANGE_ROWS: Array<ChangeRow> = [
+  {
+    ref: "c1",
+    kind: "work_log",
+    action: "add",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Website build, sprint 3",
+    fields: workLogFields({}, entry("Website build, sprint 3", "2026-12-08", 6.5, 45)),
+  },
+  {
+    ref: "c2",
+    kind: "work_log",
+    action: "add",
+    status: "ready",
+    possibleDuplicate: true,
+    title: "Client call",
+    fields: workLogFields({}, entry("Client call", "2026-12-07", 1, 45)),
+  },
+  {
+    ref: "c3",
+    kind: "work_log",
+    action: "edit",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Logo revisions",
+    // 3 hours at £40 = £120.00 before; 4.5 hours at £40 = £180.00 after.
+    fields: workLogFields({ hoursWorked: 3, amount: 120 }, { hoursWorked: 4.5, amount: 180 }),
+  },
+  {
+    ref: "c4",
+    kind: "work_log",
+    action: "edit",
+    status: "conflict",
+    code: "stale_target",
+    possibleDuplicate: false,
+    title: "Copywriting",
+    fields: workLogFields(
+      { description: "Copywriting" },
+      { description: "Copywriting, home page" },
+    ),
+  },
+  {
+    ref: "c5",
+    kind: "work_log",
+    action: "delete",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Test entry",
+    fields: workLogFields(entry("Test entry", "2026-12-01", 0.5, 45), {}),
+  },
+  {
+    ref: "c6",
+    kind: "work_log",
+    action: "delete",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Duplicate of client call",
+    fields: workLogFields(entry("Duplicate of client call", "2026-12-07", 1, 45), {}),
+  },
+  {
+    ref: "c7",
+    kind: "work_log",
+    action: "delete",
+    status: "blocked",
+    code: "locked",
+    possibleDuplicate: false,
+    title: "November retainer",
+    fields: workLogFields(entry("November retainer", "2026-11-30", 10, 50), {}),
+  },
+];
+
+const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
+  batchId: CHANGE_BATCH_ID,
+  status: "staged",
+  expiresAt: "2026-12-17T10:00:00.000Z",
+  mode: "changes",
+  changes,
+  accounts: [],
+  rows: [],
+  totals: { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors: 0 },
+});
+
+export const CHANGE_PREVIEW = changePreview(CHANGE_ROWS);
+
+/** The same changes after the edit c3 and the delete c5 changed underneath the page. */
+export const CHANGE_PREVIEW_AFTER_CONFLICT = changePreview(
+  CHANGE_ROWS.map((c) =>
+    c.ref === "c3" || c.ref === "c5" ? { ...c, status: "conflict", code: "stale_target" } : c,
+  ),
+);
+
+/** Twelve deletes: the warning lists ten, then a count. */
+export const MANY_DELETES_PREVIEW = changePreview(
+  Array.from({ length: 12 }, (_, i) => ({
+    ref: `d${i + 1}`,
+    kind: "work_log",
+    action: "delete" as const,
+    status: "ready" as const,
+    possibleDuplicate: false,
+    title: `Old entry ${i + 1}`,
+    fields: workLogFields(entry(`Old entry ${i + 1}`, "2026-10-01", 1, 30), {}),
+  })),
+);
+
+const changeCounts = { add: 2, edit: 2, delete: 3, saved: null, skipped: null, conflicts: null };
+
+export const CHANGE_STAGED_BATCH: ImportBatch = {
+  ...base,
+  batchId: CHANGE_BATCH_ID,
+  mode: "changes",
+  counts: { ...base.counts, staged: 0, changes: changeCounts },
+  rows: 7,
+  createdAt: "2026-12-10T10:00:00.000Z",
+  expiresAt: "2026-12-17T10:00:00.000Z",
+};
+
+export const CHANGE_COMMITTED_BATCH: ImportBatch = {
+  ...CHANGE_STAGED_BATCH,
+  status: "committed",
+  counts: {
+    ...CHANGE_STAGED_BATCH.counts,
+    changes: { ...changeCounts, saved: 4, skipped: 1, conflicts: 0 },
+  },
+  committedAt: "2026-12-10T10:05:00.000Z",
+};
+
+export const CHANGE_REVERTED_BATCH: ImportBatch = {
+  ...CHANGE_COMMITTED_BATCH,
+  status: "reverted",
+  revert: { restored: 3, removed: 1, kept: 0 },
+  revertedAt: "2026-12-10T10:10:00.000Z",
+};
+
+export const CHANGE_EXPIRED_BATCH: ImportBatch = { ...CHANGE_STAGED_BATCH, status: "expired" };

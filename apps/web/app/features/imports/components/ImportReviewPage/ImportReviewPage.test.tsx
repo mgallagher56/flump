@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
+  CHANGE_COMMITTED_BATCH,
+  CHANGE_PREVIEW,
+  CHANGE_STAGED_BATCH,
   COMMITTED_BATCH,
   EXISTING_ACCOUNTS,
   EXPIRED_BATCH,
@@ -21,6 +24,8 @@ const NOW = new Date("2026-11-14T10:00:00Z");
 const makeActions = (over: Partial<ImportActions> = {}): ImportActions => ({
   preview: vi.fn(async () => PREVIEW),
   commit: vi.fn(async () => COMMITTED_BATCH),
+  previewChanges: vi.fn(async () => CHANGE_PREVIEW),
+  commitChanges: vi.fn(async () => CHANGE_COMMITTED_BATCH),
   revert: vi.fn(async () => REVERTED_BATCH),
   ...over,
 });
@@ -123,6 +128,13 @@ describe("ImportReviewPage", () => {
     expect(screen.getByText("Import undone: 1 restored, 3 removed.")).toBeDefined();
     await waitFor(() => expect(document.activeElement?.id).toBe("import-result"));
     expect(screen.queryByTestId("import-undo")).toBeNull();
+  });
+
+  it("shows a change set in the change review, not the balances flow", () => {
+    renderPage({ batch: CHANGE_STAGED_BATCH, initialPreview: CHANGE_PREVIEW });
+    expect(screen.getByRole("heading", { level: 1, name: "Review changes" })).toBeDefined();
+    expect(screen.getByTestId("change-review")).toBeDefined();
+    expect(screen.queryByText("Review import")).toBeNull();
   });
 
   it("explains an expired import with no way to save it", () => {

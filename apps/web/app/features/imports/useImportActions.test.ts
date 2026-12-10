@@ -45,6 +45,46 @@ describe("useImportActions", () => {
     expect(revalidate).toHaveBeenCalledTimes(1);
   });
 
+  it("previews a change set with no account map", async () => {
+    apiFetch.mockResolvedValue({ changes: [] });
+    const { result } = renderHook(() => useImportActions(ID));
+    await result.current.previewChanges();
+    expect(apiFetch).toHaveBeenCalledWith(`/imports/${ID}/preview`, {
+      method: "POST",
+      schema: ImportPreviewResponse,
+      body: {},
+      signal: undefined,
+    });
+    expect(revalidate).not.toHaveBeenCalled();
+  });
+
+  it("commits ticked changes, and sends confirmDeletes only when asked", async () => {
+    apiFetch.mockResolvedValue({ status: "committed" });
+    const { result } = renderHook(() => useImportActions(ID));
+    await result.current.commitChanges(["c1", "c2"], false);
+    expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
+      method: "POST",
+      schema: ImportBatchResponse,
+      body: { rows: ["c1", "c2"] },
+      timeoutMs: 60_000,
+    });
+    await result.current.commitChanges(["c3"], true);
+    expect(apiFetch).toHaveBeenLastCalledWith(`/imports/${ID}/commit`, {
+      method: "POST",
+      schema: ImportBatchResponse,
+      body: { rows: ["c3"], confirmDeletes: true },
+      timeoutMs: 60_000,
+    });
+    expect(revalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not reload when a change set commit is refused", async () => {
+    apiFetch.mockRejectedValueOnce(new Error("409"));
+    const { result } = renderHook(() => useImportActions(ID));
+    await expect(result.current.commitChanges(["c1"], false)).rejects.toThrow("409");
+    expect(revalidate).not.toHaveBeenCalled();
+  });
+
   it("reverts, then reloads; a failure is thrown and nothing reloads", async () => {
     apiFetch.mockResolvedValueOnce({ status: "reverted" });
     const { result } = renderHook(() => useImportActions(ID));

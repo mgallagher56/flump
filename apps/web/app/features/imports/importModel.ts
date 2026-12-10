@@ -6,11 +6,16 @@
 
 export type ImportStatus = "staged" | "committed" | "reverted" | "expired";
 
+/** `import`: accounts and month-end balances. `changes`: a change set (adds, edits, deletes). */
+type ImportMode = "import" | "changes";
+
 // Nullable fields are optional (`?:`) so a contract-parsed body assigns: with this app's
 // `strictNullChecks: false`, zod types a nullable key as optional (BE-10).
 export interface ImportBatch {
   batchId: string;
   status: ImportStatus;
+  /** Absent from an older backend, which has accounts and balances imports only. */
+  mode?: ImportMode;
   counts: {
     staged: number;
     new?: number | null;
@@ -18,6 +23,15 @@ export interface ImportBatch {
     unchanged?: number | null;
     skipped?: number | null;
     errors: number;
+    /** A change set's counts; saved, skipped and conflicts are null until commit. */
+    changes?: {
+      add: number;
+      edit: number;
+      delete: number;
+      saved?: number | null;
+      skipped?: number | null;
+      conflicts?: number | null;
+    };
   };
   rows: number;
   skippedManual: Array<string>;
@@ -55,6 +69,9 @@ export interface ImportPreview {
   batchId: string;
   status: "staged";
   expiresAt: string;
+  mode?: ImportMode;
+  /** A change set's staged changes, in staged order (empty on an import). */
+  changes?: Array<ChangeRow>;
   accounts: Array<PreviewAccount>;
   rows: Array<PreviewRow>;
   totals: { new: number; overwrite: number; unchanged: number; needsTick: number; errors: number };
@@ -185,4 +202,203 @@ export function monthRange(rows: ReadonlyArray<PreviewRow>): { from: string; to:
 export function daysLeft(expiresAt: string, now: Date = new Date()): number {
   const ms = new Date(expiresAt).getTime() - now.getTime();
   return Math.max(0, Math.ceil(ms / 86_400_000));
+}
+
+// --- Change sets (agent change sets, spec section 5) ---
+
+export type ChangeAction = "add" | "edit" | "delete";
+type ChangeStatus = "ready" | "conflict" | "blocked";
+export type ReviewValue = string | number | boolean | null;
+export type ReviewFormat = "text" | "money" | "date" | "number";
+
+export interface ChangeField {
+  name: string;
+  before?: ReviewValue;
+  after?: ReviewValue;
+  format: ReviewFormat;
+}
+
+/** One staged change as `ImportPreviewResponse.changes` carries it. */
+export interface ChangeRow {
+  ref: string;
+  kind: string;
+  action: ChangeAction;
+  /** `ready` can be ticked; `conflict` and `blocked` cannot be saved. */
+  status: ChangeStatus;
+  code?: string;
+  /** An add that matches a record the user already has. Starts unticked. */
+  possibleDuplicate: boolean;
+  title: string;
+  fields: Array<ChangeField>;
+}
+
+const ACTION_ORDER: ReadonlyArray<ChangeAction> = ["add", "edit", "delete"];
+
+/** The starting ticks: every ready change except a possible duplicate. */
+export function initialChangeSelection(changes: ReadonlyArray<ChangeRow>): Set<string> {
+  return new Set(
+    changes.flatMap((c) => (c.status === "ready" && !c.possibleDuplicate ? [c.ref] : [])),
+  );
+}
+
+/** The refs the commit sends: ticked and ready only, in staged order. */
+export function tickedRefs(
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): Array<string> {
+  return changes.flatMap((c) => (c.status === "ready" && ticked.has(c.ref) ? [c.ref] : []));
+}
+
+/** Ticked, ready deletes: the ones the delete warning lists. */
+export function tickedDeletes(
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): Array<ChangeRow> {
+  return changes.filter((c) => c.action === "delete" && c.status === "ready" && ticked.has(c.ref));
+}
+
+export interface ChangePlan {
+  add: number;
+  edit: number;
+  delete: number;
+  /** Ready changes left unticked. */
+  skipped: number;
+  /** Conflict and blocked changes: never saved. */
+  unavailable: number;
+}
+
+/** What the commit will do with the current ticks. */
+export function changePlan(
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): ChangePlan {
+  const plan: ChangePlan = { add: 0, edit: 0, delete: 0, skipped: 0, unavailable: 0 };
+  for (const c of changes) {
+    if (c.status !== "ready") {
+      plan.unavailable++;
+    } else if (ticked.has(c.ref)) {
+      plan[c.action]++;
+    } else {
+      plan.skipped++;
+    }
+  }
+  return plan;
+}
+
+export interface ChangeSection {
+  kind: string;
+  groups: Array<{ action: ChangeAction; rows: Array<ChangeRow> }>;
+}
+
+/** Sections by kind in first-staged order, then Add, Edit, Delete; empty groups are left out. */
+export function changeSections(changes: ReadonlyArray<ChangeRow>): Array<ChangeSection> {
+  const byKind = new Map<string, Array<ChangeRow>>();
+  for (const c of changes) {
+    const list = byKind.get(c.kind) ?? [];
+    list.push(c);
+    byKind.set(c.kind, list);
+  }
+  return [...byKind.entries()].map(([kind, rows]) => ({
+    kind,
+    groups: ACTION_ORDER.flatMap((action) => {
+      const group = rows.filter((r) => r.action === action);
+      return group.length > 0 ? [{ action, rows: group }] : [];
+    }),
+  }));
+}
+
+/**
+ * After a refused commit and a fresh preview: the changes that were ready before and are not
+ * now, which the page marks as changed since it was opened.
+ */
+export function changedSince(
+  before: ReadonlyArray<ChangeRow>,
+  after: ReadonlyArray<ChangeRow>,
+): Set<string> {
+  const wasReady = new Set(before.flatMap((c) => (c.status === "ready" ? [c.ref] : [])));
+  return new Set(
+    after.flatMap((c) => (c.status !== "ready" && wasReady.has(c.ref) ? [c.ref] : [])),
+  );
+}
+
+/** Keeps the ticks of changes that are still ready after a fresh preview. */
+export function keepReadyTicks(
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): Set<string> {
+  return new Set(tickedRefs(changes, ticked));
+}
+
+/** A change set can be undone for 30 days from its commit (owner ruling, 10 December 2026). */
+const CHANGE_UNDO_DAYS = 30;
+
+/** Whether a committed change set can still be undone at `now`. */
+export function canUndoChanges(committedAt: string | null | undefined, now: Date = new Date()) {
+  const deadline = undoDeadline(committedAt);
+  return deadline !== null && now.getTime() < deadline.getTime();
+}
+
+/** When the undo of a committed change set stops working, or null if it was never committed. */
+export function undoDeadline(committedAt: string | null | undefined): Date | null {
+  if (!committedAt) {
+    return null;
+  }
+  const t = new Date(committedAt).getTime();
+  return Number.isNaN(t) ? null : new Date(t + CHANGE_UNDO_DAYS * 86_400_000);
+}
+
+/** The first `limit` items and how many are left over, for a list that ends "and N more". */
+export function firstOf<T>(items: ReadonlyArray<T>, limit: number) {
+  return { shown: items.slice(0, limit), more: Math.max(0, items.length - limit) };
+}
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * A staged value as the review page shows it, en-GB. Money keeps its pence (a person reconciles
+ * exact amounts here); a calendar date reads "5 April 2027"; text is returned as it was staged and
+ * rendered as plain text. `notSet` is the copy for an empty value.
+ */
+export function formatReviewValue(
+  value: ReviewValue | undefined,
+  format: ReviewFormat,
+  notSet: string,
+): string {
+  if (value === null || value === undefined || value === "") {
+    return notSet;
+  }
+  if (typeof value === "boolean") {
+    return value ? "Yes" : "No";
+  }
+  if (format === "money" && typeof value === "number") {
+    return new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency: "GBP",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  }
+  if (format === "number" && typeof value === "number") {
+    return new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(value);
+  }
+  if (format === "date" && typeof value === "string") {
+    const m = CALENDAR_DATE.exec(value);
+    const month = m ? MONTH_NAMES[Number(m[2]) - 1] : undefined;
+    return m && month ? `${Number(m[3])} ${month} ${m[1]}` : value;
+  }
+  return String(value);
 }

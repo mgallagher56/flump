@@ -1,0 +1,210 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { BackendError } from "~/services/backend-error";
+import {
+  CHANGE_COMMITTED_BATCH,
+  CHANGE_EXPIRED_BATCH,
+  CHANGE_PREVIEW,
+  CHANGE_PREVIEW_AFTER_CONFLICT,
+  CHANGE_REVERTED_BATCH,
+  CHANGE_STAGED_BATCH,
+  COMMITTED_BATCH,
+  PREVIEW,
+  REVERTED_BATCH,
+} from "../../fixtures";
+import type { ImportActions } from "../../useImportActions";
+import { ChangeSetReview } from "./ChangeSetReview";
+import type { ChangeSetReviewProps } from "./ChangeSetReview";
+
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+const NOW = new Date("2026-12-10T12:00:00Z");
+
+const makeActions = (over: Partial<ImportActions> = {}): ImportActions => ({
+  preview: vi.fn(async () => PREVIEW),
+  commit: vi.fn(async () => COMMITTED_BATCH),
+  previewChanges: vi.fn(async () => CHANGE_PREVIEW),
+  commitChanges: vi.fn(async () => CHANGE_COMMITTED_BATCH),
+  revert: vi.fn(async () => REVERTED_BATCH),
+  ...over,
+});
+
+const renderPage = (props: Partial<ChangeSetReviewProps> = {}) => {
+  const actions = props.actions ?? makeActions();
+  render(
+    <MemoryRouter>
+      <ChangeSetReview
+        actions={actions}
+        batch={CHANGE_STAGED_BATCH}
+        initialPreview={CHANGE_PREVIEW}
+        now={NOW}
+        {...props}
+      />
+    </MemoryRouter>,
+  );
+  return actions;
+};
+
+const tick = (ref: string) => screen.getByTestId<HTMLInputElement>(`change-tick-${ref}`);
+
+const conflictError = () => {
+  const err = new BackendError("client", "/imports/x/commit", 409);
+  err.code = "import_conflict";
+  return err;
+};
+
+describe("ChangeSetReview", () => {
+  it("opens on the staged changes with nothing written", () => {
+    const actions = renderPage();
+    expect(screen.getByRole("heading", { level: 1, name: "Review changes" })).toBeDefined();
+    expect(screen.getByText(/7 changes prepared for your work log/)).toBeDefined();
+    expect(screen.getByText("These changes expire in 7 days.")).toBeDefined();
+    // Ticked: c1 add, c3 edit, c5 and c6 deletes. c2 duplicate unticked; c4 and c7 unavailable.
+    expect(screen.getByTestId("import-plan").textContent).toBe(
+      "1 to add, 1 to edit, 2 to delete, 1 skipped, 2 cannot be saved.",
+    );
+    expect(screen.getByTestId("import-commit").textContent).toBe("Save 4 changes");
+    expect(actions.commitChanges).not.toHaveBeenCalled();
+  });
+
+  it("saves without the delete warning when no delete is ticked", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage();
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    await user.click(screen.getByTestId("import-commit"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], false);
+    expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
+    expect(document.activeElement?.id).toBe("import-result");
+  });
+
+  it("asks before saving deletes, and only its confirm sends confirmDeletes", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage();
+    await user.click(screen.getByTestId("import-commit"));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 work log entries?" });
+    expect(actions.commitChanges).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(actions.commitChanges).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("import-commit"));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete and save",
+      }),
+    );
+    expect(actions.commitChanges).toHaveBeenCalledTimes(1);
+    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6"], true);
+    expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
+  });
+
+  it("on a conflict checks again and marks the changes that changed", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage({
+      actions: makeActions({
+        commitChanges: vi.fn(async () => {
+          throw conflictError();
+        }),
+        previewChanges: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
+      }),
+    });
+    await user.click(screen.getByTestId("import-commit"));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete and save",
+      }),
+    );
+    const notice = await screen.findByTestId("change-conflict");
+    expect(actions.previewChanges).toHaveBeenCalledTimes(1);
+    expect(notice.textContent).toContain("Nothing was saved. 2 entries have changed");
+    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(tick("c3").disabled).toBe(true);
+    expect(tick("c3").checked).toBe(false);
+    expect(
+      within(screen.getByTestId("change-row-c5")).getByText("Changed since you opened this page"),
+    ).toBeDefined();
+    // c4 was a conflict before, so it is not marked as changed.
+    expect(within(screen.getByTestId("change-row-c4")).queryByText(/Changed since/)).toBeNull();
+    expect(screen.getByTestId("import-plan").textContent).toBe(
+      "1 to add, 0 to edit, 1 to delete, 1 skipped, 4 cannot be saved.",
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Review changes" })).toBeDefined();
+  });
+
+  it("shows an error and stays on the review when the save fails for another reason", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage({
+      actions: makeActions({
+        commitChanges: vi.fn(async () => {
+          throw new BackendError("server", "/imports/x/commit", 500);
+        }),
+      }),
+    });
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    await user.click(screen.getByTestId("import-commit"));
+    expect((await screen.findByTestId("import-error")).textContent).toContain(
+      "your records are as they were",
+    );
+    expect(actions.previewChanges).not.toHaveBeenCalled();
+  });
+
+  it("disables saving when nothing is ticked", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    for (const ref of ["c1", "c3", "c5", "c6"]) {
+      await user.click(tick(ref));
+    }
+    const button = screen.getByTestId<HTMLButtonElement>("import-commit");
+    expect(button.textContent).toBe("Nothing to save");
+    expect(button.disabled).toBe(true);
+  });
+
+  it("undoes saved changes within 30 days, with counts that fit a change set", async () => {
+    const user = userEvent.setup();
+    const actions = renderPage({
+      batch: CHANGE_COMMITTED_BATCH,
+      initialPreview: null,
+      actions: makeActions({ revert: vi.fn(async () => CHANGE_REVERTED_BATCH) }),
+    });
+    expect(screen.getByText("4 changes saved, 1 skipped.")).toBeDefined();
+    expect(screen.getByText(/You can undo these changes until/)).toBeDefined();
+    await user.click(screen.getByTestId("import-undo"));
+    await user.click(await screen.findByRole("button", { name: "Undo changes" }));
+    expect(actions.revert).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("heading", { name: "Changes undone" })).toBeDefined();
+    expect(screen.getByText("Changes undone: 3 restored, 1 removed.")).toBeDefined();
+    expect(screen.queryByTestId("import-undo")).toBeNull();
+  });
+
+  it("offers no undo once 30 days have passed", () => {
+    // Committed 10 Dec 2026 10:05 UTC; the undo ends 9 Jan 2027 10:05 UTC.
+    renderPage({
+      batch: CHANGE_COMMITTED_BATCH,
+      initialPreview: null,
+      now: new Date("2027-01-09T10:05:00Z"),
+    });
+    expect(screen.queryByTestId("import-undo")).toBeNull();
+    expect(
+      screen.getByText("Changes can be undone for 30 days after they are saved."),
+    ).toBeDefined();
+  });
+
+  it("still offers undo a minute before the 30 days end", () => {
+    renderPage({
+      batch: CHANGE_COMMITTED_BATCH,
+      initialPreview: null,
+      now: new Date("2027-01-09T10:04:00Z"),
+    });
+    expect(screen.getByTestId("import-undo")).toBeDefined();
+  });
+
+  it("explains expired changes with no way to save them", () => {
+    renderPage({ batch: CHANGE_EXPIRED_BATCH, initialPreview: null });
+    expect(screen.getByText("These changes have expired")).toBeDefined();
+    expect(screen.queryByTestId("import-commit")).toBeNull();
+  });
+});

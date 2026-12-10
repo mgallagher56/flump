@@ -1,5 +1,12 @@
 import { formatMonth } from "~/features/snapshot/snapshotModel";
-import type { CommitPlan, ImportStatus, PreviewRow } from "./importModel";
+import type {
+  ChangeAction,
+  ChangePlan,
+  ChangeRow,
+  CommitPlan,
+  ImportStatus,
+  PreviewRow,
+} from "./importModel";
 
 /** Copy for the import review (E17 re-plan PR E). Neutral and factual; en-GB. */
 
@@ -156,3 +163,162 @@ export function formatDate(iso: string): string {
     timeZone: "Europe/London",
   }).format(new Date(iso));
 }
+
+// --- Change sets (agent change sets, spec section 5) ---
+
+const changesLabel = (n: number) => plural(n, "change", "changes");
+
+/** The section heading for each kind of record a change set can change. */
+const KIND_LABEL = new Map([["work_log", "Work log"]]);
+export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
+
+/** What one record of each kind is called, for the delete warning. */
+const KIND_NOUN = new Map([["work_log", { one: "work log entry", other: "work log entries" }]]);
+const RECORD_NOUN = { one: "record", other: "records" };
+
+export const ACTION_HEADING: Record<ChangeAction, string> = {
+  add: "Add",
+  edit: "Edit",
+  delete: "Delete",
+};
+
+/** Read before each change's title by assistive technology, so the tick box names the action. */
+export const ACTION_PREFIX: Record<ChangeAction, string> = {
+  add: "Add:",
+  edit: "Edit:",
+  delete: "Delete:",
+};
+
+/** Field labels, matching the work log form. */
+const FIELD_LABEL = new Map([
+  ["date", "Date"],
+  ["description", "Work description"],
+  ["hoursWorked", "Hours worked"],
+  ["hourlyRate", "Hourly rate"],
+  ["clientName", "Client name"],
+  ["incomeSource", "Income source"],
+  ["notes", "Notes"],
+  ["amount", "Amount"],
+]);
+export const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
+
+export const FIELD_COLUMN = "Field";
+export const NOW_COLUMN = "Now";
+export const AFTER_COLUMN = "After";
+export const VALUE_COLUMN = "Value";
+export const NOT_SET = "Not set";
+export const UNTITLED = "Untitled entry";
+
+export const DUPLICATE_NOTE =
+  "An entry with the same date, hours, rate and description is already in Flump. This one is not ticked, so it is skipped unless you tick it.";
+
+/** Why a conflict or blocked change cannot be saved, in plain words. */
+export function changeReason(row: Pick<ChangeRow, "code" | "status">): string {
+  switch (row.code) {
+    case "stale_target":
+      return "This entry has changed since the change was prepared, so it cannot be saved.";
+    case "target_not_found":
+      return "This entry is no longer in Flump, so it cannot be saved.";
+    case "locked":
+      return "This entry is on an invoice, so it cannot be changed here.";
+    case "no_change":
+      return "This change matches what is already saved.";
+    case "kind_not_available":
+      return "Flump cannot save this kind of change yet.";
+    default:
+      return "This change cannot be saved.";
+  }
+}
+
+export const CHANGED_BADGE = "Changed since you opened this page";
+
+export const conflictNotice = (n: number) =>
+  `Nothing was saved. ${n === 1 ? "1 entry has" : `${formatCount(n)} entries have`} changed since you opened this page and cannot be saved now. The rest are ready to save again.`;
+
+export const CHANGES_TITLE = "Review changes";
+
+export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {
+  const where = kinds.length === 1 && kinds[0] === "work_log" ? "your work log" : "your records";
+  return `${changesLabel(n)} prepared for ${where}. Nothing is saved until you confirm.`;
+}
+
+export const changesExpiryLine = (days: number) =>
+  days <= 0
+    ? "These changes expire today."
+    : `These changes expire in ${plural(days, "day", "days")}.`;
+
+export const invalidChangesLine = (n: number) =>
+  `${n === 1 ? "1 change was" : `${formatCount(n)} changes were`} not valid and will not be saved.`;
+
+export function changePlanSentence(plan: ChangePlan): string {
+  const parts = [
+    `${formatCount(plan.add)} to add`,
+    `${formatCount(plan.edit)} to edit`,
+    `${formatCount(plan.delete)} to delete`,
+  ];
+  if (plan.skipped > 0) {
+    parts.push(`${formatCount(plan.skipped)} skipped`);
+  }
+  if (plan.unavailable > 0) {
+    parts.push(`${formatCount(plan.unavailable)} cannot be saved`);
+  }
+  return `${parts.join(", ")}.`;
+}
+
+export const changesCommitLabel = (n: number) =>
+  n === 0 ? "Nothing to save" : `Save ${changesLabel(n)}`;
+
+export const CHANGES_COMMIT_ERROR =
+  "The changes could not be saved, so your records are as they were. Try again in a moment.";
+export const CHANGES_PREVIEW_ERROR =
+  "The changes could not be checked again. Nothing was saved. Reload the page to see them.";
+export const CHANGES_REVERT_ERROR =
+  "The changes could not be undone, so your records are as they are now. Try again in a moment.";
+
+export function deleteDialogTitle(n: number, kinds: ReadonlyArray<string>): string {
+  const noun = kinds.length === 1 ? (KIND_NOUN.get(kinds[0] ?? "") ?? RECORD_NOUN) : RECORD_NOUN;
+  return `Delete ${formatCount(n)} ${n === 1 ? noun.one : noun.other}?`;
+}
+
+export const deleteDialogLead = (n: number) =>
+  `This deletes ${n === 1 ? "this entry" : "these entries"} from Flump:`;
+
+export const DELETE_DIALOG_UNDO = "You can undo the whole change for 30 days after you save it.";
+
+export const andMore = (n: number) => `and ${formatCount(n)} more`;
+
+export const DELETE_CONFIRM_LABEL = "Delete and save";
+
+export const CHANGES_SAVED_TITLE = "Changes saved";
+export const CHANGES_UNDONE_TITLE = "Changes undone";
+
+export function changesSavedSentence(saved: number, skipped: number): string {
+  const head = `${changesLabel(saved)} saved`;
+  return skipped > 0 ? `${head}, ${formatCount(skipped)} skipped.` : `${head}.`;
+}
+
+export const undoUntilLine = (date: string) => `You can undo these changes until ${date}.`;
+export const UNDO_EXPIRED_LINE = "Changes can be undone for 30 days after they are saved.";
+
+export const CHANGES_UNDO_LABEL = "Undo changes";
+export const CHANGES_UNDO_TITLE = "Undo these changes?";
+export const CHANGES_UNDO_CONFIRM =
+  "Entries these changes edited or deleted go back to how they were, and entries they added are removed. Any that have changed since stay as they are.";
+
+export function changesUndoneSentence(r: {
+  restored: number;
+  removed: number;
+  kept: number;
+}): string {
+  const parts = [`${formatCount(r.restored)} restored`, `${formatCount(r.removed)} removed`];
+  if (r.kept > 0) {
+    parts.push(`${formatCount(r.kept)} left as they are now`);
+  }
+  return `Changes undone: ${parts.join(", ")}.`;
+}
+
+export const CHANGES_EXPIRED_TITLE = "These changes have expired";
+export const CHANGES_EXPIRED_BODY =
+  "Changes wait 7 days for review and are then cleared. None of these were saved. Ask your assistant to prepare them again if you still want them.";
+
+export const changesToReview = (n: number) => `${changesLabel(n)} to review`;
