@@ -26,7 +26,7 @@ import {
   stringField,
   tokenPair,
 } from "./parse-body";
-import { EMULATOR_HOST, FIXTURE_PORT, startFixtureServer } from "./server";
+import { appHost, EMULATOR_HOST, FIXTURE_PORT, SIMULATOR_HOST, startFixtureServer } from "./server";
 import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
@@ -454,6 +454,29 @@ describe("where it listens", () => {
     const eas: unknown = JSON.parse(readFileSync(join(__dirname, "../../eas.json"), "utf8"));
     const env = objectField(objectField(objectField(eas, "build"), "e2e"), "env");
     expect(stringField(env, "EXPO_PUBLIC_API_URL")).toBe(`http://${EMULATOR_HOST}:${FIXTURE_PORT}`);
+  });
+
+  it("gives each platform's app its own name for the computer", () => {
+    expect(appHost(undefined)).toBe("10.0.2.2");
+    expect(appHost("android")).toBe("10.0.2.2");
+    // The iOS simulator shares the Mac's network, so 10.0.2.2 goes nowhere there.
+    expect(appHost("ios")).toBe("localhost");
+    expect(() => appHost("web")).toThrow("FIXTURE_PLATFORM");
+  });
+
+  it.each([
+    ["run-local.sh", EMULATOR_HOST],
+    ["run-local-ios.sh", SIMULATOR_HOST],
+  ])("%s points the app at the fixture server by its platform's host", (script, host) => {
+    const text = readFileSync(join(__dirname, "..", script), "utf8");
+    const origin = `http://${host}:${FIXTURE_PORT}`;
+    expect(text).toContain(`export EXPO_PUBLIC_API_URL=${origin}\n`);
+    expect(text).toContain(`export EXPO_PUBLIC_WORKOS_API_URL=${origin}\n`);
+    expect(
+      text
+        .match(/http:\/\/[^\s:]+:8787/g)
+        ?.every((url) => url === origin || url === "http://127.0.0.1:8787"),
+    ).toBe(true);
   });
 });
 
