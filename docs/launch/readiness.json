@@ -182,8 +182,18 @@
         },
         {
           "kind": "present",
+          "pattern": "path: \"/privacy\"",
+          "paths": ["packages/business-details/src/index.ts"]
+        },
+        {
+          "kind": "present",
           "pattern": "\"/terms\": \"TermsPage\"",
           "paths": ["apps/marketing/src/pageSet.ts"]
+        },
+        {
+          "kind": "present",
+          "pattern": "path: \"/terms\"",
+          "paths": ["packages/business-details/src/index.ts"]
         },
         {
           "kind": "owner",
@@ -348,6 +358,11 @@
           "kind": "present",
           "pattern": "\"/accessibility\": \"AccessibilityPage\"",
           "paths": ["apps/marketing/src/pageSet.ts"]
+        },
+        {
+          "kind": "present",
+          "pattern": "path: \"/accessibility\"",
+          "paths": ["packages/business-details/src/index.ts"]
         },
         {
           "kind": "owner",
