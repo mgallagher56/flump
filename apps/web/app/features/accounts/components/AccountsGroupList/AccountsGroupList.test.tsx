@@ -1,3 +1,4 @@
+import { dataListRowLink } from "@repo/ui";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import type { AccountRow } from "../../accountRows";
@@ -93,18 +94,18 @@ describe("<AccountsGroupList />", () => {
     expect(container.textContent).not.toContain(".50");
   });
 
-  test("each account link hands its focus ring to its row; the ISA link keeps its own", () => {
+  test("each account link rings its whole row; the ISA link keeps its own ring", () => {
     const { getByRole } = customRender(
       <AccountsGroupList
         {...props}
         rows={[row({ id: "i1", name: "Vanguard stocks and shares ISA", type: "Investment" })]}
       />,
     );
-    expect(
-      getByRole("link", { name: "Vanguard stocks and shares ISA" }).hasAttribute(
-        "data-focus-managed",
-      ),
-    ).toBe(true);
+    const account = getByRole("link", { name: "Vanguard stocks and shares ISA" });
+    expect(account.hasAttribute("data-focus-managed")).toBe(true);
+    for (const name of dataListRowLink().split(" ")) {
+      expect(account.classList.contains(name)).toBe(true);
+    }
     expect(
       getByRole("link", { name: "See your ISA allowance" }).hasAttribute("data-focus-managed"),
     ).toBe(false);
