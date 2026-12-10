@@ -1,11 +1,10 @@
 import {
-  ACCOUNT_FORM_TYPES,
   accountFormSections,
   MORTGAGE_REPAYMENT_OPTIONS,
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine/account-form";
-import type { AccountFormSectionId } from "@flump/finance-engine/account-form";
+import type { ACCOUNT_FORM_TYPES, AccountFormSectionId } from "@flump/finance-engine/account-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "../../components/Button/Button";
@@ -159,10 +158,7 @@ function AccountFormLoading() {
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
-const TYPE_OPTIONS = ACCOUNT_FORM_TYPES.map((type) => ({
-  value: type,
-  label: TYPE_LABEL[type] ?? type,
-}));
+const typeOption = (type: string) => ({ value: type, label: TYPE_LABEL[type] ?? type });
 const PLAN_OPTIONS = [
   { value: "", label: ACCOUNT_FORM.choosePlan },
   ...STUDENT_LOAN_PLAN_OPTIONS.map((p) => ({ value: p.value, label: p.label })),
@@ -309,7 +305,7 @@ function Fields({ form }: { form: Form }) {
       <FormField label={ACCOUNT_FORM.accountType}>
         <SelectField
           label={ACCOUNT_FORM.accountType}
-          options={TYPE_OPTIONS}
+          options={form.typeOptions.map(typeOption)}
           value={values.type}
           onChange={form.setType}
           editable={editable}
@@ -346,7 +342,7 @@ function Fields({ form }: { form: Form }) {
       <SectionHeader title={headingOf("amount") ?? ""} testID="account-form-section-amount" />
       <FormField
         label={balanceLabel}
-        hint={form.wholeBalanceHint ?? undefined}
+        hint={[fieldSet.balanceHint, form.wholeBalanceHint].filter(Boolean).join(" ") || undefined}
         error={errors.balance}
       >
         <CurrencyInput
@@ -435,6 +431,37 @@ function Fields({ form }: { form: Form }) {
               clearable
               editable={editable}
               testID="account-form-promo"
+            />
+          </FormField>
+        </>
+      ) : null}
+      {headingOf("overdraft") && fieldSet.overdraft ? (
+        <>
+          <SectionHeader
+            title={headingOf("overdraft") ?? ""}
+            testID="account-form-section-overdraft"
+          />
+          <FormField
+            label={fieldSet.overdraft.limit.label}
+            hint={fieldSet.overdraft.limit.hint}
+            error={errors.creditLimit}
+          >
+            <CurrencyInput
+              value={values.creditLimit === "" ? null : Number(values.creditLimit)}
+              onValueChange={(v, text) => form.setFigure("creditLimit", v, text)}
+              accessibilityLabel={fieldSet.overdraft.limit.label}
+              accessibilityHint={fieldSet.overdraft.limit.hint}
+              editable={editable}
+              testID="account-form-overdraft-limit"
+            />
+          </FormField>
+          <FormField label={fieldSet.overdraft.rate.label} error={errors.interestRate}>
+            <PercentInput
+              value={values.interestRate === "" ? null : Number(values.interestRate)}
+              onValueChange={(v, text) => form.setFigure("interestRate", v, text)}
+              accessibilityLabel={fieldSet.overdraft.rate.label}
+              editable={editable}
+              testID="account-form-overdraft-rate"
             />
           </FormField>
         </>

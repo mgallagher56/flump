@@ -46,6 +46,19 @@ describe("AddDebtDialog", () => {
     const type = screen.getByLabelText("Type") as HTMLSelectElement;
     expect(type.tagName).toBe("SELECT");
     expect(type.value).toBe("credit_card");
+    // An overdraft is set on its current account, so it is not a debt type to add here.
+    expect([...type.options].map((o) => o.value)).toEqual([
+      "credit_card",
+      "loan",
+      "bnpl",
+      "car_finance",
+      "other",
+    ]);
+    expect(
+      screen.getByText(
+        "Add a credit card or loan. Only the name and balance are needed. An overdraft goes on its current account in Accounts.",
+      ),
+    ).toBeInstanceOf(HTMLElement);
     expect(
       (screen.getByLabelText(/^Name of the debt/) as HTMLInputElement).getAttribute("placeholder"),
     ).toBe("For example, car loan");

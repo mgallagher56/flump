@@ -25,6 +25,7 @@ export {
   accountFormFromSaved,
   accountFormNeedsPlan,
   accountFormToSend,
+  accountFormTypeOptions,
   accountFormValues,
   accountRequestFrom,
   changedFields,
@@ -46,6 +47,7 @@ export {
   SAVINGS_SUBTYPE_OPTIONS,
   type SavedAccountForForm,
   STUDENT_LOAN_PLAN_OPTIONS,
+  withAccountType,
   withPotStatus,
 } from "./account-form.js";
 export { typeChangeFlipsSign } from "./account-type-change.js";

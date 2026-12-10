@@ -131,7 +131,10 @@ export function validateAccountForm({
   if (accountFormNeedsPlan(state)) {
     errors.studentLoanPlan = ACCOUNT_FORM.planRequired;
   }
-  if (set.interestRate && (unread.has("interestRate") || !inRange(state.interestRate, 0, 100))) {
+  if (
+    (set.interestRate || set.overdraft) &&
+    (unread.has("interestRate") || !inRange(state.interestRate, 0, 100))
+  ) {
     errors.interestRate = FIELD_ERRORS.rate;
   }
   const monthlyError = set.monthlyContribution
@@ -165,11 +168,13 @@ export function validateAccountForm({
       errors.homeValue = homeError;
     }
   }
-  if (set.creditFields) {
+  if (set.creditFields || set.overdraft) {
     const limitError = amountError("creditLimit", state.creditLimit);
     if (limitError) {
       errors.creditLimit = limitError;
     }
+  }
+  if (set.creditFields) {
     if (unread.has("promoZeroPercentUntil")) {
       errors.promoZeroPercentUntil = FIELD_ERRORS.date;
     }

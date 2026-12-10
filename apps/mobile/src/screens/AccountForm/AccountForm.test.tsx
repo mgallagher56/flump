@@ -86,13 +86,15 @@ describe("AccountForm: add", () => {
     expect(shown("account-form-plan")).toBe(set.studentLoanPlan);
     expect(shown("account-form-credit-limit")).toBe(set.creditFields);
     expect(shown("account-form-promo")).toBe(set.creditFields);
+    expect(shown("account-form-overdraft-limit")).toBe(set.overdraft !== null);
+    expect(shown("account-form-overdraft-rate")).toBe(set.overdraft !== null);
     expect(shown("account-form-repaid")).toBe(set.mortgageFields);
     expect(shown("account-form-years")).toBe(set.mortgageFields);
     if (set.interestRate) {
       expect(screen.getByLabelText(set.interestRate.label)).toBeOnTheScreen();
     }
     // A debt asks for the amount owed.
-    const owed = ["Mortgage", "Loan", "Credit Card", "Overdraft", "Student Loan"].includes(t);
+    const owed = ["Mortgage", "Loan", "Credit Card", "Student Loan"].includes(t);
     expect(screen.queryByLabelText(owed ? "Amount owed" : "Balance")).toBeOnTheScreen();
   });
 
@@ -139,6 +141,45 @@ describe("AccountForm: add", () => {
     await type("account-form-balance", "-120");
     await save();
     expect(posts(api)[0]?.body).toMatchObject({ type: "Current", balance: -120 });
+  });
+
+  it("a current account takes an arranged overdraft limit and rate in its own section", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    await form(api, { kind: "add" });
+    expect(screen.getByTestId("account-form-section-overdraft")).toHaveTextContent("Overdraft");
+    expect(
+      screen.getByText("This can be below zero if the account is overdrawn."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId("account-form-promo")).toBeNull();
+    await type("account-form-name", "Everyday");
+    await type("account-form-balance", "-120.50");
+    await type("account-form-overdraft-limit", "500");
+    await type("account-form-overdraft-rate", "39.9");
+    await save();
+    // Typed -120.50 is sent as -120.5, the limit as 500 and the rate as 39.9.
+    expect(posts(api)[0]?.body).toMatchObject({
+      type: "Current",
+      balance: -120.5,
+      creditLimit: 500,
+      interestRate: 39.9,
+    });
+  });
+
+  it("refuses an overdraft rate over 100%", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    await form(api, { kind: "add" });
+    await type("account-form-name", "Everyday");
+    await type("account-form-balance", "10");
+    await type("account-form-overdraft-rate", "120");
+    await save();
+    expect(posts(api)).toEqual([]);
+  });
+
+  it("does not offer Overdraft when adding", async () => {
+    await form(fakeApi(routes(household())), { kind: "add" });
+    await press("account-form-type");
+    expect(shown("account-form-type-option-Credit Card")).toBe(true);
+    expect(shown("account-form-type-option-Overdraft")).toBe(false);
   });
 
   it("a retry after a failure reuses the same key, so it never adds twice", async () => {
@@ -504,6 +545,20 @@ describe("AccountForm: edit and delete", () => {
     expect(props.onSaved).toHaveBeenCalledTimes(1);
   });
 
+  it("editing a saved Overdraft account shows and keeps its type", async () => {
+    const h = household([{ name: "Bank overdraft", type: "Overdraft", balance: -300 }]);
+    const id = h.idOf("Bank overdraft");
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => ({ id }) }));
+    await form(api, { kind: "edit", id });
+    expect(screen.getByTestId("account-form-type").props.accessibilityLabel).toBe(
+      "Account type, Overdraft",
+    );
+    expect(screen.getByLabelText("Amount owed")).toBeOnTheScreen();
+    await type("account-form-name", "Bank overdraft 2");
+    await save();
+    expect(posts(api)[0]?.body).toEqual({ name: "Bank overdraft 2" });
+  });
+
   it("a 412 says it changed somewhere else and keeps what was typed", async () => {
     const h = household();
     const id = h.idOf("Mortgage");
@@ -701,11 +756,12 @@ describe("AccountForm: titled sections, as web's", () => {
     jest.restoreAllMocks();
   });
 
-  it("a current account has the account and what it is worth, each a header", async () => {
+  it("a current account has the account, what it is worth and its overdraft, each a header", async () => {
     await form(fakeApi(routes(household())), { kind: "add" });
-    expect(headings()).toEqual(["About the account", "What it is worth"]);
+    expect(headings()).toEqual(["About the account", "What it is worth", "Overdraft"]);
     expect(screen.getByTestId("account-form-section-about")).toBeOnTheScreen();
     expect(screen.getByTestId("account-form-section-amount")).toBeOnTheScreen();
+    expect(screen.getByTestId("account-form-section-overdraft")).toBeOnTheScreen();
   });
 
   it("a credit card's amount is what you owe, with no ownership without partner mode", async () => {

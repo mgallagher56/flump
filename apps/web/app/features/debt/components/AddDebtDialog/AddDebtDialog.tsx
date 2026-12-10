@@ -80,7 +80,6 @@ const describedByWith = (describedBy: string | undefined, infoId: string): strin
 const TYPE_OPTIONS: Array<{ value: NonNullable<DebtItem["type"]>; label: string }> = [
   { value: "credit_card", label: "Credit card" },
   { value: "loan", label: "Personal loan" },
-  { value: "overdraft", label: "Arranged overdraft" },
   { value: "bnpl", label: "Buy now, pay later" },
   { value: "car_finance", label: "Car finance or HP" },
   { value: "other", label: "Other debt" },
@@ -399,7 +398,7 @@ export const AddDebtDialog: FC<AddDebtDialogProps> = ({
       description={
         isEdit
           ? "Change any detail. Leave the APR or minimum blank if you do not know it yet."
-          : "Add a credit card, loan or overdraft. Only the name and balance are needed."
+          : "Add a credit card or loan. Only the name and balance are needed. An overdraft goes on its current account in Accounts."
       }
       footerLeading={
         debt && onDeleteDebt ? (

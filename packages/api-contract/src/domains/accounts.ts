@@ -75,8 +75,18 @@ export const MORTGAGE_REPAYMENT_TYPES = ["repayment", "interest-only"] as const;
 export const MortgageRepaymentType = z.enum(MORTGAGE_REPAYMENT_TYPES);
 export type MortgageRepaymentType = z.infer<typeof MortgageRepaymentType>;
 
-/** The account types that take a credit limit and a 0% interest end date. */
-export const CREDIT_FIELD_ACCOUNT_TYPES: ReadonlyArray<(typeof ACCOUNT_TYPES)[number]> = [
+/**
+ * The account types that take a credit limit: a card's limit, or a current account's arranged
+ * overdraft limit. "Overdraft" stays for saved Overdraft accounts until they move to Current.
+ */
+export const CREDIT_LIMIT_ACCOUNT_TYPES: ReadonlyArray<(typeof ACCOUNT_TYPES)[number]> = [
+  "Credit Card",
+  "Current",
+  "Overdraft",
+];
+
+/** The account types that take a 0% promotional interest end date (cards, and saved Overdrafts). */
+export const PROMO_RATE_ACCOUNT_TYPES: ReadonlyArray<(typeof ACCOUNT_TYPES)[number]> = [
   "Credit Card",
   "Overdraft",
 ];
@@ -110,7 +120,10 @@ export const CreateAccountRequest = z.strictObject({
   currency: Currency.nullish(),
   interestRate: Percent.nullish(),
   monthlyContribution: MoneyNonNegative.nullish(),
-  /** Credit Card and Overdraft accounts: optional credit/overdraft limit (usable even at £0 balance). */
+  /**
+   * Credit Card, Current and Overdraft accounts: optional credit or arranged overdraft limit
+   * (usable even at a £0 balance). On a Current account `interestRate` is the overdraft's rate.
+   */
   creditLimit: MoneyNonNegative.nullish(),
   /** Credit Card and Overdraft accounts: optional 0% promotional interest end date (YYYY-MM-DD). */
   promoZeroPercentUntil: IsoDate.nullish(),
