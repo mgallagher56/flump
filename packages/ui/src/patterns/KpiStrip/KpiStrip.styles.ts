@@ -52,10 +52,11 @@ export const kpiStripGrid = cva({
         "& > :nth-child(3):last-child": { gridColumn: { base: "1 / -1", sm: "auto" } },
         // The full-width third card shows the same figure size as the two above it (P22). Those
         // step to md when their content box is 7rem or less; the third card is then two cards
-        // plus the gap wide, 2 x 7rem + padding + gap = 17.875rem, so it steps at that width.
+        // plus the gap wide. In the strip's compact density each card has 14px padding and a 1px
+        // border, so its content box is 2 x 7rem + 2 x 15px + the 16px gap = 16.875rem.
         "& > :nth-child(3):last-child [data-kpi-value]": {
           "@media screen and (max-width: 39.99em)": {
-            "@container (max-width: 17.875rem)": { fontSize: "md" },
+            "@container (max-width: 16.875rem)": { fontSize: "md" },
           },
         },
       },

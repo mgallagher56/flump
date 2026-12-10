@@ -210,6 +210,19 @@ export const ThreeOnPhone: Story = {
 
 export const ThreeOnPhoneDark: Story = { ...ThreeOnPhone, globals: { theme: "dark" } };
 
+/**
+ * P22 on a 340px phone: a 308px strip, where the third card's content box sits just under the
+ * width it steps down at. Sized by its wrapper, since the runner keeps one viewport.
+ */
+export const ThreeOnNarrowPhone: Story = {
+  ...ThreeOnPhone,
+  render: () => (
+    <div className={css({ width: "308px" })}>
+      <ThreeOnPhoneStrip />
+    </div>
+  ),
+};
+
 export const WithEmptyAndLoading: Story = {
   render: () => (
     <KpiStrip columns={4}>
