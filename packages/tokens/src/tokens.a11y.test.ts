@@ -436,9 +436,9 @@ describe("Home trend marks on the hero (app redesign W2)", () => {
     expect(ratios).toEqual([
       ["light", 3.26],
       ["dark", 5.88],
-      ["light", 3.21],
+      ["light", 3.15],
       ["dark", 5.42],
-      ["light", 3.07],
+      ["light", 3.0],
       ["dark", 4.35],
     ]);
   });
@@ -1502,7 +1502,7 @@ describe("W3 wash and translucent card contrast matrix", () => {
 
   it("measures the Save and exit hover face where its card layer is weakest", () => {
     // Hover fills the outline button with surface.subtle under the same card gradient and grain.
-    // Worked in contrast.ts: light 7.74:1 and dark 7.65:1 at card alpha 0; the card only raises it.
+    // Worked in contrast.ts: light 7.40:1 and dark 7.65:1 at card alpha 0; the card only raises it.
     const hover = WASH_PAIRS.find((p) => p.fg === "primary.emphasis");
     if (hover === undefined) {
       throw new Error("WASH_PAIRS has no Save and exit hover row");
@@ -1511,7 +1511,7 @@ describe("W3 wash and translucent card contrast matrix", () => {
       ...hover,
       under: ["surface.subtle", { path: "surface.card", alpha: 0.7 }],
     };
-    const expected = { light: 7.74, dark: 7.65 };
+    const expected = { light: 7.4, dark: 7.65 };
     for (const theme of BOTH) {
       const ratio = sharedPairContrast(hover, theme, resolveColor);
       expect(ratio).toBeCloseTo(expected[theme], 2);
@@ -1530,7 +1530,7 @@ describe("W3 wash and translucent card contrast matrix", () => {
       ...exit,
       under: ["surface.canvas", "surface.wash.soft", "surface.card"],
     };
-    const expected = { light: 4.73, dark: 6.39 };
+    const expected = { light: 4.53, dark: 6.39 };
     for (const theme of BOTH) {
       const ratio = sharedPairContrast(exit, theme, resolveColor);
       expect(ratio).toBeCloseTo(expected[theme], 2);

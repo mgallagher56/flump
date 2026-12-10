@@ -190,8 +190,9 @@ export const PRIMARY_FOREGROUND_OK: Record<string, Array<Theme>> = {
  * measured on that stack at the card layer's weakest point, alpha 0 (the gradient's end), because
  * the card layer only raises the ratio in both themes. Working (sRGB blend, WCAG luminance) at the
  * wash's peak over the grain's worst pixel, card at 0 / 0.35 / 0.7:
- * - Light (#0b6b5d, L 0.1138): 4.73 / 5.09 / 5.46:1; at 0 the ground is (208.6,224.9,220.9),
- *   L 0.7252, and (0.7252+0.05)/(0.1138+0.05) = 4.73:1.
+ * - Light (#0b6b5d, L 0.1138): 4.53 / 4.87 / 5.22:1; at 0 the ground is (204.3,220.3,216.4),
+ *   L 0.6918, and (0.6918+0.05)/(0.1138+0.05) = 4.53:1. This row is what caps the light grain's
+ *   strength (scripts/generate-grain-tiles.ts, lightGrainCeiling).
  * - Dark (#6fd0ba, L 0.5204): 6.39 / 6.60 / 6.81:1; at 0 the ground is (46.2,57.9,59.9),
  *   L 0.0393, and (0.5204+0.05)/(0.0393+0.05) = 6.39:1. The dark card is darker than the washed
  *   canvas, so it too only raises the ratio.
@@ -199,8 +200,8 @@ export const PRIMARY_FOREGROUND_OK: Record<string, Array<Theme>> = {
  * On hover the outline button fills with surface.subtle (opaque) under the same card gradient and
  * grain, and its ink turns primary.emphasis (Button.styles.ts). The card layer again only raises
  * the ratio, so the row measures it at alpha 0 (subtle, then grain). Working at card 0 / 0.35 / 0.7:
- * - Light (#084f45, L 0.0608): 7.74 / 8.02 / 8.31:1; at 0 the ground is subtle under the grain's
- *   black at 0.031, (223.8,234.5,230.6), L 0.807, and (0.807+0.05)/(0.0608+0.05) = 7.74:1.
+ * - Light (#084f45, L 0.0608): 7.40 / 7.67 / 7.95:1; at 0 the ground is subtle under the grain's
+ *   black at 0.051, (219.2,229.7,225.9), L 0.770, and (0.770+0.05)/(0.0608+0.05) = 7.40:1.
  * - Dark (#9be3d2, L 0.6655): 7.65 / 8.03 / 8.42:1; at 0 the ground is subtle under the grain's
  *   light at 0.078, (54.4,59.3,66.5), L 0.0436, and (0.6655+0.05)/(0.0436+0.05) = 7.65:1.
  */
@@ -406,14 +407,15 @@ export const POINTER_LIGHT_PAIRS: Array<Pair> = POINTER_LIGHT_GROUNDS.flatMap(
  * strength at its centre, the corner. Worst corner, per theme (dark marks on a mint fill in light,
  * light marks on a dark card in Midnight; working at 0.6, sRGB blend then WCAG luminance):
  * - Light: the far corner, `primary` (#0b6b5d) at 10%, darkens the mint under the dark marks:
- *   hero + corner + grain is (99.4,194.7,173.9), L 0.4464; the mark (48.8,103.1,94.7), L 0.1119;
- *   (0.4464+0.05)/(0.1119+0.05) = 3.07:1. The lit corner, `surface.card` at 30%, lightens it
- *   instead: 3.47:1, so it is not the worst.
+ *   hero + corner + grain is (97.1,190.2,169.8), L 0.4235; the mark (47.8,101.3,93.1), L 0.1078;
+ *   (0.4235+0.05)/(0.1078+0.05) = 3.00:1. This row is what caps the light figure grain's strength
+ *   (scripts/generate-grain-tiles.ts, lightGrainCeiling). The lit corner, `surface.card` at 30%,
+ *   lightens it instead, so it is not the worst.
  * - Dark: the lit corner, `primary` (#6fd0ba) at 12% then the card sheen (`text.onContrast`
  *   #f8fcfa) at 2% at its start, lightens the card under the light marks: hero + corner + sheen +
  *   grain is (52.7,67.1,70.2), L 0.0522; the mark (165.7,169.6,167.3), L 0.3948;
  *   (0.3948+0.05)/(0.0522+0.05) = 4.35:1. The far corner is the plain hero, row (b).
- * Plain hero: 3.26:1 light, 5.88:1 dark; with grain: 3.21:1 light, 5.42:1 dark.
+ * Plain hero: 3.26:1 light, 5.88:1 dark; with grain: 3.15:1 light, 5.42:1 dark.
  */
 const TREND_MARK_OPACITY = 0.6;
 // Each ground is a bottom-up stack whose top layer is the pair's bg. `under` is always an array

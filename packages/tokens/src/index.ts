@@ -486,10 +486,10 @@ export const semanticTokens = {
       // `figure` is the fainter tile, on any surface that carries a figure.
       grain: {
         standard: {
-          value: { base: "rgba(0, 0, 0, 0.031)", _dark: "rgba(248, 252, 250, 0.078)" },
+          value: { base: "rgba(0, 0, 0, 0.051)", _dark: "rgba(248, 252, 250, 0.078)" },
         },
         figure: {
-          value: { base: "rgba(0, 0, 0, 0.016)", _dark: "rgba(248, 252, 250, 0.047)" },
+          value: { base: "rgba(0, 0, 0, 0.039)", _dark: "rgba(248, 252, 250, 0.047)" },
         },
       },
       // Pointer light (G14, app redesign W2; UX-GUIDELINES AT3, STYLE-GUIDE 2.7): peak alpha
