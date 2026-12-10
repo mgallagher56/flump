@@ -1,11 +1,10 @@
-import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "@flump/api-contract";
+import { placeQuickAction, QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "@flump/api-contract";
 import type { QuickActionKey } from "@flump/api-contract";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { QUICK_ACTIONS } from "../../copy/settings";
 import {
   isQuickActionAvailable,
-  placeQuickAction,
   quickActionLabel,
   quickActionsPickOf,
 } from "../../navigation/quickActions";

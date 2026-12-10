@@ -1,6 +1,5 @@
 import {
   isQuickActionAvailable,
-  placeQuickAction,
   quickActionsPickOf,
   resolveMobileQuickActions,
 } from "./quickActions";
@@ -48,8 +47,9 @@ describe("quick actions", () => {
     ]);
   });
 
-  it("the check-in belongs to no switchable page; the others follow theirs", () => {
-    expect(isQuickActionAvailable(["tax"], "checkIn")).toBe(true);
+  it("each action follows its page; the check-in follows Accounts, as on web", () => {
+    expect(isQuickActionAvailable(["tax"], "checkIn")).toBe(false);
+    expect(isQuickActionAvailable(["accounts"], "checkIn")).toBe(true);
     expect(isQuickActionAvailable(["tax"], "addAccount")).toBe(false);
     expect(isQuickActionAvailable(["accounts"], "addAccount")).toBe(true);
     // Nothing stored is the default set: Accounts, Budget, Debt, Savings, Pension, Mortgage.
@@ -61,43 +61,5 @@ describe("quick actions", () => {
     expect(
       quickActionsPickOf(["addAccount", "addExpense", "logWork", "checkIn", "addDebt"]),
     ).toEqual(["addAccount", "addExpense", "logWork", "checkIn"]);
-  });
-
-  describe("placeQuickAction", () => {
-    const pick = ["addExpense", "addAccount", "checkIn"] as const;
-
-    it("puts a new key in a slot, replacing what was there", () => {
-      expect(placeQuickAction(pick, 1, "addDebt")).toEqual(["addExpense", "addDebt", "checkIn"]);
-    });
-
-    it("fills an empty slot after the others", () => {
-      expect(placeQuickAction(pick, 3, "addDebt")).toEqual([
-        "addExpense",
-        "addAccount",
-        "checkIn",
-        "addDebt",
-      ]);
-    });
-
-    it("swaps a key already in another slot", () => {
-      expect(placeQuickAction(pick, 0, "checkIn")).toEqual(["checkIn", "addAccount", "addExpense"]);
-    });
-
-    it("moving a key into an empty slot leaves no gap where it was", () => {
-      expect(placeQuickAction(pick, 3, "addExpense")).toEqual([
-        "addAccount",
-        "checkIn",
-        "addExpense",
-      ]);
-    });
-
-    it("empties a slot and closes the gap", () => {
-      expect(placeQuickAction(pick, 0, null)).toEqual(["addAccount", "checkIn"]);
-    });
-
-    it("ignores a slot outside the four", () => {
-      expect(placeQuickAction(pick, 4, "addDebt")).toEqual([...pick]);
-      expect(placeQuickAction(pick, -1, "addDebt")).toEqual([...pick]);
-    });
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_QUICK_ACTIONS,
   isQuickActionKey,
+  placeQuickAction,
   QUICK_ACTION_KEYS,
   QUICK_ACTION_LABELS,
   QUICK_ACTION_MAX,
@@ -99,5 +100,57 @@ describe("resolveQuickActions", () => {
       "checkIn",
       "logWork",
     ]);
+  });
+});
+
+describe("placeQuickAction", () => {
+  const pick = ["addExpense", "addAccount", "checkIn"] as const;
+
+  it("puts a new key in a slot, replacing what was there", () => {
+    expect(placeQuickAction(pick, 1, "addDebt")).toEqual(["addExpense", "addDebt", "checkIn"]);
+  });
+
+  it("fills an empty slot after the others", () => {
+    expect(placeQuickAction(pick, 3, "addDebt")).toEqual([
+      "addExpense",
+      "addAccount",
+      "checkIn",
+      "addDebt",
+    ]);
+  });
+
+  it("swaps a key already in another slot", () => {
+    expect(placeQuickAction(pick, 0, "checkIn")).toEqual(["checkIn", "addAccount", "addExpense"]);
+  });
+
+  it("putting a key in the slot it already holds changes nothing", () => {
+    expect(placeQuickAction(pick, 2, "checkIn")).toEqual([...pick]);
+  });
+
+  it("moving a key into an empty slot leaves no gap where it was", () => {
+    expect(placeQuickAction(pick, 3, "addExpense")).toEqual([
+      "addAccount",
+      "checkIn",
+      "addExpense",
+    ]);
+  });
+
+  it("empties a slot and closes the gap; emptying an empty slot changes nothing", () => {
+    expect(placeQuickAction(pick, 0, null)).toEqual(["addAccount", "checkIn"]);
+    expect(placeQuickAction(["addExpense"], 2, null)).toEqual(["addExpense"]);
+  });
+
+  it("takes the last slot, and ignores a slot outside the four", () => {
+    // Slot 3 is the fourth and last (QUICK_ACTION_MAX is 4); 4 and -1 are outside.
+    expect(placeQuickAction(pick, QUICK_ACTION_MAX - 1, "addDebt")).toHaveLength(4);
+    expect(placeQuickAction(pick, QUICK_ACTION_MAX, "addDebt")).toEqual([...pick]);
+    expect(placeQuickAction(pick, -1, "addDebt")).toEqual([...pick]);
+    expect(placeQuickAction(pick, 1.5, "addDebt")).toEqual([...pick]);
+  });
+
+  it("does not change the pick it is given", () => {
+    const given: Array<QuickActionKey> = ["addExpense", "addAccount"];
+    placeQuickAction(given, 0, "addAccount");
+    expect(given).toEqual(["addExpense", "addAccount"]);
   });
 });

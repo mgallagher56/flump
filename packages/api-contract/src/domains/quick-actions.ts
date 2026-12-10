@@ -67,3 +67,29 @@ export function resolveQuickActions(
   }
   return picked;
 }
+
+/**
+ * Settings' pickers (web and app): puts `key` in `slot` of the pick, or empties the slot when
+ * `key` is null. A key already in another slot swaps with the one it replaces, as the phone tab
+ * pickers do. Empty slots close up, so the saved list keeps the order shown, with no gaps. A slot
+ * outside 0 to `QUICK_ACTION_MAX - 1` changes nothing.
+ */
+export function placeQuickAction(
+  pick: ReadonlyArray<QuickActionKey>,
+  slot: number,
+  key: QuickActionKey | null,
+): Array<QuickActionKey> {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= QUICK_ACTION_MAX) {
+    return [...pick];
+  }
+  const slots: Array<QuickActionKey | null> = Array.from(
+    { length: QUICK_ACTION_MAX },
+    (_, index) => pick[index] ?? null,
+  );
+  const other = key === null ? -1 : slots.indexOf(key);
+  if (other !== -1 && other !== slot) {
+    slots[other] = slots[slot] ?? null;
+  }
+  slots[slot] = key;
+  return slots.filter((value): value is QuickActionKey => value !== null);
+}

@@ -228,8 +228,9 @@ export function expectPageRules(root: Element, options: PageRulesOptions = {}): 
     problems.push(`Has ${heroes} hero blocks; at most one is allowed`);
   }
 
-  // A page's main action is drawn in one spot per range of widths (`PageActions`): the section
-  // spot from md and the header below md, never both at once. The DOM holds both, so count the
+  // A primary marked `data-shown-at` is drawn for one range of widths only: `PageActions` draws a
+  // page's main action on its section from md ("md-up"), and below md the phone quick actions menu
+  // lists it instead (no in-page button). A "below-md" mark counts for phones alone. So count the
   // primaries a wide screen draws and those a phone draws, and take the larger.
   const shown = Array.from(root.querySelectorAll(PRIMARY_SELECTOR)).filter(
     (el) => !isInSkipped(el, root),
