@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { roundEstimate } from "./round-estimate.js";
+import { formatEstimate, roundEstimate } from "./round-estimate.js";
 
 describe("roundEstimate", () => {
   it("rounds to three significant figures from £1,000", () => {
@@ -29,5 +29,24 @@ describe("roundEstimate", () => {
   it("reads a figure it cannot use as 0", () => {
     expect(roundEstimate(Number.NaN)).toBe(0);
     expect(roundEstimate(Number.POSITIVE_INFINITY)).toBe(0);
+  });
+});
+
+// A pounds formatter that writes a hyphen for a negative, as web's and the phone's do.
+const pounds = (n: number) =>
+  `${n < 0 ? "-" : ""}£${Math.abs(n).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;
+
+describe("formatEstimate", () => {
+  it("puts ~ before a rounded amount", () => {
+    expect(formatEstimate(205_628, pounds)).toBe("~£206,000");
+  });
+
+  it("puts the minus sign before the ~ for a shortfall, never ~-£", () => {
+    expect(formatEstimate(-2314, pounds)).toBe("−~£2,310");
+    expect(formatEstimate(-486.2, pounds)).toBe("−~£486");
+  });
+
+  it("writes a nothing as ~£0, with no minus", () => {
+    expect(formatEstimate(-0.4, pounds)).toBe("~£0");
   });
 });

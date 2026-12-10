@@ -22,5 +22,9 @@ export const roundEstimate = (value: number): number => {
  * the caller's pounds formatter. Kept here, not in `retirement-page.ts`, so web's shared
  * `utils/roundEstimate.ts` does not pull the Retirement page's rules into other routes' bundles.
  */
-export const formatEstimate = (value: number, formatPounds: (value: number) => string): string =>
-  `~${formatPounds(roundEstimate(value))}`;
+export const formatEstimate = (value: number, formatPounds: (value: number) => string): string => {
+  const rounded = roundEstimate(value);
+  // A shortfall reads "−~£2,310" (U+2212 first, as the signed change does), never "~-£2,310": the
+  // minus belongs to the figure, the "~" to the amount.
+  return rounded < 0 ? `\u2212~${formatPounds(-rounded)}` : `~${formatPounds(rounded)}`;
+};
