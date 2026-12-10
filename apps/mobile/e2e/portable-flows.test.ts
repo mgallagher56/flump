@@ -9,7 +9,17 @@
  *   `subflows/close-share-sheet.yaml` (Maestro's `back` is Android only),
  *   and every call passes BUTTON "positive" or "negative", a non-empty LABEL and a TITLE ending in an
  *   escaped question mark (the alert's title, which iOS anchors the tap to),
- * - the four subflows branch on `platform: iOS` and `platform: Android`.
+ * - the four subflows branch on `platform: iOS` and `platform: Android`,
+ * - a `scrollUntilVisible` straight before a `tapOn` sets `centerElement: true` when it scrolls UP
+ *   or to a control on a tab screen (the More list, Accounts, Budget, Pay). iOS gives Maestro a
+ *   view's whole frame, not the part its scroll view shows (Android clips it), so a scroll could
+ *   stop with the control under the page header (scrolling up) or the tab bar (scrolling down),
+ *   counted as on screen, and the tap land on them: account-edit and calculators opened Budget,
+ *   pension tapped the header, 10 December 2026. Centring takes it clear of both. A control that
+ *   ends its page cannot reach the middle, and Maestro stops trying only after five swipes
+ *   (onboarding's Finish ran out of time so): on a tab screen such a control is reached with a
+ *   plain scroll and one `scroll` more, to the page's end above the bar, which this rule allows,
+ *   and scrolls down on pages without the bar stay uncentred.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -98,6 +108,48 @@ function confirmAlertCalls(entry: YamlEntry): Array<ConfirmAlertCall> {
 
 const alertCalls = allYaml.flatMap(confirmAlertCalls);
 
+interface ScrollThenTap {
+  relPath: string;
+  line: number;
+  block: string;
+}
+
+/** Test ids of controls on the tab screens, the ones with the tab bar below them. */
+const TAB_SCREEN_ID =
+  /^\s+id:\s*"(more-row-|more-sign-out|accounts-|budget-categories-|breathing-room-|runway-|pay-(edit|hero|what-if|rise-amount))/m;
+
+/** A scroll up, whose target arrives from under the page header. */
+const SCROLLS_UP = /^\s+direction:\s*UP\s*$/m;
+
+/**
+ * Each `- scrollUntilVisible` up, or to a tab screen's control, whose next command at the same
+ * list indent is a `- tapOn`, with the scroll's own lines (up to that next command).
+ */
+function scrollsThenTaps(entry: YamlEntry): Array<ScrollThenTap> {
+  const lines = entry.content.split("\n");
+  const starts = lines.flatMap((text, index) => {
+    const match = /^(\s*)-\s+(\w+)/.exec(text);
+    return match?.[1] !== undefined && match[2] !== undefined
+      ? [{ index, indent: match[1].length, name: match[2] }]
+      : [];
+  });
+  return starts.flatMap((start, n) => {
+    if (start.name !== "scrollUntilVisible") {
+      return [];
+    }
+    const next = starts.slice(n + 1).find((later) => later.indent <= start.indent);
+    if (next?.indent !== start.indent || next.name !== "tapOn") {
+      return [];
+    }
+    const block = lines.slice(start.index, next.index).join("\n");
+    return TAB_SCREEN_ID.test(block) || SCROLLS_UP.test(block)
+      ? [{ relPath: entry.relPath, line: start.index + 1, block }]
+      : [];
+  });
+}
+
+const scrollTaps = allYaml.flatMap(scrollsThenTaps);
+
 describe("iOS-portable Maestro flows", () => {
   it.each(
     allYaml.flatMap((entry) =>
@@ -133,6 +185,17 @@ describe("iOS-portable Maestro flows", () => {
       const content = readFileSync(path, "utf8");
       expect(content).toMatch(/platform:\s*Android\b/);
       expect(content).toMatch(/platform:\s*iOS\b/);
+    },
+  );
+
+  it("finds the scrolls straight before a tap that must centre", () => {
+    expect(scrollTaps.length).toBeGreaterThan(0);
+  });
+
+  it.each(scrollTaps.map((scroll) => [`${scroll.relPath}:${scroll.line}`, scroll.block]))(
+    "%s centres what it scrolls to before the tap",
+    (_where, block) => {
+      expect(block).toMatch(/^\s+centerElement:\s*true\s*$/m);
     },
   );
 

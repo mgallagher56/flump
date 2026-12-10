@@ -16,11 +16,15 @@ appId: app.flump.mobile
     visible:
       id: "accounts-hero"
     timeout: 30000
+# The last row on the page, so it cannot be centred (Maestro stops trying only after five
+# swipes). It can first show under the tab bar, which iOS still counts as on screen; one more
+# scroll takes the page to its end, where it sits above the bar.
 - scrollUntilVisible:
     element:
       text: "Credit card.*"
     direction: DOWN
     timeout: 15000
+- scroll
 - tapOn:
     text: "Credit card.*"
 - extendedWaitUntil:

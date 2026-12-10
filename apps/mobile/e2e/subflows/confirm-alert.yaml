@@ -7,12 +7,15 @@
 # dialog.
 #
 # iOS: there are no such ids, and a same-named button often sits behind the alert ("Sign out" on
-# More, "Delete record" on the Self Assessment form). The alert is the one element that holds both
-# its title and its buttons, and nothing behind it holds its title, so the tap is limited to
-# `childOf` the deepest element containing both TITLE and LABEL. (Not `childOf: {text: TITLE}`:
-# Maestro resolves that to the deepest match, the title's own label, which has no children. And not
-# "the last LABEL match", used until 10 December 2026: Maestro orders matches by screen position,
-# so the row behind won whenever it sat lower on the screen than the alert's buttons.)
+# More and on Not invited, "Delete record" on the Self Assessment form). Maestro resolves a
+# `childOf` selector to one parent, the first match, and every match is sorted by distance when a
+# relation is given. So the parent is the element nearest the alert's title, below its top, that
+# holds LABEL: the alert's own button row, a short way under the title. The app's root and the
+# page's containers start above the title, so they never qualify. (Not `containsDescendants` of
+# TITLE and LABEL alone, used until 10 December 2026: the app's root holds both, it came first,
+# and so every LABEL qualified and the one highest on screen was tapped; Not invited's own Sign out
+# sits higher than the alert's. Not `childOf: {text: TITLE}`: Maestro resolves a text match to the
+# deepest element, the title's own label, which has no children.)
 appId: app.flump.mobile
 ---
 - assertTrue:
@@ -49,6 +52,7 @@ appId: app.flump.mobile
       - tapOn:
           text: ${LABEL}
           childOf:
+            below:
+              text: ${TITLE}
             containsDescendants:
-              - text: ${TITLE}
               - text: ${LABEL}

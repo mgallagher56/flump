@@ -16,6 +16,7 @@ appId: app.flump.mobile
     element:
       text: "Start monthly check-in"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "check-in-row-action"
@@ -64,12 +65,15 @@ appId: app.flump.mobile
     direction: DOWN
     timeout: 15000
 - assertVisible: "What changed"
+# The net worth hero by test id: iOS reads it as one element whose spoken name is
+# "Net worth, <figure>, <change>", so its "Net worth" text alone matches only on Android.
 - scrollUntilVisible:
     element:
-      text: "Net worth"
+      id: "check-in-net-worth"
     direction: DOWN
     timeout: 15000
-- assertVisible: "Net worth"
+- assertVisible:
+    id: "check-in-net-worth"
 - takeScreenshot: check-in-summary-${THEME}
 - scrollUntilVisible:
     element:

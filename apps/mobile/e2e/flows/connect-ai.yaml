@@ -16,6 +16,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-connectAi"
     direction: DOWN
+    centerElement: true
     timeout: 10000
 - tapOn:
     id: "more-row-connectAi"

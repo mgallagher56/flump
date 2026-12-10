@@ -21,6 +21,7 @@ appId: app.flump.mobile
     element:
       text: "Current account.*"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     text: "Current account.*"

@@ -18,11 +18,15 @@ appId: app.flump.mobile
       id: "accounts-empty"
     timeout: 30000
 # The empty state's picture (A11) puts the button below the fold on CI's 320 by 640 screen.
+# The last thing on the page, so it cannot be centred (Maestro stops trying only after five
+# swipes). It can first show under the tab bar, which iOS still counts as on screen; one more
+# scroll takes the page to its end, where it sits above the bar.
 - scrollUntilVisible:
     element:
       id: "accounts-add-account"
     direction: DOWN
     timeout: 10000
+- scroll
 - tapOn:
     id: "accounts-add-account"
 - extendedWaitUntil:
@@ -85,6 +89,7 @@ appId: app.flump.mobile
     element:
       id: "accounts-add-account"
     direction: DOWN
+    centerElement: true
     timeout: 10000
 - tapOn:
     id: "accounts-add-account"

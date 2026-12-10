@@ -20,6 +20,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-pension"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "more-row-pension"
@@ -67,6 +68,7 @@ appId: app.flump.mobile
     element:
       id: "pension-rules-toggle"
     direction: UP
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "pension-rules-toggle"
@@ -81,6 +83,7 @@ appId: app.flump.mobile
     element:
       id: "pension-retirement-link"
     direction: UP
+    centerElement: true
     timeout: 30000
 - tapOn:
     id: "pension-retirement-link"

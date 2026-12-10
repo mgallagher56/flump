@@ -22,6 +22,7 @@ appId: app.flump.mobile
     element:
       text: "Residential mortgage.*"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     text: "Residential mortgage.*"
@@ -29,8 +30,17 @@ appId: app.flump.mobile
     visible:
       id: "account-detail-hero"
     timeout: 30000
+# Balance history is a collapsible section, closed on a fresh install (the app's state is cleared
+# at launch), so it is opened first.
 # The chart's spoken name carries its summary and the joint sentence, so the chart is checked,
 # not the text beside it, which a screen reader (and Maestro on Android) skips.
+- scrollUntilVisible:
+    element:
+      id: "account-history-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "account-history-toggle"
 - scrollUntilVisible:
     element:
       id: "account-chart"

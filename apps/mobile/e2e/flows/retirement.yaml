@@ -21,6 +21,7 @@ appId: app.flump.mobile
     element:
       id: "more-row-retirement"
     direction: DOWN
+    centerElement: true
     timeout: 45000
 - tapOn:
     id: "more-row-retirement"
@@ -80,13 +81,28 @@ appId: app.flump.mobile
     timeout: 45000
 - tapOn:
     id: "retirement-unused-savings-toggle"
+# The open drawer is taller than the iPhone's screen, and iOS gives Maestro a view's whole frame
+# (Android gives the part on screen), so the body itself never counts as fully visible there.
+# Scrolled to the MoneyHelper card below it instead: the drawer's end is then on screen.
 - scrollUntilVisible:
     element:
-      id: "retirement-unused-savings-body"
+      id: "retirement-moneyhelper"
     direction: DOWN
     timeout: 45000
+- assertVisible:
+    id: "retirement-unused-savings-body"
 - takeScreenshot: retirement-rules-${THEME}
 # Change "How long should your money last?" in "Your plan details", save through PUT /retirement-plan, and check the hero updated.
+# "Your plan details" is a collapsible section, closed on a fresh install, so it is opened first.
+# It sits above the what-if zone, so back up to it.
+- scrollUntilVisible:
+    element:
+      id: "retirement-plan-details-section-toggle"
+    direction: UP
+    centerElement: true
+    timeout: 45000
+- tapOn:
+    id: "retirement-plan-details-section-toggle"
 - scrollUntilVisible:
     element:
       id: "retirement-plan-form-plan-to-age"
