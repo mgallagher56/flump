@@ -1,38 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
-import type { BrowserContext, Page } from "@playwright/test";
-
-/**
- * Makes the context a browser without WebGL: a canvas gives no WebGL context, so the scene's power
- * policy (`useScenePower`) keeps the still image, reason `no-webgl`, as for such a visitor.
- *
- * Only for the axe tests in marketing-pages.spec.ts (coordinator, 1 Dec 2026), not for general use:
- * every other test keeps WebGL, and the home axe test keeps the live canvas. Headless Chromium draws
- * WebGL in software (SwiftShader): on the features index, starting the scene blocked the page for
- * 2.2s in one scroll step locally (each other step 40ms), CI's runner is about four times slower,
- * and the scene's frames then kept its CPU busy, so the axe test hit its 30s limit inside axe. The
- * page's DOM and accessibility tree are the same without WebGL apart from the canvas (checked on all
- * seven live-scene pages).
- */
-export async function withoutWebgl(context: BrowserContext): Promise<void> {
-  await context.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      kind: string,
-      ...rest: Array<unknown>
-    ) {
-      if (kind === "webgl" || kind === "webgl2" || kind === "experimental-webgl") {
-        return null;
-      }
-      return (original as (...args: Array<unknown>) => RenderingContext | null).call(
-        this,
-        kind,
-        ...rest,
-      );
-    } as typeof original;
-  });
-}
+import type { Page } from "@playwright/test";
 
 /*
  * Condition waits for the marketing pages' motion, shared by `marketing-home.spec.ts` (where PR 985

@@ -1,8 +1,30 @@
-import { expect, test } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { MARKETING_URL } from "../support/env";
 import { holdIdle, motionRangeEntered, releaseIdle } from "../support/idleHold";
-import { axeViolations, scrollToFoot, untilStill, withoutWebgl } from "../support/marketingMotion";
+import { axeViolations, scrollToFoot, untilStill } from "../support/marketingMotion";
+import { WEBGL_PROJECT, WEBGL_TAG } from "../support/webglLane";
+
+/**
+ * WebGL is off in this spec's browsers, except in the WebGL project (support/webglLane.ts), which
+ * runs the tests tagged WEBGL_TAG one at a time after the rest. Headless Chromium draws WebGL in
+ * software: a live scene froze its page for seconds and kept the runner's CPU busy until the power
+ * policy gave up on it, so the test beside it was starved (10 Dec 2026, MK14 below timed out after
+ * 29.5 s of slow steps). Tagged: the tests where a scene runs, and every test that checks three.js
+ * does not load, which only means something when the browser has WebGL.
+ */
+const test = base.extend<object, object>({
+  launchOptions: [
+    async ({ launchOptions }, use, workerInfo) => {
+      await use(
+        workerInfo.project.name === WEBGL_PROJECT
+          ? launchOptions
+          : { ...launchOptions, args: [...(launchOptions.args ?? []), "--disable-3d-apis"] },
+      );
+    },
+    { scope: "worker" },
+  ],
+});
 
 declare global {
   interface Window {
@@ -351,89 +373,19 @@ for (const row of PAGES) {
       await page.context().close();
     });
 
-    test("with reduced motion loads no motion library and is still, with no pause control (MK12, MK14)", async ({
-      browser,
-    }) => {
-      const context = await browser.newContext({
-        reducedMotion: "reduce",
-        viewport: { width: 1280, height: 900 },
-      });
-      // Listening before the page loads, so no request made on the way is missed.
-      const scripts: Array<string> = [];
-      context.on("request", (request) => {
-        if (request.resourceType() === "script") {
-          scripts.push(request.url());
-        }
-      });
-      const page = await context.newPage();
-      await page.goto(`${MARKETING_URL}${row.path}`);
-      const preloaded = await page
-        .locator('script[src], link[rel="modulepreload"]')
-        .evaluateAll((els) =>
-          els.map(
-            (el) =>
-              new URL(el.getAttribute("src") ?? el.getAttribute("href") ?? "", location.href).href,
-          ),
-        );
-      await scrollToFoot(page);
-      await page.waitForLoadState("networkidle");
-      // Only the first-load scripts: GSAP and three.js never download.
-      expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
-      await expect(page.locator("canvas")).toHaveCount(0);
-      if (row.orbs === HERO_ORBS) {
-        await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
-      }
-      await expect(page.locator("[data-enhanced]")).toHaveCount(0);
-      // The system setting wins: the header's "Reduce motion" shows on, disabled, and says why.
-      const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
-      await expect(reduce).toHaveAttribute("aria-pressed", "true");
-      await expect(reduce).toHaveAttribute("aria-disabled", "true");
-      await expect(reduce).toHaveAccessibleDescription("On in your device settings");
-      // Pressing it changes nothing (aria-disabled keeps it reachable, so the press is dispatched).
-      await reduce.dispatchEvent("click");
-      await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
-      await expect(reduce).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByRole("button", { name: /^(Pause|Play) animation$/ })).toHaveCount(0);
-      await page.context().close();
-    });
-
-    if (row.scene === "live") {
-      test("the header's Reduce motion is reached by Tab and stops all ambient motion at once (MK14)", async ({
-        browser,
-      }) => {
-        const page = await openPage(browser, row.path, { viewport: { width: 1280, height: 900 } });
-        const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
-        await expect(reduce).toHaveAttribute("aria-pressed", "false");
-        for (let i = 0; i < 30; i++) {
-          await page.keyboard.press("Tab");
-          if (await reduce.evaluate((el) => el === document.activeElement)) {
-            break;
-          }
-        }
-        await expect(reduce).toBeFocused();
-        await page.keyboard.press("Enter");
-        await expect(reduce).toHaveAttribute("aria-pressed", "true");
-        await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
-        const drift = await page
-          .locator("[data-bubble-field] span")
-          .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
-        expect(drift.length).toBeGreaterThan(0);
-        expect(new Set(drift)).toEqual(new Set(["none"]));
-        await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
-        await expect(page.locator("[data-enhanced]")).toHaveCount(0);
-        // The hero's own pause control is gone: the header holds the one control.
-        await expect(page.getByRole("button", { name: /^(Pause|Play) animation$/ })).toHaveCount(0);
-        await page.context().close();
-      });
-    } else {
-      test(`never loads three.js${row.scene === "legal" ? " or any script after first paint" : ""}, and has no pause control since nothing moves on its own (MK12, MK14)`, async ({
-        browser,
-      }) => {
-        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-        const loaded: Array<{ url: string; body: Promise<string> }> = [];
-        context.on("response", (response) => {
-          if (response.request().resourceType() === "script") {
-            loaded.push({ url: response.url(), body: response.text().catch(() => "") });
+    test(
+      "with reduced motion loads no motion library and is still, with no pause control (MK12, MK14)",
+      { tag: WEBGL_TAG },
+      async ({ browser }) => {
+        const context = await browser.newContext({
+          reducedMotion: "reduce",
+          viewport: { width: 1280, height: 900 },
+        });
+        // Listening before the page loads, so no request made on the way is missed.
+        const scripts: Array<string> = [];
+        context.on("request", (request) => {
+          if (request.resourceType() === "script") {
+            scripts.push(request.url());
           }
         });
         const page = await context.newPage();
@@ -449,20 +401,103 @@ for (const row of PAGES) {
           );
         await scrollToFoot(page);
         await page.waitForLoadState("networkidle");
-        const bodies = await Promise.all(loaded.map((script) => script.body));
-        expect(loaded.length).toBeGreaterThan(0);
-        expect(
-          loaded.filter((_, i) => bodies[i]?.includes(THREE_MARKER)).map((script) => script.url),
-        ).toEqual([]);
-        if (row.scene === "legal") {
-          expect(
-            loaded.map((script) => script.url).filter((url) => !preloaded.includes(url)),
-          ).toEqual([]);
-        }
+        // Only the first-load scripts: GSAP and three.js never download.
+        expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
         await expect(page.locator("canvas")).toHaveCount(0);
+        if (row.orbs === HERO_ORBS) {
+          await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
+        }
+        await expect(page.locator("[data-enhanced]")).toHaveCount(0);
+        // The system setting wins: the header's "Reduce motion" shows on, disabled, and says why.
+        const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
+        await expect(reduce).toHaveAttribute("aria-pressed", "true");
+        await expect(reduce).toHaveAttribute("aria-disabled", "true");
+        await expect(reduce).toHaveAccessibleDescription("On in your device settings");
+        // Pressing it changes nothing (aria-disabled keeps it reachable, so the press is dispatched).
+        await reduce.dispatchEvent("click");
+        await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
+        await expect(reduce).toHaveAttribute("aria-pressed", "true");
         await expect(page.getByRole("button", { name: /^(Pause|Play) animation$/ })).toHaveCount(0);
-        await context.close();
-      });
+        await page.context().close();
+      },
+    );
+
+    if (row.scene === "live") {
+      test(
+        "the header's Reduce motion is reached by Tab and stops all ambient motion at once (MK14)",
+        { tag: WEBGL_TAG },
+        async ({ browser }) => {
+          const page = await openPage(browser, row.path, {
+            viewport: { width: 1280, height: 900 },
+          });
+          const reduce = page.getByRole("banner").getByRole("button", { name: "Reduce motion" });
+          await expect(reduce).toHaveAttribute("aria-pressed", "false");
+          for (let i = 0; i < 30; i++) {
+            await page.keyboard.press("Tab");
+            if (await reduce.evaluate((el) => el === document.activeElement)) {
+              break;
+            }
+          }
+          await expect(reduce).toBeFocused();
+          await page.keyboard.press("Enter");
+          await expect(reduce).toHaveAttribute("aria-pressed", "true");
+          await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+          const drift = await page
+            .locator("[data-bubble-field] span")
+            .evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+          expect(drift.length).toBeGreaterThan(0);
+          expect(new Set(drift)).toEqual(new Set(["none"]));
+          await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
+          await expect(page.locator("[data-enhanced]")).toHaveCount(0);
+          // The hero's own pause control is gone: the header holds the one control.
+          await expect(page.getByRole("button", { name: /^(Pause|Play) animation$/ })).toHaveCount(
+            0,
+          );
+          await page.context().close();
+        },
+      );
+    } else {
+      test(
+        `never loads three.js${row.scene === "legal" ? " or any script after first paint" : ""}, and has no pause control since nothing moves on its own (MK12, MK14)`,
+        { tag: WEBGL_TAG },
+        async ({ browser }) => {
+          const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+          const loaded: Array<{ url: string; body: Promise<string> }> = [];
+          context.on("response", (response) => {
+            if (response.request().resourceType() === "script") {
+              loaded.push({ url: response.url(), body: response.text().catch(() => "") });
+            }
+          });
+          const page = await context.newPage();
+          await page.goto(`${MARKETING_URL}${row.path}`);
+          const preloaded = await page
+            .locator('script[src], link[rel="modulepreload"]')
+            .evaluateAll((els) =>
+              els.map(
+                (el) =>
+                  new URL(el.getAttribute("src") ?? el.getAttribute("href") ?? "", location.href)
+                    .href,
+              ),
+            );
+          await scrollToFoot(page);
+          await page.waitForLoadState("networkidle");
+          const bodies = await Promise.all(loaded.map((script) => script.body));
+          expect(loaded.length).toBeGreaterThan(0);
+          expect(
+            loaded.filter((_, i) => bodies[i]?.includes(THREE_MARKER)).map((script) => script.url),
+          ).toEqual([]);
+          if (row.scene === "legal") {
+            expect(
+              loaded.map((script) => script.url).filter((url) => !preloaded.includes(url)),
+            ).toEqual([]);
+          }
+          await expect(page.locator("canvas")).toHaveCount(0);
+          await expect(page.getByRole("button", { name: /^(Pause|Play) animation$/ })).toHaveCount(
+            0,
+          );
+          await context.close();
+        },
+      );
     }
 
     if (row.scene === "legal") {
@@ -504,20 +539,26 @@ for (const row of PAGES) {
     }
 
     for (const width of [390, 1000, 1440] as const) {
-      test(`a full scroll at ${width}px throws nothing and logs no error`, async ({ browser }) => {
-        const page = await openPage(browser, row.path, { viewport: { width, height: 900 } });
-        const problems: Array<string> = [];
-        page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
-        page.on("console", (message) => {
-          if (message.type() === "error") {
-            problems.push(`console: ${message.text()}`);
-          }
-        });
-        await scrollToFoot(page);
-        await page.waitForLoadState("networkidle");
-        expect(problems).toEqual([]);
-        await page.context().close();
-      });
+      // A live-scene page scrolls with its scene running, so scene errors are caught too.
+      const tag = row.scene === "live" ? [WEBGL_TAG] : [];
+      test(
+        `a full scroll at ${width}px throws nothing and logs no error`,
+        { tag },
+        async ({ browser }) => {
+          const page = await openPage(browser, row.path, { viewport: { width, height: 900 } });
+          const problems: Array<string> = [];
+          page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+          page.on("console", (message) => {
+            if (message.type() === "error") {
+              problems.push(`console: ${message.text()}`);
+            }
+          });
+          await scrollToFoot(page);
+          await page.waitForLoadState("networkidle");
+          expect(problems).toEqual([]);
+          await page.context().close();
+        },
+      );
     }
 
     // One test per theme (coordinator, 1 Dec 2026): each loads, scrolls and runs axe once. The
@@ -526,16 +567,13 @@ for (const row of PAGES) {
       test(`axe finds no violation once every moment has finished, ${theme}`, async ({
         browser,
       }) => {
-        // A live-scene page opens without WebGL (withoutWebgl; coordinator, 1 Dec 2026), so its
-        // scene keeps the still image: the rest of the page is the same DOM either way, and the
-        // software-drawn scene had starved the CI runner. The home axe test keeps the live canvas.
+        // Without WebGL (this spec's default; coordinator, 1 Dec 2026) a live-scene page keeps the
+        // still image: the rest of the page is the same DOM either way. The home axe test keeps the
+        // live canvas.
         const context = await browser.newContext({
           viewport: { width: 1280, height: 900 },
           colorScheme: theme,
         });
-        if (row.scene === "live") {
-          await withoutWebgl(context);
-        }
         const page = await context.newPage();
         await page.goto(`${MARKETING_URL}${row.path}`);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
@@ -585,99 +623,103 @@ async function openRecorded(browser: Browser) {
   };
 }
 
-test.describe("marketing: the header's Reduce motion across pages (MK14)", () => {
-  test("is remembered across a page change and a fresh load, applied before first paint", async ({
-    browser,
-  }) => {
-    const { context, page, reduce, atBody, press } = await openRecorded(browser);
-    await page.goto(`${MARKETING_URL}/features`);
-    expect(await atBody()).toBeNull();
-    await press("true");
+test.describe(
+  "marketing: the header's Reduce motion across pages (MK14)",
+  { tag: WEBGL_TAG },
+  () => {
+    test("is remembered across a page change and a fresh load, applied before first paint", async ({
+      browser,
+    }) => {
+      const { context, page, reduce, atBody, press } = await openRecorded(browser);
+      await page.goto(`${MARKETING_URL}/features`);
+      expect(await atBody()).toBeNull();
+      await press("true");
 
-    // A page change inside the site keeps it.
-    const primary = page.getByRole("navigation", { name: "Primary" });
-    await primary.getByRole("button", { name: "Features" }).click();
-    await primary.getByRole("link", { name: /^Accounts/ }).click();
-    await expect(page).toHaveURL(/\/features\/accounts$/);
-    await expect(reduce).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
+      // A page change inside the site keeps it.
+      const primary = page.getByRole("navigation", { name: "Primary" });
+      await primary.getByRole("button", { name: "Features" }).click();
+      await primary.getByRole("link", { name: /^Accounts/ }).click();
+      await expect(page).toHaveURL(/\/features\/accounts$/);
+      await expect(reduce).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
 
-    // A fresh load has it from the first paint.
-    await page.goto(`${MARKETING_URL}/features/pay`);
-    expect(await atBody()).toBe("reduce");
-    await expect(reduce).toHaveAttribute("aria-pressed", "true");
+      // A fresh load has it from the first paint.
+      await page.goto(`${MARKETING_URL}/features/pay`);
+      expect(await atBody()).toBe("reduce");
+      await expect(reduce).toHaveAttribute("aria-pressed", "true");
 
-    // Off again: the next load is back to the system setting.
-    await press("false");
-    await page.reload();
-    expect(await atBody()).toBeNull();
-    await expect(reduce).toHaveAttribute("aria-pressed", "false");
-    await context.close();
-  });
-
-  test("pressed before the scene's idle moment, it stops three.js downloading on that page", async ({
-    browser,
-  }) => {
-    const { context, page, press } = await openRecorded(browser);
-    // The scene waits for the browser's first idle moment after load (MK12). Every idle callback
-    // is held, so the press always lands inside that wait (support/idleHold.ts).
-    await holdIdle(context);
-    await page.goto(`${MARKETING_URL}/features`);
-    const stage = page.getByTestId("hero-stage");
-    // The power policy allows the live scene, and the stage's observer of the hero band has fired:
-    // loadHeroOrbScene is waiting for the held idle moment.
-    await expect(stage).toHaveAttribute("data-still-reason", "loading");
-    await expect
-      .poll(() => motionRangeEntered(page, 'section:has([data-testid="hero-stage"])'))
-      .toBe(true);
-    const scripts: Array<string> = [];
-    context.on("request", (request) => {
-      if (request.resourceType() === "script") {
-        scripts.push(new URL(request.url()).pathname);
-      }
+      // Off again: the next load is back to the system setting.
+      await press("false");
+      await page.reload();
+      expect(await atBody()).toBeNull();
+      await expect(reduce).toHaveAttribute("aria-pressed", "false");
+      await context.close();
     });
-    await press("true");
-    await releaseIdle(page);
-    await page.waitForLoadState("networkidle");
-    expect(scripts.filter((path) => /heroOrbScene|three/.test(path))).toEqual([]);
-    await expect(page.locator("canvas")).toHaveCount(0);
-    await expect(stage).toHaveAttribute("data-scene", "still");
-    await context.close();
-  });
 
-  test("with it on, a fresh load requests no motion library and every band is still", async ({
-    browser,
-  }) => {
-    const { context, page, reduce, press } = await openRecorded(browser);
-    await page.goto(`${MARKETING_URL}/features/budget`);
-    await press("true");
-    const scripts: Array<string> = [];
-    context.on("request", (request) => {
-      if (request.resourceType() === "script") {
-        scripts.push(request.url());
-      }
+    test("pressed before the scene's idle moment, it stops three.js downloading on that page", async ({
+      browser,
+    }) => {
+      const { context, page, press } = await openRecorded(browser);
+      // The scene waits for the browser's first idle moment after load (MK12). Every idle callback
+      // is held, so the press always lands inside that wait (support/idleHold.ts).
+      await holdIdle(context);
+      await page.goto(`${MARKETING_URL}/features`);
+      const stage = page.getByTestId("hero-stage");
+      // The power policy allows the live scene, and the stage's observer of the hero band has fired:
+      // loadHeroOrbScene is waiting for the held idle moment.
+      await expect(stage).toHaveAttribute("data-still-reason", "loading");
+      await expect
+        .poll(() => motionRangeEntered(page, 'section:has([data-testid="hero-stage"])'))
+        .toBe(true);
+      const scripts: Array<string> = [];
+      context.on("request", (request) => {
+        if (request.resourceType() === "script") {
+          scripts.push(new URL(request.url()).pathname);
+        }
+      });
+      await press("true");
+      await releaseIdle(page);
+      await page.waitForLoadState("networkidle");
+      expect(scripts.filter((path) => /heroOrbScene|three/.test(path))).toEqual([]);
+      await expect(page.locator("canvas")).toHaveCount(0);
+      await expect(stage).toHaveAttribute("data-scene", "still");
+      await context.close();
     });
-    await page.goto(`${MARKETING_URL}/features/pay`);
-    const preloaded = await page
-      .locator('script[src], link[rel="modulepreload"]')
-      .evaluateAll((els) =>
-        els.map(
-          (el) =>
-            new URL(el.getAttribute("src") ?? el.getAttribute("href") ?? "", location.href).href,
-        ),
-      );
-    await expect(reduce).toHaveAttribute("aria-pressed", "true");
-    await scrollToFoot(page);
-    await page.waitForLoadState("networkidle");
-    // Only the first-load scripts: GSAP and three.js never download.
-    expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
-    await expect(page.locator("canvas")).toHaveCount(0);
-    await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
-    await expect(page.locator("[data-enhanced]")).toHaveCount(0);
-    const faded = await page
-      .locator("main h2, main h3, main p, main li")
-      .evaluateAll((els) => els.filter((el) => Number(getComputedStyle(el).opacity) < 1).length);
-    expect(faded).toBe(0);
-    await context.close();
-  });
-});
+
+    test("with it on, a fresh load requests no motion library and every band is still", async ({
+      browser,
+    }) => {
+      const { context, page, reduce, press } = await openRecorded(browser);
+      await page.goto(`${MARKETING_URL}/features/budget`);
+      await press("true");
+      const scripts: Array<string> = [];
+      context.on("request", (request) => {
+        if (request.resourceType() === "script") {
+          scripts.push(request.url());
+        }
+      });
+      await page.goto(`${MARKETING_URL}/features/pay`);
+      const preloaded = await page
+        .locator('script[src], link[rel="modulepreload"]')
+        .evaluateAll((els) =>
+          els.map(
+            (el) =>
+              new URL(el.getAttribute("src") ?? el.getAttribute("href") ?? "", location.href).href,
+          ),
+        );
+      await expect(reduce).toHaveAttribute("aria-pressed", "true");
+      await scrollToFoot(page);
+      await page.waitForLoadState("networkidle");
+      // Only the first-load scripts: GSAP and three.js never download.
+      expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
+      await expect(page.locator("canvas")).toHaveCount(0);
+      await expect(page.getByTestId("hero-stage")).toHaveAttribute("data-scene", "still");
+      await expect(page.locator("[data-enhanced]")).toHaveCount(0);
+      const faded = await page
+        .locator("main h2, main h3, main p, main li")
+        .evaluateAll((els) => els.filter((el) => Number(getComputedStyle(el).opacity) < 1).length);
+      expect(faded).toBe(0);
+      await context.close();
+    });
+  },
+);
