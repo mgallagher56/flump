@@ -102,7 +102,6 @@ const ORDERS: Array<{ value: PayoffOrder; label: string; hint: string }> = [
   },
 ];
 
-/** Slider ceiling: at least £1,000, and never below what is left over or the current amount. */
 /** £5,000 a month, or what is left over each month (or the extra already set) when higher. */
 const EXTRA_PAYMENT_MAX = 5000;
 /** £10 steps to £1,000 (the old range, unchanged), then £50 steps. */
