@@ -48,9 +48,11 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-async function ambient(store?: MotionPreferenceStore) {
+async function ambient(store?: MotionPreferenceStore, forceReduced?: boolean) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MotionProvider store={store}>{children}</MotionProvider>
+    <MotionProvider store={store} forceReduced={forceReduced}>
+      {children}
+    </MotionProvider>
   );
   const hook = await renderHook(
     () => ({ state: useAmbientMotion(), pref: useMotionPreference() }),
@@ -123,6 +125,20 @@ describe("ambient motion (the orbs' drift)", () => {
     expect(result.current.state).toBe("running");
     await act(async () => reduceMotionChanged(true));
     expect(result.current.state).toBe("still");
+  });
+
+  it("is still in an e2e build (forceReduced), whatever the phone says", async () => {
+    const { result } = await ambient(undefined, true);
+    expect(result.current.state).toBe("still");
+    expect(result.current.pref.system).toBe(true);
+    await act(async () => reduceMotionChanged(false));
+    expect(result.current.state).toBe("still");
+  });
+
+  it("follows the phone when forceReduced is false", async () => {
+    const { result } = await ambient(undefined, false);
+    expect(result.current.state).toBe("running");
+    expect(result.current.pref.system).toBe(false);
   });
 
   it("is still under the app's Reduce motion choice, and runs again when it is turned off", async () => {

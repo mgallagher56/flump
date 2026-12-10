@@ -33,6 +33,13 @@ export interface MotionProviderProps {
   children: ReactNode;
   /** Where the choice is kept: the secure store in the app. Left out, it lives in memory, off. */
   store?: MotionPreferenceStore;
+  /**
+   * Treat the phone as asking for reduced motion, whatever it says: set in an e2e build
+   * (`isFixtureBuild`). Drifting orbs keep the screen from ever settling, and Maestro waits for it
+   * to settle after every swipe and tap, so long pages' scrolls timed out on the iPhone simulator,
+   * which has no runner switch for Reduce Motion (Android's runner zeroes the animation scales).
+   */
+  forceReduced?: boolean;
 }
 
 /**
@@ -42,7 +49,7 @@ export interface MotionProviderProps {
  * subscription to the phone's Reduce Motion setting and to the app's state, so a new screen's
  * header knows both at once instead of starting still and asking again.
  */
-export function MotionProvider({ children, store }: MotionProviderProps) {
+export function MotionProvider({ children, store, forceReduced = false }: MotionProviderProps) {
   const [choices] = useState(() => store ?? memoryMotionPreferenceStore());
   const [chosen, setStored] = useState(() => choices.read());
   // Writes go one after another, so two quick taps are stored in the order they were made.
@@ -54,7 +61,8 @@ export function MotionProvider({ children, store }: MotionProviderProps) {
     },
     [choices],
   );
-  const system = useSystemReducedMotion(true);
+  const phoneReduced = useSystemReducedMotion(!forceReduced);
+  const system = forceReduced || phoneReduced;
   const active = useAppActive(true);
   const value = useMemo(
     () => ({ chosen, setChosen, system, active }),
