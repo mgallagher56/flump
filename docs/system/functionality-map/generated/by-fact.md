@@ -401,6 +401,7 @@
 | `employment-type`                 | `mobile.mobile-pay.pay-details-sheet`                             | mobile/mobile-pay                    | `/pay`                         |
 | `employment-type`                 | `mobile.mobile-retirement.rules`                                  | mobile/mobile-retirement             | `/retirement`                  |
 | `employment-type`                 | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
+| `employment-type`                 | `mobile.mobile-settings-preferences.phone-tabs`                   | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `employment-type`                 | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `employment-type`                 | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax                    | `/tax`                         |
 | `employment-type`                 | `mobile.sign-in.work-log-row`                                     | mobile/sign-in                       | `/`                            |

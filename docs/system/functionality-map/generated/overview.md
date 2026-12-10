@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 75 | Sections: 497 | Excluded routes: 23
+Mapped pages: 75 | Sections: 499 | Excluded routes: 23
 
 ## web
 
@@ -1007,12 +1007,12 @@ Mapped pages: 75 | Sections: 497 | Excluded routes: 23
 - Route: `/settings/preferences` (auth: `required`, file: `apps/mobile/app/(app)/settings/preferences.tsx`)
 - Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
-| Section             | Component                                                             | Facts read                                | Figures |
-| ------------------- | --------------------------------------------------------------------- | ----------------------------------------- | ------- |
-| `phone-tabs`        | `apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx`    | `phone-tabs`, `enabled-pages-and-widgets` | -       |
-| `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type`       | -       |
-| `check-in-day`      | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day`                            | -       |
-| `sections`          | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `enabled-pages-and-widgets`               | -       |
+| Section             | Component                                                             | Facts read                                                   | Figures |
+| ------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | ------- |
+| `phone-tabs`        | `apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx`    | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | -       |
+| `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type`                          | -       |
+| `check-in-day`      | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day`                                               | -       |
+| `sections`          | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `enabled-pages-and-widgets`                                  | -       |
 
 ### mobile-settings-profile: Profile
 

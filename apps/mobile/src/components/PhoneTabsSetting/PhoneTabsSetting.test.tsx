@@ -50,6 +50,23 @@ describe("PhoneTabsSetting", () => {
     for (const label of expectedLabels) {
       expect(screen.getByRole("radio", { name: label })).toBeOnTheScreen();
     }
+    // Work log is offered only to people who work for themselves.
+    expect(screen.queryByRole("radio", { name: /^Work log/ })).toBeNull();
+  });
+
+  it("offers Work log to the self-employed and keeps it when already picked", async () => {
+    await render(renderSetting(phoneTabsSettingStates.workLog).ui);
+    expect(screen.getByRole("button", { name: "Second tab, Work log" })).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("settings-phone-tab-3"));
+    expect(screen.getByRole("radio", { name: "Work log" })).toBeOnTheScreen();
+    await screen.unmount();
+    // Picked, then Self Assessment went off for an employed person: kept, marked switched off.
+    await render(
+      renderSetting({ phoneTabs: ["invoicing", "accounts", "budget"], enabledPages: [] }).ui,
+    );
+    expect(
+      screen.getByRole("button", { name: "Second tab, Work log (switched off)" }),
+    ).toBeOnTheScreen();
   });
 
   it("calls onChange with the updated three tabs when a new page is picked", async () => {

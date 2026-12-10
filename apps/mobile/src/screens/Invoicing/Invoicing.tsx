@@ -145,6 +145,8 @@ export interface InvoicingProps {
    * `startLogging` focuses its add form. A fresh value also reaches the page kept mounted as a tab.
    */
   logRequest?: string;
+  /** Called once a "Log work" request is taken, so the route can drop it from its params. */
+  onLogHandled?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
   /** The CSV exports' files and share sheet; the phone's own when left out (tests inject them). */
@@ -248,6 +250,7 @@ export function Invoicing({
   marketingOrigin,
   onOpenSelfAssessment,
   logRequest,
+  onLogHandled,
   now = () => new Date(),
   csvShare,
   pdfShare,
@@ -266,6 +269,12 @@ export function Invoicing({
       setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
     }
   }
+  // Dropped from the route once taken, so a remount (the tab coming back) never reopens the sheet.
+  useEffect(() => {
+    if (handledLog !== undefined) {
+      onLogHandled?.();
+    }
+  }, [handledLog, onLogHandled]);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);

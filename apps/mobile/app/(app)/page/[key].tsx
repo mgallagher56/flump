@@ -83,7 +83,8 @@ export default function MorePageRoute() {
           <Loading />
         </>
       ) : (
-        <MorePageBody pageKey={key ?? ""} logRequest={log} />
+        // On the bar, the tab gets the request; this page only closes.
+        <MorePageBody pageKey={key ?? ""} logRequest={tabPath ? undefined : log} />
       )}
     </>
   );

@@ -11,6 +11,13 @@ export const phoneTabsSettingStates = {
     enabledPages: ["accounts", "budget"],
     onChange,
   },
+  /** Self-employed: Work log is offered and picked. */
+  workLog: {
+    phoneTabs: ["invoicing", "accounts", "budget"],
+    enabledPages: [],
+    selfEmployed: true,
+    onChange,
+  },
   disabled: {
     phoneTabs: ["debt", "pension", "mortgage"],
     enabledPages: [],

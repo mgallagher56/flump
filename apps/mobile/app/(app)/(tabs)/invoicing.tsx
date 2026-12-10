@@ -15,6 +15,7 @@ export default function InvoicingTab() {
       onSignOut={shell.signOut}
       marketingOrigin={shell.marketingOrigin}
       logRequest={log}
+      onLogHandled={() => router.setParams({ log: undefined })}
       onOpenSelfAssessment={() => router.push({ pathname: "/page/[key]", params: { key: "tax" } })}
     />
   ) : null;
