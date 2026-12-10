@@ -1582,7 +1582,6 @@
     "apps/e2e/support/destructive-budget.ts": 1,
     "apps/e2e/support/idleHold.ts": 3,
     "apps/e2e/support/links-api.ts": 3,
-    "apps/e2e/support/marketingMotion.ts": 2,
     "apps/e2e/support/personas.ts": 11,
     "apps/e2e/support/rate-limit-retry.ts": 1,
     "apps/e2e/support/read-budget.ts": 2,
@@ -2108,7 +2107,6 @@
   "typescript/unbound-method": {
     "apps/backend/src/observability/request-context.middleware.ts": 1,
     "apps/backend/test/support/sentry-envelope.ts": 1,
-    "apps/e2e/support/marketingMotion.ts": 1,
     "apps/mobile/src/auth/authDeps.ts": 2,
     "apps/web/app/features/pension/components/PensionContributionScenario/PensionContributionScenario.tsx": 1,
     "apps/web/server/listen.ts": 1,
