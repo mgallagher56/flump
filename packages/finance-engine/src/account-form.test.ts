@@ -9,6 +9,7 @@ import {
   accountFieldsFromValues,
   accountFormFromSaved,
   accountFormNeedsPlan,
+  accountFormSections,
   accountFormToSend,
   accountFormValues,
   accountRequestFrom,
@@ -1114,5 +1115,79 @@ describe("the edges the move keeps", () => {
         { id: "m1", type: "Mortgage", accountSubtype: "residential_mortgage" },
       ]),
     ).toMatchObject({ subtype: "home", linkMortgage: { id: "m1" } });
+  });
+});
+
+/** The ids of the sections listed for this input, in order. */
+const sectionIds = (input: Parameters<typeof accountFormSections>[0]) =>
+  accountFormSections(input).map((s) => s.id);
+
+describe("accountFormSections", () => {
+  const ids = sectionIds;
+  const none = { showsOwnership: false, showsProperty: false };
+
+  it("always opens with the account and its amount, in that order", () => {
+    expect(accountFormSections({ type: "Current", ...none })).toEqual([
+      { id: "about", heading: "About the account" },
+      { id: "amount", heading: "What it is worth" },
+    ]);
+  });
+
+  it("calls the amount what you owe for a debt, and what it is worth for anything else", () => {
+    for (const type of ["Mortgage", "Loan", "Credit Card", "Overdraft", "Student Loan"]) {
+      expect(accountFormSections({ type, ...none })[1]?.heading).toBe("What you owe");
+    }
+    for (const type of ["Current", "Saving", "Investment", "Pension", "Property", "Owed"]) {
+      expect(accountFormSections({ type, ...none })[1]?.heading).toBe("What it is worth");
+    }
+  });
+
+  it("shows who it belongs to only when the form shows ownership", () => {
+    expect(ids({ type: "Saving", showsOwnership: true, showsProperty: false })).toEqual([
+      "about",
+      "amount",
+      "ownership",
+    ]);
+    expect(ids({ type: "Saving", showsOwnership: false, showsProperty: false })).toEqual([
+      "about",
+      "amount",
+    ]);
+  });
+
+  it("adds the mortgage term for a mortgage only, after ownership", () => {
+    expect(ids({ type: "Mortgage", showsOwnership: true, showsProperty: false })).toEqual([
+      "about",
+      "amount",
+      "ownership",
+      "mortgageTerm",
+    ]);
+    expect(ids({ type: "Loan", showsOwnership: true, showsProperty: false })).toEqual([
+      "about",
+      "amount",
+      "ownership",
+    ]);
+  });
+
+  it("adds the property last for a mortgage that asks for one, and never for another type", () => {
+    expect(
+      accountFormSections({ type: "Mortgage", showsOwnership: false, showsProperty: true }),
+    ).toEqual([
+      { id: "about", heading: "About the account" },
+      { id: "amount", heading: "What you owe" },
+      { id: "mortgageTerm", heading: "Mortgage term" },
+      { id: "property", heading: "The property" },
+    ]);
+    expect(ids({ type: "Property", showsOwnership: false, showsProperty: true })).toEqual([
+      "about",
+      "amount",
+    ]);
+  });
+
+  it("treats an unknown or missing type as an asset with no mortgage sections", () => {
+    expect(ids({ type: null, showsOwnership: false, showsProperty: true })).toEqual([
+      "about",
+      "amount",
+    ]);
+    expect(accountFormSections({ type: "Nope", ...none })[1]?.heading).toBe("What it is worth");
   });
 });

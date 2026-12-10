@@ -219,6 +219,67 @@ export function accountFieldSet(account: {
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// The form's sections
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * The titled groups the form's fields sit in, in order (owner, 10 December 2026), the same on web
+ * and mobile:
+ * - `about`: name, account type, kind, student loan plan and the note on a type change.
+ * - `amount`: the balance (or amount owed), interest rate, pot status, monthly amount, credit
+ *   limit and the 0% period's end.
+ * - `ownership`: ownership and share and their notes.
+ * - `mortgageTerm`: how it is repaid, years and months left and the fixed rate's end.
+ * - `property`: the property select or the home value field, and the equity line.
+ */
+export type AccountFormSectionId = "about" | "amount" | "ownership" | "mortgageTerm" | "property";
+
+export interface AccountFormSection {
+  id: AccountFormSectionId;
+  /** Read as the group's heading (a fieldset's legend on web, a header on mobile). */
+  heading: string;
+}
+
+export const ACCOUNT_FORM_SECTION_HEADINGS = {
+  about: "About the account",
+  amountWorth: "What it is worth",
+  amountOwed: "What you owe",
+  ownership: "Who it belongs to",
+  mortgageTerm: "Mortgage term",
+  property: "The property",
+} as const;
+
+/**
+ * The sections the form shows for an account of this type, in order. The first two always show
+ * (name, type and balance always do). Ownership shows only when the form shows its fields or its
+ * note, which each app decides (partner mode, a saved joint account); the mortgage's two only for a
+ * mortgage, and its property only when the form asks which property or what it is worth. A
+ * section with nothing in it is never listed.
+ */
+export function accountFormSections(input: {
+  type: string | null | undefined;
+  showsOwnership: boolean;
+  showsProperty: boolean;
+}): Array<AccountFormSection> {
+  const mortgageFields = BY_TYPE[String(input.type)]?.mortgageFields === true;
+  const h = ACCOUNT_FORM_SECTION_HEADINGS;
+  const sections: Array<AccountFormSection> = [
+    { id: "about", heading: h.about },
+    { id: "amount", heading: isOwedAccountType(input.type) ? h.amountOwed : h.amountWorth },
+  ];
+  if (input.showsOwnership) {
+    sections.push({ id: "ownership", heading: h.ownership });
+  }
+  if (mortgageFields) {
+    sections.push({ id: "mortgageTerm", heading: h.mortgageTerm });
+    if (input.showsProperty) {
+      sections.push({ id: "property", heading: h.property });
+    }
+  }
+  return sections;
+}
+
 const sameValue = (a: string, b: string): boolean => {
   if (a === b) {
     return true;

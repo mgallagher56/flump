@@ -690,3 +690,53 @@ describe("AccountForm left open when the connection drops (E12 S7 follow-up)", (
     expect(props.onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+/** The section headers' titles, in the order they show. */
+const headings = () => screen.queryAllByRole("header").map((h) => String(h.props.children));
+
+describe("AccountForm: titled sections, as web's", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("a current account has the account and what it is worth, each a header", async () => {
+    await form(fakeApi(routes(household())), { kind: "add" });
+    expect(headings()).toEqual(["About the account", "What it is worth"]);
+    expect(screen.getByTestId("account-form-section-about")).toBeOnTheScreen();
+    expect(screen.getByTestId("account-form-section-amount")).toBeOnTheScreen();
+  });
+
+  it("a credit card's amount is what you owe, with no ownership without partner mode", async () => {
+    await form(fakeApi(routes(household())), { kind: "add" });
+    await choose("account-form-type", "Credit Card");
+    expect(headings()).toEqual(["About the account", "What you owe"]);
+  });
+
+  it("ownership has its own section with partner mode", async () => {
+    const h = household();
+    await form(
+      fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, partnerMode: true }) })),
+      { kind: "add" },
+    );
+    await choose("account-form-type", "Saving");
+    expect(headings()).toEqual(["About the account", "What it is worth", "Who it belongs to"]);
+  });
+
+  it("a new mortgage with no property adds its term and the property", async () => {
+    await form(
+      fakeApi(
+        routes(household([{ name: "Current account", type: "Current", balance: 100, nov: 100 }])),
+      ),
+      { kind: "add" },
+    );
+    await choose("account-form-type", "Mortgage");
+    expect(headings()).toEqual([
+      "About the account",
+      "What you owe",
+      "Mortgage term",
+      "The property",
+    ]);
+  });
+});

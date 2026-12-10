@@ -1,7 +1,48 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-export const fieldStack = cva({
-  base: { display: "flex", flexDirection: "column", gap: "16px", minWidth: 0 },
+/**
+ * The form: its titled sections, a wider gap between them than between their fields, each after
+ * the first under a quiet rule.
+ */
+export const sectionStack = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "6",
+    minWidth: 0,
+    "& > fieldset + fieldset": {
+      paddingTop: "6",
+      borderTopWidth: "1px",
+      borderTopStyle: "solid",
+      borderTopColor: "border.subtle",
+    },
+  },
+});
+
+/**
+ * One titled group of fields (`accountFormSections`): a fieldset with no frame, so a screen reader
+ * says the legend before each field in it.
+ */
+export const formSection = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "16px",
+    minWidth: 0,
+    margin: 0,
+    padding: 0,
+    border: "none",
+  },
+});
+
+/** The section's heading, the fieldset's legend. */
+export const formSectionLegend = cva({
+  base: {
+    padding: 0,
+    marginBottom: "3",
+    textStyle: "heading.sm",
+    color: "text.primary",
+  },
 });
 
 /** Two short fields side by side (years and months), stacked on a phone. */

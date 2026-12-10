@@ -105,6 +105,8 @@ export const OpenAddDialog: Story = {
     await expect(screen.getByLabelText("Name")).toBeInTheDocument();
     await expect(screen.getByLabelText("Account type")).toBeInTheDocument();
     await expect(screen.queryByRole("tablist")).toBeNull();
+    await expect(screen.getByRole("group", { name: "About the account" })).toBeInTheDocument();
+    await expect(screen.getByRole("group", { name: "What it is worth" })).toBeInTheDocument();
   },
 };
 
@@ -214,6 +216,10 @@ export const MortgageLinksProperty: Story = {
     const link = await screen.findByLabelText("Which property is this mortgage on");
     await expect(link).toHaveValue("h-1");
     await expect(screen.getByLabelText("How it is repaid (optional)")).toBeInTheDocument();
+    // The mortgage's fields sit in their titled sections, after what is owed.
+    await expect(screen.getByRole("group", { name: "What you owe" })).toBeInTheDocument();
+    await expect(screen.getByRole("group", { name: "Mortgage term" })).toBeInTheDocument();
+    await expect(screen.getByRole("group", { name: "The property" })).toContainElement(link);
   },
 };
 
