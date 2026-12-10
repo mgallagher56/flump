@@ -2,7 +2,7 @@ import { selectNetWorthTrend } from "@flump/finance-engine";
 import type { NetWorthTrend } from "@flump/finance-engine";
 import { HeroFigure } from "@repo/ui";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { NetWorthTrendBars } from "./NetWorthTrendBars";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
@@ -107,8 +107,18 @@ export default meta;
 type Story = StoryObj<typeof NetWorthTrendBars>;
 
 const barsIn = (canvasElement: HTMLElement) => [
-  ...(canvasElement.querySelector("svg[aria-hidden='true']")?.querySelectorAll("rect") ?? []),
+  ...(canvasElement
+    .querySelector("svg[aria-hidden='true']")
+    ?.querySelectorAll("rect[data-month]") ?? []),
 ];
+
+const hitArea = (canvasElement: HTMLElement, month: string): Element => {
+  const found = canvasElement.querySelector(`rect[data-hit='${month}']`);
+  if (!found) {
+    throw new Error(`no hit area for ${month}`);
+  }
+  return found;
+};
 
 export const Real: Story = {
   play: async ({ canvasElement }) => {
@@ -227,5 +237,50 @@ export const ForcedColours: Story = {
     for (const bar of barsIn(canvasElement)) {
       await expect(bar.getAttribute("class")).toContain("highContrast:c_CanvasText");
     }
+  },
+};
+
+/** Pointing at an earlier bar lifts it to full ink and names its month and figure (C8). */
+export const PointToRead: Story = {
+  args: { trend: REAL },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.hover(hitArea(canvasElement, "2026-08"));
+    await expect(canvas.getByTestId("net-worth-trend-readout")).toHaveTextContent(
+      "August 2026: £623,500",
+    );
+    await expect(
+      canvasElement.querySelector("rect[data-month='2026-08']")?.getAttribute("opacity"),
+    ).toBe("1");
+  },
+};
+
+/** One Tab stop; the arrow keys step through the months with a ring on the focused bar (C8, A3). */
+export const KeyboardSteps: Story = {
+  args: { trend: REAL },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    await expect(canvas.getByTestId("net-worth-trend-readout")).toHaveTextContent(
+      "September 2026: £629,400",
+    );
+    await expect(canvasElement.querySelectorAll("[data-focus-ring]")).toHaveLength(1);
+  },
+};
+
+/** On a phone the bars sit under the figure and the readout sits under the bars. */
+export const PhoneTapToRead: Story = {
+  args: { trend: REAL },
+  parameters: { viewport: { defaultViewport: "mobile2" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(hitArea(canvasElement, "2026-06"));
+    const readout = canvas.getByTestId("net-worth-trend-readout");
+    await expect(readout).toHaveTextContent("June 2026: £611,800");
+    const plot = canvas.getByTestId("net-worth-trend-plot");
+    await expect(readout.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      plot.getBoundingClientRect().bottom - 1,
+    );
   },
 };

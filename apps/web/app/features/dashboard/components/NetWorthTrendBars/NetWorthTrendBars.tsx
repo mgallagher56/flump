@@ -1,7 +1,8 @@
 import { formatTrendTodayLine, TREND_MAX_GAP_DOTS } from "@flump/finance-engine";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine";
 import { formatMoney, VisuallyHidden } from "@repo/ui";
-import type { FC } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { trendBars } from "./NetWorthTrendBars.styles";
 
@@ -65,6 +66,33 @@ export const todayLine = (netWorth: number): string => {
 
 type Slot = NetWorthTrendBar | null;
 
+/** The readout under a pointed, tapped or focused bar (C8): "October 2026: £635,755". */
+export const readoutLine = (bar: NetWorthTrendBar): string => {
+  const money = formatMoney(bar.netWorth, { fractionDigits: 0 }).text;
+  return bar.isToday ? formatTrendTodayLine(money) : `${formatMonth(bar.month)}: ${money}`;
+};
+
+/** Where a key moves focus from month `index` of `count` (C8), or null for any other key. */
+const stepTo = (key: string, index: number, count: number): number | null => {
+  switch (key) {
+    case "ArrowLeft":
+    case "ArrowUp":
+      return Math.max(0, index - 1);
+    case "ArrowRight":
+    case "ArrowDown":
+      return Math.min(count - 1, index + 1);
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    default:
+      return null;
+  }
+};
+
+/** Focus ring clearance around a bar, in plot units. */
+const RING_GAP = 3;
+
 /**
  * The Home hero's trend bars (A3, G7, G8): rounded solid bars, latest bar full ink and earlier
  * bars at 60% (with the zero line and gap dots at 60% to clear 3:1 in both themes). When every month shown is above zero, heights follow `fittedHeight` (30% floor to
@@ -72,12 +100,47 @@ type Slot = NetWorthTrendBar | null;
  * bars run from a drawn zero line on one uncropped scale. Each missed month draws one quiet dot on
  * the baseline (three at most per break). The drawing stays `aria-hidden`; a visually hidden list
  * reads the check-ins and, when this month has no check-in, today's figure.
+ *
+ * Any bar's figure can be read without hover (C8, A4): pointing at a bar or tapping it shows its
+ * month and figure in a fixed readout and lifts the bar to full ink. The hidden list is also the
+ * keyboard route: each month is a button with one Tab stop between them, the arrow keys (and
+ * Home, End) step through the months, and the focused month gets a ring on its bar and the same
+ * readout. Escape, tapping elsewhere or moving the pointer away clears it (WCAG 1.4.13); Enter
+ * brings it back.
  */
 export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   trend,
   id = "net-worth-trend",
 }) => {
   const slots = trendBars();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [active, setActive] = useState<string | null>(null);
+  const [focusedMonth, setFocusedMonth] = useState<string | null>(null);
+  const [tabStop, setTabStop] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (active === null) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActive(null);
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !rootRef.current?.contains(event.target)) {
+        setActive(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [active]);
+
   const plotSlots: Array<Slot> = [];
   for (const bar of trend.bars) {
     if (bar.missedBefore) {
@@ -90,19 +153,70 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
   }
 
   const slotCount = plotSlots.length;
+  const slotWidth = slotCount === 1 ? 40 : round2((VIEW_WIDTH - 36) / (slotCount - 1));
   const fitted = trend.scale === "fitted";
   const zeroY = fitted ? BASE + 2 : round2(TOP + (trend.zeroLine / 100) * PLOT_HEIGHT);
   const dotY = fitted ? BASE - 2 : zeroY;
   const checkIns = trend.bars.filter((b) => !b.isToday);
+  const todayBar = trend.bars.find((b) => b.isToday);
+  const months = trend.bars.map((b) => b.month);
+  const activeBar = trend.bars.find((b) => b.month === active) ?? null;
+  const stop = tabStop !== null && months.includes(tabStop) ? tabStop : months.at(-1);
+
+  const step = (event: ReactKeyboardEvent<HTMLButtonElement>, month: string) => {
+    const to = stepTo(event.key, months.indexOf(month), months.length);
+    if (to === null) {
+      return;
+    }
+    event.preventDefault();
+    const next = months[to];
+    if (next !== undefined) {
+      itemRefs.current.get(next)?.focus();
+    }
+  };
+
+  const focusItem = (bar: NetWorthTrendBar, text: string) => (
+    <li key={bar.isToday ? "today" : bar.month}>
+      <button
+        onBlur={() => {
+          setFocusedMonth(null);
+          setActive(null);
+        }}
+        onClick={() => setActive(bar.month)}
+        onFocus={() => {
+          setFocusedMonth(bar.month);
+          setActive(bar.month);
+          setTabStop(bar.month);
+        }}
+        onKeyDown={(event) => step(event, bar.month)}
+        ref={(el) => {
+          if (el) {
+            itemRefs.current.set(bar.month, el);
+          } else {
+            itemRefs.current.delete(bar.month);
+          }
+        }}
+        tabIndex={bar.month === stop ? 0 : -1}
+        type="button"
+      >
+        {text}
+      </button>
+    </li>
+  );
 
   return (
-    <div className={slots.root} data-testid={id} id={id}>
+    <div className={slots.root} data-testid={id} id={id} ref={rootRef}>
       <svg
         aria-hidden="true"
         className={slots.plot}
         data-testid={`${id}-plot`}
         focusable="false"
         id={`${id}-plot`}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch" && focusedMonth === null) {
+            setActive(null);
+          }
+        }}
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
       >
         <line
@@ -133,28 +247,70 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
             );
           }
           const h = round2(((fitted ? bar.fittedHeight : bar.height) / 100) * PLOT_HEIGHT);
-          if (h === 0) {
-            return null;
-          }
           const y = fitted ? round2(BASE - h) : round2(TOP + (bar.top / 100) * PLOT_HEIGHT);
+          const x = round2(cx - BAR_WIDTH / 2);
+          const isActive = bar.month === active;
           return (
-            <rect
-              className={bar.latest ? slots.latest : slots.earlier}
-              data-latest={bar.latest ? "true" : "false"}
-              data-month={bar.month}
-              data-today={bar.isToday ? "true" : "false"}
-              fill="currentColor"
-              height={h}
-              key={bar.month}
-              opacity={bar.latest ? 1 : MARK_OPACITY}
-              rx={BAR_RADIUS}
-              width={BAR_WIDTH}
-              x={round2(cx - BAR_WIDTH / 2)}
-              y={y}
-            />
+            <g key={bar.month}>
+              {h === 0 ? null : (
+                <rect
+                  className={bar.latest ? slots.latest : slots.earlier}
+                  data-active={isActive ? "true" : "false"}
+                  data-latest={bar.latest ? "true" : "false"}
+                  data-month={bar.month}
+                  data-today={bar.isToday ? "true" : "false"}
+                  fill="currentColor"
+                  height={h}
+                  opacity={bar.latest || isActive ? 1 : MARK_OPACITY}
+                  rx={BAR_RADIUS}
+                  width={BAR_WIDTH}
+                  x={x}
+                  y={y}
+                />
+              )}
+              {bar.month === focusedMonth ? (
+                <rect
+                  className={slots.ring}
+                  data-focus-ring="true"
+                  fill="none"
+                  height={round2(Math.max(h, 2) + RING_GAP * 2)}
+                  rx={BAR_RADIUS + RING_GAP}
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  width={BAR_WIDTH + RING_GAP * 2}
+                  x={round2(x - RING_GAP)}
+                  y={round2((h === 0 ? zeroY - 1 : y) - RING_GAP)}
+                />
+              ) : null}
+              <rect
+                className={slots.hit}
+                data-hit={bar.month}
+                fill="transparent"
+                height={VIEW_HEIGHT}
+                onClick={() => setActive(bar.month)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "touch") {
+                    setActive(bar.month);
+                  }
+                }}
+                width={slotWidth}
+                x={round2(cx - slotWidth / 2)}
+                y={0}
+              />
+            </g>
           );
         })}
       </svg>
+      {activeBar ? (
+        <p
+          aria-hidden="true"
+          className={slots.readout}
+          data-testid={`${id}-readout`}
+          id={`${id}-readout`}
+        >
+          {readoutLine(activeBar)}
+        </p>
+      ) : null}
       <VisuallyHidden as="div">
         <p>{trendIntro(trend.recordedCount)}</p>
         <ul>
@@ -162,9 +318,9 @@ export const NetWorthTrendBars: FC<NetWorthTrendBarsProps> = ({
             ...(bar.missedBefore
               ? [<li key={`${bar.month}-missed`}>{missedLine(bar.missedBefore)}</li>]
               : []),
-            <li key={bar.month}>{barLine(bar)}</li>,
+            focusItem(bar, barLine(bar)),
           ])}
-          {trend.today ? <li key="today">{todayLine(trend.today.netWorth)}</li> : null}
+          {trend.today && todayBar ? focusItem(todayBar, todayLine(trend.today.netWorth)) : null}
         </ul>
       </VisuallyHidden>
     </div>

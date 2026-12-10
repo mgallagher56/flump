@@ -1,9 +1,10 @@
 import { selectNetWorthTrend } from "@flump/finance-engine";
 import type { NetWorthTrend } from "@flump/finance-engine";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 import { netWorthDelta } from "../../netWorthDelta";
-import { NetWorthTrendBars, todayLine } from "./NetWorthTrendBars";
+import { NetWorthTrendBars, readoutLine, todayLine } from "./NetWorthTrendBars";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });
 const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarried: true });
@@ -19,8 +20,23 @@ const trendOf = (
   return trend;
 };
 
-const rects = (container: HTMLElement) => [...container.querySelectorAll("rect")];
+const rects = (container: HTMLElement) => [
+  ...container.querySelectorAll<SVGRectElement>("rect[data-month]"),
+];
 const gapDots = (container: HTMLElement) => [...container.querySelectorAll("[data-gap-dot]")];
+
+const three = () => trendOf([rec("2026-09", 1000), rec("2026-10", -2500), rec("2026-11", 4000)]);
+const readout = () => screen.queryByTestId("net-worth-trend-readout");
+const bar = (container: HTMLElement, month: string) =>
+  container.querySelector(`rect[data-month="${month}"]`);
+const hit = (container: HTMLElement, month: string): Element => {
+  const found = container.querySelector(`rect[data-hit="${month}"]`);
+  if (!found) {
+    throw new Error(`no hit area for ${month}`);
+  }
+  return found;
+};
+const items = () => screen.getAllByRole("button");
 
 describe("NetWorthTrendBars", () => {
   it("draws solid rounded bars at the engine's fitted heights, with the latest full ink and earlier 60%", () => {
@@ -495,5 +511,151 @@ describe("NetWorthTrendBars", () => {
         }
       },
     );
+  });
+
+  describe("reading any bar without hover (C8, A3, A4)", () => {
+    it("shows a pointed bar's month and figure and lifts it to full ink, then clears on leaving", () => {
+      const { container } = render(<NetWorthTrendBars trend={three()} />);
+      expect(readout()).toBeNull();
+      fireEvent.pointerOver(hit(container, "2026-10"), { pointerType: "mouse" });
+      expect(readout()?.textContent).toBe("October 2026: -£2,500");
+      expect(readout()?.getAttribute("aria-hidden")).toBe("true");
+      expect(bar(container, "2026-10")?.getAttribute("opacity")).toBe("1");
+      expect(bar(container, "2026-09")?.getAttribute("opacity")).toBe("0.6");
+      // No focus ring for a pointer.
+      expect(container.querySelector("[data-focus-ring]")).toBeNull();
+      fireEvent.pointerOut(screen.getByTestId("net-worth-trend-plot"), {
+        pointerType: "mouse",
+        relatedTarget: document.body,
+      });
+      expect(readout()).toBeNull();
+      expect(bar(container, "2026-10")?.getAttribute("opacity")).toBe("0.6");
+    });
+
+    it("keeps a tapped bar's figure after the finger lifts, until a tap elsewhere", () => {
+      const { container } = render(
+        <div>
+          <NetWorthTrendBars trend={three()} />
+          <button type="button">Elsewhere</button>
+        </div>,
+      );
+      // A touch pointerenter alone does not show (the tap's click does).
+      fireEvent.pointerOver(hit(container, "2026-09"), { pointerType: "touch" });
+      expect(readout()).toBeNull();
+      fireEvent.click(hit(container, "2026-09"));
+      expect(readout()?.textContent).toBe("September 2026: £1,000");
+      fireEvent.pointerOut(screen.getByTestId("net-worth-trend-plot"), {
+        pointerType: "touch",
+        relatedTarget: document.body,
+      });
+      expect(readout()?.textContent).toBe("September 2026: £1,000");
+      fireEvent.click(hit(container, "2026-11"));
+      expect(readout()?.textContent).toBe("November 2026: £4,000");
+      // A tap inside the chart keeps it; a tap anywhere else clears it.
+      fireEvent.pointerDown(hit(container, "2026-11"));
+      expect(readout()).not.toBeNull();
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Elsewhere" }));
+      expect(readout()).toBeNull();
+    });
+
+    it("clears on Escape without moving the pointer (WCAG 1.4.13)", () => {
+      const { container } = render(<NetWorthTrendBars trend={three()} />);
+      fireEvent.pointerOver(hit(container, "2026-09"), { pointerType: "mouse" });
+      expect(readout()).not.toBeNull();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(readout()).toBeNull();
+    });
+
+    it("is one Tab stop on the latest month; arrows, Home and End step through the months", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<NetWorthTrendBars trend={three()} />);
+      expect(items().map((b) => b.getAttribute("tabindex"))).toEqual(["-1", "-1", "0"]);
+      await user.tab();
+      expect(document.activeElement).toBe(items()[2]);
+      expect(readout()?.textContent).toBe("November 2026: £4,000");
+      expect(container.querySelectorAll("[data-focus-ring]")).toHaveLength(1);
+      await user.keyboard("{ArrowLeft}");
+      expect(document.activeElement).toBe(items()[1]);
+      expect(readout()?.textContent).toBe("October 2026: -£2,500");
+      expect(bar(container, "2026-10")?.getAttribute("opacity")).toBe("1");
+      await user.keyboard("{Home}");
+      expect(document.activeElement).toBe(items()[0]);
+      await user.keyboard("{ArrowLeft}");
+      expect(document.activeElement).toBe(items()[0]);
+      await user.keyboard("{End}");
+      expect(document.activeElement).toBe(items()[2]);
+      await user.keyboard("{ArrowRight}");
+      expect(document.activeElement).toBe(items()[2]);
+      await user.keyboard("{ArrowUp}");
+      expect(document.activeElement).toBe(items()[1]);
+      // The Tab stop follows the last focused month.
+      expect(items().map((b) => b.getAttribute("tabindex"))).toEqual(["-1", "0", "-1"]);
+      await user.keyboard("{Escape}");
+      expect(readout()).toBeNull();
+      // The ring stays on the focused bar, so focus never goes out of sight (A3).
+      expect(container.querySelectorAll("[data-focus-ring]")).toHaveLength(1);
+      // Enter brings it back.
+      await user.keyboard("{Enter}");
+      expect(readout()?.textContent).toBe("October 2026: -£2,500");
+      await user.tab();
+      expect(readout()).toBeNull();
+      expect(container.querySelector("[data-focus-ring]")).toBeNull();
+    });
+
+    it("skips missed-month lines and reaches today's bar, read as Today", async () => {
+      const user = userEvent.setup();
+      render(
+        <NetWorthTrendBars
+          trend={trendOf([rec("2026-08", 1000), carried("2026-09", 1000), rec("2026-10", 1300)], {
+            now: { month: "2026-11", netWorth: 1400 },
+          })}
+        />,
+      );
+      expect(items().map((b) => b.textContent)).toEqual([
+        "August 2026: £1,000",
+        "October 2026: £1,300",
+        "Today: £1,400",
+      ]);
+      await user.tab();
+      expect(document.activeElement?.textContent).toBe("Today: £1,400");
+      expect(readout()?.textContent).toBe("Today: £1,400");
+      await user.keyboard("{ArrowLeft}");
+      expect(readout()?.textContent).toBe("October 2026: £1,300");
+      await user.keyboard("{ArrowLeft}");
+      expect(readout()?.textContent).toBe("August 2026: £1,000");
+    });
+
+    it("rings a focused month at zero on the zero line, where no bar is drawn", async () => {
+      const user = userEvent.setup();
+      const { container } = render(
+        <NetWorthTrendBars
+          trend={trendOf([rec("2026-09", 0), rec("2026-10", 1000), rec("2026-11", 2000)])}
+        />,
+      );
+      await user.tab();
+      await user.keyboard("{Home}");
+      expect(readout()?.textContent).toBe("September 2026: £0");
+      // Zero line at y = 92; ring box from 92 - 1 - 3 = 88, height max(0, 2) + 6 = 8.
+      const ring = container.querySelector("[data-focus-ring]");
+      expect(ring?.getAttribute("y")).toBe("88");
+      expect(ring?.getAttribute("height")).toBe("8");
+    });
+
+    it("gives every bar a hit area one slot wide and the full plot tall", () => {
+      // 3 slots: step (280 - 36) / 2 = 122; centres 12, 134, 256.
+      const { container } = render(<NetWorthTrendBars trend={three()} />);
+      const hits = [...container.querySelectorAll("rect[data-hit]")];
+      expect(hits.map((r) => [r.getAttribute("x"), r.getAttribute("width")])).toEqual([
+        ["-49", "122"],
+        ["73", "122"],
+        ["195", "122"],
+      ]);
+      expect(hits.every((r) => r.getAttribute("height") === "100")).toBe(true);
+    });
+
+    it("prints the readout with the printed figure (with its sign), not the spoken one", () => {
+      const [first] = three().bars;
+      expect(first && readoutLine({ ...first, netWorth: -6400 })).toBe("September 2026: -£6,400");
+    });
   });
 });

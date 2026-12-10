@@ -93,7 +93,7 @@ export const WithTrendBars: Story = {
     const canvas = within(canvasElement);
     const [hero] = canvas.getAllByTestId("hero-figure");
     const [bars] = within(hero as HTMLElement).getAllByTestId("net-worth-trend");
-    await expect(bars?.querySelectorAll("rect")).toHaveLength(7);
+    await expect(bars?.querySelectorAll("rect[data-month]")).toHaveLength(7);
     await expect(
       within(bars as HTMLElement).getByText("November 2026, the latest: £50,000"),
     ).toBeInTheDocument();
