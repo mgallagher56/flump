@@ -1,0 +1,39 @@
+import { zIndex } from "@flump/tokens/native";
+import { StyleSheet } from "react-native";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+
+/** The plus's size (build spec: 56 points), over the 48 point target. */
+export const QUICK_ACTIONS_BUTTON_SIZE = 56;
+
+/** The gap between the plus and what it sits above (the tab bar, or the bottom safe area). */
+export const quickActionsGap = (theme: Theme) => theme.spacing["4"];
+
+/**
+ * The room the plus takes above the page's bottom edge, which a scrolling page adds below its
+ * content so the last row can scroll clear of it: the plus and a gap above it.
+ */
+export const quickActionsRoom = (theme: Theme) =>
+  QUICK_ACTIONS_BUTTON_SIZE + quickActionsGap(theme);
+
+export const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    layer: { ...StyleSheet.absoluteFill, zIndex: zIndex.overlay },
+    scrim: { ...StyleSheet.absoluteFill, backgroundColor: theme.colors["surface.scrim"] },
+    menuArea: {
+      ...StyleSheet.absoluteFill,
+      justifyContent: "flex-end",
+      paddingHorizontal: theme.spacing["page.gutter.sm"],
+    },
+    menuBox: { flexShrink: 1 },
+    plus: {
+      position: "absolute",
+      width: QUICK_ACTIONS_BUTTON_SIZE,
+      height: QUICK_ACTIONS_BUTTON_SIZE,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: theme.radii.full,
+      backgroundColor: theme.colors["primary.solid"],
+      boxShadow: theme.shadows.buttonPrimary,
+    },
+    plusPressed: { backgroundColor: theme.colors["primary.hover"] },
+  });

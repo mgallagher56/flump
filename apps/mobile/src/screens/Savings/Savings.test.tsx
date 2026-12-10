@@ -12,6 +12,7 @@ import {
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { hostElements, stringProp } from "../../testing/hostTree";
+import { pageActionsProbe } from "../../testing/pageActions";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Savings } from "./Savings";
 
@@ -33,16 +34,19 @@ async function savings(api: Api, { offline = false }: { offline?: boolean } = {}
     onEditAccount: jest.fn(),
     onOpenAccount: jest.fn(),
   };
+  const probe = pageActionsProbe();
   const { ui } = withApi(
-    <ThemeProvider scheme="light">
-      <ShellContext.Provider value={shell(offline)}>
-        <Savings {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
-      </ShellContext.Provider>
-    </ThemeProvider>,
+    probe.wrap(
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider value={shell(offline)}>
+          <Savings {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
+        </ShellContext.Provider>
+      </ThemeProvider>,
+    ),
     api.client,
   );
   await render(ui);
-  return props;
+  return { ...props, probe };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -169,13 +173,7 @@ describe("Savings", () => {
     it("shows web's sections in web's order", async () => {
       await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
-      const order = [
-        "savings-add",
-        "savings-hero",
-        "savings-figures",
-        "savings-list",
-        "savings-what-if",
-      ];
+      const order = ["savings-hero", "savings-figures", "savings-list", "savings-what-if"];
       expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
       expect(screen.queryByRole("header", { name: "Your savings" })).toBeNull();
       expect(
@@ -335,9 +333,11 @@ describe("Savings", () => {
     });
 
     it("offline: the saved figures with no Add account and read-only rows; the what-if stays", async () => {
-      await savings(fakeApi(routes(savingsOwnerHousehold())), { offline: true });
+      const { probe } = await savings(fakeApi(routes(savingsOwnerHousehold())), {
+        offline: true,
+      });
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
-      expect(screen.queryByTestId("savings-add")).toBeNull();
+      expect(probe.actions()).toEqual([]);
       expect(screen.queryByRole("link", { name: /^Cash ISA/ })).toBeNull();
       expect(screen.getByLabelText("Cash ISA, £10,000")).toBeOnTheScreen();
       expect(screen.getByTestId("savings-what-if-toggle")).toBeOnTheScreen();
@@ -438,14 +438,19 @@ describe("Savings", () => {
   });
 
   describe("edits", () => {
-    it("a row opens S8's edit form for that account; Add account opens the add form", async () => {
+    it("a row opens S8's edit form for that account; the plus menu's Add account opens the add form", async () => {
       const h = savingsOwnerHousehold();
       const props = await savings(fakeApi(routes(h)));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
       await u.press(screen.getByRole("link", { name: /^Cash ISA/ }));
       expect(props.onEditAccount).toHaveBeenCalledWith(h.idOf("Cash ISA"));
-      await u.press(screen.getByRole("button", { name: "Add account" }));
+      // No add button on the page (build spec, 10 Dec 2026): it is the plus menu's "On this page".
+      expect(screen.queryByRole("button", { name: "Add account" })).toBeNull();
+      expect(props.probe.actions().map(({ label, sameAs }) => [label, sameAs])).toEqual([
+        ["Add account", "addSavingsAccount"],
+      ]);
+      await props.probe.press("Add account");
       expect(props.onAddAccount).toHaveBeenCalledTimes(1);
     });
   });

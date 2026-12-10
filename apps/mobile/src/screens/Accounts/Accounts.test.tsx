@@ -6,6 +6,7 @@ import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/acc
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
+import { pageActionsProbe } from "../../testing/pageActions";
 import { refreshControl } from "../../testing/refresh";
 import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
 import { Accounts } from "./Accounts";
@@ -20,12 +21,15 @@ async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null =
     onOpenCheckIn: jest.fn(),
     onChangeWhatCounts: jest.fn(),
   };
+  const probe = pageActionsProbe();
   const { ui } = withApi(
-    <Accounts {...props} marketingOrigin="https://m.test.invalid" notice={notice} now={NOW} />,
+    probe.wrap(
+      <Accounts {...props} marketingOrigin="https://m.test.invalid" notice={notice} now={NOW} />,
+    ),
     api.client,
   );
   await render(ui);
-  return props;
+  return { ...props, probe };
 }
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
@@ -125,11 +129,16 @@ describe("Accounts", () => {
     for (const root of Array.isArray(json) ? json : [json]) {
       walk(root);
     }
-    const order = ["accounts-intro", "accounts-add-account", "accounts-hero", "accounts-own"];
+    const order = ["accounts-intro", "accounts-hero", "accounts-own"];
     expect(ids.filter((id) => order.includes(id))).toEqual(order);
-    // One add button on the page, the primary one at the top.
-    expect(screen.getAllByTestId("accounts-add-account")).toHaveLength(1);
-    await userEvent.setup().press(screen.getByRole("button", { name: "Add account" }));
+    // No add button on the page (build spec, 10 Dec 2026): "Add account" is the page's own action
+    // in the quick actions plus menu, and says it repeats the "Add an account" quick action.
+    expect(screen.queryByTestId("accounts-add-account")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add account" })).toBeNull();
+    expect(props.probe.actions().map(({ id, label, sameAs }) => [id, label, sameAs])).toEqual([
+      ["add-account", "Add account", "addAccount"],
+    ]);
+    await props.probe.press("Add account");
     expect(props.onAddAccount).toHaveBeenCalledTimes(1);
     const hidden = { includeHiddenElements: true };
     expect(screen.getByTestId("accounts-own-header-tile", hidden)).toBeTruthy();
@@ -258,7 +267,8 @@ describe("Accounts", () => {
     expect(props.onOpenHistory).toHaveBeenCalledTimes(1);
     await user.press(screen.getByRole("button", { name: "Start monthly check-in" }));
     expect(props.onOpenCheckIn).toHaveBeenCalledTimes(1);
-    await user.press(screen.getByRole("button", { name: "Add account" }));
+    // "Add account" is in the quick actions plus menu ("On this page").
+    await props.probe.press("Add account");
     expect(props.onAddAccount).toHaveBeenCalledTimes(1);
     // A mortgage with no home listed: the line asks for an estimate, added in the app.
     expect(
@@ -589,25 +599,30 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
   it("offers no way to add: no Add account and no Add an estimate, the sentence kept", async () => {
     jest.useFakeTimers();
     const shell = { offline: true } as never;
+    const probe = pageActionsProbe();
     const { ui } = withApi(
-      <ShellContext.Provider value={shell}>
-        <Accounts
-          onSignOut={jest.fn()}
-          onOpenAccount={jest.fn()}
-          onAddAccount={jest.fn()}
-          onAddEstimate={jest.fn()}
-          onOpenHistory={jest.fn()}
-          onOpenCheckIn={jest.fn()}
-          onChangeWhatCounts={jest.fn()}
-          marketingOrigin="https://m.test.invalid"
-          now={NOW}
-        />
-      </ShellContext.Provider>,
+      probe.wrap(
+        <ShellContext.Provider value={shell}>
+          <Accounts
+            onSignOut={jest.fn()}
+            onOpenAccount={jest.fn()}
+            onAddAccount={jest.fn()}
+            onAddEstimate={jest.fn()}
+            onOpenHistory={jest.fn()}
+            onOpenCheckIn={jest.fn()}
+            onChangeWhatCounts={jest.fn()}
+            marketingOrigin="https://m.test.invalid"
+            now={NOW}
+          />
+        </ShellContext.Provider>,
+      ),
       fakeApi(routes(household())).client,
     );
     await render(ui);
     await act(async () => jest.advanceTimersByTimeAsync(0));
     expect(await screen.findByTestId("accounts-hero")).toBeOnTheScreen();
+    // Adding writes: no page action for the plus menu offline.
+    expect(probe.actions()).toEqual([]);
     // A mortgage with no home listed: the sentence stays, with no link to add one.
     expect(
       screen.getByText("Your home's value is not counted until you add an estimate."),

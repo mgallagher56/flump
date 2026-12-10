@@ -35,6 +35,7 @@ import {
   scrollToShowField,
   useKeyboardInset,
 } from "../../device/keyboardInset";
+import { QuickActionsRoomContext } from "../../navigation/pageActions";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
@@ -343,6 +344,10 @@ export function Screen({
     }
   }, [overlay]);
   const overlayRoom = overlay ? overlayHeight : 0;
+  // The quick actions plus floats over the bottom of a tab or stacked page: room below the content
+  // lets the last row scroll clear of it. A sheet is its own window, with no plus over it.
+  const quickActionsAround = useContext(QuickActionsRoomContext);
+  const quickActionsRoom = sheet || claimAround ? 0 : quickActionsAround;
   const viewport = useRef(0);
   const margin = theme.spacing["density.gap"];
   // While pinned, the header covers the top of the scroll area once stuck: its backdrop, from the
@@ -521,9 +526,12 @@ export function Screen({
         StickyHeaderComponent={stickyHeader ? StickyHeaderSlot : undefined}
         contentContainerStyle={[
           content,
-          // Below the content: the page's own space, plus keyboard height and any bottom overlay height.
-          keyboardAware || room > 0 || overlayRoom > 0
-            ? { paddingBottom: theme.spacing["page.top.sm"] + room + overlayRoom }
+          // Below the content: the page's own space, plus keyboard height, any bottom overlay height
+          // and the quick actions plus.
+          keyboardAware || room > 0 || overlayRoom > 0 || quickActionsRoom > 0
+            ? {
+                paddingBottom: theme.spacing["page.top.sm"] + room + overlayRoom + quickActionsRoom,
+              }
             : null,
         ]}
         {...keyboardProps}

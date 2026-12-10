@@ -40,11 +40,10 @@ import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useDebtData } from "../../features/debt/useDebtData";
 import type { DebtDataState, DebtPageState } from "../../features/debt/useDebtData";
+import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
-import { createStyles } from "./Debt.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -231,8 +230,10 @@ function Ready({
   // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
+  usePageActions(
+    offline ? [] : [{ id: "add-debt", label: DEBT.addDebt, onPress: onAddDebt, sameAs: "addDebt" }],
+  );
   if (!page.hasDebts) {
     return (
       <>
@@ -261,10 +262,6 @@ function Ready({
   const firstMissing = page.missingAprIds[0];
   return (
     <>
-      {/* Web's header action on a phone: the page's one primary button, at its own width. */}
-      {offline ? null : (
-        <Button label={DEBT.addDebt} style={styles.action} testID="debt-add" onPress={onAddDebt} />
-      )}
       <HeroFigure
         label={SUMMARY.total}
         value={page.totalDebt}

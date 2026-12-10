@@ -15,6 +15,7 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { bodyField, savedFrom } from "../../testing/bodies";
 import { stringProp } from "../../testing/hostTree";
+import { pageActionsProbe } from "../../testing/pageActions";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
@@ -31,13 +32,16 @@ type Api = ReturnType<typeof fakeApi>;
 async function budget(
   api: Api,
   now: () => Date = NOW,
-  extra: Partial<Pick<BudgetProps, "openWizard" | "onWizardOpened">> = {},
+  extra: Partial<
+    Pick<BudgetProps, "openWizard" | "onWizardOpened" | "addRequest" | "onAddHandled">
+  > = {},
   sections: SectionOpenStore = memorySectionOpenStore(),
 ) {
   const onSignOut = jest.fn();
   const onOpenAccounts = jest.fn();
   const onOpenMortgage = jest.fn();
   const onAddSalary = jest.fn();
+  const probe = pageActionsProbe();
   const { ui, queryClient } = withApi(
     <Budget
       onSignOut={onSignOut}
@@ -51,8 +55,11 @@ async function budget(
     />,
     api.client,
   );
-  const view = await render(<SectionOpenProvider store={sections}>{ui}</SectionOpenProvider>);
+  const view = await render(
+    probe.wrap(<SectionOpenProvider store={sections}>{ui}</SectionOpenProvider>),
+  );
   return {
+    probe,
     onSignOut,
     onOpenAccounts,
     onOpenMortgage,
@@ -1211,11 +1218,18 @@ describe("Budget setup wizard (S15)", () => {
   it("a saved budget lacking common items: Add common budget items adds only those", async () => {
     const h = renterHousehold();
     const api = fakeApi(wizardRoutes(h));
-    await budget(api);
+    const { probe } = await budget(api);
     await screen.findByLabelText(HERO);
     const u = user();
-    await u.press(screen.getByRole("button", { name: "Add common budget items" }));
+    // No button on the page (build spec, 10 Dec 2026): the plus menu's "On this page" has it.
+    expect(screen.queryByRole("button", { name: "Add common budget items" })).toBeNull();
+    expect(probe.actions().map(({ id, label, sameAs }) => [id, label, sameAs])).toEqual([
+      ["add-common", "Add common budget items", undefined],
+    ]);
+    await probe.press("Add common budget items");
     expect(screen.getByText("Groceries: already in your budget")).toBeOnTheScreen();
+    // While the wizard shows, the page has no action of its own.
+    expect(probe.actions()).toEqual([]);
     await u.press(screen.getByTestId("budget-wizard-add"));
     await settle();
     const names = api.calls
@@ -1231,9 +1245,10 @@ describe("Budget setup wizard (S15)", () => {
       { name: "Groceries", category: "expenses", amount: 250, isEssential: true },
     ]);
     const api = fakeApi(wizardRoutes(h));
-    await budget(api);
+    const { probe } = await budget(api);
     const u = user();
-    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
+    await screen.findByTestId("budget-categories");
+    await probe.press("Add common budget items");
     await u.press(screen.getByTestId("budget-wizard-add"));
     await settle();
     expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
@@ -1275,6 +1290,7 @@ describe("Budget setup wizard (S15)", () => {
     ["the page", renterHousehold()],
   ])("offline: no wizard from %s, where nothing saves", async (_where, h) => {
     const onWizardOpened = jest.fn();
+    const probe = pageActionsProbe();
     const { ui } = withApi(
       <ShellContext.Provider value={OFFLINE_SHELL}>
         <Budget
@@ -1291,9 +1307,10 @@ describe("Budget setup wizard (S15)", () => {
       </ShellContext.Provider>,
       fakeApi(wizardRoutes(h)).client,
     );
-    await render(ui);
+    await render(probe.wrap(ui));
     await settle();
     expect(screen.queryByText(/^Add common budget items$/)).toBeNull();
+    expect(probe.actions()).toEqual([]);
     expect(screen.queryByTestId("budget-wizard")).toBeNull();
     // The request is dropped, so the wizard never opens unexpectedly once back online.
     expect(onWizardOpened).toHaveBeenCalledTimes(1);
@@ -1395,5 +1412,75 @@ describe("Budget setup wizard (S15)", () => {
     );
     expect(await screen.findByRole("header", { name: "Set up your budget" })).toBeOnTheScreen();
     expect(onWizardOpened).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the Add an expense quick action (?add=)", () => {
+  it("opens the add sheet on everyday expenses once per request, and says it took it", async () => {
+    const onAddHandled = jest.fn();
+    await budget(fakeApi(routes(renterHousehold())), NOW, {
+      addRequest: "expense-1",
+      onAddHandled,
+    });
+    expect(await screen.findByTestId("budget-entry-sheet")).toBeOnTheScreen();
+    // The add form's title names the category: everyday expenses ("Expenses").
+    expect(screen.getByText("Add to expenses")).toBeOnTheScreen();
+    expect(onAddHandled).toHaveBeenCalledTimes(1);
+    await user().press(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+    // The same request again (a rerender before the route forgets it) opens nothing.
+    await settle();
+    expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+    expect(onAddHandled).toHaveBeenCalledTimes(1);
+  });
+
+  it("a new request opens the sheet again on the page kept mounted as a tab", async () => {
+    const api = fakeApi(routes(renterHousehold()));
+    const ui = (addRequest: string) =>
+      withApi(
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+          addRequest={addRequest}
+        />,
+        api.client,
+      ).ui;
+    const view = await render(ui("expense-1"));
+    expect(await screen.findByTestId("budget-entry-sheet")).toBeOnTheScreen();
+    await user().press(screen.getByRole("button", { name: "Cancel" }));
+    await view.rerender(ui("expense-1"));
+    expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+    await view.rerender(ui("expense-2"));
+    expect(await screen.findByTestId("budget-entry-sheet")).toBeOnTheScreen();
+  });
+
+  it("offline: drops the request with no sheet, as nothing saves", async () => {
+    const onAddHandled = jest.fn();
+    const { ui } = withApi(
+      <ShellContext.Provider value={OFFLINE_SHELL}>
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+          addRequest="expense-1"
+          onAddHandled={onAddHandled}
+        />
+      </ShellContext.Provider>,
+      fakeApi(routes(renterHousehold())).client,
+    );
+    await render(ui);
+    await settle();
+    expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
+    expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+    expect(onAddHandled).toHaveBeenCalledTimes(1);
   });
 });

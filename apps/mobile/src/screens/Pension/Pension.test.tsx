@@ -14,6 +14,7 @@ import {
 } from "../../features/pension/pensionTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { pageActionsProbe } from "../../testing/pageActions";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pension } from "./Pension";
 
@@ -39,16 +40,19 @@ async function pension(
     onEditPot: jest.fn(),
     onOpenRetirement: jest.fn(),
   };
+  const probe = pageActionsProbe();
   const { ui } = withApi(
-    <ThemeProvider scheme={scheme}>
-      <ShellContext.Provider value={shellFor(offline)}>
-        <Pension {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
-      </ShellContext.Provider>
-    </ThemeProvider>,
+    probe.wrap(
+      <ThemeProvider scheme={scheme}>
+        <ShellContext.Provider value={shellFor(offline)}>
+          <Pension {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
+        </ShellContext.Provider>
+      </ThemeProvider>,
+    ),
     api.client,
   );
   await render(ui);
-  return props;
+  return { ...props, probe };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -408,7 +412,6 @@ describe("Pension", () => {
       const ids = testIdsInOrder();
       const at = (id: string) => ids.indexOf(id);
       const order = [
-        "pension-add-pot",
         "pension-hero",
         "pension-figures",
         "pension-retirement",
@@ -429,13 +432,18 @@ describe("Pension", () => {
       expect(Linking.openURL).not.toHaveBeenCalledWith(expect.stringContaining("/app/retirement"));
     });
 
-    it("a pot row opens S8's edit form; Add pension pot opens the add form", async () => {
+    it("a pot row opens S8's edit form; the plus menu's Add pension pot opens the add form", async () => {
       const h = ownerPensionHousehold();
       const props = await pension(fakeApi(routes(h)));
       await screen.findByLabelText(OWNER_HERO);
       await user().press(screen.getByRole("link", { name: "Workplace pension, Current pot" }));
       expect(props.onEditPot).toHaveBeenCalledWith(h.idOf("Workplace pension"));
-      await user().press(screen.getByTestId("pension-add-pot"));
+      // No add button at the top (build spec, 10 Dec 2026): it is the plus menu's "On this page".
+      expect(screen.queryByTestId("pension-add-pot")).toBeNull();
+      expect(props.probe.actions().map(({ label, sameAs }) => [label, sameAs])).toEqual([
+        ["Add pension pot", "addPensionPot"],
+      ]);
+      await props.probe.press("Add pension pot");
       expect(props.onAddPot).toHaveBeenCalledTimes(1);
     });
 
@@ -541,9 +549,12 @@ describe("Pension", () => {
     });
 
     it("offline: the saved figures with no add, edit or details form; the what-if stays", async () => {
-      await pension(fakeApi(routes(ownerPensionHousehold())), { offline: true });
+      const { probe } = await pension(fakeApi(routes(ownerPensionHousehold())), {
+        offline: true,
+      });
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       expect(screen.queryByTestId("pension-add-pot")).toBeNull();
+      expect(probe.actions()).toEqual([]);
       expect(screen.queryAllByRole("link", { name: /Current pot/ })).toHaveLength(0);
       await press("pension-details-facts-toggle");
       expect(screen.queryByTestId("pension-details-edit")).toBeNull();

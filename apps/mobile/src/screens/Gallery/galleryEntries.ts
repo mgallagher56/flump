@@ -165,6 +165,13 @@ import { ProgressRing } from "../../components/ProgressRing/ProgressRing";
 import { progressRingStates } from "../../components/ProgressRing/ProgressRing.states";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { projectionNoticeStates } from "../../components/ProjectionNotice/ProjectionNotice.states";
+import { QuickActionsButton } from "../../components/QuickActionsButton/QuickActionsButton";
+import type { QuickActionsButtonProps } from "../../components/QuickActionsButton/QuickActionsButton";
+import { quickActionsButtonStates } from "../../components/QuickActionsButton/QuickActionsButton.states";
+import { QuickActionsMenu } from "../../components/QuickActionsMenu/QuickActionsMenu";
+import { quickActionsMenuStates } from "../../components/QuickActionsMenu/QuickActionsMenu.states";
+import { QuickActionsSetting } from "../../components/QuickActionsSetting/QuickActionsSetting";
+import { quickActionsSettingStates } from "../../components/QuickActionsSetting/QuickActionsSetting.states";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate";
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
 import { RateChangeTool } from "../../components/RateChangeTool/RateChangeTool";
@@ -368,6 +375,27 @@ function OrbGroupPreview(props: OrbGroupProps) {
   );
 }
 
+/**
+ * The plus floats over the page in a layer the size of its parent, so the gallery gives it a
+ * phone-page-sized box on the canvas to float in, with its menu open where the state says so.
+ */
+function QuickActionsButtonPreview(props: QuickActionsButtonProps) {
+  const theme = useTheme();
+  return createElement(
+    View,
+    {
+      style: {
+        alignSelf: "stretch",
+        height: theme.spacing["32"] * 4,
+        borderRadius: theme.radii.panel,
+        backgroundColor: theme.colors["surface.canvas"],
+        overflow: "hidden",
+      },
+    },
+    createElement(QuickActionsButton, props),
+  );
+}
+
 /** Every component in `src/components`, with every named state from its `X.states.ts`. */
 export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("Text", Text, textStates),
@@ -421,6 +449,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
+  entry("QuickActionsSetting", QuickActionsSetting, quickActionsSettingStates),
+  entry("QuickActionsMenu", QuickActionsMenu, quickActionsMenuStates),
+  entry("QuickActionsButton", QuickActionsButtonPreview, quickActionsButtonStates),
   entry("PercentInput", PercentInput, percentInputStates),
   entry("WholeNumberInput", WholeNumberInput, wholeNumberInputStates),
   entry("DateField", DateField, dateFieldStates),

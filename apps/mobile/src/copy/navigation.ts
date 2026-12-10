@@ -62,3 +62,13 @@ export const noMailApp = (address: string) =>
 
 /** The line under Sign out naming this build, so feedback and support can say which one. */
 export const appVersionLine = (version: string) => `Version ${version}`;
+
+/** The plus above the tab bar and its menu (Marc, 10 Dec 2026 build spec): web's words. */
+export const QUICK_ACTIONS_MENU = {
+  button: "Quick actions",
+  title: "Quick actions",
+  onThisPage: "On this page",
+  yours: "Your quick actions",
+  choose: "Choose quick actions",
+  close: "Close",
+} as const;

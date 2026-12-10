@@ -7,6 +7,7 @@ import { household, NOW, routes } from "../../features/check-in/checkInTestData"
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
+import { pageActionsProbe } from "../../testing/pageActions";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Debt } from "./Debt";
 
@@ -25,16 +26,19 @@ async function debt(
     onOpenAccount: jest.fn(),
     onOpenBudget: jest.fn(),
   };
+  const probe = pageActionsProbe();
   const { ui } = withApi(
-    <ThemeProvider scheme={scheme}>
-      <ShellContext.Provider value={{ offline } as never}>
-        <Debt {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
-      </ShellContext.Provider>
-    </ThemeProvider>,
+    probe.wrap(
+      <ThemeProvider scheme={scheme}>
+        <ShellContext.Provider value={{ offline } as never}>
+          <Debt {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
+        </ShellContext.Provider>
+      </ThemeProvider>,
+    ),
     api.client,
   );
   await render(ui);
-  return props;
+  return { ...props, probe };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -166,7 +170,6 @@ describe("Debt", () => {
       await debt(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const order = [
-        "debt-add",
         "debt-hero",
         "debt-figures",
         "debt-list",
@@ -312,9 +315,9 @@ describe("Debt", () => {
     });
 
     it("offline: the saved figures with no Add a debt and read-only rows; the what-if stays", async () => {
-      await debt(fakeApi(routes(ownerHousehold())), { offline: true });
+      const { probe } = await debt(fakeApi(routes(ownerHousehold())), { offline: true });
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
-      expect(screen.queryByTestId("debt-add")).toBeNull();
+      expect(probe.actions()).toEqual([]);
       expect(screen.queryByRole("link", { name: /^Car loan/ })).toBeNull();
       expect(screen.getByLabelText("Car loan, Personal loan, £8,400")).toBeOnTheScreen();
       expect(screen.getByTestId("debt-what-if-toggle")).toBeOnTheScreen();
@@ -416,14 +419,19 @@ describe("Debt", () => {
   });
 
   describe("links and edits", () => {
-    it("a row opens S8's edit form for that debt; Add a debt opens the add form", async () => {
+    it("a row opens S8's edit form for that debt; the plus menu's Add a debt opens the add form", async () => {
       const h = ownerHousehold();
       const props = await debt(fakeApi(routes(h)));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
       await u.press(screen.getByRole("link", { name: /^Car loan/ }));
       expect(props.onEditDebt).toHaveBeenCalledWith(h.idOf("Car loan"));
-      await u.press(screen.getByRole("button", { name: "Add a debt" }));
+      // No add button on the page (build spec, 10 Dec 2026): it is the plus menu's "On this page".
+      expect(screen.queryByRole("button", { name: "Add a debt" })).toBeNull();
+      expect(props.probe.actions().map(({ label, sameAs }) => [label, sameAs])).toEqual([
+        ["Add a debt", "addDebt"],
+      ]);
+      await props.probe.press("Add a debt");
       expect(props.onAddDebt).toHaveBeenCalledTimes(1);
     });
 

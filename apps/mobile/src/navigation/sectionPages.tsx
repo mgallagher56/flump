@@ -12,6 +12,7 @@ import { SelfAssessment } from "../screens/SelfAssessment/SelfAssessment";
 import { useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
 import { tabPathFor, usePhoneTabs } from "./phoneTabs";
+import { ADD_ACCOUNT_TYPE, openAddAccount } from "./quickActions";
 import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
 
 /**
@@ -30,9 +31,6 @@ export const openTool = (slug: string) =>
  * Debt screen: the app's own calculator (S14).
  */
 const openOverpayOrSave = () => openTool("mortgage-overpayment-vs-isa-calculator");
-
-/** S8's add form, opened on a starting type. */
-const addAccount = (type: string) => router.push({ pathname: "/accounts/new", params: { type } });
 
 /** S8's edit form; delete sits inside it. */
 const editAccount = (id: string) =>
@@ -57,7 +55,7 @@ export function DebtSectionPage() {
         marketingOrigin={shell.marketingOrigin}
         onOpenCompare={openOverpayOrSave}
         onOpenCalculators={() => openPage("tools")}
-        onAddDebt={() => addAccount("Credit Card")}
+        onAddDebt={() => openAddAccount(ADD_ACCOUNT_TYPE.debt)}
         onEditDebt={editAccount}
         onOpenAccount={openAccount}
         onOpenBudget={() => openTab("/budget")}
@@ -106,7 +104,7 @@ export function MortgageSectionPage() {
         }}
         onOpenOverpayOrSave={openOverpayOrSave}
         onOpenEstimates={openMortgageEstimates}
-        onAddMortgage={() => addAccount("Mortgage")}
+        onAddMortgage={() => openAddAccount(ADD_ACCOUNT_TYPE.mortgage)}
         onEditMortgage={editAccount}
         onOpenAccounts={() => openTab("/accounts")}
         openRateChange={tool === RATE_CHANGE_TOOL}
@@ -125,7 +123,7 @@ export function SavingsSectionPage() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         onOpenEstimates={openMortgageEstimates}
-        onAddAccount={() => addAccount("Saving")}
+        onAddAccount={() => openAddAccount(ADD_ACCOUNT_TYPE.savings)}
         onEditAccount={editAccount}
         onOpenAccount={openAccount}
       />
@@ -144,7 +142,7 @@ export function PensionSectionPage() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         onOpenPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
-        onAddPot={() => addAccount("Pension")}
+        onAddPot={() => openAddAccount(ADD_ACCOUNT_TYPE.pensionPot)}
         onEditPot={editAccount}
         onOpenRetirement={() => openPage("retirement")}
       />

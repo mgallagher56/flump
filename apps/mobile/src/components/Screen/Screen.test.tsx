@@ -7,6 +7,7 @@ import { Animated, Keyboard, Modal, Platform, StatusBar, TextInput } from "react
 import type { ScrollViewProps, StyleProp, ViewInstance, ViewStyle } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
+import { QuickActionsRoomContext } from "../../navigation/pageActions";
 import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
@@ -482,6 +483,24 @@ describe("Screen", () => {
     await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
     expect(scrollTo).not.toHaveBeenCalled();
     jest.restoreAllMocks();
+  });
+
+  it("under the quick actions plus, a page keeps its room below the content; a sheet does not", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <QuickActionsRoomContext.Provider value={72}>
+          <Screen testID="s">
+            <Text>Page</Text>
+          </Screen>
+          <Screen testID="sheet" sheet>
+            <Text>Sheet</Text>
+          </Screen>
+        </QuickActionsRoomContext.Provider>
+      </ThemeProvider>,
+    );
+    // page.top.sm (20) plus the plus's 72 (56 high and a 16 point gap): 92.
+    expect(flat(scrollViews()[0]?.props.contentContainerStyle).paddingBottom).toBe(92);
+    expect(flat(scrollViews()[1]?.props.contentContainerStyle).paddingBottom).toBeUndefined();
   });
 
   it("with the keyboard closed a plain page adds no room below its content, and taps still act while a keyboard is open", async () => {

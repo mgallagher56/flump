@@ -77,10 +77,14 @@ import {
 import { useBudgetData } from "../../features/budget/useBudgetData";
 import type { BudgetDataState, BudgetPageState } from "../../features/budget/useBudgetData";
 import { wizardHousingPayment } from "../../features/budget/wizardHousing";
+import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
+
+/** Where the "Add an expense" quick action opens the add sheet: everyday expenses. */
+const ADD_EXPENSE_CATEGORY = "expenses";
 
 /** The Budget tab sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
@@ -114,6 +118,13 @@ export interface BudgetProps {
    * route forgets the request, so Back or a later visit never reopens it.
    */
   onWizardOpened?: () => void;
+  /**
+   * The "Add an expense" quick action (`/budget?add=`): a fresh value opens the add sheet on
+   * everyday expenses once, as Work log's `log` does. Dropped offline or when not set up.
+   */
+  addRequest?: string;
+  /** Called once an add request is taken or dropped, so the route can forget it. */
+  onAddHandled?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -137,6 +148,8 @@ export function Budget({
   onAddSalary,
   openWizard = false,
   onWizardOpened,
+  addRequest,
+  onAddHandled,
   now = () => new Date(),
 }: BudgetProps) {
   const data = useBudgetData(now);
@@ -157,6 +170,11 @@ export function Budget({
       onWizardOpened?.();
     }
   }, [openWizard, notSetUp, onWizardOpened]);
+  useEffect(() => {
+    if (addRequest !== undefined && notSetUp) {
+      onAddHandled?.();
+    }
+  }, [addRequest, notSetUp, onAddHandled]);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -184,6 +202,8 @@ export function Budget({
         onMessage={showMessages}
         openWizard={openWizard}
         onWizardOpened={onWizardOpened}
+        addRequest={addRequest}
+        onAddHandled={onAddHandled}
       />
     </Screen>
   );
@@ -199,6 +219,8 @@ function Body({
   onMessage,
   openWizard,
   onWizardOpened,
+  addRequest,
+  onAddHandled,
 }: {
   data: Exclude<BudgetDataState, { status: "notSetUp" }>;
   skeleton: boolean;
@@ -209,6 +231,8 @@ function Body({
   onMessage: () => void;
   openWizard: boolean;
   onWizardOpened?: () => void;
+  addRequest?: string;
+  onAddHandled?: () => void;
 }) {
   if (data.status === "error") {
     // Never "No budget yet" or £0 for a failed read; out of step never blames the connection.
@@ -246,6 +270,8 @@ function Body({
       onMessage={onMessage}
       openWizard={openWizard}
       onWizardOpened={onWizardOpened}
+      addRequest={addRequest}
+      onAddHandled={onAddHandled}
     />
   );
 }
@@ -280,6 +306,8 @@ function Ready({
   onMessage,
   openWizard,
   onWizardOpened,
+  addRequest,
+  onAddHandled,
 }: {
   data: ReadyData;
   links: BudgetWebLinks;
@@ -290,6 +318,8 @@ function Ready({
   onMessage: () => void;
   openWizard: boolean;
   onWizardOpened?: () => void;
+  addRequest?: string;
+  onAddHandled?: () => void;
 }) {
   const { page, saved, housingStatus, customCategories } = data;
   const writes = useBudgetWrites();
@@ -313,6 +343,35 @@ function Ready({
     [saved],
   );
   const missingCommon = missingWizardCommonItems(savedRows).length > 0;
+  // Web's header button "Add common budget items" (only while some common item is missing, never
+  // offline) is the page's own action in the quick actions plus menu ("On this page").
+  usePageActions(
+    missingCommon && !offline && view === "budget" && !page.isEmpty
+      ? [
+          {
+            id: "add-common",
+            label: CATEGORIES.addCommonItems,
+            onPress: () => setView("wizardAdd"),
+          },
+        ]
+      : [],
+  );
+  const [sheet, setSheet] = useState<Sheet>(null);
+  // The "Add an expense" quick action: each new request opens the add sheet once, unless a sheet is
+  // already open; never offline. Adjusted during render, as the wizard request below.
+  const [handledAdd, setHandledAdd] = useState<string | undefined>(undefined);
+  if (addRequest !== undefined && addRequest !== handledAdd) {
+    setHandledAdd(addRequest);
+    if (!offline && sheet === null) {
+      setSheet({ mode: "add", category: ADD_EXPENSE_CATEGORY, requestKey: Crypto.randomUUID() });
+    }
+  }
+  // Dropped from the route once taken, so the tab coming back never reopens the sheet.
+  useEffect(() => {
+    if (handledAdd !== undefined) {
+      onAddHandled?.();
+    }
+  }, [handledAdd, onAddHandled]);
   // Setup's "Finish and add common budget items" or Home's strip: once per param, never offline.
   // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
   const [wizardRequest, setWizardRequest] = useState(false);
@@ -336,7 +395,6 @@ function Ready({
     wizardOpenedReported.current = true;
     onWizardOpened?.();
   }, [openWizard, onWizardOpened]);
-  const [sheet, setSheet] = useState<Sheet>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   useEffect(() => {
@@ -421,16 +479,6 @@ function Ready({
       ) : (
         <>
           <Overview page={page} links={links} onAddSalary={onAddSalary} />
-          {/* Web's header button: only while some common item is missing, never offline. */}
-          {missingCommon && !offline ? (
-            <Button
-              label={CATEGORIES.addCommonItems}
-              variant="outline"
-              size="sm"
-              testID="budget-add-common"
-              onPress={() => setView("wizardAdd")}
-            />
-          ) : null}
           <BudgetCategoryList
             rows={page.categories.map((row) => ({
               category: row.category,

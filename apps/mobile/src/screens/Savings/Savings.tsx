@@ -49,11 +49,10 @@ import { amountProblem, amountProblemMessage } from "../../features/accounts/acc
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
 import { goalItem, goalPounds, useSavingsGoals } from "../../features/savings/useSavingsGoals";
+import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
-import { createStyles } from "./Savings.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -222,8 +221,19 @@ function Ready({
   // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
+  usePageActions(
+    offline
+      ? []
+      : [
+          {
+            id: "add-account",
+            label: SAVINGS.addAccount,
+            onPress: onAddAccount,
+            sameAs: "addSavingsAccount",
+          },
+        ],
+  );
   const banner = <TaxRatesStatusBanner rates={page.ratesContext} />;
   if (page.accountCount === 0) {
     return (
@@ -253,15 +263,6 @@ function Ready({
   const items = page.strip.map((card) => stripItem(card, page.accountCount));
   return (
     <>
-      {/* Web's header action on a phone: the page's one primary button, at its own width. */}
-      {offline ? null : (
-        <Button
-          label={SAVINGS.addAccount}
-          style={styles.action}
-          testID="savings-add"
-          onPress={onAddAccount}
-        />
-      )}
       {banner}
       <HeroFigure
         label={SUMMARY.total}

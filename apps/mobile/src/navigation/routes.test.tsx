@@ -1302,3 +1302,120 @@ describe("the signed-in routes", () => {
     });
   });
 });
+
+/** Opens the plus drawn last: a stacked page's own, over the tabs kept mounted beneath. */
+async function openMenu() {
+  const buttons = screen.getAllByRole("button", { name: "Quick actions" });
+  const button = buttons.at(-1);
+  if (!button) {
+    throw new Error("No quick actions plus");
+  }
+  await userEvent.setup().press(button);
+}
+
+/** The plus menu's items, in order: the page's own, then the quick actions. */
+function menuIds(): Array<string> {
+  return screen
+    .getAllByTestId(/^quick-actions-(page|item)-/)
+    .map((node) => String(node.props.testID))
+    .filter((id) => !id.endsWith("-tile"));
+}
+
+describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
+  it("on Accounts: the page's Add account first, then the defaults less the one it repeats", async () => {
+    const { router } = await openApp("/accounts");
+    await screen.findByTestId("accounts-hero");
+    // No in-page main button: the check-in stays under the hero.
+    expect(screen.queryByTestId("accounts-add-account")).toBeNull();
+    expect(screen.getByRole("button", { name: "Start monthly check-in" })).toBeOnTheScreen();
+    await openMenu();
+    expect(menuIds()).toEqual([
+      "quick-actions-page-add-account",
+      "quick-actions-item-addExpense",
+      "quick-actions-item-checkIn",
+    ]);
+    await userEvent.setup().press(screen.getByTestId("quick-actions-page-add-account"));
+    expect(router.getPathname()).toBe("/accounts/new");
+  });
+
+  it("on Home: no page action; Add an expense opens Budget's add sheet on everyday expenses", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await openMenu();
+    expect(screen.queryByTestId("quick-actions-on-page")).toBeNull();
+    expect(menuIds()).toEqual([
+      "quick-actions-item-addExpense",
+      "quick-actions-item-addAccount",
+      "quick-actions-item-checkIn",
+    ]);
+    await userEvent.setup().press(screen.getByTestId("quick-actions-item-addExpense"));
+    expect(router.getPathname()).toBe("/budget");
+    expect(await screen.findByTestId("budget-entry-sheet")).toBeOnTheScreen();
+    expect(screen.getByText("Add to expenses")).toBeOnTheScreen();
+  });
+
+  it("Start monthly check-in opens the check-in, and Choose quick actions the Settings picker", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await openMenu();
+    await userEvent.setup().press(screen.getByTestId("quick-actions-item-checkIn"));
+    expect(router.getPathname()).toBe("/check-in");
+    await act(async () => appRouter.back());
+    await openMenu();
+    await userEvent.setup().press(screen.getByTestId("quick-actions-choose"));
+    expect(router.getPathname()).toBe("/settings/preferences");
+    expect(router.getSearchParams()).toMatchObject({ focus: "quick-actions" });
+  });
+
+  it("follows the saved pick, hides a switched-off page's action, and Log work for the employed", async () => {
+    const h = household();
+    h.profile = {
+      ...h.profile,
+      employmentType: "employed",
+      enabledPages: ["accounts", "budget", "savings", "pension", "mortgage"],
+      quickActions: ["addDebt", "logWork", "addPensionPot", "addSavingsAccount"],
+    };
+    const { router } = await openApp("/", { status: "signedIn" }, h);
+    await screen.findByTestId("home");
+    await openMenu();
+    // Debt is switched off; Log work needs self-employed work or Self Assessment on.
+    expect(menuIds()).toEqual([
+      "quick-actions-item-addPensionPot",
+      "quick-actions-item-addSavingsAccount",
+    ]);
+    await userEvent.setup().press(screen.getByTestId("quick-actions-item-addPensionPot"));
+    expect(router.getPathname()).toBe("/accounts/new");
+    expect(router.getSearchParams()).toMatchObject({ type: "Pension" });
+  });
+
+  it("on a page stacked over the tabs (Savings off the bar), its own plus has the page's action", async () => {
+    const { router } = await openApp("/page/savings");
+    await screen.findByTestId("savings");
+    await openMenu();
+    expect(screen.getByTestId("quick-actions-page-add-account")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("quick-actions-page-add-account"));
+    expect(router.getPathname()).toBe("/accounts/new");
+    expect(router.getSearchParams()).toMatchObject({ type: "Saving" });
+  });
+
+  it("Log work, for the self-employed, opens Work log and invoicing at its add sheet", async () => {
+    const h = household();
+    h.profile = {
+      ...h.profile,
+      employmentType: "self-employed",
+      quickActions: ["logWork"],
+    };
+    const { router } = await openApp("/", { status: "signedIn" }, h);
+    await screen.findByTestId("home");
+    await openMenu();
+    expect(menuIds()).toEqual(["quick-actions-item-logWork"]);
+    await userEvent.setup().press(screen.getByTestId("quick-actions-item-logWork"));
+    expect(router.getPathname()).toBe("/page/invoicing");
+  });
+
+  it("restored offline: no plus, as every action writes", async () => {
+    await openApp("/", { status: "restoredOffline" });
+    expect(screen.getByRole("header", { name: "We could not reach Flump" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
+  });
+});

@@ -48,6 +48,7 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { usePensionData } from "../../features/pension/usePensionData";
 import type { PensionDataState } from "../../features/pension/usePensionData";
+import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -93,9 +94,14 @@ export function Pension({
   const data = usePensionData(now);
   const { refreshAll } = useCheckInQueries();
   const skeleton = useDelayedLoading(data.status === "loading");
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
   const offline = useContext(ShellContext)?.offline ?? false;
+  // The page's main action lives in the quick actions plus menu ("On this page"), once the page
+  // has read, never offline.
+  usePageActions(
+    offline || data.status !== "ready"
+      ? []
+      : [{ id: "add-pot", label: PENSION.addPot, onPress: onAddPot, sameAs: "addPensionPot" }],
+  );
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -113,21 +119,7 @@ export function Pension({
   return (
     <Screen edges={EDGES} testID="pension" onRefresh={refreshAll}>
       {/* The title is the header's page title. With nothing saved the empty state explains. */}
-      {page && !page.isEmpty ? (
-        <>
-          <Text color="secondary">{PENSION.description}</Text>
-          {offline ? null : (
-            <Button
-              label={PENSION.addPot}
-              variant="outline"
-              size="sm"
-              style={styles.action}
-              testID="pension-add-pot"
-              onPress={onAddPot}
-            />
-          )}
-        </>
-      ) : null}
+      {page && !page.isEmpty ? <Text color="secondary">{PENSION.description}</Text> : null}
       <Body
         data={data}
         skeleton={skeleton}
