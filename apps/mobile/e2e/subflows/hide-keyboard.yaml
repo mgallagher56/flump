@@ -1,13 +1,7 @@
-# Dismisses the software keyboard on both platforms, strictly: the step fails while a keyboard is
-# still up. On Android Maestro's hideKeyboard sends a back event. On iOS the page is first dragged
-# a short way, as a person would, which every Screen turns into a dismissal with
-# keyboardDismissMode="on-drag" (number pads included); Maestro's hideKeyboard then checks it is
-# gone and fails if it is not. Maestro's own iOS dismissal is a flick of 3% of the screen in 50 ms
-# from the centre: too quick for UIKit to start a scroll view's drag, so the page never moved and
-# the keyboard stayed up (10 December 2026, iPhone 18 Pro on iOS 27.2: the same 3% drag over
-# 400 ms dismissed it). The drag runs down the page's left margin (3% in, inside the 16 point
-# page padding), not the centre: from the centre it could end on another field, which then took
-# the focus and opened its own keyboard (Add account's Balance). A per-platform fix goes here so every flow picks it up. A tap on a fixed
+# Dismisses the software keyboard on both platforms. Both run Maestro's own hideKeyboard: on Android
+# it sends a back event; on iOS Maestro uses its iOS implementation (a swipe/tap outside the
+# keyboard, which Screen's keyboardDismissMode="on-drag" turns into a dismissal, number pads
+# included). A per-platform fix goes here so every flow picks it up. A tap on a fixed
 # screen point is not used: it lands on the nav header, outside the ScrollView
 # (keyboardShouldPersistTaps="handled"), and leaves the keyboard up.
 appId: app.flump.mobile
@@ -21,9 +15,7 @@ appId: app.flump.mobile
     when:
       platform: iOS
     commands:
-      - swipe:
-          start: "3%, 50%"
-          end: "3%, 47%"
-          duration: 400
-      # Strict: passes at once when the drag dismissed the keyboard, fails while one is still up.
+      # Strict on iOS too. Run the iOS flows with the simulator's I/O > Keyboard > "Connect
+      # Hardware Keyboard" off: with it on, no software keyboard shows and Maestro reports it
+      # could not hide one (8 December 2026).
       - hideKeyboard
