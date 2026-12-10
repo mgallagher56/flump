@@ -42,6 +42,13 @@ export const ACCOUNT_TYPES = new Set([
  * amount overdrawn. Saved Overdraft accounts are untouched.
  */
 export const IMPORT_TYPE_ALIASES = new Map<string, string>([["Overdraft", "Current"]]);
+/**
+ * The existing account types a ref staged under an alias may be matched to: an overdraft's balances
+ * are staged below zero, so only a current account or a saved Overdraft can take them.
+ */
+export const IMPORT_ALIAS_MATCH_TYPES = new Map<string, ReadonlySet<string>>([
+  ["Overdraft", new Set(["Current", "Overdraft"])],
+]);
 export const REF = /^[A-Za-z0-9_.-]{1,64}$/;
 export const IDEMPOTENCY_KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
 

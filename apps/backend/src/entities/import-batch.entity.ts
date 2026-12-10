@@ -18,6 +18,12 @@ export interface StagedAccount {
   ref: string;
   name: string;
   type: string;
+  /**
+   * The type it arrived as when the import took it as another (IMPORT_TYPE_ALIASES): "Overdraft",
+   * staged as Current with its balances below zero. It may be matched only to a current account
+   * or a saved Overdraft (IMPORT_ALIAS_MATCH_TYPES).
+   */
+  importedAs?: string;
   details?: {
     interestRate?: number;
     monthlyContribution?: number;
