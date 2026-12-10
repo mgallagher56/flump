@@ -73,7 +73,7 @@ import {
   fieldLabel,
   mutedNote,
   planDetailsSummaryText,
-  plannerStack,
+  heroGroup,
   promptLink,
   resultsStack,
   scheduleCell,
@@ -378,9 +378,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
   return (
     <PageBody>
-      <div className={plannerStack()}>
-        <PageHeader title="Your retirement" subtitle={page.subtitle} />
+      <PageHeader title="Your retirement" subtitle={page.subtitle} />
 
+      <div className={heroGroup()}>
         <HeroFigure
           label={hero.label}
           value={hero.value}
@@ -406,482 +406,472 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
             {page.refusalLine}
           </p>
         )}
+      </div>
 
-        {page.strip && (
-          <KpiStrip
-            items={[
-              kpiCard(page.strip[0]),
-              kpiCard(page.strip[1]),
-              kpiCard(page.strip[2]),
-              kpiCard(page.strip[3]),
-            ]}
-          />
-        )}
+      {page.strip && (
+        <KpiStrip
+          items={[
+            kpiCard(page.strip[0]),
+            kpiCard(page.strip[1]),
+            kpiCard(page.strip[2]),
+            kpiCard(page.strip[3]),
+          ]}
+        />
+      )}
 
-        {/* Choice E (Marc, 9 Dec 2026): the one place that saves, above the what-if. Open until a
+      {/* Choice E (Marc, 9 Dec 2026): the one place that saves, above the what-if. Open until a
             plan makes an estimate, then closed to its summary and remembered per device. */}
-        <CollapsibleSection
-          id="retirement-plan-details"
-          title="Your plan details"
-          description={PLAN_DETAILS_DESCRIPTION}
-          icon={ClipboardList}
-          open={detailsOpen}
-          onOpenChange={(next) => setDetailsOpen(next)}
-          summary={
-            <span className={planDetailsSummaryText()}>{planDetailsSummary(savedPlan)}</span>
-          }
-        >
-          <div className={controlsCard()} onChangeCapture={() => setDirtyAfterSave(true)}>
-            <div className={fieldGrid()}>
-              <div className={fieldGroup()}>
-                <label className={fieldLabel()} htmlFor="ret-age-input">
-                  Retirement age
-                </label>
-                <WholeNumberInput
-                  id="ret-age-input"
-                  value={parseRetirementWhole(retirementAgeInput)}
-                  {...bindNumber(setRetirementAgeInput)}
-                />
-              </div>
-              <div className={fieldGroup()}>
-                <label className={fieldLabel()} htmlFor="plan-to-age-input">
-                  {PLAN_TO_AGE_LABEL}
-                </label>
-                <WholeNumberInput
-                  id="plan-to-age-input"
-                  aria-label={`${PLAN_TO_AGE_LABEL} ${UNTIL_AGE_PREFIX}`}
-                  prefix={UNTIL_AGE_PREFIX}
-                  value={parseRetirementWhole(planToAgeInput)}
-                  {...bindNumber(setPlanToAgeInput)}
-                />
-              </div>
-            </div>
-
+      <CollapsibleSection
+        id="retirement-plan-details"
+        title="Your plan details"
+        description={PLAN_DETAILS_DESCRIPTION}
+        icon={ClipboardList}
+        open={detailsOpen}
+        onOpenChange={(next) => setDetailsOpen(next)}
+        summary={<span className={planDetailsSummaryText()}>{planDetailsSummary(savedPlan)}</span>}
+      >
+        <div className={controlsCard()} onChangeCapture={() => setDirtyAfterSave(true)}>
+          <div className={fieldGrid()}>
             <div className={fieldGroup()}>
-              <span className={fieldLabel()}>
-                Your yearly target: spending after tax (today&apos;s prices)
-              </span>
-              <div className={toggleRow()}>
-                <Button
-                  type="button"
-                  variant={targetMode === "typed" ? "primary" : "secondary"}
-                  size="sm"
-                  aria-pressed={targetMode === "typed"}
-                  onClick={() => {
-                    setTargetMode("typed");
-                    setDirtyAfterSave(true);
-                  }}
-                >
-                  Typed figure
-                </Button>
-                <Button
-                  type="button"
-                  variant={targetMode === "budget" ? "primary" : "secondary"}
-                  size="sm"
-                  aria-pressed={targetMode === "budget"}
-                  onClick={() => {
-                    setTargetMode("budget");
-                    setDirtyAfterSave(true);
-                  }}
-                >
-                  From budget lines
-                </Button>
-              </div>
-              {targetMode === "typed" ? (
-                <CurrencyInput
-                  aria-label="Yearly target, spending after tax, in pounds"
-                  aria-describedby="retirement-target-after-tax-note"
-                  min={0}
-                  value={parseRetirementAmount(typedTargetInput)}
-                  {...bindNumber(setTypedTargetInput)}
-                />
-              ) : (
-                <div className={budgetLinesList()}>
-                  {page.budgetLines.length === 0 ? (
-                    <p className={mutedNote()}>No spending lines other than housing saved yet.</p>
-                  ) : (
-                    page.budgetLines.map(({ line: entry, amountText }) => {
-                      const currentStatus = lineStatuses[entry.id] ?? "continues";
-                      return (
-                        <div key={entry.id} className={budgetLineItem()}>
-                          <div>
-                            <div className={budgetLineName()}>{entry.name}</div>
-                            {/* E34 C1 (JO-4): a joint line shows the person's share, as the plan counts it. */}
-                            <div
-                              className={budgetLineAmount()}
-                              data-testid={`retirement-budget-line-amount-${entry.id}`}
-                              id={`retirement-budget-line-amount-${entry.id}`}
-                            >
-                              {amountText}
-                            </div>
-                          </div>
-                          <div className={toggleRow()}>
-                            {(["continues", "stops"] as const).map((status) => (
-                              <Button
-                                key={status}
-                                type="button"
-                                size="sm"
-                                variant={currentStatus === status ? "primary" : "secondary"}
-                                aria-pressed={currentStatus === status}
-                                onClick={() => {
-                                  setLineStatuses((prev) => ({ ...prev, [entry.id]: status }));
-                                  setDirtyAfterSave(true);
-                                }}
-                              >
-                                {status === "continues" ? "Continues" : "Stops"}
-                              </Button>
-                            ))}
+              <label className={fieldLabel()} htmlFor="ret-age-input">
+                Retirement age
+              </label>
+              <WholeNumberInput
+                id="ret-age-input"
+                value={parseRetirementWhole(retirementAgeInput)}
+                {...bindNumber(setRetirementAgeInput)}
+              />
+            </div>
+            <div className={fieldGroup()}>
+              <label className={fieldLabel()} htmlFor="plan-to-age-input">
+                {PLAN_TO_AGE_LABEL}
+              </label>
+              <WholeNumberInput
+                id="plan-to-age-input"
+                aria-label={`${PLAN_TO_AGE_LABEL} ${UNTIL_AGE_PREFIX}`}
+                prefix={UNTIL_AGE_PREFIX}
+                value={parseRetirementWhole(planToAgeInput)}
+                {...bindNumber(setPlanToAgeInput)}
+              />
+            </div>
+          </div>
+
+          <div className={fieldGroup()}>
+            <span className={fieldLabel()}>
+              Your yearly target: spending after tax (today&apos;s prices)
+            </span>
+            <div className={toggleRow()}>
+              <Button
+                type="button"
+                variant={targetMode === "typed" ? "primary" : "secondary"}
+                size="sm"
+                aria-pressed={targetMode === "typed"}
+                onClick={() => {
+                  setTargetMode("typed");
+                  setDirtyAfterSave(true);
+                }}
+              >
+                Typed figure
+              </Button>
+              <Button
+                type="button"
+                variant={targetMode === "budget" ? "primary" : "secondary"}
+                size="sm"
+                aria-pressed={targetMode === "budget"}
+                onClick={() => {
+                  setTargetMode("budget");
+                  setDirtyAfterSave(true);
+                }}
+              >
+                From budget lines
+              </Button>
+            </div>
+            {targetMode === "typed" ? (
+              <CurrencyInput
+                aria-label="Yearly target, spending after tax, in pounds"
+                aria-describedby="retirement-target-after-tax-note"
+                min={0}
+                value={parseRetirementAmount(typedTargetInput)}
+                {...bindNumber(setTypedTargetInput)}
+              />
+            ) : (
+              <div className={budgetLinesList()}>
+                {page.budgetLines.length === 0 ? (
+                  <p className={mutedNote()}>No spending lines other than housing saved yet.</p>
+                ) : (
+                  page.budgetLines.map(({ line: entry, amountText }) => {
+                    const currentStatus = lineStatuses[entry.id] ?? "continues";
+                    return (
+                      <div key={entry.id} className={budgetLineItem()}>
+                        <div>
+                          <div className={budgetLineName()}>{entry.name}</div>
+                          {/* E34 C1 (JO-4): a joint line shows the person's share, as the plan counts it. */}
+                          <div
+                            className={budgetLineAmount()}
+                            data-testid={`retirement-budget-line-amount-${entry.id}`}
+                            id={`retirement-budget-line-amount-${entry.id}`}
+                          >
+                            {amountText}
                           </div>
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-              <p className={mutedNote()} id="retirement-target-after-tax-note">
-                Your target is compared with your estimated income after income tax. If you typed it
-                as a figure before tax, you can change it here.
-              </p>
-            </div>
+                        <div className={toggleRow()}>
+                          {(["continues", "stops"] as const).map((status) => (
+                            <Button
+                              key={status}
+                              type="button"
+                              size="sm"
+                              variant={currentStatus === status ? "primary" : "secondary"}
+                              aria-pressed={currentStatus === status}
+                              onClick={() => {
+                                setLineStatuses((prev) => ({ ...prev, [entry.id]: status }));
+                                setDirtyAfterSave(true);
+                              }}
+                            >
+                              {status === "continues" ? "Continues" : "Stops"}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+            <p className={mutedNote()} id="retirement-target-after-tax-note">
+              Your target is compared with your estimated income after income tax. If you typed it
+              as a figure before tax, you can change it here.
+            </p>
+          </div>
 
-            <div className={fieldGrid()}>
-              <div className={fieldGroup()}>
-                <label className={fieldLabel()} htmlFor="sp-age-input">
-                  State Pension age
-                </label>
-                <WholeNumberInput
-                  id="sp-age-input"
-                  value={parseRetirementWhole(statePensionAgeInput)}
-                  {...bindNumber(setStatePensionAgeInput)}
-                />
-                <a
-                  className={promptLink()}
-                  href={STATE_PENSION_AGE_CHECKER_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Check your State Pension age on GOV.UK
-                </a>
-              </div>
-              <div className={fieldGroup()}>
-                <label className={fieldLabel()} htmlFor="sp-forecast-input">
-                  State Pension forecast (pounds a year)
-                </label>
-                <CurrencyInput
-                  id="sp-forecast-input"
-                  min={0}
-                  value={parseRetirementAmount(forecastInput)}
-                  {...bindNumber(setForecastInput)}
-                />
-              </div>
-              <div className={fieldGroup()}>
-                <label className={fieldLabel()} htmlFor="sp-years-input">
-                  Or National Insurance qualifying years
-                </label>
-                <WholeNumberInput
-                  id="sp-years-input"
-                  value={parseRetirementWhole(qualifyingYearsInput)}
-                  {...bindNumber(setQualifyingYearsInput)}
-                />
-              </div>
-            </div>
-
+          <div className={fieldGrid()}>
             <div className={fieldGroup()}>
-              <span className={fieldLabel()}>
-                Growth band and inflation (a reference, not a prediction)
-              </span>
-              <div className={fieldGrid()}>
-                {(
+              <label className={fieldLabel()} htmlFor="sp-age-input">
+                State Pension age
+              </label>
+              <WholeNumberInput
+                id="sp-age-input"
+                value={parseRetirementWhole(statePensionAgeInput)}
+                {...bindNumber(setStatePensionAgeInput)}
+              />
+              <a
+                className={promptLink()}
+                href={STATE_PENSION_AGE_CHECKER_URL}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Check your State Pension age on GOV.UK
+              </a>
+            </div>
+            <div className={fieldGroup()}>
+              <label className={fieldLabel()} htmlFor="sp-forecast-input">
+                State Pension forecast (pounds a year)
+              </label>
+              <CurrencyInput
+                id="sp-forecast-input"
+                min={0}
+                value={parseRetirementAmount(forecastInput)}
+                {...bindNumber(setForecastInput)}
+              />
+            </div>
+            <div className={fieldGroup()}>
+              <label className={fieldLabel()} htmlFor="sp-years-input">
+                Or National Insurance qualifying years
+              </label>
+              <WholeNumberInput
+                id="sp-years-input"
+                value={parseRetirementWhole(qualifyingYearsInput)}
+                {...bindNumber(setQualifyingYearsInput)}
+              />
+            </div>
+          </div>
+
+          <div className={fieldGroup()}>
+            <span className={fieldLabel()}>
+              Growth band and inflation (a reference, not a prediction)
+            </span>
+            <div className={fieldGrid()}>
+              {(
+                [
+                  ["growth-lower-input", "Lower case growth (% a year)", lowerInput, setLowerInput],
                   [
-                    [
-                      "growth-lower-input",
-                      "Lower case growth (% a year)",
-                      lowerInput,
-                      setLowerInput,
-                    ],
-                    [
-                      "growth-middle-input",
-                      "Middle case growth (% a year)",
-                      middleInput,
-                      setMiddleInput,
-                    ],
-                    [
-                      "growth-higher-input",
-                      "Higher case growth (% a year)",
-                      higherInput,
-                      setHigherInput,
-                    ],
-                    ["inflation-input", "Inflation (% a year)", inflationInput, setInflationInput],
-                  ] as const
-                ).map(([id, label, value, setValue]) => (
-                  <div key={id} className={fieldGroup()}>
-                    <label className={fieldLabel()} htmlFor={id}>
-                      {label}
-                    </label>
-                    <PercentInput
-                      id={id}
-                      value={parseRetirementRate(value)}
-                      {...bindNumber(setValue)}
-                    />
-                  </div>
+                    "growth-middle-input",
+                    "Middle case growth (% a year)",
+                    middleInput,
+                    setMiddleInput,
+                  ],
+                  [
+                    "growth-higher-input",
+                    "Higher case growth (% a year)",
+                    higherInput,
+                    setHigherInput,
+                  ],
+                  ["inflation-input", "Inflation (% a year)", inflationInput, setInflationInput],
+                ] as const
+              ).map(([id, label, value, setValue]) => (
+                <div key={id} className={fieldGroup()}>
+                  <label className={fieldLabel()} htmlFor={id}>
+                    {label}
+                  </label>
+                  <PercentInput
+                    id={id}
+                    value={parseRetirementRate(value)}
+                    {...bindNumber(setValue)}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <CollapsibleDrawer
+            title="Accounts that count towards retirement"
+            itemCount={page.accounts.length}
+            itemNoun={{ one: "account", other: "accounts" }}
+            openLabel="Hide accounts"
+            closedLabel="Show accounts"
+          >
+            {page.accounts.length === 0 ? (
+              <p className={mutedNote()}>No pensions, investments or savings saved yet.</p>
+            ) : (
+              <div className={budgetLinesList()}>
+                {page.accounts.map((account) => (
+                  <Checkbox
+                    key={account.id}
+                    label={account.label}
+                    hint={account.hint}
+                    checked={!excluded.has(account.id)}
+                    onChange={(e) => {
+                      const counts = e.target.checked;
+                      setExcluded((prev) => {
+                        const next = new Set(prev);
+                        if (counts) {
+                          next.delete(account.id);
+                        } else {
+                          next.add(account.id);
+                        }
+                        return next;
+                      });
+                    }}
+                  />
                 ))}
               </div>
-            </div>
-
-            <CollapsibleDrawer
-              title="Accounts that count towards retirement"
-              itemCount={page.accounts.length}
-              itemNoun={{ one: "account", other: "accounts" }}
-              openLabel="Hide accounts"
-              closedLabel="Show accounts"
-            >
-              {page.accounts.length === 0 ? (
-                <p className={mutedNote()}>No pensions, investments or savings saved yet.</p>
-              ) : (
-                <div className={budgetLinesList()}>
-                  {page.accounts.map((account) => (
-                    <Checkbox
-                      key={account.id}
-                      label={account.label}
-                      hint={account.hint}
-                      checked={!excluded.has(account.id)}
-                      onChange={(e) => {
-                        const counts = e.target.checked;
-                        setExcluded((prev) => {
-                          const next = new Set(prev);
-                          if (counts) {
-                            next.delete(account.id);
-                          } else {
-                            next.add(account.id);
-                          }
-                          return next;
-                        });
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </CollapsibleDrawer>
-
-            {message.alert && (
-              <p className={mutedNote()} role="alert">
-                {message.alert}
-              </p>
             )}
+          </CollapsibleDrawer>
 
-            {message.status && (
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
-              <p className={mutedNote()} role="status">
-                {message.status}
-              </p>
-            )}
+          {message.alert && (
+            <p className={mutedNote()} role="alert">
+              {message.alert}
+            </p>
+          )}
 
-            {onSavePlan && (
-              <Button type="button" variant="primary" disabled={isSaving} onClick={handleSave}>
-                {isSaving ? "Saving..." : "Save plan"}
-              </Button>
-            )}
-          </div>
-        </CollapsibleSection>
+          {message.status && (
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
+            <p className={mutedNote()} role="status">
+              {message.status}
+            </p>
+          )}
 
-        {savedResult && (
-          <ScenarioZone
-            title={ESTIMATE_A_CHANGE_TITLE}
-            basis={view.basis}
-            collapsible
-            intro="Wondering when you could stop working? See how a different retirement age or contribution would change your plan."
-            showLabel="Show estimate: change your plan"
-            footer={
-              <Button size="sm" type="button" variant="ghost" onClick={openDetails}>
-                {UPDATE_DETAILS_LABEL}
-              </Button>
-            }
-            summary={view.summary}
-            isModified={scenario.isModified}
-            onReset={scenario.reset}
-            notice={<ProjectionNotice lead="Unverified estimate." />}
-          >
-            <SimulatorSplitLayout
-              controls={
-                <div className={controlsCard()}>
-                  <SliderField
-                    label="Retirement age"
-                    value={view.retirementAge}
-                    min={view.bounds.retirementAge.min}
-                    max={view.bounds.retirementAge.max}
-                    step={view.bounds.retirementAge.step}
-                    onChange={(v) => scenario.set("retirementAge", v)}
-                    formatValue={(v) => `Age ${v}`}
-                  />
-                  <SliderField
-                    label={PLAN_TO_AGE_LABEL}
-                    value={view.planToAge}
-                    min={view.bounds.planToAge.min}
-                    max={view.bounds.planToAge.max}
-                    step={view.bounds.planToAge.step}
-                    onChange={(v) => scenario.set("planToAge", v)}
-                    unitPrefix={`${UNTIL_AGE_PREFIX} `}
-                    formatValue={untilAgeText}
-                  />
-                  {workplace ? (
-                    <div className={fieldGroup()}>
-                      <SliderField
-                        label="Your contribution"
-                        format="percent"
-                        fractionDigits={view.contributionDigits}
-                        value={scenario.values.employeePercent}
-                        min={view.bounds.contribution.min}
-                        max={view.bounds.contribution.max}
-                        step={view.bounds.contribution.step}
-                        // The pounds follow the basis ticked below: whole salary or pay that counts.
-                        helperText={view.contributionHelper}
-                        onChange={(v) => scenario.set("employeePercent", v)}
-                      />
-                      <div className={checkboxRow}>
-                        <Checkbox
-                          aria-describedby={QUALIFYING_INFO_ID}
-                          label="Base contributions on pay that counts for your pension"
-                          checked={scenario.values.useQualifyingEarnings}
-                          onChange={(e) => scenario.set("useQualifyingEarnings", e.target.checked)}
-                        />
-                        <InfoTip descriptionId={QUALIFYING_INFO_ID} term="Pay that counts">
-                          {view.qualifyingEarningsTip}
-                        </InfoTip>
-                      </div>
-                    </div>
-                  ) : (
+          {onSavePlan && (
+            <Button type="button" variant="primary" disabled={isSaving} onClick={handleSave}>
+              {isSaving ? "Saving..." : "Save plan"}
+            </Button>
+          )}
+        </div>
+      </CollapsibleSection>
+
+      {savedResult && (
+        <ScenarioZone
+          title={ESTIMATE_A_CHANGE_TITLE}
+          basis={view.basis}
+          collapsible
+          intro="Wondering when you could stop working? See how a different retirement age or contribution would change your plan."
+          showLabel="Show estimate: change your plan"
+          footer={
+            <Button size="sm" type="button" variant="ghost" onClick={openDetails}>
+              {UPDATE_DETAILS_LABEL}
+            </Button>
+          }
+          summary={view.summary}
+          isModified={scenario.isModified}
+          onReset={scenario.reset}
+          notice={<ProjectionNotice lead="Unverified estimate." />}
+        >
+          <SimulatorSplitLayout
+            controls={
+              <div className={controlsCard()}>
+                <SliderField
+                  label="Retirement age"
+                  value={view.retirementAge}
+                  min={view.bounds.retirementAge.min}
+                  max={view.bounds.retirementAge.max}
+                  step={view.bounds.retirementAge.step}
+                  onChange={(v) => scenario.set("retirementAge", v)}
+                  formatValue={(v) => `Age ${v}`}
+                />
+                <SliderField
+                  label={PLAN_TO_AGE_LABEL}
+                  value={view.planToAge}
+                  min={view.bounds.planToAge.min}
+                  max={view.bounds.planToAge.max}
+                  step={view.bounds.planToAge.step}
+                  onChange={(v) => scenario.set("planToAge", v)}
+                  unitPrefix={`${UNTIL_AGE_PREFIX} `}
+                  formatValue={untilAgeText}
+                />
+                {workplace ? (
+                  <div className={fieldGroup()}>
                     <SliderField
-                      label="Extra monthly contribution"
-                      value={scenario.values.extraMonthly}
-                      min={view.bounds.extraMonthly.min}
-                      max={view.bounds.extraMonthly.max}
-                      step={view.bounds.extraMonthly.step}
-                      onChange={(v) => scenario.set("extraMonthly", v)}
-                      formatValue={(v) => retirementWholePounds(v)}
-                      helperText={EXTRA_CONTRIBUTION_HELPER}
+                      label="Your contribution"
+                      format="percent"
+                      fractionDigits={view.contributionDigits}
+                      value={scenario.values.employeePercent}
+                      min={view.bounds.contribution.min}
+                      max={view.bounds.contribution.max}
+                      step={view.bounds.contribution.step}
+                      // The pounds follow the basis ticked below: whole salary or pay that counts.
+                      helperText={view.contributionHelper}
+                      onChange={(v) => scenario.set("employeePercent", v)}
                     />
-                  )}
-                  <div className={fieldGroup()}>
-                    <span className={fieldLabel()}>Growth case</span>
-                    <div className={toggleRow()}>
-                      {RETIREMENT_GROWTH_CASES.map((c) => (
-                        <Button
-                          key={c}
-                          type="button"
-                          variant={selectedCase === c ? "primary" : "secondary"}
-                          size="sm"
-                          aria-pressed={selectedCase === c}
-                          onClick={() => scenario.set("growthCase", c)}
-                        >
-                          {caseLabels[c]}
-                        </Button>
-                      ))}
+                    <div className={checkboxRow}>
+                      <Checkbox
+                        aria-describedby={QUALIFYING_INFO_ID}
+                        label="Base contributions on pay that counts for your pension"
+                        checked={scenario.values.useQualifyingEarnings}
+                        onChange={(e) => scenario.set("useQualifyingEarnings", e.target.checked)}
+                      />
+                      <InfoTip descriptionId={QUALIFYING_INFO_ID} term="Pay that counts">
+                        {view.qualifyingEarningsTip}
+                      </InfoTip>
                     </div>
                   </div>
-                  <div className={fieldGroup()}>
-                    <span className={fieldLabel()}>Tax-free cash</span>
-                    <div className={toggleRow()}>
-                      {(
-                        [
-                          ["ufpls", "25% of each withdrawal"],
-                          ["lumpSum", "Lump sum at retirement"],
-                        ] as const
-                      ).map(([method, label]) => (
-                        <Button
-                          key={method}
-                          type="button"
-                          variant={
-                            scenario.values.withdrawalMethod === method ? "primary" : "secondary"
-                          }
-                          size="sm"
-                          aria-pressed={scenario.values.withdrawalMethod === method}
-                          onClick={() => scenario.set("withdrawalMethod", method)}
-                        >
-                          {label}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              }
-              content={
-                <div className={resultsStack()}>
-                  <ResultBlock
-                    id="retirement-scenario-outcome"
-                    label={view.resultLabel}
-                    figure={view.resultFigure}
-                    emptyPrompt="The estimate cannot be worked out for these figures."
-                    note={view.note}
-                    row={view.row}
+                ) : (
+                  <SliderField
+                    label="Extra monthly contribution"
+                    value={scenario.values.extraMonthly}
+                    min={view.bounds.extraMonthly.min}
+                    max={view.bounds.extraMonthly.max}
+                    step={view.bounds.extraMonthly.step}
+                    onChange={(v) => scenario.set("extraMonthly", v)}
+                    formatValue={(v) => retirementWholePounds(v)}
+                    helperText={EXTRA_CONTRIBUTION_HELPER}
                   />
-
-                  {/* Drawn from three years to retirement: fewer points make no useful chart. */}
-                  {scenarioResult && view.showChart && (
-                    <RetirementPotChart
-                      points={scenarioResult.accumulation}
-                      growthCase={selectedCase}
-                    />
-                  )}
-
-                  {page.countedLine && (
-                    <PageSection
-                      title="Counted towards retirement"
-                      titleAddon={
-                        <InfoTip term="Counted towards retirement">
-                          The accounts that count towards retirement, from your monthly check-ins.
-                        </InfoTip>
-                      }
-                      icon={Calendar}
-                    >
-                      <p className={mutedNote()}>{page.countedLine}</p>
-                    </PageSection>
-                  )}
-
-                  {scenarioResult && drawer && (
-                    <CollapsibleDrawer
-                      title="Assumptions, pots and year by year"
-                      itemCount={scenarioResult.yearlySchedule.length}
-                      itemNoun={{ one: "year", other: "years" }}
-                    >
-                      <div className={resultsStack()}>
-                        <p className={mutedNote()}>{drawer.growthBandLine}</p>
-                        <p className={mutedNote()}>{CONTRIBUTION_BASIS_LINE}</p>
-                        {drawer.incomeTaxNotes.map((line) => (
-                          <p key={line} className={mutedNote()}>
-                            {line}
-                          </p>
-                        ))}
-                        <p className={mutedNote()}>{drawer.statePensionLine}</p>
-                        {drawer.workplaceLine && (
-                          <p className={mutedNote()}>
-                            {drawer.workplaceLine}{" "}
-                            <Link className={promptLink()} to={PENSION_DETAILS_PATH}>
-                              {drawer.workplaceLinkLabel}
-                            </Link>
-                          </p>
-                        )}
-                        {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
-                        <CaseTable
-                          rows={drawer.caseRows}
-                          incomeHeading={drawer.caseIncomeHeading}
-                        />
-                        <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />
-                      </div>
-                    </CollapsibleDrawer>
-                  )}
+                )}
+                <div className={fieldGroup()}>
+                  <span className={fieldLabel()}>Growth case</span>
+                  <div className={toggleRow()}>
+                    {RETIREMENT_GROWTH_CASES.map((c) => (
+                      <Button
+                        key={c}
+                        type="button"
+                        variant={selectedCase === c ? "primary" : "secondary"}
+                        size="sm"
+                        aria-pressed={selectedCase === c}
+                        onClick={() => scenario.set("growthCase", c)}
+                      >
+                        {caseLabels[c]}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
-              }
-            />
-          </ScenarioZone>
-        )}
+                <div className={fieldGroup()}>
+                  <span className={fieldLabel()}>Tax-free cash</span>
+                  <div className={toggleRow()}>
+                    {(
+                      [
+                        ["ufpls", "25% of each withdrawal"],
+                        ["lumpSum", "Lump sum at retirement"],
+                      ] as const
+                    ).map(([method, label]) => (
+                      <Button
+                        key={method}
+                        type="button"
+                        variant={
+                          scenario.values.withdrawalMethod === method ? "primary" : "secondary"
+                        }
+                        size="sm"
+                        aria-pressed={scenario.values.withdrawalMethod === method}
+                        onClick={() => scenario.set("withdrawalMethod", method)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            }
+            content={
+              <div className={resultsStack()}>
+                <ResultBlock
+                  id="retirement-scenario-outcome"
+                  label={view.resultLabel}
+                  figure={view.resultFigure}
+                  emptyPrompt="The estimate cannot be worked out for these figures."
+                  note={view.note}
+                  row={view.row}
+                />
 
-        {/* E33 S7: UK rules as facts, closed by default; no estimate and none of the user's figures. */}
-        <UnusedPensionSavings todayIso={londonDate(planArgs.now)} />
-        {isSelfEmployed && <SelfEmployedPensions />}
+                {/* Drawn from three years to retirement: fewer points make no useful chart. */}
+                {scenarioResult && view.showChart && (
+                  <RetirementPotChart
+                    points={scenarioResult.accumulation}
+                    growthCase={selectedCase}
+                  />
+                )}
 
-        {/* Owner decision RD11: the same quiet line for every user, with or without a plan. */}
-        <MoneyHelperGuidance />
-      </div>
+                {page.countedLine && (
+                  <PageSection
+                    title="Counted towards retirement"
+                    titleAddon={
+                      <InfoTip term="Counted towards retirement">
+                        The accounts that count towards retirement, from your monthly check-ins.
+                      </InfoTip>
+                    }
+                    icon={Calendar}
+                  >
+                    <p className={mutedNote()}>{page.countedLine}</p>
+                  </PageSection>
+                )}
+
+                {scenarioResult && drawer && (
+                  <CollapsibleDrawer
+                    title="Assumptions, pots and year by year"
+                    itemCount={scenarioResult.yearlySchedule.length}
+                    itemNoun={{ one: "year", other: "years" }}
+                  >
+                    <div className={resultsStack()}>
+                      <p className={mutedNote()}>{drawer.growthBandLine}</p>
+                      <p className={mutedNote()}>{CONTRIBUTION_BASIS_LINE}</p>
+                      {drawer.incomeTaxNotes.map((line) => (
+                        <p key={line} className={mutedNote()}>
+                          {line}
+                        </p>
+                      ))}
+                      <p className={mutedNote()}>{drawer.statePensionLine}</p>
+                      {drawer.workplaceLine && (
+                        <p className={mutedNote()}>
+                          {drawer.workplaceLine}{" "}
+                          <Link className={promptLink()} to={PENSION_DETAILS_PATH}>
+                            {drawer.workplaceLinkLabel}
+                          </Link>
+                        </p>
+                      )}
+                      {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
+                      <CaseTable rows={drawer.caseRows} incomeHeading={drawer.caseIncomeHeading} />
+                      <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />
+                    </div>
+                  </CollapsibleDrawer>
+                )}
+              </div>
+            }
+          />
+        </ScenarioZone>
+      )}
+
+      {/* E33 S7: UK rules as facts, closed by default; no estimate and none of the user's figures. */}
+      <UnusedPensionSavings todayIso={londonDate(planArgs.now)} />
+      {isSelfEmployed && <SelfEmployedPensions />}
+
+      {/* Owner decision RD11: the same quiet line for every user, with or without a plan. */}
+      <MoneyHelperGuidance />
     </PageBody>
   );
 };

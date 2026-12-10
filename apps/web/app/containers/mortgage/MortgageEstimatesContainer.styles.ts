@@ -1,20 +1,23 @@
 import { css, cva } from "@repo/ui/styled-system/css";
 
+/** PageBody's short-viewport query (a phone in landscape), kept literal so Panda extracts it. */
+const SHORT_VIEWPORT =
+  "@media screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse)";
+
+/** Added to `PageBody`, which owns the layout and the gap between sections. */
 export const pageRoot = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "24px",
-    minWidth: 0,
-  },
+  base: { minWidth: 0 },
 });
 
+/** Hero and strip, the page section gap apart as on every page. */
 export const savedSection = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "16px",
+    gap: "page.section",
     minWidth: 0,
+    // Closes up with PageBody's sections on a short landscape screen.
+    [SHORT_VIEWPORT]: { gap: "4" },
   },
 });
 

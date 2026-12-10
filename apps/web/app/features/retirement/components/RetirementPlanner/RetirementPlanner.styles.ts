@@ -4,12 +4,9 @@ import { css, cva } from "@repo/ui/styled-system/css";
  * the box). */
 export const checkboxRow = css({ display: "flex", alignItems: "center", gap: "1" });
 
-export const plannerStack = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6",
-  },
+/** The hero and its one note line, kept close so the note reads as part of the hero. */
+export const heroGroup = cva({
+  base: { display: "flex", flexDirection: "column", gap: "4", minWidth: 0 },
 });
 
 export const controlsCard = cva({
