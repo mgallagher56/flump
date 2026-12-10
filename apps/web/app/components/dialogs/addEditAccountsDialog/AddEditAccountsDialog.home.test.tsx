@@ -1,0 +1,292 @@
+import { fireEvent, within } from "@testing-library/react";
+import mockUser from "__mocks__/user";
+import { vi } from "vite-plus/test";
+import customRender from "~/testUtils/customRender";
+import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
+
+const mocks = vi.hoisted(() => ({
+  mockUseLoaderData: vi.fn(),
+  mockFetcherSubmit: vi.fn(),
+}));
+
+vi.mock("react-router", async () => {
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
+  return {
+    ...actual,
+    useLoaderData: mocks.mockUseLoaderData,
+    useRevalidator: () => ({ revalidate: vi.fn() }),
+    useFetcher: () => ({ submit: mocks.mockFetcherSubmit, state: "idle", data: null }),
+  };
+});
+
+/** The last submit's fields, by name. */
+interface Submitted {
+  intent?: string;
+  payload?: string;
+  requestId?: string;
+  propertyId?: string;
+  mortgageId?: string;
+}
+const submitted = (): Submitted => {
+  const last: unknown = mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0];
+  if (typeof last !== "object" || last === null) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(last).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+  );
+};
+/** The submitted request, as the engine built it. */
+const payload = (): { kind?: unknown; body?: unknown } => {
+  const parsed: unknown = JSON.parse(submitted().payload ?? "{}");
+  return typeof parsed === "object" && parsed !== null ? { ...parsed } : {};
+};
+/** A field's value, as the person sees it. */
+const valueOf = (el: HTMLElement | undefined): string =>
+  el instanceof HTMLInputElement || el instanceof HTMLSelectElement ? el.value : "";
+
+const home = {
+  id: "p1",
+  name: "Home",
+  type: "Property",
+  accountSubtype: "home",
+  balance: 350_000,
+  ownership: "sole",
+  sharePercent: null,
+  updatedAt: "2026-12-01T10:00:00.000Z",
+};
+const mortgage = {
+  id: "m1",
+  name: "Nationwide",
+  type: "Mortgage",
+  accountSubtype: "residential_mortgage",
+  balance: -200_000,
+  interestRate: 4.5,
+  linkedAccountId: "p1",
+  ownership: "sole",
+  sharePercent: null,
+  updatedAt: "2026-12-02T10:00:00.000Z",
+};
+
+beforeEach(() => {
+  mocks.mockFetcherSubmit.mockReset();
+});
+
+const openAddHome = async (accounts: Array<unknown> = []) => {
+  mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
+  const utils = customRender(<AddEditAccountsDialogBtn />);
+  await utils.user.click(utils.getByText("addAccount"));
+  await utils.user.selectOptions(utils.getByLabelText("Account type"), "Property");
+  return utils;
+};
+
+const openEdit = async (id: string, accounts: Array<unknown>, partnerMode = false) => {
+  mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
+  const utils = customRender(
+    <AddEditAccountsDialogBtn accountId={id} isEditAccount partnerMode={partnerMode} />,
+  );
+  await utils.user.click(utils.getByText("edit"));
+  return utils;
+};
+
+describe("adding a home or property", () => {
+  test("the type select offers one Home or property entry and no Mortgage", async () => {
+    const { getByLabelText } = await openAddHome();
+    const select = getByLabelText("Account type");
+    const options = select instanceof HTMLSelectElement ? [...select.options] : [];
+    expect(options.find((o) => o.value === "Property")?.text).toBe("Home or property");
+    expect(options.map((o) => o.value)).not.toContain("Mortgage");
+  });
+
+  test("a home owned outright, switch off, adds the property alone", async () => {
+    const { getByLabelText, getAllByText, user } = await openAddHome();
+    await user.type(getByLabelText("Name"), "Flat 2");
+    fireEvent.change(getByLabelText("What it is worth (optional)"), {
+      target: { value: "240000" },
+    });
+    await user.click(getAllByText("addAccount").at(-1));
+    expect(submitted().intent).toBe("saveHome");
+    expect(payload()).toEqual({
+      kind: "create",
+      body: {
+        name: "Flat 2",
+        type: "Property",
+        accountSubtype: "home",
+        balance: 240_000,
+        ownership: "sole",
+        sharePercent: null,
+      },
+    });
+  });
+
+  test("with a mortgage and a value, both are added linked, and the equity line shows", async () => {
+    const { getByLabelText, getAllByText, getByRole, getByTestId, user } = await openAddHome();
+    await user.type(getByLabelText("Name"), "Home");
+    await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
+    fireEvent.change(getByLabelText("What it is worth (optional)"), {
+      target: { value: "300000" },
+    });
+    fireEvent.change(getByLabelText("Amount owed"), { target: { value: "200000" } });
+    // 300,000 - 200,000 = 100,000.
+    expect(getByTestId("home-equity-line").textContent).toContain("£100,000");
+    await user.click(getAllByText("addAccount").at(-1));
+    expect(payload()).toMatchObject({
+      kind: "createWithProperty",
+      body: {
+        mortgage: { name: "Mortgage", accountSubtype: "residential_mortgage", balance: -200_000 },
+        property: { name: "Home", balance: 300_000, ownership: "sole" },
+      },
+    });
+  });
+
+  test("a rental's mortgage is buy to let", async () => {
+    const { getByLabelText, getAllByText, getByRole, user } = await openAddHome();
+    await user.type(getByLabelText("Name"), "Flat we let");
+    await user.selectOptions(getByLabelText("Home or rental"), "rental");
+    await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
+    fireEvent.change(getByLabelText("What it is worth (optional)"), {
+      target: { value: "180000" },
+    });
+    await user.click(getAllByText("addAccount").at(-1));
+    expect(payload()).toMatchObject({
+      kind: "createWithProperty",
+      body: { mortgage: { accountSubtype: "btl_mortgage" } },
+    });
+  });
+
+  test("a mortgage with no value is added alone, and the form says so", async () => {
+    const { getAllByText, getByRole, getByTestId, queryByTestId, user, getByLabelText } =
+      await openAddHome();
+    expect(queryByTestId("home-form-no-value-note")).toBeNull();
+    await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
+    expect(getByTestId("home-form-no-value-note").textContent).toBe(
+      "With no value typed, the mortgage is saved on its own. Add the value later to link them.",
+    );
+    fireEvent.change(getByLabelText("Amount owed"), { target: { value: "150000" } });
+    await user.click(getAllByText("addAccount").at(-1));
+    expect(payload()).toMatchObject({
+      kind: "create",
+      body: { name: "Mortgage", type: "Mortgage", balance: -150_000 },
+    });
+  });
+
+  test("asks for a name before it saves a property", async () => {
+    const { getAllByText, getByText, user } = await openAddHome();
+    await user.click(getAllByText("addAccount").at(-1));
+    expect(getByText("Enter a name")).toBeDefined();
+    expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
+  });
+
+  test("an add asked for as a Mortgage opens with the mortgage switched on", async () => {
+    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [] });
+    const { getByRole, getByText, user } = customRender(
+      <AddEditAccountsDialogBtn initialType="Mortgage" />,
+    );
+    await user.click(getByText("addAccount"));
+    expect(getByRole("switch", { name: "There is a mortgage on it" })).toHaveProperty(
+      "checked",
+      true,
+    );
+  });
+});
+
+describe("editing a home and its mortgage", () => {
+  test.each(["p1", "m1"])("opening either row (%s) opens the same pair", async (id) => {
+    const { getByLabelText, queryByLabelText, queryByRole } = await openEdit(id, [home, mortgage]);
+    expect(valueOf(getByLabelText("Name"))).toBe("Home");
+    expect(valueOf(getByLabelText("What it is worth (optional)"))).toContain("350,000");
+    expect(valueOf(getByLabelText("Mortgage name"))).toBe("Nationwide");
+    expect(valueOf(getByLabelText("Amount owed"))).toContain("200,000");
+    // An edit has no type select, and a saved mortgage no switch.
+    expect(queryByLabelText("Account type")).toBeNull();
+    expect(queryByRole("switch")).toBeNull();
+  });
+
+  test("saving sends both rows' changes in one request, each at its version", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("m1", [home, mortgage]);
+    fireEvent.change(getByLabelText("What it is worth (optional)"), {
+      target: { value: "360000" },
+    });
+    fireEvent.change(getByLabelText("Amount owed"), { target: { value: "198500" } });
+    await user.click(getByText("save"));
+    expect(payload()).toEqual({
+      kind: "savePair",
+      body: {
+        property: {
+          accountId: "p1",
+          expectedUpdatedAt: "2026-12-01T10:00:00.000Z",
+          fields: { balance: 360_000 },
+        },
+        mortgage: {
+          accountId: "m1",
+          expectedUpdatedAt: "2026-12-02T10:00:00.000Z",
+          fields: { balance: -198_500 },
+        },
+      },
+    });
+  });
+
+  test("a home with no mortgage offers the switch, and turning it on adds a linked mortgage", async () => {
+    const { getByLabelText, getByRole, getByText, user } = await openEdit("p1", [home]);
+    await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
+    fireEvent.change(getByLabelText("Amount owed"), { target: { value: "100000" } });
+    await user.click(getByText("save"));
+    expect(payload()).toMatchObject({
+      kind: "savePair",
+      body: {
+        property: { accountId: "p1", fields: {} },
+        mortgage: { fields: { name: "Mortgage", balance: -100_000 } },
+      },
+    });
+  });
+
+  test("Delete the mortgage asks first, names it, and deletes only the mortgage", async () => {
+    const { getByRole, getByText, user } = await openEdit("p1", [home, mortgage]);
+    await user.click(getByRole("button", { name: "Delete the mortgage" }));
+    const dialog = getByRole("dialog");
+    expect(within(dialog).getByText("Delete Nationwide?")).toBeDefined();
+    expect(
+      getByText(
+        "Its balance history will be deleted too. The property stays. This cannot be undone.",
+      ),
+    ).toBeDefined();
+    await user.click(getByRole("button", { name: "Delete mortgage" }));
+    // No property id: the property stays.
+    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "", mortgageId: "m1" });
+  });
+
+  test("the form's Delete names both rows and deletes the pair", async () => {
+    const { getByRole, getByText, user } = await openEdit("m1", [home, mortgage]);
+    await user.click(getByRole("button", { name: "delete" }));
+    expect(within(getByRole("dialog")).getByText("Delete Home and Nationwide?")).toBeDefined();
+    expect(
+      getByText("Both balance histories will be deleted too. This cannot be undone."),
+    ).toBeDefined();
+    await user.click(getByRole("button", { name: "Delete both" }));
+    expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "p1", mortgageId: "m1" });
+  });
+
+  test("a pair held in different shares keeps both and says so (decision 14 B)", async () => {
+    const { getByTestId, getAllByLabelText, getByText, user } = await openEdit("p1", [
+      { ...home, ownership: "joint", sharePercent: 50 },
+      mortgage,
+    ]);
+    expect(getByTestId("home-form-shares-differ")).toBeDefined();
+    expect(getAllByLabelText("Ownership").map(valueOf)).toEqual(["joint", "sole"]);
+    // An unrelated change leaves both shares as they are.
+    fireEvent.change(getAllByLabelText("Amount owed")[0] ?? document.body, {
+      target: { value: "199000" },
+    });
+    await user.click(getByText("save"));
+    expect(payload()).toEqual({
+      kind: "savePair",
+      body: {
+        mortgage: {
+          accountId: "m1",
+          expectedUpdatedAt: "2026-12-02T10:00:00.000Z",
+          fields: { balance: -199_000 },
+        },
+      },
+    });
+  });
+});

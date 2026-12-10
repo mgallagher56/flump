@@ -9,13 +9,15 @@ import { Offline } from "../../../src/screens/Offline/Offline";
 /**
  * Add an account (S8), also opened by `flump://accounts/new`; `?estimate=1` opens it as web's
  * "Add an estimate" does, and `?type=Mortgage` on a starting type (the Debt and Mortgage screens'
- * add buttons, S11; anything else starts as before). Restored without reaching Flump, it says so.
+ * add buttons, S11; Mortgage opens the combined home form with its mortgage on; anything else
+ * starts as before). Restored without reaching Flump, it says so.
  */
 export default function NewAccountRoute() {
   const shell = useShell();
   const openTab = useOpenTab();
   const { estimate, type } = useLocalSearchParams<{ estimate?: string; type?: string }>();
-  const startType = ACCOUNT_FORM_TYPES.find((t) => t === type);
+  // "Mortgage" is no longer an add type: it opens the combined home form with the mortgage on.
+  const startType = type === "Mortgage" ? type : ACCOUNT_FORM_TYPES.find((t) => t === type);
   // Opened offline it says so; already open when the connection drops, the form stays with what
   // was typed and its Save waits for the connection (E12 S7 follow-up).
   const shownOnline = useShownOnline(shell.offline);

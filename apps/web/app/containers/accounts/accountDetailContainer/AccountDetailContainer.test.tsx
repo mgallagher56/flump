@@ -725,7 +725,7 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
     const hiddenValue = (name: string) =>
       document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)?.value;
 
-    test("a joint mortgage: name, kind, amount owed, repayment, term, fixed rate end, property, ownership and share", async () => {
+    test("a joint mortgage opens the combined home form with its linked property (owner, 10 December 2026)", async () => {
       setLoaderData({
         account: {
           id: "m1",
@@ -746,19 +746,19 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
         ],
         accountDetails: [],
       });
-      const { getByLabelText } = await openEdit();
-      expect(fieldValue(getByLabelText("Name"))).toBe("Halifax");
-      expect(fieldValue(getByLabelText("Kind of mortgage (optional)"))).toBe(
-        "residential_mortgage",
-      );
+      const { getByLabelText, getAllByLabelText } = await openEdit();
+      expect(fieldValue(getByLabelText("Name"))).toBe("Flat");
+      expect(fieldValue(getByLabelText("Home or rental"))).toBe("home");
+      expect(fieldValue(getByLabelText("What it is worth (optional)"))).toBe("300,000");
+      expect(fieldValue(getByLabelText("Mortgage name"))).toBe("Halifax");
       expect(fieldValue(getByLabelText("Amount owed"))).toBe("180,000");
       expect(fieldValue(getByLabelText("How it is repaid (optional)"))).toBe("interest-only");
       // 230 months, by hand: 19 years (228 months) and 2 months.
       expect(fieldValue(getByLabelText("Years left (optional)"))).toBe("19");
       expect(fieldValue(getByLabelText("Months"))).toBe("2");
       expect(hiddenValue("fixedRateEndDate")).toBe("2027-03-31");
-      expect(fieldValue(getByLabelText("Which property is this mortgage on"))).toBe("p1");
-      expect(fieldValue(getByLabelText("Ownership"))).toBe("joint");
+      // The property is sole and the mortgage joint at 40%: both are kept and shown (decision 14 B).
+      expect(getAllByLabelText("Ownership").map(fieldValue)).toEqual(["sole", "joint"]);
       expect(fieldValue(getByLabelText("Your share"))).toBe("40");
     });
 

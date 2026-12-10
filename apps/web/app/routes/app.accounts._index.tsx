@@ -17,6 +17,7 @@ import AccountsContainer from "~/containers/accounts/accountsContainer/AccountsC
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
+import { isHomeIntent, sendHomeIntent } from "~/services/home-pair.server";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 
@@ -51,6 +52,11 @@ export const action = async (args: ActionFunctionArgs) => {
     backendFetch(endpoint, { accessToken: token, method: "DELETE", schema });
 
   try {
+    if (isHomeIntent(intent)) {
+      // The combined home form: a home and its mortgage saved or deleted together.
+      await sendHomeIntent({ intent, formData, token });
+      return data({ success: true });
+    }
     if (intent === "create") {
       // One id per opening of the add dialog. Each POST is keyed from it, so a retry after a
       // timeout that did save replays the first answer instead of adding a second copy.

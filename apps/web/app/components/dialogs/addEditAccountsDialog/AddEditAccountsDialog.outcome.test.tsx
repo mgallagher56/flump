@@ -216,20 +216,25 @@ describe("AddEditAccountsDialog action outcomes", () => {
         getByRole,
         queryByLabelText,
         queryByRole,
+        queryByText,
         user,
       } = customRender(<AddEditAccountsDialogBtn partnerMode />);
 
       await user.click(getByText("addAccount"));
-      await user.selectOptions(getByLabelText("Account type"), "Mortgage");
+      // A mortgage is added on the combined home form, with its switch on.
+      await user.selectOptions(getByLabelText("Account type"), "Property");
+      await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
       expect(getByLabelText("Ownership")).toBeDefined();
       expect(queryByLabelText("Your share")).toBeNull();
-      expect(queryByRole("note")).toBeNull();
+      expect(queryByText(/legally liable/)).toBeNull();
 
       await user.selectOptions(getByLabelText("Ownership"), "joint");
       expect(getByLabelText("Your share")).toBeDefined();
-      expect(getByRole("note").textContent).toContain(
-        "Each borrower on a joint mortgage or loan is legally liable for the whole debt.",
-      );
+      expect(
+        getByText(
+          /Each borrower on a joint mortgage or loan is legally liable for the whole debt./,
+        ),
+      ).toBeDefined();
 
       // Switching to Pension hides ownership and submits sole
       await user.selectOptions(getByLabelText("Account type"), "Pension");
@@ -248,22 +253,30 @@ describe("AddEditAccountsDialog action outcomes", () => {
     });
 
     test("submits joint ownership and custom sharePercent for a joint mortgage", async () => {
-      const { getByText, getAllByText, getByLabelText, user } = customRender(
+      const { getByText, getAllByText, getByLabelText, getByRole, user } = customRender(
         <AddEditAccountsDialogBtn partnerMode />,
       );
       await user.click(getByText("addAccount"));
-      await user.type(getByLabelText("Name"), "Home mortgage");
-      await user.selectOptions(getByLabelText("Account type"), "Mortgage");
+      await user.type(getByLabelText("Name"), "Home");
+      await user.selectOptions(getByLabelText("Account type"), "Property");
+      await user.click(getByRole("switch", { name: "There is a mortgage on it" }));
+      await user.clear(getByLabelText("Mortgage name"));
+      await user.type(getByLabelText("Mortgage name"), "Home mortgage");
       await user.selectOptions(getByLabelText("Ownership"), "joint");
       const shareInput = getByLabelText("Your share") as HTMLInputElement;
       await user.clear(shareInput);
       await user.type(shareInput, "60");
       await user.click(getAllByText("addAccount").at(-1));
-      expect(lastSubmit()).toMatchObject({
-        name: "Home mortgage",
-        type: "Mortgage",
-        ownership: "joint",
-        sharePercent: "60",
+      // No value typed, so the mortgage is added alone, at the joint share.
+      expect(lastSubmit().intent).toBe("saveHome");
+      expect(JSON.parse(lastSubmit().payload)).toMatchObject({
+        kind: "create",
+        body: {
+          name: "Home mortgage",
+          type: "Mortgage",
+          ownership: "joint",
+          sharePercent: 60,
+        },
       });
     });
   });

@@ -88,6 +88,31 @@ export interface MortgageWithProperty {
   property: Account;
 }
 
+/** One side of POST /accounts/home-pair: a saved row's changes, or a new row (no `accountId`). */
+export interface HomePairSideDto {
+  accountId?: string;
+  /** The row's version (its ETag value), so a change made elsewhere is not overwritten. */
+  expectedUpdatedAt?: string;
+  fields: Omit<UpdateAccountDto, "type" | "linkedAccountId" | "connectionId" | "externalAccountId">;
+}
+
+/** POST /accounts/home-pair (owner, 10 December 2026: "Two rows, one form"). */
+export interface SaveHomePairDto {
+  property?: HomePairSideDto;
+  mortgage?: HomePairSideDto;
+}
+
+export interface HomePair {
+  property: Account | null;
+  mortgage: Account | null;
+}
+
+/** POST /accounts/home-pair/delete */
+export interface DeleteHomePairDto {
+  propertyId?: string;
+  mortgageId?: string;
+}
+
 const DEFAULT_ACCOUNT_CURRENCY = "GBP";
 
 const MIN_TERM_MONTHS = 1;
@@ -515,6 +540,8 @@ interface IAccountIntake {
     userId: string,
     body: CreateMortgageWithPropertyDto,
   ): Promise<MortgageWithProperty>;
+  saveHomePair(userId: string, body: SaveHomePairDto): Promise<HomePair>;
+  deleteHomePair(userId: string, body: DeleteHomePairDto): Promise<DeleteAccountResponse>;
   deleteAccount(userId: string, id: string): Promise<DeleteAccountResponse>;
 }
 
@@ -854,118 +881,285 @@ export class AccountIntakeService implements IAccountIntake {
     body: UpdateAccountDto,
     expectedVersion?: Date,
   ): Promise<Account> {
-    return this.runInTransaction(async (accounts, details) => {
-      if (expectedVersion) {
-        const claim = await claimVersion(accounts, { id, user_id: userId }, expectedVersion);
-        if (claim === "missing") {
-          throw new NotFoundException("Account not found");
-        }
-        if (claim === "stale") {
-          throw preconditionFailed();
-        }
-      }
-      const account = await accounts.findOne({ where: { id, userId } });
-      if (!account) {
+    return this.runInTransaction((accounts, details) =>
+      this.updateInTransaction(accounts, details, userId, id, body, expectedVersion),
+    );
+  }
+
+  /** `updateAccount`'s work on a transaction's repositories, shared with `saveHomePair`. */
+  private async updateInTransaction(
+    accounts: Repository<Account>,
+    details: Repository<AccountDetail>,
+    userId: string,
+    id: string,
+    body: UpdateAccountDto,
+    expectedVersion?: Date,
+  ): Promise<Account> {
+    if (expectedVersion) {
+      const claim = await claimVersion(accounts, { id, user_id: userId }, expectedVersion);
+      if (claim === "missing") {
         throw new NotFoundException("Account not found");
       }
+      if (claim === "stale") {
+        throw preconditionFailed();
+      }
+    }
+    const account = await accounts.findOne({ where: { id, userId } });
+    if (!account) {
+      throw new NotFoundException("Account not found");
+    }
 
-      const previousType = account.type;
-      const picked = this.pickAccountFields(body);
-      const nextType = picked.type ?? account.type;
-      assertTypeScopedFields(nextType, picked);
-      const requestedSubtype =
-        picked.accountSubtype !== undefined ? picked.accountSubtype : account.accountSubtype;
-      // The subtype the account keeps after this change: a saved one the new type does not take
-      // is cleared below, so the joint check must not lean on it (the engine never would).
-      const nextSubtype =
-        requestedSubtype && subtypeAppliesTo(nextType, requestedSubtype) ? requestedSubtype : null;
-      // Omitted ownership and share stay as saved. A rename or type change that makes a joint
-      // account an ISA or pension is refused unless the same request says sole (E34), so joint
-      // ownership is never dropped without the caller asking. Checked before any field changes.
-      // Only a PATCH that renames, retypes or asks for joint can trip it: an unrelated edit (a
-      // balance, say) to a stored legacy joint ISA goes through and is stored as sole, which is
-      // how the engine already counts it.
-      const eligible = canAccountBeJoint({
-        name: picked.name ?? account.name,
-        type: nextType,
-        accountSubtype: nextSubtype,
-      });
-      const nextOwnership = picked.ownership ?? account.ownership;
-      const touchesJointRule =
-        (picked.name !== undefined && picked.name !== account.name) ||
-        (picked.type !== undefined && picked.type !== account.type) ||
-        (picked.accountSubtype !== undefined && picked.accountSubtype !== account.accountSubtype) ||
-        picked.ownership === "joint";
-      if (!eligible && nextOwnership === "joint" && touchesJointRule) {
-        throw new BadRequestException(
-          "ISAs and pensions cannot be held jointly. Send ownership as sole with this change.",
-        );
+    const previousType = account.type;
+    const picked = this.pickAccountFields(body);
+    const nextType = picked.type ?? account.type;
+    assertTypeScopedFields(nextType, picked);
+    const requestedSubtype =
+      picked.accountSubtype !== undefined ? picked.accountSubtype : account.accountSubtype;
+    // The subtype the account keeps after this change: a saved one the new type does not take
+    // is cleared below, so the joint check must not lean on it (the engine never would).
+    const nextSubtype =
+      requestedSubtype && subtypeAppliesTo(nextType, requestedSubtype) ? requestedSubtype : null;
+    // Omitted ownership and share stay as saved. A rename or type change that makes a joint
+    // account an ISA or pension is refused unless the same request says sole (E34), so joint
+    // ownership is never dropped without the caller asking. Checked before any field changes.
+    // Only a PATCH that renames, retypes or asks for joint can trip it: an unrelated edit (a
+    // balance, say) to a stored legacy joint ISA goes through and is stored as sole, which is
+    // how the engine already counts it.
+    const eligible = canAccountBeJoint({
+      name: picked.name ?? account.name,
+      type: nextType,
+      accountSubtype: nextSubtype,
+    });
+    const nextOwnership = picked.ownership ?? account.ownership;
+    const touchesJointRule =
+      (picked.name !== undefined && picked.name !== account.name) ||
+      (picked.type !== undefined && picked.type !== account.type) ||
+      (picked.accountSubtype !== undefined && picked.accountSubtype !== account.accountSubtype) ||
+      picked.ownership === "joint";
+    if (!eligible && nextOwnership === "joint" && touchesJointRule) {
+      throw new BadRequestException(
+        "ISAs and pensions cannot be held jointly. Send ownership as sole with this change.",
+      );
+    }
+    Object.assign(account, picked);
+    // A saved subtype, limit or 0% date the new type does not take is cleared with the type
+    // change, so a stale value never steers the figures (a BTL subtype on a Property, say).
+    if (account.accountSubtype && !subtypeAppliesTo(account.type, account.accountSubtype)) {
+      account.accountSubtype = null;
+    }
+    if (!takesCreditLimit(account.type)) {
+      account.creditLimit = null;
+    }
+    if (!takesPromoDate(account.type)) {
+      account.promoZeroPercentUntil = null;
+    }
+    if (!takesMortgageFields(account.type)) {
+      account.linkedAccountId = null;
+      account.repaymentType = null;
+    } else if (picked.linkedAccountId !== undefined) {
+      await assertLinkTarget(accounts, userId, picked.linkedAccountId, account.id);
+    }
+    const effectiveOwnership: AccountOwnership = account.ownership === "joint" ? "joint" : "sole";
+    if (!eligible) {
+      account.ownership = "sole";
+      account.sharePercent = null;
+    } else if (effectiveOwnership === "joint") {
+      account.ownership = "joint";
+      account.sharePercent = account.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT;
+    } else {
+      account.ownership = "sole";
+      account.sharePercent = null;
+    }
+    const typeChanged = account.type !== previousType;
+    if (body.balance !== undefined && body.balance !== null) {
+      // Same sign rule as every other write path (liabilities negative).
+      account.balance = storedBalance(account.type, Number(body.balance));
+    } else if (typeChanged && Number.isFinite(Number(account.balance))) {
+      // A type change alone re-signs the stored balance too (BE-05, audit H6). A debt that
+      // becomes an asset that cannot be overdrawn turns positive, as its history does; one that
+      // becomes a current account stays overdrawn (CH-4, typeChangeFlipsSign).
+      const current = Number(account.balance);
+      account.balance = debtBecomesAsset(previousType, account.type)
+        ? Math.abs(current)
+        : storedBalance(account.type, current);
+    }
+    if (typeChanged) {
+      // History first, while the row is still the old type (see resignHistoryForType).
+      await resignHistoryForType(details, account.id, account.type, previousType);
+    }
+    if (typeChanged && previousType === "Property") {
+      // No longer a property, so no mortgage can stay linked to it.
+      await accounts.update({ linkedAccountId: account.id, userId }, { linkedAccountId: null });
+    }
+    const saved = await accounts.save(account);
+    // Only an edit that sets the plan, or makes the account a Student Loan, is an answer about
+    // the plan. Any other edit (a balance, a rename) must never bring back a plan the user has
+    // since cleared on the profile (independent review).
+    if (body.studentLoanPlan !== undefined || (typeChanged && saved.type === "Student Loan")) {
+      await this.writePlanToProfile(accounts, userId, saved);
+    }
+    if (body.balance !== undefined && body.balance !== null) {
+      await this.upsertCurrentMonthHistory(details, userId, account.id, Number(saved.balance));
+    }
+    // Decision 14 option B: a property and its mortgage may hold different shares, so a share
+    // change here never moves the linked account.
+    // Re-read so the response carries the version the database now holds (the ETag).
+    const fresh = await accounts.findOne({ where: { id, userId } });
+    return toAccountResponse(fresh ?? saved);
+  }
+
+  /**
+   * A home and its mortgage saved together from the combined home form (owner, 10 December 2026:
+   * "Two rows, one form"), in one transaction: a failure anywhere saves neither. Each side updates
+   * one of the caller's own rows of that side's type (another user's id, or a row of another type,
+   * is refused before anything is written), conditional on its version as `updateAccount` is, or
+   * adds a new row with its first history row. When both sides are sent the mortgage ends linked
+   * to the property. Ownership and share are each side's own (decision 14 option B): nothing here
+   * copies one side's share to the other.
+   */
+  async saveHomePair(userId: string, body: SaveHomePairDto): Promise<HomePair> {
+    const sides = [
+      { side: body?.property, type: "Property" as const },
+      { side: body?.mortgage, type: "Mortgage" as const },
+    ];
+    if (!sides.some(({ side }) => side)) {
+      throw new BadRequestException("property or mortgage is required");
+    }
+    for (const { side } of sides) {
+      if (side && (typeof side !== "object" || typeof side.fields !== "object" || !side.fields)) {
+        throw new BadRequestException("each side needs its fields");
       }
-      Object.assign(account, picked);
-      // A saved subtype, limit or 0% date the new type does not take is cleared with the type
-      // change, so a stale value never steers the figures (a BTL subtype on a Property, say).
-      if (account.accountSubtype && !subtypeAppliesTo(account.type, account.accountSubtype)) {
-        account.accountSubtype = null;
+    }
+    return this.runInTransaction(async (accounts, details) => {
+      // Every saved row is checked first, so a refused side writes nothing on the other.
+      for (const { side, type } of sides) {
+        if (side?.accountId) {
+          const found = await accounts.findOne({ where: { id: side.accountId, userId } });
+          if (!found) {
+            throw new NotFoundException("Account not found");
+          }
+          if (found.type !== type) {
+            throw new BadRequestException(`${type.toLowerCase()}.accountId must be a ${type}`);
+          }
+        }
       }
-      if (!takesCreditLimit(account.type)) {
-        account.creditLimit = null;
+      const property = body.property
+        ? await this.saveHomeSide(accounts, details, userId, "Property", body.property)
+        : null;
+      const mortgage = body.mortgage
+        ? await this.saveHomeSide(accounts, details, userId, "Mortgage", body.mortgage)
+        : null;
+      let linked = mortgage;
+      if (property && mortgage && mortgage.linkedAccountId !== property.id) {
+        await accounts.update({ id: mortgage.id, userId }, { linkedAccountId: property.id });
+        const fresh = await accounts.findOne({ where: { id: mortgage.id, userId } });
+        if (!fresh) {
+          throw new NotFoundException("Account not found");
+        }
+        linked = toAccountResponse(fresh);
       }
-      if (!takesPromoDate(account.type)) {
-        account.promoZeroPercentUntil = null;
+      return { property, mortgage: linked };
+    });
+  }
+
+  /** One side of `saveHomePair`: the saved row's changes, or a new row of the side's type. */
+  private async saveHomeSide(
+    accounts: Repository<Account>,
+    details: Repository<AccountDetail>,
+    userId: string,
+    type: "Property" | "Mortgage",
+    side: HomePairSideDto,
+  ): Promise<Account> {
+    // The type is the side's and linking is the route's job, so neither is taken from the body.
+    const {
+      type: _type,
+      linkedAccountId: _link,
+      connectionId: _connection,
+      externalAccountId: _external,
+      ...fields
+    } = side.fields as UpdateAccountDto;
+    if (side.accountId) {
+      const expected =
+        side.expectedUpdatedAt !== undefined ? new Date(side.expectedUpdatedAt) : undefined;
+      if (expected && Number.isNaN(expected.getTime())) {
+        throw preconditionFailed();
       }
-      if (!takesMortgageFields(account.type)) {
-        account.linkedAccountId = null;
-        account.repaymentType = null;
-      } else if (picked.linkedAccountId !== undefined) {
-        await assertLinkTarget(accounts, userId, picked.linkedAccountId, account.id);
+      if (Object.keys(fields).length === 0) {
+        // Nothing to change on this side (it is sent to be linked): its version is still claimed,
+        // so the pair is never linked against a row changed elsewhere.
+        if (expected) {
+          const claim = await claimVersion(
+            accounts,
+            { id: side.accountId, user_id: userId },
+            expected,
+          );
+          if (claim === "missing") {
+            throw new NotFoundException("Account not found");
+          }
+          if (claim === "stale") {
+            throw preconditionFailed();
+          }
+        }
+        const found = await accounts.findOne({ where: { id: side.accountId, userId } });
+        if (!found) {
+          throw new NotFoundException("Account not found");
+        }
+        return toAccountResponse(found);
       }
-      const effectiveOwnership: AccountOwnership = account.ownership === "joint" ? "joint" : "sole";
-      if (!eligible) {
-        account.ownership = "sole";
-        account.sharePercent = null;
-      } else if (effectiveOwnership === "joint") {
-        account.ownership = "joint";
-        account.sharePercent = account.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT;
-      } else {
-        account.ownership = "sole";
-        account.sharePercent = null;
+      return this.updateInTransaction(accounts, details, userId, side.accountId, fields, expected);
+    }
+    if (typeof fields.name !== "string" || fields.name.trim() === "") {
+      throw new BadRequestException("a new row needs a name");
+    }
+    const created = newAccountFields({
+      ...fields,
+      name: fields.name,
+      balance: fields.balance ?? 0,
+      type,
+    });
+    const row = await accounts.save(accounts.create({ ...created, userId }));
+    await this.writeFirstHistoryRow(details, userId, row);
+    return toAccountResponse(row);
+  }
+
+  /**
+   * A home and its mortgage deleted together, with their history and transactions, in one
+   * transaction. Both rows are checked to be the caller's own, of the right type, before either
+   * is deleted; another user's id deletes nothing and is a 404. Each delete is audited.
+   */
+  async deleteHomePair(userId: string, body: DeleteHomePairDto): Promise<DeleteAccountResponse> {
+    const targets = [
+      { id: body?.propertyId, type: "Property" },
+      { id: body?.mortgageId, type: "Mortgage" },
+    ].filter((t): t is { id: string; type: string } => typeof t.id === "string" && t.id !== "");
+    if (targets.length === 0) {
+      throw new BadRequestException("propertyId or mortgageId is required");
+    }
+    const manager = this.accountRepository.manager;
+    if (!manager?.transaction) {
+      throw new Error("Account deletes need a TypeORM manager to run transactionally");
+    }
+    return manager.transaction(async (em) => {
+      const repos = {
+        accounts: em.getRepository(Account),
+        details: em.getRepository(AccountDetail),
+        transactions: em.getRepository(Transaction),
+      };
+      for (const target of targets) {
+        const found = await repos.accounts.findOne({ where: { id: target.id, userId } });
+        if (!found) {
+          throw new NotFoundException("Account not found");
+        }
+        if (found.type !== target.type) {
+          throw new BadRequestException(`${target.id} is not a ${target.type}`);
+        }
       }
-      const typeChanged = account.type !== previousType;
-      if (body.balance !== undefined && body.balance !== null) {
-        // Same sign rule as every other write path (liabilities negative).
-        account.balance = storedBalance(account.type, Number(body.balance));
-      } else if (typeChanged && Number.isFinite(Number(account.balance))) {
-        // A type change alone re-signs the stored balance too (BE-05, audit H6). A debt that
-        // becomes an asset that cannot be overdrawn turns positive, as its history does; one that
-        // becomes a current account stays overdrawn (CH-4, typeChangeFlipsSign).
-        const current = Number(account.balance);
-        account.balance = debtBecomesAsset(previousType, account.type)
-          ? Math.abs(current)
-          : storedBalance(account.type, current);
+      // The mortgage first, so the property is never deleted while a row still links to it.
+      for (const target of [...targets].reverse()) {
+        await deleteOwnedAccount(repos, userId, target.id);
+        await recordAuditEvent(em, { userId, action: "account.deleted", targetId: target.id });
       }
-      if (typeChanged) {
-        // History first, while the row is still the old type (see resignHistoryForType).
-        await resignHistoryForType(details, account.id, account.type, previousType);
-      }
-      if (typeChanged && previousType === "Property") {
-        // No longer a property, so no mortgage can stay linked to it.
-        await accounts.update({ linkedAccountId: account.id, userId }, { linkedAccountId: null });
-      }
-      const saved = await accounts.save(account);
-      // Only an edit that sets the plan, or makes the account a Student Loan, is an answer about
-      // the plan. Any other edit (a balance, a rename) must never bring back a plan the user has
-      // since cleared on the profile (independent review).
-      if (body.studentLoanPlan !== undefined || (typeChanged && saved.type === "Student Loan")) {
-        await this.writePlanToProfile(accounts, userId, saved);
-      }
-      if (body.balance !== undefined && body.balance !== null) {
-        await this.upsertCurrentMonthHistory(details, userId, account.id, Number(saved.balance));
-      }
-      // Decision 14 option B: a property and its mortgage may hold different shares, so a share
-      // change here never moves the linked account.
-      // Re-read so the response carries the version the database now holds (the ETag).
-      const fresh = await accounts.findOne({ where: { id, userId } });
-      return toAccountResponse(fresh ?? saved);
+      return { success: true };
     });
   }
 

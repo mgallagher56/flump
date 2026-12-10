@@ -19,6 +19,7 @@ import { isGoalIntent, runGoalIntent } from "~/features/savings/goalActions.serv
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
+import { isHomeIntent, sendHomeIntent } from "~/services/home-pair.server";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 
@@ -34,6 +35,13 @@ export const action = async (args: ActionFunctionArgs) => {
   );
 
   try {
+    if (isHomeIntent(intent)) {
+      // The combined home form: a home and its mortgage saved or deleted together. Deleting the
+      // row this page shows leaves for the accounts list; deleting only its pair stays.
+      const result = await sendHomeIntent({ intent, formData, token });
+      const shown = args.params.account ?? "";
+      return result?.deleted.includes(shown) ? redirect("/app/accounts") : data({ success: true });
+    }
     if (intent === "update") {
       const request = accountRequestFrom({
         editing: true,
@@ -110,11 +118,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
       throw new BackendError("not-found", `/accounts/${accountId}`);
     }
     const accountDetails = account.details || [];
-    // A mortgage's edit form lists the properties it can be on, and a savings account's goals spend
-    // from the savings total, so both need the user's accounts. A failure leaves the list empty:
-    // the form then offers no link, and the goals say nothing about the total.
+    // A property's or mortgage's edit form is the combined home form, which opens the pair, and a
+    // savings account's goals spend from the savings total, so all of them need the user's
+    // accounts. A failure leaves the list empty: the home form then opens the row alone and offers
+    // no link, and the goals say nothing about the total.
     const accounts =
-      account.type === "Mortgage" || isSavingsAccountType(account.type)
+      account.type === "Mortgage" || account.type === "Property" || isSavingsAccountType(account.type)
         ? await backendFetchAll("/accounts", {
             accessToken,
             signal: args.request.signal,

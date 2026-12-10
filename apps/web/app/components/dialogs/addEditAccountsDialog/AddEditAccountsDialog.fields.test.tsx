@@ -40,13 +40,11 @@ describe("kind of account", () => {
     expect(kind.options[0]?.text).toBe("Not set");
     expect([...kind.options].map((o) => o.text)).toContain("Cash ISA");
 
-    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
-    const mortgage = getByLabelText("Kind of mortgage (optional)") as HTMLSelectElement;
-    expect([...mortgage.options].map((o) => o.value)).toEqual([
-      "",
-      "residential_mortgage",
-      "btl_mortgage",
-    ]);
+    // A mortgage takes no kind of its own on the add form: it follows "Home or rental" on the
+    // combined home form (home-form.ts), and "Mortgage" is no longer an add type.
+    expect(
+      [...(getByLabelText("Account type") as HTMLSelectElement).options].map((o) => o.value),
+    ).not.toContain("Mortgage");
   });
 
   test("clears the chosen kind when the type changes, and sends none it no longer takes", async () => {
@@ -70,7 +68,7 @@ describe("credit limit and 0% date", () => {
     const { getByText, getAllByText, getByLabelText, getByRole, queryByLabelText, user } =
       customRender(<AddEditAccountsDialogBtn />);
     await user.click(getByText("addAccount"));
-    for (const type of ["Current", "Saving", "Loan", "Mortgage"]) {
+    for (const type of ["Current", "Saving", "Loan", "Property"]) {
       await user.selectOptions(getByLabelText("Account type"), type);
       expect(queryByLabelText("Credit limit (optional)")).toBeNull();
       expect(queryByLabelText("0% interest period ends (optional)")).toBeNull();

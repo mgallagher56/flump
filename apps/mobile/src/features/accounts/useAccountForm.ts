@@ -46,6 +46,8 @@ export type AccountFormMode =
       estimate?: boolean;
       /** The type the form starts on (the Debt and Mortgage screens' add buttons, S11). */
       type?: AccountFormState["type"];
+      /** The name typed before the type changed from "Home or property". */
+      name?: string;
     }
   | { kind: "edit"; account: FormAccount };
 
@@ -72,7 +74,10 @@ function startFor(mode: AccountFormMode, prefill: PropertyPrefill | null): Accou
     return accountFormFromSaved(mode.account, POT_STATUS);
   }
   if (!prefill) {
-    return newAccountForm(mode.type ? { initialType: mode.type } : {}, POT_STATUS);
+    return newAccountForm(
+      { initialType: mode.type || undefined, initialName: mode.name || undefined },
+      POT_STATUS,
+    );
   }
   return newAccountForm(
     {

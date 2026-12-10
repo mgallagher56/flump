@@ -5,7 +5,7 @@ import { Text } from "../../components/Text/Text";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
-import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { household, NOW, routes, SEEDS } from "../../features/check-in/checkInTestData";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountFormScreen } from "./AccountForm";
 import type { AccountFormScreenProps } from "./AccountForm";
@@ -76,27 +76,31 @@ describe("AccountForm: add", () => {
     expect(screen.queryByTestId("account-form-delete")).toBeNull();
   });
 
-  it.each(ACCOUNT_FORM_TYPES)("%s shows exactly the shared field set's fields", async (t) => {
-    await form(fakeApi(routes(household())), { kind: "add" });
-    await choose("account-form-type", t);
-    const set = accountFieldSet({ type: t, name: "", accountSubtype: "" });
-    expect(shown("account-form-kind")).toBe(set.kind !== null);
-    expect(shown("account-form-rate")).toBe(set.interestRate !== null);
-    expect(shown("account-form-monthly")).toBe(set.monthlyContribution !== null);
-    expect(shown("account-form-plan")).toBe(set.studentLoanPlan);
-    expect(shown("account-form-credit-limit")).toBe(set.creditFields);
-    expect(shown("account-form-promo")).toBe(set.creditFields);
-    expect(shown("account-form-overdraft-limit")).toBe(set.overdraft !== null);
-    expect(shown("account-form-overdraft-rate")).toBe(set.overdraft !== null);
-    expect(shown("account-form-repaid")).toBe(set.mortgageFields);
-    expect(shown("account-form-years")).toBe(set.mortgageFields);
-    if (set.interestRate) {
-      expect(screen.getByLabelText(set.interestRate.label)).toBeOnTheScreen();
-    }
-    // A debt asks for the amount owed.
-    const owed = ["Mortgage", "Loan", "Credit Card", "Student Loan"].includes(t);
-    expect(screen.queryByLabelText(owed ? "Amount owed" : "Balance")).toBeOnTheScreen();
-  });
+  // Property opens the combined home form, tested on its own below.
+  it.each(ACCOUNT_FORM_TYPES.filter((t) => t !== "Property"))(
+    "%s shows exactly the shared field set's fields",
+    async (t) => {
+      await form(fakeApi(routes(household())), { kind: "add" });
+      await choose("account-form-type", t);
+      const set = accountFieldSet({ type: t, name: "", accountSubtype: "" });
+      expect(shown("account-form-kind")).toBe(set.kind !== null);
+      expect(shown("account-form-rate")).toBe(set.interestRate !== null);
+      expect(shown("account-form-monthly")).toBe(set.monthlyContribution !== null);
+      expect(shown("account-form-plan")).toBe(set.studentLoanPlan);
+      expect(shown("account-form-credit-limit")).toBe(set.creditFields);
+      expect(shown("account-form-promo")).toBe(set.creditFields);
+      expect(shown("account-form-overdraft-limit")).toBe(set.overdraft !== null);
+      expect(shown("account-form-overdraft-rate")).toBe(set.overdraft !== null);
+      expect(shown("account-form-repaid")).toBe(set.mortgageFields);
+      expect(shown("account-form-years")).toBe(set.mortgageFields);
+      if (set.interestRate) {
+        expect(screen.getByLabelText(set.interestRate.label)).toBeOnTheScreen();
+      }
+      // A debt asks for the amount owed.
+      const owed = ["Loan", "Credit Card", "Student Loan"].includes(t);
+      expect(screen.queryByLabelText(owed ? "Amount owed" : "Balance")).toBeOnTheScreen();
+    },
+  );
 
   it("adds a savings account with the fields its type shows and one key for the opening", async () => {
     const api = fakeApi(routes(household(), { "POST /accounts": created }));
@@ -286,7 +290,7 @@ describe("AccountForm: add", () => {
     expect(posts(api)).toEqual([]);
   });
 
-  it("a mortgage with no property to link adds both through the pair route", async () => {
+  it("Home or property with a mortgage and a value adds both through the pair route", async () => {
     const api = fakeApi(
       routes(household([{ name: "Current account", type: "Current", balance: 100, nov: 100 }]), {
         "POST /accounts/mortgage-with-property": () => ({
@@ -296,19 +300,33 @@ describe("AccountForm: add", () => {
       }),
     );
     await form(api, { kind: "add" });
-    await type("account-form-name", "Mortgage");
-    await choose("account-form-type", "Mortgage");
-    await type("account-form-balance", "200000");
-    expect(screen.getByLabelText("What your home is worth (optional)")).toBeOnTheScreen();
-    await type("account-form-home-value", "300000");
+    await choose("account-form-type", "Property");
+    expect(screen.getByTestId("home-form-section-mortgage")).toBeOnTheScreen();
+    await type("home-form-name", "Home");
+    await type("home-form-value", "300000");
+    await press("home-form-has-mortgage");
+    await type("home-form-owed", "200000");
     await save();
     const [call] = posts(api);
     expect(call?.path).toBe("/accounts/mortgage-with-property");
     expect(call?.body).toMatchObject({
       mortgage: { name: "Mortgage", balance: -200_000 },
-      property: { balance: 300_000 },
+      property: { name: "Home", balance: 300_000 },
     });
-    expect(call?.idempotencyKey).toMatch(/:mortgage$/);
+    expect(call?.idempotencyKey).toMatch(/:home$/);
+  });
+
+  it("Home or property with the mortgage switch off adds the property alone", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    await form(api, { kind: "add" });
+    await choose("account-form-type", "Property");
+    await type("home-form-name", "Flat");
+    await type("home-form-value", "250000");
+    await save();
+    const [call] = posts(api);
+    expect(call?.path).toBe("/accounts");
+    expect(call?.body).toMatchObject({ name: "Flat", type: "Property", balance: 250_000 });
+    expect(posts(api)).toHaveLength(1);
   });
 
   it("joint ownership shows with partner mode; the share is sent, and 0 is refused", async () => {
@@ -434,18 +452,18 @@ describe("AccountForm: edit and delete", () => {
 
   it("an edit that changes only the name sends only the name, with If-Match", async () => {
     const h = household();
-    const id = h.idOf("Mortgage");
+    const id = h.idOf("Credit card");
     const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => ({ id }) }));
     const props = await form(api, { kind: "edit", id });
     expect(screen.getByTestId("header-title")).toHaveTextContent("Edit account");
-    expect(screen.getByTestId("account-form-name").props.value).toBe("Mortgage");
-    await type("account-form-name", "Home loan");
+    expect(screen.getByTestId("account-form-name").props.value).toBe("Credit card");
+    await type("account-form-name", "Travel card");
     await save();
     expect(posts(api)).toEqual([
       {
         method: "PATCH",
         path: `/accounts/${id}`,
-        body: { name: "Home loan" },
+        body: { name: "Travel card" },
         ifMatch: `"${NOW().toISOString()}"`,
       },
     ]);
@@ -455,7 +473,7 @@ describe("AccountForm: edit and delete", () => {
   it("an edit with nothing changed sends nothing and closes", async () => {
     const h = household();
     const api = fakeApi(routes(h));
-    const props = await form(api, { kind: "edit", id: h.idOf("Mortgage") });
+    const props = await form(api, { kind: "edit", id: h.idOf("Credit card") });
     await save();
     expect(posts(api)).toEqual([]);
     expect(props.onSaved).toHaveBeenCalledTimes(1);
@@ -520,7 +538,7 @@ describe("AccountForm: edit and delete", () => {
 
   it("no other type has a pot status", async () => {
     const h = household();
-    await form(fakeApi(routes(h)), { kind: "edit", id: h.idOf("Mortgage") });
+    await form(fakeApi(routes(h)), { kind: "edit", id: h.idOf("Credit card") });
     expect(screen.queryByTestId("account-form-pot-status")).toBeNull();
   });
 
@@ -561,21 +579,21 @@ describe("AccountForm: edit and delete", () => {
 
   it("a 412 says it changed somewhere else and keeps what was typed", async () => {
     const h = household();
-    const id = h.idOf("Mortgage");
+    const id = h.idOf("Credit card");
     const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => fail("client", 412) }));
     const props = await form(api, { kind: "edit", id });
-    await type("account-form-name", "Home loan");
+    await type("account-form-name", "Travel card");
     await save();
     expect(screen.getByTestId("account-form-alert")).toHaveTextContent(
       "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
     );
-    expect(screen.getByTestId("account-form-name").props.value).toBe("Home loan");
+    expect(screen.getByTestId("account-form-name").props.value).toBe("Travel card");
     expect(props.onSaved).not.toHaveBeenCalled();
   });
 
   it("after a 412 the next save sends the version read again", async () => {
     const h = household();
-    const id = h.idOf("Mortgage");
+    const id = h.idOf("Credit card");
     const NEWER = "2026-11-21T08:30:00.000Z";
     let version = NOW().toISOString();
     let tries = 0;
@@ -594,7 +612,7 @@ describe("AccountForm: edit and delete", () => {
       }),
     );
     const props = await form(api, { kind: "edit", id });
-    await type("account-form-name", "Home loan");
+    await type("account-form-name", "Travel card");
     await save();
     await settle();
     await save();
@@ -608,7 +626,7 @@ describe("AccountForm: edit and delete", () => {
       void buttons?.[1]?.onPress?.();
     });
     const h = household();
-    const id = h.idOf("Mortgage");
+    const id = h.idOf("Credit card");
     const api = fakeApi(
       routes(h, {
         [`DELETE /accounts/${id}`]: () => ({ success: true }),
@@ -635,15 +653,15 @@ describe("AccountForm: edit and delete", () => {
   it("delete asks first, saying what is removed; Cancel sends nothing", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     const h = household();
-    const id = h.idOf("Mortgage");
+    const id = h.idOf("Credit card");
     const api = fakeApi(routes(h, { [`DELETE /accounts/${id}`]: () => ({ success: true }) }));
     const props = await form(api, { kind: "edit", id });
     await press("account-form-delete");
     expect(alert).toHaveBeenCalledTimes(1);
     const [title, message, buttons] = alert.mock.calls[0] ?? [];
-    expect(title).toBe("Delete Mortgage?");
+    expect(title).toBe("Delete Credit card?");
     expect(message).toBe("Its balance history will be deleted too. This cannot be undone.");
-    expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete Mortgage"]);
+    expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete Credit card"]);
     await act(async () => {
       await buttons?.[0]?.onPress?.();
     });
@@ -671,12 +689,118 @@ describe("AccountForm: edit and delete", () => {
 
   it("a debt turned into something owned says what that does to net worth", async () => {
     const h = household();
-    await form(fakeApi(routes(h)), { kind: "edit", id: h.idOf("Mortgage") });
+    await form(fakeApi(routes(h)), { kind: "edit", id: h.idOf("Credit card") });
     expect(screen.queryByTestId("account-form-type-flips-sign")).toBeNull();
     await choose("account-form-type", "Saving");
     expect(screen.getByTestId("account-form-type-flips-sign")).toHaveTextContent(
       /rises by twice its balance/,
     );
+  });
+});
+
+/** The household with a home its mortgage is not linked to yet: the pairing rule pairs them. */
+const withHome = () =>
+  household([{ name: "Home", type: "Property", balance: 300_000, oct: 300_000 }, ...SEEDS]);
+
+describe("AccountForm: a home and its mortgage, one form (owner, 10 December 2026)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("the Mortgage page's add opens the home form with the mortgage switched on", async () => {
+    await form(fakeApi(routes(household())), { kind: "add", type: "Mortgage" });
+    expect(screen.getByTestId("home-form-has-mortgage").props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    expect(screen.getByTestId("home-form-owed")).toBeOnTheScreen();
+  });
+
+  it("editing the mortgage opens the combined form with the home; a rename saves both in one call", async () => {
+    const h = withHome();
+    const mortgageId = h.idOf("Mortgage");
+    const propertyId = h.idOf("Home");
+    const api = fakeApi(
+      routes(h, {
+        "POST /accounts/home-pair": () => ({
+          property: { id: propertyId },
+          mortgage: { id: mortgageId },
+        }),
+      }),
+    );
+    const props = await form(api, { kind: "edit", id: mortgageId });
+    expect(screen.getByTestId("home-form-name").props.value).toBe("Home");
+    expect(screen.getByTestId("home-form-mortgage-name").props.value).toBe("Mortgage");
+    // A saved mortgage has no switch: it is deleted on purpose, never switched off.
+    expect(screen.queryByTestId("home-form-has-mortgage")).toBeNull();
+    expect(screen.getByTestId("home-form-delete-mortgage")).toBeOnTheScreen();
+    await type("home-form-mortgage-name", "Home loan");
+    await save();
+    const calls = posts(api);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.path).toBe("/accounts/home-pair");
+    expect(calls[0]?.body).toMatchObject({
+      mortgage: {
+        accountId: mortgageId,
+        expectedUpdatedAt: NOW().toISOString(),
+        fields: { name: "Home loan" },
+      },
+      property: { accountId: propertyId, expectedUpdatedAt: NOW().toISOString() },
+    });
+    expect(props.onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("Delete names both rows and deletes the pair in one call", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const h = withHome();
+    const mortgageId = h.idOf("Mortgage");
+    const propertyId = h.idOf("Home");
+    const api = fakeApi(
+      routes(h, { "POST /accounts/home-pair/delete": () => ({ success: true }) }),
+    );
+    const props = await form(api, { kind: "edit", id: propertyId });
+    await press("account-form-delete");
+    const [title, message, buttons] = alert.mock.calls[0] ?? [];
+    expect(title).toBe("Delete Home and Mortgage?");
+    expect(message).toBe("Both balance histories will be deleted too. This cannot be undone.");
+    expect(buttons?.map((b) => b.text)).toEqual(["Cancel", "Delete both"]);
+    await act(async () => {
+      await buttons?.[1]?.onPress?.();
+    });
+    await settle();
+    expect(posts(api)).toEqual([
+      expect.objectContaining({
+        path: "/accounts/home-pair/delete",
+        body: { propertyId, mortgageId },
+      }),
+    ]);
+    expect(props.onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it("Delete the mortgage asks first and removes only the mortgage", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const h = withHome();
+    const mortgageId = h.idOf("Mortgage");
+    const propertyId = h.idOf("Home");
+    const api = fakeApi(
+      routes(h, { "POST /accounts/home-pair/delete": () => ({ success: true }) }),
+    );
+    await form(api, { kind: "edit", id: propertyId });
+    await press("home-form-delete-mortgage");
+    const [title, message] = alert.mock.calls[0] ?? [];
+    expect(title).toBe("Delete Mortgage?");
+    expect(message).toBe(
+      "Its balance history will be deleted too. The property stays. This cannot be undone.",
+    );
+    const buttons = alert.mock.calls[0]?.[2];
+    await act(async () => {
+      await buttons?.[1]?.onPress?.();
+    });
+    await settle();
+    expect(posts(api)).toEqual([
+      expect.objectContaining({ path: "/accounts/home-pair/delete", body: { mortgageId } }),
+    ]);
   });
 });
 
@@ -702,7 +826,7 @@ describe("AccountForm left open when the connection drops (E12 S7 follow-up)", (
   it("a delete confirmed after the connection drops sends nothing", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     const h = household();
-    const id = h.idOf("Mortgage");
+    const id = h.idOf("Credit card");
     const api = fakeApi(routes(h, { [`DELETE /accounts/${id}`]: () => ({ success: true }) }));
     const screenAt = (offline: boolean) => (
       <AccountFormScreen
@@ -780,19 +904,14 @@ describe("AccountForm: titled sections, as web's", () => {
     expect(headings()).toEqual(["About the account", "What it is worth", "Who it belongs to"]);
   });
 
-  it("a new mortgage with no property adds its term and the property", async () => {
+  it("Home or property has the property, its worth and the mortgage, each a header", async () => {
     await form(
       fakeApi(
         routes(household([{ name: "Current account", type: "Current", balance: 100, nov: 100 }])),
       ),
       { kind: "add" },
     );
-    await choose("account-form-type", "Mortgage");
-    expect(headings()).toEqual([
-      "About the account",
-      "What you owe",
-      "Mortgage term",
-      "The property",
-    ]);
+    await choose("account-form-type", "Property");
+    expect(headings()).toEqual(["About the property", "What it is worth", "Mortgage"]);
   });
 });

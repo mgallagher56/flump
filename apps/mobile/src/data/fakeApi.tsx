@@ -12,6 +12,7 @@ import {
   CreateInvoiceRequest,
   CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
+  DeleteHomePairRequest,
   CreateTaxRecordRequest,
   CreateWorkLogEntryRequest,
   IssueInvoiceRequest,
@@ -26,6 +27,7 @@ import {
   UpsertRetirementPlanRequest,
   UpsertSnapshotRequest,
   VoidInvoiceRequest,
+  SaveHomePairRequest,
 } from "@flump/api-contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
@@ -65,6 +67,8 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "PATCH /budget-entries/:id": UpdateBudgetEntryRequest,
   "POST /accounts": CreateAccountRequest,
   "POST /accounts/mortgage-with-property": CreateMortgageWithPropertyRequest,
+  "POST /accounts/home-pair": SaveHomePairRequest,
+  "POST /accounts/home-pair/delete": DeleteHomePairRequest,
   "PATCH /accounts/:id": UpdateAccountRequest,
   "PATCH /user-profile": UpdateProfileRequest,
   "PUT /retirement-plan": UpsertRetirementPlanRequest,

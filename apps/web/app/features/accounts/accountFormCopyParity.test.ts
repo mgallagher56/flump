@@ -135,7 +135,7 @@ describe("the mobile account forms say what web's say", () => {
     const { DELETE_ACCOUNT } = await load();
     expect(DIALOG).toContain("`Delete ${deleteName}?`");
     expect(DELETE_ACCOUNT.title("Holiday fund")).toBe("Delete Holiday fund?");
-    expect(DIALOG).toContain("{`Delete ${deleteName}`}");
+    expect(DIALOG).toContain("confirm: `Delete ${deleteName}`");
     expect(DELETE_ACCOUNT.confirm("Holiday fund")).toBe("Delete Holiday fund");
     expect(DIALOG).toContain(DELETE_ACCOUNT.consequence);
     expect(DIALOG).toContain(`selectedAccount.name || "${DELETE_ACCOUNT.fallbackName}"`);

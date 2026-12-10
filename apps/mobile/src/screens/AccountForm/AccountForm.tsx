@@ -1,10 +1,24 @@
 import {
   accountFormSections,
+  describeJointLiabilityNotice,
+  describeJointWholeValue,
+  HOME_FORM_COPY,
+  HOME_FORM_TYPE,
+  HOME_FORM_TYPE_LABEL,
+  homeFormSections,
+  isHomeFormAccountType,
   MORTGAGE_REPAYMENT_OPTIONS,
   OWNERSHIP_OPTIONS,
+  PROPERTY_SUBTYPE_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine/account-form";
-import type { ACCOUNT_FORM_TYPES, AccountFormSectionId } from "@flump/finance-engine/account-form";
+import type {
+  ACCOUNT_FORM_TYPES,
+  AccountFormSectionId,
+  AccountOwnership,
+  HomeFormSectionId,
+  HomeKind,
+} from "@flump/finance-engine/account-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "../../components/Button/Button";
@@ -14,6 +28,7 @@ import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { DateField } from "../../components/DateField/DateField";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
+import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { OptionList } from "../../components/OptionList/OptionList";
 import { PercentInput } from "../../components/PercentInput/PercentInput";
@@ -22,6 +37,7 @@ import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
+import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { TextField } from "../../components/TextField/TextField";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
@@ -35,6 +51,8 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountFormMode, FormAccount } from "../../features/accounts/useAccountForm";
 import { useAccountForm } from "../../features/accounts/useAccountForm";
 import type { AccountForm as Form } from "../../features/accounts/useAccountForm";
+import { useHomeForm } from "../../features/accounts/useHomeForm";
+import type { HomeForm, HomeFormMode } from "../../features/accounts/useHomeForm";
 
 export interface AccountFormScreenProps extends Omit<
   AccountFormProps,
@@ -42,7 +60,12 @@ export interface AccountFormScreenProps extends Omit<
 > {
   /** Add (with web's estimate prefill for "Add an estimate"), or edit the account with this id. */
   open:
-    | { kind: "add"; estimate?: boolean; type?: (typeof ACCOUNT_FORM_TYPES)[number] }
+    | {
+        kind: "add";
+        estimate?: boolean;
+        /** "Mortgage" opens the combined home form with its mortgage switched on. */
+        type?: (typeof ACCOUNT_FORM_TYPES)[number] | "Mortgage";
+      }
     | { kind: "edit"; id: string };
   /** Back to the accounts list, when the account to edit is not there. */
   onBackToAccounts: () => void;
@@ -159,6 +182,9 @@ function AccountFormLoading() {
 const EDGES = ["right", "bottom", "left"] as const;
 
 const typeOption = (type: string) => ({ value: type, label: TYPE_LABEL[type] ?? type });
+/** The add form's type select: one "Home or property" entry for a home and its mortgage. */
+const addTypeOption = (type: string) =>
+  type === HOME_FORM_TYPE ? { value: type, label: HOME_FORM_TYPE_LABEL } : typeOption(type);
 const PLAN_OPTIONS = [
   { value: "", label: ACCOUNT_FORM.choosePlan },
   ...STUDENT_LOAN_PLAN_OPTIONS.map((p) => ({ value: p.value, label: p.label })),
@@ -182,11 +208,60 @@ interface AccountFormProps {
 }
 
 /**
+ * Add or edit one account. A saved Property or Mortgage, and an add of "Home or property", open
+ * the combined home form (owner, 10 December 2026: "Two rows, one form"), as web's dialog does;
+ * every other account opens the account form for its type.
+ */
+function AccountForm(props: AccountFormProps) {
+  const { mode } = props;
+  const [addType, setAddType] = useState<string | null>(() =>
+    mode.kind === "add" ? (mode.estimate ? HOME_FORM_TYPE : (mode.type ?? null)) : null,
+  );
+  const [addName, setAddName] = useState("");
+  if (mode.kind === "edit") {
+    return isHomeFormAccountType(mode.account.type) ? (
+      <HomeAccountForm {...props} homeMode={{ kind: "edit", account: mode.account }} />
+    ) : (
+      <TypedAccountForm {...props} />
+    );
+  }
+  if (addType === HOME_FORM_TYPE || addType === "Mortgage") {
+    return (
+      <HomeAccountForm
+        {...props}
+        homeMode={{
+          kind: "add",
+          estimate: mode.estimate,
+          withMortgage: addType === "Mortgage",
+          name: addName,
+        }}
+        onChooseType={(type, name) => {
+          setAddName(name);
+          setAddType(type);
+        }}
+      />
+    );
+  }
+  return (
+    <TypedAccountForm
+      {...props}
+      // Keyed on the type chosen on the home form, so the account form opens on it.
+      key={addType ?? "start"}
+      mode={{ kind: "add", type: addType ?? undefined, name: addName }}
+      onChooseHome={(name) => {
+        setAddName(name);
+        setAddType(HOME_FORM_TYPE);
+      }}
+    />
+  );
+}
+
+/**
  * Add or edit one account (E12 S8, plan 9.9b), with web's fields for its type, web's words and
  * web's rules from the engine's shared form logic. Delete sits inside edit, as web's, and asks
  * first with the platform's own alert, saying what is removed.
  */
-function AccountForm({
+function TypedAccountForm({
   mode,
   accounts,
   partnerMode,
@@ -195,7 +270,8 @@ function AccountForm({
   onCancel,
   offline = false,
   header = () => null,
-}: AccountFormProps) {
+  onChooseHome,
+}: AccountFormProps & { onChooseHome?: (name: string) => void }) {
   const form = useAccountForm({ mode, accounts, partnerMode, onSaved, onDeleted });
   const [confirming, setConfirming] = useState(false);
   const screenRef = useRef<ScreenHandle>(null);
@@ -217,7 +293,7 @@ function AccountForm({
           // useAccountForm reads it out on both platforms.
           <InlineAlert message={form.alert} announce={false} testID="account-form-alert" />
         ) : null}
-        <Fields form={form} />
+        <Fields form={form} onChooseHome={onChooseHome} />
         <Button
           label={form.editing ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
           pending={form.busy === "saving"}
@@ -275,7 +351,7 @@ function Note({ children, testID }: { children: string; testID?: string }) {
   );
 }
 
-function Fields({ form }: { form: Form }) {
+function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: string) => void }) {
   const { form: values, fieldSet, errors, links } = form;
   const editable = form.busy === null;
   const kindOptions = fieldSet.kind
@@ -305,9 +381,13 @@ function Fields({ form }: { form: Form }) {
       <FormField label={ACCOUNT_FORM.accountType}>
         <SelectField
           label={ACCOUNT_FORM.accountType}
-          options={form.typeOptions.map(typeOption)}
+          options={form.typeOptions.map(form.editing ? typeOption : addTypeOption)}
           value={values.type}
-          onChange={form.setType}
+          onChange={(type) =>
+            !form.editing && type === HOME_FORM_TYPE && onChooseHome
+              ? onChooseHome(values.name)
+              : form.setType(type)
+          }
           editable={editable}
           testID="account-form-type"
         />
@@ -595,6 +675,418 @@ function Fields({ form }: { form: Form }) {
             </FormField>
           ) : null}
         </>
+      ) : null}
+    </>
+  );
+}
+
+const KIND_OPTIONS: ReadonlyArray<{ value: HomeKind; label: string }> = PROPERTY_SUBTYPE_OPTIONS;
+
+/**
+ * The combined home form (owner, 10 December 2026: "Two rows, one form"), as web's: a home and
+ * its mortgage stay two saved rows, and either opens this one form. Save writes both together;
+ * Delete asks first and names what goes; a saved mortgage is removed only by its own confirmed
+ * "Delete the mortgage", never by a switch.
+ */
+function HomeAccountForm({
+  homeMode,
+  accounts,
+  partnerMode,
+  onSaved,
+  onDeleted,
+  onCancel,
+  offline = false,
+  header = () => null,
+  onChooseType,
+}: AccountFormProps & {
+  homeMode: HomeFormMode;
+  onChooseType?: (type: string, name: string) => void;
+}) {
+  const form = useHomeForm({
+    mode: homeMode,
+    accounts,
+    partnerMode,
+    onSaved: () => onSaved(),
+    onDeleted,
+  });
+  const [confirming, setConfirming] = useState<"pair" | "mortgage" | null>(null);
+  const screenRef = useRef<ScreenHandle>(null);
+  useEffect(() => {
+    if (form.alertCount > 0) {
+      screenRef.current?.scrollToTop();
+    }
+  }, [form.alertCount]);
+  const plan = form.deletePlan;
+  const question =
+    confirming === "mortgage"
+      ? {
+          title: form.deleteMortgageTitle ?? "",
+          message: HOME_FORM_COPY.deleteMortgageBody,
+          confirm: HOME_FORM_COPY.deleteMortgageConfirm,
+        }
+      : { title: plan?.title ?? "", message: plan?.body ?? "", confirm: plan?.confirmLabel ?? "" };
+  return (
+    <>
+      {header(form.editing ? ACCOUNT_FORM.editTitle : ACCOUNT_FORM.addTitle)}
+      <Screen edges={EDGES} keyboardAware ref={screenRef} testID="account-form">
+        {offline ? (
+          <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID="account-form-offline" />
+        ) : null}
+        {form.alert ? (
+          <InlineAlert message={form.alert} announce={false} testID="account-form-alert" />
+        ) : null}
+        <HomeFields
+          form={form}
+          onChooseType={form.editing ? undefined : onChooseType}
+          onDeleteMortgage={
+            form.editing && form.savedMortgage ? () => setConfirming("mortgage") : undefined
+          }
+        />
+        <Button
+          label={form.editing ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
+          pending={form.busy === "saving"}
+          disabled={offline}
+          testID="account-form-save"
+          onPress={() => {
+            if (!offline) {
+              void form.save();
+            }
+          }}
+        />
+        <Button
+          label={ACCOUNT_FORM.cancel}
+          variant="ghost"
+          testID="account-form-cancel"
+          onPress={onCancel}
+        />
+        {form.editing && plan ? (
+          <Button
+            label={ACCOUNT_FORM.delete}
+            variant="dangerSubtle"
+            pending={form.busy === "deleting"}
+            disabled={offline}
+            testID="account-form-delete"
+            onPress={() => setConfirming("pair")}
+          />
+        ) : null}
+      </Screen>
+      <ConfirmDialog
+        visible={confirming !== null}
+        title={question.title}
+        message={question.message}
+        confirmLabel={question.confirm}
+        cancelLabel={ACCOUNT_FORM.cancel}
+        tone="destructive"
+        onConfirm={() => {
+          const which = confirming;
+          setConfirming(null);
+          if (offline) {
+            return;
+          }
+          void (which === "mortgage" ? form.removeMortgage() : form.remove());
+        }}
+        onCancel={() => setConfirming(null)}
+      />
+    </>
+  );
+}
+
+const numberOrNull = (text: string): number | null => (text === "" ? null : Number(text));
+
+function HomeFields({
+  form,
+  onChooseType,
+  onDeleteMortgage,
+}: {
+  form: HomeForm;
+  onChooseType?: (type: string, name: string) => void;
+  onDeleteMortgage?: () => void;
+}) {
+  const { form: values, errors, choices } = form;
+  const editable = form.busy === null;
+  const C = HOME_FORM_COPY;
+  const sections = homeFormSections({ showsOwnership: form.showsOwnership });
+  const headingOf = (id: HomeFormSectionId): string =>
+    sections.find((section) => section.id === id)?.heading ?? "";
+  const mortgageOwnership: AccountOwnership = values.splitOwnership
+    ? values.mortgageOwnership
+    : values.ownership;
+  const mortgageShare = values.splitOwnership ? values.mortgageSharePercent : values.sharePercent;
+  const liabilityNotice = describeJointLiabilityNotice({
+    type: "Mortgage",
+    ownership: mortgageOwnership,
+  });
+  const linkSelect = (side: "property" | "mortgage") =>
+    choices?.side === side && choices.options.length > 0 ? (
+      <FormField label={side === "property" ? C.whichProperty : C.whichMortgage}>
+        <SelectField
+          label={side === "property" ? C.whichProperty : C.whichMortgage}
+          options={[
+            { value: "", label: C.notLinked },
+            ...choices.options.map((o) => ({
+              value: o.id,
+              label: o.name || ACCOUNT_FORM.propertyFallback,
+            })),
+          ]}
+          value={form.chosenId}
+          onChange={form.choose}
+          editable={editable}
+          testID={`home-form-which-${side}`}
+        />
+      </FormField>
+    ) : null;
+  const ownershipFields = (
+    side: "property" | "mortgage",
+    ownership: AccountOwnership,
+    share: number | null,
+  ) => (
+    <>
+      <FormField label={ACCOUNT_FORM.ownership}>
+        <SelectField
+          label={ACCOUNT_FORM.ownership}
+          options={OWNERSHIP_OPTIONS}
+          value={ownership}
+          onChange={(v) =>
+            form.patch(
+              side === "property"
+                ? { ownership: v === "joint" ? "joint" : "sole" }
+                : { mortgageOwnership: v === "joint" ? "joint" : "sole" },
+            )
+          }
+          editable={editable}
+          testID={`home-form-ownership-${side}`}
+        />
+      </FormField>
+      {ownership === "joint" ? (
+        <FormField
+          label={ACCOUNT_FORM.yourShare}
+          error={errors[side === "property" ? "sharePercent" : "mortgageSharePercent"]}
+        >
+          <PercentInput
+            value={share}
+            decimals={0}
+            onValueChange={(v, text) =>
+              form.setShare(side === "property" ? "sharePercent" : "mortgageSharePercent", v, text)
+            }
+            accessibilityLabel={ACCOUNT_FORM.yourShare}
+            editable={editable}
+            testID={`home-form-share-${side}`}
+          />
+        </FormField>
+      ) : null}
+    </>
+  );
+  return (
+    <>
+      <SectionHeader title={headingOf("about")} testID="home-form-section-about" />
+      <FormField label={C.name} error={errors.name}>
+        <TextField
+          value={values.name}
+          onChangeText={(text) => form.patch({ name: text })}
+          accessibilityLabel={C.name}
+          editable={editable}
+          testID="home-form-name"
+        />
+      </FormField>
+      {onChooseType ? (
+        <FormField label={ACCOUNT_FORM.accountType}>
+          <SelectField
+            label={ACCOUNT_FORM.accountType}
+            options={form.typeOptions.map(addTypeOption)}
+            value={HOME_FORM_TYPE}
+            onChange={(type) => {
+              if (type !== HOME_FORM_TYPE) {
+                onChooseType(type, values.name);
+              }
+            }}
+            editable={editable}
+            testID="home-form-type"
+          />
+        </FormField>
+      ) : null}
+      <FormField label={C.kind}>
+        <SelectField
+          label={C.kind}
+          options={
+            values.kind === ""
+              ? [{ value: "", label: ACCOUNT_FORM.notSet }, ...KIND_OPTIONS]
+              : KIND_OPTIONS
+          }
+          value={values.kind}
+          onChange={(v) => form.patch({ kind: v })}
+          editable={editable}
+          testID="home-form-kind"
+        />
+      </FormField>
+
+      <SectionHeader title={headingOf("worth")} testID="home-form-section-worth" />
+      {linkSelect("property")}
+      <FormField
+        label={C.value}
+        hint={[
+          C.valueHint,
+          describeJointWholeValue(
+            {
+              type: "Property",
+              ownership: values.ownership,
+              sharePercent: values.ownership === "joint" ? values.sharePercent : null,
+            },
+            "value",
+          ),
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        error={errors.value}
+      >
+        <CurrencyInput
+          value={numberOrNull(values.value)}
+          onValueChange={(v, text) => form.setFigure("value", v, text)}
+          accessibilityLabel={C.value}
+          editable={editable}
+          testID="home-form-value"
+        />
+      </FormField>
+      {values.hasMortgage && values.kind !== "rental" ? (
+        <HomeEquityLine
+          homeValue={numberOrNull(values.value)}
+          mortgageBalance={numberOrNull(values.owed)}
+          testID="home-form-equity"
+        />
+      ) : null}
+
+      {form.showsOwnership ? (
+        <>
+          <SectionHeader title={headingOf("ownership")} testID="home-form-section-ownership" />
+          {values.splitOwnership ? (
+            <>
+              <Note testID="home-form-shares-differ">{C.sharesDiffer}</Note>
+              <Text textStyle="label.md">{C.propertyShare}</Text>
+              {ownershipFields("property", values.ownership, values.sharePercent)}
+              <Text textStyle="label.md">{C.mortgageShare}</Text>
+              {ownershipFields("mortgage", values.mortgageOwnership, values.mortgageSharePercent)}
+            </>
+          ) : (
+            ownershipFields("property", values.ownership, values.sharePercent)
+          )}
+          {values.hasMortgage && liabilityNotice ? (
+            <Note testID="home-form-joint-notice">{liabilityNotice}</Note>
+          ) : null}
+        </>
+      ) : null}
+
+      <SectionHeader title={headingOf("mortgage")} testID="home-form-section-mortgage" />
+      {linkSelect("mortgage")}
+      {form.savedMortgage ? null : (
+        <Switch
+          label={C.hasMortgage}
+          value={values.hasMortgage}
+          onValueChange={(next) => form.patch({ hasMortgage: next })}
+          busy={!editable}
+          testID="home-form-has-mortgage"
+        />
+      )}
+      {values.hasMortgage ? (
+        <>
+          <FormField label={C.mortgageName} error={errors.mortgageName}>
+            <TextField
+              value={values.mortgageName}
+              onChangeText={(text) => form.patch({ mortgageName: text })}
+              accessibilityLabel={C.mortgageName}
+              editable={editable}
+              testID="home-form-mortgage-name"
+            />
+          </FormField>
+          <FormField
+            label={C.owed}
+            hint={
+              describeJointWholeValue(
+                {
+                  type: "Mortgage",
+                  ownership: mortgageOwnership,
+                  sharePercent: mortgageOwnership === "joint" ? mortgageShare : null,
+                },
+                "amount owed",
+              ) ?? undefined
+            }
+            error={errors.owed}
+          >
+            <CurrencyInput
+              value={numberOrNull(values.owed)}
+              onValueChange={(v, text) => form.setFigure("owed", v, text)}
+              accessibilityLabel={C.owed}
+              editable={editable}
+              testID="home-form-owed"
+            />
+          </FormField>
+          {!form.savedMortgage && numberOrNull(values.value) === null ? (
+            <Note testID="home-form-no-value-note">{C.noValueNote}</Note>
+          ) : null}
+          <FormField label={C.rate} error={errors.interestRate}>
+            <PercentInput
+              value={numberOrNull(values.interestRate)}
+              onValueChange={(v, text) => form.setFigure("interestRate", v, text)}
+              accessibilityLabel={C.rate}
+              editable={editable}
+              testID="home-form-rate"
+            />
+          </FormField>
+          <FormField label={C.monthly} error={errors.monthlyPayment}>
+            <CurrencyInput
+              value={numberOrNull(values.monthlyPayment)}
+              onValueChange={(v, text) => form.setFigure("monthlyPayment", v, text)}
+              accessibilityLabel={C.monthly}
+              editable={editable}
+              testID="home-form-monthly"
+            />
+          </FormField>
+          <FormField label={C.repaid}>
+            <SelectField
+              label={C.repaid}
+              options={REPAID_OPTIONS}
+              value={values.repaymentType}
+              onChange={(v) => form.patch({ repaymentType: v })}
+              editable={editable}
+              testID="home-form-repaid"
+            />
+          </FormField>
+          <FormField label={C.yearsLeft} error={errors.termYears}>
+            <WholeNumberInput
+              value={numberOrNull(values.termYears)}
+              onValueChange={(v, text) => form.setFigure("termYears", v, text)}
+              accessibilityLabel={C.yearsLeft}
+              editable={editable}
+              testID="home-form-years"
+            />
+          </FormField>
+          <FormField label={C.months} error={errors.termExtraMonths}>
+            <WholeNumberInput
+              value={numberOrNull(values.termExtraMonths)}
+              onValueChange={(v, text) => form.setFigure("termExtraMonths", v, text)}
+              accessibilityLabel={C.months}
+              editable={editable}
+              testID="home-form-months"
+            />
+          </FormField>
+          <FormField label={C.fixedRateEnds} error={errors.fixedRateEndDate}>
+            <DateField
+              label={C.fixedRateEnds}
+              value={values.fixedRateEndDate}
+              onValueChange={form.setDate}
+              clearable
+              editable={editable}
+              testID="home-form-fixed-rate"
+            />
+          </FormField>
+        </>
+      ) : null}
+      {onDeleteMortgage ? (
+        <Button
+          label={C.deleteMortgage}
+          variant="dangerSubtle"
+          disabled={!editable}
+          testID="home-form-delete-mortgage"
+          onPress={onDeleteMortgage}
+        />
       ) : null}
     </>
   );

@@ -65,11 +65,11 @@ describe("an add sends the fields its type shows", () => {
     ["Investment", { accountSubtype: "", balance: "500" }],
     // A pension has no kind, no credit fields, no plan: nothing empty is sent.
     ["Pension", { balance: "500" }],
-    ["Property", { accountSubtype: "", balance: "500" }],
+    // Property (the "Home or property" entry) opens the combined home form, which posts one
+    // saveHome request: AddEditAccountsDialog.home.test.tsx and the engine's home-form.test.ts.
     // A card sends the empty credit limit and 0% end date.
     ["Credit Card", { creditLimit: "", promoZeroPercentUntil: "", balance: "-500" }],
-    // A mortgage has kinds; with no property to link and no home value typed, neither is sent.
-    ["Mortgage", { accountSubtype: "", balance: "-500" }],
+    // A mortgage is no longer an add type: it is added on the combined home form.
     ["Loan", { accountSubtype: "", balance: "-500" }],
     // Owed is money owed to the person, so it is not a debt: 500 stays "500".
     ["Owed", { balance: "500" }],
@@ -79,7 +79,7 @@ describe("an add sends the fields its type shows", () => {
     const { getByLabelText, getAllByText, user } = await openAdd();
     await user.selectOptions(getByLabelText("Account type"), type);
     await user.type(getByLabelText("Name"), "X");
-    const owed = ["Credit Card", "Mortgage", "Loan"].includes(type);
+    const owed = ["Credit Card", "Loan"].includes(type);
     fireEvent.change(getByLabelText(owed ? "Amount owed" : "Balance"), {
       target: { value: "500" },
     });
@@ -126,7 +126,8 @@ describe("an add sends the fields its type shows", () => {
     }
     const options = [...select.options];
     expect(options.map((o) => o.value)).not.toContain("Overdraft");
-    expect(options).toHaveLength(10);
+    // Nine: one "Home or property" entry stands for Property and Mortgage.
+    expect(options).toHaveLength(9);
   });
 
   test("Student Loan sends its plan, and 500 owed as -500", async () => {
@@ -266,125 +267,33 @@ describe("an edit sends only what changed", () => {
     expect(submitted()).toEqual({ intent: "update", accountId: "a1", name: "Monzo 2" });
   });
 
-  test("a mortgage changed to a loan clears every mortgage field the loan lacks", async () => {
-    const mortgage = {
-      id: "m1",
-      name: "Mortgage",
-      type: "Mortgage",
-      accountSubtype: "residential_mortgage",
-      balance: -200_000,
-      interestRate: 4.5,
-      monthlyContribution: 1000,
-      termMonths: 300,
-      fixedRateEndDate: "2028-01-31",
-      repaymentType: "repayment",
-      linkedAccountId: "h1",
+  test("a loan changed to a mortgage on its own form sends the new type and an empty kind", async () => {
+    // A saved Mortgage opens the combined home form, which has no type select, so a type change
+    // to or from Mortgage is made from the other account's own form.
+    const loan = {
+      id: "l1",
+      name: "Loan",
+      type: "Loan",
+      accountSubtype: "other_loan",
+      balance: -9000,
+      interestRate: 6,
+      monthlyContribution: 200,
       ownership: "sole",
     };
-    const home = { id: "h1", name: "Our house", type: "Property", accountSubtype: "home" };
-    const { getByLabelText, getByText, user } = await openEdit([mortgage, home], "m1");
-    await user.selectOptions(getByLabelText("Account type"), "Loan");
+    const { getByLabelText, getByText, user } = await openEdit([loan], "l1");
+    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
     await user.click(getByText("save"));
-    // The type change empties the kind (a loan has kinds, so "" is sent against the saved one).
-    // 300 months opened as "300"; a loan has no term, fixed rate end, repayment type or link, so
-    // each is "" now and sent. The rate (4.5) and payment (1000) show for a loan too, unchanged.
-    // 200000 owed opened and still shown, so no balance.
+    // The kind clears with the type; the rate and payment show for a mortgage too, unchanged.
     expect(submitted()).toEqual({
       intent: "update",
-      accountId: "m1",
-      type: "Loan",
+      accountId: "l1",
+      type: "Mortgage",
       accountSubtype: "",
-      termMonths: "",
-      fixedRateEndDate: "",
-      repaymentType: "",
-      linkedAccountId: "",
     });
   });
 });
 
-describe("linking a mortgage and the home value", () => {
-  const home = { id: "h1", name: "Our house", type: "Property", accountSubtype: "home" };
-  const unkinded = { id: "p2", name: "Plot", type: "Property", accountSubtype: null };
-
-  test("adding a mortgage with no property asks for the home value and sends it", async () => {
-    const { getByLabelText, getAllByText, queryByLabelText, user } = await openAdd();
-    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
-    await user.type(getByLabelText("Name"), "Mortgage");
-    expect(queryByLabelText("Which property is this mortgage on")).toBeNull();
-    fireEvent.change(getByLabelText("What your home is worth (optional)"), {
-      target: { value: "350000" },
-    });
-    await user.click(getAllByText("addAccount").at(-1));
-    expect(submitted()).toEqual({
-      intent: "create",
-      requestId: expect.any(String),
-      name: "Mortgage",
-      type: "Mortgage",
-      ownership: "sole",
-      accountSubtype: "",
-      homeValue: "350000",
-    });
-  });
-
-  test("a buy-to-let mortgage with no rental asks what the property is worth", async () => {
-    const { getByLabelText, queryByLabelText, user } = await openAdd([home]);
-    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
-    await user.selectOptions(getByLabelText("Kind of mortgage (optional)"), "btl_mortgage");
-    // The only property is a home, so a BTL mortgage has none to link: the value is asked.
-    expect(queryByLabelText("Which property is this mortgage on")).toBeNull();
-    expect(getByLabelText("What the property is worth (optional)")).toBeDefined();
-  });
-
-  test("a property with no kind saved is listed, and one listed is preselected", async () => {
-    const { getByLabelText, getAllByText, queryByLabelText, user } = await openAdd([unkinded]);
-    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
-    await user.type(getByLabelText("Name"), "Mortgage");
-    const link = getByLabelText("Which property is this mortgage on") as HTMLSelectElement;
-    expect([...link.options].map((o) => o.value)).toEqual(["", "p2"]);
-    expect(link.value).toBe("p2");
-    expect(queryByLabelText(/What your home is worth/)).toBeNull();
-    await user.click(getAllByText("addAccount").at(-1));
-    expect(submitted()).toEqual({
-      intent: "create",
-      requestId: expect.any(String),
-      name: "Mortgage",
-      type: "Mortgage",
-      ownership: "sole",
-      accountSubtype: "",
-      linkedAccountId: "p2",
-    });
-  });
-
-  test("choosing Not linked keeps the preselection off", async () => {
-    const { getByLabelText, getAllByText, user } = await openAdd([home]);
-    await user.selectOptions(getByLabelText("Account type"), "Mortgage");
-    await user.type(getByLabelText("Name"), "Mortgage");
-    await user.selectOptions(getByLabelText("Which property is this mortgage on"), "");
-    await user.click(getAllByText("addAccount").at(-1));
-    expect(submitted()).not.toHaveProperty("linkedAccountId");
-  });
-
-  test("an edit never asks for the home value, and does not preselect the one property", async () => {
-    const mortgage = { id: "m1", name: "Mortgage", type: "Mortgage", balance: -1000 };
-    const { getByLabelText, queryByLabelText } = await openEdit([mortgage, home], "m1");
-    expect((getByLabelText("Which property is this mortgage on") as HTMLSelectElement).value).toBe(
-      "",
-    );
-    expect(queryByLabelText(/What your home is worth/)).toBeNull();
-  });
-
-  test("an edited BTL mortgage still lists the home it is linked to", async () => {
-    const mortgage = {
-      id: "m1",
-      name: "Mortgage",
-      type: "Mortgage",
-      accountSubtype: "btl_mortgage",
-      balance: -1000,
-      linkedAccountId: "h1",
-    };
-    const { getByLabelText } = await openEdit([mortgage, home], "m1");
-    const link = getByLabelText("Which property is this mortgage on") as HTMLSelectElement;
-    expect([...link.options].map((o) => o.value)).toEqual(["", "h1"]);
-    expect(link.value).toBe("h1");
-  });
-});
+// The mortgage's link select and home value moved to the combined home form (owner, 10
+// December 2026: "Two rows, one form"); what it sends is pinned in
+// AddEditAccountsDialog.home.test.tsx, AddEditAccountsDialog.fieldSet.test.tsx and the engine's
+// home-form.test.ts.

@@ -196,35 +196,74 @@ export const EditLiabilityDark: Story = {
   ],
 };
 
-const propertyLoaderData = {
+const homeLoaderData = {
   accounts: [
-    { id: "h-1", name: "Our house", type: AccountTypeEnum.PROPERTY, accountSubtype: "home" },
-    { id: "r-1", name: "Flat we let", type: AccountTypeEnum.PROPERTY, accountSubtype: "rental" },
+    {
+      id: "h-1",
+      name: "Our house",
+      type: AccountTypeEnum.PROPERTY,
+      accountSubtype: "home",
+      balance: 350_000,
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    },
+    {
+      id: "m-1",
+      name: "Nationwide",
+      type: AccountTypeEnum.MORTGAGE,
+      accountSubtype: "residential_mortgage",
+      balance: -200_000,
+      interestRate: 4.5,
+      linkedAccountId: "h-1",
+      updatedAt: "2026-12-02T10:00:00.000Z",
+    },
   ],
 };
 
-/** Adding a mortgage offers the properties of its kind, and preselects the one home. */
-export const MortgageLinksProperty: Story = {
+/** "Home or property" opens the combined form: the mortgage's fields show with its switch on. */
+export const HomeOrProperty: Story = {
   args: { isEditAccount: false },
-  parameters: { router: { loaderData: propertyLoaderData } },
+  parameters: { router: { loaderData: { accounts: [] } } },
   play: async () => {
     await userEvent.click(await screen.findByRole("button", { name: /addAccount|add account/i }));
     await userEvent.selectOptions(
       await screen.findByLabelText("Account type"),
-      AccountTypeEnum.MORTGAGE,
+      AccountTypeEnum.PROPERTY,
     );
-    const link = await screen.findByLabelText("Which property is this mortgage on");
-    await expect(link).toHaveValue("h-1");
-    await expect(screen.getByLabelText("How it is repaid (optional)")).toBeInTheDocument();
-    // The mortgage's fields sit in their titled sections, after what is owed.
-    await expect(screen.getByRole("group", { name: "What you owe" })).toBeInTheDocument();
-    await expect(screen.getByRole("group", { name: "Mortgage term" })).toBeInTheDocument();
-    await expect(screen.getByRole("group", { name: "The property" })).toContainElement(link);
+    await expect(screen.getByRole("group", { name: "About the property" })).toBeInTheDocument();
+    await expect(screen.queryByLabelText("Amount owed")).toBeNull();
+    await userEvent.click(screen.getByRole("switch", { name: "There is a mortgage on it" }));
+    await expect(screen.getByRole("group", { name: "Mortgage" })).toContainElement(
+      screen.getByLabelText("Amount owed"),
+    );
   },
 };
 
-export const MortgageLinksPropertyDark: Story = {
-  ...MortgageLinksProperty,
+export const HomeOrPropertyDark: Story = {
+  ...HomeOrProperty,
+  decorators: [
+    (Story) => (
+      <DarkRoot>
+        <Story />
+      </DarkRoot>
+    ),
+  ],
+};
+
+/** Editing the mortgage opens the same form as its home: the value and what is owed together. */
+export const EditHomePair: Story = {
+  args: { accountId: "m-1", isEditAccount: true },
+  parameters: { router: { loaderData: homeLoaderData } },
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: /edit/i }));
+    await screen.findByRole("dialog");
+    await expect(screen.getByLabelText("What it is worth (optional)")).toHaveValue("350,000");
+    await expect(screen.getByLabelText("Amount owed")).toHaveValue("200,000");
+    await expect(screen.getByRole("button", { name: "Delete the mortgage" })).toBeInTheDocument();
+  },
+};
+
+export const EditHomePairDark: Story = {
+  ...EditHomePair,
   decorators: [
     (Story) => (
       <DarkRoot>
