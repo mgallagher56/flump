@@ -25,6 +25,7 @@ import { storedBalance } from "../snapshots/stored-balance";
 import {
   ACCOUNT_TYPES,
   ChangeError,
+  IMPORT_ALIAS_MATCH_TYPES,
   IMPORT_TYPE_ALIASES,
   IDEMPOTENCY_KEY,
   ImportBatchView,
@@ -89,6 +90,16 @@ export async function resolveAccountMap(
     : [];
   if (owned.length !== mappedIds.length) {
     throw new NotFoundException("Account not found");
+  }
+  const ownedTypeById = new Map(owned.map((a) => [a.id, a.type]));
+  for (const staged of batch.payload.accounts) {
+    const mapped = accountMap.get(staged.ref);
+    const allowed = staged.importedAs ? IMPORT_ALIAS_MATCH_TYPES.get(staged.importedAs) : undefined;
+    if (mapped && allowed && !allowed.has(ownedTypeById.get(mapped) ?? "")) {
+      throw new BadRequestException(
+        `Imported account in row ${staged.ref}: an overdraft can be matched only to a current account`,
+      );
+    }
   }
   return { mappedIds, ownedById: new Map(owned.map((a) => [a.id, a])) };
 }
@@ -335,6 +346,11 @@ export interface ParsedStageInput {
   balances: Array<StagedBalance>;
 }
 
+/** An overdraft's amount as a current account's balance: minus its size, 0 never -0. */
+export function overdrawnValue<T>(value: T): T {
+  return typeof value === "number" && value !== 0 ? (-Math.abs(value) as T) : value;
+}
+
 /** Re-validates the request shape (the contract may run in shadow mode). */
 export function parseStageInput(input: StageImportInput): ParsedStageInput {
   const key = input?.idempotencyKey;
@@ -358,10 +374,15 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
   }
   // Refs staged under an alias (an "Overdraft" as Current): their balances are amounts overdrawn.
   const overdrawnRefs = new Set<string>();
+  const seenRefs = new Set<string>();
   const accounts = input.accounts.map((a): StagedAccount => {
     if (!a || typeof a.ref !== "string" || !REF.test(a.ref)) {
       throw new BadRequestException("each account needs a valid ref");
     }
+    if (seenRefs.has(a.ref)) {
+      throw new BadRequestException(`account ref ${a.ref} is listed more than once`);
+    }
+    seenRefs.add(a.ref);
     const name = typeof a.name === "string" ? a.name.trim() : "";
     if (name.length < 1 || name.length > 120) {
       throw new BadRequestException("account name must be 1-120 characters");
@@ -374,17 +395,22 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
       overdrawnRefs.add(a.ref);
     }
     const details = parseDetails(a.details);
-    return { ref: a.ref, name, type: alias ?? a.type, ...(details && { details }) };
+    return {
+      ref: a.ref,
+      name,
+      type: alias ?? a.type,
+      ...(alias && { importedAs: a.type }),
+      ...(details && { details }),
+    };
   });
   const balances = input.balances.map((b): StagedBalance => {
     if (!b || typeof b.accountRef !== "string" || !REF.test(b.accountRef)) {
       throw new BadRequestException("each balance needs a valid accountRef");
     }
-    // An overdraft's balance, sent either sign, is a current account below zero: 300 is -300.
-    const value =
-      overdrawnRefs.has(b.accountRef) && typeof b.value === "number" && b.value !== 0
-        ? -Math.abs(b.value)
-        : b.value;
+    // An overdraft's balance, sent either sign, is a current account below zero: 300 is -300. A
+    // value that is not a number (a numeric string too) is left as sent: stage refuses it as
+    // bad_value, so it is never staged unsigned.
+    const value = overdrawnRefs.has(b.accountRef) ? overdrawnValue(b.value) : b.value;
     return { accountRef: b.accountRef, month: String(b.month), value };
   });
   return { key, accounts, balances };

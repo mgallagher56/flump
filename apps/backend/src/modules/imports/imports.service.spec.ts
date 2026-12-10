@@ -279,6 +279,36 @@ describe("ImportsService", () => {
       expect(view.counts).toMatchObject({ staged: 0, errors: 1 });
       expect(view.rows).toBe(1);
     });
+
+    it("stages a later chunk's balance for an overdraft from an earlier chunk below zero", async () => {
+      batchRef.current = baseBatch({
+        payload: {
+          accounts: [
+            { ref: "od", name: "Bank overdraft", type: "Current", importedAs: "Overdraft" },
+            { ref: "cur", name: "Everyday", type: "Current" },
+          ],
+          balances: [],
+          chunkKeys: [],
+        },
+        validationErrors: {},
+      } as Partial<ImportBatch>);
+      const { ds, m } = managerWith(() => []);
+      await new ImportsService(ds).stage(
+        OWNER_ID,
+        {
+          batchId: BATCH_ID,
+          idempotencyKey: "stage-key-2",
+          accounts: [],
+          balances: [
+            { accountRef: "od", month: "2026-10", value: 300 },
+            { accountRef: "cur", month: "2026-10", value: 250 },
+          ],
+        },
+        NOW,
+      );
+      const saved = m.save.mock.calls.at(-1)?.[0] as ImportBatch;
+      expect(saved.payload.balances.map((b) => b.value)).toEqual([-300, 250]);
+    });
   });
 
   describe("preview", () => {

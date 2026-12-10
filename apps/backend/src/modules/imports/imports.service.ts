@@ -52,6 +52,7 @@ import {
   NOT_FOUND,
   parseAccountMap,
   parseOverwrite,
+  overdrawnValue,
   parseStageInput,
   parseTickedRefs,
   readChangeErrors,
@@ -191,11 +192,13 @@ export class ImportsService {
           errors.push({ ref: b.accountRef, month: b.month, code: "bad_value" });
           continue;
         }
-        // Latest write wins inside a batch, as on the live table.
+        // Latest write wins inside a batch, as on the live table. A balance for an overdraft
+        // staged in an earlier chunk is below zero too, as parseStageInput does within one.
+        const aliased = accountByRef.get(b.accountRef)?.importedAs !== undefined;
         balanceByKey.set(rowKey(b.accountRef, b.month), {
           accountRef: b.accountRef,
           month: b.month,
-          value: b.value,
+          value: aliased ? overdrawnValue(b.value) : b.value,
         });
       }
       const rows = accountByRef.size + balanceByKey.size;
