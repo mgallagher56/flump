@@ -99,23 +99,23 @@ export const AllowanceComparison: FC<AllowanceComparisonProps> = ({
         usedIsLarger ? ", which is larger" : ""
       }.`;
 
+  const rule = `You can deduct the expenses you have recorded or the ${allowanceName}, not both.`;
+  const promptShown = !estimateKnown && unknownEstimate !== undefined;
+
   return (
-    // Supplementary to the page's figures (collapsible sections spec, 10 Dec 2026): closed by
-    // default, remembered per device. Open while the estimate is unknown and the section holds
-    // the prompt that says what is missing, so that prompt is never hidden.
+    // Supplementary to the page's figures (Marc, 10 Dec 2026: collapsible sections on the source
+    // pages): closed by default, remembered per device. Closed, it keeps its one-line rule as the
+    // summary: no figure, as the share and mortgage interest caveats that explain these figures
+    // are inside. While the estimate is unknown the section holds the only prompt that says what
+    // is missing, so it is held open (`open`, over any remembered choice).
     <CollapsibleSection
-      defaultOpen={!estimateKnown && unknownEstimate !== undefined}
-      description={`You can deduct the expenses you have recorded or the ${allowanceName}, not both.`}
+      description={rule}
       domain="tax"
       icon={Scale}
       id={`allowance-${comparison.source}`}
+      open={promptShown ? true : undefined}
       persistKey={rental ? "tax.property-allowance" : "tax.trading-allowance"}
-      summary={
-        <>
-          Expenses <Money fractionDigits={0} size="sm" value={comparison.recordedExpenses} />,{" "}
-          {allowanceName} <Money fractionDigits={0} size="sm" value={comparison.usableAllowance} />
-        </>
-      }
+      summary={rule}
       title={`Expenses and the ${allowanceName}`}
     >
       <div className={root()}>

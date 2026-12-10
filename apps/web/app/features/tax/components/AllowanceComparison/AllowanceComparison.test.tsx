@@ -39,14 +39,14 @@ describe("<AllowanceComparison />", () => {
   // The open state is remembered per device: each test starts from the default.
   beforeEach(() => localStorage.clear());
 
-  it("starts closed with the two figures under its title, and opens on a press", () => {
+  it("starts closed with its rule under its title, and opens on a press", () => {
     render(
       <AllowanceComparison allowanceUsedInEstimate={1000} comparison={selfEmployed(12_000, 250)} />,
     );
     const toggle = screen.getByRole("button", { name: /^Expenses and the trading allowance/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByTestId("allowance-self-employed").textContent).toContain(
-      "Expenses £250, trading allowance £1,000",
+      "You can deduct the expenses you have recorded or the trading allowance, not both.",
     );
     expect(screen.queryAllByRole("term")).toHaveLength(0);
     fireEvent.click(toggle);
@@ -68,6 +68,27 @@ describe("<AllowanceComparison />", () => {
         .getAttribute("aria-expanded"),
     ).toBe("true");
     expect(screen.getByText("Add your salary to see the estimate.")).toBeDefined();
+  });
+
+  it("stays open while the estimate is unknown, even when closed here before", () => {
+    const { unmount } = render(
+      <AllowanceComparison allowanceUsedInEstimate={1000} comparison={selfEmployed(12_000, 250)} />,
+    );
+    openSection();
+    openSection();
+    unmount();
+    render(
+      <AllowanceComparison
+        allowanceUsedInEstimate={null}
+        comparison={selfEmployed(12_000, 250)}
+        unknownEstimate={<span>Add your salary to see the estimate.</span>}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: /^Expenses and the trading allowance/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
   });
 
   it("shows the recorded expenses and the trading allowance side by side", () => {
