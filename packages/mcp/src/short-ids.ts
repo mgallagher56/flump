@@ -2,7 +2,8 @@ import { createHmac } from "node:crypto";
 import type { VerifiedToken } from "./auth/token-verifier.js";
 
 /**
- * E17-N9: short, opaque ids for accounts, debts and tax records. The agent sees these instead of database UUIDs.
+ * E17-N9: short, opaque ids for accounts, debts, tax records and work log entries (`wl`). The
+ * agent sees these instead of database UUIDs.
  *
  * `HMAC-SHA256(key = tokenId, message = "<kind>:<uuid>")`, truncated. It is recomputed on every
  * request, so there is no server state: the same token always gets the same id for the same record,
@@ -14,7 +15,7 @@ import type { VerifiedToken } from "./auth/token-verifier.js";
  * owner env step). Resolving an id means recomputing it over the user's
  * own records (see `resolveShortId`), so an id can never name a record the user does not own.
  */
-export type ShortIdKind = "acc" | "debt" | "tax";
+export type ShortIdKind = "acc" | "debt" | "tax" | "wl";
 
 const ID_HEX_CHARS = 12;
 

@@ -162,7 +162,7 @@ describe("McpConnectionCard", () => {
     render(<McpConnectionCard onGenerateToken={mockGenerate} />);
     fireEvent.click(screen.getByTestId("generate-token-trigger"));
     const toggle = screen.getByRole("switch", {
-      name: "Let this connection prepare imports for you to review",
+      name: "Let this connection propose changes for you to review",
     }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     fireEvent.click(toggle);
@@ -170,7 +170,7 @@ describe("McpConnectionCard", () => {
     await waitFor(() =>
       expect(mockGenerate).toHaveBeenCalledWith("Claude Desktop", true, 90, true),
     );
-    expect(await screen.findByText("Can prepare imports")).toBeDefined();
+    expect(await screen.findByText("Can propose changes")).toBeDefined();
   });
 
   it("asks before disconnecting, then marks the token and raises a toast", async () => {

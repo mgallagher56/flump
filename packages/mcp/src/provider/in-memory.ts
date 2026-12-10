@@ -11,6 +11,7 @@ import type {
   McpFinancialData,
   McpTaxRecord,
   McpUserDataProvider,
+  McpWorkLogEntry,
   MonthRange,
 } from "../types.js";
 
@@ -28,6 +29,14 @@ export function parseMonth(value: string): number | null {
 }
 
 type Queries = Omit<McpUserDataProvider, "getUserFinancialData">;
+
+/**
+ * One user's loaded data for the in-memory queries. The context pack carries no work log, so
+ * `workLogEntries` is set only by tests and fixtures; the stdio transport lists none.
+ */
+export type InMemoryDataSet = BuildContextPackInput & {
+  workLogEntries?: ReadonlyArray<McpWorkLogEntry>;
+};
 
 /**
  * A picture row source over an already-loaded data set (one user's), for the stdio transport
@@ -84,7 +93,7 @@ const day = (d: string | null | undefined) => (d ? String(d).slice(0, 10) : null
  * The ranged provider methods over an already-loaded data set. Used by the stdio transport (which
  * only has the context pack) and by tests. The backend implements them in SQL instead.
  */
-export function inMemoryQueries(load: (userId: string) => Promise<BuildContextPackInput>): Queries {
+export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSet>): Queries {
   return {
     async getAccounts(userId) {
       return (await load(userId)).accounts ?? [];
@@ -159,6 +168,17 @@ export function inMemoryQueries(load: (userId: string) => Promise<BuildContextPa
         }
         return date >= fromDate;
       });
+    },
+    async getWorkLogEntries(userId, { fromDate, toDate, billed }) {
+      return ((await load(userId)).workLogEntries ?? [])
+        .filter((e) => {
+          const date = String(e.date).slice(0, 10);
+          return (
+            date >= fromDate && date <= toDate && (billed === undefined || e.billed === billed)
+          );
+        })
+        .map((e) => ({ ...e }))
+        .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
     },
   };
 }

@@ -1,3 +1,4 @@
+import type { ShortIdKind } from "@flump/mcp";
 import {
   BadRequestException,
   ConflictException,
@@ -32,7 +33,7 @@ import { checkSnapshotMonth, isValidSnapshotValue } from "../snapshots/snapshot-
 import { writeSnapshotRows } from "../snapshots/snapshot-write";
 import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
-
+import { handlerFor } from "./changes/change-registry";
 import {
   applyChanges,
   parseStageChanges,
@@ -381,6 +382,26 @@ export class ImportsService {
       ),
     );
     return rows.length > 0;
+  }
+
+  /**
+   * The ids of the user's records of `kind`, with the short id prefix the MCP list tool gives
+   * them, so the MCP adapter can resolve an agent's short ids over the user's own records only.
+   * Null for a kind this server has no handler or no short ids for. Read-only and unlocked:
+   * `stageChanges` re-checks every target against the live record under the user lock.
+   */
+  async changeTargets(
+    userId: string,
+    kind: string,
+  ): Promise<{ shortIdKind: ShortIdKind; ids: Array<{ id: string }> } | null> {
+    const handler = handlerFor(kind);
+    if (!handler?.shortIdKind) {
+      return null;
+    }
+    return {
+      shortIdKind: handler.shortIdKind,
+      ids: await handler.listIds(this.dataSource.manager, userId),
+    };
   }
 
   async get(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {

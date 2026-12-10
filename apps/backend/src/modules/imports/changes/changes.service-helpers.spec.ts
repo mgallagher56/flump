@@ -45,6 +45,7 @@ const live = new Map<string, StageLoad>();
 const calls: Array<string> = [];
 const fake = {
   kind: "work_log",
+  shortIdKind: "wl",
   actions: ["add", "edit", "delete"],
   addSchema: AddSchema,
   editSchema: EditSchema,

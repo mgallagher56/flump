@@ -3,7 +3,13 @@ import { WRITE_STAGE_SCOPE } from "../auth/scopes.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { FlumpToolError } from "../errors.js";
 import { MAX_IMPORT_ROWS } from "../tools/write/common.js";
-import type { McpImportBatch, McpImportProvider, McpStageImportInput } from "../types.js";
+import type {
+  McpImportBatch,
+  McpImportProvider,
+  McpStageChangesInput,
+  McpStageImportInput,
+  McpStagedChange,
+} from "../types.js";
 
 export const FAKE_MAX_OPEN_BATCHES = 3;
 /** A committed batch every fake starts with, owned by `TEST_TOKEN`'s user. */
@@ -17,11 +23,24 @@ interface FakeBatch {
   /** Accounts by ref, keeping the name the caller sent so tests can prove it arrived as data. */
   accounts: Map<string, string>;
   balances: Map<string, number>;
+  /** Change sets: proposed changes by ref, with the fields the caller sent. */
+  changes: Map<string, McpStagedChange>;
 }
+
+const NO_CHANGES: McpImportBatch["counts"]["changes"] = {
+  add: 0,
+  edit: 0,
+  delete: 0,
+  saved: null,
+  skipped: null,
+  conflicts: null,
+};
 
 export type FakeImports = McpImportProvider & {
   /** Every stage payload, as the tool sent it. */
   staged: Array<{ userId: string; input: McpStageImportInput }>;
+  /** Every stage_changes payload, as the tool sent it. */
+  stagedChanges: Array<{ userId: string; input: McpStageChangesInput }>;
   batches: Map<string, FakeBatch>;
   /** Test hook: mark a batch committed, as the web review would. */
   commit(batchId: string): void;
@@ -37,6 +56,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
   const byKey = new Map<string, string>();
   const calls = new Map<string, Array<number>>();
   const staged: FakeImports["staged"] = [];
+  const stagedChanges: FakeImports["stagedChanges"] = [];
 
   const requireScope = (token: VerifiedToken) => {
     if (!token.scopes.includes(WRITE_STAGE_SCOPE)) {
@@ -44,10 +64,109 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
     }
   };
 
-  const rows = (b: FakeBatch) => b.accounts.size + b.balances.size;
+  const rows = (b: FakeBatch) => b.accounts.size + b.balances.size + b.changes.size;
   const refresh = (b: FakeBatch) => {
     b.view.rows = rows(b);
     b.view.counts.staged = b.balances.size;
+    const all = [...b.changes.values()];
+    b.view.counts.changes = {
+      ...b.view.counts.changes,
+      add: all.filter((c) => c.action === "add").length,
+      edit: all.filter((c) => c.action === "edit").length,
+      delete: all.filter((c) => c.action === "delete").length,
+    };
+  };
+
+  /** One shared hourly budget for both staging tools, as the backend's `importStage` limit. */
+  const charge = (token: VerifiedToken) => {
+    const t = now().getTime();
+    const recent = (calls.get(token.userId) ?? []).filter((c) => c > t - 3_600_000);
+    if (recent.length >= FAKE_STAGE_CALLS_PER_HOUR) {
+      throw new FlumpToolError("RATE_LIMITED", "Too many staging calls.", {
+        retryAfterSeconds: 60,
+      });
+    }
+    calls.set(token.userId, [...recent, t]);
+  };
+
+  /** The replayed batch for a known key, or undefined for a new key. */
+  const replayOf = (
+    token: VerifiedToken,
+    input: { batchId?: string; idempotencyKey: string },
+    mode: McpImportBatch["mode"],
+  ): McpImportBatch | undefined => {
+    const replay = byKey.get(`${token.userId}|${input.idempotencyKey}`);
+    if (!replay) {
+      return undefined;
+    }
+    if (input.batchId && input.batchId !== replay) {
+      throw new FlumpToolError("CONFLICT", "idempotencyKey belongs to another import.");
+    }
+    const replayed = batches.get(replay);
+    if (!replayed) {
+      throw new Error(`no batch ${replay} for a known idempotency key`);
+    }
+    if (replayed.view.mode !== mode) {
+      throw new FlumpToolError("CONFLICT", "This batch holds another kind of import.");
+    }
+    return structuredClone(replayed.view);
+  };
+
+  /** The open batch to append to, or a new one under the open-batch cap. */
+  const openBatch = (
+    token: VerifiedToken,
+    batchId: string | undefined,
+    mode: McpImportBatch["mode"],
+  ): FakeBatch => {
+    if (batchId) {
+      const found = batches.get(batchId);
+      if (!found || found.userId !== token.userId) {
+        throw new FlumpToolError("NOT_FOUND", "Import not found.");
+      }
+      if (found.view.status !== "staged") {
+        throw new FlumpToolError("CONFLICT", "Import is not open.");
+      }
+      if (found.view.mode !== mode) {
+        throw new FlumpToolError("CONFLICT", "This batch holds another kind of import.");
+      }
+      return found;
+    }
+    const open = [...batches.values()].filter(
+      (b) => b.userId === token.userId && b.view.status === "staged",
+    );
+    if (open.length >= FAKE_MAX_OPEN_BATCHES) {
+      throw new FlumpToolError("LIMIT_EXCEEDED", `At most ${FAKE_MAX_OPEN_BATCHES} open imports.`);
+    }
+    const id = randomUUID();
+    return {
+      userId: token.userId,
+      keys: new Set(),
+      accounts: new Map(),
+      balances: new Map(),
+      changes: new Map(),
+      view: {
+        batchId: id,
+        status: "staged",
+        mode,
+        reviewUrl: `https://flump.test/app/imports/${id}`,
+        rows: 0,
+        counts: {
+          staged: 0,
+          new: null,
+          overwrite: null,
+          unchanged: null,
+          skipped: null,
+          errors: 0,
+          changes: { ...NO_CHANGES },
+        },
+        validationErrors: [],
+        changeErrors: [],
+        createdAt: now().toISOString(),
+        expiresAt: new Date(now().getTime() + 7 * 86_400_000).toISOString(),
+        committedAt: null,
+        revertedAt: null,
+      },
+    };
   };
 
   batches.set(SEEDED_BATCH_ID, {
@@ -55,13 +174,24 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
     keys: new Set(["seeded-key-0001"]),
     accounts: new Map([["acc1", "Seeded account"]]),
     balances: new Map([["acc1:2026-01", 100]]),
+    changes: new Map(),
     view: {
       batchId: SEEDED_BATCH_ID,
       status: "committed",
+      mode: "import",
       reviewUrl: `https://flump.test/app/imports/${SEEDED_BATCH_ID}`,
       rows: 2,
-      counts: { staged: 1, new: 1, overwrite: 0, unchanged: 0, skipped: 0, errors: 0 },
+      counts: {
+        staged: 1,
+        new: 1,
+        overwrite: 0,
+        unchanged: 0,
+        skipped: 0,
+        errors: 0,
+        changes: { ...NO_CHANGES },
+      },
       validationErrors: [],
+      changeErrors: [],
       createdAt: "2026-10-01T09:00:00.000Z",
       expiresAt: "2026-10-08T09:00:00.000Z",
       committedAt: "2026-10-01T10:00:00.000Z",
@@ -71,6 +201,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
 
   return {
     staged,
+    stagedChanges,
     batches,
     commit(batchId) {
       const b = batches.get(batchId);
@@ -90,75 +221,13 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
 
     async stageImport(token, input) {
       requireScope(token);
-      const t = now().getTime();
-      const recent = (calls.get(token.userId) ?? []).filter((c) => c > t - 3_600_000);
-      if (recent.length >= FAKE_STAGE_CALLS_PER_HOUR) {
-        throw new FlumpToolError("RATE_LIMITED", "Too many staging calls.", {
-          retryAfterSeconds: 60,
-        });
-      }
-      calls.set(token.userId, [...recent, t]);
+      charge(token);
       staged.push({ userId: token.userId, input });
-
-      const replay = byKey.get(`${token.userId}|${input.idempotencyKey}`);
-      if (replay) {
-        if (input.batchId && input.batchId !== replay) {
-          throw new FlumpToolError("CONFLICT", "idempotencyKey belongs to another import.");
-        }
-        const replayed = batches.get(replay);
-        if (!replayed) {
-          throw new Error(`no batch ${replay} for a known idempotency key`);
-        }
-        return structuredClone(replayed.view);
+      const replayed = replayOf(token, input, "import");
+      if (replayed) {
+        return replayed;
       }
-
-      let batch: FakeBatch;
-      if (input.batchId) {
-        const found = batches.get(input.batchId);
-        if (!found || found.userId !== token.userId) {
-          throw new FlumpToolError("NOT_FOUND", "Import not found.");
-        }
-        if (found.view.status !== "staged") {
-          throw new FlumpToolError("CONFLICT", "Import is not open.");
-        }
-        batch = found;
-      } else {
-        const open = [...batches.values()].filter(
-          (b) => b.userId === token.userId && b.view.status === "staged",
-        );
-        if (open.length >= FAKE_MAX_OPEN_BATCHES) {
-          throw new FlumpToolError(
-            "LIMIT_EXCEEDED",
-            `At most ${FAKE_MAX_OPEN_BATCHES} open imports.`,
-          );
-        }
-        const id = randomUUID();
-        batch = {
-          userId: token.userId,
-          keys: new Set(),
-          accounts: new Map(),
-          balances: new Map(),
-          view: {
-            batchId: id,
-            status: "staged",
-            reviewUrl: `https://flump.test/app/imports/${id}`,
-            rows: 0,
-            counts: {
-              staged: 0,
-              new: null,
-              overwrite: null,
-              unchanged: null,
-              skipped: null,
-              errors: 0,
-            },
-            validationErrors: [],
-            createdAt: now().toISOString(),
-            expiresAt: new Date(t + 7 * 86_400_000).toISOString(),
-            committedAt: null,
-            revertedAt: null,
-          },
-        };
-      }
+      const batch = openBatch(token, input.batchId, "import");
 
       const accounts = new Map(batch.accounts);
       const balances = new Map(batch.balances);
@@ -188,13 +257,53 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       return structuredClone(batch.view);
     },
 
+    async stageChanges(token, input) {
+      requireScope(token);
+      charge(token);
+      stagedChanges.push({ userId: token.userId, input });
+      const replayed = replayOf(token, input, "changes");
+      if (replayed) {
+        return replayed;
+      }
+      const batch = openBatch(token, input.batchId, "changes");
+      const changes = new Map(batch.changes);
+      const errors: McpImportBatch["changeErrors"] = [];
+      for (const c of input.changes) {
+        const code = changes.has(c.ref)
+          ? "duplicate_ref"
+          : c.action === "delete" && c.fields !== undefined
+            ? "fields_on_delete"
+            : c.action === "add" && c.id !== undefined
+              ? "unknown_field"
+              : c.action !== "add" && c.id === undefined
+                ? "missing_target"
+                : null;
+        if (code) {
+          errors.push({ ref: c.ref, code });
+          continue;
+        }
+        changes.set(c.ref, structuredClone(c));
+      }
+      if (changes.size > MAX_IMPORT_ROWS) {
+        throw new FlumpToolError("LIMIT_EXCEEDED", `At most ${MAX_IMPORT_ROWS} rows per import.`);
+      }
+      batch.changes = changes;
+      batch.keys.add(input.idempotencyKey);
+      batch.view.changeErrors = errors;
+      batch.view.counts.errors += errors.length;
+      refresh(batch);
+      batches.set(batch.view.batchId, batch);
+      byKey.set(`${token.userId}|${input.idempotencyKey}`, batch.view.batchId);
+      return structuredClone(batch.view);
+    },
+
     async getImportStatus(token, batchId) {
       requireScope(token);
       const found = batches.get(batchId);
       if (!found || found.userId !== token.userId) {
         throw new FlumpToolError("NOT_FOUND", "Import not found.");
       }
-      return { ...structuredClone(found.view), validationErrors: [] };
+      return { ...structuredClone(found.view), validationErrors: [], changeErrors: [] };
     },
   };
 }

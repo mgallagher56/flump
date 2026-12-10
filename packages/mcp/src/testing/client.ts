@@ -1,8 +1,8 @@
-import type { BuildContextPackInput } from "@flump/finance-engine";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
+import type { InMemoryDataSet } from "../provider/in-memory.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpAuditEvent } from "../types.js";
 import { createFakeImports } from "./fake-imports.js";
@@ -36,7 +36,7 @@ export interface TestHarness {
 
 /** Connects a real SDK `Client` to `createFlumpMcpServer` over an in-memory transport. */
 export async function connectTestClient(
-  data: BuildContextPackInput,
+  data: InMemoryDataSet,
   options: FakeProviderOptions & {
     token?: VerifiedToken;
     imports?: FakeImports;

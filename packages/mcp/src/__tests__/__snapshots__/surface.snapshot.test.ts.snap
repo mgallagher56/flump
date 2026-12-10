@@ -48,9 +48,11 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tool names 1`] = `
   "get_tax_year_position",
   "list_accounts",
   "list_tax_records",
+  "list_work_log",
   "project_net_worth",
   "simulate_debt_payoff",
   "simulate_retirement",
+  "stage_changes",
   "stage_import",
 ]
 `;
@@ -2661,6 +2663,245 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "type": "object",
     },
     "title": "Tax year position",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only with full read access; client names and notes never do.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "billed": {
+          "description": "true: only entries on an invoice; false: only entries not on one",
+          "type": "boolean",
+        },
+        "fromDate": {
+          "description": "First day, in the form 2026-04-06",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "type": "string",
+        },
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+        "toDate": {
+          "description": "Last day, in the form 2027-04-05",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "type": "string",
+        },
+      },
+      "required": [
+        "fromDate",
+        "toDate",
+      ],
+      "type": "object",
+    },
+    "name": "list_work_log",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "const": "GBP",
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "rowCount": {
+              "type": "number",
+            },
+            "rows": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amountGbp": {
+                    "type": "number",
+                  },
+                  "billed": {
+                    "type": "boolean",
+                  },
+                  "date": {
+                    "type": "string",
+                  },
+                  "description": {
+                    "type": "string",
+                  },
+                  "hourlyRateGbp": {
+                    "type": "number",
+                  },
+                  "hoursWorked": {
+                    "type": "number",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "version": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "date",
+                  "hoursWorked",
+                  "hourlyRateGbp",
+                  "amountGbp",
+                  "billed",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "rowsTruncated": {
+              "type": "boolean",
+            },
+          },
+          "required": [
+            "rows",
+            "rowCount",
+            "rowsTruncated",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Work log",
   },
   {
     "_meta": undefined,
@@ -5460,6 +5701,43 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "batchId": {
               "type": "string",
             },
+            "changeErrors": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "invalid_fields",
+                      "unknown_field",
+                      "missing_target",
+                      "target_not_found",
+                      "stale_target",
+                      "duplicate_ref",
+                      "duplicate_target",
+                      "locked",
+                      "no_change",
+                      "kind_not_available",
+                      "fields_on_delete",
+                    ],
+                    "type": "string",
+                  },
+                  "field": {
+                    "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                    "type": "string",
+                  },
+                  "ref": {
+                    "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "ref",
+                  "code",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
             "committed": {
               "type": "boolean",
             },
@@ -5472,6 +5750,47 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "counts": {
               "additionalProperties": false,
               "properties": {
+                "changes": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "type": "number",
+                    },
+                    "conflicts": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "delete": {
+                      "type": "number",
+                    },
+                    "edit": {
+                      "type": "number",
+                    },
+                    "saved": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "skipped": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                  },
+                  "required": [
+                    "add",
+                    "edit",
+                    "delete",
+                    "saved",
+                    "skipped",
+                    "conflicts",
+                  ],
+                  "type": "object",
+                },
                 "errors": {
                   "type": "number",
                 },
@@ -5510,10 +5829,18 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 "unchanged",
                 "skipped",
                 "errors",
+                "changes",
               ],
               "type": "object",
             },
             "expiresAt": {
+              "type": "string",
+            },
+            "mode": {
+              "enum": [
+                "import",
+                "changes",
+              ],
               "type": "string",
             },
             "nextStep": {
@@ -5578,11 +5905,13 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
           "required": [
             "batchId",
             "status",
+            "mode",
             "committed",
             "reviewUrl",
             "rows",
             "counts",
             "validationErrors",
+            "changeErrors",
             "expiresAt",
             "committedAt",
             "revertedAt",
@@ -5643,9 +5972,9 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
-      "readOnlyHint": true,
+      "readOnlyHint": false,
     },
-    "description": "The status of an import batch staged with stage_import: staged (waiting for the user to review and commit it in Flump), committed (the user committed it, with counts of rows written, unchanged and skipped), reverted (the user undid it) or expired (never committed; nothing was saved). Use it after sending the user to reviewUrl. It cannot commit anything.",
+    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only. Take each id and version from a list tool such as list_work_log; an edit or delete names its record by id, an add has no id. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -5653,7 +5982,462 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "$schema": "http://json-schema.org/draft-07/schema#",
       "properties": {
         "batchId": {
-          "description": "The batchId returned by stage_import",
+          "description": "Append to this open change set (from an earlier call); omit to start a new one",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
+        "changes": {
+          "items": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "add",
+                  "edit",
+                  "delete",
+                ],
+                "type": "string",
+              },
+              "fields": {
+                "additionalProperties": {},
+                "description": "Add and edit: the record's fields, as the kind's form takes them (work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds). Leave out for a delete",
+                "propertyNames": {
+                  "type": "string",
+                },
+                "type": "object",
+              },
+              "id": {
+                "description": "Edit and delete: the record's id from a list tool; leave out for an add",
+                "pattern": "^[a-z]{2,8}_[0-9a-f]{6,32}$",
+                "type": "string",
+              },
+              "kind": {
+                "description": "The kind of record",
+                "enum": [
+                  "work_log",
+                ],
+                "type": "string",
+              },
+              "ref": {
+                "description": "Your own short id for this change, such as c1",
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                "type": "string",
+              },
+              "version": {
+                "description": "Edit and delete: the record's version from the same list call",
+                "maxLength": 64,
+                "type": "string",
+              },
+            },
+            "required": [
+              "ref",
+              "kind",
+              "action",
+            ],
+            "type": "object",
+          },
+          "maxItems": 5000,
+          "minItems": 1,
+          "type": "array",
+        },
+        "idempotencyKey": {
+          "description": "A new random key per chunk; resend the same key only to retry that chunk",
+          "pattern": "^[A-Za-z0-9_.:-]{8,128}$",
+          "type": "string",
+        },
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "idempotencyKey",
+        "changes",
+      ],
+      "type": "object",
+    },
+    "name": "stage_changes",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "const": "GBP",
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "batchId": {
+              "type": "string",
+            },
+            "changeErrors": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "invalid_fields",
+                      "unknown_field",
+                      "missing_target",
+                      "target_not_found",
+                      "stale_target",
+                      "duplicate_ref",
+                      "duplicate_target",
+                      "locked",
+                      "no_change",
+                      "kind_not_available",
+                      "fields_on_delete",
+                    ],
+                    "type": "string",
+                  },
+                  "field": {
+                    "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                    "type": "string",
+                  },
+                  "ref": {
+                    "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "ref",
+                  "code",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "committed": {
+              "type": "boolean",
+            },
+            "committedAt": {
+              "type": [
+                "string",
+                "null",
+              ],
+            },
+            "counts": {
+              "additionalProperties": false,
+              "properties": {
+                "changes": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "type": "number",
+                    },
+                    "conflicts": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "delete": {
+                      "type": "number",
+                    },
+                    "edit": {
+                      "type": "number",
+                    },
+                    "saved": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "skipped": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                  },
+                  "required": [
+                    "add",
+                    "edit",
+                    "delete",
+                    "saved",
+                    "skipped",
+                    "conflicts",
+                  ],
+                  "type": "object",
+                },
+                "errors": {
+                  "type": "number",
+                },
+                "new": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "overwrite": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "skipped": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "staged": {
+                  "type": "number",
+                },
+                "unchanged": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "staged",
+                "new",
+                "overwrite",
+                "unchanged",
+                "skipped",
+                "errors",
+                "changes",
+              ],
+              "type": "object",
+            },
+            "expiresAt": {
+              "type": "string",
+            },
+            "mode": {
+              "enum": [
+                "import",
+                "changes",
+              ],
+              "type": "string",
+            },
+            "nextStep": {
+              "type": "string",
+            },
+            "note": {
+              "type": "string",
+            },
+            "revertedAt": {
+              "type": [
+                "string",
+                "null",
+              ],
+            },
+            "reviewUrl": {
+              "type": "string",
+            },
+            "rows": {
+              "type": "number",
+            },
+            "status": {
+              "enum": [
+                "staged",
+                "committed",
+                "reverted",
+                "expired",
+              ],
+              "type": "string",
+            },
+            "validationErrors": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "future_month",
+                      "too_early",
+                      "bad_month",
+                      "bad_value",
+                      "unknown_account_ref",
+                    ],
+                    "type": "string",
+                  },
+                  "month": {
+                    "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                    "type": "string",
+                  },
+                  "ref": {
+                    "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "ref",
+                  "code",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+          },
+          "required": [
+            "batchId",
+            "status",
+            "mode",
+            "committed",
+            "reviewUrl",
+            "rows",
+            "counts",
+            "validationErrors",
+            "changeErrors",
+            "expiresAt",
+            "committedAt",
+            "revertedAt",
+            "nextStep",
+            "note",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Stage changes for review",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "The status of a batch staged with stage_import or stage_changes: staged (waiting for the user to review it in Flump), committed (the user saved it, with counts of rows saved, unchanged, skipped or in conflict), reverted (the user undid it) or expired (nothing from it was saved). Use it after sending the user to reviewUrl. It cannot save anything.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "batchId": {
+          "description": "The batchId returned by stage_import or stage_changes",
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string",
@@ -5768,6 +6552,43 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "batchId": {
               "type": "string",
             },
+            "changeErrors": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "invalid_fields",
+                      "unknown_field",
+                      "missing_target",
+                      "target_not_found",
+                      "stale_target",
+                      "duplicate_ref",
+                      "duplicate_target",
+                      "locked",
+                      "no_change",
+                      "kind_not_available",
+                      "fields_on_delete",
+                    ],
+                    "type": "string",
+                  },
+                  "field": {
+                    "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                    "type": "string",
+                  },
+                  "ref": {
+                    "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "ref",
+                  "code",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
             "committed": {
               "type": "boolean",
             },
@@ -5780,6 +6601,47 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
             "counts": {
               "additionalProperties": false,
               "properties": {
+                "changes": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "add": {
+                      "type": "number",
+                    },
+                    "conflicts": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "delete": {
+                      "type": "number",
+                    },
+                    "edit": {
+                      "type": "number",
+                    },
+                    "saved": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "skipped": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                  },
+                  "required": [
+                    "add",
+                    "edit",
+                    "delete",
+                    "saved",
+                    "skipped",
+                    "conflicts",
+                  ],
+                  "type": "object",
+                },
                 "errors": {
                   "type": "number",
                 },
@@ -5818,10 +6680,18 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 "unchanged",
                 "skipped",
                 "errors",
+                "changes",
               ],
               "type": "object",
             },
             "expiresAt": {
+              "type": "string",
+            },
+            "mode": {
+              "enum": [
+                "import",
+                "changes",
+              ],
               "type": "string",
             },
             "nextStep": {
@@ -5886,11 +6756,13 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
           "required": [
             "batchId",
             "status",
+            "mode",
             "committed",
             "reviewUrl",
             "rows",
             "counts",
             "validationErrors",
+            "changeErrors",
             "expiresAt",
             "committedAt",
             "revertedAt",
@@ -5956,14 +6828,16 @@ exports[`per-tool output size (E17-N1) > calls every registered tool and pins th
   "get_data_coverage": 1500,
   "get_debt_overview": 1500,
   "get_financial_snapshot": 1500,
-  "get_import_status": 1000,
+  "get_import_status": 1500,
   "get_retirement_picture": 2500,
   "get_tax_year_position": 2500,
   "list_accounts": 1000,
   "list_tax_records": 1000,
+  "list_work_log": 500,
   "project_net_worth": 2000,
   "simulate_debt_payoff": 1000,
   "simulate_retirement": 2500,
+  "stage_changes": 1500,
   "stage_import": 1500,
 }
 `;

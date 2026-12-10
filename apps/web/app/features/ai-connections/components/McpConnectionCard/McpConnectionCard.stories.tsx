@@ -128,7 +128,7 @@ export const StagingOptIn: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId("generate-token-trigger"));
     const toggle = canvas.getByRole("switch", {
-      name: "Let this connection prepare imports for you to review",
+      name: "Let this connection propose changes for you to review",
     }) as HTMLInputElement;
     await expect(toggle.checked).toBe(false);
     await userEvent.click(toggle);

@@ -1,0 +1,92 @@
+import { MCP_NOTICE } from "@flump/finance-engine";
+import { z } from "zod";
+import { defineFlumpTool } from "../../define-tool.js";
+import { MCP_CHANGE_ACTIONS, MCP_CHANGE_KINDS } from "../../types.js";
+import type { McpStageChangesInput } from "../../types.js";
+import {
+  batchIdSchema,
+  importBatchResult,
+  importRef,
+  MAX_IMPORT_ROWS,
+  requireImports,
+  toBatchResult,
+} from "./common.js";
+
+/** A short id from a list tool (such as wl_3f9a0c2b1d4e). Never free text. */
+const recordId = z.string().regex(/^[a-z]{2,8}_[0-9a-f]{6,32}$/, "must be an id from a list tool");
+/** The version a list tool returned with the record. */
+const recordVersion = z.string().max(64);
+
+/**
+ * Stages proposed adds, edits and deletes of the user's records as a change set for the user to
+ * review in Flump (change-set spec, PR C). It never applies anything: the server stores the
+ * change set and touches no live data, and only the user saves ticked rows, and confirms deletes,
+ * in Flump. The result carries refs, codes and counts only; staged fields are passed to the server
+ * as data and never echoed.
+ */
+export const stageChanges = defineFlumpTool({
+  name: "stage_changes",
+  title: "Stage changes for review",
+  description:
+    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only. Take each id and version from a list tool such as list_work_log; an edit or delete names its record by id, an add has no id. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+  input: {
+    batchId: batchIdSchema
+      .optional()
+      .describe("Append to this open change set (from an earlier call); omit to start a new one"),
+    idempotencyKey: z
+      .string()
+      .regex(/^[A-Za-z0-9_.:-]{8,128}$/, "must be 8-128 of A-Z a-z 0-9 _ . : -")
+      .describe("A new random key per chunk; resend the same key only to retry that chunk"),
+    changes: z
+      .array(
+        z.object({
+          ref: importRef.describe("Your own short id for this change, such as c1"),
+          kind: z.enum(MCP_CHANGE_KINDS).describe("The kind of record"),
+          action: z.enum(MCP_CHANGE_ACTIONS),
+          id: recordId
+            .optional()
+            .describe("Edit and delete: the record's id from a list tool; leave out for an add"),
+          version: recordVersion
+            .optional()
+            .describe("Edit and delete: the record's version from the same list call"),
+          fields: z
+            .record(z.string(), z.unknown())
+            .optional()
+            .describe(
+              "Add and edit: the record's fields, as the kind's form takes them (work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds). Leave out for a delete",
+            ),
+        }),
+      )
+      .min(1)
+      .max(MAX_IMPORT_ROWS),
+  },
+  result: importBatchResult,
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  async handler(input, ctx) {
+    const imports = requireImports(ctx);
+    // Copy listed keys only, so nothing unexpected reaches the backend.
+    const payload: McpStageChangesInput = {
+      ...(input.batchId && { batchId: input.batchId }),
+      idempotencyKey: input.idempotencyKey,
+      changes: input.changes.map((c) => ({
+        ref: c.ref,
+        kind: c.kind,
+        action: c.action,
+        ...(c.id !== undefined && { id: c.id }),
+        ...(c.version !== undefined && { version: c.version }),
+        ...(c.fields !== undefined && { fields: { ...c.fields } }),
+      })),
+    };
+    const batch = await imports.stageChanges(ctx.token, payload);
+    return {
+      result: toBatchResult(batch),
+      provenance: { batch: "import_batches" },
+      notice: MCP_NOTICE,
+    };
+  },
+});

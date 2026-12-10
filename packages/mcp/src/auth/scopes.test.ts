@@ -33,6 +33,15 @@ describe("scope helpers", () => {
   it("knows write:stage", () => {
     expect(filterKnownScopes(["write:stage", "write:commit"])).toEqual(["write:stage"]);
     expect(requirementFor("tool", "stage_import")?.allOf).toEqual(["write:stage"]);
+    // stage_changes proposes adds, edits and deletes: staging scope plus a read scope.
+    const changes = requirementFor("tool", "stage_changes");
+    expect(hasScopes(["mcp:read:anonymized", "write:stage"], changes)).toBe(true);
+    expect(hasScopes(["mcp:read:full", "mcp:simulate"], changes)).toBe(false);
+    expect(hasScopes(["write:stage"], changes)).toBe(false);
+    // list_work_log is a plain read: any read scope, no staging scope needed.
+    const workLog = requirementFor("tool", "list_work_log");
+    expect(hasScopes(["mcp:read:anonymized"], workLog)).toBe(true);
+    expect(hasScopes(["mcp:simulate", "write:stage"], workLog)).toBe(false);
     // No tool name suggests a commit, revert or delete path.
     expect(Object.keys(TOOL_SCOPES).filter((n) => /commit|revert|delete|undo/.test(n))).toEqual([]);
   });

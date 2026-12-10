@@ -8,6 +8,7 @@ import { getRetirementPicture } from "./getRetirementPicture.js";
 import { getTaxYearPosition } from "./getTaxYearPosition.js";
 import { listAccounts } from "./listAccounts.js";
 import { listTaxRecords } from "./listTaxRecords.js";
+import { listWorkLog } from "./listWorkLog.js";
 
 /** Read tools (E17-N9 and the 2026-11 re-plan PR B), in the order they are listed to clients. */
 export const READ_TOOLS: ReadonlyArray<DefinedFlumpTool> = [
@@ -19,5 +20,6 @@ export const READ_TOOLS: ReadonlyArray<DefinedFlumpTool> = [
   getDebtOverview,
   listTaxRecords,
   getTaxYearPosition,
+  listWorkLog,
   getRetirementPicture,
 ];

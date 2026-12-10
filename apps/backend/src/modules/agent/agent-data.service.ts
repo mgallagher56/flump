@@ -13,11 +13,12 @@ import type {
   McpFinancialData,
   McpTaxRecord,
   McpUserDataProvider,
+  McpWorkLogEntry,
   MonthRange,
 } from "@flump/mcp";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Between, Brackets, LessThanOrEqual, MoreThanOrEqual } from "typeorm";
+import { Between, Brackets, IsNull, LessThanOrEqual, MoreThanOrEqual, Not } from "typeorm";
 import type { FindOptionsSelect, FindOptionsWhere, Repository } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
@@ -26,6 +27,7 @@ import { Account } from "../../entities/account.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";
+import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { UserProfileService } from "../profile/user-profile.service";
 import { savedPlanInputFromRow } from "../retirement/retirement.service";
 import { FinancialPictureService, wireProfile } from "./financial-picture.service";
@@ -139,6 +141,21 @@ type AccountDetailQueries = Pick<Repository<AccountDetail>, "query">;
 /** The retirement plan the service reads. */
 type RetirementPlanReads = Pick<Repository<RetirementPlan>, "findOne">;
 
+/** The work log the service reads. */
+type WorkLogReads = Pick<Repository<WorkLogEntry>, "find">;
+
+/** Work log columns the MCP list tool needs. Never the client name or notes. */
+const WORK_LOG_COLUMNS = {
+  id: true,
+  date: true,
+  description: true,
+  hoursWorked: true,
+  hourlyRate: true,
+  amount: true,
+  invoiceId: true,
+  updatedAt: true,
+} as const satisfies FindOptionsSelect<WorkLogEntry>;
+
 /** Read-only user data for the MCP handler and the context pack. */
 @Injectable()
 export class AgentDataService implements McpUserDataProvider {
@@ -155,6 +172,8 @@ export class AgentDataService implements McpUserDataProvider {
     @InjectRepository(RetirementPlan)
     private readonly retirementPlanRepository: RetirementPlanReads,
     private readonly financialPicture: FinancialPictureService,
+    @InjectRepository(WorkLogEntry)
+    private readonly workLogRepository: WorkLogReads,
   ) {}
 
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
@@ -328,6 +347,36 @@ export class AgentDataService implements McpUserDataProvider {
       frequency: t.frequency,
       date: t.date,
       endDate: t.endDate,
+    }));
+  }
+
+  async getWorkLogEntries(
+    userId: string,
+    range: { fromDate: string; toDate: string; billed?: boolean },
+  ): Promise<Array<McpWorkLogEntry>> {
+    if (!ISO_DATE.test(range.fromDate) || !ISO_DATE.test(range.toDate)) {
+      return [];
+    }
+    const where: FindOptionsWhere<WorkLogEntry> = {
+      userId,
+      date: Between(range.fromDate, range.toDate),
+      ...(range.billed === true && { invoiceId: Not(IsNull()) }),
+      ...(range.billed === false && { invoiceId: IsNull() }),
+    };
+    const rows = await this.workLogRepository.find({
+      where,
+      select: WORK_LOG_COLUMNS,
+      order: { date: "ASC", id: "ASC" },
+    });
+    return rows.map((w) => ({
+      id: w.id,
+      date: String(w.date).slice(0, 10),
+      description: w.description,
+      hoursWorked: Number(w.hoursWorked),
+      hourlyRate: Number(w.hourlyRate),
+      amount: Number(w.amount),
+      billed: w.invoiceId !== null,
+      updatedAt: w.updatedAt.toISOString(),
     }));
   }
 

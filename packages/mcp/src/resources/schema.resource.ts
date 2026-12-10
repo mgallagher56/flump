@@ -69,6 +69,7 @@ export const SCHEMA_DOCUMENT = {
     get_debt_overview: "Debts, APRs and minimum payments.",
     list_tax_records: "Tax records and totals for a tax year.",
     get_tax_year_position: "Income, allowances and tax estimates for a tax year.",
+    list_work_log: "Work log entries in a date range, with the id and version stage_changes takes.",
     get_retirement_picture:
       "Retirement plan estimate in today's prices, State Pension, housing in retirement, and monthly counted-pots series.",
     simulate_debt_payoff: "Debt payoff timeline under a given strategy and extra payment.",
@@ -79,7 +80,10 @@ export const SCHEMA_DOCUMENT = {
       "Deprecated: overpaying a mortgage beside investing the same amount.",
     stage_import:
       "Stages the user's own accounts and month-end balances for them to review and commit in Flump. Never saves anything itself.",
-    get_import_status: "Whether a staged import is waiting for review, committed or expired.",
+    stage_changes:
+      "Stages proposed adds, edits and deletes of the user's records for them to review and save in Flump. Never saves anything itself.",
+    get_import_status:
+      "Whether a staged import or change set is waiting for review, saved, undone or expired.",
   },
 } as const;
 

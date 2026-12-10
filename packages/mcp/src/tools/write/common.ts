@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { FlumpToolError } from "../../errors.js";
-import { MCP_IMPORT_STATUSES, MCP_IMPORT_VALIDATION_CODES } from "../../types.js";
+import {
+  MCP_CHANGE_VALIDATION_CODES,
+  MCP_IMPORT_STATUSES,
+  MCP_IMPORT_VALIDATION_CODES,
+} from "../../types.js";
 import type { McpImportBatch, McpImportProvider, McpServerContext } from "../../types.js";
 
 /** Caps mirrored from the import backend (E17 re-plan section 7); the backend enforces them. */
@@ -35,12 +39,15 @@ export const IMPORT_ACCOUNT_TYPES = [
 ] as const;
 
 /**
- * What the staging tools return: refs, counts and codes only. No account name or value is ever
- * part of this schema, so nothing from the sheet's free text can come back to the model.
+ * What the staging tools return: refs, counts and codes only. No account name, value, staged
+ * field or record title is ever part of this schema, so nothing from the user's free text can
+ * come back to the model.
  */
 export const importBatchResult = z.object({
   batchId: z.string(),
   status: z.enum(MCP_IMPORT_STATUSES),
+  /** "import" (stage_import: accounts and balances) or "changes" (stage_changes: a change set). */
+  mode: z.enum(["import", "changes"]),
   /** True only after the user committed the batch in Flump. Staging never sets it. */
   committed: z.boolean(),
   reviewUrl: z.string(),
@@ -52,12 +59,31 @@ export const importBatchResult = z.object({
     unchanged: z.number().nullable(),
     skipped: z.number().nullable(),
     errors: z.number(),
+    changes: z.object({
+      add: z.number(),
+      edit: z.number(),
+      delete: z.number(),
+      saved: z.number().nullable(),
+      skipped: z.number().nullable(),
+      conflicts: z.number().nullable(),
+    }),
   }),
   validationErrors: z.array(
     z.object({
       ref: importRef,
       month: importMonth.optional(),
       code: z.enum(MCP_IMPORT_VALIDATION_CODES),
+    }),
+  ),
+  /** Refused proposed changes: the caller's ref, a fixed code and a field name, never a value. */
+  changeErrors: z.array(
+    z.object({
+      ref: importRef,
+      code: z.enum(MCP_CHANGE_VALIDATION_CODES),
+      field: z
+        .string()
+        .regex(/^[A-Za-z0-9_.]{1,128}$/)
+        .optional(),
     }),
   ),
   expiresAt: z.string(),
@@ -70,7 +96,7 @@ export const importBatchResult = z.object({
 
 export type ImportBatchResult = z.infer<typeof importBatchResult>;
 
-const NEXT_STEP: Record<McpImportBatch["status"], string> = {
+const IMPORT_NEXT_STEP: Record<McpImportBatch["status"], string> = {
   staged:
     "Nothing has been saved to the user's Flump data. Ask the user to open reviewUrl in Flump, match each ref to a new or existing account, review the changes and commit them there. Then check progress with get_import_status.",
   committed:
@@ -80,11 +106,22 @@ const NEXT_STEP: Record<McpImportBatch["status"], string> = {
     "This batch expired before it was committed, so nothing from it was saved. Stage the rows again if the user still wants them.",
 };
 
+const CHANGES_NEXT_STEP: Record<McpImportBatch["status"], string> = {
+  staged:
+    "Nothing has been saved to the user's Flump data. Ask the user to open reviewUrl in Flump, tick the changes they want and save them there. Only the user can confirm a delete, in Flump. Then check progress with get_import_status.",
+  committed:
+    "The user reviewed this change set in Flump and saved the changes they ticked. The counts say how many were saved, skipped or in conflict.",
+  reverted: "The user saved changes from this change set in Flump and then undid them there.",
+  expired:
+    "This change set expired before the user saved it, so nothing from it was saved. Stage the changes again if the user still wants them.",
+};
+
 /** Maps a provider batch to the tool result. Only listed fields are copied (never spread). */
 export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
   return {
     batchId: batch.batchId,
     status: batch.status,
+    mode: batch.mode,
     committed: batch.status === "committed",
     reviewUrl: batch.reviewUrl,
     rows: batch.rows,
@@ -95,16 +132,29 @@ export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
       unchanged: batch.counts.unchanged,
       skipped: batch.counts.skipped,
       errors: batch.counts.errors,
+      changes: {
+        add: batch.counts.changes.add,
+        edit: batch.counts.changes.edit,
+        delete: batch.counts.changes.delete,
+        saved: batch.counts.changes.saved,
+        skipped: batch.counts.changes.skipped,
+        conflicts: batch.counts.changes.conflicts,
+      },
     },
     validationErrors: batch.validationErrors.map((e) => ({
       ref: e.ref,
       ...(e.month && { month: e.month }),
       code: e.code,
     })),
+    changeErrors: batch.changeErrors.map((e) => ({
+      ref: e.ref,
+      code: e.code,
+      ...(e.field && { field: e.field }),
+    })),
     expiresAt: batch.expiresAt,
     committedAt: batch.committedAt,
     revertedAt: batch.revertedAt,
-    nextStep: NEXT_STEP[batch.status],
+    nextStep: (batch.mode === "changes" ? CHANGES_NEXT_STEP : IMPORT_NEXT_STEP)[batch.status],
     note: STAGING_NOTE,
   };
 }
@@ -112,13 +162,9 @@ export function toBatchResult(batch: McpImportBatch): ImportBatchResult {
 /** The staging provider, or UNAVAILABLE on a connection that cannot stage (stdio). */
 export function requireImports(ctx: McpServerContext): McpImportProvider {
   if (!ctx.imports) {
-    throw new FlumpToolError(
-      "UNAVAILABLE",
-      "Staging imports is not available on this connection.",
-      {
-        hint: "Staging works only over the remote Flump connection (not the local stdio server). Ask the user to connect remotely with a token that allows staging.",
-      },
-    );
+    throw new FlumpToolError("UNAVAILABLE", "Staging is not available on this connection.", {
+      hint: "Staging works only over the remote Flump connection (not the local stdio server). Ask the user to connect remotely with a token that allows staging.",
+    });
   }
   return ctx.imports;
 }

@@ -24,7 +24,7 @@ describe("McpTokenForm", () => {
     expect(screen.getByText("90 days (default)")).toBeOnTheScreen();
 
     const staging = screen.getByRole("switch", {
-      name: "Let this connection prepare imports for you to review",
+      name: "Let this connection propose changes for you to review",
     });
     expect(staging.props.accessibilityState).toMatchObject({ checked: false });
 

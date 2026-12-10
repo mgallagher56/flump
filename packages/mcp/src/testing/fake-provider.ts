@@ -1,5 +1,5 @@
-import type { BuildContextPackInput } from "@flump/finance-engine";
 import { inMemoryQueries, withFinancialPicture } from "../provider/in-memory.js";
+import type { InMemoryDataSet } from "../provider/in-memory.js";
 import type { McpUserDataProvider } from "../types.js";
 
 // oxlint-disable-next-line typescript/no-empty-object-type -- no options yet; kept so call sites stay stable.
@@ -17,7 +17,7 @@ export type FakeProvider = McpUserDataProvider & { calls: Array<FakeProviderCall
  * so tests can assert on the options the server passed.
  */
 export function createFakeProvider(
-  data: BuildContextPackInput,
+  data: InMemoryDataSet,
   _options: FakeProviderOptions = {},
 ): FakeProvider {
   const calls: Array<FakeProviderCall> = [];

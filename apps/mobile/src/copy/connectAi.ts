@@ -47,9 +47,9 @@ export const TOKEN_FORM = {
   defaultName: "Claude Desktop",
   nameHint: "For example, Claude Desktop",
   expiryLabel: "Token expires after",
-  stagingLabel: "Let this connection prepare imports for you to review",
+  stagingLabel: "Let this connection propose changes for you to review",
   stagingHint:
-    "The assistant can prepare balances, such as from a spreadsheet, as an import. Nothing is saved until you review it and confirm in Flump. It cannot confirm imports or delete anything. Off by default.",
+    "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. Off by default.",
   cancel: "Cancel",
   submit: "Create token",
 } as const;
@@ -68,7 +68,7 @@ export const TOKEN_ROW = {
   expired: "Expired",
   namesHidden: "Names hidden",
   namesShown: "Names shown",
-  canPrepareImports: "Can prepare imports",
+  canPrepareImports: "Can propose changes",
   notUsedYet: "Not used yet",
   disconnect: "Disconnect",
   disconnectLabel: (name: string) => `Disconnect ${name}`,

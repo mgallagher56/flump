@@ -1,4 +1,5 @@
 import type { ChangeAction, ChangeKind } from "@flump/api-contract";
+import type { ShortIdKind } from "@flump/mcp";
 import type { EntityManager } from "typeorm";
 import type { z } from "zod";
 import type { JsonObject, JsonValue, StagedChange } from "../../../entities/import-batch.entity";
@@ -33,11 +34,14 @@ interface ReviewProjection {
  * run in the caller's transaction (and under its per-user lock). The add and edit schemas are the
  * app's own strict request schemas, and every write goes through the domain's own write function,
  * so a change saved from a change set obeys exactly the rules of the form.
- *
- * The short id kind the MCP adapter resolves ids with is added with the adapter (spec PR C).
  */
 export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonValue = JsonValue> {
   kind: ChangeKind;
+  /**
+   * The prefix of the short ids the MCP list tool gives these records, which the MCP adapter
+   * resolves over `listIds`; null for a kind with no list tool (or a singleton) yet.
+   */
+  shortIdKind: ShortIdKind | null;
   actions: ReadonlyArray<ChangeAction>;
   addSchema: z.ZodType<Add> | null;
   editSchema: z.ZodType<Edit> | null;

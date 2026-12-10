@@ -7,13 +7,26 @@ import { MCP_IMPORT_STATUSES } from "../../types.js";
 import type { McpImportBatch } from "../../types.js";
 import { importMonth, importRef, STAGING_NOTE, toBatchResult } from "./common.js";
 
-const batch = (status: McpImportBatch["status"]): McpImportBatch => ({
+const batch = (
+  status: McpImportBatch["status"],
+  mode: McpImportBatch["mode"] = "import",
+): McpImportBatch => ({
   batchId: "6f1c2b8e-4a3d-4e5f-9a7b-000000000001",
   status,
+  mode,
   reviewUrl: "https://flump.test/app/imports/6f1c2b8e-4a3d-4e5f-9a7b-000000000001",
   rows: 2,
-  counts: { staged: 1, new: null, overwrite: null, unchanged: null, skipped: null, errors: 0 },
+  counts: {
+    staged: 1,
+    new: null,
+    overwrite: null,
+    unchanged: null,
+    skipped: null,
+    errors: 0,
+    changes: { add: 0, edit: 0, delete: 0, saved: null, skipped: null, conflicts: null },
+  },
   validationErrors: [],
+  changeErrors: [],
   createdAt: "2026-10-01T09:00:00.000Z",
   expiresAt: "2026-10-08T09:00:00.000Z",
   committedAt: null,
@@ -25,6 +38,54 @@ describe("import batch results", () => {
     const steps = MCP_IMPORT_STATUSES.map((s) => toBatchResult(batch(s)).nextStep);
     expect(steps.every((s) => s.length > 0)).toBe(true);
     expect(new Set(steps).size).toBe(MCP_IMPORT_STATUSES.length);
+  });
+
+  it("gives a change set its own next step for every status, naming the delete confirmation", () => {
+    const steps = MCP_IMPORT_STATUSES.map((s) => toBatchResult(batch(s, "changes")).nextStep);
+    expect(new Set(steps).size).toBe(MCP_IMPORT_STATUSES.length);
+    for (const s of MCP_IMPORT_STATUSES) {
+      expect(toBatchResult(batch(s, "changes")).nextStep).not.toBe(
+        toBatchResult(batch(s)).nextStep,
+      );
+    }
+    const staged = toBatchResult(batch("staged", "changes")).nextStep;
+    expect(staged).toContain("tick the changes they want");
+    expect(staged).toContain("Only the user can confirm a delete");
+    expect(staged).not.toContain("match each ref");
+  });
+
+  it("copies change counts and change errors by listed key only", () => {
+    const source = batch("staged", "changes");
+    source.counts.changes = {
+      add: 2,
+      edit: 1,
+      delete: 3,
+      saved: null,
+      skipped: null,
+      conflicts: null,
+    };
+    source.changeErrors = [
+      { ref: "c1", code: "target_not_found" },
+      { ref: "c2", code: "invalid_fields", field: "hoursWorked" },
+      // A stray key on an error (a provider bug) must not reach the model.
+      Object.assign({ ref: "c3", code: "locked" as const }, { title: "Secret client" }),
+    ];
+    const r = toBatchResult(source);
+    expect(r.mode).toBe("changes");
+    expect(r.counts.changes).toEqual({
+      add: 2,
+      edit: 1,
+      delete: 3,
+      saved: null,
+      skipped: null,
+      conflicts: null,
+    });
+    expect(r.changeErrors).toEqual([
+      { ref: "c1", code: "target_not_found" },
+      { ref: "c2", code: "invalid_fields", field: "hoursWorked" },
+      { ref: "c3", code: "locked" },
+    ]);
+    expect(JSON.stringify(r)).not.toContain("Secret client");
   });
 
   it("marks only a committed batch as committed and always carries the staging note", () => {

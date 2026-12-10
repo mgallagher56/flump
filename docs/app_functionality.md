@@ -54,7 +54,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 - **Marketing site** (`apps/marketing`): home, a features index and five area pages, the AI connection page, an interactive preview over sample households, pricing, security, contact and the legal pages. Sign-up is by invite link.
 - **Calculators**: eight public UK calculators at `/tools` on the web app and in the mobile app, signed out or in. The marketing site embeds three of them in short form on its Pay and Debt and borrowing pages.
-- **AI connection (MCP, preview)**: an authenticated MCP endpoint at `/mcp` on the backend, built from `packages/mcp`, with personal access tokens and the scopes `mcp:read:anonymized`, `mcp:read:full`, `mcp:simulate` and opt-in `write:stage`. Staged imports are reviewed at `/app/imports`. It is switched on one account at a time during testing.
+- **AI connection (MCP, preview)**: an authenticated MCP endpoint at `/mcp` on the backend, built from `packages/mcp`, with personal access tokens and the scopes `mcp:read:anonymized`, `mcp:read:full`, `mcp:simulate` and opt-in `write:stage`. Staged imports and proposed changes (adds, edits and deletes the user saves) are reviewed at `/app/imports`. It is switched on one account at a time during testing.
 
 ### 1.9 Mobile app
 
