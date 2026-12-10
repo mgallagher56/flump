@@ -23,22 +23,14 @@ export const accountLink = cva({
     textUnderlineOffset: "3px",
     borderRadius: "sm",
     overflowWrap: "anywhere",
-    "&::after": {
-      content: '""',
-      position: "absolute",
-      inset: "0",
-      zIndex: "0",
-    },
     // The row's hover layer is the cue; the name takes the link colour with it, no underline.
-    // Keyboard focus rings the whole row (DataList's interactive row; the link opts out of the
-    // global ring with data-focus-managed).
+    // dataListRowLink stretches the link over the row and draws its focus ring there.
     _motionSafe: {
       transitionProperty: "color",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
     },
     _hover: { color: "primary" },
-    outline: "none",
     _focusVisible: { color: "primary" },
   },
 });

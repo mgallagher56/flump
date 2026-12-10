@@ -31,8 +31,8 @@ export const dataListRow = cva({
   variants: {
     /**
      * A row that opens something, in a list that runs to its card's edges. The words sit 16px in
-     * from the edge, and hover, press and keyboard focus draw one rounded layer inset 8px from the
-     * row's sides and 4px from its dividers, so it never meets the card's corners and needs no
+     * from the edge, and hover, press and keyboard focus draw one rounded layer inset 4px from the
+     * row's edges, so it never meets the card's corners and needs no
      * clipping from the card (which would cut off focus rings and popovers). The layer is
      * `surface.hover`, translucent, so the card's grain and sheen show through it.
      */
@@ -45,8 +45,7 @@ export const dataListRow = cva({
         _before: {
           content: '""',
           position: "absolute",
-          insetBlock: "4px",
-          insetInline: "8px",
+          inset: "4px",
           zIndex: "-1",
           borderRadius: "lg",
           pointerEvents: "none",
@@ -60,10 +59,8 @@ export const dataListRow = cva({
           _hover: { _before: { backgroundColor: "surface.hover" } },
         },
         _active: { _before: { backgroundColor: "surface.hover" } },
-        // Keyboard focus rings the same rounded layer, never a square ring on the row: when the
-        // row itself is focused (the first row revealed by "Show all"), and when the row's main
-        // link is, which marks itself `data-focus-managed` and draws no ring of its own. Another
-        // control in the row (a second link) keeps its own ring, so only one ring shows.
+        // A row focused by script (the first row revealed by "Show all") rings the same rounded
+        // layer, never a square ring on the row. The row's link draws its own (dataListRowLink).
         _focusVisible: {
           outline: "none",
           _before: {
@@ -73,14 +70,34 @@ export const dataListRow = cva({
             outlineOffset: "0",
           },
         },
-        "&:has([data-focus-managed]:focus-visible)": {
-          _before: {
-            outlineWidth: "2px",
-            outlineStyle: "solid",
-            outlineColor: "border.focusRing",
-            outlineOffset: "0",
-          },
-        },
+      },
+    },
+  },
+});
+
+/**
+ * The link that opens an interactive row (DataList `interactive`): its `::after` stretches over the
+ * whole row, so a click anywhere opens it, and keyboard focus draws the ring on that `::after`, 4px
+ * in from the row on every side with the hover layer's corner, so the focused link carries its own
+ * indicator. Mark the link `data-focus-managed` so the app's global ring stays off its text.
+ */
+export const dataListRowLink = cva({
+  base: {
+    outline: "none",
+    "&::after": {
+      content: '""',
+      position: "absolute",
+      inset: "0",
+      zIndex: "0",
+      // The layer's corner (lg) plus the 4px the ring sits in by.
+      borderRadius: "xl",
+    },
+    _focusVisible: {
+      "&::after": {
+        outlineWidth: "2px",
+        outlineStyle: "solid",
+        outlineColor: "border.focusRing",
+        outlineOffset: "-4px",
       },
     },
   },

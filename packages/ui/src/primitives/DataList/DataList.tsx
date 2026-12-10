@@ -45,8 +45,8 @@ export interface DataListProps {
   defaultExpanded?: boolean;
   /**
    * Each row opens something (its own link stretched over the row) and the list runs to its
-   * card's edges: rows pad 16px in and draw the rounded hover, press and focus layer. Mark the
-   * row's main link `data-focus-managed` (and give it no outline) so the row draws its ring.
+   * card's edges: rows pad 16px in and draw the rounded hover, press and focus layer. Give the
+   * row's link `dataListRowLink` and `data-focus-managed`; it covers the row and draws the ring.
    */
   interactive?: boolean;
   className?: string;
