@@ -984,6 +984,15 @@ describe("the signed-in routes", () => {
       expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
       expect(router.getPathname()).toBe("/invoicing");
       expect(tab("Work log").props.accessibilityState).toMatchObject({ selected: true });
+
+      // A second press, with the tab already open, opens the sheet again.
+      const user = userEvent.setup();
+      await user.press(screen.getByTestId("work-log-entry-form-cancel"));
+      await waitFor(() => expect(screen.queryByTestId("work-log-sheet")).toBeNull());
+      await user.press(tab("Home"));
+      await user.press(await screen.findByRole("button", { name: "Log work" }));
+      expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/invoicing");
     });
 
     it("skips Work log for someone who does not work for themselves", async () => {

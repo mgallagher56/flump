@@ -12,6 +12,7 @@ sections:
     facts_read:
       - phone-tabs
       - enabled-pages-and-widgets
+      - employment-type
   - id: net-worth-choices
     component: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx
     facts_read:

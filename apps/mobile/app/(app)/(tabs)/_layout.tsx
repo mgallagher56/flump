@@ -14,7 +14,7 @@ const MORE_ROUTE = "more";
  * its roles, targets and large-text layout are ours and tested. Every candidate tab route is
  * declared without `href: null` (Expo Router 58 redirects focused `href: null` routes to `index`);
  * our custom `TabBar` draws only the five active tabs while unpicked tab routes (`/accounts`,
- * `/budget?setup=common`, `/pay?edit=1`) remain reachable with `activeKey === ""`. The other six
+ * `/budget?setup=common`, `/pay?edit=1`) remain reachable with `activeKey === ""`. The other seven
  * send a page off the bar to `/page/<key>` (`useOnBarTab`). Until the profile says which tabs are
  * on the bar (`usePhoneTabs().waiting`) no bar is drawn, so the defaults never flash; a profile
  * that cannot be read draws the defaults.

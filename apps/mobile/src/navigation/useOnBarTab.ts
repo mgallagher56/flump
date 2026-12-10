@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { usePhoneTabs } from "./phoneTabs";
 
 /**
- * Whether one of the six pickable tab routes (`/debt`, `/tax` and the rest) may show its page. Off
+ * Whether one of the seven pickable tab routes (`/debt`, `/tax` and the rest) may show its page. Off
  * the bar, switched off or not, the route would open with no tab selected and no Back, so when it
  * is focused the tabs beneath go to Home and the page opens as `/page/<key>` on top, as it does
  * from More. `/page/<key>` sends a key back here only while it is on the bar, so the two cannot
