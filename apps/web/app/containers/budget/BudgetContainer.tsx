@@ -471,6 +471,18 @@ const BudgetContainer: FC = () => {
    * "Edit budget" opens the editor in place, below the hero, so on a phone it starts below the
    * fold. Focus moves to its heading and scrolls it into view (phone audit P33, UX A3).
    */
+  /**
+   * "Replace one of your entries instead": entries now offer the saved figure. Focus moves to the
+   * first entry's offer, since the button pressed is gone once choosing.
+   */
+  const chooseEntry = () => {
+    setChoosingEntry(true);
+    setView("editing");
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[id^="budget-editor-use-link-"]')?.focus(),
+    );
+  };
+
   const openEditor = () => {
     setChoosingEntry(false);
     setView("editing");
@@ -627,7 +639,7 @@ const BudgetContainer: FC = () => {
               <BudgetLinkNotice
                 offers={picture.budgetLinkOffers}
                 onAdd={addLinkedEntry}
-                onChooseEntry={choosingEntry ? undefined : () => setChoosingEntry(true)}
+                onChooseEntry={choosingEntry ? undefined : chooseEntry}
               />
               <BudgetEditor
                 categories={allCategories}
@@ -672,10 +684,7 @@ const BudgetContainer: FC = () => {
               <BudgetLinkNotice
                 offers={picture.budgetLinkOffers}
                 onAdd={addLinkedEntry}
-                onChooseEntry={() => {
-                  setChoosingEntry(true);
-                  setView("editing");
-                }}
+                onChooseEntry={chooseEntry}
               />
             </>
           )}
