@@ -2,6 +2,7 @@ import type { ShortIdKind } from "@flump/mcp";
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -10,6 +11,8 @@ import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { CHANGE_HANDLERS, handlerFor } from "../../changes/change-registry";
+import type { ChangeHandlers } from "../../changes/change-registry";
 import { parseRows } from "../../common/parse-rows";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
@@ -33,7 +36,6 @@ import { checkSnapshotMonth, isValidSnapshotValue } from "../snapshots/snapshot-
 import { writeSnapshotRows } from "../snapshots/snapshot-write";
 import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
-import { handlerFor } from "./changes/change-registry";
 import {
   applyChanges,
   parseStageChanges,
@@ -112,7 +114,10 @@ const BATCH_ORDER: KeysetOrder = {
  */
 @Injectable()
 export class ImportsService {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    @Inject(CHANGE_HANDLERS) private readonly handlers: ChangeHandlers,
+  ) {}
 
   async stage(
     userId: string,
@@ -307,7 +312,13 @@ export class ImportsService {
       }
 
       const existing = batch?.payload.changes ?? [];
-      const { accepted, errors } = await validateChanges(m, userId, existing, changes);
+      const { accepted, errors } = await validateChanges(
+        this.handlers,
+        m,
+        userId,
+        existing,
+        changes,
+      );
       const all = [...existing, ...accepted];
       if (all.length > MAX_IMPORT_ROWS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
@@ -394,7 +405,7 @@ export class ImportsService {
     userId: string,
     kind: string,
   ): Promise<{ shortIdKind: ShortIdKind; ids: Array<{ id: string }> } | null> {
-    const handler = handlerFor(kind);
+    const handler = handlerFor(this.handlers, kind);
     if (!handler?.shortIdKind) {
       return null;
     }
@@ -474,7 +485,7 @@ export class ImportsService {
         status: "staged",
         expiresAt: batch.expiresAt.toISOString(),
         mode: "changes",
-        changes: await previewChanges(m, userId, batch.payload.changes ?? []),
+        changes: await previewChanges(this.handlers, m, userId, batch.payload.changes ?? []),
         accounts: [],
         rows: [],
         totals: { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors: batch.counts.errors },
@@ -927,7 +938,7 @@ export class ImportsService {
       });
     }
 
-    const undo = await applyChanges(m, userId, ticked);
+    const undo = await applyChanges(this.handlers, m, userId, ticked);
 
     batch.status = "committed";
     batch.committedAt = now;
@@ -975,7 +986,7 @@ export class ImportsService {
     if (committedAt + CHANGE_UNDO_MS <= now.getTime()) {
       throw new ConflictException("Changes can be undone for 30 days after they are saved");
     }
-    const result = await revertChanges(m, userId, data.changes ?? []);
+    const result = await revertChanges(this.handlers, m, userId, data.changes ?? []);
     await recordAuditEvent(m, { userId, action: "change_set.reverted", targetId: batch.id });
     batch.status = "reverted";
     batch.revertedAt = now;

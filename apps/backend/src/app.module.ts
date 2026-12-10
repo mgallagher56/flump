@@ -1,3 +1,4 @@
+import type { ChangeKind } from "@flump/api-contract";
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_INTERCEPTOR } from "@nestjs/core";
@@ -7,6 +8,8 @@ import { AppService } from "./app.service";
 import { LastActiveInterceptor } from "./audit/last-active.interceptor";
 import { AuthModule } from "./auth/auth.module";
 import { BetaModule } from "./beta/beta.module";
+import type { ChangeHandler } from "./changes/change-handler";
+import { ChangeHandlersModule } from "./changes/change-registry";
 import { AppConfigModule, BOOT_CONFIG } from "./config/config.module";
 import { typeOrmOptionsFromEnv } from "./config/typeorm.options";
 import { ContractShadowInterceptor } from "./contract/contract-shadow.interceptor";
@@ -20,6 +23,7 @@ import { FinanceModule } from "./modules/finance/finance.module";
 import { HouseholdModule } from "./modules/household/household.module";
 import { ImportsModule } from "./modules/imports/imports.module";
 import { InvoicingModule } from "./modules/invoicing/invoicing.module";
+import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write-fence";
 import { ProfileModule } from "./modules/profile/profile.module";
@@ -33,6 +37,15 @@ import { NoStoreInterceptor } from "./security/no-store.interceptor";
 import { SecurityModule } from "./security/security.module";
 
 /**
+ * Every kind a change set can hold, with its domain module's handler. Typed against every
+ * `ChangeKind`, so a kind added to `CHANGE_KINDS` in the contract without a handler here fails to
+ * compile. Handlers are stateless const objects that take the caller's EntityManager.
+ */
+const changeHandlers: Record<ChangeKind, ChangeHandler> = {
+  work_log: workLogHandler,
+};
+
+/**
  * The composition root (BE-13, audit M22): platform modules, then one module per domain under
  * src/modules. Each domain module registers its own repositories, so a missing provider fails
  * at boot. Dependency direction is enforced by scripts/backend-laws/check-module-boundaries.ts.
@@ -40,6 +53,7 @@ import { SecurityModule } from "./security/security.module";
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ChangeHandlersModule.forRoot(changeHandlers),
     AuthModule,
     AppConfigModule,
     SecurityModule,

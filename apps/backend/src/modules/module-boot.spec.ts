@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import type { Type } from "@nestjs/common";
+import type { DynamicModule, Type } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken, TypeOrmModule } from "@nestjs/typeorm";
@@ -8,6 +8,7 @@ import { AppModule } from "../app.module";
 import { AuthModule } from "../auth/auth.module";
 import { ERASED_ACCOUNT_CHECK } from "../auth/erased-account";
 import { TOKEN_VERIFIER } from "../auth/token-verifier";
+import { ChangeHandlersModule } from "../changes/change-registry";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
 import { AccountDetail } from "../entities/account-detail.entity";
 import { Account } from "../entities/account.entity";
@@ -32,6 +33,7 @@ import { ImportsModule } from "./imports/imports.module";
 import { InvoicingController } from "./invoicing/invoicing.controller";
 import { InvoicingModule } from "./invoicing/invoicing.module";
 import { InvoicingService } from "./invoicing/invoicing.service";
+import { workLogHandler } from "./invoicing/work-log-change.handler";
 import { AccountDeletionService } from "./privacy/account-deletion.service";
 import { AccountExportService } from "./privacy/account-export.service";
 import { PrivacyModule } from "./privacy/privacy.module";
@@ -161,20 +163,23 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
     process.env = savedEnv;
   });
 
-  const cases: Array<[string, Type, Array<Type>]> = [
+  // The composition root's change handler map, which the imports module (and the agent, through
+  // it) takes from a global platform module.
+  const changeHandlers = ChangeHandlersModule.forRoot({ work_log: workLogHandler });
+  const cases: Array<[string, Type, Array<Type>, Array<DynamicModule>?]> = [
     ["banking", BankingModule, [BankProviderRegistry]],
     ["snapshots", SnapshotsModule, [SnapshotsController]],
     ["budget", BudgetModule, [BudgetController, BudgetService]],
     ["tax", TaxModule, [TaxController]],
     ["invoicing", InvoicingModule, [InvoicingController, InvoicingService]],
-    ["imports", ImportsModule, [ImportsController]],
+    ["imports", ImportsModule, [ImportsController], [changeHandlers]],
     ["finance", FinanceModule, [FinanceController, FinanceService]],
     ["privacy", PrivacyModule, [AccountDeletionService, AccountExportService]],
     ["profile", ProfileModule, [UserProfileController, UserProfileService]],
-    ["agent", AgentModule, [McpController, FinancialPictureService]],
+    ["agent", AgentModule, [McpController, FinancialPictureService], [changeHandlers]],
   ];
 
-  it.each(cases)("%s", async (_name, domainModule, resolves) => {
+  it.each(cases)("%s", async (_name, domainModule, resolves, platform = []) => {
     // Only the platform pieces every module may assume: config, auth and the database.
     const moduleRef = await Test.createTestingModule({
       imports: [
@@ -187,6 +192,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
           migrationsRun: false,
           retryAttempts: 0,
         }),
+        ...platform,
         domainModule,
       ],
     })

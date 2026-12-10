@@ -1,10 +1,10 @@
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { ZodError } from "zod";
-import type { StagedChange } from "../../../../entities/import-batch.entity";
-import { Invoice } from "../../../../entities/invoice.entity";
-import { WorkLogEntry } from "../../../../entities/work-log-entry.entity";
-import { workLogHandler } from "./work-log.handler";
+import type { StagedChange } from "../../entities/import-batch.entity";
+import { Invoice } from "../../entities/invoice.entity";
+import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { workLogHandler } from "./work-log-change.handler";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const OWNER = ["user", "wl"].join("-");

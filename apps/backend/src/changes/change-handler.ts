@@ -2,7 +2,7 @@ import type { ChangeAction, ChangeKind } from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
 import type { EntityManager } from "typeorm";
 import type { z } from "zod";
-import type { JsonObject, JsonValue, StagedChange } from "../../../entities/import-batch.entity";
+import type { JsonObject, JsonValue, StagedChange } from "../entities/import-batch.entity";
 
 /** What staging and review read about a change's target. */
 export interface StageLoad {

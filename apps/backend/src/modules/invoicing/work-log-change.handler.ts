@@ -10,17 +10,17 @@ import {
 import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
-import type { JsonObject, JsonValue, StagedChange } from "../../../../entities/import-batch.entity";
-import { Invoice } from "../../../../entities/invoice.entity";
-import { WorkLogEntry } from "../../../../entities/work-log-entry.entity";
+import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
+import { Invoice } from "../../entities/invoice.entity";
+import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import {
   createWorkLogIn,
   deleteWorkLogIn,
   isWorkLogLocked,
   undoWorkLogEditIn,
   updateWorkLogIn,
-} from "../../../invoicing/work-log-writes";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../change-handler";
+} from "./work-log-writes";
 
 /** A deleted work log entry, re-parsed before it is put back. */
 export const WorkLogSnapshot = z.strictObject({

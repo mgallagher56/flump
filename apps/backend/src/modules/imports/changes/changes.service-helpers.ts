@@ -10,6 +10,9 @@ import {
 import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
+import type { ChangeHandler } from "../../../changes/change-handler";
+import { handlerFor } from "../../../changes/change-registry";
+import type { ChangeHandlers } from "../../../changes/change-registry";
 import type {
   JsonObject,
   JsonValue,
@@ -20,8 +23,6 @@ import { UUID } from "../../snapshots/snapshot-rules";
 import { NOT_FOUND } from "../import-helpers";
 import { MAX_IMPORT_ROWS } from "../imports.types";
 import type { ChangeError, ChangePreview, StageChangesInput } from "../imports.types";
-import type { ChangeHandler } from "./change-handler";
-import { handlerFor } from "./change-registry";
 
 /** Staging, review, commit and undo of change sets, behind ImportsService (spec sections 1, 4). */
 
@@ -133,6 +134,7 @@ const targetKey = (kind: string, id: string) => `${kind}:${id}`;
  * Every refusal is a row error; nothing here throws for one bad row.
  */
 export async function validateChanges(
+  handlers: ChangeHandlers,
   m: EntityManager,
   userId: string,
   existing: ReadonlyArray<StagedChange>,
@@ -145,7 +147,7 @@ export async function validateChanges(
   const accepted: Array<StagedChange> = [];
   const errors: Array<ChangeError> = [];
   for (const row of incoming) {
-    const result = await validateOne(m, userId, row, refs, targets);
+    const result = await validateOne(handlers, m, userId, row, refs, targets);
     if ("code" in result) {
       errors.push(result);
       continue;
@@ -160,6 +162,7 @@ export async function validateChanges(
 }
 
 async function validateOne(
+  handlers: ChangeHandlers,
   m: EntityManager,
   userId: string,
   row: ParsedStageChanges["changes"][number],
@@ -170,7 +173,7 @@ async function validateOne(
   if (refs.has(ref)) {
     return { ref, code: "duplicate_ref" };
   }
-  const handler = handlerFor(row.kind);
+  const handler = handlerFor(handlers, row.kind);
   if (!handler || !handler.actions.includes(action)) {
     return { ref, code: "kind_not_available" };
   }
@@ -267,8 +270,8 @@ async function checkChange(
   return { status: "ready", current: load.prior };
 }
 
-const requireHandler = (kind: string): ChangeHandler => {
-  const handler = handlerFor(kind);
+const requireHandler = (handlers: ChangeHandlers, kind: string): ChangeHandler => {
+  const handler = handlerFor(handlers, kind);
   if (!handler) {
     // A staged kind always had a handler when it was staged; a release never removes one.
     throw new Error(`No change handler for kind ${kind}`);
@@ -278,13 +281,14 @@ const requireHandler = (kind: string): ChangeHandler => {
 
 /** The review page's rows, in staged order. Reads only. */
 export async function previewChanges(
+  handlers: ChangeHandlers,
   m: EntityManager,
   userId: string,
   changes: ReadonlyArray<StagedChange>,
 ): Promise<Array<ChangePreview>> {
   const out: Array<ChangePreview> = [];
   for (const change of changes) {
-    const handler = requireHandler(change.kind);
+    const handler = requireHandler(handlers, change.kind);
     const check = await checkChange(m, userId, handler, change);
     // An add whose fields no longer parse is refused at commit (invalid_fields), not here.
     const parsedAdd = change.action === "add" ? handler.addSchema?.safeParse(change.fields) : null;
@@ -373,13 +377,14 @@ async function applyOne(
  * conflict too, and the caller's transaction rolls back whole.
  */
 export async function applyChanges(
+  handlers: ChangeHandlers,
   m: EntityManager,
   userId: string,
   ticked: ReadonlyArray<StagedChange>,
 ): Promise<Array<UndoEntry>> {
   const conflicts: Array<{ ref: string; code: ChangeValidationCode }> = [];
   for (const change of ticked) {
-    const check = await checkChange(m, userId, requireHandler(change.kind), change);
+    const check = await checkChange(m, userId, requireHandler(handlers, change.kind), change);
     if (check.status !== "ready") {
       conflicts.push({ ref: change.ref, code: check.code });
     }
@@ -391,7 +396,7 @@ export async function applyChanges(
   const undo: Array<UndoEntry> = [];
   for (const change of ordered) {
     try {
-      undo.push(await applyOne(m, userId, requireHandler(change.kind), change));
+      undo.push(await applyOne(m, userId, requireHandler(handlers, change.kind), change));
     } catch (error) {
       const code = refusalCode(error);
       if (code === null) {
@@ -426,13 +431,14 @@ const isIntegrityViolation = (error: unknown): boolean => {
  * its prior fields back, and a delete is restored with its id and creation time.
  */
 export async function revertChanges(
+  handlers: ChangeHandlers,
   m: EntityManager,
   userId: string,
   entries: ReadonlyArray<UndoEntry>,
 ): Promise<{ restored: number; removed: number; kept: number }> {
   const result = { restored: 0, removed: 0, kept: 0 };
   for (const entry of [...entries].reverse()) {
-    const handler = requireHandler(entry.kind);
+    const handler = requireHandler(handlers, entry.kind);
     try {
       const outcome = await m.transaction((sp) => revertOne(sp, userId, handler, entry));
       result[outcome]++;
