@@ -65,15 +65,17 @@ appId: app.flump.mobile
     direction: DOWN
     timeout: 15000
 - assertVisible: "What changed"
-# The net worth hero by test id: iOS reads it as one element whose spoken name is
-# "Net worth, <figure>, <change>", so its "Net worth" text alone matches only on Android.
+# The net worth hero, by test id and its spoken name: both platforms read it as one element named
+# "Net worth, <figure>, <change>" (iOS leaves out its inner "Net worth" text, Android keeps it).
 - scrollUntilVisible:
     element:
       id: "check-in-net-worth"
+      text: "Net worth, .*"
     direction: DOWN
     timeout: 15000
 - assertVisible:
     id: "check-in-net-worth"
+    text: "Net worth, .*"
 - takeScreenshot: check-in-summary-${THEME}
 - scrollUntilVisible:
     element:

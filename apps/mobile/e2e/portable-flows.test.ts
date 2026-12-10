@@ -10,16 +10,16 @@
  *   and every call passes BUTTON "positive" or "negative", a non-empty LABEL and a TITLE ending in an
  *   escaped question mark (the alert's title, which iOS anchors the tap to),
  * - the four subflows branch on `platform: iOS` and `platform: Android`,
- * - a `scrollUntilVisible` straight before a `tapOn` sets `centerElement: true` when it scrolls UP
- *   or to a control on a tab screen (the More list, Accounts, Budget, Pay). iOS gives Maestro a
- *   view's whole frame, not the part its scroll view shows (Android clips it), so a scroll could
- *   stop with the control under the page header (scrolling up) or the tab bar (scrolling down),
- *   counted as on screen, and the tap land on them: account-edit and calculators opened Budget,
- *   pension tapped the header, 10 December 2026. Centring takes it clear of both. A control that
- *   ends its page cannot reach the middle, and Maestro stops trying only after five swipes
- *   (onboarding's Finish ran out of time so): on a tab screen such a control is reached with a
- *   plain scroll and one `scroll` more, to the page's end above the bar, which this rule allows,
- *   and scrolls down on pages without the bar stay uncentred.
+ * - a `scrollUntilVisible` straight before a `tapOn` sets `centerElement: true`, whatever its
+ *   selector (id, text or a bare string). iOS gives Maestro a view's whole frame, not the part its
+ *   scroll view shows (Android clips it), so a scroll could stop with the control under the page
+ *   header (scrolling up) or the tab bar (scrolling down), counted as on screen, and the tap land on
+ *   them: account-edit and calculators opened Budget, pension tapped the header, 10 December 2026.
+ *   Centring takes it clear of both. A control that ends its page cannot reach the middle, and
+ *   Maestro stops trying only after five swipes (onboarding's Finish ran out of time so), so scrolls
+ *   down on screens with no tab bar are exempt, each on `NO_TAB_BAR` with its reason; on a tab
+ *   screen such a control is reached with a plain scroll and one `scroll` more, to the page's end
+ *   above the bar, which is not a scroll straight before a tap.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -112,18 +112,91 @@ interface ScrollThenTap {
   relPath: string;
   line: number;
   block: string;
+  /** What the scroll waits for: `id:<regex>`, `text:<regex>` (a bare string is text) or both. */
+  target: string;
 }
 
-/** Test ids of controls on the tab screens, the ones with the tab bar below them. */
-const TAB_SCREEN_ID =
-  /^\s+id:\s*"(more-row-|more-sign-out|accounts-|budget-categories-|breathing-room-|runway-|pay-(edit|hero|what-if|rise-amount))/m;
-
-/** A scroll up, whose target arrives from under the page header. */
-const SCROLLS_UP = /^\s+direction:\s*UP\s*$/m;
+/**
+ * Controls on the tab screens (Home, Accounts, Budget, Pay and More), which have the tab bar below
+ * them. No exemption below may cover one, whatever flow it is in.
+ */
+const TAB_SCREEN_TARGET =
+  /^(id:(home-|kpi-strip-|more-row-|more-sign-out|accounts-|budget-categories-|breathing-room-|runway-|pay-(edit|hero|what-if|rise-amount))|text:Sign out$)/;
 
 /**
- * Each `- scrollUntilVisible` up, or to a tab screen's control, whose next command at the same
- * list indent is a `- tapOn`, with the scroll's own lines (up to that next command).
+ * Scrolls down on screens with no tab bar, which stay uncentred (centring a control that ends its
+ * page costs five swipes). Each matches `<flow> <target>`; the fixture's bar is the default
+ * Accounts, Budget and Pay, so the other More pages open off it at `/page/<key>`.
+ */
+const NO_TAB_BAR: ReadonlyArray<{ match: RegExp; reason: string }> = [
+  {
+    match: /^flows\/account-(add|edit|delete)\.yaml id:account-form-/,
+    reason: "the account form (accounts/new, accounts/[id]/edit) is a Stack screen over the tabs",
+  },
+  {
+    match: /^flows\/account-(delete|detail)\.yaml id:account-(edit|history-toggle)$/,
+    reason: "an account's page (accounts/[id]) is a Stack screen over the tabs",
+  },
+  {
+    match: /^flows\/(budget|pay)\.yaml id:(budget-entry-form|pay-details)-save$/,
+    reason: "Budget's and Pay's edit sheets are native Modal windows above the tab bar",
+  },
+  {
+    match: /^flows\/(signed-out-)?calculators\.yaml id:(tool-|pay-rise-options|signed-out-go-)/,
+    reason: "the tool list (/page/tools, signed-out /tools) and calculators/[slug] have no tab bar",
+  },
+  {
+    match: /^flows\/check-in-walkthrough\.yaml id:check-in-(keep|done)$/,
+    reason: "the monthly check-in is a Stack screen over the tabs",
+  },
+  {
+    match:
+      /^flows\/(connect-ai|debt|invoicing|mortgage|mortgage-estimates|pension|retirement|savings|self-assessment)\.yaml /,
+    reason: "Connect AI, Invoicing and the More pages off the default bar open at /page/<key>",
+  },
+  {
+    match: /^flows\/(delete-account|settings-net-worth)\.yaml id:(delete-account-|settings-)/,
+    reason: "Settings and its pages (settings/*) are Stack screens over the tabs",
+  },
+  {
+    match: /^flows\/onboarding\.yaml /,
+    reason: "setup (onboarding) is a Stack screen opened from Not set up, before any tab bar",
+  },
+  {
+    match: /^flows\/(engine-check|terms-required)\.yaml /,
+    reason: "signed out (sign-in's dev links) and the terms screen come before any tab bar",
+  },
+];
+
+/** A scroll up, whose target arrives from under the page header, which every screen has. */
+const SCROLLS_UP = /^\s+direction:\s*UP\s*$/m;
+
+/** The selector under a scroll's `element:`, as `id:<regex>`, `text:<regex>` or both. */
+function scrollTarget(blockLines: Array<string>): string {
+  const elementIndex = blockLines.findIndex((text) => /^\s+element:/.test(text));
+  const elementLine = blockLines[elementIndex] ?? "";
+  const unquote = (value: string) => value.trim().replace(/^(["'])(.*)\1$/, "$2");
+  const bare = /^\s+element:\s*(\S.*)$/.exec(elementLine)?.[1];
+  if (bare !== undefined) {
+    return `text:${unquote(bare)}`;
+  }
+  const indent = elementLine.search(/\S/);
+  const fields: Array<string> = [];
+  for (const text of blockLines.slice(elementIndex + 1)) {
+    if (text.trim() !== "" && text.search(/\S/) <= indent) {
+      break;
+    }
+    const field = /^\s+(id|text):\s*(.*)$/.exec(text);
+    if (field?.[1] !== undefined && field[2] !== undefined) {
+      fields.push(`${field[1]}:${unquote(field[2])}`);
+    }
+  }
+  return fields.join(" ");
+}
+
+/**
+ * Each `- scrollUntilVisible` whose next command at the same list indent is a `- tapOn`, with the
+ * scroll's own lines (up to that next command) and its target.
  */
 function scrollsThenTaps(entry: YamlEntry): Array<ScrollThenTap> {
   const lines = entry.content.split("\n");
@@ -141,14 +214,28 @@ function scrollsThenTaps(entry: YamlEntry): Array<ScrollThenTap> {
     if (next?.indent !== start.indent || next.name !== "tapOn") {
       return [];
     }
-    const block = lines.slice(start.index, next.index).join("\n");
-    return TAB_SCREEN_ID.test(block) || SCROLLS_UP.test(block)
-      ? [{ relPath: entry.relPath, line: start.index + 1, block }]
-      : [];
+    const blockLines = lines.slice(start.index, next.index);
+    return [
+      {
+        relPath: entry.relPath,
+        line: start.index + 1,
+        block: blockLines.join("\n"),
+        target: scrollTarget(blockLines),
+      },
+    ];
   });
 }
 
+/** The no-tab-bar exemption a scroll falls under, if any: never one up, or to a tab screen's control. */
+function exemptionFor(scroll: ScrollThenTap): string | undefined {
+  if (SCROLLS_UP.test(scroll.block) || TAB_SCREEN_TARGET.test(scroll.target)) {
+    return undefined;
+  }
+  return NO_TAB_BAR.find(({ match }) => match.test(`${scroll.relPath} ${scroll.target}`))?.reason;
+}
+
 const scrollTaps = allYaml.flatMap(scrollsThenTaps);
+const mustCentre = scrollTaps.filter((scroll) => exemptionFor(scroll) === undefined);
 
 describe("iOS-portable Maestro flows", () => {
   it.each(
@@ -189,13 +276,25 @@ describe("iOS-portable Maestro flows", () => {
   );
 
   it("finds the scrolls straight before a tap that must centre", () => {
-    expect(scrollTaps.length).toBeGreaterThan(0);
+    expect(mustCentre.length).toBeGreaterThan(0);
   });
 
-  it.each(scrollTaps.map((scroll) => [`${scroll.relPath}:${scroll.line}`, scroll.block]))(
+  it.each(mustCentre.map((scroll) => [`${scroll.relPath}:${scroll.line}`, scroll.block]))(
     "%s centres what it scrolls to before the tap",
     (_where, block) => {
       expect(block).toMatch(/^\s+centerElement:\s*true\s*$/m);
+    },
+  );
+
+  it.each(NO_TAB_BAR.map(({ match, reason }) => [reason, match]))(
+    "the exemption for %s still covers a scroll",
+    (_reason, match) => {
+      expect(
+        scrollTaps.some(
+          (scroll) =>
+            exemptionFor(scroll) !== undefined && match.test(`${scroll.relPath} ${scroll.target}`),
+        ),
+      ).toBe(true);
     },
   );
 
