@@ -14,13 +14,10 @@ type BackLinkProps = {
       /** The parent page. */
       to: string;
       onClick?: never;
-      disabled?: never;
     }
   | {
       /** Leaves a flow shown in place on its parent page; the parent page is already the URL. */
       onClick: () => void;
-      /** True while leaving saves what was typed. */
-      disabled?: boolean;
       to?: never;
     }
 );
@@ -48,7 +45,6 @@ export const BackLink: FC<BackLinkProps> = ({ children, id, "data-testid": testI
     <button
       className={backLink()}
       data-testid={testId}
-      disabled={rest.disabled}
       id={id}
       type="button"
       onClick={rest.onClick}
