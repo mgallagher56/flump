@@ -86,7 +86,20 @@ const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(["accounts", "budget"
 
 /** Profile facts beyond `enabledPages` that gate conditional More items. */
 export interface MoreNavFacts {
+  /** The profile's main work (`employmentType`) is self-employed. */
   readonly selfEmployed?: boolean;
+}
+
+/**
+ * Web's `isSelfEmployedWorkVisible`: Work log and invoicing shows for anyone whose main work is
+ * self-employed and for anyone with Self Assessment on (a salary plus self-employed work on the
+ * side counts too).
+ */
+export function isSelfEmployedWorkVisible(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts,
+): boolean {
+  return Boolean(facts.selfEmployed) || isPageEnabled(enabledPages, "tax");
 }
 
 /**
@@ -102,8 +115,8 @@ export function moreEntries(
   const entries: Array<MoreEntry> = [];
   for (const group of MORE_GROUPS) {
     const pages: Array<MorePage> = group.pages.filter((page: MorePage) =>
-      page.showWhen === "selfEmployed"
-        ? Boolean(facts.selfEmployed)
+      page.showWhen === "selfEmployedWork"
+        ? isSelfEmployedWorkVisible(enabledPages, facts)
         : page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key)),
     );
     if (pages.length === 0) {

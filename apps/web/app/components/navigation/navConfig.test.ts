@@ -62,15 +62,16 @@ describe("navConfig", () => {
     expect(keys(routes)).not.toContain("tax");
   });
 
-  it("shows Self Assessment as a child of Tax and pay once the module is enabled", () => {
+  it("shows Self Assessment and Work log and invoicing under Pay once the module is enabled", () => {
     const routes = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "tax"], isPageEnabled);
     expect(routes.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
       "takeHome",
       "tax",
+      "invoicing",
     ]);
   });
 
-  it("shows Work log and invoicing under Pay only when selfEmployed is true, keeping Pay as a group when Self Assessment is off", () => {
+  it("shows Work log and invoicing under Pay for the self-employed or with Self Assessment on, keeping Pay as a group when Self Assessment is off", () => {
     const notSelfEmployed = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled, {
       selfEmployed: false,
     });
@@ -90,6 +91,14 @@ describe("navConfig", () => {
     expect(
       selfEmployedWithTax.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key),
     ).toEqual(["takeHome", "tax", "invoicing"]);
+
+    // A salary with self-employed work on the side: Self Assessment on is enough.
+    const employedWithTax = filterNavRoutes(AUTH_NAV_ROUTES, ["tax"], isPageEnabled, {
+      selfEmployed: false,
+    });
+    expect(employedWithTax.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual(
+      ["takeHome", "tax", "invoicing"],
+    );
   });
 
   it("always lists Mortgage estimates, so Debt and borrowing never collapses, and drops empty groups", () => {

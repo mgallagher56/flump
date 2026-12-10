@@ -27,8 +27,11 @@ export interface NavRouteItem {
   description?: string;
   /** Not a switchable module: always shown (e.g. Take-home pay). */
   alwaysOn?: boolean;
-  /** Profile condition that controls visibility when the item is not a switchable module. */
-  showWhen?: "selfEmployed";
+  /**
+   * Shown to people who work for themselves (`isSelfEmployedWorkVisible`) rather than by a switch
+   * of its own.
+   */
+  showWhen?: "selfEmployedWork";
   /** Translation key for the visible label when it differs from `key` (which stays the module key). */
   label?: string;
   /** When a group collapses to one link: keep the group's label ("group") or the page's ("child"). */
@@ -92,7 +95,7 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         route: "/app/invoicing",
         description: "navInvoicingDesc",
         icon: ClipboardList,
-        showWhen: "selfEmployed",
+        showWhen: "selfEmployedWork",
       },
     ],
   },
@@ -153,7 +156,22 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
 ];
 
 export interface NavRouteFacts {
+  /** The profile's main work (`employmentType`) is self-employed. */
   selfEmployed?: boolean;
+}
+
+/**
+ * Whether self-employed work pages (Work log and invoicing) show: for anyone whose main work is
+ * self-employed, and for anyone with Self Assessment on, which is where self-employed income is
+ * recorded. A salary plus self-employed work on the side counts too, so `employmentType` alone is
+ * not the test. The mobile app's `moreEntries` applies the same rule (mobileNavParity.test.tsx).
+ */
+export function isSelfEmployedWorkVisible(
+  enabled: Array<string>,
+  isEnabled: (enabled: Array<string>, key: AppPageKey) => boolean,
+  facts: NavRouteFacts,
+): boolean {
+  return Boolean(facts.selfEmployed) || isEnabled(enabled, "tax");
 }
 
 /**
@@ -167,8 +185,8 @@ export function filterNavRoutes(
   facts: NavRouteFacts = {},
 ): Array<NavRouteItem> {
   const isItemVisible = (item: NavRouteItem) =>
-    item.showWhen === "selfEmployed"
-      ? Boolean(facts.selfEmployed)
+    item.showWhen === "selfEmployedWork"
+      ? isSelfEmployedWorkVisible(enabled, isEnabled, facts)
       : Boolean(item.alwaysOn) || isEnabled(enabled, item.key as AppPageKey);
 
   return routes

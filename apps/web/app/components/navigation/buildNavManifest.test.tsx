@@ -57,7 +57,7 @@ describe("buildNavManifest", () => {
     expect(items.map((i) => i.key)).not.toContain("budget");
   });
 
-  it("shows Work log and invoicing under Pay only when signed in and selfEmployed is true", () => {
+  it("shows Work log and invoicing under Pay when signed in and self-employed or using Self Assessment", () => {
     const signedOut = buildNavManifest({ ...base, signedIn: false, selfEmployed: true });
     expect(signedOut.map((i) => i.key)).toEqual(["home"]);
 
@@ -71,6 +71,16 @@ describe("buildNavManifest", () => {
       { key: "invoicing", href: "/app/invoicing", label: "Work log and invoicing" },
     ]);
     expect(findActiveNavKey(selfEmployed, "/app/invoicing")).toBe("invoicing");
+
+    const employedWithTax = buildNavManifest({
+      ...base,
+      signedIn: true,
+      enabledPages: ["accounts", "budget", "tax"],
+      selfEmployed: false,
+    });
+    expect(employedWithTax.find((i) => i.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual(
+      ["takeHome", "tax", "invoicing"],
+    );
   });
 });
 
