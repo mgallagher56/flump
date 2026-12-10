@@ -33,7 +33,17 @@ export interface QuickActionsMenuInput {
 }
 
 /**
- * The menu: "On this page" (the page's own main actions), "Your quick actions" (without any the
+ * A page's actions with its main action (`primary`, the default variant) first and companions
+ * after, each keeping its order. A section draws the companion before the main action, at the
+ * row's end, but a menu leads with the main one.
+ */
+const primaryFirst = (actions: ReadonlyArray<PageAction>): Array<PageAction> => [
+  ...actions.filter((a) => (a.variant ?? "primary") === "primary"),
+  ...actions.filter((a) => (a.variant ?? "primary") !== "primary"),
+];
+
+/**
+ * The menu: "On this page" (the page's own main actions, the main one first), "Your quick actions" (without any the
  * page already lists) and the link to choose them in Settings. A part with nothing in it is left
  * out with its label.
  */
@@ -51,7 +61,7 @@ export function buildQuickActionsMenu({
       id: "quick-actions-page-label",
       label: QUICK_ACTIONS_COPY.onThisPage,
     });
-    for (const action of pageActions) {
+    for (const action of primaryFirst(pageActions)) {
       entries.push({
         id: `quick-page-${action.id}`,
         label: action.label,

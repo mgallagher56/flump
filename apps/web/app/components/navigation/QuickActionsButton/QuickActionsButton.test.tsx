@@ -50,6 +50,24 @@ describe("buildQuickActionsMenu", () => {
     ]);
   });
 
+  it("lists the page's main action first, before a companion the section draws first", () => {
+    const entries = buildQuickActionsMenu({
+      pageActions: [
+        { id: "c1", label: "Companion one", variant: "outline" },
+        { id: "main", label: "Main", variant: "primary" },
+        { id: "c2", label: "Companion two", variant: "outline" },
+      ],
+      quickActions: [],
+      run: vi.fn(),
+    });
+    expect(shape(entries).slice(0, 4)).toEqual([
+      "On this page:",
+      "Main",
+      "Companion one",
+      "Companion two",
+    ]);
+  });
+
   it("leaves out a quick action the page already lists", () => {
     const entries = buildQuickActionsMenu({
       pageActions: ACCOUNTS_PAGE,
@@ -58,8 +76,8 @@ describe("buildQuickActionsMenu", () => {
     });
     expect(shape(entries)).toEqual([
       "On this page:",
-      "Start monthly check-in",
       "Add account",
+      "Start monthly check-in",
       "---",
       "Your quick actions:",
       "Add an expense",
@@ -85,8 +103,8 @@ describe("buildQuickActionsMenu", () => {
       ),
     ).toEqual([
       "On this page:",
-      "Start monthly check-in",
       "Add account",
+      "Start monthly check-in",
       "---",
       "Choose quick actions",
     ]);

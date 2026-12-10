@@ -540,6 +540,34 @@ describe("BudgetContainer", () => {
       });
     });
 
+    it("?add=1 followed while the editor is open opens the everyday expenses add row", () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
+      const { rerender } = render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      expect(document.querySelectorAll('[id^="budget-editor-new-name-"]')).toHaveLength(0);
+      mockSearchParams = new URLSearchParams("add=1");
+      rerender(<BudgetContainer />);
+      const names = document.querySelectorAll<HTMLInputElement>('[id^="budget-editor-new-name-"]');
+      expect(names).toHaveLength(1);
+      expect(names[0]?.id).toBe("budget-editor-new-name-expenses");
+      expect(document.activeElement).toBe(names[0]);
+    });
+
+    it("a second ?add=1 reopens the add row after it was cancelled", () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
+      mockSearchParams = new URLSearchParams("add=1");
+      const { rerender } = render(<BudgetContainer />);
+      expect(document.getElementById("budget-editor-new-name-expenses")).not.toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(document.querySelectorAll('[id^="budget-editor-new-name-"]')).toHaveLength(0);
+      // The parameter is dropped, then the link is followed again.
+      mockSearchParams = new URLSearchParams();
+      rerender(<BudgetContainer />);
+      mockSearchParams = new URLSearchParams("add=1");
+      rerender(<BudgetContainer />);
+      expect(document.getElementById("budget-editor-new-name-expenses")).not.toBeNull();
+    });
+
     it("?add=1 on an empty budget opens first-time setup, its one way in", () => {
       mockSearchParams = new URLSearchParams("add=1");
       render(<BudgetContainer />);

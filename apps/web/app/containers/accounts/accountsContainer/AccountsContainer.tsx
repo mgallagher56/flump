@@ -1,8 +1,8 @@
 import type { RawAccountDetail } from "@flump/finance-engine";
-import { propertyPrefillFor } from "@flump/finance-engine";
+import { netWorthBasisFromProfile, propertyPrefillFor } from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
-import { EmptyState, PageBody, PageHeader } from "@repo/ui";
+import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
 import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
@@ -61,12 +61,17 @@ const AccountsContainer: FC = () => {
   const [addPropertyMode, setAddPropertyMode] = useState(addParam === "property");
   const [openRequestKey, setOpenRequestKey] = useState(0);
   const [checkInOpen, setCheckInOpen] = useState(params.get("checkIn") === "1");
+  // Each arrival, and each time a link is followed again while the page is open (the phone quick
+  // actions menu, the empty state included), opens its flow: a new open request, not a first
+  // render's initial state.
   useEffect(() => {
-    if (params.get("add") === "property") {
-      setAddPropertyMode(true);
+    const add = params.get("add");
+    if (add === "1" || add === "property") {
+      setAddPropertyMode(add === "property");
       setOpenRequestKey((k) => k + 1);
-    } else if (params.get("add") === "1") {
-      setAddPropertyMode(false);
+    }
+    if (params.get("checkIn") === "1") {
+      setCheckInOpen(true);
     }
     if (params.has("add") || params.has("checkIn")) {
       const next = new URLSearchParams(params);
@@ -75,6 +80,10 @@ const AccountsContainer: FC = () => {
       setParams(next, { replace: true, preventScrollReset: true });
     }
   }, [params, setParams]);
+  const requestAdd = () => {
+    setAddPropertyMode(false);
+    setOpenRequestKey((k) => k + 1);
+  };
   // The page's main action, decided here once: Add account, with the check-in beside it from md.
   // A phone shows neither in the page: the quick actions menu lists both under "On this page".
   const pageActions: Array<PageAction> = [
@@ -91,10 +100,7 @@ const AccountsContainer: FC = () => {
       label: t("addAccount"),
       icon: Plus,
       href: ADD_HREF,
-      onSelect: () => {
-        setAddPropertyMode(false);
-        setOpenRequestKey((k) => k + 1);
-      },
+      onSelect: requestAdd,
       quickAction: "addAccount",
     },
   ];
@@ -137,53 +143,38 @@ const AccountsContainer: FC = () => {
       />
 
       {hasAccounts && netWorth ? (
-        <>
-          <AccountsGroupList
-            leftOut={netWorth.leftOut}
-            netWorth={netWorth.netWorth}
-            pageActions={pageActions}
-            profileHomeValue={
-              (userProfile as { homeValue?: number | string | null } | null)?.homeValue != null
-                ? Number((userProfile as { homeValue?: number | string | null }).homeValue)
-                : null
-            }
-            rows={rows}
-            totalOwe={netWorth.totalLiabilities}
-            totalOwn={netWorth.totalAssets}
-            workings={netWorth.workings}
-          />
-          {/* The dialog alone: the page's own Add account buttons open it. */}
-          <AddEditAccountsDialogBtn
-            {...addDialogProps}
-            partnerMode={partnerMode}
-            defaultOpen={arrivedToAdd}
-            openRequestKey={openRequestKey}
-            showTrigger={false}
-          />
-          <CheckInSheet
-            accountDetails={accountDetails as Array<RawAccountDetail>}
-            accounts={accounts}
-            basis={netWorth.basis}
-            checkedIn={!!latestCheckInMonth && latestCheckInMonth >= londonMonth()}
-            currentMonth={londonMonth()}
-            onOpenChange={setCheckInOpen}
-            onSave={saveSnapshot}
-            open={checkInOpen}
-            returnFocusTo={RETURN_FOCUS_TO}
-          />
-        </>
+        <AccountsGroupList
+          leftOut={netWorth.leftOut}
+          netWorth={netWorth.netWorth}
+          pageActions={pageActions}
+          profileHomeValue={
+            (userProfile as { homeValue?: number | string | null } | null)?.homeValue != null
+              ? Number((userProfile as { homeValue?: number | string | null }).homeValue)
+              : null
+          }
+          rows={rows}
+          totalOwe={netWorth.totalLiabilities}
+          totalOwn={netWorth.totalAssets}
+          workings={netWorth.workings}
+        />
       ) : (
         <div className={emptyWrap()}>
           <EmptyState
             action={
-              <AddEditAccountsDialogBtn
-                {...addDialogProps}
-                partnerMode={partnerMode}
-                defaultOpen={arrivedToAdd}
-                fallbackHref={ADD_HREF}
-                openRequestKey={openRequestKey}
-                variant="primary"
-              />
+              // A real link, so a click before hydration still reaches the add flow (#701).
+              <Button asChild size="md" variant="primary">
+                <a
+                  data-testid="add-account-link"
+                  href={ADD_HREF}
+                  id="add-account-link"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    requestAdd();
+                  }}
+                >
+                  {t("addAccount")}
+                </a>
+              </Button>
             }
             description={ACCOUNTS_EMPTY.description}
             headingLevel="h2"
@@ -191,6 +182,29 @@ const AccountsContainer: FC = () => {
           />
         </div>
       )}
+      {/*
+        One add dialog and one check-in for the page, outside the empty and filled branches, so a
+        link followed in either state opens them and adding the first account does not remount
+        them. With no accounts the check-in says to add one first, as the app's does.
+      */}
+      <AddEditAccountsDialogBtn
+        {...addDialogProps}
+        partnerMode={partnerMode}
+        defaultOpen={arrivedToAdd}
+        openRequestKey={openRequestKey}
+        showTrigger={false}
+      />
+      <CheckInSheet
+        accountDetails={accountDetails as Array<RawAccountDetail>}
+        accounts={accounts}
+        basis={netWorth?.basis ?? netWorthBasisFromProfile(userProfile)}
+        checkedIn={!!latestCheckInMonth && latestCheckInMonth >= londonMonth()}
+        currentMonth={londonMonth()}
+        onOpenChange={setCheckInOpen}
+        onSave={saveSnapshot}
+        open={checkInOpen}
+        returnFocusTo={RETURN_FOCUS_TO}
+      />
       {/* Bank sync is deferred (owner ruling), so no bank connection surface shows here. */}
     </PageBody>
   );
