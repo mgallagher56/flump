@@ -130,10 +130,18 @@ export function Mortgage({
   now = () => new Date(),
 }: MortgageProps) {
   // The tab and the mortgage chosen: on screen only, never stored (coordinator, S11).
-  const [choice, setChoice] = useState<MortgageChoice | null>(null);
+  const [choice, setChoiceState] = useState<MortgageChoice | null>(null);
   // Each rate change request counts once; the zone opens on its tool when it sees a new count.
   // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
   const [rateChangeAsked, setRateChangeAsked] = useState(0);
+  // The last request the zone acted on. Kept here, above the zone that remounts per mortgage, so a
+  // remount (another mortgage chosen) never reopens the what-if for a request already handled.
+  const [rateChangeHandled, setRateChangeHandled] = useState(0);
+  // Choosing another mortgage remounts the zone: the request so far counts as handled.
+  const setChoice = (next: MortgageChoice) => {
+    setRateChangeHandled(rateChangeAsked);
+    setChoiceState(next);
+  };
   const [rateChangeRequest, setRateChangeRequest] = useState(false);
   if (openRateChange !== rateChangeRequest) {
     setRateChangeRequest(openRateChange);
@@ -223,6 +231,7 @@ export function Mortgage({
         onEditMortgage={onEditMortgage}
         onOpenAccounts={onOpenAccounts}
         rateChangeAsked={rateChangeAsked}
+        rateChangeHandled={rateChangeHandled}
         today={now}
       />
     </Screen>
@@ -237,6 +246,8 @@ interface ReadyProps {
   onOpenAccounts: () => void;
   /** How many rate change requests have come; a new one opens the what-if on that tool. */
   rateChangeAsked: number;
+  /** The last request a zone acted on, so a remounted zone stays closed. */
+  rateChangeHandled: number;
   today: () => Date;
 }
 
@@ -283,6 +294,7 @@ function Ready({
   onEditMortgage,
   onOpenAccounts,
   rateChangeAsked,
+  rateChangeHandled,
   today,
 }: { page: MortgagePageFromRows; btlTerm: number } & ReadyProps) {
   // Restored offline (E12 S7): no add or edit, since each writes. The what-if stays.
@@ -444,6 +456,7 @@ function Ready({
         }
         onOpenOverpayOrSave={onOpenOverpayOrSave}
         rateChangeAsked={rateChangeAsked}
+        rateChangeHandled={rateChangeHandled}
         today={today}
         details={
           <MortgageDetails
@@ -475,6 +488,7 @@ function Zone({
   btl,
   onOpenOverpayOrSave,
   rateChangeAsked,
+  rateChangeHandled,
   today,
   details,
 }: {
@@ -483,6 +497,7 @@ function Zone({
   btl: ReactNode;
   onOpenOverpayOrSave: () => void;
   rateChangeAsked: number;
+  rateChangeHandled: number;
   today: () => Date;
   details: ReactNode;
 }) {
@@ -505,6 +520,7 @@ function Zone({
       btl={btl}
       onOpenOverpayOrSave={onOpenOverpayOrSave}
       rateChangeAsked={rateChangeAsked}
+      rateChangeHandled={rateChangeHandled}
       today={today}
       details={details}
     />
@@ -517,6 +533,7 @@ function ZoneFor({
   btl,
   onOpenOverpayOrSave,
   rateChangeAsked,
+  rateChangeHandled,
   today,
   details,
 }: {
@@ -525,6 +542,7 @@ function ZoneFor({
   btl: ReactNode;
   onOpenOverpayOrSave: () => void;
   rateChangeAsked: number;
+  rateChangeHandled: number;
   today: () => Date;
   details: ReactNode;
 }) {
@@ -533,7 +551,9 @@ function ZoneFor({
   const [delta, setDelta] = useState<number | null>(1);
   const [zoneOpen, setZoneOpen] = useState(false);
   // A request from Mortgage estimates opens the zone on its rate change tool, once per request.
-  const [rateChangeShown, setRateChangeShown] = useState(0);
+  // Decided during render ("adjusting state when a prop changes"). It starts from the last request
+  // already handled, which Mortgage keeps above this keyed zone, so a remount stays closed.
+  const [rateChangeShown, setRateChangeShown] = useState(rateChangeHandled);
   if (rateChangeAsked !== rateChangeShown) {
     setRateChangeShown(rateChangeAsked);
     if (rateChangeAsked > 0) {
