@@ -7,6 +7,7 @@ import {
 } from "@flump/api-contract";
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { inMemoryQueries } from "@flump/mcp";
+import type { VerifiedToken } from "@flump/mcp";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AgentAuditEvent } from "../../src/entities/agent-audit-event.entity";
@@ -15,6 +16,7 @@ import { McpToken } from "../../src/entities/mcp-token.entity";
 import { WorkLogEntry } from "../../src/entities/work-log-entry.entity";
 import { OWNER_KEY } from "../../src/migrations/AccountDetailsOwnerKey1795510000000";
 import { AgentDataService } from "../../src/modules/agent/agent-data.service";
+import { McpImportsAdapter } from "../../src/modules/agent/mcp-imports.adapter";
 import { McpService } from "../../src/modules/agent/mcp.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import {
@@ -71,7 +73,10 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
   };
 
   const mint = async (token: string, name: string) => {
-    const res = await h.call("post", "/mcp-tokens", token, { name, expiryDays: 30 });
+    const res = await h.call("post", "/mcp-tokens", token, {
+      name,
+      expiryDays: 30,
+    });
     expect(res.status).toBe(201);
     const { id, rawToken } = parseBody(CreateMcpTokenResponse, res.body);
     return { id, rawToken };
@@ -246,7 +251,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
   };
 
   it("B's PAT cannot read A's data; A's PAT can", async () => {
-    await createAccount(h.tokens.a, { name: "A Secret Saver", type: "Saving", balance: 1204.5 });
+    await createAccount(h.tokens.a, {
+      name: "A Secret Saver",
+      type: "Saving",
+      balance: 1204.5,
+    });
 
     const asA = await callTool(patA.rawToken, "list_accounts");
     // Names are anonymised for a PAT; the balance is not.
@@ -315,7 +324,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
 
     // Control: the owner reaches the data, so the absence below is meaningful.
     expect((await callTool(patA.rawToken, "get_budget_summary")).text).toContain("913.37");
-    const taxAsA = await callTool(patA.rawToken, "list_tax_records", { taxYear: "2025/26" });
+    const taxAsA = await callTool(patA.rawToken, "list_tax_records", {
+      taxYear: "2025/26",
+    });
     expect(taxAsA.body.result.totals.incomeGbp).toBe(7777.77);
     const histAsA = await callTool(patA.rawToken, "get_balance_history", {
       from: "2025-01",
@@ -354,7 +365,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
   });
 
   it("B's token cannot name A's account in a history query, by uuid or by A's short id", async () => {
-    const saver = await createAccount(h.tokens.a, { name: "A saver", type: "Saving", balance: 10 });
+    const saver = await createAccount(h.tokens.a, {
+      name: "A saver",
+      type: "Saving",
+      balance: 10,
+    });
     await insertDetails(saver, USER_A, [[2025, 3, 555.55, "manual"]]);
     const aShortId = (await callTool(patA.rawToken, "list_accounts")).body.result.accounts[0].id;
     for (const id of [saver, aShortId]) {
@@ -482,7 +497,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         anonymizeInstitutions: true,
       });
       expect(asA.body.input.accounts).toEqual([
-        expect.objectContaining({ id: saver, name: "Saving Account #1", balance: 4321.09 }),
+        expect.objectContaining({
+          id: saver,
+          name: "Saving Account #1",
+          balance: 4321.09,
+        }),
       ]);
       // History follows the account: every row sent is for an account A owns.
       expect(asA.body.input.accountDetails).toContainEqual({
@@ -496,7 +515,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         asA.body.input.accountDetails.every((d: { accountId: string }) => d.accountId === saver),
       ).toBe(true);
       expect(asA.body.input.budgetEntries).toEqual([
-        expect.objectContaining({ id: budget.body.id, amount: 913.37, name: "Housing 1" }),
+        expect.objectContaining({
+          id: budget.body.id,
+          amount: 913.37,
+          name: "Housing 1",
+        }),
       ]);
       expect(asA.body.input.taxRecords).toEqual([
         expect.objectContaining({
@@ -551,7 +574,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     });
 
     it("needs a read scope: a token without one gets 403 and no data", async () => {
-      await createAccount(h.tokens.a, { name: "A saver", type: "Saving", balance: 1204.5 });
+      await createAccount(h.tokens.a, {
+        name: "A saver",
+        type: "Saving",
+        balance: 1204.5,
+      });
       await h.dataSource
         .getRepository(McpToken)
         .update({ id: patA.id }, { scopes: ["mcp:simulate", "write:stage"] });
@@ -629,7 +656,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       const spy = vi.spyOn(limiter, "checkLimit").mockImplementation(async (key: string) => {
         keys.push(key);
         return key === `tok:${patA.id}`
-          ? { allowed: false, resetSeconds: 42, message: "Rate limit exceeded." }
+          ? {
+              allowed: false,
+              resetSeconds: 42,
+              message: "Rate limit exceeded.",
+            }
           : real(key);
       });
       try {
@@ -669,9 +700,21 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
 
   describe("ranged provider queries (real Postgres)", () => {
     it("getAccountSnapshots returns in-range rows plus one seed per account, for the caller only", async () => {
-      const a1 = await createAccount(h.tokens.a, { name: "a1", type: "Saving", balance: 1 });
-      const a2 = await createAccount(h.tokens.a, { name: "a2", type: "Credit Card", balance: 1 });
-      const b1 = await createAccount(h.tokens.b, { name: "b1", type: "Saving", balance: 1 });
+      const a1 = await createAccount(h.tokens.a, {
+        name: "a1",
+        type: "Saving",
+        balance: 1,
+      });
+      const a2 = await createAccount(h.tokens.a, {
+        name: "a2",
+        type: "Credit Card",
+        balance: 1,
+      });
+      const b1 = await createAccount(h.tokens.b, {
+        name: "b1",
+        type: "Saving",
+        balance: 1,
+      });
       await insertDetails(a1, USER_A, [
         [2024, 11, 100, "onboarding"],
         [2024, 12, 110, "manual"],
@@ -684,7 +727,10 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       // A row mislabelled with A's user id but pointing at B's account must not come back for A.
       await insertMislabelled(b1, USER_A, [[2025, 4, 888, "manual"]]);
 
-      const rows = await provider().getAccountSnapshots(USER_A, { from: "2025-01", to: "2025-06" });
+      const rows = await provider().getAccountSnapshots(USER_A, {
+        from: "2025-01",
+        to: "2025-06",
+      });
       const key = (r: { accountId: string; year: number; month: number }) =>
         `${r.accountId === a1 ? "a1" : r.accountId === a2 ? "a2" : "other"}:${r.year}-${r.month}`;
       expect(rows.map(key).sort()).toEqual(
@@ -709,12 +755,19 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         }),
       ).toEqual([]);
       expect(
-        await provider().getAccountSnapshots(USER_A, { from: "2025-06", to: "2025-01" }),
+        await provider().getAccountSnapshots(USER_A, {
+          from: "2025-06",
+          to: "2025-01",
+        }),
       ).toEqual([]);
     });
 
     it("getDataCoverage reports gaps and sources per owned account", async () => {
-      const a1 = await createAccount(h.tokens.a, { name: "a1", type: "Saving", balance: 1 });
+      const a1 = await createAccount(h.tokens.a, {
+        name: "a1",
+        type: "Saving",
+        balance: 1,
+      });
       // Without the first month the create records (system audit slice 4): the rows below are
       // the whole history this test reads.
       await h.dataSource.query(`DELETE FROM "account_details" WHERE "account_id" = $1`, [a1]);
@@ -724,7 +777,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         [2025, 2, 120, "manual"],
         [2025, 9, 140, "connected"],
       ]);
-      const b1 = await createAccount(h.tokens.b, { name: "b1", type: "Saving", balance: 1 });
+      const b1 = await createAccount(h.tokens.b, {
+        name: "b1",
+        type: "Saving",
+        balance: 1,
+      });
       await insertDetails(b1, USER_B, [[2025, 3, 999, "manual"]]);
       // A row mislabelled with A's user id but pointing at B's account must not count for A.
       await insertMislabelled(b1, USER_A, [[2025, 5, 888, "manual"]]);
@@ -747,15 +804,27 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     });
 
     it("getTaxRecords matches the engine's month rule and never reads receipts or notes", async () => {
-      const monthlyFromBefore = await make({ frequency: "monthly", date: "2024-10-01" });
+      const monthlyFromBefore = await make({
+        frequency: "monthly",
+        date: "2024-10-01",
+      });
       const monthlyEndedBefore = await make({
         frequency: "monthly",
         date: "2024-01-01",
         endDate: "2025-03-31",
       });
-      const oneOffIn = await make({ frequency: "one-off", date: "2026-03-31" });
-      const oneOffBefore = await make({ frequency: "one-off", date: "2025-03-31" });
-      const annualIn = await make({ frequency: "annual", date: "2025-04-01" });
+      const oneOffIn = await make({
+        frequency: "one-off",
+        date: "2026-03-31",
+      });
+      const oneOffBefore = await make({
+        frequency: "one-off",
+        date: "2025-03-31",
+      });
+      const annualIn = await make({
+        frequency: "annual",
+        date: "2025-04-01",
+      });
       const after = await make({ frequency: "monthly", date: "2026-04-01" });
 
       const rows = await provider().getTaxRecords(USER_A, {
@@ -773,7 +842,10 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         ).toEqual([]);
       }
       expect(
-        await provider().getTaxRecords(USER_B, { fromDate: "2025-04-01", toDate: "2026-03-31" }),
+        await provider().getTaxRecords(USER_B, {
+          fromDate: "2025-04-01",
+          toDate: "2026-03-31",
+        }),
       ).toEqual([]);
 
       // Same answer as the in-memory provider used by stdio, including 1 to 5 April edges.
@@ -782,7 +854,10 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         date: "2024-06-01",
         endDate: "2025-04-03",
       });
-      const edgeOneOff = await make({ frequency: "one-off", date: "2025-04-03" });
+      const edgeOneOff = await make({
+        frequency: "one-off",
+        date: "2025-04-03",
+      });
       const range = { fromDate: "2025-04-01", toDate: "2026-03-31" };
       const fromDb = (await provider().getTaxRecords(USER_A, range)).map((r) => r.id).sort();
       const all = (await provider().getUserFinancialData(USER_A)).taxRecords ?? [];
@@ -821,9 +896,15 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       await add(USER_A, "2026-02-01", "a after");
       const bInRange = await add(USER_B, "2026-01-15", "b in range");
 
-      const range = { fromDate: "2026-01-01", toDate: "2026-01-31" };
-      const rows = await provider().getWorkLogEntries(USER_A, range);
+      const range = {
+        fromDate: "2026-01-01",
+        toDate: "2026-01-31",
+        limit: 500,
+      };
+      const page = await provider().getWorkLogEntries(USER_A, range);
+      const rows = page.entries;
       expect(rows.map((r) => r.id)).toEqual([first, last]);
+      expect(page.total).toBe(2);
       expect(rows[0]).toMatchObject({
         date: "2026-01-01",
         hoursWorked: 7.5,
@@ -849,14 +930,33 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       expect(JSON.stringify(rows)).not.toMatch(/Private client|private note/);
       // Another user's entries never come back, whatever the range.
       expect(JSON.stringify(rows)).not.toContain(bInRange);
-      expect((await provider().getWorkLogEntries(USER_B, range)).map((r) => r.id)).toEqual([
+      expect((await provider().getWorkLogEntries(USER_B, range)).entries.map((r) => r.id)).toEqual([
         bInRange,
       ]);
       // billed filters in SQL: none of A's entries is on an invoice.
-      expect(await provider().getWorkLogEntries(USER_A, { ...range, billed: true })).toEqual([]);
       expect(
-        (await provider().getWorkLogEntries(USER_A, { ...range, billed: false })).map((r) => r.id),
+        await provider().getWorkLogEntries(USER_A, {
+          ...range,
+          billed: true,
+        }),
+      ).toEqual({
+        entries: [],
+        total: 0,
+      });
+      expect(
+        (
+          await provider().getWorkLogEntries(USER_A, {
+            ...range,
+            billed: false,
+          })
+        ).entries.map((r) => r.id),
       ).toEqual([first, last]);
+      // The limit is applied in SQL; the count still covers the user's whole range, and only theirs.
+      const one = await provider().getWorkLogEntries(USER_A, {
+        ...range,
+        limit: 1,
+      });
+      expect(one).toMatchObject({ entries: [{ id: first }], total: 2 });
     });
   });
 
@@ -960,14 +1060,19 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         Number((await h.dataSource.query(`SELECT count(*) FROM account_details`))[0].count),
       ).toBe(0);
       expect(Number((await h.dataSource.query(`SELECT count(*) FROM accounts`))[0].count)).toBe(0);
-      const stored = await batches().findOneByOrFail({ id: first.body.result.batchId });
+      const stored = await batches().findOneByOrFail({
+        id: first.body.result.batchId,
+      });
       expect(stored.userId).toBe(USER_A);
       expect(stored.status).toBe("staged");
 
       const status = await callTool(stager.rawToken, "get_import_status", {
         batchId: first.body.result.batchId,
       });
-      expect(status.body.result).toMatchObject({ status: "staged", committed: false });
+      expect(status.body.result).toMatchObject({
+        status: "staged",
+        committed: false,
+      });
 
       // B's staging PAT cannot see A's batch.
       const stagerB = await mintStager(h.tokens.b, "B stager");
@@ -1003,6 +1108,105 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       expect((await h.call("get", `/mcp-tokens/${stager.id}/activity`, h.tokens.b)).status).toBe(
         404,
       );
+    });
+
+    it("A's token cannot stage a change to B's work log entry, by B's short id or by uuid; every call is audited once", async () => {
+      const repo = h.dataSource.getRepository(WorkLogEntry);
+      const bEntry = await repo.save(
+        repo.create({
+          userId: USER_B,
+          date: "2026-01-15",
+          description: "b only",
+          hoursWorked: 2,
+          hourlyRate: 50,
+          // 2 hours at £50 an hour = £100.
+          amount: 100,
+          invoiceId: null,
+        }),
+      );
+      const range = { fromDate: "2026-01-01", toDate: "2026-01-31" };
+      const stagerB = await mintStager(h.tokens.b, "B stager");
+      const listB = await callTool(stagerB.rawToken, "list_work_log", range);
+      expect(listB.body.result.rows).toHaveLength(1);
+      const { id: bShortId, version: bVersion } = listB.body.result.rows[0];
+
+      const stagerA = await mintStager(h.tokens.a, "A stager");
+      const listA = await callTool(stagerA.rawToken, "list_work_log", range);
+      expect(listA.body.result).toMatchObject({
+        rows: [],
+        rowCount: 0,
+        rowsTruncated: false,
+      });
+
+      const edit = (id: string) => ({
+        ref: "c1",
+        kind: "work_log",
+        action: "edit",
+        id,
+        version: bVersion,
+        fields: { hoursWorked: 9 },
+      });
+      // B's short id, sent with A's token: it names none of A's records.
+      const byShortId = await callTool(stagerA.rawToken, "stage_changes", {
+        idempotencyKey: "key-cross-0001",
+        changes: [edit(bShortId)],
+      });
+      expect(byShortId.isError).toBe(false);
+      expect(byShortId.body.result.changeErrors).toEqual([{ ref: "c1", code: "target_not_found" }]);
+      expect(byShortId.text).not.toContain(bEntry.id);
+
+      // A raw uuid is refused by the tool's schema, and by the server behind it.
+      const byUuidTool = await mcp("post", `Bearer ${stagerA.rawToken}`, {
+        jsonrpc: "2.0",
+        id: 6,
+        method: "tools/call",
+        params: {
+          name: "stage_changes",
+          arguments: {
+            idempotencyKey: "key-cross-0002",
+            changes: [edit(bEntry.id)],
+          },
+        },
+      });
+      expect(byUuidTool.text).toContain("must be an id from a list tool");
+      expect(byUuidTool.text).toMatch(/"isError":\s*true/);
+      const tokenA = {
+        userId: USER_A,
+        tokenId: stagerA.id,
+        scopes: ["mcp:read:anonymized", "write:stage"],
+        anonymizeInstitutions: true,
+        type: "pat",
+      } as VerifiedToken;
+      const byUuid = await h.app.get(McpImportsAdapter).stageChanges(tokenA, {
+        idempotencyKey: "key-cross-0003",
+        changes: [{ ...edit(bEntry.id), action: "edit", kind: "work_log" }],
+      });
+      expect(byUuid.changeErrors).toEqual([{ ref: "c1", code: "target_not_found" }]);
+
+      // B's entry is untouched, and nothing was staged against it for B.
+      expect(await repo.findOneByOrFail({ id: bEntry.id })).toMatchObject({
+        userId: USER_B,
+        hoursWorked: 2,
+      });
+      expect(await batches().countBy({ userId: USER_B })).toBe(0);
+
+      // One audit row per tool call, against the calling token (the direct adapter call above is
+      // not a tool call, so it has none).
+      const rowsA = await waitForAudit(stagerA.id, 3);
+      const rowsB = await waitForAudit(stagerB.id, 1);
+      await new Promise((r) => {
+        setTimeout(r, 200);
+      });
+      expect(
+        (await auditRows(stagerA.id))
+          .map((r) => `${r.toolName} ${r.outcome}`)
+          .sort((a, b) => a.localeCompare(b)),
+      ).toEqual(["list_work_log ok", "stage_changes error", "stage_changes ok"]);
+      expect(rowsA.every((r) => r.userId === USER_A)).toBe(true);
+      expect((await auditRows(stagerB.id)).map((r) => [r.toolName, r.outcome])).toEqual([
+        ["list_work_log", "ok"],
+      ]);
+      expect(rowsB[0]?.userId).toBe(USER_B);
     });
 
     it("the open-batch cap comes back as a LIMIT_EXCEEDED tool error", async () => {

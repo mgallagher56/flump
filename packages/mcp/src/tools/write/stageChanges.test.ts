@@ -13,7 +13,12 @@ const ADD = {
   ref: "c1",
   kind: "work_log",
   action: "add",
-  fields: { date: "2026-01-12", description: "Site visit", hoursWorked: 3, hourlyRate: 45 },
+  fields: {
+    date: "2026-01-12",
+    description: "Site visit",
+    hoursWorked: 3,
+    hourlyRate: 45,
+  },
 };
 const EDIT = {
   ref: "c2",
@@ -42,7 +47,10 @@ describe("stage_changes", () => {
   });
 
   const stage = (args: ToolArguments) =>
-    callResult(importBatchResult, h, "stage_changes", { idempotencyKey: key(), ...args });
+    callResult(importBatchResult, h, "stage_changes", {
+      idempotencyKey: key(),
+      ...args,
+    });
 
   it("stages adds, edits and deletes as a change set and returns counts, never committed", async () => {
     h = await connectTestClient(emptyUser);
@@ -53,7 +61,14 @@ describe("stage_changes", () => {
       committed: false,
       rows: 3,
       counts: {
-        changes: { add: 1, edit: 1, delete: 1, saved: null, skipped: null, conflicts: null },
+        changes: {
+          add: 1,
+          edit: 1,
+          delete: 1,
+          saved: null,
+          skipped: null,
+          conflicts: null,
+        },
       },
       changeErrors: [],
     });
@@ -69,24 +84,68 @@ describe("stage_changes", () => {
     await stage({ changes: [ADD, EDIT, DELETE] });
     expect(h.imports.stagedChanges.at(-1)?.input.changes).toEqual([ADD, EDIT, DELETE]);
     // An unlisted key on a change is dropped, so it never reaches the provider.
-    await stage({ changes: [{ ...ADD, userId: "someone_else", targetId: "x" }] });
+    await stage({
+      changes: [{ ...ADD, userId: "someone_else", targetId: "x" }],
+    });
     expect(h.imports.stagedChanges.at(-1)?.input.changes).toEqual([ADD]);
   });
 
   it("returns refused rows by ref and code", async () => {
     h = await connectTestClient(emptyUser);
     const out = await stage({
-      changes: [
-        { ...DELETE, ref: "d1", fields: { hoursWorked: 1 } },
-        { ...EDIT, ref: "e1", id: undefined },
-        { ...ADD, ref: "a1", id: "wl_0123456789ab" },
-      ],
+      changes: [{ ...DELETE, ref: "d1", fields: { hoursWorked: 1 } }, ADD],
     });
-    expect(out.result.changeErrors).toEqual([
-      { ref: "d1", code: "fields_on_delete" },
-      { ref: "e1", code: "missing_target" },
-      { ref: "a1", code: "unknown_field" },
-    ]);
+    expect(out.result.changeErrors).toEqual([{ ref: "d1", code: "fields_on_delete" }]);
+  });
+
+  // The missing_target and unknown_field rows these replace are now refused at the schema, so the
+  // server's per-row codes for them are covered by the backend's changes helper tests instead.
+  it("refuses at the schema an edit or delete without id or version, and an add with either", async () => {
+    h = await connectTestClient(emptyUser);
+    // [change, the SDK's message for it: the refinement's words and the row's path]
+    const cases: Array<[object, string]> = [
+      [{ ...EDIT, id: undefined }, "an edit needs id at changes[0].id"],
+      [{ ...EDIT, version: undefined }, "an edit needs version at changes[0].version"],
+      [{ ...DELETE, id: undefined }, "a delete needs id at changes[0].id"],
+      [{ ...DELETE, version: undefined }, "a delete needs version at changes[0].version"],
+      [{ ...ADD, id: "wl_0123456789ab" }, "an add has no id at changes[0].id"],
+      [
+        { ...ADD, version: '"2026-01-12T09:30:00.000Z"' },
+        "an add has no version at changes[0].version",
+      ],
+    ];
+    for (const [change, message] of cases) {
+      const res = await h.client.callTool({
+        name: "stage_changes",
+        arguments: { idempotencyKey: key(), changes: [change] },
+      });
+      expect(res.isError, JSON.stringify(change)).toBe(true);
+      expect(JSON.stringify(res.content), JSON.stringify(change)).toContain(message);
+    }
+    expect(h.imports.stagedChanges).toEqual([]);
+    // One bad row refuses the whole call: the good rows beside it are not staged either.
+    const mixed = await h.client.callTool({
+      name: "stage_changes",
+      arguments: {
+        idempotencyKey: key(),
+        changes: [ADD, { ...EDIT, version: undefined }],
+      },
+    });
+    expect(mixed.isError).toBe(true);
+    expect(h.imports.stagedChanges).toEqual([]);
+  });
+
+  it("tells the agent that edit and delete need id and version", async () => {
+    h = await connectTestClient(emptyUser);
+    const { tools } = await h.client.listTools();
+    const tool = tools.find((t) => t.name === "stage_changes");
+    expect(tool?.description).toContain(
+      "an edit or delete must carry both the record's id and its version",
+    );
+    // The JSON schema of one change row, as a client sees it.
+    const item = JSON.stringify(tool?.inputSchema.properties?.changes);
+    expect(item).toContain("Required for edit and delete: the record's id from a list tool");
+    expect(item).toContain("Required for edit and delete: the record's version");
   });
 
   it("never returns staged text, even when it is worded as an instruction", async () => {
@@ -137,9 +196,16 @@ describe("stage_changes", () => {
     const again = await callResult(importBatchResult, h, "stage_changes", args);
     expect(again.result.batchId).toBe(first.result.batchId);
     expect(again.result.rows).toBe(1);
-    const next = await stage({ batchId: first.result.batchId, changes: [EDIT] });
+    const next = await stage({
+      batchId: first.result.batchId,
+      changes: [EDIT],
+    });
     expect(next.result.batchId).toBe(first.result.batchId);
-    expect(next.result.counts.changes).toMatchObject({ add: 1, edit: 1, delete: 0 });
+    expect(next.result.counts.changes).toMatchObject({
+      add: 1,
+      edit: 1,
+      delete: 0,
+    });
   });
 
   it("will not mix a change set and an import in one batch", async () => {
@@ -162,7 +228,10 @@ describe("stage_changes", () => {
         accounts: [],
         balances: [],
       });
-      await h.callJson("stage_changes", { idempotencyKey: "shared-budget-chg01", changes: [ADD] });
+      await h.callJson("stage_changes", {
+        idempotencyKey: "shared-budget-chg01",
+        changes: [ADD],
+      });
     }
     const res: unknown = await h.callJson("stage_changes", {
       idempotencyKey: "shared-budget-chg01",

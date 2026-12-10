@@ -49,7 +49,7 @@ export const TOKEN_FORM = {
   expiryLabel: "Token expires after",
   stagingLabel: "Let this connection propose changes for you to review",
   stagingHint:
-    "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. Off by default.",
+    "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. Off by default.",
   cancel: "Cancel",
   submit: "Create token",
 } as const;

@@ -131,6 +131,7 @@ export const StagingOptIn: Story = {
       name: "Let this connection propose changes for you to review",
     }) as HTMLInputElement;
     await expect(toggle.checked).toBe(false);
+    await expect(canvas.getByText(/You confirm any delete yourself\./)).toBeVisible();
     await userEvent.click(toggle);
     await expect(toggle.checked).toBe(true);
   },

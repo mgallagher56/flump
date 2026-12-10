@@ -42,3 +42,26 @@ export function resolveShortId<T extends { id: string }>(
   const matches = records.filter((r) => shortId(key, kind, r.id) === id);
   return matches.length === 1 ? matches[0] : undefined;
 }
+
+/**
+ * Every record's short id, computed once: short id to the ids of the records it names. For
+ * resolving many ids over the same records (a staged change set) in one pass over them. A key
+ * with more than one id is a truncated-hash collision: callers treat it as unresolved, never guess.
+ */
+export function shortIdIndex(
+  key: string,
+  kind: ShortIdKind,
+  records: ReadonlyArray<{ id: string }>,
+): Map<string, Array<string>> {
+  const index = new Map<string, Array<string>>();
+  for (const record of records) {
+    const short = shortId(key, kind, record.id);
+    const ids = index.get(short);
+    if (ids) {
+      ids.push(record.id);
+    } else {
+      index.set(short, [record.id]);
+    }
+  }
+  return index;
+}

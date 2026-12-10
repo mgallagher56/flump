@@ -354,6 +354,7 @@ describe("staging results never carry staged fields or titles (change-set spec P
             kind: "work_log",
             action: "delete",
             id: "wl_0123456789ab",
+            version: '"2026-01-12T09:30:00.000Z"',
             fields: { description: "STAGED_TEXT_on a delete" },
           },
         ],

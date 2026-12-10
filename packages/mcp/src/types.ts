@@ -70,12 +70,23 @@ export interface McpWorkLogEntry {
   updatedAt: string;
 }
 
+/** The most work log entries one read returns (list_work_log). */
+export const MAX_WORK_LOG_ROWS = 500;
+
+/** A page of work log entries: at most `limit` of them, and how many the range holds in all. */
+export interface McpWorkLogPage {
+  entries: Array<McpWorkLogEntry>;
+  total: number;
+}
+
 /**
  * One user's saved rows for the context pack, plus the financial picture built from those same
  * rows by the engine's one assembler (`loadFinancialPicture`). The read tools report the
  * picture's figures and never rebuild it.
  */
-export type McpFinancialData = BuildContextPackInput & { picture: FinancialPicture };
+export type McpFinancialData = BuildContextPackInput & {
+  picture: FinancialPicture;
+};
 
 /**
  * Read-only access to ONE user's data. Every method takes the caller's user id from the verified
@@ -115,12 +126,18 @@ export interface McpUserDataProvider {
   ): Promise<Array<McpTaxRecord>>;
   /**
    * Work log entries dated between `fromDate` and `toDate` ("YYYY-MM-DD", inclusive), oldest
-   * first; `billed` narrows to entries on an invoice (true) or not on one (false).
+   * first; `billed` narrows to entries on an invoice (true) or not on one (false). Returns at most
+   * `limit` entries (never more than MAX_WORK_LOG_ROWS), with `total` counting every match.
    */
   getWorkLogEntries(
     userId: string,
-    range: { fromDate: string; toDate: string; billed?: boolean },
-  ): Promise<Array<McpWorkLogEntry>>;
+    range: {
+      fromDate: string;
+      toDate: string;
+      billed?: boolean;
+      limit: number;
+    },
+  ): Promise<McpWorkLogPage>;
 }
 
 /** One account row of a staged import. `ref` is the caller's own id; `name` is never echoed back. */

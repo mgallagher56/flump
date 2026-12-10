@@ -18,6 +18,38 @@ const recordId = z.string().regex(/^[a-z]{2,8}_[0-9a-f]{6,32}$/, "must be an id 
 const recordVersion = z.string().max(64);
 
 /**
+ * An edit or delete names its record by id and version; an add names no record. Refused at the
+ * schema, so the whole call fails before anything is staged. The server checks the same rules per
+ * row (missing_target, unknown_field) for callers other than this tool.
+ */
+function requireTargetForEditAndDelete(
+  change: {
+    action: (typeof MCP_CHANGE_ACTIONS)[number];
+    id?: string;
+    version?: string;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  for (const key of ["id", "version"] as const) {
+    const present = change[key] !== undefined;
+    if (change.action === "add" && present) {
+      ctx.addIssue({
+        code: "custom",
+        path: [key],
+        message: `an add has no ${key}`,
+      });
+    } else if (change.action !== "add" && !present) {
+      const article = change.action === "edit" ? "an" : "a";
+      ctx.addIssue({
+        code: "custom",
+        path: [key],
+        message: `${article} ${change.action} needs ${key}`,
+      });
+    }
+  }
+}
+
+/**
  * Stages proposed adds, edits and deletes of the user's records as a change set for the user to
  * review in Flump (change-set spec, PR C). It never applies anything: the server stores the
  * change set and touches no live data, and only the user saves ticked rows, and confirms deletes,
@@ -28,7 +60,7 @@ export const stageChanges = defineFlumpTool({
   name: "stage_changes",
   title: "Stage changes for review",
   description:
-    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only. Take each id and version from a list tool such as list_work_log; an edit or delete names its record by id, an add has no id. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only. Take each id and version from a list tool such as list_work_log; an edit or delete must carry both the record's id and its version, and an add carries neither. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
   input: {
     batchId: batchIdSchema
       .optional()
@@ -39,23 +71,29 @@ export const stageChanges = defineFlumpTool({
       .describe("A new random key per chunk; resend the same key only to retry that chunk"),
     changes: z
       .array(
-        z.object({
-          ref: importRef.describe("Your own short id for this change, such as c1"),
-          kind: z.enum(MCP_CHANGE_KINDS).describe("The kind of record"),
-          action: z.enum(MCP_CHANGE_ACTIONS),
-          id: recordId
-            .optional()
-            .describe("Edit and delete: the record's id from a list tool; leave out for an add"),
-          version: recordVersion
-            .optional()
-            .describe("Edit and delete: the record's version from the same list call"),
-          fields: z
-            .record(z.string(), z.unknown())
-            .optional()
-            .describe(
-              "Add and edit: the record's fields, as the kind's form takes them (work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds). Leave out for a delete",
-            ),
-        }),
+        z
+          .object({
+            ref: importRef.describe("Your own short id for this change, such as c1"),
+            kind: z.enum(MCP_CHANGE_KINDS).describe("The kind of record"),
+            action: z.enum(MCP_CHANGE_ACTIONS),
+            id: recordId
+              .optional()
+              .describe(
+                "Required for edit and delete: the record's id from a list tool; leave out for an add",
+              ),
+            version: recordVersion
+              .optional()
+              .describe(
+                "Required for edit and delete: the record's version from the same list call; leave out for an add",
+              ),
+            fields: z
+              .record(z.string(), z.unknown())
+              .optional()
+              .describe(
+                "Add and edit: the record's fields, as the kind's form takes them (work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds). Leave out for a delete",
+              ),
+          })
+          .superRefine(requireTargetForEditAndDelete),
       )
       .min(1)
       .max(MAX_IMPORT_ROWS),

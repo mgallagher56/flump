@@ -1,3 +1,4 @@
+import { IsoDate } from "@flump/api-contract";
 import {
   budgetEntryFromRow,
   netWorthBasisFromProfile,
@@ -6,14 +7,14 @@ import {
   workplacePensionFromProfile,
 } from "@flump/finance-engine";
 import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
-import { monthLabel, parseMonth } from "@flump/mcp";
+import { MAX_WORK_LOG_ROWS, monthLabel, parseMonth } from "@flump/mcp";
 import type {
   AccountCoverage,
   AccountSnapshotRow,
   McpFinancialData,
   McpTaxRecord,
   McpUserDataProvider,
-  McpWorkLogEntry,
+  McpWorkLogPage,
   MonthRange,
 } from "@flump/mcp";
 import { Injectable } from "@nestjs/common";
@@ -72,7 +73,8 @@ const MCP_TAX_RECORD_SELECT = [
   "t.endDate",
 ];
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A real calendar day as YYYY-MM-DD (2026-02-30 is not one). */
+const isIsoDate = (value: string): boolean => IsoDate.safeParse(value).success;
 /** Gap runs returned per account; the tool lists fewer and flags truncation. */
 const MAX_GAP_ROWS = 50;
 
@@ -95,7 +97,11 @@ const RawCoverageRow = z.object({
   sources: z.union([z.array(z.string()), z.string()]).nullable(),
 });
 
-const RawGapRow = z.object({ accountId: z.string(), from: NumberOrText, to: NumberOrText });
+const RawGapRow = z.object({
+  accountId: z.string(),
+  from: NumberOrText,
+  to: NumberOrText,
+});
 
 /** node-postgres returns varchar[] as an array; accept the "{a,b}" text form too. */
 function parsePgArray(value: Array<string> | string | null | undefined): Array<string> {
@@ -142,7 +148,7 @@ type AccountDetailQueries = Pick<Repository<AccountDetail>, "query">;
 type RetirementPlanReads = Pick<Repository<RetirementPlan>, "findOne">;
 
 /** The work log the service reads. */
-type WorkLogReads = Pick<Repository<WorkLogEntry>, "find">;
+type WorkLogReads = Pick<Repository<WorkLogEntry>, "findAndCount">;
 
 /** Work log columns the MCP list tool needs. Never the client name or notes. */
 const WORK_LOG_COLUMNS = {
@@ -298,7 +304,10 @@ export class AgentDataService implements McpUserDataProvider {
     const gapsByAccount = new Map<string, Array<MonthRange>>();
     for (const g of gaps) {
       const list = gapsByAccount.get(String(g.accountId)) ?? [];
-      list.push({ from: monthLabel(Number(g.from)), to: monthLabel(Number(g.to)) });
+      list.push({
+        from: monthLabel(Number(g.from)),
+        to: monthLabel(Number(g.to)),
+      });
       gapsByAccount.set(String(g.accountId), list);
     }
     return summary.map((s) => ({
@@ -315,7 +324,7 @@ export class AgentDataService implements McpUserDataProvider {
     userId: string,
     range: { fromDate: string; toDate: string },
   ): Promise<Array<McpTaxRecord>> {
-    if (!ISO_DATE.test(range.fromDate) || !ISO_DATE.test(range.toDate)) {
+    if (!isIsoDate(range.fromDate) || !isIsoDate(range.toDate)) {
       return [];
     }
     const rows = await this.taxRecordRepository
@@ -352,10 +361,15 @@ export class AgentDataService implements McpUserDataProvider {
 
   async getWorkLogEntries(
     userId: string,
-    range: { fromDate: string; toDate: string; billed?: boolean },
-  ): Promise<Array<McpWorkLogEntry>> {
-    if (!ISO_DATE.test(range.fromDate) || !ISO_DATE.test(range.toDate)) {
-      return [];
+    range: {
+      fromDate: string;
+      toDate: string;
+      billed?: boolean;
+      limit: number;
+    },
+  ): Promise<McpWorkLogPage> {
+    if (!isIsoDate(range.fromDate) || !isIsoDate(range.toDate)) {
+      return { entries: [], total: 0 };
     }
     const where: FindOptionsWhere<WorkLogEntry> = {
       userId,
@@ -363,12 +377,16 @@ export class AgentDataService implements McpUserDataProvider {
       ...(range.billed === true && { invoiceId: Not(IsNull()) }),
       ...(range.billed === false && { invoiceId: IsNull() }),
     };
-    const rows = await this.workLogRepository.find({
+    // Bounded in SQL: at most MAX_WORK_LOG_ROWS rows are read, and a separate count (same where,
+    // so the same user filter) keeps the total honest.
+    const [rows, total] = await this.workLogRepository.findAndCount({
       where,
       select: WORK_LOG_COLUMNS,
       order: { date: "ASC", id: "ASC" },
+      // Clamped to 1..MAX_WORK_LOG_ROWS: TypeORM reads `take: 0` as no limit at all.
+      take: Math.min(Math.max(Math.trunc(range.limit) || 1, 1), MAX_WORK_LOG_ROWS),
     });
-    return rows.map((w) => ({
+    const entries = rows.map((w) => ({
       id: w.id,
       date: String(w.date).slice(0, 10),
       description: w.description,
@@ -378,6 +396,7 @@ export class AgentDataService implements McpUserDataProvider {
       billed: w.invoiceId !== null,
       updatedAt: w.updatedAt.toISOString(),
     }));
+    return { entries, total };
   }
 
   async getUserFinancialData(
@@ -395,7 +414,9 @@ export class AgentDataService implements McpUserDataProvider {
 
     // Read only: no row means no saved plan (null), never a created default (E33). Retirement is
     // open to everyone the beta lets in (owner, 20 Nov 2026, superseding RD9).
-    const planRow = await this.retirementPlanRepository.findOne({ where: { userId } });
+    const planRow = await this.retirementPlanRepository.findOne({
+      where: { userId },
+    });
 
     return {
       baseline,
@@ -405,7 +426,10 @@ export class AgentDataService implements McpUserDataProvider {
       accounts,
       accountDetails,
       // The engine's one row mapper, as the web loaders use; notes stay for non-anonymised packs.
-      budgetEntries: budgetEntries.map((b, i) => ({ ...budgetEntryFromRow(b, i), notes: b.notes })),
+      budgetEntries: budgetEntries.map((b, i) => ({
+        ...budgetEntryFromRow(b, i),
+        notes: b.notes,
+      })),
       // Receipts (base64 blobs) are never sent to MCP clients (E20-N15/N16).
       taxRecords: taxRecords.map((t) => ({
         id: t.id,
