@@ -90,17 +90,22 @@ describe("useAccountForm type change and the shown balance", () => {
     return { ...rendered, api };
   };
 
-  it("shows a saved Overdraft of 500 owed as -500 on Current, and sends -500", async () => {
+  it("shows a saved Overdraft of 500 owed as -500 on Current; an edit there sends it negative", async () => {
     // The answer is not read here: the request body is what this checks.
     const { result, api } = await editHook(overdraft);
     expect(result.current.form.balance).toBe("500");
     await act(async () => result.current.setType("Current"));
     expect(result.current.form.balance).toBe("-500");
+    // Unchanged, the stored -500 is kept: no balance is sent.
+    await act(async () => result.current.save());
+    expect(api.calls.at(-1)).toMatchObject({ method: "PATCH", body: { type: "Current" } });
+    expect(api.calls.at(-1)?.body).not.toHaveProperty("balance");
+    await act(async () => result.current.setFigure("balance", -600, "-600"));
     await act(async () => result.current.save());
     expect(api.calls.at(-1)).toMatchObject({
       method: "PATCH",
       path: "/accounts/od-1",
-      body: { type: "Current", balance: -500 },
+      body: { type: "Current", balance: -600 },
     });
   });
 

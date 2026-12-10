@@ -699,6 +699,23 @@ describe("withAccountType", () => {
 });
 
 describe("accountFormToSend", () => {
+  it("an edit whose type change leaves the stored balance as it was sends no balance", () => {
+    const opened = form({ type: "Overdraft", name: "OD", balance: "500" });
+    // As withAccountType shows it: 500 owed is -500 on Current, the same stored figure.
+    const moved = { ...opened, type: "Current", balance: "-500" };
+    expect(
+      accountFormToSend({ editing: true, opened, current: moved, linkedAccountId: "" }),
+    ).toEqual({ type: "Current" });
+    expect(
+      accountFormToSend({
+        editing: true,
+        opened,
+        current: { ...moved, balance: "-600" },
+        linkedAccountId: "",
+      }),
+    ).toMatchObject({ type: "Current", balance: "-600" });
+  });
+
   it("an add of a current account sends its overdraft limit and rate only when typed", () => {
     expect(
       accountFormToSend({
