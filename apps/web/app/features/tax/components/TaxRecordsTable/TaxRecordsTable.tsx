@@ -1,12 +1,13 @@
 import { getCategoriesForSource, isRecordActiveInTaxYear } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
-import { MoreHorizontal } from "@flump/icons/web";
+import { HandCoins, MoreHorizontal, Receipt } from "@flump/icons/web";
 import {
   Button,
   EmptyState,
   formatDate,
   Icon,
   IconButton,
+  IconTile,
   Menu,
   Money,
   Table,
@@ -18,6 +19,7 @@ import {
   Th,
   useTableFilter,
   useTableSort,
+  VisuallyHidden,
 } from "@repo/ui";
 import type { MenuEntry } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
@@ -32,6 +34,8 @@ import {
   dateFigures,
   filters,
   nameButton,
+  nameCell,
+  nameText,
   pager,
   pagerButtons,
   root,
@@ -280,16 +284,35 @@ export const TaxRecordsTable: FC<TaxRecordsTableProps> = ({
                   }}
                 >
                   <Td text>
-                    <button className={nameButton()} type="button" onClick={() => onEdit(record)}>
-                      {record.name}
-                    </button>
-                    <span className={secondaryLine()}>
-                      {categoryName(record.category, record.source)}
-                      {record.endDate ? (
-                        <>
-                          , until <span className={dateFigures()}>{shortDate(record.endDate)}</span>
-                        </>
-                      ) : null}
+                    <span className={nameCell()}>
+                      {/* Income and expense told apart by the seal's glyph and ink (coins in sage,
+                          a receipt in sky), the amount's minus and, for screen readers, a word. */}
+                      <IconTile
+                        icon={record.type === "income" ? HandCoins : Receipt}
+                        size={32}
+                        tone={record.type === "income" ? "sage" : "sky"}
+                      />
+                      <span className={nameText()}>
+                        <button
+                          className={nameButton()}
+                          type="button"
+                          onClick={() => onEdit(record)}
+                        >
+                          {record.name}
+                        </button>
+                        <span className={secondaryLine()}>
+                          <VisuallyHidden>
+                            {record.type === "income" ? "Income: " : "Expense: "}
+                          </VisuallyHidden>
+                          {categoryName(record.category, record.source)}
+                          {record.endDate ? (
+                            <>
+                              , until{" "}
+                              <span className={dateFigures()}>{shortDate(record.endDate)}</span>
+                            </>
+                          ) : null}
+                        </span>
+                      </span>
                     </span>
                   </Td>
                   {showSource ? (

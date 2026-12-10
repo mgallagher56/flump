@@ -205,6 +205,54 @@ export const RecordsDrawer: Story = {
   },
 };
 
+/** A let flat with a buy-to-let mortgage and a taxable saver: "Figures to check" offers both. */
+const figureAccounts = [
+  {
+    id: "p1",
+    name: "Flat 2",
+    type: "Property",
+    accountSubtype: "rental",
+    ownership: "joint",
+    sharePercent: 50,
+    balance: 230_000,
+  },
+  {
+    id: "m1",
+    name: "Flat 2 mortgage",
+    type: "Mortgage",
+    accountSubtype: null,
+    linkedAccountId: "p1",
+    interestRate: 4.29,
+    balance: -150_000,
+    details: Array.from({ length: 13 }, (_, i) => ({
+      year: i < 9 ? 2026 : 2027,
+      month: ((i + 3) % 12) + 1,
+      value: -150_000,
+    })),
+  },
+  {
+    id: "s1",
+    name: "Easy access",
+    type: "Saving",
+    ownership: "joint",
+    sharePercent: 50,
+    interestRate: 4,
+    details: [{ year: 2026, month: 4, value: 40_000 }],
+  },
+];
+
+/** "Figures to check" above the open records drawer. */
+export const FiguresToCheck: Story = {
+  parameters: { router: { loaderData: { ...loaderData, accounts: figureAccounts } } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect((await canvas.findAllByText("Figures to check")).length).toBeGreaterThan(0);
+    const [drawer] = await canvas.findAllByRole("button", { name: /^Records$/ });
+    await userEvent.click(drawer);
+    await expect((await canvas.findAllByRole("table")).length).toBeGreaterThan(0);
+  },
+};
+
 /** Opted in, nothing added yet: one prompt to add income, no figures. */
 export const OptedInEmpty: Story = {
   parameters: { router: { loaderData: { ...loaderData, records: [] } } },

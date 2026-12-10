@@ -19,8 +19,9 @@ export const numeric = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });
 
+/** The Records and Year by year drawers: an open drawer's last table keeps clear of the next toggle. */
 export const drawers = cva({
-  base: { display: "flex", flexDirection: "column", gap: "2", minWidth: 0 },
+  base: { display: "flex", flexDirection: "column", gap: "6", minWidth: 0 },
 });
 
 /**
@@ -73,17 +74,30 @@ export const otherDatesHeading = cva({
   },
 });
 
-/** One income source's heading in the records drawer. */
+/** One income source's heading in the records drawer: its seal, its name and what it holds. */
+export const recordGroupHeader = cva({
+  base: { display: "flex", alignItems: "center", gap: "3", marginBottom: "4", minWidth: 0 },
+});
+
+export const recordGroupTitles = cva({
+  base: { display: "flex", flexDirection: "column", gap: "0.5", minWidth: 0 },
+});
+
 export const recordGroupHeading = cva({
+  base: { textStyle: "heading.sm", color: "text.primary", margin: 0 },
+});
+
+/** "3 income, 1 expense": counts, not sums (the sums are the "Income sources" rows). */
+export const recordGroupMeta = cva({
   base: {
-    textStyle: "label.md",
-    color: "text.primary",
+    textStyle: "body.sm",
+    color: "text.muted",
     margin: 0,
-    marginBottom: "2",
+    fontVariantNumeric: "tabular-nums",
   },
 });
 
-/** One income source's records; groups after the first sit a step apart. */
+/** One income source's records; groups after the first sit well apart. */
 export const recordGroup = cva({
-  base: { minWidth: 0, "& + &": { marginTop: "6" } },
+  base: { minWidth: 0, "& + &": { marginTop: "10" } },
 });

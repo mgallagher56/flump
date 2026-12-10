@@ -27,6 +27,18 @@ describe("TaxRecordsTable", () => {
     expect(rows).toHaveLength(6);
   });
 
+  it("tells income from an expense by its seal and, for screen readers, a word", () => {
+    setup();
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    const laptop = rows.find((r) => r.textContent?.includes("Laptop"));
+    const rent = rows.find((r) => r.textContent?.includes("Flat rent"));
+    // The word is read before the category; the seal beside it is decorative.
+    expect(laptop?.textContent).toContain("Expense: ");
+    expect(rent?.textContent).toContain("Income: ");
+    expect(laptop?.querySelector("[data-tile-tone]")?.getAttribute("data-tile-tone")).toBe("sky");
+    expect(rent?.querySelector("[data-tile-tone]")?.getAttribute("data-tile-tone")).toBe("sage");
+  });
+
   it("shows pence only on an amount entered with pence", () => {
     const base = taxRecordsFixture[0];
     render(

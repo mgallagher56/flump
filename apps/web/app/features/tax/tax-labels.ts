@@ -1,5 +1,7 @@
 import { getCategoriesForSource } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import { Briefcase, Home, Laptop, PiggyBank } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 
 /**
  * SA-3: a plain fact for a Scottish taxpayer, folded into the page's one notice. Since owner
@@ -75,6 +77,32 @@ export const SOURCE_OPTIONS: ReadonlyArray<{ value: TaxSource; label: string }> 
 export const SOURCE_LABEL: Record<TaxSource, string> = Object.fromEntries(
   SOURCE_OPTIONS.map((o) => [o.value, o.label]),
 ) as Record<TaxSource, string>;
+
+/** Each income source's seal glyph: the "Income sources" rows and the records groups. */
+export const SOURCE_ICON: Record<TaxSource, IconComponent> = {
+  "self-employed": Laptop,
+  rental: Home,
+  savings: PiggyBank,
+  paye: Briefcase,
+};
+
+const countFormat = new Intl.NumberFormat("en-GB");
+
+/**
+ * What a list of records holds, by type: "3 income, 1 expense", "2 expenses", "4 income". Counts
+ * only; the sums are the "Income sources" rows'.
+ */
+export const recordTypeCounts = (records: ReadonlyArray<Pick<TaxRecord, "type">>): string => {
+  const income = records.filter((r) => r.type === "income").length;
+  const expenses = records.length - income;
+  const parts = [
+    income > 0 ? `${countFormat.format(income)} income` : null,
+    expenses > 0
+      ? `${countFormat.format(expenses)} ${expenses === 1 ? "expense" : "expenses"}`
+      : null,
+  ].filter((part) => part !== null);
+  return parts.join(", ");
+};
 
 export const FREQUENCY_OPTIONS: ReadonlyArray<{ value: TaxRecord["frequency"]; label: string }> = [
   { value: "one-off", label: "One-off" },

@@ -1,8 +1,21 @@
-import { Calculator } from "@flump/icons/web";
-import { Button, Card, PageSection } from "@repo/ui";
+import { Calculator, House, PiggyBank, Plus } from "@flump/icons/web";
+import { Button, Card, Icon, IconTile, PageSection, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
 import type { CalculatedInterestOffer } from "../../linkedAccounts";
-import { accountName, actions, body, figure, line, list, title } from "./CalculatedFigures.styles";
+import {
+  accountName,
+  actions,
+  body,
+  card,
+  figure,
+  figureLabel,
+  header,
+  line,
+  lines,
+  list,
+  share,
+  title,
+} from "./CalculatedFigures.styles";
 
 export interface CalculatedFiguresProps {
   /** The figures to offer, from `calculatedInterestOffers`. Nothing is drawn when empty. */
@@ -52,31 +65,58 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
           const estimateLineId = `${testId}-estimate`;
           return (
             <li key={`${offer.kind}-${offer.accountId}`}>
-              <Card grain="standard" as="article" data-testid={testId} id={testId} padding="lg">
+              <Card
+                as="article"
+                className={card({ area: mortgage ? "mortgage" : "savings" })}
+                data-testid={testId}
+                grain="figure"
+                id={testId}
+                padding="lg"
+              >
                 <div className={body()}>
-                  <p className={accountName()}>{offer.accountName}</p>
+                  {/* The account, beside its area's seal: the mortgage's teal, savings' sage. */}
+                  <div className={header()}>
+                    <IconTile
+                      domain={mortgage ? "mortgage" : "savings"}
+                      icon={mortgage ? House : PiggyBank}
+                      size={32}
+                    />
+                    <p className={accountName()}>{offer.accountName}</p>
+                  </div>
+                  {/* The figure card pattern: a muted label over the large figure. The heading
+                      reads as one sentence ("...for 2026/27: £6,750.00"); the colon is for
+                      screen readers, as the figure sits on its own line. */}
                   <h3 className={title()}>
-                    {mortgage
-                      ? `Estimated mortgage interest for ${taxYear}: `
-                      : `Estimated savings interest for ${taxYear}: `}
-                    <span className={figure()}>{money.format(offer.amount)}</span>
-                    {!mortgage && offer.sharePercent < 100 ? " (your share)" : null}
+                    <span className={figureLabel()}>
+                      {mortgage
+                        ? `Estimated mortgage interest for ${taxYear}`
+                        : `Estimated savings interest for ${taxYear}`}
+                      <VisuallyHidden>: </VisuallyHidden>
+                    </span>
+                    <span className={figure()}>
+                      {money.format(offer.amount)}
+                      {!mortgage && offer.sharePercent < 100 ? (
+                        <span className={share()}> (your share)</span>
+                      ) : null}
+                    </span>
                   </h3>
-                  {mortgage ? (
-                    <>
+                  <div className={lines()}>
+                    {mortgage ? (
+                      <>
+                        <p className={line()} id={estimateLineId}>
+                          {`An estimate from this mortgage's monthly balances and its ${rate.format(offer.ratePct)}% rate. Check it against your lender's yearly statement.`}
+                        </p>
+                        <p className={line()}>
+                          Only interest on borrowing for the let property counts towards this
+                          estimate. It cannot see a rate change during the year.
+                        </p>
+                      </>
+                    ) : (
                       <p className={line()} id={estimateLineId}>
-                        {`An estimate from this mortgage's monthly balances and its ${rate.format(offer.ratePct)}% rate. Check it against your lender's yearly statement.`}
+                        {`An estimate from this account's monthly balances and its ${rate.format(offer.ratePct)}% rate. Interest paid once a year may count in a different tax year.`}
                       </p>
-                      <p className={line()}>
-                        Only interest on borrowing for the let property counts towards this
-                        estimate. It cannot see a rate change during the year.
-                      </p>
-                    </>
-                  ) : (
-                    <p className={line()} id={estimateLineId}>
-                      {`An estimate from this account's monthly balances and its ${rate.format(offer.ratePct)}% rate. Interest paid once a year may count in a different tax year.`}
-                    </p>
-                  )}
+                    )}
+                  </div>
                   <div className={actions()}>
                     <Button
                       aria-describedby={estimateLineId}
@@ -87,6 +127,7 @@ export const CalculatedFigures: FC<CalculatedFiguresProps> = ({
                       variant="secondary"
                       onClick={() => onAdd(offer)}
                     >
+                      <Icon icon={Plus} size="sm" />
                       Add this estimate as a record
                     </Button>
                   </div>

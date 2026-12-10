@@ -21,6 +21,7 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  IconTile,
   Menu,
   PageBody,
   PageHeader,
@@ -52,6 +53,8 @@ import {
   RENTAL_SHARE_NOTICE,
   SALARY_SETTINGS_PATH,
   SCOTTISH_BANDS_NOTE,
+  recordTypeCounts,
+  SOURCE_ICON,
   SOURCE_LABEL,
 } from "~/features/tax/tax-labels";
 import { DEFAULT_PROFILE, useUserProfile } from "~/hooks/useUserProfile";
@@ -68,7 +71,10 @@ import {
   otherDatesHeading,
   pageRoot,
   recordGroup,
+  recordGroupHeader,
   recordGroupHeading,
+  recordGroupMeta,
+  recordGroupTitles,
   wideOnly,
 } from "./TaxContainer.styles";
 
@@ -512,7 +518,20 @@ const SelfAssessmentPage: FC<{
             {sourceGroups.length > 0 ? (
               sourceGroups.map((source) => (
                 <div key={source} className={recordGroup()} data-testid={`tax-records-${source}`}>
-                  <h3 className={recordGroupHeading()}>{SOURCE_LABEL[source]}</h3>
+                  <div className={recordGroupHeader()}>
+                    <IconTile domain="tax" icon={SOURCE_ICON[source]} size={32} />
+                    <div className={recordGroupTitles()}>
+                      <h3 className={recordGroupHeading()}>{SOURCE_LABEL[source]}</h3>
+                      <p className={recordGroupMeta()}>
+                        {recordTypeCounts(
+                          initialRecords.filter(
+                            (r) =>
+                              r.source === source && isRecordActiveInTaxYear(r, selectedTaxYear),
+                          ),
+                        )}
+                      </p>
+                    </div>
+                  </div>
                   <TaxRecordsTable
                     caption={`${SOURCE_LABEL[source]} records for ${selectedTaxYear}`}
                     include={(r) =>

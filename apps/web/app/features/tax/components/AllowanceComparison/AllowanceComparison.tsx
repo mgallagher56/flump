@@ -4,7 +4,7 @@ import type {
   TradingAllowanceExclusion,
 } from "@flump/finance-engine";
 import { Scale } from "@flump/icons/web";
-import { CollapsibleDrawer, Money, PageSection, VisuallyHidden } from "@repo/ui";
+import { CollapsibleDrawer, CollapsibleSection, Money, VisuallyHidden } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import {
   exclusions,
@@ -100,11 +100,22 @@ export const AllowanceComparison: FC<AllowanceComparisonProps> = ({
       }.`;
 
   return (
-    <PageSection
+    // Supplementary to the page's figures (collapsible sections spec, 10 Dec 2026): closed by
+    // default, remembered per device. Open while the estimate is unknown and the section holds
+    // the prompt that says what is missing, so that prompt is never hidden.
+    <CollapsibleSection
+      defaultOpen={!estimateKnown && unknownEstimate !== undefined}
       description={`You can deduct the expenses you have recorded or the ${allowanceName}, not both.`}
       domain="tax"
       icon={Scale}
       id={`allowance-${comparison.source}`}
+      persistKey={rental ? "tax.property-allowance" : "tax.trading-allowance"}
+      summary={
+        <>
+          Expenses <Money fractionDigits={0} size="sm" value={comparison.recordedExpenses} />,{" "}
+          {allowanceName} <Money fractionDigits={0} size="sm" value={comparison.usableAllowance} />
+        </>
+      }
       title={`Expenses and the ${allowanceName}`}
     >
       <div className={root()}>
@@ -178,6 +189,6 @@ export const AllowanceComparison: FC<AllowanceComparisonProps> = ({
           <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
         </a>
       </div>
-    </PageSection>
+    </CollapsibleSection>
   );
 };

@@ -1,7 +1,7 @@
 import { calculateUKTax, compareExpensesWithAllowance } from "@flump/finance-engine";
 import type { TaxRecordFields } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { AllowanceComparison } from "./AllowanceComparison";
 
 const selfEmployed = (grossIncome: number, recordedExpenses: number) =>
@@ -29,13 +29,54 @@ const rentalRecord = (
   notes: null,
 });
 
+/** The section starts closed (it is supplementary): open it by its title. */
+const openSection = () =>
+  fireEvent.click(
+    screen.getByRole("button", { name: /^Expenses and the (trading|property) allowance/ }),
+  );
+
 describe("<AllowanceComparison />", () => {
+  // The open state is remembered per device: each test starts from the default.
+  beforeEach(() => localStorage.clear());
+
+  it("starts closed with the two figures under its title, and opens on a press", () => {
+    render(
+      <AllowanceComparison allowanceUsedInEstimate={1000} comparison={selfEmployed(12_000, 250)} />,
+    );
+    const toggle = screen.getByRole("button", { name: /^Expenses and the trading allowance/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByTestId("allowance-self-employed").textContent).toContain(
+      "Expenses £250, trading allowance £1,000",
+    );
+    expect(screen.queryAllByRole("term")).toHaveLength(0);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByRole("term")).toHaveLength(2);
+  });
+
+  it("starts open while the estimate is unknown, so the prompt for what is missing shows", () => {
+    render(
+      <AllowanceComparison
+        allowanceUsedInEstimate={null}
+        comparison={selfEmployed(12_000, 250)}
+        unknownEstimate={<span>Add your salary to see the estimate.</span>}
+      />,
+    );
+    expect(
+      screen
+        .getByRole("button", { name: /^Expenses and the trading allowance/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(screen.getByText("Add your salary to see the estimate.")).toBeDefined();
+  });
+
   it("shows the recorded expenses and the trading allowance side by side", () => {
     render(
       <AllowanceComparison allowanceUsedInEstimate={1000} comparison={selfEmployed(12_000, 250)} />,
     );
+    openSection();
     expect(
-      screen.getByRole("heading", { name: "Expenses and the trading allowance" }),
+      screen.getByRole("heading", { name: /^Expenses and the trading allowance/ }),
     ).toBeDefined();
     expect(screen.getByTestId("allowance-self-employed").id).toBe("allowance-self-employed");
     const terms = screen.getAllByRole("term").map((t) => t.textContent);
@@ -92,6 +133,7 @@ describe("<AllowanceComparison />", () => {
       "Your Self Assessment estimate compares the total tax each way and uses the expenses you have recorded, which gives the lower total.",
     );
     expect(container.textContent).toContain("Mortgage interest is not in these expenses.");
+    openSection();
     fireEvent.click(screen.getByRole("button", { name: /Who cannot use the property allowance/ }));
     expect(screen.getByText(/Rent a Room Scheme/)).toBeDefined();
     expect(screen.getByText(/tax reduction for finance costs/)).toBeDefined();
@@ -154,6 +196,7 @@ describe("<AllowanceComparison />", () => {
     render(
       <AllowanceComparison allowanceUsedInEstimate={1000} comparison={selfEmployed(5000, 100)} />,
     );
+    openSection();
     fireEvent.click(screen.getByRole("button", { name: /Who cannot use the trading allowance/ }));
     expect(screen.getByText("Income from a partnership you are a partner in.")).toBeDefined();
     const link = screen.getByRole("link", { name: /on GOV.UK/ });
