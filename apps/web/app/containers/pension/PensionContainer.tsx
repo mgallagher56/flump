@@ -6,6 +6,7 @@ import {
 } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import { Button, EmptyState, Icon, InfoTip, PageBody, PageHeader } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
@@ -142,13 +143,10 @@ const PensionContainer: FC = () => {
   };
 
   const openAddPot = () => setIsAddModalOpen(true);
-  // Compact in the header, so at 375 it does not push the hero down as a full primary button.
-  const addPotButton = (size: "sm" | "md") => (
-    <Button size={size} type="button" onClick={openAddPot}>
-      <Icon icon={Plus} size="sm" />
-      Add pension pot
-    </Button>
-  );
+  // The page's main action, decided once: on "Your details" from md, in the header on a phone.
+  const pageActions: Array<PageAction> = [
+    { id: "pension-add-pot", label: "Add pension pot", icon: Plus, onSelect: openAddPot },
+  ];
   const dialog = (
     <AddPensionAccountDialog isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />
   );
@@ -159,7 +157,12 @@ const PensionContainer: FC = () => {
       <PageBody>
         <PageHeader illustration="empty-pension" title="Your pension" />
         <EmptyState
-          action={addPotButton("md")}
+          action={
+            <Button type="button" onClick={openAddPot}>
+              <Icon icon={Plus} size="sm" />
+              Add pension pot
+            </Button>
+          }
           description="Add a pension pot to see its value and what goes in each month."
           headingLevel="h2"
           title="No pension pots yet"
@@ -172,7 +175,7 @@ const PensionContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
-        actions={addPotButton("sm")}
+        pageActions={pageActions}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-pension"
         subtitle="Your pots and what goes in each month."
@@ -212,6 +215,7 @@ const PensionContainer: FC = () => {
         methodSet={methodSet}
         onEditingChange={setIsEditingDetails}
         onSave={handleSaveDetails}
+        pageActions={pageActions}
       >
         <PensionAccountsList accounts={page.pots} />
       </PensionDetails>

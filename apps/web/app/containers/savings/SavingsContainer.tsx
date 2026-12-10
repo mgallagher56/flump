@@ -21,6 +21,7 @@ import {
   Tabs,
   TaxRatesStatusBanner,
 } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
@@ -218,20 +219,21 @@ const SavingsContainer: FC = () => {
         : "";
 
   const hasAccounts = saved.accountCount > 0;
+  // The page's main action, decided once: on "Your accounts" from md, in the header on a phone.
+  const pageActions: Array<PageAction> = [
+    {
+      id: "savings-add-account",
+      label: "Add account",
+      icon: Plus,
+      onSelect: () => setIsAddModalOpen(true),
+    },
+  ];
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
 
   return (
     <PageBody>
       <PageHeader
-        actions={
-          hasAccounts ? (
-            // Compact, the same as "Add pension pot", so at 375 it does not push the hero down.
-            <Button size="sm" onClick={() => setIsAddModalOpen(true)}>
-              <Icon icon={Plus} size="sm" />
-              Add account
-            </Button>
-          ) : undefined
-        }
+        pageActions={hasAccounts ? pageActions : undefined}
         description="Your balances, what you save each month and where it could get to."
         // The page icon, empty or filled in; the empty state below has none, so one is in view.
         illustration="empty-savings"
@@ -259,6 +261,7 @@ const SavingsContainer: FC = () => {
 
           <SavingsAccountsList
             accounts={saved.accounts}
+            pageActions={pageActions}
             partnerMode={partnerMode}
             savedAccounts={saved.savedAccounts}
           />

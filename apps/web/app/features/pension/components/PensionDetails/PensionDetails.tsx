@@ -15,6 +15,7 @@ import {
   PageSection,
   PercentInput,
 } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
@@ -63,6 +64,8 @@ export interface PensionDetailsProps {
   children?: ReactNode;
   /** Opens the "Salary and contributions" drawer on mount, for the #pension-details deep link. */
   factsOpen?: boolean;
+  /** The page's main action, on this section's heading from md (button placement option B). */
+  pageActions?: ReadonlyArray<PageAction>;
 }
 
 /** Under the facts when a rate is missing: what that means, then the drawer's one Edit button. */
@@ -225,6 +228,7 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
   onSave,
   children,
   factsOpen = false,
+  pageActions,
 }) => {
   const { formatCurrency } = useFormatCurrency();
   // The saved rates apply to the whole salary; without one the pounds are not known.
@@ -258,6 +262,7 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
       description="Your pots and the salary and contributions you saved."
       domain="pension"
       headingId="pension-details-title"
+      pageActions={pageActions}
       icon={ClipboardList}
       id="pension-details"
       title="Your details"

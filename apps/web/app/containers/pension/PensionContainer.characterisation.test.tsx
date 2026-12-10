@@ -1,4 +1,5 @@
 import type { PensionProfile, RawAccount } from "@flump/finance-engine";
+import { domAs } from "@repo/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -166,6 +167,19 @@ const text = (selector: string): string | null =>
 
 const pageText = (): string => document.body.textContent ?? "";
 
+/** A section's words without the page's main action on its heading (a button, not a detail). */
+const sectionText = (selector: string): string | null => {
+  const el = document.querySelector(selector);
+  if (!el) {
+    return null;
+  }
+  const copy = domAs(el.cloneNode(true), Element);
+  for (const actions of copy.querySelectorAll("[data-page-actions]")) {
+    actions.remove();
+  }
+  return copy.textContent;
+};
+
 function load({ profile, accounts }: Household) {
   loader.value = { accounts, accountDetails: [], userProfile: profile };
 }
@@ -187,7 +201,7 @@ function firstView(household: Household) {
       (k) => k.textContent,
     ),
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
-    details: text("#pension-details"),
+    details: sectionText("#pension-details"),
     rules: [...document.querySelectorAll("#pension-rules li")].map((li) => li.textContent),
     zoneSummary: pageText().match(/Starting from your contribution[^.]*\./)?.[0] ?? null,
     trap: text("#pension-trap-note"),

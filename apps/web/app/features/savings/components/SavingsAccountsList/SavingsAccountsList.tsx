@@ -10,6 +10,7 @@ import {
   PageSection,
   VisuallyHidden,
 } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher } from "react-router";
@@ -39,6 +40,8 @@ export interface SavingsAccountsListProps {
    */
   savedAccounts?: Array<Account>;
   partnerMode?: boolean;
+  /** The page's main action, on this section's heading from md (button placement option B). */
+  pageActions?: ReadonlyArray<PageAction>;
 }
 
 /** Law 3: a table over eight rows keeps the rest behind a drawer. */
@@ -58,6 +61,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
   accounts,
   savedAccounts,
   partnerMode = false,
+  pageActions,
 }) => {
   const fetcher = useFetcher();
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
@@ -115,6 +119,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
       description="Select edit on an account to see or change its details."
       domain="savings"
       headingId="savings-accounts-heading"
+      pageActions={pageActions}
       icon={PiggyBank}
       id="savings-accounts"
       title="Your accounts"

@@ -567,9 +567,22 @@ describe("SavingsContainer", () => {
       );
     });
 
-    it("opens and closes the add account dialog from the header button", () => {
+    it("puts Add account on Your accounts from md, and in the header below md only", () => {
       render(<SavingsContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+      const inSection = within(screen.getByTestId("savings-accounts-header")).getByRole("button", {
+        name: "Add account",
+      });
+      expect(inSection.id).toBe("savings-add-account");
+      expect(inSection.getAttribute("data-variant")).toBe("primary");
+      expect(inSection.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
+      const inHeader = screen.getByTestId("savings-add-account-phone");
+      expect(inHeader.closest("header")).not.toBeNull();
+      expect(inHeader.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
+    });
+
+    it("opens and closes the add account dialog from the section button", () => {
+      render(<SavingsContainer />);
+      fireEvent.click(screen.getByTestId("savings-add-account"));
       const dialog = screen.getByRole("dialog", { name: "Add a savings account" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(screen.queryByRole("dialog", { name: "Add a savings account" })).toBeNull();

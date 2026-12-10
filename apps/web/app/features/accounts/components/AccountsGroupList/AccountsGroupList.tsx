@@ -30,9 +30,10 @@ import {
   HeroFigure,
   IconTile,
   Money,
+  PageActions,
   PageSection,
 } from "@repo/ui";
-import type { DataListItem, IconTileDomain } from "@repo/ui";
+import type { DataListItem, IconTileDomain, PageAction } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
@@ -50,6 +51,7 @@ import {
   isaLink,
   listInCard,
   listRoot,
+  netWorthActions,
   netWorthAfter,
   netWorthBlock,
   netWorthLinks,
@@ -92,6 +94,11 @@ export interface AccountsGroupListProps {
   leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** Rendered under the net worth figure, for example the phone's check-in button. */
   afterNetWorth?: ReactNode;
+  /**
+   * The page's main action and its companion, drawn from md at the right end of the links row
+   * under net worth, above the two groups (button placement option B).
+   */
+  pageActions?: ReadonlyArray<PageAction>;
   /** The home value saved on the profile, if any; with one, the home value notice is not shown. */
   profileHomeValue?: number | null;
   /** Engine-built workings for net worth, total own and total owe (W5 / G15). */
@@ -298,6 +305,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
   netWorth,
   leftOut,
   afterNetWorth,
+  pageActions,
   profileHomeValue,
   workings,
 }) => {
@@ -338,6 +346,13 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
             >
               {ACCOUNTS_LIST_COPY.seeHowItHasChanged}
             </Link>
+            {pageActions ? (
+              <PageActions
+                actions={pageActions}
+                className={netWorthActions()}
+                placement="section"
+              />
+            ) : null}
           </div>
           {afterNetWorth}
         </div>

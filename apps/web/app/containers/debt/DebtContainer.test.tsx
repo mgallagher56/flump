@@ -140,6 +140,10 @@ const openDeleteFor = (name: string) => {
 
 const add = () => screen.getByRole("button", { name: "Add a debt" });
 
+/** The page's main action in its spot from md, on the "Your debts" heading. */
+const addInSection = () =>
+  within(screen.getByTestId("debt-accounts-header")).getByRole("button", { name: "Add a debt" });
+
 const heading = () => screen.getByRole("heading", { name: "Your debts", level: 2 });
 
 const helpText = () => screen.getByRole("complementary", { name: "Debt advice" }).textContent ?? "";
@@ -341,9 +345,23 @@ describe("DebtContainer", () => {
     expect(screen.getByLabelText(/Average arranged overdraft balance/i)).toBeDefined();
   });
 
+  it("puts Add a debt on the Your debts heading from md, and in the header below md only", () => {
+    render(<DebtContainer />);
+    const inSection = addInSection();
+    expect(inSection.id).toBe("debt-add");
+    expect(inSection.getAttribute("data-variant")).toBe("primary");
+    expect(inSection.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
+    const inHeader = screen.getByTestId("debt-add-phone");
+    expect(inHeader.closest("header")?.querySelector("h1")?.textContent).toBe("Cards and loans");
+    expect(inHeader.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
+    // Both open the same dialog.
+    fireEvent.click(inHeader);
+    expect(screen.getByRole("dialog", { name: "Add a debt" })).toBeDefined();
+  });
+
   it("adds a debt through the route action", () => {
     render(<DebtContainer />);
-    fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
+    fireEvent.click(addInSection());
     const nameInput = screen.getByLabelText(/^Name of the debt/);
     fireEvent.change(nameInput, { target: { value: "New Store Card" } });
     fireEvent.change(screen.getByLabelText(/^Balance you owe/), {
@@ -1005,7 +1023,7 @@ describe("DebtContainer saved figures and loader data", () => {
 
   it("closing the add dialog with Cancel closes it", () => {
     render(<DebtContainer />);
-    fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
+    fireEvent.click(addInSection());
     const dialog = screen.getByRole("dialog", { name: "Add a debt" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog", { name: "Add a debt" })).toBeNull();
@@ -1116,7 +1134,7 @@ describe("DebtContainer adding and editing", () => {
     vi.setSystemTime(new Date(2026, 10, 14));
     try {
       render(<DebtContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
+      fireEvent.click(addInSection());
       const dialog = within(screen.getByRole("dialog", { name: "Add a debt" }));
       fireEvent.change(dialog.getByLabelText(/^Name of the debt/), {
         target: { value: "Store card" },
@@ -1152,7 +1170,7 @@ describe("DebtContainer adding and editing", () => {
     loaderState.partnerMode = true;
     try {
       render(<DebtContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
+      fireEvent.click(addInSection());
       const dialog = within(screen.getByRole("dialog", { name: "Add a debt" }));
       fireEvent.change(dialog.getByLabelText(/^Name of the debt/), { target: { value: "Car" } });
       fireEvent.change(dialog.getByLabelText(/^Type/), { target: { value: "car_finance" } });
@@ -1199,7 +1217,7 @@ describe("DebtContainer adding and editing", () => {
 
   it("a plain add sends blank optional fields", () => {
     render(<DebtContainer />);
-    fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
+    fireEvent.click(addInSection());
     const dialog = within(screen.getByRole("dialog", { name: "Add a debt" }));
     fireEvent.change(dialog.getByLabelText(/^Name of the debt/), { target: { value: "Card" } });
     fireEvent.change(dialog.getByLabelText(/^Balance you owe/), { target: { value: "500" } });

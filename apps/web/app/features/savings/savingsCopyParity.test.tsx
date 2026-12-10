@@ -94,7 +94,8 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
     const { SAVINGS, SAVINGS_EMPTY } = await load();
     expect(container).toContain(`title="${SAVINGS.title}"`);
     expect(container).toContain(`description="${SAVINGS.description}"`);
-    expect(container).toContain(`${SAVINGS.addAccount}\n`);
+    // The page's main action is a PageAction, labelled once for the section and header spots.
+    expect(container).toContain(`label: "${SAVINGS.addAccount}"`);
     expect(container).toContain(`title="${SAVINGS_EMPTY.title}"`);
     expect(container).toContain(`description="${SAVINGS_EMPTY.description}"`);
     expect(container).toContain(`${SAVINGS_EMPTY.addAccount}\n`);

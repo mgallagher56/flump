@@ -982,11 +982,31 @@ describe("PensionContainer", () => {
       expect(scrolled.filter((id) => id === "pension-scenario-zone")).toHaveLength(2);
     });
 
-    it("opens and closes the add pot dialog from the header button", () => {
+    it("puts Add pension pot on Your details from md, and in the header below md only", () => {
+      useFixture(FILLED);
+      render(<PensionContainer />);
+      const inSection = within(screen.getByTestId("pension-details-header")).getByRole("button", {
+        name: "Add pension pot",
+      });
+      expect(inSection.id).toBe("pension-add-pot");
+      expect(inSection.getAttribute("data-variant")).toBe("primary");
+      expect(inSection.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
+      const inHeader = screen.getByTestId("pension-add-pot-phone");
+      expect(inHeader.closest("header")).not.toBeNull();
+      expect(inHeader.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
+    });
+
+    it("opens and closes the add pot dialog from either spot", () => {
       useFixture(FILLED);
       render(<PensionContainer />);
       expect(screen.queryByRole("dialog", { name: "Add a pension pot" })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Add pension pot" }));
+      fireEvent.click(screen.getByTestId("pension-add-pot-phone"));
+      fireEvent.click(
+        within(screen.getByRole("dialog", { name: "Add a pension pot" })).getByRole("button", {
+          name: "Cancel",
+        }),
+      );
+      fireEvent.click(screen.getByTestId("pension-add-pot"));
       const dialog = screen.getByRole("dialog", { name: "Add a pension pot" });
       fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(screen.queryByRole("dialog", { name: "Add a pension pot" })).toBeNull();

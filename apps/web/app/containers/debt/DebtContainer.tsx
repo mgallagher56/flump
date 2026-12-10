@@ -6,6 +6,7 @@ import {
 } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import type { DebtItem, DebtPageDebt, OverdrawnCurrentAccount } from "@flump/finance-engine";
+import { Plus } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
@@ -17,6 +18,7 @@ import {
   ProjectionNotice,
   ScenarioZone,
 } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import type { ToolSlug } from "@repo/ui/tools";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
@@ -279,16 +281,14 @@ export const DebtContainer: FC = () => {
     });
   };
 
+  // The page's main action, decided once: on "Your debts" from md, in the header on a phone.
+  const pageActions: Array<PageAction> = [
+    { id: "debt-add", label: "Add a debt", icon: Plus, onSelect: () => setIsAddModalOpen(true) },
+  ];
   const header = (
     <PageHeader
-      actions={
-        // With no debts the empty state holds the one "Add a debt" button.
-        hasDebts ? (
-          <Button type="button" onClick={() => setIsAddModalOpen(true)}>
-            Add a debt
-          </Button>
-        ) : undefined
-      }
+      // With no debts the empty state holds the one "Add a debt" button.
+      pageActions={hasDebts ? pageActions : undefined}
       description={
         // The empty state below carries the explanation, so the header does not repeat it.
         hasDebts
@@ -337,6 +337,7 @@ export const DebtContainer: FC = () => {
             onDeleteDebt={(id) => setConfirmDeleteId(id)}
             onEditingIdChange={setEditingId}
             onUpdateDebt={handleUpdateDebt}
+            pageActions={pageActions}
           />
 
           <ScenarioZone

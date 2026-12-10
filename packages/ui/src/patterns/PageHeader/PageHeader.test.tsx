@@ -1,3 +1,4 @@
+import { Plus } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
@@ -196,6 +197,50 @@ describe("PageHeader Pattern", () => {
     expect(aside).toContain("md:flex-b_100%");
     expect(aside).toContain("jc_flex-start");
     expect(aside).not.toContain("jc_flex-end");
+  });
+
+  describe("the page's main action (button placement option B)", () => {
+    const pageActions = [
+      { id: "check-in", label: "Start monthly check-in", variant: "outline" as const },
+      { id: "add", label: "Add account", icon: Plus },
+    ];
+
+    it("draws only the main action, below md only, and keeps no aside from md", () => {
+      render(<PageHeader description="Lead" pageActions={pageActions} title="Your accounts" />);
+      const add = screen.getByRole("button", { name: "Add account" });
+      expect(add.id).toBe("add-phone");
+      expect(screen.queryByRole("button", { name: "Start monthly check-in" })).toBeNull();
+      const spot = domAs(add.parentElement, HTMLElement);
+      expect(spot.getAttribute("data-shown-at")).toBe("below-md");
+      const aside = domAs(spot.parentElement, HTMLElement).className;
+      expect(aside).toContain("md:d_none");
+      // Read after the h1 and its description.
+      const h1 = screen.getByRole("heading", { level: 1 });
+      expect(h1.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("keeps the aside from md when it also holds actions that stay in the header", () => {
+      render(
+        <PageHeader
+          actions={<a href="/app/mortgage/estimates">Mortgage estimates</a>}
+          pageActions={pageActions}
+          title="Your mortgage"
+        />,
+      );
+      const aside = domAs(
+        screen.getByRole("link", { name: "Mortgage estimates" }).parentElement,
+        HTMLElement,
+      ).className;
+      expect(aside).not.toContain("md:d_none");
+      expect(screen.getByRole("button", { name: "Add account" }).id).toBe("add-phone");
+    });
+
+    it("draws no aside when the page has no primary action", () => {
+      const { container } = render(
+        <PageHeader pageActions={[{ id: "c", label: "Check in", variant: "outline" }]} title="X" />,
+      );
+      expect(container.querySelector("header")?.children.length).toBe(1);
+    });
   });
 
   it("omits the aside when there is no badge or action", () => {

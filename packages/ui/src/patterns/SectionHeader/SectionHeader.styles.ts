@@ -7,7 +7,7 @@ import { sva } from "../../../styled-system/css";
  * themes), so sections are clearly separated.
  */
 export const sectionHeader = sva({
-  slots: ["root", "text", "titleRow", "description", "action"],
+  slots: ["root", "body", "text", "titleRow", "description", "action"],
   base: {
     root: {
       display: "flex",
@@ -20,12 +20,25 @@ export const sectionHeader = sva({
       borderBottomStyle: "solid",
       borderBottomColor: "border.section",
     },
+    // The text, then the actions: beside it when both fit, under it otherwise (320px, 200% text).
+    body: {
+      display: "flex",
+      flexWrap: "wrap",
+      // The text keeps to the top, beside the tile; the actions centre on the line (below).
+      alignItems: "flex-start",
+      columnGap: "3",
+      rowGap: "2",
+      flex: "1 1 auto",
+      minWidth: "0",
+    },
+    // Grows into the room the actions leave. Below 9rem (in rem, so it follows text size) the
+    // actions drop to their own line instead of squeezing the title.
     text: {
       display: "flex",
       flexDirection: "column",
       gap: "0.5",
-      flex: "1 1 auto",
-      minWidth: "0",
+      flex: "1 1 0",
+      minWidth: "min(100%, 9rem)",
     },
     // The title addon (an info tip or a badge) stays beside the title: the title wraps as text
     // instead. With a wrapping row, a title wider than the row pushed the addon onto a line of
@@ -48,9 +61,25 @@ export const sectionHeader = sva({
       textStyle: "body.sm",
       maxWidth: "60ch",
     },
+    // The page's main action, then any quiet action, in reading order; they wrap among
+    // themselves rather than overflow.
     action: {
-      flexShrink: "0",
+      display: "flex",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: "3",
+      flex: "0 1 auto",
       alignSelf: "center",
+      minWidth: "0",
+      maxWidth: "100%",
     },
   },
+  variants: {
+    /** Holds only the page's main action, which is drawn from md: no empty slot on a phone. */
+    wideOnly: {
+      true: { action: { display: { base: "none", md: "flex" } } },
+      false: {},
+    },
+  },
+  defaultVariants: { wideOnly: false },
 });

@@ -5,6 +5,8 @@ import { Heading } from "../../primitives/Heading/Heading";
 import type { HeadingElement } from "../../primitives/Heading/Heading";
 import { IconTile } from "../../primitives/IconTile/IconTile";
 import type { IconTileDomain, IconTileTone } from "../../primitives/IconTile/IconTile";
+import { PageActions } from "../PageActions/PageActions";
+import type { PageAction } from "../PageActions/PageActions";
 import { sectionHeader } from "./SectionHeader.styles";
 
 export interface SectionHeaderProps {
@@ -26,6 +28,11 @@ export interface SectionHeaderProps {
   titleAddon?: ReactNode;
   /** At most one quiet action at the end of the row (an outline "Edit" button, a link). */
   action?: ReactNode;
+  /**
+   * The page's main action when it acts on this section (button placement option B). Drawn from
+   * md, before `action`; below md the page header or the quick actions button has it.
+   */
+  pageActions?: ReadonlyArray<PageAction>;
   /** Id for the root element (also data-testid). */
   id?: string;
   className?: string;
@@ -46,24 +53,38 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
   headingId,
   titleAddon,
   action,
+  pageActions,
   id = "section-header",
   className,
 }) => {
-  const slots = sectionHeader();
+  const hasPageActions = pageActions !== undefined && pageActions.length > 0;
+  // With only page actions (drawn from md), the slot is not drawn below md either.
+  const slots = sectionHeader({ wideOnly: hasPageActions && !action });
   return (
     <div className={cx(slots.root, className)} data-testid={id} id={id}>
       <IconTile domain={domain} icon={icon} tone={tone} />
-      <div className={slots.text}>
-        <div className={slots.titleRow}>
-          {/* Focusable from script only, so "Update your details" can land on the section. */}
-          <Heading as={as} id={headingId} size="md" tabIndex={-1}>
-            {title}
-          </Heading>
-          {titleAddon}
+      {/* The text and the actions wrap in their own row, so a narrow screen or large text drops
+          the actions under the text while the tile stays beside the title. */}
+      <div className={slots.body}>
+        <div className={slots.text}>
+          <div className={slots.titleRow}>
+            {/* Focusable from script only, so "Update your details" can land on the section. */}
+            <Heading as={as} id={headingId} size="md" tabIndex={-1}>
+              {title}
+            </Heading>
+            {titleAddon}
+          </div>
+          {description ? <p className={slots.description}>{description}</p> : null}
         </div>
-        {description ? <p className={slots.description}>{description}</p> : null}
+        {action || hasPageActions ? (
+          <div className={slots.action}>
+            {pageActions && hasPageActions ? (
+              <PageActions actions={pageActions} placement="section" />
+            ) : null}
+            {action}
+          </div>
+        ) : null}
       </div>
-      {action ? <div className={slots.action}>{action}</div> : null}
     </div>
   );
 };

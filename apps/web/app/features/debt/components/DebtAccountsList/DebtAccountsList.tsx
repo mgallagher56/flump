@@ -1,6 +1,7 @@
 import type { DebtItem, OverdrawnCurrentAccount } from "@flump/finance-engine";
 import { CreditCard, Pencil } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, Icon, PageSection } from "@repo/ui";
+import type { PageAction } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -39,6 +40,8 @@ export interface DebtAccountsListProps {
    * here, and not in the payoff plan; their amount is in the total above.
    */
   overdrawnAccounts?: ReadonlyArray<OverdrawnCurrentAccount>;
+  /** The page's main action, on this section's heading from md (button placement option B). */
+  pageActions?: ReadonlyArray<PageAction>;
   className?: string;
 }
 
@@ -85,6 +88,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
   onEditingIdChange,
   partnerMode = false,
   overdrawnAccounts = [],
+  pageActions,
   className,
 }) => {
   const { formatCurrency } = useFormatCurrency();
@@ -191,6 +195,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
       description="Select edit on a debt to see or change its rate and minimum payment."
       domain="debt"
       headingId="debt-accounts-heading"
+      pageActions={pageActions}
       icon={CreditCard}
       id="debt-accounts"
       title="Your debts"

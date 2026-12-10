@@ -3,6 +3,8 @@ import { cx } from "../../../styled-system/css";
 import type { IllustrationScene } from "../../primitives/Illustration/Illustration.scenes";
 import { OrbGroup, useOrbArea } from "../OrbGroup/OrbGroup";
 import type { OrbArea } from "../OrbGroup/OrbGroup";
+import { firstPrimaryAction, PageActions } from "../PageActions/PageActions";
+import type { PageAction } from "../PageActions/PageActions";
 import {
   pageHeaderAside,
   pageHeaderBadge,
@@ -21,10 +23,17 @@ export interface PageHeaderProps {
   /** @deprecated Use `description`. Kept so existing screens keep working. */
   subtitle?: string;
   /**
-   * The one actions slot: one primary button (the page's only primary, E16 P7.4) and at most one
-   * secondary, under the description. Anything more belongs in the page body or a menu.
+   * Controls and links that are not a page's main action and stay in the header at every width
+   * (button placement, 10 Dec 2026): Mortgage estimates, the Self Assessment controls, an
+   * account's Edit, snapshot history and Settings links. A main action goes in `pageActions`.
    */
   actions?: ReactNode;
+  /**
+   * The page's main action, described once and also passed to the section it acts on, which draws
+   * it from md. Below md the header draws the first primary here, until the phone quick actions
+   * button takes it over; from md the header never shows it.
+   */
+  pageActions?: ReadonlyArray<PageAction>;
   /**
    * Quiet status pill beside the actions, for example "Sample data". A string renders the
    * standard outlined pill; pass a node to supply your own.
@@ -54,6 +63,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
   description,
   subtitle,
   actions,
+  pageActions,
   badge,
   orbs,
   illustration,
@@ -64,6 +74,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
   const orbArea = area && area !== "settings" ? area : undefined;
   const withOrbs = orbArea !== undefined;
   const text = description ?? subtitle;
+  const phoneAction = firstPrimaryAction(pageActions);
   return (
     <header
       className={cx(pageHeaderContainer({ withOrbs }), className)}
@@ -76,9 +87,18 @@ export const PageHeader: FC<PageHeaderProps> = ({
         <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
         {text && <p className={pageHeaderDescription()}>{text}</p>}
       </div>
-      {(badge || actions) && (
-        <div className={pageHeaderAside({ afterText: Boolean(text) })}>
+      {(badge || actions || phoneAction) && (
+        <div
+          className={pageHeaderAside({
+            afterText: Boolean(text),
+            // Only the phone copy of the main action: nothing to hold from md.
+            phoneOnly: !badge && !actions,
+          })}
+        >
           {typeof badge === "string" ? <span className={pageHeaderBadge()}>{badge}</span> : badge}
+          {pageActions && phoneAction ? (
+            <PageActions actions={pageActions} placement="header" />
+          ) : null}
           {actions}
         </div>
       )}

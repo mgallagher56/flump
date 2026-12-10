@@ -282,7 +282,7 @@ describe("<AccountsContainer />", () => {
     expect(queryByText("Monzo Bank")).toBeNull();
   });
 
-  test("header has Start monthly check-in and Add account, with no View history", () => {
+  test("from md the check-in and Add account end the links row under net worth, not the header", () => {
     mocks.mockUseLoaderData.mockReturnValue(
       loaderData({
         accounts: [{ id: "a1", name: "Current", type: "Current", balance: 5000 }],
@@ -290,9 +290,42 @@ describe("<AccountsContainer />", () => {
       }),
     );
     const { getByTestId, queryByText, container } = customRender(<AccountsContainer />);
-    expect(getByTestId("accounts-open-check-in").textContent).toBe("Start monthly check-in");
+    const checkIn = getByTestId("accounts-open-check-in");
+    const add = getByTestId("add-account-link");
+    expect(checkIn.textContent).toBe("Start monthly check-in");
+    expect(checkIn.getAttribute("data-variant")).toBe("outline");
+    expect(add.textContent).toBe("addAccount");
+    expect(add.getAttribute("data-variant")).toBe("primary");
+    // In the links row after "See how it has changed", the check-in first: reading order.
+    const history = getByTestId("accounts-view-history");
+    expect(
+      history.compareDocumentPosition(checkIn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(checkIn.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(add.closest("header")).toBeNull();
+    expect(add.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("md-up");
+    // Below md the header keeps Add account alone.
+    const phoneAdd = getByTestId("add-account-link-phone");
+    expect(phoneAdd.closest("header")).not.toBeNull();
+    expect(phoneAdd.closest("[data-shown-at]")?.getAttribute("data-shown-at")).toBe("below-md");
     expect(queryByText("View history")).toBeNull();
-    expect(container.querySelectorAll('[data-variant="primary"]').length).toBe(1);
+    // One primary per range of widths: the section's from md and the header's below md.
+    const primaries = [...container.querySelectorAll('[data-variant="primary"]')].map((el) =>
+      el.closest("[data-shown-at]")?.getAttribute("data-shown-at"),
+    );
+    expect(primaries.sort()).toEqual(["below-md", "md-up"]);
+  });
+
+  test("either Add account button opens the one add dialog in place", async () => {
+    mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+    const view = customRender(<AccountsContainer />);
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(fireEvent.click(view.getByTestId("add-account-link"))).toBe(false);
+    await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
+    fireEvent.keyDown(view.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+    fireEvent.click(view.getByTestId("add-account-link-phone"));
+    await waitFor(() => expect(view.getAllByRole("dialog")).toHaveLength(1));
   });
 
   test("a phone-only Start monthly check-in button sits under net worth", () => {
