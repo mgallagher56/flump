@@ -42,7 +42,7 @@ For how we handle your data, see the privacy policy: [PLACEHOLDER: privacy polic
 ## 3. Notes for the owner
 
 - The data categories must match what the live tools and resources return. The table was re-checked on 2026-11-14 against the surface after the E17 re-plan prune (#637); re-check it before signing.
-- When staged data entry ships (E17 re-plan PRs C to E), the token card needs separate copy for the opt-in `write:stage` scope, in line with the proposed terms line in `docs/legal/fca-perimeter-brief.md` and the DPIA addendum (`docs/legal/dpia-mcp.md` section 11). Draft it in PR E, not here.
+- Staged data entry is built (E17 re-plan PRs C to E). The web token card already has its own copy for the opt-in `write:stage` scope: an unticked toggle, "Let this connection prepare imports for you to review", with a hint that nothing is saved until the user reviews and confirms in Flump (`apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx:54-56`). This file does not record that copy as signed. Check it against the proposed terms line in `docs/legal/fca-perimeter-brief.md` and the DPIA addendum (`docs/legal/dpia-mcp.md` section 11) before signing. The consent table in section 1 lists what the assistant can read; it does not yet say what a staging connection can send.
 - Anonymising does not fully scrub free-text notes or transaction descriptions (see the E17 plan). Decide whether to disclose that here.
 - The privacy link waits for the privacy page ticket.
 - N18 shows this copy in the web UI and depends on this file being signed.
