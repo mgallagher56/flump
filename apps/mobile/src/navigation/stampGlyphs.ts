@@ -40,6 +40,7 @@ import {
   play,
   plus,
   poundSterling,
+  receipt,
   scale,
   settings,
   shieldCheck,
@@ -98,4 +99,5 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   circle,
   plus,
   "user-round": userRound,
+  receipt,
 };

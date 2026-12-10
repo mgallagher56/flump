@@ -18,9 +18,9 @@ describe("TaxRecordList", () => {
     await draw(taxRecordListStates.rental);
     const rows = screen.getAllByRole("button").map((row) => String(row.props.accessibilityLabel));
     expect(rows).toEqual([
-      "Boiler repair, Repairs and maintenance, minus £245.50",
-      "Flat rent, Rental income, £1,500 a month",
-      "Mortgage interest, Mortgage interest, until 6 Mar 2027, minus £900 a month",
+      "Boiler repair, Expense, Repairs and maintenance, minus £245.50",
+      "Flat rent, Income, Rental income, £1,500 a month",
+      "Mortgage interest, Expense, Mortgage interest, until 6 Mar 2027, minus £900 a month",
     ]);
     expect(screen.getByText("Rental property records for 2026/27")).toBeOnTheScreen();
   });
@@ -43,7 +43,7 @@ describe("TaxRecordList", () => {
       exact: true,
     });
     expect(screen.getByRole("button").props.accessibilityLabel).toBe(
-      "Boiler repair, Repairs and maintenance, £0",
+      "Boiler repair, Expense, Repairs and maintenance, £0",
     );
   });
 

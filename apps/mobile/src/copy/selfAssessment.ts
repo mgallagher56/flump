@@ -341,6 +341,21 @@ export const RECORDS = {
   emptyDescription: "Add income or an expense and it will appear here.",
 } as const;
 
+/** A record's type in words, read with its row: web's screen reader word before the category. */
+export const RECORD_TYPE = { income: "Income", expense: "Expense" } as const;
+
+/** Web's `recordTypeCounts`: "3 income, 1 expense", "2 expenses", "4 income". */
+export const recordTypeCounts = (records: ReadonlyArray<{ type: "income" | "expense" }>) => {
+  const income = records.filter((r) => r.type === "income").length;
+  const expenses = records.length - income;
+  return [
+    income > 0 ? `${count.format(income)} income` : null,
+    expenses > 0 ? `${count.format(expenses)} ${expenses === 1 ? "expense" : "expenses"}` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+};
+
 /** Web's "Other dates (2)". */
 export const otherDatesHeading = (n: number) => `Other dates (${count.format(n)})`;
 /** Web's "No records for 2026/27". */

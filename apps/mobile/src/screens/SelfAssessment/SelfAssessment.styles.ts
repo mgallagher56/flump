@@ -4,7 +4,10 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     section: { gap: theme.spacing["3"] },
-    group: { gap: theme.spacing["2"] },
+    // Web's records groups: 16 under the heading, groups well apart (the drawer body's gap).
+    group: { gap: theme.spacing["4"] },
+    groupHeader: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    groupTitles: { flex: 1, gap: theme.spacing["1"] },
     links: { gap: theme.spacing["1"], alignItems: "flex-start" },
     // At least the 48 point target; the name and count wrap at large text rather than clip.
     sourceRow: {

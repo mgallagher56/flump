@@ -56,6 +56,7 @@ import {
   RECORD_FORM,
   RECORDS,
   recordCount,
+  recordTypeCounts,
   RENTAL_SHARE_NOTICE,
   SOURCE_LABEL,
   SOURCES,
@@ -516,9 +517,22 @@ function Ready({
         >
           {page.recordSources.map((source) => (
             <View key={source} style={styles.group} testID={`self-assessment-records-${source}`}>
-              <Text accessibilityRole="header" textStyle="heading.sm">
-                {SOURCE_LABEL[source]}
-              </Text>
+              {/* Web's group heading: the source's seal, its name and what it holds. */}
+              <View style={styles.groupHeader}>
+                <IconTile name={SOURCE_TILE[source]} size={32} tone="violet" />
+                <View style={styles.groupTitles}>
+                  <Text accessibilityRole="header" textStyle="heading.sm">
+                    {SOURCE_LABEL[source]}
+                  </Text>
+                  <Text textStyle="body.sm" color="secondary" tabular>
+                    {recordTypeCounts(
+                      records.filter(
+                        (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
+                      ),
+                    )}
+                  </Text>
+                </View>
+              </View>
               <TaxRecordList
                 records={records.filter(
                   (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
