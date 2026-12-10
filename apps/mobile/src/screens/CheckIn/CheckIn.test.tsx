@@ -5,10 +5,11 @@ import {
   checkInPayload,
 } from "@flump/finance-engine/check-in";
 import { formatCurrency } from "@flump/format";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, MONTH, NOW, routes, SEEDS } from "../../features/check-in/checkInTestData";
+import { onPlatform } from "../../testing/platformOs";
 import { CheckIn } from "./CheckIn";
 
 /** The website's setup page (a placeholder address). */
@@ -271,6 +272,36 @@ describe("CheckIn walk-through", () => {
     // Moving between cards never shows a skeleton.
     expect(screen.queryByTestId("check-in-skeleton")).toBeNull();
     announce.mockRestore();
+  });
+
+  it("iOS: the keyboard's key closes the keyboard and sends nothing; Update sends", async () => {
+    await onPlatform("ios", async () => {
+      const api = fakeApi(routes(household()));
+      await open(api);
+      const user = userEvent.setup();
+      await user.type(screen.getByTestId("check-in-input"), "1250.40");
+      // React Native sends the native submit only to the input itself, so with no handler on it
+      // the key closes the keyboard and nothing else.
+      expect(screen.getByTestId("check-in-input").props.submitBehavior).toBe("blurAndSubmit");
+      expect(screen.getByTestId("check-in-input").props.onSubmitEditing).toBeUndefined();
+      expect(puts(api)).toHaveLength(0);
+      expect(screen.getByText("Account 1 of 6")).toBeOnTheScreen();
+      await user.press(screen.getByTestId("check-in-update"));
+      expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+      expect(puts(api)).toHaveLength(1);
+    });
+  });
+
+  it("Android: the keyboard's key sends the figure, as before", async () => {
+    await onPlatform("android", async () => {
+      const api = fakeApi(routes(household()));
+      await open(api);
+      const user = userEvent.setup();
+      await user.type(screen.getByTestId("check-in-input"), "1250.40");
+      await fireEvent(screen.getByTestId("check-in-input"), "submitEditing");
+      expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+      expect(puts(api)).toHaveLength(1);
+    });
   });
 
   it("offline: the cards show, saving is off and says why", async () => {

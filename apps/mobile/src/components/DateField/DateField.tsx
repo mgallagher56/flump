@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { TextInput, View } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
-import { numberPadDone } from "../../device/numberPadDone";
+import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
@@ -172,9 +172,8 @@ export function DateField({
                   showField();
                 }}
                 onBlur={() => setFocused(null)}
-                keyboardType="number-pad"
                 inputMode="numeric"
-                {...numberPadDone("number-pad")}
+                {...numericKeyboardProps("number-pad")}
                 maxLength={chars}
                 accessibilityLabel={`${label}, ${name.toLowerCase()}${withError}`}
                 accessibilityState={{ disabled: !editable }}

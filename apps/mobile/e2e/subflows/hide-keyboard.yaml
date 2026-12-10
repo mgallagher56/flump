@@ -1,12 +1,19 @@
 # Dismisses the software keyboard on both platforms, so a per-platform fix lands once.
 #
-# iOS's number and decimal pads have no return key. Maestro's iOS hideKeyboard is a small drag
-# that did not reliably close them, and people had only that drag too. So every input that opens a
-# number pad on iOS gets React Native's toolbar above the pad, with one "Done" button
-# (`numberPadDone`, src/device/numberPadDone.ts). The iOS branch closes a text keyboard with its
-# return key (single-line inputs blur on return) and a number pad with that toolbar's Done. The
-# return-key branch runs first, so it never presses return after Done has closed the keyboard.
-# Either key also fires the input's onSubmitEditing, as it does for a person.
+# Root cause: React Native 0.88 sends onSubmitEditing from both iOS's return key and the toolbar's
+# Done (each calls textInputShouldSubmitOnReturn), so a key labelled Done used to save a figure
+# with no chance to Cancel, and closing the keyboard here submitted the form (account-edit failed,
+# check-in-walkthrough never reached Update). Now every figure field on iOS takes
+# `numericKeyboardProps` (src/device/numericKeyboard.ts): submit behaviour "blurAndSubmit" and no
+# onSubmitEditing, so its key only closes the keyboard and the Save or Update button saves. iOS's
+# number and decimal pads have no return key, so those also get React Native's toolbar with one
+# "Done" button. Single-line text fields keep their return key, which closes the keyboard.
+#
+# iOS: tap "Done" when the toolbar shows, otherwise press return; then the toolbar's Done must be
+# gone, so a keyboard left up fails the flow here. Constraint: Maestro selects by text, id and
+# relation only, and the toolbar's button has no id of ours, so "Done" is matched by its text. A
+# flow must call this subflow only where no app control reads "Done" (as copy/checkIn.ts's `done`
+# can), or the tap and the check land on that control instead.
 #
 # Android keeps Maestro's hideKeyboard: it sends Back, which closes any Android keyboard and
 # submits nothing.
@@ -22,6 +29,7 @@ appId: app.flump.mobile
       platform: Android
     commands:
       - hideKeyboard
+# Return first: once the toolbar's Done has closed a pad, return would have no keyboard to press.
 - runFlow:
     when:
       platform: iOS
@@ -34,3 +42,8 @@ appId: app.flump.mobile
       visible: "Done"
     commands:
       - tapOn: "Done"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertNotVisible: "Done"

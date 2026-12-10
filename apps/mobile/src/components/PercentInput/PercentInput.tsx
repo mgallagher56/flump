@@ -4,7 +4,7 @@ import { Platform, TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
-import { numberPadDone } from "../../device/numberPadDone";
+import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
 import { Text } from "../Text/Text";
@@ -195,9 +195,7 @@ export function PercentInput({
           showField();
         }}
         onBlur={handleBlur}
-        onSubmitEditing={onSubmitEditing}
-        keyboardType={keyboardType}
-        {...numberPadDone(keyboardType)}
+        {...numericKeyboardProps(keyboardType, onSubmitEditing)}
         {...(allowNegative
           ? {}
           : { inputMode: whole ? ("numeric" as const) : ("decimal" as const) })}
