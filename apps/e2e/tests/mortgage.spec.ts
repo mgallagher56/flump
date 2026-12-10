@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
+import { waitForHydration } from "../support/page";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -21,7 +22,9 @@ test("a complete mortgage shows the saved monthly payment as the hero and a plai
   await expect(page.locator("#mortgage-saved")).toContainText("£186,000");
 
   await expect(page.getByRole("region", { name: "Estimate a change" })).toBeVisible();
-  // The zone starts closed; open it from its named button.
+  // The zone starts closed; open it from its named button. The button is script-driven, so a click
+  // before hydration is lost and the tabs never appear: wait for React first.
+  await waitForHydration(page);
   await page.getByRole("button", { name: "Show estimate: overpay or a new rate" }).click();
   await page.getByRole("tab", { name: "Overpay", exact: true }).click();
   // At £0 the tool shows one prompt and no figures.
