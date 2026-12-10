@@ -153,6 +153,16 @@ describe("the saved half", () => {
     expect(saved.mortgageTermYears).toBe(235 / 12);
   });
 
+  it("gives the amount owed when the mortgage is stored as minus it, as the account form saves it", () => {
+    // The account form stores £180,000 owed as -180000 (accountBalanceStored); owed = |-180000| = 180,000.
+    const saved = selectMortgageEstimatesSaved({
+      figures: NO_FIGURES,
+      accounts: [{ type: "Mortgage", balance: "-180000", interestRate: "4.25" }],
+      profile: null,
+    });
+    expect(saved.mortgageBalanceGbp).toBe(180_000);
+  });
+
   it("falls back to the 25-year term and no balance or rate without a residential mortgage", () => {
     const saved = selectMortgageEstimatesSaved({
       figures: NO_FIGURES,

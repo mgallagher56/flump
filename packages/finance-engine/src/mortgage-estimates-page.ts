@@ -164,11 +164,16 @@ export const estimatesResidentialMortgage = <A extends MortgageEstimatesAccount>
 export const estimatesSavedSalary = (annualSalary: number | null | undefined): number | null =>
   annualSalary !== null && annualSalary !== undefined && annualSalary > 0 ? annualSalary : null;
 
+/** An owed balance as the amount owed: the account form stores a mortgage as minus it. */
+const owedAmount = (stored: number | null): number | null =>
+  stored === null ? null : Math.abs(stored);
+
 /** The page's saved half: its figures and the facts the scenario starts from. */
 export interface MortgageEstimatesSaved<A extends MortgageEstimatesAccount> {
   figures: MortgageEstimatesFigures;
   residentialMortgage: A | null;
   salaryGbp: number | null;
+  /** The amount owed, positive: a mortgage is stored as minus the amount owed. */
   mortgageBalanceGbp: number | null;
   mortgageRatePct: number | null;
   /** The saved term as saved, in years (235 months reads 19.583...), or 25 when none is saved. */
@@ -186,7 +191,7 @@ export function selectMortgageEstimatesSaved<A extends MortgageEstimatesAccount>
     figures: input.figures,
     residentialMortgage,
     salaryGbp: estimatesSavedSalary(profileFactsFromProfile(input.profile).annualSalary),
-    mortgageBalanceGbp: toNumber(residentialMortgage?.balance),
+    mortgageBalanceGbp: owedAmount(toNumber(residentialMortgage?.balance)),
     mortgageRatePct: toNumber(residentialMortgage?.interestRate),
     // Saved term as saved (E39 section 4c): 235 months stays 235, never rounded to whole years.
     mortgageTermYears: resolveEstimateTermMonths(residentialMortgage) / 12,

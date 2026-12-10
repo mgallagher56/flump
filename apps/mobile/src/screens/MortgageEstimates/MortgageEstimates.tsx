@@ -222,9 +222,8 @@ function Ready({
 
   const est = useEstimates(values, tool);
   // Rate change lives on Mortgage, with the real loan (choice F): offered with a saved balance and
-  // rate. A mortgage is stored as minus the amount owed (`accountBalanceStored`), so any balance
-  // other than £0 counts.
-  const hasMortgage = (saved.mortgageBalanceGbp ?? 0) !== 0 && (saved.mortgageRatePct ?? 0) > 0;
+  // rate. The engine gives the balance as the amount owed, so a saved mortgage is above £0.
+  const hasMortgage = (saved.mortgageBalanceGbp ?? 0) > 0 && (saved.mortgageRatePct ?? 0) > 0;
 
   return (
     <>
