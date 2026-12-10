@@ -1,6 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Keyboard, TextInput } from "react-native";
+import { Keyboard, Platform, TextInput } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -308,4 +308,22 @@ describe("CurrencyInput depth", () => {
     expect(style.minHeight).toBe(48);
     expect(style.marginVertical).toBe(-1.5);
   });
+});
+
+describe("CurrencyInput: the number pad's Done button", () => {
+  it.each([
+    ["ios", "Done"],
+    ["android", undefined],
+  ] as const)(
+    "%s: iOS's decimal pad has no return key, so a Done button above it closes the keyboard",
+    async (os, label) => {
+      const platformOs = jest.replaceProperty(Platform, "OS", os);
+      try {
+        await render(renderInput().ui());
+        expect(input().props.inputAccessoryViewButtonLabel).toBe(label);
+      } finally {
+        platformOs.restore();
+      }
+    },
+  );
 });

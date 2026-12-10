@@ -5,6 +5,7 @@ import { Platform, TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
+import { numberPadDone } from "../../device/numberPadDone";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
 import { Text } from "../Text/Text";
@@ -122,6 +123,13 @@ export function CurrencyInput({
   // A tap anywhere in the box, its unit or sign included, types in the field and reopens a
   // keyboard Back closed (`useFocusOnTap`).
   const input = useRef<TextInputInstance>(null);
+  // Neither decimal pad has a minus key, so a balance that can be negative gets a keyboard with
+  // one: iOS's numbers and punctuation, Android's signed decimal numbers.
+  const keyboardType = allowNegative
+    ? Platform.OS === "ios"
+      ? "numbers-and-punctuation"
+      : "numeric"
+    : "decimal-pad";
   const focusOnTap = useFocusOnTap(input, editable);
   // Whether the field has focus, read by the effect below without running it again, and whether
   // a value from outside was held back while it had focus (`keepTextWhileFocused`).
@@ -203,16 +211,10 @@ export function CurrencyInput({
         }}
         onBlur={handleBlur}
         onSubmitEditing={onSubmitEditing}
-        // Neither decimal pad has a minus key, so a balance that can be negative gets a keyboard
-        // with one: iOS's numbers and punctuation, Android's signed decimal numbers. `inputMode`
-        // would override the choice, so it is set only for the plain decimal pad.
-        keyboardType={
-          allowNegative
-            ? Platform.OS === "ios"
-              ? "numbers-and-punctuation"
-              : "numeric"
-            : "decimal-pad"
-        }
+        // `inputMode` would override the keyboard chosen above, so it is set only for the plain
+        // decimal pad.
+        keyboardType={keyboardType}
+        {...numberPadDone(keyboardType)}
         {...(allowNegative ? {} : { inputMode: "decimal" as const })}
         accessibilityLabel={spokenName}
         accessibilityHint={accessibilityHint}

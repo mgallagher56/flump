@@ -4,6 +4,7 @@ import { Platform, TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
+import { numberPadDone } from "../../device/numberPadDone";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
 import { Text } from "../Text/Text";
@@ -169,6 +170,13 @@ export function PercentInput({
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
   const preview = theme.textScale !== 1;
   const whole = decimals <= 0;
+  const keyboardType = allowNegative
+    ? Platform.OS === "ios"
+      ? "numbers-and-punctuation"
+      : "numeric"
+    : whole
+      ? "number-pad"
+      : "decimal-pad";
 
   return (
     <View
@@ -188,15 +196,8 @@ export function PercentInput({
         }}
         onBlur={handleBlur}
         onSubmitEditing={onSubmitEditing}
-        keyboardType={
-          allowNegative
-            ? Platform.OS === "ios"
-              ? "numbers-and-punctuation"
-              : "numeric"
-            : whole
-              ? "number-pad"
-              : "decimal-pad"
-        }
+        keyboardType={keyboardType}
+        {...numberPadDone(keyboardType)}
         {...(allowNegative
           ? {}
           : { inputMode: whole ? ("numeric" as const) : ("decimal" as const) })}

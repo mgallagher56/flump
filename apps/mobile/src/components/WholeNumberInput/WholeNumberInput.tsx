@@ -4,6 +4,7 @@ import { TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
+import { numberPadDone } from "../../device/numberPadDone";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
 import { Text } from "../Text/Text";
@@ -168,6 +169,7 @@ export function WholeNumberInput({
         onSubmitEditing={onSubmitEditing}
         keyboardType="number-pad"
         inputMode="numeric"
+        {...numberPadDone("number-pad")}
         accessibilityLabel={spokenName}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: !editable }}
