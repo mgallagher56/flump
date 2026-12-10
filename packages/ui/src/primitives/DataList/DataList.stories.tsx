@@ -104,6 +104,8 @@ export const Interactive: Story = {
     // The link draws the ring on its row-wide ::after, not round its text.
     await expect(getComputedStyle(link).outlineStyle).toBe("none");
     await expect(getComputedStyle(link, "::after").outlineStyle).toBe("solid");
+    // 4px in from the row, on the hover layer's edge.
+    await expect(getComputedStyle(link, "::after").outlineOffset).toBe("-4px");
   },
 };
 
