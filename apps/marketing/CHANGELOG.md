@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.48.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.48.0...flump/marketing-v1.48.1) (2026-12-10)
+
+
+### Miscellaneous 🙃
+
+* **size:** drop unused exports and empty widget styles files that barrels hid ([5b9f720](https://github.com/mgallagher56/flump/commit/5b9f7207a00eb094890093ac04f99dfcf164810f))
+* **size:** keep the empty widget styles files (component guideline asks for one) ([b328905](https://github.com/mgallagher56/flump/commit/b328905614eda44756dda667084ac5df160ef17c))
+
 ## [1.48.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.47.1...flump/marketing-v1.48.0) (2026-12-09)
 
 
