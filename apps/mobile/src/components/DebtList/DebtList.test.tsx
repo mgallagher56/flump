@@ -80,6 +80,26 @@ describe("DebtList", () => {
     expect(screen.getByText("Hide the rest")).toBeOnTheScreen();
   });
 
+  it("overdrawn rows count inside the cap of eight; the rest sit behind Show all debts", async () => {
+    const debts = Array.from({ length: 6 }, (_, i) => ({
+      id: `d${i}`,
+      name: `Card ${i}`,
+      detail: "Credit card",
+      balance: 100,
+    }));
+    const overdrawn = Array.from({ length: 4 }, (_, i) => ({
+      id: `c${i}`,
+      name: `Current ${i}`,
+      detail: "Current account below zero",
+      balance: 20,
+    }));
+    await draw({ debts, overdrawn, onEdit: jest.fn(), onOpenAccount: jest.fn() });
+    expect(screen.getAllByRole("link")).toHaveLength(8);
+    expect(screen.queryByLabelText(/^Current 2,/)).toBeNull();
+    await userEvent.setup().press(screen.getByText("Show all debts"));
+    expect(screen.getAllByRole("link")).toHaveLength(10);
+  });
+
   it("offline the rows are read-only", async () => {
     await draw(debtListStates.offline);
     expect(screen.queryByRole("link")).toBeNull();

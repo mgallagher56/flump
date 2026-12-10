@@ -143,8 +143,47 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
     </ul>
   );
 
+  const renderOverdrawn = (rows: ReadonlyArray<OverdrawnCurrentAccount>, label: string) => (
+    <ul aria-label={label} className={listReset}>
+      {rows.map((account) => (
+        <li
+          className={rowItem}
+          data-list-row=""
+          data-overdrawn-account={account.id}
+          key={account.id}
+        >
+          <div className={rowMain}>
+            <span className={rowName}>{account.name}</span>
+            <span className={rowDetail}>
+              Current account below zero
+              {account.limit !== null ? (
+                <>
+                  {" · "}
+                  <span>{`Overdraft limit ${formatCurrency(account.limit, { maximumFractionDigits: 0 })}`}</span>
+                </>
+              ) : null}
+            </span>
+          </div>
+          <div className={rowFigures}>
+            <span className={balanceFigure}>{formatCurrency(account.overdrawn)}</span>
+            <Button asChild size="sm" variant="ghost">
+              <Link aria-label={`View ${account.name}`} to={`/app/accounts/${account.id}`}>
+                View
+              </Link>
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  // The overdrawn rows follow the debts inside the same cap of eight: past it, both go in the drawer.
   const visible = debts.slice(0, VISIBLE_ROWS);
   const rest = debts.slice(VISIBLE_ROWS);
+  const overdrawnSlots = Math.max(0, VISIBLE_ROWS - debts.length);
+  const visibleOverdrawn = overdrawnAccounts.slice(0, overdrawnSlots);
+  const restOverdrawn = overdrawnAccounts.slice(overdrawnSlots);
+  const hiddenCount = rest.length + restOverdrawn.length;
 
   return (
     <PageSection
@@ -162,54 +201,24 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
         ) : (
           <>
             {visible.length > 0 ? renderRows(visible, "Your debts") : null}
-            {rest.length > 0 ? (
+            {visibleOverdrawn.length > 0
+              ? renderOverdrawn(visibleOverdrawn, "Overdrawn current accounts")
+              : null}
+            {hiddenCount > 0 ? (
               <div className={drawerWrap}>
                 <CollapsibleDrawer
                   closedLabel="Show all debts"
-                  itemCount={rest.length}
+                  itemCount={hiddenCount}
                   itemNoun={{ one: "more debt", other: "more debts" }}
                   openLabel="Hide the rest"
                   title="More debts"
                 >
-                  {renderRows(rest, "More debts")}
+                  {rest.length > 0 ? renderRows(rest, "More debts") : null}
+                  {restOverdrawn.length > 0
+                    ? renderOverdrawn(restOverdrawn, "More overdrawn current accounts")
+                    : null}
                 </CollapsibleDrawer>
               </div>
-            ) : null}
-            {overdrawnAccounts.length > 0 ? (
-              <ul aria-label="Overdrawn current accounts" className={listReset}>
-                {overdrawnAccounts.map((account) => (
-                  <li
-                    className={rowItem}
-                    data-list-row=""
-                    data-overdrawn-account={account.id}
-                    key={account.id}
-                  >
-                    <div className={rowMain}>
-                      <span className={rowName}>{account.name}</span>
-                      <span className={rowDetail}>
-                        Current account below zero
-                        {account.limit !== null ? (
-                          <>
-                            {" · "}
-                            <span>{`Overdraft limit ${formatCurrency(account.limit, { maximumFractionDigits: 0 })}`}</span>
-                          </>
-                        ) : null}
-                      </span>
-                    </div>
-                    <div className={rowFigures}>
-                      <span className={balanceFigure}>{formatCurrency(account.overdrawn)}</span>
-                      <Button asChild size="sm" variant="ghost">
-                        <Link
-                          aria-label={`View ${account.name}`}
-                          to={`/app/accounts/${account.id}`}
-                        >
-                          View
-                        </Link>
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
             ) : null}
           </>
         )}
