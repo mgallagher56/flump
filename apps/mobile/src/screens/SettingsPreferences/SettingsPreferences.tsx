@@ -15,6 +15,7 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
+import { QuickActionsSetting } from "../../components/QuickActionsSetting/QuickActionsSetting";
 import { Screen } from "../../components/Screen/Screen";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
@@ -23,7 +24,14 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { CHECK_IN_REMINDER, checkInDayLabel, PHONE_TABS, PROFILE, SAVE } from "../../copy/settings";
+import {
+  CHECK_IN_REMINDER,
+  checkInDayLabel,
+  PHONE_TABS,
+  PROFILE,
+  QUICK_ACTIONS,
+  SAVE,
+} from "../../copy/settings";
 import { useAccounts } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import { profileEmploymentType, useProfile } from "../../data/profile";
@@ -40,6 +48,9 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
 
 const EDGES = ["right", "bottom", "left"] as const;
 
+/** A group the page can open at. */
+type PreferencesFocus = "netWorth" | "quickActions";
+
 export interface SettingsPreferencesProps {
   /** Restored without reaching Flump: the page says so and sends nothing. */
   offline: boolean;
@@ -47,8 +58,11 @@ export interface SettingsPreferencesProps {
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  /** Opens at the net worth choices (Home's and Accounts' "Change what counts"). */
-  focus?: "netWorth";
+  /**
+   * Opens at the net worth choices (Home's and Accounts' "Change what counts") or at the quick
+   * actions picker (the plus menu's "Choose quick actions").
+   */
+  focus?: PreferencesFocus;
   /** Device check-in reminder controller; defaults to the session's reminder. */
   reminder?: CheckInReminder;
 }
@@ -148,7 +162,7 @@ function PreferencesForm({
 }: {
   profile: AppProfile;
   choices: NetWorthChoicesAvailable | null;
-  focus?: "netWorth";
+  focus?: PreferencesFocus;
   offline: boolean;
   reminder?: CheckInReminder;
 }) {
@@ -158,6 +172,14 @@ function PreferencesForm({
     : online;
   const scroll = useRef<ScrollViewInstance>(null);
   const scrolled = useRef(false);
+  // Scrolls once to the group asked for, when it is laid out.
+  const openAt = (group: PreferencesFocus) => (y: number) => {
+    if (focus !== group || scrolled.current) {
+      return;
+    }
+    scrolled.current = true;
+    scroll.current?.scrollTo({ y, animated: false });
+  };
   return (
     <Screen
       edges={EDGES}
@@ -182,17 +204,12 @@ function PreferencesForm({
         />
       ) : null}
       <PhoneTabs profile={profile} saves={saves} />
+      <QuickActions profile={profile} saves={saves} onLayoutY={openAt("quickActions")} />
       <NetWorthChoices
         profile={profile}
         choices={choices}
         saves={saves}
-        onLayoutY={(y) => {
-          if (focus !== "netWorth" || scrolled.current) {
-            return;
-          }
-          scrolled.current = true;
-          scroll.current?.scrollTo({ y, animated: false });
-        }}
+        onLayoutY={openAt("netWorth")}
       />
       <CheckInDay profile={profile} saves={saves} reminder={reminder} />
       <Sections profile={profile} saves={saves} />
@@ -259,6 +276,44 @@ function PhoneTabs({ profile, saves }: { profile: AppProfile; saves: ProfileSave
         busy={saves.busy.has("phoneTabs")}
         disabled={saves.offline}
         onChange={(next) => void saves.save("phoneTabs", { phoneTabs: next })}
+      />
+    </Group>
+  );
+}
+
+/**
+ * Web's "Quick actions": the plus menu's own picks, up to four in order, saved straight away.
+ * Offline it shows the cached pick, disabled, as Phone tabs does.
+ */
+function QuickActions({
+  profile,
+  saves,
+  onLayoutY,
+}: {
+  profile: AppProfile;
+  saves: ProfileSaves;
+  onLayoutY: (y: number) => void;
+}) {
+  const shown =
+    saves.pending.quickActions !== undefined
+      ? saves.pending.quickActions
+      : (profile.quickActions ?? null);
+  const enabledPages = saves.pending.enabledPages ?? profile.enabledPages;
+  return (
+    <Group
+      title={QUICK_ACTIONS.title}
+      description={QUICK_ACTIONS.description}
+      error={saves.errors.quickActions}
+      testID="settings-quick-actions"
+      onLayoutY={onLayoutY}
+    >
+      <QuickActionsSetting
+        quickActions={shown}
+        enabledPages={enabledPages}
+        selfEmployed={profileEmploymentType(profile) === "self-employed"}
+        busy={saves.busy.has("quickActions")}
+        disabled={saves.offline}
+        onChange={(next) => void saves.save("quickActions", { quickActions: next })}
       />
     </Group>
   );

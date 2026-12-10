@@ -2,17 +2,11 @@ import { router } from "expo-router";
 import { profileEmploymentType } from "../../../src/data/profile";
 import { isSelfEmployedWorkVisible } from "../../../src/navigation/pageSwitches";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
+import { openLogWork } from "../../../src/navigation/quickActions";
 import { openSetupStep } from "../../../src/navigation/setupSteps";
 import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
 import { Home } from "../../../src/screens/Home/Home";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
-
-/**
- * Work log and invoicing, opened at its add sheet (Home's "Log work", web's `#log-work`). A fresh
- * `log` each press, so the page kept mounted as a tab opens the sheet again.
- */
-const openLogWork = () =>
-  router.push({ pathname: "/page/[key]", params: { key: "invoicing", log: String(Date.now()) } });
 
 const openBudgetWizard = () =>
   router.navigate({ pathname: "/budget", params: { setup: "common" } });

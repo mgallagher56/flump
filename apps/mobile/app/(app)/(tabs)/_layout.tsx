@@ -1,9 +1,12 @@
 import { Tabs } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
 import { AppHeader } from "../../../src/components/AppHeader/AppHeader";
 import { TabBar } from "../../../src/components/TabBar/TabBar";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { ALL_TAB_ROUTES, usePhoneTabs } from "../../../src/navigation/phoneTabs";
+import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
 import { useTheme } from "../../../src/theme/ThemeProvider/ThemeProvider";
 
 const MORE_ROUTE = "more";
@@ -17,52 +20,63 @@ const MORE_ROUTE = "more";
  * `/budget?setup=common`, `/pay?edit=1`) remain reachable with `activeKey === ""`. The other seven
  * send a page off the bar to `/page/<key>` (`useOnBarTab`). Until the profile says which tabs are
  * on the bar (`usePhoneTabs().waiting`) no bar is drawn, so the defaults never flash; a profile
- * that cannot be read draws the defaults.
+ * that cannot be read draws the defaults. The quick actions plus (`QuickActionsHost`) floats above
+ * the bar on every tab, at the bar's measured height.
  */
 export default function TabsLayout() {
   const theme = useTheme();
   const { items, waiting } = usePhoneTabs();
+  const [barHeight, setBarHeight] = useState(0);
 
   return (
-    <Tabs
-      screenOptions={({ navigation, route }) => ({
-        sceneStyle: { backgroundColor: theme.colors["surface.canvas"] },
-        header: ({ options }) => (
-          <AppHeader
-            title={options.title ?? ""}
-            orbArea={orbAreaFor(route.name)}
-            routeKey={route.key}
-            onOpenMenu={
-              route.name === MORE_ROUTE ? undefined : () => navigation.navigate(MORE_ROUTE)
-            }
-          />
-        ),
-      })}
-      tabBar={({ state, navigateToTab }) =>
-        waiting ? null : (
-          <TabBar
-            items={items}
-            activeKey={
-              items.find((tab) => tab.routeName === state.routes[state.index]?.name)?.key ?? ""
-            }
-            onSelect={(key) => {
-              const name = items.find((t) => t.key === key)?.routeName;
-              const route = state.routes.find((r) => r.name === name);
-              if (route) {
-                navigateToTab(route.key);
+    <QuickActionsHost under={barHeight}>
+      <Tabs
+        screenOptions={({ navigation, route }) => ({
+          sceneStyle: { backgroundColor: theme.colors["surface.canvas"] },
+          header: ({ options }) => (
+            <AppHeader
+              title={options.title ?? ""}
+              orbArea={orbAreaFor(route.name)}
+              routeKey={route.key}
+              onOpenMenu={
+                route.name === MORE_ROUTE ? undefined : () => navigation.navigate(MORE_ROUTE)
               }
-            }}
+            />
+          ),
+        })}
+        tabBar={({ state, navigateToTab }) =>
+          waiting ? null : (
+            <View
+              onLayout={(event) => {
+                const next = event.nativeEvent.layout.height;
+                setBarHeight((now) => (now === next ? now : next));
+              }}
+            >
+              <TabBar
+                items={items}
+                activeKey={
+                  items.find((tab) => tab.routeName === state.routes[state.index]?.name)?.key ?? ""
+                }
+                onSelect={(key) => {
+                  const name = items.find((t) => t.key === key)?.routeName;
+                  const route = state.routes.find((r) => r.name === name);
+                  if (route) {
+                    navigateToTab(route.key);
+                  }
+                }}
+              />
+            </View>
+          )
+        }
+      >
+        {ALL_TAB_ROUTES.map((tab) => (
+          <Tabs.Screen
+            key={tab.key}
+            name={tab.routeName}
+            options={{ title: pageTitleFor(tab.key) ?? tab.label }}
           />
-        )
-      }
-    >
-      {ALL_TAB_ROUTES.map((tab) => (
-        <Tabs.Screen
-          key={tab.key}
-          name={tab.routeName}
-          options={{ title: pageTitleFor(tab.key) ?? tab.label }}
-        />
-      ))}
-    </Tabs>
+        ))}
+      </Tabs>
+    </QuickActionsHost>
   );
 }

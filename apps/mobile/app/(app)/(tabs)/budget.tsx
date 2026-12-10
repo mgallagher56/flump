@@ -9,21 +9,30 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
  * own entries and the setup wizard (S15). Restored without reaching Flump, it shows the saved
  * figures with their age and no editing (S7), or says so with Try again, as Home does.
  * `?setup=common`, from setup's "Finish and add common budget items" or Home's strip, opens the
- * wizard once.
+ * wizard once. `?add=`, from the "Add an expense" quick action (a fresh value each time), opens the
+ * add sheet on everyday expenses once.
  */
 export default function BudgetTab() {
   const shell = useShell();
-  const { setup } = useLocalSearchParams<{ setup?: string }>();
+  const { setup, add } = useLocalSearchParams<{ setup?: string; add?: string }>();
   const forgetSetup = useCallback(() => router.setParams({ setup: undefined }), []);
+  const forgetAdd = useCallback(() => router.setParams({ add: undefined }), []);
   // Restored offline the page may be the Offline screen, which cannot act on the request: drop it
   // so it never opens unexpectedly once the connection is back. Through this screen's navigation,
   // as the imperative router is not ready yet at a launch.
-  const navigation = useNavigation<{ setParams: (params: { setup?: string }) => void }>();
+  const navigation = useNavigation<{
+    setParams: (params: { setup?: string; add?: string }) => void;
+  }>();
   useEffect(() => {
     if (shell.offline && setup !== undefined) {
       navigation.setParams({ setup: undefined });
     }
   }, [shell.offline, setup, navigation]);
+  useEffect(() => {
+    if (shell.offline && add !== undefined) {
+      navigation.setParams({ add: undefined });
+    }
+  }, [shell.offline, add, navigation]);
   return (
     <OfflineReading>
       <Budget
@@ -34,6 +43,8 @@ export default function BudgetTab() {
         onAddSalary={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
         openWizard={setup === "common"}
         onWizardOpened={forgetSetup}
+        addRequest={add}
+        onAddHandled={forgetAdd}
         links={{
           budget: webLink(shell, BUDGET_WEB_ROUTE),
         }}

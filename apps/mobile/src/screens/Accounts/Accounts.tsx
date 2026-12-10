@@ -18,6 +18,7 @@ import type { AccountRow as Row } from "../../features/accounts/accountsModel";
 import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTiles";
 import { useAccountsList } from "../../features/accounts/useAccountsData";
 import type { AccountsListState } from "../../features/accounts/useAccountsData";
+import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useAmountsHidden, useHideAmountsHere } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -49,8 +50,10 @@ export interface AccountsProps {
 /**
  * The Accounts tab (E12 S6, plan 9.9): the total of the accounts listed with what it leaves out,
  * the way to history and the check-in, then what you own, what you owe and what is not counted,
- * each row one account. Laid out as the approved prototype (W1): the page's line and "Add account"
- * under the title, the hero card, then each group under its stamp tile with a tile on every row.
+ * each row one account. Laid out as the approved prototype (W1): the page's line under the title,
+ * the hero card, then each group under its stamp tile with a tile on every row. "Add account" is
+ * the page's own action in the quick actions plus menu (build spec, 10 Dec 2026), and the empty
+ * state's button.
  * With Hide amounts on (E12 S18) every amount here, saved figures offline included, is the mask.
  */
 export function Accounts({
@@ -121,6 +124,19 @@ function Body({
   const offline = useContext(ShellContext)?.offline ?? false;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // The page's main action lives in the plus menu ("On this page"), never offline or on an error.
+  usePageActions(
+    offline || state.status === "error"
+      ? []
+      : [
+          {
+            id: "add-account",
+            label: ACCOUNTS.addAccount,
+            onPress: onAddAccount,
+            sameAs: "addAccount",
+          },
+        ],
+  );
   // Nothing for 200 ms, then blocks for at least 400 ms. A refetch keeps the list on screen.
   const skeleton = useDelayedLoading(state.status === "loading");
   // Hidden (E12 S18, owner decision 9 Dec 2026): the below-zero note would give a masked
@@ -199,16 +215,9 @@ function Body({
   );
   return (
     <>
-      {/* Web's page header on a phone: its line, then its one action (the primary button). */}
+      {/* Web's page header on a phone: its line. Its action is in the quick actions plus menu. */}
       <View style={styles.intro} testID="accounts-intro">
         <Text color="secondary">{ACCOUNTS.pageDescription}</Text>
-        {offline ? null : (
-          <Button
-            label={ACCOUNTS.addAccount}
-            testID="accounts-add-account"
-            onPress={onAddAccount}
-          />
-        )}
       </View>
       <HeroFigure
         label={ACCOUNTS.heroLabel}

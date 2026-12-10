@@ -1,0 +1,88 @@
+import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { QuickActionsButton } from "../components/QuickActionsButton/QuickActionsButton";
+import {
+  quickActionsGap,
+  quickActionsRoom,
+} from "../components/QuickActionsButton/QuickActionsButton.styles";
+import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
+import { PageActionsContext, QuickActionsRoomContext, usePageActionsRegistry } from "./pageActions";
+import { usePhoneTabs } from "./phoneTabs";
+import {
+  openQuickActionsSettings,
+  resolveMobileQuickActions,
+  useOpenQuickAction,
+} from "./quickActions";
+import { useShell } from "./shell";
+
+const styles = StyleSheet.create({ page: { flex: 1 } });
+
+export interface QuickActionsHostProps {
+  /**
+   * What the plus sits above at the bottom of the host: the tab bar's height (its safe area
+   * included) under the tabs, the bottom safe area on a stacked page.
+   */
+  under: number;
+  /**
+   * The page runs down over `under` (a stacked page, which has no tab bar), so its content needs
+   * that much more room below to scroll clear of the plus. Under the tabs the page ends at the bar.
+   */
+  pageReachesBottom?: boolean;
+  children: ReactNode;
+}
+
+/**
+ * Where the plus lives (Marc, 10 Dec 2026 build spec): the tabs layout and a stacked page each wrap
+ * their pages in one. It holds the focused page's own actions (`usePageActions`), gives scrolling
+ * pages room below their content for the plus (`QuickActionsRoomContext`), and draws the plus over
+ * the pages with the person's quick actions from the live or cached profile, less any the page's
+ * own actions repeat. Offline every action writes (the pages hide their add buttons offline the
+ * same way), so there is no plus; nor while the profile is first being read, as the tab bar waits.
+ * While the menu is open the pages are hidden from screen readers, so focus stays in the menu.
+ */
+export function QuickActionsHost({
+  under,
+  pageReachesBottom = false,
+  children,
+}: QuickActionsHostProps) {
+  const theme = useTheme();
+  const shell = useShell();
+  const { profile, waiting } = usePhoneTabs();
+  const { actions, registry } = usePageActionsRegistry();
+  const openQuickAction = useOpenQuickAction();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const shown = !shell.offline && !waiting;
+  const open = shown && menuOpen;
+  const quickActions = useMemo(() => {
+    const repeated = new Set(actions.flatMap((action) => (action.sameAs ? [action.sameAs] : [])));
+    return resolveMobileQuickActions(profile.data).filter((key) => !repeated.has(key));
+  }, [actions, profile.data]);
+  const room = shown ? quickActionsRoom(theme) + (pageReachesBottom ? under : 0) : 0;
+  return (
+    <PageActionsContext.Provider value={registry}>
+      <View style={styles.page}>
+        <QuickActionsRoomContext.Provider value={room}>
+          <View
+            style={styles.page}
+            accessibilityElementsHidden={open}
+            importantForAccessibility={open ? "no-hide-descendants" : "auto"}
+            testID="quick-actions-host-page"
+          >
+            {children}
+          </View>
+        </QuickActionsRoomContext.Provider>
+        {shown ? (
+          <QuickActionsButton
+            pageActions={actions}
+            quickActions={quickActions}
+            bottom={under + quickActionsGap(theme)}
+            onQuickAction={openQuickAction}
+            onChoose={openQuickActionsSettings}
+            onOpenChange={setMenuOpen}
+          />
+        ) : null}
+      </View>
+    </PageActionsContext.Provider>
+  );
+}

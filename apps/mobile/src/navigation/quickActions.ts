@@ -1,0 +1,197 @@
+import {
+  DEFAULT_QUICK_ACTIONS,
+  QUICK_ACTION_LABELS,
+  QUICK_ACTION_MAX,
+  resolveQuickActions,
+} from "@flump/api-contract";
+import type { QuickActionKey } from "@flump/api-contract";
+import { router } from "expo-router";
+import { useCallback } from "react";
+import { profileEmploymentType } from "../data/profile";
+import { useOpenTab } from "./openTab";
+import { isPageEnabled, isSelfEmployedWorkVisible } from "./pageSwitches";
+import type { MoreNavFacts, PageKey } from "./pageSwitches";
+
+/**
+ * The phone quick actions (Marc, 10 Dec 2026 build spec): what each key opens, which page it
+ * belongs to, and the list the plus menu shows for a profile. Web's phone menu reads the same
+ * keys, default and labels from `@flump/api-contract`.
+ */
+
+let requests = 0;
+
+/**
+ * A fresh value for a request param (`log`, `add`), so a page kept mounted as a tab takes the next
+ * request too, even two in the same millisecond.
+ */
+function freshRequest(): string {
+  requests += 1;
+  return `${Date.now()}-${requests}`;
+}
+
+/**
+ * Work log and invoicing, opened at its add sheet (Home's "Log work", the "Log work" quick action,
+ * web's `#log-work`). A fresh `log` each press, so the page kept mounted as a tab opens the sheet
+ * again.
+ */
+export const openLogWork = () =>
+  router.push({ pathname: "/page/[key]", params: { key: "invoicing", log: freshRequest() } });
+
+/** The account add form (E12 S8), opened on a starting type when one is given. */
+export const openAddAccount = (type?: string) =>
+  type === undefined
+    ? router.push("/accounts/new")
+    : router.push({ pathname: "/accounts/new", params: { type } });
+
+/** The account form's starting types for the debt, pension pot and savings quick actions. */
+export const ADD_ACCOUNT_TYPE = {
+  debt: "Credit Card",
+  pensionPot: "Pension",
+  savings: "Saving",
+  mortgage: "Mortgage",
+} as const;
+
+/** Budget's `add` value that opens its add sheet on everyday expenses. */
+const ADD_EXPENSE_REQUEST_PREFIX = "expense";
+
+/**
+ * Settings, Preferences at the quick actions picker (the menu's "Choose quick actions"). Matches
+ * the route's `focus` param.
+ */
+export const QUICK_ACTIONS_SETTINGS_FOCUS = "quick-actions";
+
+/**
+ * The page each quick action belongs to: hidden while that page is switched off (Sections you
+ * use). Log work follows `isSelfEmployedWorkVisible`, as Work log and invoicing does in More. The
+ * check-in belongs to no switchable page, so it is always offered.
+ */
+const QUICK_ACTION_PAGE: Readonly<Record<QuickActionKey, PageKey | "selfEmployedWork" | null>> = {
+  addAccount: "accounts",
+  addExpense: "budget",
+  logWork: "selfEmployedWork",
+  checkIn: null,
+  addDebt: "debt",
+  addPensionPot: "pension",
+  addSavingsAccount: "savings",
+};
+
+/** Whether a quick action's page is on for this person, so the menu may offer it. */
+export function isQuickActionAvailable(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  key: QuickActionKey,
+  facts: MoreNavFacts = {},
+): boolean {
+  const page = QUICK_ACTION_PAGE[key];
+  if (page === null) {
+    return true;
+  }
+  return page === "selfEmployedWork"
+    ? isSelfEmployedWorkVisible(enabledPages, facts)
+    : isPageEnabled(enabledPages, page);
+}
+
+/**
+ * The quick actions the menu shows for a profile, through the contract's `resolveQuickActions`:
+ * the saved pick (or the defaults) in order, less the keys whose page is off. With no profile read
+ * yet, the defaults for the default pages.
+ */
+export function resolveMobileQuickActions(
+  profile:
+    | {
+        readonly quickActions?: ReadonlyArray<string> | null;
+        readonly enabledPages?: ReadonlyArray<string> | null;
+        readonly employmentType?: unknown;
+      }
+    | null
+    | undefined,
+): Array<QuickActionKey> {
+  if (!profile) {
+    return resolveQuickActions(DEFAULT_QUICK_ACTIONS, (key) => isQuickActionAvailable(null, key));
+  }
+  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed" };
+  return resolveQuickActions(profile.quickActions, (key) =>
+    isQuickActionAvailable(profile.enabledPages, key, facts),
+  );
+}
+
+/** A quick action's words, as the menu and Settings show them. */
+export function quickActionLabel(key: QuickActionKey): string {
+  return QUICK_ACTION_LABELS[key];
+}
+
+/**
+ * Opens a quick action's add flow: the account form (on a starting type for a debt, a pension pot
+ * or savings), the check-in, Work log and invoicing at its add sheet, or Budget at its add sheet on
+ * everyday expenses (`/budget?add=`, a fresh value each time, as Work log's `log`).
+ */
+export function useOpenQuickAction(): (key: QuickActionKey) => void {
+  const openTab = useOpenTab();
+  return useCallback(
+    (key: QuickActionKey) => {
+      switch (key) {
+        case "addAccount":
+          openAddAccount();
+          return;
+        case "checkIn":
+          router.push("/check-in");
+          return;
+        case "logWork":
+          openLogWork();
+          return;
+        case "addExpense":
+          openTab({
+            pathname: "/budget",
+            params: { add: `${ADD_EXPENSE_REQUEST_PREFIX}-${freshRequest()}` },
+          });
+          return;
+        case "addDebt":
+          openAddAccount(ADD_ACCOUNT_TYPE.debt);
+          return;
+        case "addPensionPot":
+          openAddAccount(ADD_ACCOUNT_TYPE.pensionPot);
+          return;
+        case "addSavingsAccount":
+          openAddAccount(ADD_ACCOUNT_TYPE.savings);
+          return;
+      }
+    },
+    [openTab],
+  );
+}
+
+/** Settings, Preferences opened at the quick actions picker. */
+export const openQuickActionsSettings = () =>
+  router.push({
+    pathname: "/settings/preferences",
+    params: { focus: QUICK_ACTIONS_SETTINGS_FOCUS },
+  });
+
+/** The saved pick (or the defaults) as distinct known keys, available or not, for Settings. */
+export function quickActionsPickOf(saved: ReadonlyArray<string> | null | undefined) {
+  return resolveQuickActions(saved, () => true);
+}
+
+/**
+ * Settings' pickers: puts `key` in `slot` of the pick, or empties the slot when `key` is null. A
+ * key already in another slot swaps with the one it replaces, as the phone tab pickers do. The
+ * result has no gaps: a pick in a slot after an empty one moves up.
+ */
+export function placeQuickAction(
+  pick: ReadonlyArray<QuickActionKey>,
+  slot: number,
+  key: QuickActionKey | null,
+): Array<QuickActionKey> {
+  const slots: Array<QuickActionKey | null> = Array.from(
+    { length: QUICK_ACTION_MAX },
+    (_, index) => pick[index] ?? null,
+  );
+  if (slot < 0 || slot >= QUICK_ACTION_MAX) {
+    return [...pick];
+  }
+  const other = key === null ? -1 : slots.indexOf(key);
+  if (other !== -1 && other !== slot) {
+    slots[other] = slots[slot] ?? null;
+  }
+  slots[slot] = key;
+  return slots.filter((value): value is QuickActionKey => value !== null);
+}

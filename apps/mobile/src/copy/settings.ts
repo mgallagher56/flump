@@ -166,6 +166,20 @@ export const CHECK_IN_REMINDER = {
  * Web's Phone tabs section in Settings, word for word (`PhoneTabsSetting.tsx`), except that the
  * description's second sentence names the other place the choice applies: on the phone, the website.
  */
+/** The plus menu's "Your quick actions", picked in Settings beside Phone tabs (web's words). */
+export const QUICK_ACTIONS = {
+  title: "Quick actions",
+  description:
+    "The plus button above the tab bar opens a menu. It shows what you can add on the page you are on, then the quick actions you choose here.",
+  choiceLine:
+    "Choose up to four, in the order you want them. The Flump website uses the same choice.",
+  slotLabels: ["First action", "Second action", "Third action", "Fourth action"] as const,
+  none: "None",
+  defaultButton: "Use the default actions",
+  switchedOff: "(switched off)",
+  switchedOffNote: "A quick action for a page you have switched off is not shown in the menu.",
+} as const;
+
 export const PHONE_TABS = {
   title: "Phone tabs",
   description:

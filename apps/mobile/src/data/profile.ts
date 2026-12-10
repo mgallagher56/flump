@@ -43,6 +43,8 @@ export const AppProfile = UserProfileResponse.pick({
   .extend({
     // The contract defaults a missing phoneTabs to null; keep absent when omitted so {} stays {}.
     phoneTabs: UserProfileResponse.shape.phoneTabs.unwrap().optional(),
+    // The same for the quick actions the plus menu shows: null is the defaults, absent stays absent.
+    quickActions: UserProfileResponse.shape.quickActions.unwrap().optional(),
   })
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;

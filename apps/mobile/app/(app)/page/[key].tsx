@@ -1,12 +1,14 @@
 import { isPhoneTabKey } from "@flump/api-contract";
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useContext, useMemo } from "react";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { findMorePage } from "../../../src/navigation/navItems";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
+import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
 import {
   DebtSectionPage,
   MORTGAGE_ESTIMATES_KEY,
@@ -59,6 +61,8 @@ export default function MorePageRoute() {
   // `log`: Home's "Log work" opens Work log and invoicing at its add sheet, here or on its tab.
   const { key, log } = useLocalSearchParams<{ key: string; log?: string }>();
   const { activeKeys, waiting } = usePhoneTabs();
+  // The quick actions plus sits above the bottom safe area here, as there is no tab bar.
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   // On its tab, Work log and invoicing still gets the "Log work" request. Kept the same object
   // between renders, so the dismiss runs once.
   const dismissHref = useMemo<Href | undefined>(
@@ -84,7 +88,9 @@ export default function MorePageRoute() {
         </>
       ) : (
         // On the bar, the tab gets the request; this page only closes.
-        <MorePageBody pageKey={key ?? ""} logRequest={tabPath ? undefined : log} />
+        <QuickActionsHost under={bottomInset} pageReachesBottom>
+          <MorePageBody pageKey={key ?? ""} logRequest={tabPath ? undefined : log} />
+        </QuickActionsHost>
       )}
     </>
   );

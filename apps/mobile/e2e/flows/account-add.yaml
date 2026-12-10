@@ -83,16 +83,22 @@ appId: app.flump.mobile
       id: "home-hero"
     timeout: 30000
 # A student loan needs its repayment plan: web's words, and the form stays.
+# With an account listed there is no button on the page (build spec, 10 Dec 2026): the quick
+# actions plus above the tab bar holds the page's "Add account" under "On this page".
 - tapOn:
     id: "tab-accounts"
-- scrollUntilVisible:
-    element:
-      id: "accounts-add-account"
-    direction: DOWN
-    centerElement: true
+- extendedWaitUntil:
+    visible:
+      id: "accounts-hero"
+    timeout: 30000
+- tapOn:
+    id: "quick-actions-button"
+- extendedWaitUntil:
+    visible:
+      id: "quick-actions-menu"
     timeout: 10000
 - tapOn:
-    id: "accounts-add-account"
+    id: "quick-actions-page-add-account"
 - tapOn:
     id: "account-form-name"
 - inputText: "Student loan"

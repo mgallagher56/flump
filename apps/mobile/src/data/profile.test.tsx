@@ -79,6 +79,33 @@ describe("patchProfile", () => {
       { phoneTabs: null },
     ]);
   });
+
+  it("sends quickActions picks in order, an empty pick, and null for the default actions", async () => {
+    const api = fakeApi({ "PATCH /user-profile": () => ({}) });
+    await patchProfile(api.client, { quickActions: ["checkIn", "addDebt"] }, UPDATED_AT);
+    await patchProfile(api.client, { quickActions: [] }, UPDATED_AT);
+    await patchProfile(api.client, { quickActions: null }, UPDATED_AT);
+    expect(api.calls.map((c) => c.body)).toEqual([
+      { quickActions: ["checkIn", "addDebt"] },
+      { quickActions: [] },
+      { quickActions: null },
+    ]);
+    // Each carries If-Match from the version last read (etagFor: the instant in quotes).
+    const ifMatch = (api.calls as Array<{ ifMatch?: string }>).map((c) => c.ifMatch);
+    expect(ifMatch).toEqual(Array(3).fill('"2026-11-20T09:15:00.000Z"'));
+  });
+
+  it("refuses five quick actions, before any request", async () => {
+    const api = fakeApi({ "PATCH /user-profile": () => ({}) });
+    await expect(
+      patchProfile(
+        api.client,
+        { quickActions: ["addAccount", "addExpense", "logWork", "checkIn", "addDebt"] },
+        UPDATED_AT,
+      ),
+    ).rejects.toThrow();
+    expect(api.request).not.toHaveBeenCalled();
+  });
 });
 
 describe("the profile pick", () => {
@@ -92,11 +119,14 @@ describe("the profile pick", () => {
     expect(AppProfile.parse({ phoneTabs: ["debt", "pension", "mortgage"] })).toEqual({
       phoneTabs: ["debt", "pension", "mortgage"],
     });
+    expect(AppProfile.parse({ quickActions: null })).toEqual({ quickActions: null });
+    expect(AppProfile.parse({ quickActions: ["checkIn"] })).toEqual({ quickActions: ["checkIn"] });
   });
 
   it("refuses a field of the wrong type, so a broken answer is out of step", () => {
     expect(AppProfile.safeParse({ enabledPages: "tax" }).success).toBe(false);
     expect(AppProfile.safeParse({ phoneTabs: "tax" }).success).toBe(false);
+    expect(AppProfile.safeParse({ quickActions: "checkIn" }).success).toBe(false);
   });
 });
 

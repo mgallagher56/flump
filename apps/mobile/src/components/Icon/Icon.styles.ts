@@ -18,6 +18,7 @@ export type IconColor =
   | "sky"
   | "decor"
   | "onHero"
+  | "onPrimary"
   | "positive";
 
 /** The redesign's small stamp behind a glyph (spec 3.4; web's W1 `Icon` API). */
@@ -84,6 +85,8 @@ export const createStyles = (theme: Theme) => ({
     decor: theme.colors.accent,
     /** The hero card's ink (`text.onHero`), for the change arrow beside its words. */
     onHero: theme.colors["text.onHero"],
+    /** On a filled primary control (the quick actions plus): the primary button's own ink. */
+    onPrimary: theme.colors["primary.foreground"],
     /** A done mark (E12 S15): the semantic positive ink, never a named colour. */
     positive: theme.colors["status.positive.text"],
   } satisfies Record<IconColor, string>,

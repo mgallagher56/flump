@@ -253,12 +253,16 @@ describe("restoring", () => {
     }
   });
 
-  it("round-trips custom phoneTabs on the cached profile", async () => {
+  it("round-trips custom phoneTabs and quickActions on the cached profile", async () => {
     const store = memoryStore();
     const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
     const online = testQueryClient();
     const stop = cache.watch(online, () => true);
-    const customProfile = { ...ANSWERS.userProfile, phoneTabs: ["debt", "pension", "mortgage"] };
+    const customProfile = {
+      ...ANSWERS.userProfile,
+      phoneTabs: ["debt", "pension", "mortgage"],
+      quickActions: ["checkIn", "addDebt"],
+    };
     jest.setSystemTime(NOW - HOUR);
     for (const name of NAMES) {
       await online.fetchQuery({

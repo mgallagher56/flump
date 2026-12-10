@@ -2,7 +2,7 @@ import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { CHECK_IN_REMINDER, PHONE_TABS, SAVE } from "../../copy/settings";
+import { CHECK_IN_REMINDER, PHONE_TABS, QUICK_ACTIONS, SAVE } from "../../copy/settings";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { AppProfile } from "../../data/profile";
 import { CHECK_IN_REMINDER_IDENTIFIER, memoryCheckInReminder } from "../../device/checkInReminder";
@@ -77,11 +77,12 @@ describe("SettingsPreferences", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows Phone tabs, net worth choices, check-in day and Sections you use in order", async () => {
+  it("shows Phone tabs, Quick actions, net worth choices, check-in day and Sections you use in order", async () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
     await settle();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Phone tabs",
+      "Quick actions",
       "What counts in your net worth",
       "Monthly check-in",
       "Sections you use",
@@ -864,6 +865,106 @@ describe("SettingsPreferences", () => {
       await fireEvent.press(screen.getByTestId(id));
     }
     expect(screen.queryByTestId("settings-phone-tab-2-sheet")).toBeNull();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("Quick actions says what the plus does and saves a pick straight away with If-Match", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          Object.assign(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+    expect(screen.getByText(QUICK_ACTIONS.description)).toBeOnTheScreen();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByTestId("settings-quick-action-4"));
+    await user.press(screen.getByRole("radio", { name: "Add a debt" }));
+    await settle();
+    expect(patches(api)).toEqual([
+      {
+        method: "PATCH",
+        path: "/user-profile",
+        body: { quickActions: ["addExpense", "addAccount", "checkIn", "addDebt"] },
+        ifMatch: `"${NOW().toISOString()}"`,
+      },
+    ]);
+    expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
+    expect(screen.getByRole("button", { name: "Fourth action, Add a debt" })).toBeOnTheScreen();
+    expect(
+      screen.getByTestId("settings-quick-actions-default").props.accessibilityState,
+    ).toMatchObject({ disabled: false });
+  });
+
+  it("Quick actions Use the default actions sends null with If-Match", async () => {
+    const h = household(OWNER);
+    Object.assign(h.profile, { quickActions: ["checkIn"] });
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          Object.assign(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+    expect(screen.getByRole("button", { name: "Second action, None" })).toBeOnTheScreen();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByTestId("settings-quick-actions-default"));
+    await settle();
+    expect(patches(api)).toEqual([
+      {
+        method: "PATCH",
+        path: "/user-profile",
+        body: { quickActions: null },
+        ifMatch: `"${NOW().toISOString()}"`,
+      },
+    ]);
+    expect(screen.getByRole("button", { name: "Second action, Add an account" })).toBeOnTheScreen();
+    expect(
+      screen.getByTestId("settings-quick-actions-default").props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+  });
+
+  it("opened from the plus menu's Choose quick actions, it scrolls to Quick actions once", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    scrollTo.mockClear();
+    await preferencesPage(fakeApi(routes(household(OWNER))), { focus: "quickActions" });
+    await settle();
+    await fireEvent(screen.getByTestId("settings-net-worth"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 900, width: 1, height: 1 } },
+    });
+    const group = screen.getByTestId("settings-quick-actions");
+    await fireEvent(group, "layout", {
+      nativeEvent: { layout: { x: 0, y: 420, width: 1, height: 1 } },
+    });
+    await fireEvent(group, "layout", {
+      nativeEvent: { layout: { x: 0, y: 480, width: 1, height: 1 } },
+    });
+    expect(scrollTo.mock.calls).toEqual([[{ y: 420, animated: false }]]);
+  });
+
+  it("Quick actions shows the saved pick, disabled, when the connection drops", async () => {
+    const h = household(OWNER);
+    Object.assign(h.profile, { quickActions: ["addDebt", "checkIn"] });
+    const patch = jest.fn((body: unknown) => Object.assign(h.profile, body));
+    const api = fakeApi(routes(h, { "PATCH /user-profile": patch }));
+    const { ui, queryClient } = withApi(<SettingsPreferences {...props()} />, api.client);
+    const { rerender } = await render(ui);
+    await settle();
+    await act(async () =>
+      rerender(
+        withApi(<SettingsPreferences {...props({ offline: true })} />, api.client, queryClient).ui,
+      ),
+    );
+    expect(screen.getByRole("button", { name: "First action, Add a debt" })).toBeOnTheScreen();
+    for (const id of ["settings-quick-action-1", "settings-quick-actions-default"]) {
+      expect(screen.getByTestId(id).props.accessibilityState).toMatchObject({ disabled: true });
+      await fireEvent.press(screen.getByTestId(id));
+    }
+    expect(screen.queryByTestId("settings-quick-action-1-sheet")).toBeNull();
     expect(patch).not.toHaveBeenCalled();
   });
 });

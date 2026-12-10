@@ -1,0 +1,112 @@
+import type { QuickActionKey } from "@flump/api-contract";
+import { NavigationContext } from "expo-router/react-navigation";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+
+/**
+ * A page's own main action, shown under "On this page" in the plus menu (Marc, 10 Dec 2026 build
+ * spec): phones have no in-page main button, so the plus is the only place for it.
+ */
+export interface PageAction {
+  /** Stable for the page; the menu item's test id is `quick-actions-page-<id>`. */
+  readonly id: string;
+  readonly label: string;
+  readonly onPress: () => void;
+  /** The quick action this repeats, left out of "Your quick actions" while this page shows. */
+  readonly sameAs?: QuickActionKey;
+}
+
+/** Which page reported the actions held: a symbol each page makes for itself. */
+export type PageActionsOwner = symbol;
+
+export interface PageActionsRegistry {
+  /** The focused page's actions, replacing the last page's. */
+  set(owner: PageActionsOwner, actions: ReadonlyArray<PageAction>): void;
+  /** Clears them, only if `owner` set the ones held now. */
+  clear(owner: PageActionsOwner): void;
+}
+
+/** What a page tells about its focus: a navigator screen's `navigation` gives this. */
+export interface PageFocus {
+  isFocused(): boolean;
+  addListener(event: "focus" | "blur", listener: () => void): () => void;
+}
+
+/** The host's side of the registry. */
+export interface PageActionsHost {
+  /** The focused page's actions. */
+  readonly actions: ReadonlyArray<PageAction>;
+  readonly registry: PageActionsRegistry;
+}
+
+/** Provided by the plus's host (the tabs layout, a stacked page); null outside one (tests). */
+export const PageActionsContext = createContext<PageActionsRegistry | null>(null);
+
+/**
+ * The room the plus takes above the page's bottom edge, added below a scrolling page's content so
+ * the last row can scroll clear of it. 0 where no plus shows.
+ */
+export const QuickActionsRoomContext = createContext(0);
+
+const NONE: ReadonlyArray<PageAction> = [];
+
+/** The host's side: the focused page's actions and the registry pages report them to. */
+export function usePageActionsRegistry(): PageActionsHost {
+  const [held, setHeld] = useState<{
+    owner: PageActionsOwner;
+    actions: ReadonlyArray<PageAction>;
+  } | null>(null);
+  const registry = useMemo<PageActionsRegistry>(
+    () => ({
+      set: (owner, actions) => setHeld({ owner, actions }),
+      clear: (owner) => setHeld((now) => (now?.owner === owner ? null : now)),
+    }),
+    [],
+  );
+  return { actions: held?.actions ?? NONE, registry };
+}
+
+/**
+ * A page's side: reports its own main actions to the plus menu while the page is focused. Tabs stay
+ * mounted, so a tab reports on focus and clears on blur (and on unmount). Outside a navigator (a
+ * screen test) the page counts as focused; outside a host it does nothing. The latest `onPress` is
+ * always the one called, so a page need not keep its handlers stable.
+ */
+export function usePageActions(actions: ReadonlyArray<PageAction>): void {
+  usePageActionsWithFocus(actions, useContext(NavigationContext));
+}
+
+/** `usePageActions` with the page's focus given: undefined counts as focused (no navigator). */
+export function usePageActionsWithFocus(
+  actions: ReadonlyArray<PageAction>,
+  navigation: PageFocus | undefined,
+): void {
+  const registry = useContext(PageActionsContext);
+  const latest = useRef(actions);
+  useEffect(() => {
+    latest.current = actions;
+  }, [actions]);
+  // What the menu shows changes only when an action comes, goes or is renamed.
+  const shape = actions.map((a) => [a.id, a.label, a.sameAs ?? ""].join("\u0000")).join("\u0001");
+  useEffect(() => {
+    if (!registry) {
+      return;
+    }
+    const owner = Symbol("page");
+    const shown = latest.current.map((action) => ({
+      ...action,
+      onPress: () => latest.current.find((a) => a.id === action.id)?.onPress(),
+    }));
+    const report = () => registry.set(owner, shown);
+    if (!navigation || navigation.isFocused()) {
+      report();
+    }
+    const offFocus = navigation?.addListener("focus", report);
+    const offBlur = navigation?.addListener("blur", () => registry.clear(owner));
+    return () => {
+      offFocus?.();
+      offBlur?.();
+      registry.clear(owner);
+    };
+    // `shape` stands for `actions`: their handlers are read through `latest`.
+  }, [registry, navigation, shape]);
+}
