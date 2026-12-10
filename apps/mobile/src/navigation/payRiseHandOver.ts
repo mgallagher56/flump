@@ -3,8 +3,8 @@ import type { PayPage } from "@flump/finance-engine/pay";
 
 /**
  * The Pay hand-over (E12 S14, ruling 6): opened from Pay, the pay rise tool starts from the saved
- * pay details the Pay screen already holds, as web's take-home page seeds "The next £1,000"
- * (`TakeHomeCalculator.tsx`, `useNextPoundScenario`).
+ * pay details the Pay screen already holds (web's take-home page seeded its "next £1,000" the same
+ * way until 10 December 2026; web's calculator now starts from its examples).
  *
  * The details never travel in the route: a `flump://calculators/<slug>` link can carry anything,
  * so nothing in a URL may be labelled "your saved pay details". Pay leaves them here, in memory,

@@ -12,6 +12,7 @@ export const payChangeToolStates = {
     change: 5000,
     min: -31_500,
     payChange: {
+      held: 5000,
       monthly: 283,
       payBeforeTax: 416,
       parts: { incomeTax: 79, nationalInsurance: 33, pension: 21, studentLoan: 0, takeHome: 283 },
@@ -23,6 +24,7 @@ export const payChangeToolStates = {
     change: -5000,
     min: -31_500,
     payChange: {
+      held: -5000,
       monthly: -284,
       payBeforeTax: -417,
       parts: {

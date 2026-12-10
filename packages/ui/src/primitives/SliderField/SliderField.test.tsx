@@ -124,13 +124,14 @@ describe("SliderField Primitive", () => {
     expect(handleClear).toHaveBeenCalled();
   });
 
-  it("links helper text to the range input", () => {
+  it("links helper text to the range input and to the value box, where figures are typed", () => {
     render(
       <SliderField helperText="Help" label="Rate" max={10} min={0} value={1} onChange={vi.fn()} />,
     );
-    const id = screen.getByRole("slider").getAttribute("aria-describedby");
-    expect(id).toBeTruthy();
-    expect(document.getElementById(id ?? "")?.textContent).toBe("Help");
+    for (const field of [screen.getByRole("slider"), screen.getByLabelText("Rate input")]) {
+      const id = field.getAttribute("aria-describedby");
+      expect(document.getElementById(id ?? "")?.textContent).toBe("Help");
+    }
   });
 
   it("shows a label addon and adds describedBy ids to the slider and the pill", () => {
@@ -153,7 +154,11 @@ describe("SliderField Primitive", () => {
     const ids = screen.getByRole("slider").getAttribute("aria-describedby")?.split(" ") ?? [];
     expect(ids).toHaveLength(2);
     expect(ids).toContain("extra-help");
-    expect(screen.getByLabelText("Rate input").getAttribute("aria-describedby")).toBe("extra-help");
+    const pillIds = screen
+      .getByLabelText("Rate input")
+      .getAttribute("aria-describedby")
+      ?.split(" ");
+    expect(pillIds).toEqual(ids);
     // The label still names the slider.
     expect(screen.getByLabelText("Rate", { selector: "input[type=range]" })).toBeTruthy();
   });
@@ -544,7 +549,8 @@ describe("SliderField entry and edges", () => {
 
   it.each([
     [{ min: 0, step: 1 }, "numeric"],
-    [{ min: -10, step: 1 }, "decimal"],
+    // iOS's decimal keypad has no minus key, so a range below zero asks for the full keyboard.
+    [{ min: -10, step: 1 }, "text"],
     [{ min: 0, step: 0.5 }, "decimal"],
   ])("asks phones for a keypad that fits %j: %s", (props, mode) => {
     render(<SliderField label="Rate" max={100} value={5} onChange={vi.fn()} {...props} />);

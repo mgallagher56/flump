@@ -18,8 +18,8 @@ export interface PayRiseScenarioProps {
 export const PayRiseScenario: FC<PayRiseScenarioProps> = ({ monthlyIncrease, onRemove }) => (
   <div className={rowRoot()}>
     <p className={rowText()}>
-      Extra take-home pay from the pay rise you tried: <Money size="md" value={monthlyIncrease} /> a
-      month, added to what you save
+      Estimated extra take-home pay from the pay rise you tried:{" "}
+      <Money size="md" value={monthlyIncrease} /> a month, added to what you save
     </p>
     <Button size="sm" variant="outline" onClick={onRemove}>
       <Icon icon={X} size="sm" />

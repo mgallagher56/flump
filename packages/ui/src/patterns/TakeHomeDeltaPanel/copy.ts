@@ -165,9 +165,6 @@ export const EXPLORER_COPY = {
   tableRate: "Estimated share deducted from the next £1,000",
   modelPension: "Model a pension contribution",
   extraPension: "Extra pension contribution",
-  tabYourTakeHome: "Your take-home",
-  tabNextThousand: "The next £1,000",
-  tabsLabel: "Take-home tools",
   defaultBasis: "No salary saved, so this uses an example: £39,000 a year before tax",
 } as const;
 

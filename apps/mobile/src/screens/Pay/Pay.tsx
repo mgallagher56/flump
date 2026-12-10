@@ -554,8 +554,8 @@ function PayRise({
       collapsible
       showLabel={ZONE.show}
       summary={
-        modified && change !== null && monthly !== 0
-          ? zoneSummaryModified(change, monthly)
+        modified && payChange !== null && monthly !== 0
+          ? zoneSummaryModified(payChange.held, monthly)
           : zoneSummarySaved(savedSalary)
       }
       isModified={modified}

@@ -22,11 +22,14 @@ export interface PayChangeToolProps {
   min: number;
   /** The engine's `selectPayChange` for the change, worked out by the caller; null for no change. */
   payChange: PayChange | null;
-  /** Called with the typed change, held inside `min` and £50,000, or null while blank. */
+  /** Called with the typed change, or null while blank; held inside `min` and £50,000 on blur. */
   onChangeChange: (value: number | null) => void;
   /** Defaults to "pay-change". */
   testID?: string;
 }
+
+/** A minus typed alone, hyphen or true minus, with or without the pound sign. */
+const LONE_MINUS = /^\s*£?\s*[-\u2212]\s*£?\s*$/;
 
 /** "+£283", read as "plus £283". */
 const signedRow = (id: string, label: string, value: number) => ({
@@ -53,6 +56,7 @@ export function PayChangeTool({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const unreadable = useUnreadable({ change });
   const monthly = payChange?.monthly ?? 0;
+  const read = unreadable.read("change", (value: number | null) => onChangeChange(value));
   const rows = payChange
     ? [
         signedRow("payBeforeTax", PAY_CHANGE.payBeforeTax, payChange.payBeforeTax),
@@ -72,9 +76,16 @@ export function PayChangeTool({
         <CurrencyInput
           value={change}
           allowNegative
-          onValueChange={unreadable.read("change", (value) =>
-            onChangeChange(value === null ? null : Math.min(PAY_CHANGE_MAX, Math.max(min, value))),
-          )}
+          // Held inside the range once focus leaves, never mid-typing: the engine holds the
+          // figure it works out meanwhile (`selectPayChange`), and the outcome says so.
+          holdOnBlur={(value) => Math.min(PAY_CHANGE_MAX, Math.max(min, value))}
+          onValueChange={(value, text) => {
+            // A lone minus is a fall on its way, not words that cannot be read.
+            if (LONE_MINUS.test(text)) {
+              return;
+            }
+            read(value, text);
+          }}
           accessibilityLabel={PAY_CHANGE.label}
           testID={`${testID}-amount`}
         />

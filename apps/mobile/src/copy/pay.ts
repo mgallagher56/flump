@@ -128,7 +128,9 @@ export const zoneSummaryModified = (change: number, monthly: number) =>
 export const zoneAnnouncement = (monthly: number) =>
   monthly < 0
     ? `estimated change in take-home pay: ${pounds(-monthly)} a month less`
-    : `estimated change in take-home pay: ${pounds(monthly)} a month more`;
+    : monthly > 0
+      ? `estimated change in take-home pay: ${pounds(monthly)} a month more`
+      : "estimated change in take-home pay: £0 a month";
 
 /** Web's `PayChangeTool`, with a typed amount in place of the slider. */
 export const PAY_CHANGE = {

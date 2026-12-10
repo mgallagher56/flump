@@ -25,11 +25,15 @@ export const PAY_CHANGE_MAX = 50_000;
 export const PAY_CHANGE_STEP = 500;
 
 /**
- * The lowest change for a saved salary: £50,000 less, or less one £500 step than the whole salary
- * when that is smaller, since pay of £0 has no take-home estimate.
+ * The lowest change for a saved salary: £50,000 less, or, when the salary is smaller, the largest
+ * whole £500 step that still leaves some pay (pay of £0 has no take-home estimate). Whole steps, so
+ * a slider counting its £500 steps from here still reaches £0, the £5,000 start and £50,000.
  */
 export const payChangeMin = (savedSalary: number): number =>
-  -Math.min(PAY_CHANGE_MAX, Math.max(0, savedSalary - PAY_CHANGE_STEP));
+  -Math.min(
+    PAY_CHANGE_MAX,
+    Math.max(0, Math.ceil(savedSalary / PAY_CHANGE_STEP) * PAY_CHANGE_STEP - PAY_CHANGE_STEP),
+  );
 
 /** Plain names for the facts take-home needs, for the one setup prompt. */
 export const MISSING_LABELS: Partial<Record<MissingKey, string>> = {
@@ -187,6 +191,8 @@ export function selectPayPage(input: PayPageInput): PayPage {
  * positive figures and a fall negative ones.
  */
 export interface PayChange {
+  /** The change worked out, held inside `payChangeMin` and `PAY_CHANGE_MAX`, a year. */
+  held: number;
   monthly: number;
   /** The change in monthly pay before tax: the parts' changes added up. */
   payBeforeTax: number;
@@ -230,5 +236,5 @@ export function selectPayChange(page: PayPage, change: number): PayChange | null
   };
   const payBeforeTax =
     parts.incomeTax + parts.nationalInsurance + parts.pension + parts.studentLoan + parts.takeHome;
-  return { monthly: after.monthly - before.monthly, payBeforeTax, parts };
+  return { held, monthly: after.monthly - before.monthly, payBeforeTax, parts };
 }

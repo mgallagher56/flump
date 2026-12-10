@@ -42,7 +42,7 @@ export const Default: Story = {
       throw new Error("Zone toggle missing");
     }
     await userEvent.click(toggle);
-    const button = canvas.getAllByRole("button", { name: "Model this in savings" })[0];
+    const button = canvas.getAllByRole("button", { name: "Try this in your savings forecast" })[0];
     if (!button) {
       throw new Error("Button missing");
     }

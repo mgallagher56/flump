@@ -170,6 +170,8 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     );
     expect(m.zoneAnnouncement(283)).toBe("estimated change in take-home pay: £283 a month more");
     expect(m.zoneAnnouncement(-284)).toBe("estimated change in take-home pay: £284 a month less");
+    expect(calculator).toContain(`"${m.zoneAnnouncement(0)}"`);
+    expect(m.zoneAnnouncement(0)).toBe("estimated change in take-home pay: £0 a month");
   });
 
   it("Change your pay", async () => {
@@ -178,7 +180,8 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(payChange).toContain(`helperText="${PAY_CHANGE.hint}"`);
     expect(payChange).toContain(`label="${PAY_CHANGE.result}"`);
     expect(payChange).toContain(`<span className={outcomeUnit()}>${PAY_CHANGE.unit}</span>`);
-    expect(payChange).toContain(`${PAY_CHANGE.partsHeading}\n`);
+    expect(payChange).toContain(`label="${PAY_CHANGE.partsHeading}"`);
+    expect(payChange).toContain(`<h3 className={partsHeading()}>${PAY_CHANGE.partsHeading}</h3>`);
     expect(payChange).toContain(`label: "${PAY_CHANGE.payBeforeTax}"`);
   });
 

@@ -430,7 +430,7 @@ describe("a pay rise handed over from Take-home pay", () => {
     mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 125.4 } };
     const result = forecast(OWNER);
     expect(pageText()).toContain(
-      "Extra take-home pay from the pay rise you tried: £125 a month, added to what you save",
+      "Estimated extra take-home pay from the pay rise you tried: £125 a month, added to what you save",
     );
     expect(result.split).toBe("You pay in£25,500Interest~£6,610");
   });

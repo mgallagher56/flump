@@ -5,8 +5,10 @@ import { PayRiseScenario } from "./PayRiseScenario";
 describe("<PayRiseScenario />", () => {
   it("shows the extra take-home pay a month, as the forecast adds it", () => {
     render(<PayRiseScenario monthlyIncrease={230} onRemove={vi.fn()} />);
-    expect(screen.getByText(/Extra take-home pay from the pay rise you tried:/).textContent).toBe(
-      "Extra take-home pay from the pay rise you tried: £230 a month, added to what you save",
+    expect(
+      screen.getByText(/Estimated extra take-home pay from the pay rise you tried:/).textContent,
+    ).toBe(
+      "Estimated extra take-home pay from the pay rise you tried: £230 a month, added to what you save",
     );
   });
 

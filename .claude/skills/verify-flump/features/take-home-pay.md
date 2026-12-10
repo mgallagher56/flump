@@ -1,18 +1,18 @@
 # Take-home pay
 
-The Take-home pay page works out monthly take-home pay from the saved salary, pension and student loan at the current tax year's rates. A strip shows monthly pay before tax and what comes off it, and a what-if zone shows the change a pay rise would make. Nothing on the page is saved; the salary is edited in Settings.
+The Take-home pay page works out monthly take-home pay from the saved salary, pension and student loan at the current tax year's rates. A strip shows monthly pay before tax and what comes off it, and a what-if zone shows the change a rise or fall in pay would make, with what changes in each part. Nothing on the page is saved; the salary is edited in Settings.
 
 ## Sub-features
 
 - `thp-hero` the "Monthly take-home pay" hero, labelled as an estimate.
 - `thp-strip` monthly pay before tax, less tax and National Insurance, less pension (or student loan), equals the hero (exactly for the homeowner; the journey allows £2, see Gotchas).
-- `thp-pay-rise` the "A pay rise" what-if shows the change in take-home pay a month.
+- `thp-pay-rise` the "Change your pay" what-if shows the change in take-home pay a month, for a rise or a fall.
 - `thp-shared` the same take-home figure shows on Mortgage estimates.
 
 ## How to get to it (user POV)
 
 - Open `/app/take-home`.
-- Choose `Show estimate: change your pay` to open the zone, then tab `A pay rise` or `The next £1,000`.
+- Choose `Show estimate: change your pay` to open the zone (one tool, no tabs).
 
 ## Driving it with verify-flump
 
@@ -22,7 +22,7 @@ Preconditions:
 
 - **Hero.** Open `/app/take-home`. `getByRole("group", { name: "Monthly take-home pay" })` shows `£3,451` for the homeowner in 2026/27.
 - **Strip.** In `[data-kpi-card]` filtered by label, read `[data-kpi-value]`: `Monthly pay before tax` £4,833, `Tax and National Insurance` £995, `Pension` £387.
-- **Pay rise.** Choose button `Show estimate: change your pay`, type `10000` into textbox `Pay rise a year, before tax input`. `getByTestId("pay-rise-outcome")` shows `+£443`.
+- **Pay rise.** Choose button `Show estimate: change your pay`, type `10000` into textbox `Change in pay a year, before tax input`. `getByTestId("pay-change-outcome")` shows `+£443`.
 - **Second view.** Open `/app/mortgage-estimates`; the `Take-home pay` KPI shows `£3,451`.
 
 ## Gotchas
