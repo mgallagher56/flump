@@ -1499,6 +1499,29 @@ describe("the combined home form: POST /accounts/home-pair/delete", () => {
     expect(accounts.rows).toHaveLength(3);
   });
 
+  it("refuses a named mortgage that is not on the property sent, and deletes nothing", async () => {
+    const { svc, accounts } = setup();
+    const ELSEWHERE = "6f1c6a4e-5b0e-4a63-9d0a-00000000c004";
+    const UNLINKED = "6f1c6a4e-5b0e-4a63-9d0a-00000000c005";
+    accounts.rows.push(
+      {
+        id: ELSEWHERE,
+        userId: "userA",
+        name: "Flat loan",
+        type: "Mortgage",
+        balance: -3,
+        linkedAccountId: "6f1c6a4e-5b0e-4a63-9d0a-00000000c009",
+      },
+      { id: UNLINKED, userId: "userA", name: "Loose", type: "Mortgage", balance: -4 },
+    );
+    for (const stray of [ELSEWHERE, UNLINKED]) {
+      await expect(
+        svc.deleteHomePair("userA", { propertyId: HOME, mortgageIds: [MORT, SECOND, stray] }),
+      ).rejects.toBeInstanceOf(ConflictException);
+    }
+    expect(accounts.rows).toHaveLength(5);
+  });
+
   it("deletes a mortgage alone, leaving the property and the other mortgage", async () => {
     const { svc, accounts } = setup();
     await svc.deleteHomePair("userA", { mortgageIds: [SECOND] });
