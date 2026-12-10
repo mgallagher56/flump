@@ -133,14 +133,14 @@ import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
 import { PauseMotionButton } from "../../components/PauseMotionButton/PauseMotionButton";
 import { pauseMotionButtonStates } from "../../components/PauseMotionButton/PauseMotionButton.states";
+import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
+import { payChangeToolStates } from "../../components/PayChangeTool/PayChangeTool.states";
 import { PayDetailsForm } from "../../components/PayDetailsForm/PayDetailsForm";
 import { payDetailsFormStates } from "../../components/PayDetailsForm/PayDetailsForm.states";
 import { PayExtraTool } from "../../components/PayExtraTool/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
 import { PaymentDates } from "../../components/PaymentDates/PaymentDates";
 import { paymentDatesStates } from "../../components/PaymentDates/PaymentDates.states";
-import { PayRiseTool } from "../../components/PayRiseTool/PayRiseTool";
-import { payRiseToolStates } from "../../components/PayRiseTool/PayRiseTool.states";
 import { PensionDetails } from "../../components/PensionDetails/PensionDetails";
 import { pensionDetailsStates } from "../../components/PensionDetails/PensionDetails.states";
 import { PensionRules } from "../../components/PensionRules/PensionRules";
@@ -436,7 +436,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("MortgageEstimateTools", MortgageEstimateTools, mortgageEstimateToolsStates),
   entry("RateChangeTool", RateChangeTool, rateChangeToolStates),
   entry("StampDutyEstimate", StampDutyEstimate, stampDutyEstimateStates),
-  entry("PayRiseTool", PayRiseTool, payRiseToolStates),
+  entry("PayChangeTool", PayChangeTool, payChangeToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
   entry("SavingsList", SavingsList, savingsListStates),
   entry("RecordedReturns", RecordedReturns, recordedReturnsStates),

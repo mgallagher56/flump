@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { listWords, selectPayPage, selectPayRise } from "./pay-page.js";
+import { listWords, payChangeMin, selectPayChange, selectPayPage } from "./pay-page.js";
 import type { PayPage, PayPageState } from "./pay-page.js";
 import type { StoredProfile } from "./picture/input.js";
 import type { UkTaxYear } from "./types.js";
@@ -202,43 +202,109 @@ describe("selectPayPage: the worked-out page", () => {
   });
 });
 
-describe("selectPayRise", () => {
-  it("the default £5,000 on £32,000 adds £283 a month", () => {
-    // £37,000: pension 1,850; tax (35,150 - 12,570) x 20% = 4,516; NI 24,430 x 8% = 1,954.40;
-    // take-home 28,679.60, a month 2,389.97: 2,390. 2,390 - 2,107 = 283.
-    expect(selectPayRise(page(32_000), 5000)).toBe(283);
+describe("payChangeMin", () => {
+  it("is £50,000 less, or the salary less £500 when that is smaller", () => {
+    expect(payChangeMin(80_000)).toBe(-50_000);
+    expect(payChangeMin(50_500)).toBe(-50_000);
+    expect(payChangeMin(50_499)).toBe(-49_999);
+    expect(payChangeMin(32_000)).toBe(-31_500);
+    expect(payChangeMin(500)).toBe(-0);
+    expect(payChangeMin(0)).toBe(-0);
+  });
+});
+
+describe("selectPayChange", () => {
+  // £32,000, 5% net pay pension: pension 1,600; tax (30,400 - 12,570) x 20% = 3,566; NI 19,430 x
+  // 8% = 1,554.40. A month: tax 297.17 (297), NI 129.53 (130), pension 133.33 (133), pay 2,666.67
+  // (2,667), take-home 2,667 - 297 - 130 - 133 = 2,107.
+
+  it("the default £5,000 rise on £32,000 adds £283 a month, and says where the rest goes", () => {
+    // £37,000: pension 1,850 (154.17: 154); tax (35,150 - 12,570) x 20% = 4,516 (376.33: 376);
+    // NI 24,430 x 8% = 1,954.40 (162.87: 163); pay 3,083.33 (3,083); take-home 3,083 - 376 - 163
+    // - 154 = 2,390. Change: take-home 283, tax 79, NI 33, pension 21: 416 = 3,083 - 2,667.
+    expect(selectPayChange(page(32_000), 5000)).toEqual({
+      monthly: 283,
+      payBeforeTax: 416,
+      parts: { incomeTax: 79, nationalInsurance: 33, pension: 21, studentLoan: 0, takeHome: 283 },
+    });
   });
 
   it("£10,000 on £32,000 adds £566 a month", () => {
     // £42,000: pension 2,100; tax 5,466; NI 2,354.40; take-home 32,079.60, a month 2,673.30:
     // 2,673. 2,673 - 2,107 = 566.
-    expect(selectPayRise(page(32_000), 10_000)).toBe(566);
+    expect(selectPayChange(page(32_000), 10_000)?.monthly).toBe(566);
   });
 
   it("£20,000 on £50,000 crosses the higher rate: £961 a month", () => {
     // £50,000: take-home 50,000 - 2,500 - 6,986 - 2,994.40 = 37,519.60, a month 3,126.63: 3,127.
     // £70,000: pension 3,500; tax 7,540 + (66,500 - 50,270) x 40% = 14,032; NI 3,016 + 19,730 x
     // 2% = 3,410.60; take-home 49,057.40, a month 4,088.12: 4,088. 4,088 - 3,127 = 961.
-    expect(selectPayRise(page(50_000), 20_000)).toBe(961);
+    expect(selectPayChange(page(50_000), 20_000)?.monthly).toBe(961);
   });
 
-  it("a rise of £0 or less adds nothing", () => {
-    expect(selectPayRise(page(32_000), 0)).toBe(0);
-    expect(selectPayRise(page(32_000), -500)).toBe(0);
+  it("£50,000 on £50,000 is the most a rise can be: £2,336 a month", () => {
+    // £100,000: pension 5,000; taxable 95,000 - 12,570 = 82,430: 37,700 x 20% = 7,540 plus 44,730
+    // x 40% = 17,892, tax 25,432; NI 3,016 + 49,730 x 2% = 4,010.60; take-home 65,557.40, a month
+    // 5,463.12: 5,463. 5,463 - 3,127 = 2,336.
+    expect(selectPayChange(page(50_000), 50_000)?.monthly).toBe(2336);
+    // A larger change is held at £50,000.
+    expect(selectPayChange(page(50_000), 50_500)?.monthly).toBe(2336);
   });
 
-  it("adds nothing with no saved estimate to start from", () => {
-    expect(selectPayRise(page(null), 5000)).toBe(0);
-    expect(selectPayRise(page(40_000, { pensionPercent: null }), 5000)).toBe(0);
+  it("a £5,000 fall on £32,000 takes £284 a month off, with every part falling", () => {
+    // £27,000: pension 1,350 (112.50: 113); tax (25,650 - 12,570) x 20% = 2,616 (218); NI 14,430
+    // x 8% = 1,154.40 (96.20: 96); pay 2,250; take-home 2,250 - 218 - 96 - 113 = 1,823 (yearly
+    // 21,879.60, a month 1,823.30). Change: take-home -284, tax -79, NI -34, pension -20: -417 =
+    // 2,250 - 2,667.
+    expect(selectPayChange(page(32_000), -5000)).toEqual({
+      monthly: -284,
+      payBeforeTax: -417,
+      parts: {
+        incomeTax: -79,
+        nationalInsurance: -34,
+        pension: -20,
+        studentLoan: 0,
+        takeHome: -284,
+      },
+    });
   });
 
-  it("adds nothing on a typed take-home, which has no salary to raise", () => {
-    expect(selectPayRise(page(null, { monthlyTakeHome: 2500 }), 5000)).toBe(0);
+  it("a fall of £500 is a change too (the edge just below £0)", () => {
+    // £31,500: pension 1,575; tax (29,925 - 12,570) x 20% = 3,471; NI 18,930 x 8% = 1,514.40;
+    // take-home 24,939.60, a month 2,078.30: 2,078. 2,078 - 2,107 = -29.
+    expect(selectPayChange(page(32_000), -500)?.monthly).toBe(-29);
+  });
+
+  it("a change of £0 is no change", () => {
+    expect(selectPayChange(page(32_000), 0)).toBeNull();
+    expect(selectPayChange(page(32_000), Number.NaN)).toBeNull();
+  });
+
+  it("a fall is held one £500 step above £0 pay: at most £9,500 less on £10,000", () => {
+    // £10,000: under the Personal Allowance and the NI threshold; pension 500 (41.67: 42); pay
+    // 833.33 (833); take-home 9,500 a year, 791.67 a month: 792, so the pound of rounding comes
+    // off the pension part: 41. £500: pension 25 (2.08: 2); pay 41.67 (42); take-home 475, a
+    // month 39.58: 40. Change: take-home 40 - 792 = -752, pension 2 - 41 = -39.
+    const lowest = selectPayChange(page(10_000), -9500);
+    expect(selectPayChange(page(10_000), -20_000)).toEqual(lowest);
+    expect(selectPayChange(page(10_000), -10_000)).toEqual(lowest);
+    expect(lowest?.parts.pension).toBe(-39);
+    expect(lowest?.monthly).toBe(-752);
+  });
+
+  it("is null with no saved estimate to start from", () => {
+    expect(selectPayChange(page(null), 5000)).toBeNull();
+    expect(selectPayChange(page(40_000, { pensionPercent: null }), 5000)).toBeNull();
+  });
+
+  it("is null on a typed take-home, which has no salary to change", () => {
+    expect(selectPayChange(page(null, { monthlyTakeHome: 2500 }), 5000)).toBeNull();
   });
 
   it("changes no saved figure", () => {
     const p = page(32_000);
-    selectPayRise(p, 10_000);
+    selectPayChange(p, 10_000);
+    selectPayChange(p, -10_000);
     expect(p.savedSalary).toBe(32_000);
     expect(p.facts.annualSalary).toBe(32_000);
     expect(workedOut(p).takeHome.monthlyParts.takeHome).toBe(2107);

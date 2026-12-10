@@ -1,4 +1,3 @@
-import { payRiseYearly } from "@flump/finance-engine";
 import { Button, Icon, Money } from "@repo/ui";
 import { X } from "lucide-react";
 import type { FC } from "react";
@@ -11,15 +10,16 @@ export interface PayRiseScenarioProps {
 }
 
 /**
- * The pay rise handed over from Take-home pay, shown as a removable scenario input. It feeds the
- * forecaster only; the saved figures above never include it. It renders inside the page's savings
+ * The pay rise handed over from Take-home pay, shown as a removable scenario input: the extra
+ * take-home pay a month, as the forecast adds it to the monthly saving (it was once shown as a
+ * yearly "pay rise", which read as the rise before tax). It feeds the forecaster only; the saved figures above never include it. It renders inside the page's savings
  * ScenarioZone, which supplies the heading and the "Illustration, not saved" badge.
  */
 export const PayRiseScenario: FC<PayRiseScenarioProps> = ({ monthlyIncrease, onRemove }) => (
   <div className={rowRoot()}>
     <p className={rowText()}>
-      Pay rise from the take-home pay tool:{" "}
-      <Money size="md" value={payRiseYearly(monthlyIncrease)} /> a year
+      Extra take-home pay from the pay rise you tried: <Money size="md" value={monthlyIncrease} /> a
+      month, added to what you save
     </p>
     <Button size="sm" variant="outline" onClick={onRemove}>
       <Icon icon={X} size="sm" />

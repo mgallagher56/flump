@@ -20,18 +20,20 @@ export {
   sumWorkingParts,
 } from "./figure-working.js";
 export {
-  DEFAULT_RAISE,
+  DEFAULT_PAY_CHANGE,
   listWords,
   MISSING_LABELS,
-  PAY_RISE_MAX,
-  PAY_RISE_STEP,
+  PAY_CHANGE_MAX,
+  PAY_CHANGE_STEP,
+  type PayChange,
+  payChangeMin,
   type PayPage,
   type PayPageInput,
   type PayPageState,
   type PayStrip,
   type PayThirdCard,
   selectPayPage,
-  selectPayRise,
+  selectPayChange,
 } from "./pay-page.js";
 export { type Figure, isFigureKnown } from "./picture/figure.js";
 export type { MissingKey, ProfileFacts, StoredProfile } from "./picture/input.js";

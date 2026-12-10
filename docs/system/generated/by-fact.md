@@ -414,7 +414,7 @@ Shown on:
 - Verdict: Not checked. Findings: none. Links: L24, L31.
 - Computed by: `selectPayPage` in `packages/finance-engine/src/pay-page.ts`
 - Built from: `salary`, `typed-take-home`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates`
-- Note: Built on selectTakeHome (take-home) and selectPayRise; web and the mobile app call the same builder. Added after the audit; not checked by it.
+- Note: Built on selectTakeHome (take-home) and selectPayChange; web and the mobile app call the same builder. Added after the audit; not checked by it.
 
 Other code paths that compute it:
 

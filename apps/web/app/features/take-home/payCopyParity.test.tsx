@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { DELTA_PANEL_COPY, EXPLORER_COPY } from "@repo/ui";
+import { DELTA_PANEL_COPY } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
 import { PAY_PART_LABELS } from "./components/TakeHomeBreakdown/TakeHomeBreakdown";
 
@@ -28,7 +28,7 @@ interface MobilePay {
   DETAILS: Words;
   PAY_PART_LABELS: Words;
   ZONE: Words;
-  PAY_RISE: Words;
+  PAY_CHANGE: Words;
   PAY_DETAILS: Words;
   EMPLOYMENT_TYPE_OPTIONS: Options;
   TAX_REGION_OPTIONS: Options;
@@ -38,7 +38,7 @@ interface MobilePay {
   sharePercent(share: number): string;
   taxEstimateNote(taxYear: string): string;
   zoneSummarySaved(salary: number): string;
-  zoneSummaryModified(rise: number, monthly: number): string;
+  zoneSummaryModified(change: number, monthly: number): string;
   zoneAnnouncement(monthly: number): string;
   formatPlans(plans: ReadonlyArray<string>): string;
 }
@@ -54,7 +54,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), "u
 const container = source("../../containers/takeHome/TakeHomeContainer.tsx");
 const calculator = source("./components/TakeHomeCalculator/TakeHomeCalculator.tsx");
 const breakdown = source("./components/TakeHomeBreakdown/TakeHomeBreakdown.tsx");
-const payRise = source("./components/PayRiseTool/PayRiseTool.tsx");
+const payChange = source("./components/PayChangeTool/PayChangeTool.tsx");
 const estimateNote = source("../../components/tax/TaxEstimateNote/TaxEstimateNote.tsx");
 const ageAndPay = source("../settings/components/AgeAndPaySection/AgeAndPaySection.tsx");
 const profileTab = source("../settings/components/ProfileSections/ProfileSections.tsx");
@@ -143,7 +143,7 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(calculator).toContain(
       "notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}",
     );
-    expect(z.nextThousand).toBe(EXPLORER_COPY.tabNextThousand);
+    expect(calculator).toContain(`"${z.calculator}",`);
     expect(calculator).toContain(
       "`Starting from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`",
     );
@@ -151,22 +151,35 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
       "Starting from your saved salary of £32,000 a year and your take-home pay above.",
     );
     expect(calculator).toContain(
-      "`Your illustration: a ${formatCurrency(salaryIncrease)} pay rise adds an estimated ${formatCurrency(monthlyIncrease)} a month to your take-home pay.`",
+      "`Your illustration: a ${formatCurrency(change)} pay rise adds an estimated ${formatCurrency(monthly)} a month to your take-home pay.`",
     );
     expect(m.zoneSummaryModified(10_000, 566)).toBe(
       "Your illustration: a £10,000 pay rise adds an estimated £566 a month to your take-home pay.",
     );
     expect(calculator).toContain(
-      "`estimated change in take-home pay ${formatCurrency(monthlyIncrease)} a month`",
+      "`Your illustration: ${formatCurrency(-change)} less pay a year takes an estimated ${formatCurrency(-monthly)} a month off your take-home pay.`",
     );
-    expect(m.zoneAnnouncement(283)).toBe("estimated change in take-home pay £283 a month");
+    expect(m.zoneSummaryModified(-5000, -284)).toBe(
+      "Your illustration: £5,000 less pay a year takes an estimated £284 a month off your take-home pay.",
+    );
+    expect(calculator).toContain(
+      "`estimated change in take-home pay: ${formatCurrency(monthly)} a month more`",
+    );
+    expect(calculator).toContain(
+      "`estimated change in take-home pay: ${formatCurrency(-monthly)} a month less`",
+    );
+    expect(m.zoneAnnouncement(283)).toBe("estimated change in take-home pay: £283 a month more");
+    expect(m.zoneAnnouncement(-284)).toBe("estimated change in take-home pay: £284 a month less");
   });
 
-  it("A pay rise", async () => {
-    const { PAY_RISE } = await load();
-    expect(payRise).toContain(`label="${PAY_RISE.label}"`);
-    expect(payRise).toContain(`label="${PAY_RISE.result}"`);
-    expect(payRise).toContain(`<span className={outcomeUnit()}>${PAY_RISE.unit}</span>`);
+  it("Change your pay", async () => {
+    const { PAY_CHANGE } = await load();
+    expect(payChange).toContain(`label="${PAY_CHANGE.label}"`);
+    expect(payChange).toContain(`helperText="${PAY_CHANGE.hint}"`);
+    expect(payChange).toContain(`label="${PAY_CHANGE.result}"`);
+    expect(payChange).toContain(`<span className={outcomeUnit()}>${PAY_CHANGE.unit}</span>`);
+    expect(payChange).toContain(`${PAY_CHANGE.partsHeading}\n`);
+    expect(payChange).toContain(`label: "${PAY_CHANGE.payBeforeTax}"`);
   });
 
   it("the pay details sheet: each field's label and options from where web edits it", async () => {

@@ -8,7 +8,7 @@ import type { loader } from "~/routes/app.take-home";
 import { salaryProfileFirst } from "~/utils/profileFirst";
 import { pageRoot } from "./TakeHomeContainer.styles";
 
-/** Take-home pay from saved figures, and what a pay rise would change. */
+/** Take-home pay from saved figures, and what a change in pay would do to it. */
 const TakeHomeContainer: FC = () => {
   const loaderData = useLoaderData<typeof loader>();
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ const TakeHomeContainer: FC = () => {
   return (
     <PageBody className={pageRoot()} data-testid="take-home-page" id="take-home-page">
       <PageHeader
-        description="What you take home each month, and what a pay rise would change."
+        description="What you take home each month, and what a change in pay would do to it."
         title="Take-home pay"
       />
       <TakeHomeCalculator

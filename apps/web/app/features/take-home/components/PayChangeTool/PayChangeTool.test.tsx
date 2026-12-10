@@ -1,0 +1,109 @@
+import type { PayChange } from "@flump/finance-engine";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { PayChangeTool } from "./PayChangeTool";
+
+/** The engine's £5,000 rise on £32,000 (pay-page.test.ts works it out by hand). */
+const RISE: PayChange = {
+  monthly: 283,
+  payBeforeTax: 416,
+  parts: { incomeTax: 79, nationalInsurance: 33, pension: 21, studentLoan: 0, takeHome: 283 },
+};
+/** The engine's £5,000 fall on £32,000. */
+const FALL: PayChange = {
+  monthly: -284,
+  payBeforeTax: -417,
+  parts: { incomeTax: -79, nationalInsurance: -34, pension: -20, studentLoan: 0, takeHome: -284 },
+};
+
+const renderTool = (overrides: Partial<Parameters<typeof PayChangeTool>[0]> = {}) => {
+  const props = {
+    change: 5000,
+    min: -31_500,
+    payChange: RISE,
+    onChangeChange: vi.fn(),
+    onTryInSavings: vi.fn(),
+    ...overrides,
+  };
+  render(<PayChangeTool {...props} />);
+  return props;
+};
+
+/** Each row's label and figure as seen (Money adds the spoken "plus" or "minus" for readers). */
+const rowTexts = () =>
+  within(screen.getByRole("list"))
+    .getAllByRole("listitem")
+    .map((li) => li.textContent?.replace(/(plus|minus) £[\d,]+$/, ""));
+
+const outcomeText = () => screen.getByTestId("pay-change-outcome").textContent;
+
+describe("<PayChangeTool />", () => {
+  it("shows the change in monthly take-home in whole pounds, with a sign and a unit", () => {
+    renderTool();
+    expect(outcomeText()).toBe("Change in take-home pay+£283 a month");
+  });
+
+  it("shows a fall with a minus sign", () => {
+    renderTool({ change: -5000, payChange: FALL });
+    expect(outcomeText()).toBe("Change in take-home pay-£284 a month");
+  });
+
+  it("lists what changes each month, leaving out a part that does not change", () => {
+    renderTool();
+    expect(screen.getByRole("heading", { name: "What changes each month" })).toBeDefined();
+    expect(rowTexts()).toEqual([
+      "Pay before tax+£416",
+      "Income Tax+£79",
+      "National Insurance+£33",
+      "Pension+£21",
+      "Take-home pay+£283",
+    ]);
+  });
+
+  it("lists a fall's parts with minus signs", () => {
+    renderTool({ change: -5000, payChange: FALL });
+    expect(rowTexts()).toEqual([
+      "Pay before tax-£417",
+      "Income Tax-£79",
+      "National Insurance-£34",
+      "Pension-£20",
+      "Take-home pay-£284",
+    ]);
+  });
+
+  it("shows £0 and no list when nothing changes", () => {
+    renderTool({ change: 0, payChange: null });
+    expect(outcomeText()).toBe("Change in take-home pay£0 a month");
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("uses a slider with an editable pill, from the lowest change up to £50,000", () => {
+    const props = renderTool();
+    const slider = screen.getByRole("slider");
+    expect(slider.getAttribute("min")).toBe("-31500");
+    expect(slider.getAttribute("max")).toBe("50000");
+    expect(slider.getAttribute("step")).toBe("500");
+    fireEvent.change(slider, { target: { value: "-7500" } });
+    expect(props.onChangeChange).toHaveBeenLastCalledWith(-7500);
+    const pill = screen.getByLabelText("Change in pay a year, before tax input");
+    expect(pill.getAttribute("type")).not.toBe("number");
+    expect(pill).toHaveProperty("value", "£5,000");
+    expect(screen.getByText("For less pay, use a minus, such as -£5,000.")).toBeDefined();
+  });
+
+  it("opens a rise in the savings forecast and says what that does", () => {
+    const props = renderTool();
+    expect(
+      screen.getByText(
+        "Opens your savings forecast with this £283 a month added to what you save. Nothing is saved.",
+      ),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Try this in your savings forecast" }));
+    expect(props.onTryInSavings).toHaveBeenCalledWith(283);
+  });
+
+  it("offers no savings forecast for a fall or for no change", () => {
+    renderTool({ change: -5000, payChange: FALL });
+    expect(screen.queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
+  });
+});

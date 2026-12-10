@@ -47,7 +47,7 @@ async function pay(
 ) {
   const onSignOut = jest.fn();
   const onOpenPension = jest.fn();
-  const onOpenNextThousand = jest.fn();
+  const onOpenPayCalculator = jest.fn();
   const { ui, queryClient } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider
@@ -64,7 +64,7 @@ async function pay(
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           onOpenPension={onOpenPension}
-          onOpenNextThousand={onOpenNextThousand}
+          onOpenPayCalculator={onOpenPayCalculator}
           now={now}
         />
       </ShellContext.Provider>
@@ -72,7 +72,7 @@ async function pay(
     api.client,
   );
   await render(ui);
-  return { onSignOut, onOpenPension, onOpenNextThousand, queryClient };
+  return { onSignOut, onOpenPension, onOpenPayCalculator, queryClient };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -407,7 +407,7 @@ describe("Pay", () => {
     });
   });
 
-  describe("the pay rise what-if", () => {
+  describe("the change your pay what-if", () => {
     it("starts closed with web's summary; a typed rise sends nothing and moves no saved figure", async () => {
       const api = fakeApi(routes(payHousehold()));
       await pay(api);
@@ -415,22 +415,22 @@ describe("Pay", () => {
       expect(screen.getByTestId("pay-what-if-summary")).toHaveTextContent(
         "Starting from your saved salary of £32,000 a year and your take-home pay above.",
       );
-      expect(screen.queryByTestId("pay-rise")).toBeNull();
+      expect(screen.queryByTestId("pay-change")).toBeNull();
       const before = api.calls.length;
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       // Web's £5,000 starting rise. By hand: £37,000 less a £1,850 pension and £12,570 is
       // £22,580 taxed at 20% = £4,516; NI (£37,000 - £12,570) x 8% = £1,954.40. Take-home
       // (£37,000 - £1,850 - £4,516 - £1,954.40) / 12 = £2,389.97, so £2,390: £2,390 - £2,107 =
       // +£283 a month.
-      expect(screen.getByLabelText("Pay rise a year, before tax")).toHaveDisplayValue("5,000");
+      expect(screen.getByLabelText("Change in pay a year, before tax")).toHaveDisplayValue("5,000");
       expect(screen.getByLabelText("Change in take-home pay, plus £283 a month")).toBeOnTheScreen();
       expect(screen.queryByTestId("pay-what-if-reset")).toBeNull();
       // The unverified notice leads the zone's one notice, as web's.
       expect(screen.getByTestId("pay-what-if-notice")).toHaveTextContent(
         /^Unverified estimate\. These tax figures have not yet been checked and signed off\. Check them with HMRC before you rely on them\. Guidance, not advice\./,
       );
-      await user().clear(screen.getByLabelText("Pay rise a year, before tax"));
-      await user().type(screen.getByLabelText("Pay rise a year, before tax"), "10000");
+      await user().clear(screen.getByLabelText("Change in pay a year, before tax"));
+      await user().type(screen.getByLabelText("Change in pay a year, before tax"), "10000");
       // £42,000: pension £2,100; tax (£42,000 - £2,100 - £12,570) x 20% = £5,466; NI
       // (£42,000 - £12,570) x 8% = £2,354.40. (£42,000 - £2,100 - £5,466 - £2,354.40) / 12 =
       // £2,673.30, so £2,673: +£566 a month.
@@ -445,17 +445,40 @@ describe("Pay", () => {
       );
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       await user().press(screen.getByTestId("pay-what-if-reset"));
-      expect(screen.getByLabelText("Pay rise a year, before tax")).toHaveDisplayValue("5,000");
+      expect(screen.getByLabelText("Change in pay a year, before tax")).toHaveDisplayValue("5,000");
       expect(api.calls.length).toBe(before);
     });
 
-    it("The next £1,000 opens the app's pay rise calculator with this page's details", async () => {
-      const { onOpenNextThousand } = await pay(fakeApi(routes(payHousehold())));
+    it("a fall in pay takes off take-home pay, with its own summary and what changes", async () => {
+      await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
-      await user().press(screen.getByRole("link", { name: "The next £1,000" }));
-      expect(onOpenNextThousand).toHaveBeenCalledTimes(1);
-      expect(onOpenNextThousand.mock.calls[0][0]).toMatchObject({ savedSalary: 32_000 });
+      await user().clear(screen.getByLabelText("Change in pay a year, before tax"));
+      await user().type(screen.getByLabelText("Change in pay a year, before tax"), "-5000");
+      // £27,000: pension £1,350; tax (£27,000 - £1,350 - £12,570) x 20% = £2,616; NI (£27,000 -
+      // £12,570) x 8% = £1,154.40. (£27,000 - £1,350 - £2,616 - £1,154.40) / 12 = £1,823.30, so
+      // £1,823: £1,823 - £2,107 = -£284 a month.
+      expect(
+        screen.getByLabelText("Change in take-home pay, minus £284 a month"),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId("pay-change-parts")).toHaveTextContent(/Pay before tax/);
+      await user().press(screen.getByRole("button", { name: "Hide estimate" }));
+      expect(screen.getByTestId("pay-what-if-summary")).toHaveTextContent(
+        "Your illustration: £5,000 less pay a year takes an estimated £284 a month off your take-home pay.",
+      );
+    });
+
+    it("the calculator link opens the app's pay rise calculator with this page's details", async () => {
+      const { onOpenPayCalculator } = await pay(fakeApi(routes(payHousehold())));
+      await screen.findByLabelText(HERO);
+      await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
+      await user().press(
+        screen.getByRole("link", {
+          name: "Try other salaries, bonuses and pensions in the pay rise calculator",
+        }),
+      );
+      expect(onOpenPayCalculator).toHaveBeenCalledTimes(1);
+      expect(onOpenPayCalculator.mock.calls[0][0]).toMatchObject({ savedSalary: 32_000 });
       expect(Linking.openURL).not.toHaveBeenCalled();
     });
   });
@@ -580,7 +603,7 @@ describe("Pay", () => {
                 marketingOrigin="https://m.test.invalid"
                 links={LINKS}
                 onOpenPension={jest.fn()}
-                onOpenNextThousand={jest.fn()}
+                onOpenPayCalculator={jest.fn()}
                 openDetails={openDetails}
                 onDetailsOpened={onDetailsOpened}
                 now={NOW}
@@ -626,7 +649,7 @@ describe("Pay", () => {
                 marketingOrigin="https://m.test.invalid"
                 links={LINKS}
                 onOpenPension={jest.fn()}
-                onOpenNextThousand={jest.fn()}
+                onOpenPayCalculator={jest.fn()}
                 openDetails
                 onDetailsOpened={onDetailsOpened}
                 now={NOW}

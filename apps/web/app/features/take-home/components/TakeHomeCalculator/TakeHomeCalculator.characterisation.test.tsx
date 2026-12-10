@@ -47,8 +47,8 @@ const openZone = (getByRole: (role: string, opts: { name: string }) => HTMLEleme
   fireEvent.click(getByRole("button", { name: "Show estimate: change your pay" }));
 
 const outcome = (container: HTMLElement) =>
-  container.querySelector("#pay-rise-outcome")?.textContent ??
-  container.querySelector('[id="pay-rise-outcome"]')?.textContent ??
+  container.querySelector("#pay-change-outcome")?.textContent ??
+  container.querySelector('[id="pay-change-outcome"]')?.textContent ??
   null;
 
 beforeEach(() => {
@@ -119,7 +119,7 @@ describe("take-home characterisation: the state choice", () => {
     expect(heroText(container)).toBe("Monthly take-home pay£2,500The take-home pay you entered");
     expect(getByText("Add your salary before tax to see what comes off your pay")).toBeDefined();
     expect(strip(container)).toEqual([]);
-    expect(queryByLabelText("Pay rise a year, before tax")).toBeNull();
+    expect(queryByLabelText("Change in pay a year, before tax")).toBeNull();
   });
 });
 
@@ -244,7 +244,7 @@ describe("take-home characterisation: the pay rise", () => {
     // £2,673. 2,673 - 2,107 = £566.
     const { container, getByLabelText, getByRole } = render(32_000);
     openZone(getByRole);
-    fireEvent.change(getByLabelText("Pay rise a year, before tax"), {
+    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
       target: { value: "10000" },
     });
     expect(outcome(container)).toContain("+£566");
@@ -254,11 +254,28 @@ describe("take-home characterisation: the pay rise", () => {
     );
   });
 
-  test("a rise of £0 shows no change", () => {
+  test("a £5,000 fall on £32,000 takes £284 a month off", () => {
+    // £27,000: pension 1,350; tax (25,650 - 12,570) x 20% = 2,616; NI 14,430 x 8% = 1,154.40;
+    // take-home 21,879.60, a month 1,823.30: £1,823. 1,823 - 2,107 = -£284.
     const { container, getByLabelText, getByRole } = render(32_000);
     openZone(getByRole);
-    fireEvent.change(getByLabelText("Pay rise a year, before tax"), { target: { value: "0" } });
-    expect(outcome(container)).toContain("£0");
+    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
+      target: { value: "-5000" },
+    });
+    expect(outcome(container)).toContain("-£284 a month");
+    fireEvent.click(getByRole("button", { name: "Hide estimate" }));
+    expect(container.querySelector('[data-testid="scenario-zone-summary"]')?.textContent).toBe(
+      "Your illustration: £5,000 less pay a year takes an estimated £284 a month off your take-home pay.",
+    );
+  });
+
+  test("a rise of £0 shows no change, with no sign", () => {
+    const { container, getByLabelText, getByRole } = render(32_000);
+    openZone(getByRole);
+    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
+      target: { value: "0" },
+    });
+    expect(outcome(container)).toBe("Change in take-home pay£0 a month");
     fireEvent.click(getByRole("button", { name: "Hide estimate" }));
     expect(container.querySelector('[data-testid="scenario-zone-summary"]')?.textContent).toBe(
       "Starting from your saved salary of £32,000 a year and your take-home pay above.",
@@ -272,7 +289,7 @@ describe("take-home characterisation: the pay rise", () => {
     // 394.60, so 3,410.60; take-home 49,057.40, a month 4,088.12: £4,088. 4,088 - 3,127 = £961.
     const { container, getByLabelText, getByRole } = render(50_000);
     openZone(getByRole);
-    fireEvent.change(getByLabelText("Pay rise a year, before tax"), {
+    fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
       target: { value: "20000" },
     });
     expect(outcome(container)).toContain("+£961 a month");

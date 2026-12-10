@@ -637,7 +637,7 @@ async function payPage(status: "restoredOffline" | "signedIn") {
                   ageAndPay: SITE,
                 }}
                 onOpenPension={jest.fn()}
-                onOpenNextThousand={jest.fn()}
+                onOpenPayCalculator={jest.fn()}
                 now={NOW}
               />
             </OfflineReading>

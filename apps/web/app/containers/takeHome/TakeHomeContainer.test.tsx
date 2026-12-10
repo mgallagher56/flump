@@ -127,18 +127,15 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(screen.getByText("Monthly pay before tax")).toBeDefined();
   });
 
-  it("keeps the saved breakdown outside the scenario zone, which holds only the two what-ifs", () => {
+  it("keeps the saved breakdown outside the scenario zone, which holds the one what-if", () => {
     render(<TakeHomeContainer />);
     openZone();
     const zone = screen.getByTestId("scenario-zone");
     const breakdown = screen.getByTestId("take-home-breakdown");
     expect(zone.contains(breakdown)).toBe(false);
     expect(zone.contains(screen.getByTestId("hero-figure"))).toBe(false);
-    expect(
-      within(zone)
-        .getAllByRole("tab")
-        .map((t) => t.textContent),
-    ).toEqual(["A pay rise", "The next £1,000"]);
+    expect(within(zone).queryAllByRole("tab")).toEqual([]);
+    expect(within(zone).getByLabelText("Change in pay a year, before tax")).toBeDefined();
     // The one notice sits in the zone and carries the "Unverified estimate" sentence.
     const notice = within(zone).getByRole("note");
     expect(notice.textContent).toMatch(/^Unverified estimate\./);
@@ -159,10 +156,10 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(screen.getByText("Share of pay not taken home")).toBeDefined();
   });
 
-  it("sends 'Model this in savings' to the forecaster with the monthly change, by router state", () => {
+  it("sends 'Try this in your savings forecast' to the forecaster with the monthly change, by router state", () => {
     render(<TakeHomeContainer />);
     openZone();
-    fireEvent.click(screen.getByRole("button", { name: "Model this in savings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try this in your savings forecast" }));
     expect(navigate).toHaveBeenCalledTimes(1);
     const [to, opts] = navigate.mock.calls[0];
     expect(to).toBe("/app/savings#forecast");

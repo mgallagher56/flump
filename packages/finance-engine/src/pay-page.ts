@@ -3,7 +3,7 @@ import type { Figure } from "./picture/figure.js";
 import { profileFactsFromProfile } from "./picture/input.js";
 import type { MissingKey, ProfileFacts, StoredProfile } from "./picture/input.js";
 import { selectTakeHome } from "./picture/selectors/take-home.js";
-import type { TakeHome } from "./picture/selectors/take-home.js";
+import type { MonthlyPayParts, TakeHome } from "./picture/selectors/take-home.js";
 import type { UkTaxYear } from "./types.js";
 import { studentLoanThresholdNotPublishedNotice } from "./uk-tax-year.js";
 
@@ -15,11 +15,21 @@ import { studentLoanThresholdNotPublishedNotice } from "./uk-tax-year.js";
  * put into one prompt the same way.
  */
 
-/** The pay rise the what-if starts at, before tax, a year. */
-export const DEFAULT_RAISE = 5000;
-/** The pay rise slider's range: £0 to £20,000 a year, in £500 steps. */
-export const PAY_RISE_MAX = 20_000;
-export const PAY_RISE_STEP = 500;
+/** The pay change the what-if starts at, before tax, a year: a £5,000 rise. */
+export const DEFAULT_PAY_CHANGE = 5000;
+/**
+ * The pay change's range: up to £50,000 a year either way, in £500 steps (owner, 10 December 2026:
+ * a rise up to £50,000, and a fall too). A fall always leaves some pay (`payChangeMin`).
+ */
+export const PAY_CHANGE_MAX = 50_000;
+export const PAY_CHANGE_STEP = 500;
+
+/**
+ * The lowest change for a saved salary: £50,000 less, or less one £500 step than the whole salary
+ * when that is smaller, since pay of £0 has no take-home estimate.
+ */
+export const payChangeMin = (savedSalary: number): number =>
+  -Math.min(PAY_CHANGE_MAX, Math.max(0, savedSalary - PAY_CHANGE_STEP));
 
 /** Plain names for the facts take-home needs, for the one setup prompt. */
 export const MISSING_LABELS: Partial<Record<MissingKey, string>> = {
@@ -171,17 +181,54 @@ export function selectPayPage(input: PayPageInput): PayPage {
 }
 
 /**
- * "A pay rise": the change in monthly take-home a rise before tax would make, in whole pounds.
- * 0 when there is no worked-out estimate to start from (a typed take-home included), the rise is
- * not above £0, or the raised pay has no estimate. Changes no saved figure.
+ * What a change in pay before tax would do, a month, in whole pounds: the change in take-home pay
+ * (`monthly`) and in each part of the pay (`parts`, the difference between the two
+ * `monthlyParts`), so the parts add up to the change in monthly pay before tax. A rise gives
+ * positive figures and a fall negative ones.
  */
-export function selectPayRise(page: PayPage, salaryIncrease: number): number {
-  if (page.state.kind !== "workedOut" || !isFigureKnown(page.takeHome) || salaryIncrease <= 0) {
-    return 0;
+export interface PayChange {
+  monthly: number;
+  /** The change in monthly pay before tax: the parts' changes added up. */
+  payBeforeTax: number;
+  parts: MonthlyPayParts;
+}
+
+/**
+ * "Change your pay": the take-home and deductions a change in pay before tax would make, from
+ * the page's saved figures. The change is held inside `payChangeMin` and `PAY_CHANGE_MAX`. Null
+ * when there is no worked-out estimate to start from (a typed take-home included), the change is
+ * £0, or the changed pay has no estimate. Changes no saved figure.
+ */
+export function selectPayChange(page: PayPage, change: number): PayChange | null {
+  if (page.state.kind !== "workedOut" || !isFigureKnown(page.takeHome)) {
+    return null;
   }
-  const raised = selectTakeHome(page.facts, {
+  const held = Math.min(PAY_CHANGE_MAX, Math.max(payChangeMin(page.savedSalary), change));
+  if (held === 0 || !Number.isFinite(held)) {
+    return null;
+  }
+  const changed = selectTakeHome(page.facts, {
     taxYear: page.taxYear,
-    overrides: { annualSalary: page.savedSalary + salaryIncrease },
+    overrides: { annualSalary: page.savedSalary + held },
   });
-  return isFigureKnown(raised) ? raised.value.monthly - page.takeHome.value.monthly : 0;
+  if (!isFigureKnown(changed) || changed.value.basis !== "worked-out") {
+    return null;
+  }
+  const before = page.takeHome.value;
+  if (before.basis !== "worked-out") {
+    return null;
+  }
+  const after = changed.value;
+  const was = before.monthlyParts;
+  const now = after.monthlyParts;
+  const parts: MonthlyPayParts = {
+    incomeTax: now.incomeTax - was.incomeTax,
+    nationalInsurance: now.nationalInsurance - was.nationalInsurance,
+    pension: now.pension - was.pension,
+    studentLoan: now.studentLoan - was.studentLoan,
+    takeHome: now.takeHome - was.takeHome,
+  };
+  const payBeforeTax =
+    parts.incomeTax + parts.nationalInsurance + parts.pension + parts.studentLoan + parts.takeHome;
+  return { monthly: after.monthly - before.monthly, payBeforeTax, parts };
 }

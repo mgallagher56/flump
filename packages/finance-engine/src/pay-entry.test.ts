@@ -3,16 +3,17 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  DEFAULT_RAISE,
+  DEFAULT_PAY_CHANGE,
   formatFigureWorking,
   getUkTaxYearContext,
   isFigureKnown,
   listWords,
   MISSING_LABELS,
-  PAY_RISE_MAX,
-  PAY_RISE_STEP,
+  PAY_CHANGE_MAX,
+  PAY_CHANGE_STEP,
+  payChangeMin,
   selectPayPage,
-  selectPayRise,
+  selectPayChange,
 } from "./pay-entry.js";
 
 /** Every module a file reaches through value imports and re-exports (type-only ones are erased). */
@@ -44,7 +45,8 @@ describe("the pay entry", () => {
   it("exports what the mobile Pay tab uses", () => {
     for (const fn of [
       selectPayPage,
-      selectPayRise,
+      selectPayChange,
+      payChangeMin,
       listWords,
       isFigureKnown,
       formatFigureWorking,
@@ -52,9 +54,9 @@ describe("the pay entry", () => {
     ]) {
       expect(typeof fn).toBe("function");
     }
-    expect(DEFAULT_RAISE).toBe(5000);
-    expect(PAY_RISE_MAX).toBe(20_000);
-    expect(PAY_RISE_STEP).toBe(500);
+    expect(DEFAULT_PAY_CHANGE).toBe(5000);
+    expect(PAY_CHANGE_MAX).toBe(50_000);
+    expect(PAY_CHANGE_STEP).toBe(500);
     expect(MISSING_LABELS).toEqual({
       employmentType: "employment type",
       pensionPercent: "pension contribution",

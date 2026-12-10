@@ -3,7 +3,7 @@ app: web
 route: /app/take-home
 title: Take-home pay
 auth: required
-purpose: View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and model a pay rise (and hand it to the savings what-if) or what the next pound of pay keeps; prompts for missing details when the estimate cannot be made.
+purpose: View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and estimate a change in pay up to £50,000 either way with what changes in each part a month (a rise can be tried in the savings forecast; a link opens the pay rise calculator for other salaries, bonuses and pensions); prompts for missing details when the estimate cannot be made.
 route_file: apps/web/app/routes/app.take-home.tsx
 
 sections:
