@@ -202,6 +202,25 @@ import type { SigningKey } from "./tokens";
 export const FIXTURE_PORT = 8787;
 /** The Android emulator's name for the computer it runs on. */
 export const EMULATOR_HOST = "10.0.2.2";
+/**
+ * The iOS simulator's name for the computer it runs on. The simulator shares the Mac's network, so
+ * its loopback is the Mac's; 10.0.2.2 is Android's alias only and goes nowhere there.
+ */
+export const SIMULATOR_HOST = "localhost";
+
+/**
+ * The host the app on `platform` ("android", the default, or "ios": `FIXTURE_PLATFORM` in
+ * `main.ts`) reaches this server by. `run-local.sh` and `run-local-ios.sh` give Metro the same.
+ */
+export function appHost(platform: string | undefined): string {
+  if (platform === undefined || platform === "android") {
+    return EMULATOR_HOST;
+  }
+  if (platform === "ios") {
+    return SIMULATOR_HOST;
+  }
+  throw new Error(`Unknown FIXTURE_PLATFORM ${platform}: use android or ios`);
+}
 /** The app's sign-in redirect (plan section 5.2, owner step OS1 registers it with real WorkOS). */
 const APP_REDIRECT = "flump://auth/callback";
 
@@ -497,7 +516,10 @@ const CHECK_IN_ROUTES = new Set([
 export interface FixtureServerOptions {
   /** 0 picks a free port (tests). */
   port: number;
-  /** Loopback only (127.0.0.1 by default): the emulator reaches the host's loopback as 10.0.2.2. */
+  /**
+   * Loopback only (127.0.0.1 by default): the emulator reaches the host's loopback as 10.0.2.2,
+   * the iOS simulator as localhost.
+   */
   host?: string;
   clientId: string;
   /** The origin the app uses to reach this server, used in the token issuer. */
