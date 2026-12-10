@@ -48,8 +48,7 @@ export interface TakeHomeDeltaPanelProps {
   pensionPreview?: { contribution: number; takeHomeChange: number; reachesPension: number };
   headingLevel?: "h2" | "h3" | "h4";
   /**
-   * Shows the "Guidance, not advice" notice. Default true. Pass false inside a ScenarioZone or a page
-   * that already shows it, so the notice (a labelled landmark) appears once.
+   * Shows the "Guidance, not advice" notice. Default true. Pass false on a page that already shows it, so the notice (a labelled landmark) appears once.
    */
   showNotice?: boolean;
   /**

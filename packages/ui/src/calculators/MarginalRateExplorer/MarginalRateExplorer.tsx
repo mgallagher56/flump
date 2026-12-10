@@ -116,7 +116,7 @@ export interface MarginalRateExplorerProps {
    * date to show the fallback-rates banner.
    */
   now?: Date;
-  /** Shows the panel's "Guidance, not advice" notice. Pass false inside a ScenarioZone, which has its own. */
+  /** Shows the panel's "Guidance, not advice" notice. Pass false where the page already shows it. */
   showNotice?: boolean;
   className?: string;
 }
@@ -539,8 +539,7 @@ export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandalonePr
     }
   };
 
-  // The same outer card as the other calculators (only here: the signed-in take-home page renders
-  // MarginalRateExplorer inside its own layout).
+  // The same outer card as the other calculators.
   return (
     <div className={cx(explorerCard(), className)} data-testid="pay-rise-tool">
       <MarginalRateExplorer
