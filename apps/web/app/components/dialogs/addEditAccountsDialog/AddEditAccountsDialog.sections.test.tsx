@@ -30,11 +30,12 @@ const sectionHeadings = (form: HTMLElement): Array<string> =>
 const formOf = (dialog: HTMLElement): HTMLElement => dialog.querySelector("form") as HTMLElement;
 
 describe("the form's titled sections", () => {
-  test("a current account has two sections, each a named group holding its fields", async () => {
+  test("a current account has three sections, each a named group holding its fields", async () => {
     const { getByRole } = await openAdd();
     expect(sectionHeadings(formOf(getByRole("dialog")))).toEqual([
       "About the account",
       "What it is worth",
+      "Overdraft",
     ]);
     const about = getByRole("group", { name: "About the account" });
     expect(within(about).getByLabelText("Name")).toBeDefined();
@@ -42,6 +43,12 @@ describe("the form's titled sections", () => {
     expect(within(about).queryByLabelText("Balance")).toBeNull();
     const amount = getByRole("group", { name: "What it is worth" });
     expect(within(amount).getByLabelText("Balance")).toBeDefined();
+    const overdraft = getByRole("group", { name: "Overdraft" });
+    expect(within(overdraft).getByLabelText("Arranged overdraft limit (optional)")).toBeDefined();
+    expect(
+      within(overdraft).getByLabelText("Overdraft interest rate (EAR) (optional)"),
+    ).toBeDefined();
+    expect(within(amount).queryByLabelText("Arranged overdraft limit (optional)")).toBeNull();
   });
 
   test("a credit card's amount is what you owe, with its limit and 0% end in that section", async () => {

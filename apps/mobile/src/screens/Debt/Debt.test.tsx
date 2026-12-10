@@ -215,7 +215,7 @@ describe("Debt", () => {
       expect(await screen.findByText("No debts added")).toBeOnTheScreen();
       expect(
         screen.getByText(
-          "Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments.",
+          "Add a credit card or loan to see when it would be paid off at your minimum payments.",
         ),
       ).toBeOnTheScreen();
       expect(screen.queryByText("£0")).toBeNull();

@@ -33,7 +33,7 @@ export const DEBT = {
 export const DEBT_EMPTY = {
   title: "No debts added",
   description:
-    "Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments.",
+    "Add a credit card or loan to see when it would be paid off at your minimum payments.",
 } as const;
 
 /**

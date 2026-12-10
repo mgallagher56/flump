@@ -98,7 +98,7 @@ export class Account {
   })
   monthlyContribution: number | null;
 
-  /** Credit Card and Overdraft accounts: optional credit/overdraft limit. */
+  /** Credit Card and Overdraft accounts: the credit limit; Current accounts: the arranged overdraft limit. */
   @Column("decimal", {
     name: "credit_limit",
     precision: 12,

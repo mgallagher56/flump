@@ -39,6 +39,8 @@ describe("the account form entry", () => {
       "changedFields",
       "mortgageLinkChoices",
       "withPotStatus",
+      "withAccountType",
+      "accountFormTypeOptions",
       "newAccountForm",
       "propertyPrefillFor",
       "resolveSharePercent",

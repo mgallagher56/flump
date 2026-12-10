@@ -5,6 +5,7 @@ import {
   accountFormNeedsPlan,
   accountFormSections,
   accountFormToSend,
+  accountFormTypeOptions,
   accountFormValues,
   DEFAULT_JOINT_SHARE_PERCENT,
   describeJointLiabilityNotice,
@@ -14,6 +15,7 @@ import {
   newAccountForm,
   STUDENT_LOAN_PLAN_OPTIONS,
   typeChangeFlipsSign,
+  withAccountType,
 } from "@flump/finance-engine";
 import type {
   AccountFormPrefill,
@@ -531,18 +533,15 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   <Select
                     {...controlProps(field)}
                     name="type"
-                    options={ACCOUNT_FORM_TYPES.map((type) => ({
+                    // A saved Overdraft keeps its type listed; adding one is no longer offered.
+                    options={accountFormTypeOptions(
+                      isEditAccount ? selectedAccount.type : null,
+                    ).map((type) => ({
                       value: type,
                       label: TYPE_LABEL[type] ?? type,
                     }))}
                     value={accountType ?? ""}
-                    onChange={(e) =>
-                      setFormInput((prev) => ({
-                        ...prev,
-                        type: e.target.value,
-                        accountSubtype: "",
-                      }))
-                    }
+                    onChange={(e) => setFormInput((prev) => withAccountType(prev, e.target.value))}
                   />
                 )}
               </FormField>
@@ -594,7 +593,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
             >
               <legend className={formSectionLegend()}>{headingOf("amount")}</legend>
               <FormField
-                hint={wholeBalanceHint ?? undefined}
+                hint={
+                  [fieldSet.balanceHint, wholeBalanceHint].filter(Boolean).join(" ") || undefined
+                }
                 label={isLiability ? "Amount owed" : "Balance"}
               >
                 {(field) => (
@@ -671,6 +672,41 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 </>
               ) : null}
             </fieldset>
+            {headingOf("overdraft") && fieldSet.overdraft ? (
+              <fieldset
+                className={formSection()}
+                data-testid="account-form-section-overdraft"
+                id="account-form-section-overdraft"
+              >
+                <legend className={formSectionLegend()}>{headingOf("overdraft")}</legend>
+                <FormField
+                  hint={fieldSet.overdraft.limit.hint}
+                  label={fieldSet.overdraft.limit.label}
+                >
+                  {(field) => (
+                    <CurrencyInput
+                      {...controlProps(field)}
+                      min={0}
+                      name="creditLimit"
+                      value={formInput.creditLimit === "" ? null : Number(formInput.creditLimit)}
+                      onValueChange={(v) => update("creditLimit", asText(v))}
+                    />
+                  )}
+                </FormField>
+                <FormField label={fieldSet.overdraft.rate.label}>
+                  {(field) => (
+                    <PercentInput
+                      {...controlProps(field)}
+                      max={100}
+                      min={0}
+                      name="interestRate"
+                      value={formInput.interestRate === "" ? null : Number(formInput.interestRate)}
+                      onValueChange={(v) => update("interestRate", asText(v))}
+                    />
+                  )}
+                </FormField>
+              </fieldset>
+            ) : null}
             {headingOf("ownership") ? (
               <fieldset
                 className={formSection()}

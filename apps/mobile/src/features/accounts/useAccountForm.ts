@@ -8,6 +8,7 @@
 import {
   accountFieldSet,
   accountFormFromSaved,
+  accountFormTypeOptions,
   DEFAULT_JOINT_SHARE_PERCENT,
   describeJointLiabilityNotice,
   describeJointWholeValue,
@@ -17,6 +18,7 @@ import {
   propertyPrefillFor,
   resolveSharePercent,
   typeChangeFlipsSign,
+  withAccountType,
   withPotStatus,
 } from "@flump/finance-engine/account-form";
 import type {
@@ -259,14 +261,15 @@ export function useAccountForm({
     [noteMinus],
   );
 
-  /** A new type clears the kind, as web's select does, and re-evaluates a typed negative balance. */
+  /**
+   * A new type clears the kind (and an overdraft rate moving to or from Current), as web's select
+   * does through the engine's `withAccountType`, and re-evaluates a typed negative balance.
+   */
   const setType = useCallback((type: string) => {
     const allowsNegative = !isOwedAccountType(type);
     const reparsed = allowsNegative ? parseMoneyInput(balanceTextRef.current, true) : null;
     setForm((prev) => ({
-      ...prev,
-      type,
-      accountSubtype: "",
+      ...withAccountType(prev, type),
       ...(allowsNegative &&
         prev.balance === "" &&
         reparsed !== null && { balance: asText(reparsed) }),
@@ -428,6 +431,8 @@ export function useAccountForm({
       owed ? "amount owed" : "balance",
     ),
     typeFlipsSign: editing && typeChangeFlipsSign(saved?.type, form.type),
+    /** The type select's options: a saved Overdraft keeps its type listed (engine's rule). */
+    typeOptions: accountFormTypeOptions(saved?.type ?? null),
     becomesSole: Boolean(startedJoint && !fieldSet.joint),
     set,
     setPotStatus,

@@ -28,7 +28,7 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null }) => {
   const date = hasDebt && !aprUnknown ? (data?.debtFreeDate ?? null) : null;
 
   const line = !hasDebt
-    ? "Add a credit card, loan or overdraft to see when it would be paid off."
+    ? "Add a credit card or loan to see when it would be paid off."
     : aprUnknown
       ? "Add the APR on each debt to see a debt-free date."
       : date

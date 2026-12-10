@@ -57,7 +57,7 @@ const openEdit = async (accounts: Array<unknown>, accountId: string, partnerMode
 describe("an add sends the fields its type shows", () => {
   // Each type added with the name "X" and 500 typed in the balance (or amount owed) field.
   // Always: intent, requestId, name, type, ownership "sole" (no Partner mode) and the balance.
-  // A debt (Mortgage, Loan, Credit Card, Overdraft, Student Loan) sends 500 owed as "-500".
+  // A debt (Mortgage, Loan, Credit Card, Student Loan) sends 500 owed as "-500".
   const cases: Array<[string, Record<string, string>]> = [
     ["Current", { balance: "500" }],
     // Saving and Investment have kinds, so the empty kind is sent too.
@@ -66,9 +66,8 @@ describe("an add sends the fields its type shows", () => {
     // A pension has no kind, no credit fields, no plan: nothing empty is sent.
     ["Pension", { balance: "500" }],
     ["Property", { accountSubtype: "", balance: "500" }],
-    // A card and an overdraft send the empty credit limit and 0% end date.
+    // A card sends the empty credit limit and 0% end date.
     ["Credit Card", { creditLimit: "", promoZeroPercentUntil: "", balance: "-500" }],
-    ["Overdraft", { creditLimit: "", promoZeroPercentUntil: "", balance: "-500" }],
     // A mortgage has kinds; with no property to link and no home value typed, neither is sent.
     ["Mortgage", { accountSubtype: "", balance: "-500" }],
     ["Loan", { accountSubtype: "", balance: "-500" }],
@@ -80,7 +79,7 @@ describe("an add sends the fields its type shows", () => {
     const { getByLabelText, getAllByText, user } = await openAdd();
     await user.selectOptions(getByLabelText("Account type"), type);
     await user.type(getByLabelText("Name"), "X");
-    const owed = ["Credit Card", "Overdraft", "Mortgage", "Loan"].includes(type);
+    const owed = ["Credit Card", "Mortgage", "Loan"].includes(type);
     fireEvent.change(getByLabelText(owed ? "Amount owed" : "Balance"), {
       target: { value: "500" },
     });
@@ -93,6 +92,37 @@ describe("an add sends the fields its type shows", () => {
       ownership: "sole",
       ...extra,
     });
+  });
+
+  test("an overdrawn current account sends its minus balance, overdraft limit and rate", async () => {
+    const { getByLabelText, getAllByText, user } = await openAdd();
+    await user.type(getByLabelText("Name"), "Bank");
+    fireEvent.change(getByLabelText("Balance"), { target: { value: "-120.50" } });
+    fireEvent.change(getByLabelText("Arranged overdraft limit (optional)"), {
+      target: { value: "500" },
+    });
+    fireEvent.change(getByLabelText("Overdraft interest rate (EAR) (optional)"), {
+      target: { value: "39.9" },
+    });
+    await user.click(getAllByText("addAccount").at(-1));
+    expect(submitted()).toEqual({
+      intent: "create",
+      requestId: expect.any(String),
+      name: "Bank",
+      type: "Current",
+      ownership: "sole",
+      // Typed -120.50 is sent as -120.5: a current account keeps its sign.
+      balance: "-120.5",
+      creditLimit: "500",
+      interestRate: "39.9",
+    });
+  });
+
+  test("the add form does not offer Overdraft as a type", async () => {
+    const { getByLabelText } = await openAdd();
+    const options = [...(getByLabelText("Account type") as HTMLSelectElement).options];
+    expect(options.map((o) => o.value)).not.toContain("Overdraft");
+    expect(options).toHaveLength(10);
   });
 
   test("Student Loan sends its plan, and 500 owed as -500", async () => {

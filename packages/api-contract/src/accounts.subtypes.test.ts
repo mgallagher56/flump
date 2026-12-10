@@ -2,7 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ACCOUNT_SUBTYPES,
   ACCOUNT_SUBTYPES_BY_TYPE,
-  CREDIT_FIELD_ACCOUNT_TYPES,
+  CREDIT_LIMIT_ACCOUNT_TYPES,
+  PROMO_RATE_ACCOUNT_TYPES,
   PortfolioHistoryPointDto,
 } from "./domains/accounts.js";
 
@@ -33,14 +34,13 @@ describe("account subtypes by type", () => {
   });
 });
 
-describe("credit field account types", () => {
-  it("are the revolving credit lines, which have a credit limit", () => {
-    // A credit card and an overdraft each have a limit; loans, mortgages and savings do not.
-    expect(CREDIT_FIELD_ACCOUNT_TYPES).toContain("Credit Card");
-    expect(CREDIT_FIELD_ACCOUNT_TYPES).toContain("Overdraft");
-    for (const type of ["Loan", "Mortgage", "Saving", "Current"]) {
-      expect(CREDIT_FIELD_ACCOUNT_TYPES).not.toContain(type);
-    }
+describe("credit limit and 0% date account types", () => {
+  it("take a limit on a card, a current account's arranged overdraft and a saved Overdraft", () => {
+    expect([...CREDIT_LIMIT_ACCOUNT_TYPES].sort()).toEqual(["Credit Card", "Current", "Overdraft"]);
+  });
+
+  it("take a 0% end date on a card and a saved Overdraft only, never a current account", () => {
+    expect([...PROMO_RATE_ACCOUNT_TYPES].sort()).toEqual(["Credit Card", "Overdraft"]);
   });
 });
 

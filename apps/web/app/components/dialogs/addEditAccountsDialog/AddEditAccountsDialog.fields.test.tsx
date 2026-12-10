@@ -66,7 +66,7 @@ describe("kind of account", () => {
 });
 
 describe("credit limit and 0% date", () => {
-  test("show only on a credit card or overdraft, and are sent from there", async () => {
+  test("show only on a credit card, and are sent from there", async () => {
     const { getByText, getAllByText, getByLabelText, getByRole, queryByLabelText, user } =
       customRender(<AddEditAccountsDialogBtn />);
     await user.click(getByText("addAccount"));
@@ -75,8 +75,6 @@ describe("credit limit and 0% date", () => {
       expect(queryByLabelText("Credit limit (optional)")).toBeNull();
       expect(queryByLabelText("0% interest period ends (optional)")).toBeNull();
     }
-    await user.selectOptions(getByLabelText("Account type"), "Overdraft");
-    expect(getByLabelText("Credit limit (optional)")).toBeDefined();
 
     await user.selectOptions(getByLabelText("Account type"), "Credit Card");
     await user.type(getByLabelText("Name"), "Card");
@@ -95,6 +93,30 @@ describe("credit limit and 0% date", () => {
       promoZeroPercentUntil: "2027-06-30",
     });
     expect(submitted()).not.toHaveProperty("accountSubtype");
+  });
+});
+
+describe("a current account's overdraft", () => {
+  test("shows the arranged overdraft limit and rate, never a 0% date, and a below-zero hint", async () => {
+    const { getByText, getByLabelText, queryByLabelText, getByTestId, user } = customRender(
+      <AddEditAccountsDialogBtn />,
+    );
+    await user.click(getByText("addAccount"));
+    expect(getByTestId("account-form-section-overdraft").querySelector("legend")?.textContent).toBe(
+      "Overdraft",
+    );
+    expect(getByLabelText("Arranged overdraft limit (optional)")).toBeInstanceOf(HTMLInputElement);
+    expect(getByLabelText("Overdraft interest rate (EAR) (optional)")).toBeInstanceOf(
+      HTMLInputElement,
+    );
+    expect(queryByLabelText("0% interest period ends (optional)")).toBeNull();
+    expect(getByText("This can be below zero if the account is overdrawn.")).toBeInstanceOf(
+      HTMLElement,
+    );
+
+    await user.selectOptions(getByLabelText("Account type"), "Saving");
+    expect(queryByLabelText("Arranged overdraft limit (optional)")).toBeNull();
+    expect(queryByLabelText("Overdraft interest rate (EAR) (optional)")).toBeNull();
   });
 });
 

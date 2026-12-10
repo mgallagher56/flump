@@ -180,7 +180,7 @@ describe("DebtContainer", () => {
       expect(screen.getByRole("heading", { level: 2, name: "No debts added" })).toBeDefined();
       expect(
         screen.getByText(
-          "Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments.",
+          "Add a credit card or loan to see when it would be paid off at your minimum payments.",
         ),
       ).toBeDefined();
       // No illustration in view: the page icon went with the redesign (G10, the orbs took its

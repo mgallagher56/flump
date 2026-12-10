@@ -11,6 +11,7 @@ import {
   accountFormNeedsPlan,
   accountFormSections,
   accountFormToSend,
+  accountFormTypeOptions,
   accountFormValues,
   accountRequestFrom,
   changedFields,
@@ -19,6 +20,7 @@ import {
   propertyPrefillFor,
   resolveSharePercent,
   STUDENT_LOAN_PLAN_OPTIONS,
+  withAccountType,
   withPotStatus,
 } from "./account-form.js";
 import type { AccountFieldSet, AccountFormState } from "./account-form.js";
@@ -35,7 +37,7 @@ const getter =
     values[key] ?? null;
 
 describe("the types and options", () => {
-  it("lists the eleven types in the type select's order", () => {
+  it("lists the ten types the add form offers, in the type select's order, with no Overdraft", () => {
     expect(ACCOUNT_FORM_TYPES).toEqual([
       "Current",
       "Saving",
@@ -43,12 +45,20 @@ describe("the types and options", () => {
       "Pension",
       "Property",
       "Credit Card",
-      "Overdraft",
       "Mortgage",
       "Loan",
       "Student Loan",
       "Owed",
     ]);
+  });
+
+  it("lists a saved Overdraft's type after Credit Card on its edit form, and no other extra type", () => {
+    const withOverdraft = accountFormTypeOptions("Overdraft");
+    expect(withOverdraft).toHaveLength(11);
+    expect(withOverdraft.slice(5, 7)).toEqual(["Credit Card", "Overdraft"]);
+    expect(accountFormTypeOptions("Current")).toEqual([...ACCOUNT_FORM_TYPES]);
+    expect(accountFormTypeOptions("Nonsense")).toEqual([...ACCOUNT_FORM_TYPES]);
+    expect(accountFormTypeOptions(null)).toEqual([...ACCOUNT_FORM_TYPES]);
   });
 
   it("names the student loan plans as stored", () => {
@@ -82,6 +92,8 @@ describe("accountFieldSet", () => {
       mortgageFields: false,
       studentLoanPlan: false,
       potStatus: null,
+      overdraft: null,
+      balanceHint: null,
       joint: true,
     });
   });
@@ -325,16 +337,16 @@ describe("accountFormValues", () => {
     sharePercent: 40,
   });
 
-  it("a current account empties every field it does not show", () => {
+  it("a current account keeps its overdraft limit and rate and empties every field it does not show", () => {
     expect(accountFormValues({ ...everything, type: "Current" })).toEqual({
       name: "X",
       type: "Current",
       accountSubtype: "",
       balance: "10",
-      interestRate: "",
+      interestRate: "3",
       monthlyContribution: "",
       studentLoanPlan: "",
-      creditLimit: "",
+      creditLimit: "1000",
       promoZeroPercentUntil: "",
       termMonths: "",
       fixedRateEndDate: "",
@@ -359,6 +371,10 @@ describe("accountFormValues", () => {
       creditLimit: "",
       studentLoanPlan: "",
     });
+  });
+
+  it("a current account changed to savings posts no limit", () => {
+    expect(accountFormValues({ ...everything, type: "Saving" }).creditLimit).toBe("");
   });
 
   it("a card keeps its credit fields, a student loan its plan", () => {
@@ -606,7 +622,67 @@ describe("mortgageLinkChoices", () => {
   });
 });
 
+describe("withAccountType", () => {
+  it("clears the kind and an overdraft rate when the type changes to or from Current", () => {
+    const current = form({ type: "Current", interestRate: "39.9", creditLimit: "500" });
+    expect(withAccountType(current, "Saving")).toMatchObject({
+      type: "Saving",
+      interestRate: "",
+      creditLimit: "500",
+    });
+    const saving = form({ type: "Saving", accountSubtype: "cash_isa", interestRate: "4.5" });
+    expect(withAccountType(saving, "Current")).toMatchObject({
+      type: "Current",
+      accountSubtype: "",
+      interestRate: "",
+    });
+  });
+
+  it("keeps the rate between other types and on the same type", () => {
+    const saving = form({ type: "Saving", accountSubtype: "cash_isa", interestRate: "4.5" });
+    expect(withAccountType(saving, "Investment")).toMatchObject({
+      accountSubtype: "",
+      interestRate: "4.5",
+    });
+    const current = form({ type: "Current", interestRate: "39.9" });
+    expect(withAccountType(current, "Current").interestRate).toBe("39.9");
+  });
+});
+
 describe("accountFormToSend", () => {
+  it("an add of a current account sends its overdraft limit and rate only when typed", () => {
+    expect(
+      accountFormToSend({
+        editing: false,
+        opened: form(),
+        current: form({ type: "Current", name: "Bank", balance: "-120.5" }),
+        linkedAccountId: "",
+      }),
+    ).toEqual({ name: "Bank", type: "Current", ownership: "sole", balance: "-120.5" });
+    expect(
+      accountFormToSend({
+        editing: false,
+        opened: form(),
+        current: form({
+          type: "Current",
+          name: "Bank",
+          balance: "-120.5",
+          creditLimit: "500",
+          interestRate: "39.9",
+        }),
+        linkedAccountId: "",
+      }),
+    ).toEqual({
+      name: "Bank",
+      type: "Current",
+      ownership: "sole",
+      // An overdrawn current account keeps its sign: -120.50 is sent as typed.
+      balance: "-120.5",
+      creditLimit: "500",
+      interestRate: "39.9",
+    });
+  });
+
   it("an add of a card sends its credit fields empty, nothing else empty, the debt negative", () => {
     expect(
       accountFormToSend({
@@ -971,10 +1047,25 @@ describe("the field set of every type (each label as web shows it)", () => {
     mortgageFields: false,
     studentLoanPlan: false,
     potStatus: null,
+    overdraft: null,
+    balanceHint: null,
   };
   const kindOf = (label: string) => expect.objectContaining({ label });
   const cases: Array<[string, Omit<AccountFieldSet, "joint">]> = [
-    ["Current", none],
+    [
+      "Current",
+      {
+        ...none,
+        overdraft: {
+          limit: {
+            label: "Arranged overdraft limit (optional)",
+            hint: "The limit your bank agreed, even if you are not overdrawn now.",
+          },
+          rate: { label: "Overdraft interest rate (EAR) (optional)" },
+        },
+        balanceHint: "This can be below zero if the account is overdrawn.",
+      },
+    ],
     [
       "Saving",
       {
@@ -1127,10 +1218,24 @@ describe("accountFormSections", () => {
   const none = { showsOwnership: false, showsProperty: false };
 
   it("always opens with the account and its amount, in that order", () => {
-    expect(accountFormSections({ type: "Current", ...none })).toEqual([
+    expect(accountFormSections({ type: "Saving", ...none })).toEqual([
       { id: "about", heading: "About the account" },
       { id: "amount", heading: "What it is worth" },
     ]);
+  });
+
+  it("adds the overdraft after the amount for a current account only, before ownership", () => {
+    expect(
+      accountFormSections({ type: "Current", showsOwnership: true, showsProperty: false }),
+    ).toEqual([
+      { id: "about", heading: "About the account" },
+      { id: "amount", heading: "What it is worth" },
+      { id: "overdraft", heading: "Overdraft" },
+      { id: "ownership", heading: "Who it belongs to" },
+    ]);
+    for (const type of ["Saving", "Credit Card", "Overdraft", "Owed"]) {
+      expect(ids({ type, ...none })).toEqual(["about", "amount"]);
+    }
   });
 
   it("calls the amount what you owe for a debt, what you are owed for money owed to you, and what it is worth otherwise", () => {

@@ -15,7 +15,10 @@ import { HOME_ESTIMATE_LABEL } from "./picture/selectors/portfolio-totals.js";
 // Types and options
 // ---------------------------------------------------------------------------------------------
 
-/** The account types the form offers, in the order the type select lists them. */
+/**
+ * The account types the add form offers, in the order the type select lists them. An overdraft is
+ * not a type of its own: it is set on its current account (owner, 10 December 2026).
+ */
 export const ACCOUNT_FORM_TYPES = [
   "Current",
   "Saving",
@@ -23,12 +26,29 @@ export const ACCOUNT_FORM_TYPES = [
   "Pension",
   "Property",
   "Credit Card",
-  "Overdraft",
   "Mortgage",
   "Loan",
   "Student Loan",
   "Owed",
 ] as const;
+
+/**
+ * Types the add form no longer offers that a saved account may still have. "Overdraft" stays until
+ * saved Overdraft accounts are moved to Current ones; editing one still shows and keeps its type.
+ */
+export const SAVED_ONLY_ACCOUNT_TYPES = ["Overdraft"] as const;
+
+/**
+ * The type select's options for a form: the add form's types, and for an edit of an account saved
+ * with a type the add form no longer offers, that type too, after Credit Card.
+ */
+export function accountFormTypeOptions(savedType?: string | null): ReadonlyArray<string> {
+  const types: Array<string> = [...ACCOUNT_FORM_TYPES];
+  if (savedType && (SAVED_ONLY_ACCOUNT_TYPES as ReadonlyArray<string>).includes(savedType)) {
+    types.splice(types.indexOf("Credit Card") + 1, 0, savedType);
+  }
+  return types;
+}
 
 export const SAVINGS_SUBTYPE_OPTIONS = [
   { value: "easy_access", label: "Easy access savings" },
@@ -115,8 +135,18 @@ export interface AccountFieldSet {
   interestRate: { label: string } | null;
   /** The monthly amount (saved, paid in or paid off), with the label for this type, or null. */
   monthlyContribution: { label: string } | null;
-  /** Credit limit and the 0% interest end date (Credit Card and Overdraft). */
+  /** Credit limit and the 0% interest end date (Credit Card, and saved Overdraft accounts). */
   creditFields: boolean;
+  /**
+   * A current account's arranged overdraft (Current): the limit, stored as `creditLimit`, and the
+   * overdraft's interest rate, stored as `interestRate`. Both optional. Null for every other type.
+   */
+  overdraft: {
+    limit: { label: string; hint: string };
+    rate: { label: string };
+  } | null;
+  /** A line under the balance field (Current: it can be below zero), or null. */
+  balanceHint: string | null;
   /** Term, fixed-rate end, repayment type and the linked property (Mortgage). */
   mortgageFields: boolean;
   /** The student loan repayment plan (Student Loan). */
@@ -142,6 +172,18 @@ export const POT_STATUS_OPTIONS = [
 const DEBT_RATE = { label: "Interest rate (APR) (optional)" };
 const DEBT_MONTHLY = { label: "Minimum payment each month (optional)" };
 
+/** A current account's arranged overdraft, in the form's words (owner, 10 December 2026). */
+export const CURRENT_ACCOUNT_OVERDRAFT = {
+  limit: {
+    label: "Arranged overdraft limit (optional)",
+    hint: "The limit your bank agreed, even if you are not overdrawn now.",
+  },
+  rate: { label: "Overdraft interest rate (EAR) (optional)" },
+} as const;
+
+/** Under a current account's balance: an overdrawn account is entered as a figure below zero. */
+export const CURRENT_ACCOUNT_BALANCE_HINT = "This can be below zero if the account is overdrawn.";
+
 function base(
   fields: Partial<Omit<AccountFieldSet, "joint">> = {},
 ): Omit<AccountFieldSet, "joint"> {
@@ -153,12 +195,17 @@ function base(
     mortgageFields: false,
     studentLoanPlan: false,
     potStatus: null,
+    overdraft: null,
+    balanceHint: null,
     ...fields,
   };
 }
 
 const BY_TYPE: Record<string, Omit<AccountFieldSet, "joint">> = {
-  Current: base(),
+  Current: base({
+    overdraft: CURRENT_ACCOUNT_OVERDRAFT,
+    balanceHint: CURRENT_ACCOUNT_BALANCE_HINT,
+  }),
   Saving: base({
     kind: { label: "Kind of account (optional)", options: SAVINGS_SUBTYPE_OPTIONS },
     interestRate: { label: "Interest rate (AER)" },
@@ -229,11 +276,18 @@ export function accountFieldSet(account: {
  * - `about`: name, account type, kind, student loan plan and the note on a type change.
  * - `amount`: the balance (or amount owed), interest rate, pot status, monthly amount, credit
  *   limit and the 0% period's end.
+ * - `overdraft`: a current account's arranged overdraft limit and its interest rate.
  * - `ownership`: ownership and share and their notes.
  * - `mortgageTerm`: how it is repaid, years and months left and the fixed rate's end.
  * - `property`: the property select or the home value field, and the equity line.
  */
-export type AccountFormSectionId = "about" | "amount" | "ownership" | "mortgageTerm" | "property";
+export type AccountFormSectionId =
+  | "about"
+  | "amount"
+  | "overdraft"
+  | "ownership"
+  | "mortgageTerm"
+  | "property";
 
 export interface AccountFormSection {
   id: AccountFormSectionId;
@@ -246,6 +300,7 @@ export const ACCOUNT_FORM_SECTION_HEADINGS = {
   amountWorth: "What it is worth",
   amountOwed: "What you owe",
   amountOwedToYou: "What you are owed",
+  overdraft: "Overdraft",
   ownership: "Who it belongs to",
   mortgageTerm: "Mortgage term",
   property: "The property",
@@ -253,7 +308,7 @@ export const ACCOUNT_FORM_SECTION_HEADINGS = {
 
 /**
  * The sections the form shows for an account of this type, in order. The first two always show
- * (name, type and balance always do). Ownership shows only when the form shows its fields or its
+ * (name, type and balance always do). The overdraft shows for a current account. Ownership shows only when the form shows its fields or its
  * note, which each app decides (partner mode, a saved joint account); the mortgage's two only for a
  * mortgage, and its property only when the form asks which property or what it is worth. A
  * section with nothing in it is never listed.
@@ -263,7 +318,8 @@ export function accountFormSections(input: {
   showsOwnership: boolean;
   showsProperty: boolean;
 }): Array<AccountFormSection> {
-  const mortgageFields = BY_TYPE[String(input.type)]?.mortgageFields === true;
+  const fields = BY_TYPE[String(input.type)];
+  const mortgageFields = fields?.mortgageFields === true;
   const h = ACCOUNT_FORM_SECTION_HEADINGS;
   const sections: Array<AccountFormSection> = [
     { id: "about", heading: h.about },
@@ -276,6 +332,9 @@ export function accountFormSections(input: {
           : h.amountWorth,
     },
   ];
+  if (fields?.overdraft) {
+    sections.push({ id: "overdraft", heading: h.overdraft });
+  }
   if (input.showsOwnership) {
     sections.push({ id: "ownership", heading: h.ownership });
   }
@@ -495,6 +554,22 @@ export function withPotStatus(state: AccountFormState, isCurrent: boolean): Acco
   return state.isCurrent === isCurrent ? state : { ...state, isCurrent, monthlyContribution: "" };
 }
 
+/**
+ * Changes the form's type. The kind always clears. A rate typed for a current account is its
+ * overdraft's, so it clears when the type changes to or from Current: it never becomes a savings
+ * AER or a card's APR unseen.
+ */
+export function withAccountType(state: AccountFormState, type: string): AccountFormState {
+  const rateChangesMeaning =
+    state.type !== type && (state.type === "Current" || type === "Current");
+  return {
+    ...state,
+    type,
+    accountSubtype: "",
+    ...(rateChangesMeaning && { interestRate: "" }),
+  };
+}
+
 /** Whole months from the typed years and months, or "" when neither is typed or it is 0. */
 const termMonthsText = (years: string, months: string): string => {
   if (years === "" && months === "") {
@@ -526,10 +601,10 @@ export function accountFormValues(state: AccountFormState): Record<string, strin
     type: state.type,
     accountSubtype: set.kind ? state.accountSubtype : "",
     balance: state.balance,
-    interestRate: set.interestRate ? state.interestRate : "",
+    interestRate: set.interestRate || set.overdraft ? state.interestRate : "",
     monthlyContribution: takesMonthly ? state.monthlyContribution : "",
     studentLoanPlan: set.studentLoanPlan ? state.studentLoanPlan : "",
-    creditLimit: set.creditFields ? state.creditLimit : "",
+    creditLimit: set.creditFields || set.overdraft ? state.creditLimit : "",
     promoZeroPercentUntil: set.creditFields ? state.promoZeroPercentUntil : "",
     termMonths: set.mortgageFields ? termMonthsText(state.termYears, state.termExtraMonths) : "",
     fixedRateEndDate: set.mortgageFields ? state.fixedRateEndDate : "",

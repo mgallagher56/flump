@@ -910,10 +910,26 @@ describe("AccountIntakeService (Deep Module)", () => {
       },
     );
 
+    it("saves an arranged overdraft limit and rate on a current account, overdrawn", async () => {
+      const saved = await service.createAccount("userA", {
+        name: "Bank",
+        type: "Current",
+        balance: -120.5,
+        creditLimit: 500,
+        interestRate: 39.9,
+      });
+      // A current account keeps its sign: -120.50 stays -120.50.
+      expect(saved.balance).toBe(-120.5);
+      expect(saved.creditLimit).toBe(500);
+      expect(saved.interestRate).toBe(39.9);
+    });
+
     it.each([
       { type: "Loan", creditLimit: 5000 },
       { type: "Saving", promoZeroPercentUntil: "2027-06-30" },
       { type: "Mortgage", creditLimit: 0 },
+      { type: "Current", promoZeroPercentUntil: "2027-06-30" },
+      { type: "Saving", creditLimit: 500 },
     ])("refuses a credit field on a $type account with 400", async (body) => {
       await expect(
         service.createAccount("userA", { name: "X", balance: 0, ...body }),
@@ -978,6 +994,18 @@ describe("AccountIntakeService (Deep Module)", () => {
       const loan = await svc.updateAccount("userA", "a1", { type: "Loan" });
       expect(loan.creditLimit).toBeNull();
       expect(loan.promoZeroPercentUntil).toBeNull();
+
+      // A saved Overdraft moved to Current keeps its limit as the arranged overdraft, not the 0% date.
+      const overdraft = overOne({
+        name: "Bank overdraft",
+        type: "Overdraft",
+        balance: -300,
+        creditLimit: 1000,
+        promoZeroPercentUntil: "2027-01-31",
+      });
+      const current = await overdraft.updateAccount("userA", "a1", { type: "Current" });
+      expect(current.creditLimit).toBe(1000);
+      expect(current.promoZeroPercentUntil).toBeNull();
 
       const btl = overOne({
         name: "Oak Street",

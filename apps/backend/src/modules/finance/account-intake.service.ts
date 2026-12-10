@@ -2,8 +2,9 @@ import {
   ACCOUNT_SUBTYPES,
   ACCOUNT_SUBTYPES_BY_TYPE,
   ACCOUNT_TYPES,
-  CREDIT_FIELD_ACCOUNT_TYPES,
+  CREDIT_LIMIT_ACCOUNT_TYPES,
   MORTGAGE_REPAYMENT_TYPES,
+  PROMO_RATE_ACCOUNT_TYPES,
 } from "@flump/api-contract";
 import type { AccountDetailsOption, MortgageRepaymentType } from "@flump/api-contract";
 import {
@@ -148,8 +149,14 @@ function subtypeAppliesTo(type: string | undefined, subtype: string): boolean {
   return Boolean(allowed && (allowed as ReadonlyArray<string>).includes(subtype));
 }
 
-function takesCreditFields(type: string | undefined): boolean {
-  return Boolean(type && (CREDIT_FIELD_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
+/** A card's limit, a current account's arranged overdraft limit, or a saved Overdraft's. */
+function takesCreditLimit(type: string | undefined): boolean {
+  return Boolean(type && (CREDIT_LIMIT_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
+}
+
+/** The 0% end date: cards and saved Overdraft accounts, never a current account. */
+function takesPromoDate(type: string | undefined): boolean {
+  return Boolean(type && (PROMO_RATE_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
 }
 
 /** The link to a property and the repayment type apply to Mortgage accounts only. */
@@ -167,17 +174,19 @@ function assertTypeScopedFields(type: string | undefined, fields: Partial<Accoun
   if (typeof subtype === "string" && !subtypeAppliesTo(type, subtype)) {
     throw new BadRequestException(`accountSubtype ${subtype} does not apply to a ${type} account`);
   }
-  if (!takesCreditFields(type)) {
-    if (fields.creditLimit !== undefined && fields.creditLimit !== null) {
-      throw new BadRequestException(
-        "creditLimit applies to Credit Card and Overdraft accounts only",
-      );
-    }
-    if (fields.promoZeroPercentUntil !== undefined && fields.promoZeroPercentUntil !== null) {
-      throw new BadRequestException(
-        "promoZeroPercentUntil applies to Credit Card and Overdraft accounts only",
-      );
-    }
+  if (!takesCreditLimit(type) && fields.creditLimit !== undefined && fields.creditLimit !== null) {
+    throw new BadRequestException(
+      "creditLimit applies to Credit Card, Current and Overdraft accounts only",
+    );
+  }
+  if (
+    !takesPromoDate(type) &&
+    fields.promoZeroPercentUntil !== undefined &&
+    fields.promoZeroPercentUntil !== null
+  ) {
+    throw new BadRequestException(
+      "promoZeroPercentUntil applies to Credit Card and Overdraft accounts only",
+    );
   }
   if (!takesMortgageFields(type)) {
     if (fields.linkedAccountId !== undefined && fields.linkedAccountId !== null) {
@@ -898,8 +907,10 @@ export class AccountIntakeService implements IAccountIntake {
       if (account.accountSubtype && !subtypeAppliesTo(account.type, account.accountSubtype)) {
         account.accountSubtype = null;
       }
-      if (!takesCreditFields(account.type)) {
+      if (!takesCreditLimit(account.type)) {
         account.creditLimit = null;
+      }
+      if (!takesPromoDate(account.type)) {
         account.promoZeroPercentUntil = null;
       }
       if (!takesMortgageFields(account.type)) {

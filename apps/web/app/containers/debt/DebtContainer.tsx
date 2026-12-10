@@ -416,7 +416,7 @@ export const DebtContainer: FC = () => {
                   Add a debt
                 </Button>
               }
-              description="Add a credit card, loan or overdraft to see when it would be paid off at your minimum payments."
+              description="Add a credit card or loan to see when it would be paid off at your minimum payments."
               id="debt-empty"
               title="No debts added"
             />

@@ -48,3 +48,16 @@ describe("AddEditAccountsDialog type change (CH-4)", () => {
     expect(queryByText(SENTENCE)).toBeNull();
   });
 });
+
+describe("a saved Overdraft account (the add form no longer offers the type)", () => {
+  test("shows its type on edit, as an amount owed, and can be changed to a current account", async () => {
+    const { getByLabelText, queryByLabelText, user } = await openEdit("Overdraft", -500);
+    const select = getByLabelText("Account type") as HTMLSelectElement;
+    expect(select.value).toBe("Overdraft");
+    expect([...select.options].map((o) => o.value)).toContain("Overdraft");
+    expect(getByLabelText("Amount owed")).toBeInstanceOf(HTMLInputElement);
+    await user.selectOptions(select, "Current");
+    expect(getByLabelText("Arranged overdraft limit (optional)")).toBeInstanceOf(HTMLInputElement);
+    expect(queryByLabelText("0% interest period ends (optional)")).toBeNull();
+  });
+});
