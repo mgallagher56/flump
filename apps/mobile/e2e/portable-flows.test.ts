@@ -7,7 +7,8 @@
  * - native alert taps go through `subflows/confirm-alert.yaml` (iOS has no `android:id/button*`),
  * - going back goes through `subflows/go-back.yaml`, and closing the share sheet through
  *   `subflows/close-share-sheet.yaml` (Maestro's `back` is Android only),
- *   and every call passes BUTTON "positive" or "negative" and a non-empty LABEL,
+ *   and every call passes BUTTON "positive" or "negative", a non-empty LABEL and a TITLE ending in an
+ *   escaped question mark (the alert's title, which iOS anchors the tap to),
  * - the four subflows branch on `platform: iOS` and `platform: Android`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -140,10 +141,12 @@ describe("iOS-portable Maestro flows", () => {
   });
 
   it.each(alertCalls.map((call) => [`${call.relPath}:${call.line}`, call.env]))(
-    "%s passes BUTTON positive or negative and a non-empty LABEL",
+    "%s passes BUTTON positive or negative, a non-empty LABEL and the alert's TITLE",
     (_where, env) => {
       expect(["positive", "negative"]).toContain(env.BUTTON);
       expect(env.LABEL ?? "").not.toBe("");
+      // Every ConfirmDialog title is a question; an unescaped `?` would make the regex optional.
+      expect(env.TITLE ?? "").toMatch(/^\S.*\\\\\?$/);
     },
   );
 });
