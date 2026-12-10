@@ -14,6 +14,7 @@ import {
 } from "../../integrity/liability-sign-backfill";
 import { LiabilitySignRule1794358050000 } from "../../migrations/LiabilitySignRule1794358050000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import type { MigrationClass } from "../../testing/discoverMigrations";
@@ -473,7 +474,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("staged import commit, for new and mapped accounts", async () => {
-        const svc = new ImportsService(ds);
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
         const mapped = await insertAccount("Mortgage", -1000);
         // Every type but Property, and an incoming "Overdraft", which the import still takes.
         const types = [...ALL_TYPES.filter((t) => t !== "Property"), "Overdraft"];
@@ -596,7 +597,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await ds.runMigrations();
       const card = await insertAccount("Credit Card", -700);
       await insertDetail(card, 10, -700);
-      const svc = new ImportsService(ds);
+      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
       const staged = await svc.stage(
         USER,
         {

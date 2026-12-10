@@ -8,10 +8,11 @@ import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
+import type { ChangeHandler, StageLoad } from "../../../changes/change-handler";
+import type { ChangeHandlers } from "../../../changes/change-registry";
 import type { JsonObject, StagedChange, UndoEntry } from "../../../entities/import-batch.entity";
 import { caught } from "../../../testing/caught";
 import type { ChangeError } from "../imports.types";
-import type { ChangeHandler, StageLoad } from "./change-handler";
 import {
   applyChanges,
   parseStageChanges,
@@ -21,7 +22,7 @@ import {
 } from "./changes.service-helpers";
 
 // The orchestration over one fake kind. The work log handler and the real database are pinned by
-// work-log.handler.spec.ts and imports-changes.integration.spec.ts.
+// work-log-change.handler.spec.ts and imports-changes.integration.spec.ts.
 
 const T1 = new Date("2026-12-01T10:00:00.000Z");
 const T2 = new Date("2026-12-02T10:00:00.000Z");
@@ -82,9 +83,8 @@ const fake = {
   project: vi.fn((change: StagedChange) => ({ title: `t:${change.ref}`, fields: [] })),
 } satisfies ChangeHandler;
 
-vi.mock("./change-registry", () => ({
-  handlerFor: (kind: string) => (kind === "work_log" ? fake : undefined),
-}));
+/** The handler map the helpers are given: the fake stands in for the one kind. */
+const handlers: ChangeHandlers = { work_log: fake };
 
 /** A manager whose `transaction` runs the work on itself, as a savepoint would. */
 const transaction = vi.fn(async <R>(work: (em: EntityManager) => Promise<R>): Promise<R> =>
@@ -92,9 +92,9 @@ const transaction = vi.fn(async <R>(work: (em: EntityManager) => Promise<R>): Pr
 );
 const m: EntityManager = Object.assign(Object.create(null), { transaction });
 
-type Row = Parameters<typeof validateChanges>[3][number];
+type Row = Parameters<typeof validateChanges>[4][number];
 const validate = (rows: Array<Row>, existing: Array<StagedChange> = []) =>
-  validateChanges(m, OWNER, existing, rows);
+  validateChanges(handlers, m, OWNER, existing, rows);
 
 beforeEach(() => {
   live.clear();
@@ -353,7 +353,7 @@ describe("previewChanges", () => {
   it("marks ready, conflict (changed or gone) and blocked rows, and checks adds for duplicates", async () => {
     live.set(uuid(3), { etag: ETAG_T1, prior: {}, blocked: "locked" });
     fake.findDuplicate.mockResolvedValueOnce(true);
-    const rows = await previewChanges(m, OWNER, [
+    const rows = await previewChanges(handlers, m, OWNER, [
       staged({ ref: "a", action: "add", fields: { label: "x", hours: 1 } }),
       staged({
         ref: "b",
@@ -398,7 +398,7 @@ describe("applyChanges", () => {
   it("writes adds, then edits, then deletes, and returns the undo data", async () => {
     live.set(uuid(2), { etag: ETAG_T2, prior: {} });
     const del = staged({ ref: "d", action: "delete", targetId: uuid(2), baseEtag: ETAG_T2 });
-    const undo = await applyChanges(m, OWNER, [del, edit, add]);
+    const undo = await applyChanges(handlers, m, OWNER, [del, edit, add]);
     expect(calls).toEqual(["add", `edit:${uuid(1)}`, `delete:${uuid(2)}`]);
     expect(fake.applyEdit).toHaveBeenCalledWith(m, OWNER, uuid(1), { hours: 4 }, T1);
     expect(fake.applyDelete).toHaveBeenCalledWith(m, OWNER, uuid(2), T2);
@@ -434,7 +434,10 @@ describe("applyChanges", () => {
   it("refuses with every conflicting ref before writing anything", async () => {
     const stale = staged({ ref: "s", action: "delete", targetId: uuid(1), baseEtag: ETAG_T2 });
     const gone = staged({ ref: "g", action: "delete", targetId: uuid(9), baseEtag: ETAG_T1 });
-    const error = await caught(applyChanges(m, OWNER, [add, stale, gone]), ConflictException);
+    const error = await caught(
+      applyChanges(handlers, m, OWNER, [add, stale, gone]),
+      ConflictException,
+    );
     expect(error.getResponse()).toEqual({
       code: "import_conflict",
       message: "Some changes can no longer be saved. Nothing was saved. Review the changes again.",
@@ -452,7 +455,7 @@ describe("applyChanges", () => {
     ["locked", new ConflictException()],
   ])("turns a domain refusal at write time into an import_conflict (%s)", async (code, thrown) => {
     fake.applyEdit.mockRejectedValueOnce(thrown);
-    const error = await caught(applyChanges(m, OWNER, [edit]), ConflictException);
+    const error = await caught(applyChanges(handlers, m, OWNER, [edit]), ConflictException);
     expect(error.getResponse()).toMatchObject({
       code: "import_conflict",
       conflicts: [{ ref: "e", code }],
@@ -462,7 +465,7 @@ describe("applyChanges", () => {
   it("lets an unexpected error through unchanged", async () => {
     const boom = new Error("database down");
     fake.applyAdd.mockRejectedValueOnce(boom);
-    await expect(applyChanges(m, OWNER, [add])).rejects.toBe(boom);
+    await expect(applyChanges(handlers, m, OWNER, [add])).rejects.toBe(boom);
   });
 });
 
@@ -476,7 +479,7 @@ const entry = (over: Partial<UndoEntry> & Pick<UndoEntry, "ref" | "action">): Un
 
 describe("revertChanges", () => {
   it("undoes last change first: removes adds, puts edits back, restores deletes", async () => {
-    const result = await revertChanges(m, OWNER, [
+    const result = await revertChanges(handlers, m, OWNER, [
       entry({ ref: "a", action: "add", targetId: uuid(4) }),
       entry({ ref: "e", action: "edit", targetId: uuid(5), snapshot: { hours: 3 } }),
       entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6) } }),
@@ -496,7 +499,7 @@ describe("revertChanges", () => {
     fake.applyDelete.mockRejectedValueOnce(new PreconditionFailedException());
     fake.undoEdit.mockRejectedValueOnce(new ConflictException());
     fake.restore.mockResolvedValueOnce("kept");
-    const result = await revertChanges(m, OWNER, [
+    const result = await revertChanges(handlers, m, OWNER, [
       entry({ ref: "a", action: "add" }),
       entry({ ref: "e", action: "edit", snapshot: { hours: 3 } }),
       entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6) } }),
@@ -505,7 +508,7 @@ describe("revertChanges", () => {
   });
 
   it("keeps a delete whose snapshot no longer parses, without restoring it", async () => {
-    const result = await revertChanges(m, OWNER, [
+    const result = await revertChanges(handlers, m, OWNER, [
       entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6), extra: 1 } }),
     ]);
     expect(result).toEqual({ restored: 0, removed: 0, kept: 1 });
@@ -519,7 +522,7 @@ describe("revertChanges", () => {
       Object.assign(new Error("fk"), { code: "23503" }),
     );
     fake.restore.mockRejectedValueOnce(fkViolation);
-    const result = await revertChanges(m, OWNER, [
+    const result = await revertChanges(handlers, m, OWNER, [
       entry({ ref: "a", action: "add", targetId: uuid(4) }),
       entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6) } }),
     ]);
@@ -535,6 +538,8 @@ describe("revertChanges", () => {
     ],
   ])("lets %s through", async (_label, boom) => {
     fake.applyDelete.mockRejectedValueOnce(boom);
-    await expect(revertChanges(m, OWNER, [entry({ ref: "a", action: "add" })])).rejects.toBe(boom);
+    await expect(
+      revertChanges(handlers, m, OWNER, [entry({ ref: "a", action: "add" })]),
+    ).rejects.toBe(boom);
   });
 });

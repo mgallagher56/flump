@@ -2195,7 +2195,7 @@ Other stores:
 Entered or changed by:
 
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
-- Staged import: `apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts` (a change set the user ticked and saved on /app/imports, through the same work log writes as the form)
+- Staged import: `apps/backend/src/modules/invoicing/work-log-change.handler.ts` (a change set the user ticked and saved on /app/imports, through the same work log writes as the form)
 
 Read by:
 
@@ -2219,7 +2219,7 @@ Other stores:
 Entered or changed by:
 
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
-- Staged import: `apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts` (a change set the user ticked and saved on /app/imports, through the same work log writes as the form)
+- Staged import: `apps/backend/src/modules/invoicing/work-log-change.handler.ts` (a change set the user ticked and saved on /app/imports, through the same work log writes as the form)
 
 Read by:
 

@@ -4,6 +4,7 @@ import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
@@ -87,7 +88,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
 
     it("gives each new account its own id and history, then reverts them all", async () => {
-      const svc = new ImportsService(ds);
+      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
       const staged = await svc.stage(
         OWNER_ID,
         {
@@ -135,7 +136,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("restores every overwritten row, and today's balance follows the newest month left", async () => {
-      const svc = new ImportsService(ds);
+      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
       const current = await insertAccount("Current account", "Current", 500);
       const saving = await insertAccount("Saver", "Saving", 2000);
       await insertManual(current, 9, 300);

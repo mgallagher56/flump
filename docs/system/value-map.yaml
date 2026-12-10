@@ -2427,7 +2427,7 @@ facts:
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
       - {
           surface: imports,
-          path: apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts,
+          path: apps/backend/src/modules/invoicing/work-log-change.handler.ts,
           note: "a change set the user ticked and saved on /app/imports, through the same work log writes as the form",
         }
     readers:
@@ -2461,7 +2461,7 @@ facts:
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
       - {
           surface: imports,
-          path: apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts,
+          path: apps/backend/src/modules/invoicing/work-log-change.handler.ts,
           note: "a change set the user ticked and saved on /app/imports, through the same work log writes as the form",
         }
     readers:
