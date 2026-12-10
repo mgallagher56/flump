@@ -1,8 +1,11 @@
+import type { AccountGoalDto } from "@flump/api-contract";
 import {
   DEFAULT_FORECAST_YEARS,
   defaultDepositTarget,
   getUkTaxYearContext,
+  goalMonthOf,
   savingsZoneSummary,
+  selectSavingsGoals,
   selectSavingsPage,
 } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
@@ -20,8 +23,9 @@ import {
 } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
-import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
+import { Link, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
+import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { AddSavingsAccountDialog } from "~/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog";
 import {
   DepositTimeline,
@@ -36,7 +40,13 @@ import {
   SavingsForecast,
 } from "~/features/savings/components/SavingsForecast/SavingsForecast";
 import type { SavingsForecastValues } from "~/features/savings/components/SavingsForecast/SavingsForecast";
+import { SavingsGoals } from "~/features/savings/components/SavingsGoals/SavingsGoals";
 import { SavingsSummaryCards } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
+import {
+  definedFields,
+  goalChangeFields,
+  goalCreateFields,
+} from "~/features/savings/goalFormFields";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -59,18 +69,26 @@ const SCENARIO_TITLE = "Estimate a change";
 interface SavingsLoaderWorkings {
   savingsBalanceWorking?: FigureWorking | null;
   isaAllowanceWorking?: FigureWorking | null;
+  goals?: Array<AccountGoalDto>;
 }
+
+/** One empty list for every render, so memos that read it do not rerun. */
+const NO_GOALS: Array<AccountGoalDto> = [];
+const NO_ROWS: Array<never> = [];
 
 const SavingsContainer: FC = () => {
   const loaderData = useLoaderData<any>();
   // The engine's workings for the hero and the ISA card, built with their figures (Law 16).
-  const { savingsBalanceWorking = null, isaAllowanceWorking = null } =
-    useLoaderData<SavingsLoaderWorkings>() ?? {};
+  const {
+    savingsBalanceWorking = null,
+    isaAllowanceWorking = null,
+    goals: goalRecords = NO_GOALS,
+  } = useLoaderData<SavingsLoaderWorkings>() ?? {};
   const { formatCurrency } = useFormatCurrency();
   const { profile } = useUserProfile();
   const partnerMode = Boolean(profile?.partnerMode);
-  const accounts: Array<Account> = loaderData?.accounts || [];
-  const accountDetails: Array<any> = loaderData?.accountDetails || [];
+  const accounts: Array<Account> = loaderData?.accounts ?? NO_ROWS;
+  const accountDetails: Array<any> = loaderData?.accountDetails ?? NO_ROWS;
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [tool, setTool] = useState<Tool>("forecast");
@@ -135,6 +153,27 @@ const SavingsContainer: FC = () => {
       isaAllowanceWorking,
     ],
   );
+
+  // Goals: progress, the time to reach each and savings with it spent, from the engine (Law 16).
+  // The estimate starts from this month, read once on the London clock.
+  const [goalToday] = useState(() => goalMonthOf(new Date()));
+  const goals = useMemo(
+    () =>
+      selectSavingsGoals({
+        accounts,
+        details: accountDetails,
+        goals: goalRecords,
+        today: goalToday,
+      }),
+    [accounts, accountDetails, goalRecords, goalToday],
+  );
+  const goalFetcher = useFetcher();
+  const goalOutcome = useFetcherOutcome(goalFetcher);
+  const submitGoal = (fields: Record<string, string | undefined>) => {
+    goalOutcome.begin();
+    void goalFetcher.submit(definedFields(fields), { method: "POST", action: "/app/savings" });
+  };
+  const roundPounds = (value: number) => formatCurrency(Math.round(value));
 
   // What-if inputs, in memory only (useScenarioState): nothing here reaches saved data.
   const savedForecast = useMemo<SavingsForecastValues>(
@@ -222,6 +261,23 @@ const SavingsContainer: FC = () => {
             accounts={saved.accounts}
             partnerMode={partnerMode}
             savedAccounts={saved.savedAccounts}
+          />
+
+          <SavingsGoals
+            accounts={saved.accounts.map((acc) => ({
+              id: String(acc.id ?? ""),
+              name: acc.name || "Savings account",
+            }))}
+            error={goalOutcome.error}
+            figures={goals}
+            onCreate={(values) => submitGoal(goalCreateFields(values))}
+            onOpen={goalOutcome.dismiss}
+            onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+            onUpdate={(goal, values) => submitGoal(goalChangeFields(goal, values))}
+            pounds={roundPounds}
+            records={goalRecords}
+            showAccount
+            status={goalOutcome.status}
           />
 
           <InvestmentReturns accounts={accounts} accountDetails={accountDetails} />

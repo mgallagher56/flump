@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 74 | Sections: 494 | Excluded routes: 23
+Mapped pages: 74 | Sections: 496 | Excluded routes: 23
 
 ## web
 
@@ -19,13 +19,14 @@ Mapped pages: 74 | Sections: 494 | Excluded routes: 23
 ### account-detail: The account's name
 
 - Route: `/app/accounts/:account` (auth: `required`, file: `apps/web/app/routes/app.accounts.$account.tsx`)
-- Purpose: View an account's current balance (or amount owed), update its balance quickly, set or manage an account goal, inspect its monthly balance history, edit or delete the account, and jump to the mortgage or debt page for those account types.
+- Purpose: View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent; other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account, and jump to the mortgage or debt page for those account types.
 
 | Section                | Component                                                                             | Facts read                                                                                                                                                                                                                 | Figures                                   |
 | ---------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | `header`               | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`  | -                                                                                                                                                                                                                          | -                                         |
 | `hero`                 | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`  | `account-name`, `account-type`, `account-balance`, `balance-history`, `net-worth-choices`, `ownership-share`                                                                                                               | `account-shown-balance`                   |
 | `quick-balance-update` | `apps/web/app/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share`                                                                                                                                                                                       | -                                         |
+| `savings-goals`        | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx`              | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`                                                                                                                             | `savings-goal-progress`, `savings-total`  |
 | `goal-section`         | `apps/web/app/features/accounts/components/AccountGoalSection/AccountGoalSection.tsx` | `account-goal`, `account-balance`, `balance-history`                                                                                                                                                                       | -                                         |
 | `balance-history`      | `apps/web/app/components/accounts/AccountDetails/AccountDetails.tsx`                  | `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `investment-return`, `ownership-share`                                                                                                     | `account-balance-series`, `series-change` |
 | `owner-page-link`      | `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`  | `account-type`                                                                                                                                                                                                             | -                                         |
@@ -300,7 +301,7 @@ Mapped pages: 74 | Sections: 494 | Excluded routes: 23
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
-- Purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, and test what-if growth (at the
+- Purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, set goals for things being saved for (progress, estimated time to reach each and savings with it spent), and test what-if growth (at the
 
 | Section              | Component                                                                                      | Facts read                                                                                                     | Figures                                                   |
 | -------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -308,6 +309,7 @@ Mapped pages: 74 | Sections: 494 | Excluded routes: 23
 | `tax-rates-banner`   | `packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx`                       | -                                                                                                              | -                                                         |
 | `hero-and-kpis`      | `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx`         | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share`                 | `savings-total`, `savings-interest`, `isa-allowance-used` |
 | `accounts-list`      | `apps/web/app/features/savings/components/SavingsAccountsList/SavingsAccountsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                                           | -                                                         |
+| `savings-goals`      | `apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx`                       | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total`                  |
 | `investment-returns` | `apps/web/app/features/savings/components/InvestmentReturns/InvestmentReturns.tsx`             | `balance-history`, `investment-return`, `account-monthly-amount`                                               | -                                                         |
 | `scenario-zone`      | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | `account-balance`, `account-monthly-amount`, `account-rate`                                                    | `savings-total`                                           |
 | `empty-state`        | `apps/web/app/containers/savings/SavingsContainer.tsx`                                         | -                                                                                                              | -                                                         |

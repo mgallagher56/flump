@@ -243,5 +243,10 @@
     "kind": "removed-request-field",
     "where": "PATCH /v1/user-profile request body.wellbeingQuestions",
     "reason": "Wellbeing questions removed (owner, 28 Nov 2026; coordinator guard sign-off 28 Nov 2026). The Settings switch that sent it goes with the questions. No client sends it: the web app stopped with this change and deploys with the backend, and the mobile app never sent it."
+  },
+  {
+    "kind": "removed-path",
+    "where": "/v1/accounts/{id}/goal",
+    "reason": "Several goals per account (owner, 10 Dec 2026): the one-goal GET, PUT and DELETE are replaced by GET /account-goals, GET and POST /accounts/{id}/goals, PATCH and DELETE /account-goals/{id}. Only the web app called them, and it moves in the same change; the mobile app never called them and is not released."
   }
 ]

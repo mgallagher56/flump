@@ -114,6 +114,7 @@ describe("idempotency keys (BE-09, audit M7)", () => {
         .sort(),
     ).toEqual([
       "accounts.create",
+      "accounts.createGoal",
       "accounts.createMortgageWithProperty",
       "budget.addCategory",
       "budget.create",
@@ -153,7 +154,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
         .sort(),
     ).toEqual([
       "accounts.update",
-      "accounts.upsertGoal",
+      "accounts.updateGoal",
       "budget.update",
       "invoicing.syncInvoiceToTax",
       "invoicing.updateInvoice",

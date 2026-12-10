@@ -1,16 +1,19 @@
 import {
   ACCOUNT_SUBTYPE_LABEL,
+  canAccountTakeNewGoal,
   categorizeAccountType,
   countsTowardNetWorth,
   DEFAULT_NET_WORTH_BASIS,
   describeJointShareOfWhole,
   describeJointWholeValue,
+  goalMonthOf,
   selectAccountBalance,
+  selectSavingsGoals,
 } from "@flump/finance-engine";
 import type { NetWorthBasis } from "@flump/finance-engine";
 import { Button, HeroFigure, Icon, PageBody, PageHeader } from "@repo/ui";
 import { ArrowLeft } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
 import AccountDetails from "~/components/accounts/AccountDetails/AccountDetails";
@@ -20,6 +23,12 @@ import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSe
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { SavingsGoals } from "~/features/savings/components/SavingsGoals/SavingsGoals";
+import {
+  definedFields,
+  goalChangeFields,
+  goalCreateFields,
+} from "~/features/savings/goalFormFields";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useSavedProfile } from "~/hooks/useUserProfile";
@@ -132,7 +141,13 @@ const BackLink: FC = () => (
 );
 
 const AccountDetailContainer: FC = () => {
-  const { account, accountDetails = [], basis, goal = null } = useLoaderData<typeof loader>();
+  const {
+    account,
+    accountDetails = [],
+    accounts = [],
+    basis,
+    goals = [],
+  } = useLoaderData<typeof loader>();
   const profile = useSavedProfile();
   // The quick balance update posts to this route's own action, as the Edit dialog does.
   const balanceFetcher = useFetcher();
@@ -140,6 +155,24 @@ const AccountDetailContainer: FC = () => {
   const { formatCurrency } = useFormatCurrency();
   const goalFetcher = useFetcher();
   const goalOutcome = useFetcherOutcome(goalFetcher);
+  const submitGoal = (fields: Record<string, string | undefined>) => {
+    goalOutcome.begin();
+    void goalFetcher.submit(definedFields(fields), { method: "POST" });
+  };
+  const roundPounds = (value: number) => formatCurrency(Math.round(value));
+  // This account's goals against the savings total; the loader lists the user's accounts for a
+  // savings account, and without the list (a failed read) only this account counts.
+  const [goalToday] = useState(() => goalMonthOf(new Date()));
+  const savingsGoals = useMemo(
+    () =>
+      selectSavingsGoals({
+        accounts: accounts.length > 0 ? accounts : account ? [account] : [],
+        details: [],
+        goals,
+        today: goalToday,
+      }),
+    [accounts, account, goals, goalToday],
+  );
 
   // The current month on the Europe/London clock, as the backend keys it (not the device's).
   const currentMonth = londonMonth();
@@ -277,39 +310,33 @@ const AccountDetailContainer: FC = () => {
         status={balanceOutcome.status}
       />
 
-      <AccountGoalSection
-        currentBalance={current}
-        earliestRecord={earliestRecord}
-        error={goalOutcome.error}
-        goal={goal}
-        isLiability={isLiability}
-        onOpen={goalOutcome.dismiss}
-        onRemove={() => {
-          goalOutcome.begin();
-          void goalFetcher.submit(
-            {
-              intent: "delete-goal",
-              accountId: String(account.id ?? ""),
-            },
-            { method: "POST" },
-          );
-        }}
-        onSave={(input) => {
-          goalOutcome.begin();
-          void goalFetcher.submit(
-            {
-              intent: "upsert-goal",
-              accountId: String(account.id ?? ""),
-              ...versionField(goal),
-              ...(input.targetAmount !== null && { targetAmount: String(input.targetAmount) }),
-              ...(input.targetDate !== null && { targetDate: input.targetDate }),
-              ...(input.label !== null && { label: input.label }),
-            },
-            { method: "POST" },
-          );
-        }}
-        status={goalOutcome.status}
-      />
+      {canAccountTakeNewGoal(account.type) ? (
+        <SavingsGoals
+          accounts={[{ id: String(account.id ?? ""), name: account.name || "Savings account" }]}
+          error={goalOutcome.error}
+          figures={savingsGoals}
+          onCreate={(values) => submitGoal(goalCreateFields(values))}
+          onOpen={goalOutcome.dismiss}
+          onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+          onUpdate={(goal, values) => submitGoal(goalChangeFields(goal, values))}
+          pounds={roundPounds}
+          records={goals}
+          showAccount={false}
+          status={goalOutcome.status}
+        />
+      ) : (
+        <AccountGoalSection
+          currentBalance={current}
+          earliestRecord={earliestRecord}
+          error={goalOutcome.error}
+          goals={goals}
+          isLiability={isLiability}
+          onOpen={goalOutcome.dismiss}
+          onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+          onSave={(goal, values) => submitGoal(goalChangeFields(goal, values))}
+          status={goalOutcome.status}
+        />
+      )}
 
       <AccountDetails />
 

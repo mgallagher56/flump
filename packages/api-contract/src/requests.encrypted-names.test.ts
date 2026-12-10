@@ -3,7 +3,7 @@ import {
   CreateAccountRequest,
   CreateMortgageWithPropertyRequest,
   UpdateAccountRequest,
-  UpsertAccountGoalRequest,
+  AccountGoalRequest,
 } from "./domains/accounts.js";
 import { ImportAccount } from "./domains/imports.js";
 import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
@@ -68,16 +68,16 @@ describe("a typed name in the encrypted format is refused", () => {
 
   it("after trimming, so surrounding spaces do not get it through", () => {
     expect(UpdateAccountRequest.safeParse({ name: `  ${LOOKALIKE}  ` }).success).toBe(false);
-    expect(UpsertAccountGoalRequest.safeParse({ label: ` ${LOOKALIKE} ` }).success).toBe(false);
+    expect(AccountGoalRequest.safeParse({ label: ` ${LOOKALIKE} ` }).success).toBe(false);
   });
 
   it("on a goal label, which still accepts null, empty and ordinary text", () => {
-    expect(firstMessage(UpsertAccountGoalRequest.safeParse({ label: LOOKALIKE }))).toBe(
+    expect(firstMessage(AccountGoalRequest.safeParse({ label: LOOKALIKE }))).toBe(
       ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
     );
-    expect(UpsertAccountGoalRequest.parse({ label: null }).label).toBeNull();
-    expect(UpsertAccountGoalRequest.parse({ label: "" }).label).toBe("");
-    expect(UpsertAccountGoalRequest.parse({ label: "House deposit" }).label).toBe("House deposit");
+    expect(AccountGoalRequest.parse({ label: null }).label).toBeNull();
+    expect(AccountGoalRequest.parse({ label: "" }).label).toBe("");
+    expect(AccountGoalRequest.parse({ label: "House deposit" }).label).toBe("House deposit");
   });
 
   it("on an AI connection name", () => {

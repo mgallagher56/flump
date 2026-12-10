@@ -1,17 +1,21 @@
 import {
-  AccountGoalResponse,
+  AccountGoalListResponse,
   AccountListResponse,
   AccountResponse,
-  DeleteAccountGoalResponse,
   DeleteAccountResponse,
   UpdateAccountResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
-import { accountRequestFrom, netWorthBasisFromProfile } from "@flump/finance-engine";
+import {
+  accountRequestFrom,
+  isSavingsAccountType,
+  netWorthBasisFromProfile,
+} from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, redirect } from "react-router";
 import AccountDetailContainer from "~/containers/accounts/accountDetailContainer/AccountDetailContainer";
+import { isGoalIntent, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
@@ -57,30 +61,12 @@ export const action = async (args: ActionFunctionArgs) => {
       });
       return redirect("/app/accounts");
     }
-    if (intent === "upsert-goal") {
-      const rawAmount = formData.get("targetAmount");
-      const rawDate = formData.get("targetDate");
-      const rawLabel = formData.get("label");
-      const targetAmount =
-        typeof rawAmount === "string" && rawAmount.trim() !== "" ? Number(rawAmount) : null;
-      const targetDate =
-        typeof rawDate === "string" && rawDate.trim() !== "" ? rawDate.trim() : null;
-      const label = typeof rawLabel === "string" && rawLabel.trim() !== "" ? rawLabel.trim() : null;
-      await backendFetch(`/accounts/${accountId}/goal`, {
-        accessToken: token,
-        method: "PUT",
-        schema: AccountGoalResponse,
-        ifMatch: ifMatchFromForm(formData),
-        body: { targetAmount, targetDate, label },
-      });
-      return data({ success: true });
-    }
-    if (intent === "delete-goal") {
-      await backendFetch(`/accounts/${accountId}/goal`, {
-        accessToken: token,
-        method: "DELETE",
-        schema: DeleteAccountGoalResponse,
-      });
+    if (isGoalIntent(intent)) {
+      // A new goal goes on this page's account, whatever the form posted.
+      if (intent === "create-goal") {
+        formData.set("accountId", String(args.params.account ?? ""));
+      }
+      await runGoalIntent(intent, formData, token);
       return data({ success: true });
     }
     return data({ success: false, error: "Unsupported action." }, { status: 400 });
@@ -100,7 +86,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
 
   try {
-    const [account, userProfile, goalResponse] = await Promise.all([
+    const [account, userProfile, goalsResponse] = await Promise.all([
       backendFetch(`/accounts/${accountId}`, {
         accessToken,
         signal: args.request.signal,
@@ -113,20 +99,22 @@ export const loader = async (args: LoaderFunctionArgs) => {
         signal: args.request.signal,
         schema: UserProfileResponse,
       }).catch((): null => null),
-      backendFetch(`/accounts/${accountId}/goal`, {
+      // A failure leaves the goals empty and never blocks the account page.
+      backendFetch(`/accounts/${accountId}/goals`, {
         accessToken,
         signal: args.request.signal,
-        schema: AccountGoalResponse,
+        schema: AccountGoalListResponse,
       }).catch((): null => null),
     ]);
     if (!account) {
       throw new BackendError("not-found", `/accounts/${accountId}`);
     }
     const accountDetails = account.details || [];
-    // A mortgage's edit form lists the properties it can be on, so it needs the user's accounts.
-    // A failure leaves the list empty: the form then offers no link, and the saved one stays.
+    // A mortgage's edit form lists the properties it can be on, and a savings account's goals spend
+    // from the savings total, so both need the user's accounts. A failure leaves the list empty:
+    // the form then offers no link, and the goals say nothing about the total.
     const accounts =
-      account.type === "Mortgage"
+      account.type === "Mortgage" || isSavingsAccountType(account.type)
         ? await backendFetchAll("/accounts", {
             accessToken,
             signal: args.request.signal,
@@ -136,8 +124,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // Whether this account counts toward net worth follows the user's choices (net worth choices).
     // A profile that loaded but has no choices gets the defaults; a failed fetch stays unknown.
     const basis = userProfile === null ? null : netWorthBasisFromProfile(userProfile);
-    const goal = goalResponse?.goal ?? null;
-    return data({ account, accountDetails, accounts, basis, goal, user });
+    const goals = goalsResponse?.goals ?? [];
+    return data({ account, accountDetails, accounts, basis, goals, user });
   } catch (error) {
     // The backend refuses an id it cannot read with a 400: to the reader that account does not
     // exist, so it gets the not-found page with "Back to accounts", not "Try again" (P18). Other
