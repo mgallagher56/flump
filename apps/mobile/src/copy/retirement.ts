@@ -1,4 +1,9 @@
-import { PLAN_TO_AGE_LABEL, UNTIL_AGE_PREFIX } from "@flump/finance-engine/retirement";
+import {
+  PLAN_TO_AGE_LABEL,
+  retirementWholePounds,
+  UNTIL_AGE_PREFIX,
+  untilAgeText,
+} from "@flump/finance-engine/retirement";
 
 /**
  * The Retirement screen's words (E12 S21, plan 9.10f), copied from web's Retirement plan page so
@@ -146,4 +151,34 @@ export const PLAN_DETAILS = {
   counted: "Counted",
   /** Mobile only: web's unticked box, in words, shown offline. */
   leftOut: "Left out",
+  /** Web's closed summary when the saved plan has none of its three facts. */
+  summaryEmpty: "Add your retirement age and target to see an estimate.",
+  summaryBudgetTarget: "Target from your budget lines.",
 } as const;
+
+/** The saved plan's facts the closed summary reads (web's `RetirementSavedPlanInput`). */
+interface PlanSummaryFacts {
+  retirementAge?: number | null;
+  planToAge?: number | null;
+  target?: { kind: "typed"; yearlyAmount: number } | { kind: "budget" } | null;
+}
+
+/**
+ * Web's `planDetailsSummary`: the closed plan details' one line, from the SAVED plan only.
+ * "Retirement age 62. Until age 90. Target £24,000 a year."
+ */
+export function planDetailsSummary(plan: PlanSummaryFacts | null | undefined): string {
+  const parts: Array<string> = [];
+  if (plan?.retirementAge) {
+    parts.push(`${PLAN_DETAILS.retirementAge} ${plan.retirementAge}.`);
+  }
+  if (plan?.planToAge) {
+    parts.push(`${untilAgeText(plan.planToAge)}.`);
+  }
+  if (plan?.target?.kind === "typed") {
+    parts.push(`Target ${retirementWholePounds(plan.target.yearlyAmount)} a year.`);
+  } else if (plan?.target?.kind === "budget") {
+    parts.push(PLAN_DETAILS.summaryBudgetTarget);
+  }
+  return parts.length > 0 ? parts.join(" ") : PLAN_DETAILS.summaryEmpty;
+}

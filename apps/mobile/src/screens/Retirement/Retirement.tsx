@@ -13,14 +13,16 @@ import type {
   RetirementScenarioValues,
 } from "@flump/finance-engine/retirement";
 import { useContext, useMemo, useRef, useState } from "react";
-import { Linking, View } from "react-native";
+import { AccessibilityInfo, findNodeHandle, Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
+import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { DataList } from "../../components/DataList/DataList";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
+import type { PressableRef } from "../../components/Pressable/Pressable";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
 import { RetirementWhatIf } from "../../components/RetirementWhatIf/RetirementWhatIf";
 import type { RetirementInputKey } from "../../components/RetirementWhatIf/RetirementWhatIf";
@@ -35,6 +37,7 @@ import {
   ageInputError,
   extraMonthlyInputError,
   PLAN_DETAILS,
+  planDetailsSummary,
   RETIREMENT_PAGE,
   ZONE,
 } from "../../copy/retirement";
@@ -53,6 +56,7 @@ import type {
 } from "../../features/retirement/useRetirementData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
+import { useRememberedOpen } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
@@ -81,8 +85,9 @@ export interface RetirementProps {
 /**
  * Retirement plan (E12 S21, plan 9.10f): web's Retirement plan page for the same rows, in its
  * order: the line under the header's title, the hero with its prompts and `explain`, the refusal
- * line, the strip of four, the what-if closed under them, the two rule drawers, the MoneyHelper
- * line, then "Your plan details" (`RetirementPlanForm` online, or the read-only list offline).
+ * line, the strip of four, "Your plan details" (`RetirementPlanForm` online, or the read-only list
+ * offline) in a collapsible section (choice E, 9 Dec 2026), the what-if closed under them, the two
+ * rule drawers and the MoneyHelper line.
  * The hero and strip are built on saved data only; the what-if's inputs send nothing and move no
  * saved figure. Every figure and sentence comes from the engine (`@flump/finance-engine/retirement`).
  */
@@ -159,7 +164,7 @@ interface ReadyProps {
   offline: boolean;
   links: RetirementWebLinks;
   onOpenPension: () => void;
-  /** "Add your plan details": scrolls to "Your plan details". */
+  /** Scrolls to "Your plan details" ("Add your plan details", "Update your details"). */
   onShowDetails: () => void;
   onDetailsLayout: (y: number) => void;
 }
@@ -237,6 +242,28 @@ function Ready({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [conflictCount, setConflictCount] = useState(0);
+  // Open until the saved plan makes an estimate (the form is how to get one), then closed to its
+  // summary and remembered on this phone (choice E). Read once, on arrival, as web's. A save does
+  // not remount the screen here (web's does), so the section and its save message stay as they are.
+  const [detailsOpen, setDetailsOpen] = useRememberedOpen(PLAN_DETAILS_KEY, !page.saved.plan);
+  const detailsToggle = useRef<PressableRef>(null);
+  // "Add your plan details" and "Update your details": shown now, not remembered (as a link to
+  // the section on web), scrolled to, and a screen reader moved to the section's title.
+  const openDetails = () => {
+    setDetailsOpen(true, false);
+    onShowDetails();
+    const toggle = detailsToggle.current;
+    if (!toggle) {
+      return;
+    }
+    // As Debt's jump: where the new architecture gives no node handle, the event goes to the view.
+    const node = findNodeHandle(toggle);
+    if (node != null) {
+      AccessibilityInfo.setAccessibilityFocus(node);
+    } else {
+      AccessibilityInfo.sendAccessibilityEvent(toggle, "focus");
+    }
+  };
   const seed = page.scenarioSeed;
   const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);
   const changed = SCENARIO_KEYS.filter(
@@ -340,7 +367,7 @@ function Ready({
       : hero.emptyAction === "addPlanDetails"
         ? {
             label: RETIREMENT_PAGE.addPlanDetails,
-            onPress: onShowDetails,
+            onPress: openDetails,
             testID: "retirement-add-plan-details",
           }
         : undefined;
@@ -378,19 +405,61 @@ function Ready({
           testID="retirement-strip"
         />
       ) : null}
+      <View
+        style={styles.details}
+        testID="retirement-plan-details"
+        onLayout={(e) => onDetailsLayout(e.nativeEvent.layout.y)}
+      >
+        <CollapsibleSection
+          title={PLAN_DETAILS.title}
+          description={offline ? PLAN_DETAILS.readOnlyDescription : PLAN_DETAILS.description}
+          summary={planDetailsSummary(data.savedPlan)}
+          tile={{ name: "clipboard-list", tone: "neutral" }}
+          open={detailsOpen}
+          onOpenChange={(next) => setDetailsOpen(next)}
+          toggleRef={detailsToggle}
+          testID="retirement-plan-details-section"
+        >
+          {offline ? (
+            <PlanDetails data={data} />
+          ) : (
+            <RetirementPlanForm
+              key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
+              savedPlan={data.savedPlan}
+              accounts={page.accounts}
+              budgetLines={page.budgetLines}
+              saving={saving}
+              saveError={saveError}
+              saveSuccess={saveSuccess}
+              onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
+              headed={false}
+              testID="retirement-plan-form"
+            />
+          )}
+        </CollapsibleSection>
+      </View>
       {page.saved.plan ? (
         <ScenarioZone
-          title={ZONE.title}
+          title={ZONE.tryTitle}
           collapsible
           open={zoneOpen}
           onOpenChange={setZoneOpen}
-          showLabel={ZONE.show}
+          showLabel={ZONE.tryShow}
           basis={scenario.basis}
           summary={scenario.summary}
           isModified={isModified || Object.keys(edits.typed).length > 0}
           onReset={() => setEdits(NO_EDITS)}
           announcement={announcement}
           noticeLead={ZONE.noticeLead}
+          footer={
+            <Button
+              label={ZONE.updateDetails}
+              variant="ghost"
+              size="sm"
+              testID="retirement-update-details"
+              onPress={openDetails}
+            />
+          }
           testID="retirement-what-if-zone"
         >
           <RetirementWhatIf
@@ -431,30 +500,12 @@ function Ready({
         <RulesDrawer {...selfEmployedPensionsDrawer()} testID="retirement-self-employed" />
       ) : null}
       <MoneyHelperGuidance testID="retirement-moneyhelper" />
-      <View
-        style={styles.details}
-        testID="retirement-plan-details"
-        onLayout={(e) => onDetailsLayout(e.nativeEvent.layout.y)}
-      >
-        {offline ? (
-          <PlanDetails data={data} />
-        ) : (
-          <RetirementPlanForm
-            key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
-            savedPlan={data.savedPlan}
-            accounts={page.accounts}
-            budgetLines={page.budgetLines}
-            saving={saving}
-            saveError={saveError}
-            saveSuccess={saveSuccess}
-            onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
-            testID="retirement-plan-form"
-          />
-        )}
-      </View>
     </>
   );
 }
+
+/** The plan details' fixed name on this phone (web's `PLAN_DETAILS_KEY`). */
+const PLAN_DETAILS_KEY = "retirement.plan-details";
 
 /** A saved value, or web's "Not set" for an empty one (never 0). */
 const orNotSet = (text: string) => (text === "" ? NOT_SET : text);
@@ -483,12 +534,9 @@ function PlanDetails({ data }: { data: RetirementReady }) {
   const { page, savedPlan } = data;
   const form = retirementPlanFormSeed(savedPlan);
   const excluded = new Set(form.excludedAccountIds);
+  // The section's header says the title and the read-only description.
   return (
     <>
-      <Text accessibilityRole="header" textStyle="heading.sm">
-        {PLAN_DETAILS.title}
-      </Text>
-      <Text color="secondary">{PLAN_DETAILS.readOnlyDescription}</Text>
       <DataList
         rows={[
           {

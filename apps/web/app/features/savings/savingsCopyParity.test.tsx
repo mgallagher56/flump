@@ -57,6 +57,7 @@ interface MobileSavings {
   editAccount(name: string): string;
   savingsTypeLabel(account: { type?: string; accountSubtype?: string | null }): string;
   formatReturn(fraction: number): string;
+  investmentReturnsSummary(count: number): string;
   yearLabel(year: number, months: number): string;
   overallLabel(months: number, annualised: boolean): string;
   unreliableSentence(result: Extract<RecordedReturnResult, { status: "unreliable" }>): string;
@@ -137,6 +138,15 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
     expect(list).toContain(`openLabel="${m.LIST.showFewer}"`);
     expect(list).toContain("aria-label={`Edit ${acc.name}`}");
     expect(m.editAccount("Cash ISA")).toBe("Edit Cash ISA");
+  });
+
+  it("the recorded returns' closed summary and section name (collapsible sections)", async () => {
+    const m = await load();
+    const section = source("./components/InvestmentReturns/InvestmentReturns.tsx");
+    expect(section).toContain('`${count} investment ${count === 1 ? "account" : "accounts"}`');
+    expect(m.investmentReturnsSummary(1)).toBe("1 investment account");
+    expect(m.investmentReturnsSummary(2)).toBe("2 investment accounts");
+    expect(section).toContain('persistKey="savings.investment-returns"');
   });
 
   it("the recorded returns: heading, figures and every note", async () => {

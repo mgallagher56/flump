@@ -24,7 +24,12 @@ async function estimates(
   api: Api,
   { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
 ) {
-  const props = { onSignOut: jest.fn(), onOpenPay: jest.fn(), onOpenBudget: jest.fn() };
+  const props = {
+    onSignOut: jest.fn(),
+    onOpenPay: jest.fn(),
+    onOpenBudget: jest.fn(),
+    onOpenRateChange: jest.fn(),
+  };
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider value={shell(offline)}>
@@ -397,27 +402,36 @@ describe("MortgageEstimates", () => {
       expect(leads()).toBe(false);
     });
 
-    it("If rates change: the rate starts from the engine's fallback, over the tools' term", async () => {
+    it("no If rates change tool: a saved mortgage gets a link to the rate change on Mortgage", async () => {
       const api = fakeApi(routes(owner()));
-      await estimates(api);
+      const props = await estimates(api);
       await screen.findByLabelText("Take-home pay, £3,538");
-      const before = heroText();
+      // Choice F: two tools only, the rate change lives on Mortgage with the real loan.
+      expect(screen.queryByRole("radio", { name: /If rates change/ })).toBeNull();
       const sent = api.calls.length;
-      const u = user();
-      await u.press(screen.getByRole("radio", { name: /If rates change/ }));
-      // No rate typed and no band without a deposit: the saved mortgage's 4.5%.
-      expect(screen.getByLabelText("Interest rate")).toHaveDisplayValue("4.5");
-      await u.clear(screen.getByLabelText("Loan amount"));
-      await u.type(screen.getByLabelText("Loan amount"), "200000");
-      // Over the tools' term (25 years here). By hand (RateChangeTool.test): £200,000 at 4.5% over
-      // 300 months is £1,111.66 a month.
-      expect(screen.getByTestId("estimate-tools-rate-outcome-headline")).toHaveProp(
-        "accessibilityLabel",
-        "Payment at 4.5%, £1,112, Over 25 years, repayment.",
+      await user().press(
+        screen.getByRole("link", { name: "See what a rate change would do to your mortgage" }),
       );
-      await act(async () => jest.advanceTimersByTimeAsync(2000));
+      expect(props.onOpenRateChange).toHaveBeenCalledTimes(1);
       expect(api.calls.length).toBe(sent);
-      expect(heroText()).toBe(before);
+    });
+
+    it.each([
+      ["no saved rate", { interestRate: null }],
+      ["a £0 balance", { balance: 0 }],
+    ])("with %s, the rate change link is not offered", async (_case, change) => {
+      const h = owner();
+      const accounts = h.accounts.map((a) => (a.type === "Mortgage" ? { ...a, ...change } : a));
+      await estimates(fakeApi(routes({ ...h, accounts })));
+      await screen.findByLabelText("Take-home pay, £3,538");
+      expect(screen.getByRole("radio", { name: /From a monthly payment/ })).toBeOnTheScreen();
+      expect(screen.queryByTestId("estimates-rate-change-link")).toBeNull();
+    });
+
+    it("a renter with no mortgage is not offered the rate change link", async () => {
+      await estimates(fakeApi(routes(renterHousehold())));
+      await screen.findByRole("radio", { name: /From a monthly payment/ });
+      expect(screen.queryByTestId("estimates-rate-change-link")).toBeNull();
     });
   });
 

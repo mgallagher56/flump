@@ -193,6 +193,8 @@ export interface AccountDetail {
   notCounted: boolean;
   /** The recorded months web's empty state reads: none shows "No balance history yet". */
   hasMonths: boolean;
+  /** How many monthly balances are recorded: the closed history's "4 months recorded". */
+  recordedMonths: number;
   /** The chart's months, oldest first: the whole balance, a debt as the amount owed. */
   series: Array<AccountSeriesPoint>;
   chart: Array<ChartPoint>;
@@ -233,6 +235,7 @@ export function buildAccountDetail(
     hero,
     notCounted: !countsTowardNetWorth(categorizeAccountType(account.type), basis),
     hasMonths: months.length > 0,
+    recordedMonths: months.length,
     series,
     chart: series.map((p, i) => ({ fraction: fractions[i] ?? 0.5, carried: p.carried === true })),
     change: selectSeriesChange(series),

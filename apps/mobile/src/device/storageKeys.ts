@@ -43,3 +43,12 @@ export const CHECK_IN_REMINDER_KEY = "flump.check-in-reminder";
  * cancel an older install's reminder, then removed, and is cleared with the other device keys.
  */
 export const CHECK_IN_REMINDER_ID_KEY = "flump.check-in-reminder-id";
+
+/**
+ * Which collapsible sections the person opened or closed on this phone (collapsible sections, owner
+ * decision A, 9 December 2026), as web's `flump.section-open`: one JSON map of fixed section names
+ * written in the code ("budget.money-lasts") to true or false, holding only a change from a
+ * section's default, and removed once none is left. Never an id, an account name or anything typed.
+ * Kept through sign-out, as the theme is; cleared by the reinstall wipe.
+ */
+export const SECTION_OPEN_KEY = "flump.section-open";

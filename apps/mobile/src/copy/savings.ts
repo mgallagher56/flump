@@ -111,6 +111,10 @@ export const RETURNS = {
   assumesNothing: "Assumes nothing paid in, as no monthly contribution is set.",
 } as const;
 
+/** Web's closed summary (`investmentReturnsSummary`): how many accounts it covers. */
+export const investmentReturnsSummary = (count: number): string =>
+  `${count} investment ${count === 1 ? "account" : "accounts"}`;
+
 const percentOneDp = new Intl.NumberFormat("en-GB", {
   style: "percent",
   minimumFractionDigits: 1,

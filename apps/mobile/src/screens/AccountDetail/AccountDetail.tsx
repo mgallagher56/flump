@@ -13,6 +13,7 @@ import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -30,6 +31,7 @@ import {
   accountTypeSubtitle,
   balanceDateLine,
   heroSentences,
+  historySummary,
   ownerPageFor,
   pointMonth,
   pounds,
@@ -266,23 +268,19 @@ function Loaded({
           return saveFailedMessage(result.status === "failed" ? result.kind : "client");
         }}
       />
-      {/* Web's HistorySection: the history tile, the title and its line on the rule. */}
-      <SectionHeader
-        title={ACCOUNT.historyTitle}
-        description={
-          detail.hasMonths
-            ? (jointHistory ?? ACCOUNT.historyDescription)
-            : ACCOUNT.historyDescription
-        }
-        tile={HISTORY_TILE}
-        // A joint account's sentence is in the chart's spoken name when the chart is drawn.
-        descriptionSaidElsewhere={
-          detail.hasMonths && !!jointHistory && detail.series.length >= MIN_ACCOUNT_POINTS
-        }
-        testID="account-history"
-      />
       {detail.hasMonths ? (
-        <>
+        // With history recorded the section is supplementary (collapsible sections spec): closed to
+        // how many months are recorded, remembered on this phone, as web's.
+        <CollapsibleSection
+          title={ACCOUNT.historyTitle}
+          description={jointHistory ?? ACCOUNT.historyDescription}
+          summary={historySummary(detail.recordedMonths)}
+          tile={HISTORY_TILE}
+          // A joint account's sentence is in the chart's spoken name when the chart is drawn.
+          descriptionSaidElsewhere={!!jointHistory && detail.series.length >= MIN_ACCOUNT_POINTS}
+          persistKey="account.balance-history"
+          testID="account-history"
+        >
           {detail.series.length >= MIN_ACCOUNT_POINTS ? (
             <>
               <ChartFigure
@@ -316,13 +314,22 @@ function Loaded({
               testID="account-months"
             />
           </CollapsibleDrawer>
-        </>
+        </CollapsibleSection>
       ) : (
-        <EmptyState
-          title={ACCOUNT.noHistoryTitle}
-          description={ACCOUNT.noHistoryDescription}
-          testID="account-no-history"
-        />
+        <>
+          {/* Web's HistorySection: the empty state never collapses. */}
+          <SectionHeader
+            title={ACCOUNT.historyTitle}
+            description={ACCOUNT.historyDescription}
+            tile={HISTORY_TILE}
+            testID="account-history"
+          />
+          <EmptyState
+            title={ACCOUNT.noHistoryTitle}
+            description={ACCOUNT.noHistoryDescription}
+            testID="account-no-history"
+          />
+        </>
       )}
       {owner ? (
         <Button

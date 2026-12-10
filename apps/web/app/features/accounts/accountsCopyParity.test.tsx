@@ -73,6 +73,7 @@ const COMMON = stringRecord(
 
 type Fn<A extends Array<unknown>, R> = (...args: A) => R;
 interface MobileAccounts {
+  historySummary(months: number): string;
   ACCOUNTS: Record<string, string>;
   ACCOUNT: Record<string, string>;
   HISTORY: Record<string, string>;
@@ -214,6 +215,16 @@ describe("the mobile account page says what web's says", () => {
     expect(ACCOUNT.noHistoryTitle).toBe(BALANCE_HISTORY_COPY.emptyTitle);
     expect(ACCOUNT.noHistoryDescription).toBe(BALANCE_HISTORY_COPY.emptyDescription);
     expect(ACCOUNT.historyDescription).toBe(HISTORY_DESCRIPTION);
+    // The closed history's line (collapsible sections spec), both ways round "month".
+    const { historySummary } = await mobile();
+    const details = readFileSync(
+      new URL("../../components/accounts/AccountDetails/AccountDetails.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(details).toContain('`${months} ${months === 1 ? "month" : "months"} recorded`');
+    expect(details).toContain('persistKey="account.balance-history"');
+    expect(historySummary(1)).toBe("1 month recorded");
+    expect(historySummary(4)).toBe("4 months recorded");
     expect(ACCOUNT.chartNotEnough).toBe(ACCOUNT_CHART_NOT_ENOUGH);
   });
 

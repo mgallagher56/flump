@@ -1,5 +1,5 @@
 import { Children, isValidElement, useMemo } from "react";
-import type { ReactNode } from "react";
+import type { ComponentRef, ReactNode, Ref } from "react";
 // The one place raw React Native pressables are allowed (no-restricted-imports in .oxlintrc.json).
 import { Pressable as NativePressable, StyleSheet } from "react-native";
 import type {
@@ -39,6 +39,8 @@ export interface PressableProps extends Omit<
   busy?: boolean;
   style?: StyleInput;
   children: ReactNode | ((state: PressableStateCallbackType) => ReactNode);
+  /** The native view, so a screen can move a screen reader's focus to this control. */
+  ref?: Ref<PressableRef>;
 }
 
 /** True when the children put readable text on screen, so a screen reader has a name to read. */
@@ -60,6 +62,9 @@ export function hasTextChild(children: ReactNode): boolean {
   });
 }
 
+/** What a `Pressable` ref holds: its native view. */
+export type PressableRef = ComponentRef<typeof NativePressable>;
+
 const RESTING: PressableStateCallbackType = { pressed: false, hovered: false };
 
 /**
@@ -78,6 +83,7 @@ export function Pressable({
   children,
   onPress,
   onLongPress,
+  ref,
   ...props
 }: PressableProps) {
   const theme = useTheme();
@@ -121,6 +127,7 @@ export function Pressable({
   return (
     <NativePressable
       {...props}
+      ref={ref}
       accessibilityRole={props.accessible === false ? undefined : accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       // Busy is also disabled, as the web Button's pending state sets aria-disabled: no press

@@ -14,7 +14,7 @@ import {
   getUkTaxYearContext,
   selectBtlPropertyYields,
 } from "@flump/finance-engine/self-assessment";
-import { useContext, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
 import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
@@ -95,6 +95,13 @@ export interface MortgageProps {
   onEditMortgage: (id: string) => void;
   /** Opens the Accounts tab, where a home's value is added (web's "Add your home's value"). */
   onOpenAccounts: () => void;
+  /**
+   * Opens the what-if on its rate change tool, once per request: Mortgage estimates' "See what a
+   * rate change would do to your mortgage" (web's `?tool=rate-change`, choice F).
+   */
+  openRateChange?: boolean;
+  /** Called once a rate change request is taken, so the route can forget it. */
+  onRateChangeOpened?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -118,10 +125,28 @@ export function Mortgage({
   onAddMortgage,
   onEditMortgage,
   onOpenAccounts,
+  openRateChange = false,
+  onRateChangeOpened,
   now = () => new Date(),
 }: MortgageProps) {
   // The tab and the mortgage chosen: on screen only, never stored (coordinator, S11).
   const [choice, setChoice] = useState<MortgageChoice | null>(null);
+  // Each rate change request counts once; the zone opens on its tool when it sees a new count.
+  // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
+  const [rateChangeAsked, setRateChangeAsked] = useState(0);
+  const [rateChangeRequest, setRateChangeRequest] = useState(false);
+  if (openRateChange !== rateChangeRequest) {
+    setRateChangeRequest(openRateChange);
+    if (openRateChange) {
+      setRateChangeAsked((n) => n + 1);
+    }
+  }
+  // Forgetting the request updates the route, so it runs after commit.
+  useEffect(() => {
+    if (openRateChange) {
+      onRateChangeOpened?.();
+    }
+  }, [openRateChange, onRateChangeOpened]);
   const data = useMortgageData(choice, now);
   const { refreshAll } = useCheckInQueries();
   const skeleton = useDelayedLoading(data.status === "loading");
@@ -197,6 +222,7 @@ export function Mortgage({
         onAddMortgage={onAddMortgage}
         onEditMortgage={onEditMortgage}
         onOpenAccounts={onOpenAccounts}
+        rateChangeAsked={rateChangeAsked}
         today={now}
       />
     </Screen>
@@ -209,6 +235,8 @@ interface ReadyProps {
   onAddMortgage: () => void;
   onEditMortgage: (id: string) => void;
   onOpenAccounts: () => void;
+  /** How many rate change requests have come; a new one opens the what-if on that tool. */
+  rateChangeAsked: number;
   today: () => Date;
 }
 
@@ -254,6 +282,7 @@ function Ready({
   onAddMortgage,
   onEditMortgage,
   onOpenAccounts,
+  rateChangeAsked,
   today,
 }: { page: MortgagePageFromRows; btlTerm: number } & ReadyProps) {
   // Restored offline (E12 S7): no add or edit, since each writes. The what-if stays.
@@ -414,6 +443,7 @@ function Ready({
           ) : null
         }
         onOpenOverpayOrSave={onOpenOverpayOrSave}
+        rateChangeAsked={rateChangeAsked}
         today={today}
         details={
           <MortgageDetails
@@ -444,6 +474,7 @@ function Zone({
   btlTerm,
   btl,
   onOpenOverpayOrSave,
+  rateChangeAsked,
   today,
   details,
 }: {
@@ -451,6 +482,7 @@ function Zone({
   btlTerm: number;
   btl: ReactNode;
   onOpenOverpayOrSave: () => void;
+  rateChangeAsked: number;
   today: () => Date;
   details: ReactNode;
 }) {
@@ -472,6 +504,7 @@ function Zone({
       saved={saved}
       btl={btl}
       onOpenOverpayOrSave={onOpenOverpayOrSave}
+      rateChangeAsked={rateChangeAsked}
       today={today}
       details={details}
     />
@@ -483,6 +516,7 @@ function ZoneFor({
   saved,
   btl,
   onOpenOverpayOrSave,
+  rateChangeAsked,
   today,
   details,
 }: {
@@ -490,6 +524,7 @@ function ZoneFor({
   saved: MortgageScenarioValues;
   btl: ReactNode;
   onOpenOverpayOrSave: () => void;
+  rateChangeAsked: number;
   today: () => Date;
   details: ReactNode;
 }) {
@@ -497,6 +532,15 @@ function ZoneFor({
   const [tool, setTool] = useState<MortgageTool>("overpayment");
   const [delta, setDelta] = useState<number | null>(1);
   const [zoneOpen, setZoneOpen] = useState(false);
+  // A request from Mortgage estimates opens the zone on its rate change tool, once per request.
+  const [rateChangeShown, setRateChangeShown] = useState(0);
+  if (rateChangeAsked !== rateChangeShown) {
+    setRateChangeShown(rateChangeAsked);
+    if (rateChangeAsked > 0) {
+      setTool("rate-change");
+      setZoneOpen(true);
+    }
+  }
   const [month] = useState(today);
   const values: MortgageScenarioValues = { ...saved, ...edits };
   const isModified =

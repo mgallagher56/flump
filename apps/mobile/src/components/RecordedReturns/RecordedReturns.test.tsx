@@ -1,25 +1,35 @@
 import { light } from "@flump/tokens/native";
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { memorySectionOpenStore } from "../../device/sectionOpen";
+import type { SectionOpenStore } from "../../device/sectionOpen";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RecordedReturns } from "./RecordedReturns";
 import type { RecordedReturnsProps } from "./RecordedReturns";
 import { recordedReturnsStates } from "./RecordedReturns.states";
 
-const draw = (props: RecordedReturnsProps) =>
+const HEADING = "Estimated return from your recorded balances";
+
+/** Drawn as the person left it: open, unless a store says otherwise. */
+const draw = (
+  props: RecordedReturnsProps,
+  sections: SectionOpenStore = memorySectionOpenStore({ "savings.investment-returns": true }),
+) =>
   render(
     <ThemeProvider scheme="light">
-      <RecordedReturns {...props} />
+      <SectionOpenProvider store={sections}>
+        <RecordedReturns {...props} />
+      </SectionOpenProvider>
     </ThemeProvider>,
   );
 
 describe("RecordedReturns", () => {
   it("web's heading, the account, each year and overall to one place, then the notes", async () => {
     await draw(recordedReturnsStates.recorded);
-    expect(
-      screen.getByRole("header", { name: "Estimated return from your recorded balances" }),
-    ).toBeOnTheScreen();
+    // The heading is the section's show and hide control.
+    expect(screen.getByRole("button", { name: HEADING })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Stocks and shares ISA" })).toBeOnTheScreen();
     // 0.0123 is 1.2%, 0.0612 is 6.1%, 0.0581 is 5.8%; a part year names its months.
     expect(screen.getByLabelText("2025 (2 months), 1.2%")).toBeOnTheScreen();
@@ -32,6 +42,37 @@ describe("RecordedReturns", () => {
     // The person's own rate sits outside the card.
     expect(screen.getByTestId("recorded-returns-sas-assumed").props.children).toBe(
       "The estimated annual return you set for this account is 5%.",
+    );
+  });
+
+  it("starts closed to how many accounts it covers, and is remembered on this phone", async () => {
+    const sections = memorySectionOpenStore();
+    const first = await draw(recordedReturnsStates.recorded, sections);
+    const toggle = screen.getByRole("button", { name: HEADING });
+    expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(toggle.props.accessibilityHint).toBe("1 investment account");
+    expect(screen.queryByRole("header", { name: "Stocks and shares ISA" })).toBeNull();
+    await userEvent.setup().press(toggle);
+    expect(screen.getByRole("header", { name: "Stocks and shares ISA" })).toBeOnTheScreen();
+    expect(sections.read("savings.investment-returns")).toBe(true);
+    await first.unmount();
+    await draw(recordedReturnsStates.recorded, sections);
+    expect(screen.getByRole("button", { name: HEADING }).props.accessibilityState).toMatchObject({
+      expanded: true,
+    });
+  });
+
+  it("two accounts read 2 investment accounts", async () => {
+    const [one] = recordedReturnsStates.recorded.rows;
+    if (!one) {
+      throw new Error("no row");
+    }
+    await draw(
+      { rows: [one, { ...one, id: "gia", name: "General investment account" }] },
+      memorySectionOpenStore(),
+    );
+    expect(screen.getByRole("button", { name: HEADING }).props.accessibilityHint).toBe(
+      "2 investment accounts",
     );
   });
 

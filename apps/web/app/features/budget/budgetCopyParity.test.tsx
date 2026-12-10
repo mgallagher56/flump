@@ -44,6 +44,7 @@ interface MobileBudget {
   OVERVIEW: Words;
   CATEGORIES: Words;
   BREATHING_ROOM: Words;
+  MONEY_LASTS: Words;
   BASIS: Words;
   SCENARIO: Words;
   RUNWAY: Words;
@@ -56,6 +57,7 @@ interface MobileBudget {
   housingTenureLabel(status: string | null): string | undefined;
   linkedSourceText(source: LinkedBudgetSource | null): string | undefined;
   breathingRoomSource(cash: number, essentials: number): string;
+  moneyLastsSummary(phrase: string): string;
   basisSubtitle(accounts: number, counted: number, spending: number): string;
   spendingHint(category: string, monthly: number, reason: BreathingRoomFixedReason | null): string;
   runwaySummarySaved(cash: number, essentials: number): string;
@@ -179,6 +181,26 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(m.breathingRoomSource(4500, 1675)).toBe(
       "From your savings of £4,500 and essentials of £1,675 a month.",
     );
+    // One collapsible section (choices B and C): its title and its closed summary, both ways.
+    expect(breathing).toContain(`MONEY_LASTS_TITLE = "${m.MONEY_LASTS.title}"`);
+    expect(m.MONEY_LASTS.summaryUnsaved).toBe(
+      `Add your essential spending to see your ${BREATHING_ROOM_LABEL}.`,
+    );
+    expect(breathing).toContain(
+      "`Add your essential spending to see your ${BREATHING_ROOM_LABEL}.`",
+    );
+    expect(breathing).toContain("`${BREATHING_ROOM_LABEL}: ${breathingRoomPhrase(saved.months)}.`");
+    expect(m.moneyLastsSummary("about 5 months")).toBe(`${BREATHING_ROOM_LABEL}: about 5 months.`);
+    expect(breathing).toContain('persistKey="budget.money-lasts"');
+    expect(
+      readFileSync(
+        new URL(
+          "../../../../mobile/src/components/BreathingRoom/BreathingRoom.tsx",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    ).toContain('PERSIST_KEY = "budget.money-lasts"');
     const b = m.BASIS;
     expect(basis).toContain(`closedLabel="${b.closed}"`);
     expect(basis).toContain(`openLabel="${b.open}"`);

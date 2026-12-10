@@ -44,6 +44,11 @@ export interface RetirementPlanFormProps {
   saveSuccess?: string | null;
   /** Called with the engine's validated save body when all four checks pass. */
   onSave: (body: RetirementPlanSaveBody) => void | Promise<void>;
+  /**
+   * Draws its own title and description. Off inside a `CollapsibleSection`, whose header says
+   * them (the Retirement screen since the collapsible sections spec, choice E). Defaults to on.
+   */
+  headed?: boolean;
   /** Defaults to "retirement-plan-form". */
   testID?: string;
 }
@@ -62,6 +67,7 @@ export function RetirementPlanForm({
   saveError = null,
   saveSuccess = null,
   onSave,
+  headed = true,
   testID = "retirement-plan-form",
 }: RetirementPlanFormProps) {
   const theme = useTheme();
@@ -184,10 +190,14 @@ export function RetirementPlanForm({
 
   return (
     <View style={styles.base} testID={testID}>
-      <Text accessibilityRole="header" textStyle="heading.sm">
-        {PLAN_DETAILS.title}
-      </Text>
-      <Text color="secondary">{PLAN_DETAILS.description}</Text>
+      {headed ? (
+        <>
+          <Text accessibilityRole="header" textStyle="heading.sm">
+            {PLAN_DETAILS.title}
+          </Text>
+          <Text color="secondary">{PLAN_DETAILS.description}</Text>
+        </>
+      ) : null}
 
       <FormField label={PLAN_DETAILS.retirementAge}>
         <WholeNumberInput

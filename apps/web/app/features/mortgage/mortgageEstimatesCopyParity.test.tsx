@@ -105,6 +105,12 @@ describe("the mobile Mortgage estimates screen says what web's page says", () =>
     expect(summary).toContain(`${d.openBudget}\n`);
   });
 
+  it("the rate change link in place of the If rates change tab (choice F)", async () => {
+    const { ESTIMATES } = await load();
+    expect(flat(container)).toContain(ESTIMATES.rateChangeLink);
+    expect(container).toContain('to="/app/mortgage?tool=rate-change"');
+  });
+
   it("the zone and its tool names", async () => {
     const { ZONE: z } = await load();
     expect(container).toContain(`title="${z.title}"`);

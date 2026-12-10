@@ -218,9 +218,12 @@ describe("Savings", () => {
       expect(
         screen.getByRole("link", { name: "Stocks and shares ISA, Investment, £15,500" }),
       ).toBeOnTheScreen();
-      expect(
-        screen.getByRole("header", { name: "Estimated return from your recorded balances" }),
-      ).toBeOnTheScreen();
+      // Closed by default to how many accounts it covers (collapsible sections spec).
+      const returns = screen.getByRole("button", {
+        name: "Estimated return from your recorded balances",
+      });
+      expect(returns.props.accessibilityHint).toBe("1 investment account");
+      await user().press(returns);
       // One recorded month (October): fewer than the three in a row a figure needs.
       expect(
         screen.getByText(

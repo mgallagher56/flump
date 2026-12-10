@@ -1,24 +1,28 @@
-import { describeBreathingRoom } from "@flump/finance-engine/budget";
+import { breathingRoomPhrase, describeBreathingRoom } from "@flump/finance-engine/budget";
 import type {
   BreathingRoomFixedReason,
   FigureWorking as Working,
 } from "@flump/finance-engine/budget";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import {
   BASIS,
   BREATHING_ROOM,
   basisSubtitle,
   breathingRoomSource,
+  MONEY_LASTS,
+  moneyLastsSummary,
   spendingHint,
 } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { CollapsibleSection } from "../CollapsibleSection/CollapsibleSection";
 import { FigureWorking } from "../FigureWorking/FigureWorking";
 import { formatWholePounds, Money } from "../Money/Money";
-import { Switch } from "../Switch/Switch";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { createStyles } from "./BreathingRoom.styles";
 
@@ -37,12 +41,10 @@ interface BasisSpending {
   name: string;
   category: string;
   monthly: number;
-  /** Why it always counts, or null when its switch can change. */
+  /** Why it always counts, or null when the entry's Essential flag decides. */
   fixedReason: BreathingRoomFixedReason | null;
-  /** Counted: essential, or always counted. The switch shows this. */
+  /** Counted: essential, or always counted. */
   counted: boolean;
-  /** False for a row the phone cannot save (no saved row behind it): its switch is disabled. */
-  editable: boolean;
 }
 
 export interface BreathingRoomProps {
@@ -52,72 +54,69 @@ export interface BreathingRoomProps {
   spending: ReadonlyArray<BasisSpending>;
   /** How many spending rows count (the engine's count). */
   counted: number;
-  /** Saves one entry's Essential flag. Rejects or resolves false on failure. */
-  onSetEssential: (id: string, isEssential: boolean) => Promise<unknown>;
   /** Opens where the savings accounts are listed (the app's Accounts tab). */
   onViewSavings: () => void;
+  /**
+   * Opens Edit budget, where the Essential switch lives (web's `onEditEssentials`). Left out
+   * where the budget cannot be edited (offline): then the button is not offered.
+   */
+  onEditEssentials?: () => void;
+  /** Under the figure and what it counts: the runway what-if, in the same section (choice C). */
+  whatIf?: ReactNode;
   /** Defaults to "breathing-room". */
   testID?: string;
 }
 
+/** The section's fixed name on this phone (web's `persistKey`). Never built from anything typed. */
+const PERSIST_KEY = "budget.money-lasts";
+
 /**
- * "Breathing room", as web's `BreathingRoom` and `BreathingRoomBasis`: the saved figure in words
- * ("About 4.7 months"), where it comes from, and a drawer saying what it counts. Each spending
- * switch is the entry's own Essential flag; the screen saves it. Facts only: no target, no colour
- * that grades the figure.
+ * "How long your money lasts", as web's `BreathingRoom` and `BreathingRoomBasis` (collapsible
+ * sections spec, choices B to D): one collapsible section, closed by default and remembered on
+ * this phone, whose summary still says the saved figure. Inside: the figure in words ("About 4.7
+ * months"), where it comes from, a drawer saying what it counts (each entry "Essential, counted"
+ * or "Not counted", changed in Edit budget only) and the runway what-if. Facts only: no target, no
+ * colour that grades the figure.
  */
 export function BreathingRoom({
   figure,
   drawOn,
   spending,
   counted,
-  onSetEssential,
   onViewSavings,
+  onEditEssentials,
+  whatIf,
   testID = "breathing-room",
 }: BreathingRoomProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [pending, setPending] = useState<ReadonlySet<string>>(() => new Set());
   const wording = figure ? describeBreathingRoom(figure.months) : null;
-
-  const toggle = async (id: string, next: boolean) => {
-    if (pending.has(id)) {
-      return;
-    }
-    setPending((was) => new Set(was).add(id));
-    try {
-      await onSetEssential(id, next);
-    } catch {
-      // The screen says what went wrong; the switch keeps the saved value.
-    } finally {
-      setPending((was) => {
-        const left = new Set(was);
-        left.delete(id);
-        return left;
-      });
-    }
-  };
+  const summary = figure
+    ? moneyLastsSummary(breathingRoomPhrase(figure.months))
+    : MONEY_LASTS.summaryUnsaved;
 
   return (
-    <View style={styles.base} testID={testID}>
-      {figure?.workings?.months ? (
-        <FigureWorking working={figure.workings.months} testID={`${testID}-working`}>
-          <Text accessibilityRole="header" textStyle="heading.sm">
-            {BREATHING_ROOM.label}
-          </Text>
-        </FigureWorking>
-      ) : (
-        <Text accessibilityRole="header" textStyle="heading.sm">
-          {BREATHING_ROOM.label}
-        </Text>
-      )}
-      <Text textStyle="body.sm" color="secondary">
-        {BREATHING_ROOM.description}
-      </Text>
+    <CollapsibleSection
+      title={MONEY_LASTS.title}
+      description={BREATHING_ROOM.description}
+      summary={summary}
+      tile={{ name: "wallet", tone: "rose" }}
+      persistKey={PERSIST_KEY}
+      titleAddon={
+        figure?.workings?.months ? (
+          <FigureWorking working={figure.workings.months} testID={`${testID}-working`} />
+        ) : null
+      }
+      testID={testID}
+    >
       <Text textStyle="body.sm" color="secondary">
         {BREATHING_ROOM.detail}
       </Text>
       <Card>
+        {/* Web's result card label: the figure's own name, inside the section. */}
+        <Text accessibilityRole="header" textStyle="heading.sm">
+          {BREATHING_ROOM.label}
+        </Text>
         {figure && wording ? (
           <>
             <View
@@ -178,7 +177,7 @@ export function BreathingRoom({
         </Text>
         <CollapsibleDrawer label={BASIS.closed} openLabel={BASIS.open} testID={`${testID}-drawer`}>
           <Text textStyle="body.sm" color="secondary">
-            {BASIS.intro}
+            {BASIS.introShown}
           </Text>
           <Card>
             <Text accessibilityRole="header" textStyle="label.md">
@@ -216,24 +215,43 @@ export function BreathingRoom({
               {BASIS.spendingHeading}
             </Text>
             {spending.length > 0 ? (
-              spending.map((row) => (
-                <Switch
-                  key={row.id}
-                  label={row.name}
-                  hint={spendingHint(row.category, row.monthly, row.fixedReason)}
-                  value={row.counted}
-                  busy={pending.has(row.id)}
-                  disabled={row.fixedReason !== null || !row.editable}
-                  testID={`${testID}-essential-${row.id}`}
-                  onValueChange={(next) => void toggle(row.id, next)}
-                />
-              ))
+              spending.map((row) => {
+                const status = row.counted ? BASIS.essentialCounted : BASIS.notEssential;
+                const hint = spendingHint(row.category, row.monthly, row.fixedReason);
+                return (
+                  <View
+                    key={row.id}
+                    accessible
+                    accessibilityLabel={`${row.name}, ${hint}, ${status}`}
+                    style={styles.line}
+                    testID={`${testID}-entry-${row.id}`}
+                  >
+                    <View style={styles.lineName}>
+                      <Text>{row.name}</Text>
+                      <Text textStyle="body.sm" color="secondary" tabular>
+                        {hint}
+                      </Text>
+                    </View>
+                    <StatusBadge label={status} testID={`${testID}-entry-${row.id}-status`} />
+                  </View>
+                );
+              })
             ) : (
               <Text color="secondary">{BASIS.noSpending}</Text>
             )}
+            {onEditEssentials ? (
+              <Button
+                label={BASIS.editEssentials}
+                variant="outline"
+                size="sm"
+                testID={`${testID}-edit-essentials`}
+                onPress={onEditEssentials}
+              />
+            ) : null}
           </Card>
         </CollapsibleDrawer>
       </View>
-    </View>
+      {whatIf}
+    </CollapsibleSection>
   );
 }

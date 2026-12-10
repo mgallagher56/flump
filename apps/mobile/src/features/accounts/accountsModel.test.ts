@@ -159,6 +159,8 @@ describe("an account's page", () => {
     ]);
     expect(d?.series.at(-1)?.carried).toBe(true);
     expect([d?.endCarried, d?.firstMonth]).toEqual([true, "2026-05"]);
+    // May to October are recorded; November is the saved balance carried, not recorded: 6.
+    expect(d?.recordedMonths).toBe(6);
     // 186,000 - 189,300 = -3,300.
     expect(d?.change).toBe(-3300);
     // Highest 189,300 at the top (1), lowest 186,000 at the bottom (0); October is
@@ -200,6 +202,7 @@ describe("an account's page", () => {
     const d = buildAccountDetail(h.idOf("Student loan"), accounts, details, BASIS, MONTH);
     expect(d?.notCounted).toBe(true);
     expect(d?.hasMonths).toBe(false);
+    expect(d?.recordedMonths).toBe(0);
     expect(d?.series).toEqual([]);
     expect(d?.change).toBeNull();
   });

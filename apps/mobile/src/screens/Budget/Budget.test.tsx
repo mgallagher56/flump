@@ -2,6 +2,8 @@ import { etagFor } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { memorySectionOpenStore } from "../../device/sectionOpen";
+import type { SectionOpenStore } from "../../device/sectionOpen";
 import {
   RENTER_BUDGET,
   RENTER_FACTS,
@@ -15,6 +17,7 @@ import { bodyField, savedFrom } from "../../testing/bodies";
 import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
+import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { Budget } from "./Budget";
 import type { BudgetProps, BudgetWebLinks } from "./Budget";
 
@@ -29,6 +32,7 @@ async function budget(
   api: Api,
   now: () => Date = NOW,
   extra: Partial<Pick<BudgetProps, "openWizard" | "onWizardOpened">> = {},
+  sections: SectionOpenStore = memorySectionOpenStore(),
 ) {
   const onSignOut = jest.fn();
   const onOpenAccounts = jest.fn();
@@ -47,7 +51,7 @@ async function budget(
     />,
     api.client,
   );
-  const view = await render(ui);
+  const view = await render(<SectionOpenProvider store={sections}>{ui}</SectionOpenProvider>);
   return {
     onSignOut,
     onOpenAccounts,
@@ -63,6 +67,9 @@ const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 /** The renter's left over, read out as one item. */
 const HERO = /^Left over each month, £125, /;
+const MONEY_LASTS = "How long your money lasts";
+/** Opens "How long your money lasts", closed by default (collapsible sections, choice B). */
+const openMoneyLasts = () => user().press(screen.getByRole("button", { name: MONEY_LASTS }));
 
 /** Every test id on screen, in the order a screen reader meets them. */
 function testIdsInOrder(): Array<string> {
@@ -185,6 +192,7 @@ describe("Budget", () => {
     it("gives each calculated figure web has a working its own button", async () => {
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);
+      await openMoneyLasts();
       expect(
         screen
           .getAllByRole("button")
@@ -497,6 +505,9 @@ describe("Budget", () => {
       const api = fakeApi(routes(renterHousehold()));
       await budget(api);
       await screen.findByLabelText(HERO);
+      // The what-if sits in "How long your money lasts", closed until it is opened.
+      expect(screen.queryByText("Illustration, not saved")).toBeNull();
+      await openMoneyLasts();
       expect(screen.getByText("Illustration, not saved")).toBeOnTheScreen();
       expect(screen.queryByTestId("runway-lump")).toBeNull();
       const sent = api.calls.length;
@@ -529,6 +540,7 @@ describe("Budget", () => {
     it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);
+      await openMoneyLasts();
       await user().press(
         screen.getByRole("button", {
           name: "Show estimate: redundancy pay, a spending cut",
@@ -555,6 +567,7 @@ describe("Budget", () => {
     it("Reset clears words a field cannot read and their error", async () => {
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);
+      await openMoneyLasts();
       await user().press(
         screen.getByRole("button", {
           name: "Show estimate: redundancy pay, a spending cut",
@@ -1039,70 +1052,24 @@ describe("Budget", () => {
       expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
     });
 
-    it("a Breathing room switch saves the entry's Essential flag with If-Match; Saved", async () => {
-      const h = renterHousehold();
-      const eating = h.budgetEntries.find((r) => r.name === "Eating out");
-      if (!eating) {
-        throw new Error("no row");
-      }
-      const api = fakeApi(
-        routes(h, {
-          [`PATCH /budget-entries/${eating.id}`]: (body) => ({ ...eating, ...(body as object) }),
-        }),
-      );
+    it("What Breathing room counts has no switch; its button opens Edit budget", async () => {
+      const api = fakeApi(routes(renterHousehold()));
       await budget(api);
       await screen.findByLabelText(HERO);
       const u = user();
+      await openMoneyLasts();
       await u.press(screen.getByRole("button", { name: "Show what counts" }));
-      await u.press(screen.getByRole("switch", { name: "Eating out" }));
-      await settle();
-      const call = api.calls.find((c) => c.method === "PATCH");
-      expect(call).toMatchObject({
-        path: `/budget-entries/${eating.id}`,
-        body: { isEssential: true },
-        ifMatch: etagFor(eating.updatedAt),
-      });
-      expect(screen.getByText("Saved")).toBeOnTheScreen();
       expect(
-        screen.getByRole("switch", { name: "Eating out" }).props.accessibilityState,
-      ).toMatchObject({ checked: true });
-    });
-
-    it("a joint entry's Breathing room switch is read only and sends nothing", async () => {
-      const base = renterHousehold();
-      const h = { ...base, budgetEntries: withJoint(base.budgetEntries, "Eating out") };
-      const api = fakeApi(routes(h));
-      await budget(api);
-      await screen.findByTestId("budget-hero");
-      const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what counts" }));
-      const joint = screen.getByRole("switch", { name: "Eating out" });
-      expect(joint.props.accessibilityState).toMatchObject({ disabled: true });
-      await u.press(joint);
-      await settle();
-      expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
-    });
-
-    it("a failed switch save says so at the top and keeps the saved value", async () => {
-      const h = renterHousehold();
-      const eating = h.budgetEntries.find((r) => r.name === "Eating out");
-      if (!eating) {
-        throw new Error("no row");
-      }
-      await budget(
-        fakeApi(routes(h, { [`PATCH /budget-entries/${eating.id}`]: () => fail("server", 500) })),
-      );
-      await screen.findByLabelText(HERO);
-      const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what counts" }));
-      await u.press(screen.getByRole("switch", { name: "Eating out" }));
-      await settle();
-      expect(
-        screen.getByText("We could not save your changes. Nothing has changed. Try again."),
+        screen.getByLabelText(/^Eating out, Expenses, £[\d,]+ a month, Not counted$/),
       ).toBeOnTheScreen();
-      expect(
-        screen.getByRole("switch", { name: "Eating out" }).props.accessibilityState,
-      ).toMatchObject({ checked: false });
+      expect(screen.queryByRole("switch", { name: "Eating out" })).toBeNull();
+      await u.press(
+        screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
+      );
+      await settle();
+      // The editor, where the Essential switch lives (choice D); nothing was sent.
+      expect(screen.queryByRole("button", { name: MONEY_LASTS })).toBeNull();
+      expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
     });
   });
 
@@ -1121,8 +1088,51 @@ describe("Budget", () => {
   it("View your savings accounts opens the Accounts tab", async () => {
     const { onOpenAccounts } = await budget(fakeApi(routes(renterHousehold())));
     await screen.findByLabelText(HERO);
+    await openMoneyLasts();
     await user().press(screen.getByRole("link", { name: "View your savings accounts" }));
     expect(onOpenAccounts).toHaveBeenCalledTimes(1);
+  });
+
+  describe("How long your money lasts (collapsible sections, choices B and C)", () => {
+    it("starts closed to a summary with the saved figure; the runway what-if is inside", async () => {
+      await budget(fakeApi(routes(renterHousehold())));
+      await screen.findByLabelText(HERO);
+      const toggle = screen.getByRole("button", { name: MONEY_LASTS });
+      expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
+      expect(toggle.props.accessibilityHint).toMatch(/^Breathing room: about [\d.]+ months?\.$/);
+      expect(
+        screen.queryByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
+      ).toBeNull();
+      await openMoneyLasts();
+      expect(
+        screen.getByRole("button", { name: MONEY_LASTS }).props.accessibilityState,
+      ).toMatchObject({ expanded: true });
+      expect(
+        screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
+      ).toBeOnTheScreen();
+    });
+
+    it("is remembered on this phone: opened once, it opens on the next visit; closed again, it stays closed", async () => {
+      const sections = memorySectionOpenStore();
+      const first = await budget(fakeApi(routes(renterHousehold())), NOW, {}, sections);
+      await screen.findByLabelText(HERO);
+      await openMoneyLasts();
+      expect(sections.read("budget.money-lasts")).toBe(true);
+      await first.unmount();
+      const second = await budget(fakeApi(routes(renterHousehold())), NOW, {}, sections);
+      await screen.findByLabelText(HERO);
+      expect(
+        screen.getByRole("button", { name: MONEY_LASTS }).props.accessibilityState,
+      ).toMatchObject({ expanded: true });
+      await openMoneyLasts();
+      expect(sections.read("budget.money-lasts")).toBeUndefined();
+      await second.unmount();
+      await budget(fakeApi(routes(renterHousehold())), NOW, {}, sections);
+      await screen.findByLabelText(HERO);
+      expect(
+        screen.getByRole("button", { name: MONEY_LASTS }).props.accessibilityState,
+      ).toMatchObject({ expanded: false });
+    });
   });
 
   it("a household with no profile facts still shows the budget's own figures", async () => {
@@ -1287,6 +1297,31 @@ describe("Budget setup wizard (S15)", () => {
     expect(screen.queryByTestId("budget-wizard")).toBeNull();
     // The request is dropped, so the wizard never opens unexpectedly once back online.
     expect(onWizardOpened).toHaveBeenCalledTimes(1);
+  });
+
+  it("offline: what Breathing room counts offers no way into Edit budget", async () => {
+    const { ui } = withApi(
+      <ShellContext.Provider value={OFFLINE_SHELL}>
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+        />
+      </ShellContext.Provider>,
+      fakeApi(routes(renterHousehold())).client,
+    );
+    await render(ui);
+    await screen.findByLabelText(HERO);
+    await openMoneyLasts();
+    await user().press(screen.getByRole("button", { name: "Show what counts" }));
+    expect(screen.getByText("Spending it covers")).toBeOnTheScreen();
+    expect(
+      screen.queryByRole("button", { name: "Change what is essential in Edit budget" }),
+    ).toBeNull();
   });
 
   it("not set up: the wizard request is dropped", async () => {

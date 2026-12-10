@@ -4384,6 +4384,13 @@ browser_storage:
       note: "mobile app (app redesign M2, A9, G6): reduce while Settings' Reduce motion or the header's Pause motion is on, absent otherwise (the orbs then follow the phone's Reduce Motion), as web's flump-motion; kept through sign-out, cleared by the reinstall wipe",
     }
   - {
+      key: flump.section-open,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/sectionOpen.ts,
+      note: "mobile app (collapsible sections, owner decision A, 9 Dec 2026): a JSON map of fixed collapsible section names to open or closed, as web's flump.section-open, written only when the person opens or closes one and only for a change from the section's default, removed once none is left; kept through sign-out, cleared by the reinstall wipe",
+    }
+  - {
       key: flump.device-lock,
       storage: secureStore,
       user_data: false,
