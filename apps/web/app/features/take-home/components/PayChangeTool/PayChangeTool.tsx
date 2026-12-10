@@ -8,6 +8,7 @@ import {
   ResultBlock,
   SimulatorSplitLayout,
   SliderField,
+  VisuallyHidden,
 } from "@repo/ui";
 import type { DataListItem } from "@repo/ui";
 import { ArrowRight } from "lucide-react";
@@ -45,6 +46,7 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
 }) => {
   const monthly = payChange?.monthly ?? 0;
   const signed = { fractionDigits: 0, signDisplay: "always" } as const;
+  const figure = formatMoney(monthly, signed);
   const rows: Array<DataListItem> = payChange
     ? [
         { id: "payBeforeTax", label: "Pay before tax", value: payChange.payBeforeTax },
@@ -63,7 +65,9 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
           <ResultBlock
             figure={
               <>
-                <span>{formatMoney(monthly, signed).text}</span>{" "}
+                {/* The result's own figure style; the sign is read out as "plus" or "minus". */}
+                <span aria-hidden={figure.spoken ? true : undefined}>{figure.text}</span>
+                {figure.spoken ? <VisuallyHidden>{figure.spoken}</VisuallyHidden> : null}{" "}
                 <span className={outcomeUnit()}>a month</span>
               </>
             }
@@ -72,10 +76,8 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
           />
           {rows.length > 0 ? (
             <div>
-              <h3 className={partsHeading()} id="pay-change-parts">
-                What changes each month
-              </h3>
-              <DataList items={rows} />
+              <h3 className={partsHeading()}>What changes each month</h3>
+              <DataList items={rows} label="What changes each month" />
             </div>
           ) : null}
           {monthly > 0 ? (
@@ -85,7 +87,7 @@ export const PayChangeTool: FC<PayChangeToolProps> = ({
                 <Icon icon={ArrowRight} size="sm" />
               </Button>
               <p className={actionNote()}>
-                {`Opens your savings forecast with this ${formatMoney(monthly, { fractionDigits: 0 }).text} a month added to what you save. Nothing is saved.`}
+                {`Opens your savings forecast with this ${formatMoney(monthly, { fractionDigits: 0 }).text} a month added to what you save. Your saved figures do not change.`}
               </p>
             </div>
           ) : null}

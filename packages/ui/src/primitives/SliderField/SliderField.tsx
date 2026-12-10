@@ -226,7 +226,7 @@ export const SliderField: FC<SliderFieldProps> = ({
   };
 
   const showAffixes = format === "number";
-  const rangeDescribedBy =
+  const fieldDescribedBy =
     [helperText ? helperId : undefined, describedBy].filter(Boolean).join(" ") || undefined;
 
   return (
@@ -247,13 +247,15 @@ export const SliderField: FC<SliderFieldProps> = ({
         <div className={sliderFieldValuePill({ disabled: !!disabled })}>
           {showAffixes && unitPrefix && <span className={sliderPillAffix()}>{unitPrefix}</span>}
           <input
-            aria-describedby={describedBy}
+            // The helper text is read with the value box too: it is where a figure is typed.
+            aria-describedby={fieldDescribedBy}
             aria-label={`${label} input`}
             autoComplete="off"
             className={sliderPillInput()}
             data-focus-managed=""
             disabled={disabled}
-            inputMode={min < 0 || decimalsOf(step) > 0 ? "decimal" : "numeric"}
+            // A range below zero needs a minus key, which the decimal keypad lacks on iOS.
+            inputMode={min < 0 ? "text" : decimalsOf(step) > 0 ? "decimal" : "numeric"}
             placeholder="Not set"
             // Wide enough for the whole value plus a character of room ("Not set" when empty).
             size={Math.max(4, (draft ?? display).length || "Not set".length) + 1}
@@ -268,7 +270,7 @@ export const SliderField: FC<SliderFieldProps> = ({
       </div>
 
       <input
-        aria-describedby={rangeDescribedBy}
+        aria-describedby={fieldDescribedBy}
         aria-label={label}
         aria-valuetext={valueText}
         className={sliderInputTrack()}

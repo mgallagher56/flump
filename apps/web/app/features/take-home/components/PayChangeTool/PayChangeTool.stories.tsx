@@ -12,6 +12,7 @@ const meta: Meta<typeof PayChangeTool> = {
     min: -31_500,
     // The engine's £5,000 rise on £32,000 (pay-page.test.ts).
     payChange: {
+      held: 5000,
       monthly: 283,
       payBeforeTax: 416,
       parts: { incomeTax: 79, nationalInsurance: 33, pension: 21, studentLoan: 0, takeHome: 283 },
@@ -39,9 +40,17 @@ export const Rise: Story = {
 };
 
 export const Fall: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText("-£284")[0]).toBeDefined();
+    await expect(
+      canvas.queryAllByRole("button", { name: "Try this in your savings forecast" }),
+    ).toHaveLength(0);
+  },
   args: {
     change: -5000,
     payChange: {
+      held: -5000,
       monthly: -284,
       payBeforeTax: -417,
       parts: {

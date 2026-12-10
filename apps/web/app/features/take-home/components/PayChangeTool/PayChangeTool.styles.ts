@@ -17,5 +17,10 @@ export const actionRow = cva({
 });
 
 export const actionNote = cva({
-  base: { textStyle: "body.sm", color: "text.muted", margin: 0 },
+  base: {
+    textStyle: "body.sm",
+    color: "text.muted",
+    margin: 0,
+    fontVariantNumeric: "tabular-nums",
+  },
 });

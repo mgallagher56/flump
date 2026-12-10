@@ -203,11 +203,17 @@ describe("selectPayPage: the worked-out page", () => {
 });
 
 describe("payChangeMin", () => {
-  it("is £50,000 less, or the salary less £500 when that is smaller", () => {
+  it("is £50,000 less, or the largest whole £500 step that leaves some pay", () => {
     expect(payChangeMin(80_000)).toBe(-50_000);
+    expect(payChangeMin(50_501)).toBe(-50_000);
     expect(payChangeMin(50_500)).toBe(-50_000);
-    expect(payChangeMin(50_499)).toBe(-49_999);
+    // 50,499 rounds up to 50,500, less a step: 50,000.
+    expect(payChangeMin(50_499)).toBe(-50_000);
+    expect(payChangeMin(50_000)).toBe(-49_500);
+    // 32,123 rounds up to 32,500, less a step: 32,000, which leaves £123 of pay.
+    expect(payChangeMin(32_123)).toBe(-32_000);
     expect(payChangeMin(32_000)).toBe(-31_500);
+    expect(payChangeMin(501)).toBe(-500);
     expect(payChangeMin(500)).toBe(-0);
     expect(payChangeMin(0)).toBe(-0);
   });
@@ -223,6 +229,7 @@ describe("selectPayChange", () => {
     // NI 24,430 x 8% = 1,954.40 (162.87: 163); pay 3,083.33 (3,083); take-home 3,083 - 376 - 163
     // - 154 = 2,390. Change: take-home 283, tax 79, NI 33, pension 21: 416 = 3,083 - 2,667.
     expect(selectPayChange(page(32_000), 5000)).toEqual({
+      held: 5000,
       monthly: 283,
       payBeforeTax: 416,
       parts: { incomeTax: 79, nationalInsurance: 33, pension: 21, studentLoan: 0, takeHome: 283 },
@@ -247,8 +254,8 @@ describe("selectPayChange", () => {
     // x 40% = 17,892, tax 25,432; NI 3,016 + 49,730 x 2% = 4,010.60; take-home 65,557.40, a month
     // 5,463.12: 5,463. 5,463 - 3,127 = 2,336.
     expect(selectPayChange(page(50_000), 50_000)?.monthly).toBe(2336);
-    // A larger change is held at £50,000.
-    expect(selectPayChange(page(50_000), 50_500)?.monthly).toBe(2336);
+    // A larger change is held at £50,000, and says so.
+    expect(selectPayChange(page(50_000), 50_500)).toMatchObject({ held: 50_000, monthly: 2336 });
   });
 
   it("a £5,000 fall on £32,000 takes £284 a month off, with every part falling", () => {
@@ -257,6 +264,7 @@ describe("selectPayChange", () => {
     // 21,879.60, a month 1,823.30). Change: take-home -284, tax -79, NI -34, pension -20: -417 =
     // 2,250 - 2,667.
     expect(selectPayChange(page(32_000), -5000)).toEqual({
+      held: -5000,
       monthly: -284,
       payBeforeTax: -417,
       parts: {
@@ -267,6 +275,34 @@ describe("selectPayChange", () => {
         takeHome: -284,
       },
     });
+  });
+
+  it("a student loan's part moves with the pay: a £5,000 rise on £32,000 with Plan 2", () => {
+    // Plan 2, 9% above £29,385. £32,000: loan 2,615 x 9% = 235.35 (19.61: 20); take-home
+    // 32,000 - 1,600 - 3,566 - 1,554.40 - 235.35 = 25,044.25, a month 2,087.02: 2,087. £37,000:
+    // loan 7,615 x 9% = 685.35 (57.11: 57); take-home 37,000 - 1,850 - 4,516 - 1,954.40 - 685.35
+    // = 27,994.25, a month 2,332.85: 2,333. Change: loan 37, take-home 246, tax 79, NI 33,
+    // pension 21: 416.
+    expect(selectPayChange(page(32_000, { studentLoanPlans: ["PLAN_2"] }), 5000)).toEqual({
+      held: 5000,
+      monthly: 246,
+      payBeforeTax: 416,
+      parts: { incomeTax: 79, nationalInsurance: 33, pension: 21, studentLoan: 37, takeHome: 246 },
+    });
+  });
+
+  it("a rise across the £100,000 taper: £50,000 on £80,000 adds £1,900 a month", () => {
+    // £80,000: pension 4,000; taxable 76,000 - 12,570 = 63,430: 7,540 + 25,730 x 40% = 10,292,
+    // tax 17,832; NI 3,016 + 29,730 x 2% = 3,610.60; take-home 54,557.40, a month 4,546.45: 4,546.
+    // £130,000: pension 6,500; adjusted net income 123,500 takes (123,500 - 100,000) / 2 = 11,750
+    // off the allowance, leaving 820; taxable 122,680: 7,540 + 84,980 x 40% = 33,992, tax 41,532;
+    // NI 3,016 + 79,730 x 2% = 4,610.60; take-home 77,357.40, a month 6,446.45: 6,446.
+    // 6,446 - 4,546 = 1,900.
+    expect(selectPayChange(page(80_000), 50_000)?.monthly).toBe(1900);
+  });
+
+  it("is null in a year with no published rates for the saved region", () => {
+    expect(selectPayChange(page(40_000, { taxRegion: "SCOTLAND" }, "2027/28"), 5000)).toBeNull();
   });
 
   it("a fall of £500 is a change too (the edge just below £0)", () => {

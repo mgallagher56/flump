@@ -304,14 +304,20 @@ describe("SavingsContainer", () => {
       const before = savedFacts();
       mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 230 } };
       rerender(<SavingsContainer />);
-      expect(zone().textContent).toContain("Extra take-home pay from the pay rise you tried:");
+      expect(zone().textContent).toContain(
+        "Estimated extra take-home pay from the pay rise you tried:",
+      );
       expect(zone().textContent).toContain("£230 a month, added to what you save");
       expect(screen.getAllByText("Illustration, not saved")).toHaveLength(1);
       expect(savedFacts()).toBe(before);
 
-      expect(zone().textContent).toContain("Extra take-home pay from the pay rise you tried:");
+      expect(zone().textContent).toContain(
+        "Estimated extra take-home pay from the pay rise you tried:",
+      );
       fireEvent.click(screen.getByRole("button", { name: "Remove pay rise" }));
-      expect(screen.queryByText(/Extra take-home pay from the pay rise you tried:/)).toBeNull();
+      expect(
+        screen.queryByText(/Estimated extra take-home pay from the pay rise you tried:/),
+      ).toBeNull();
       expect(mockNavigate).toHaveBeenCalledWith("/app/savings", {
         replace: true,
         state: null,
@@ -326,7 +332,9 @@ describe("SavingsContainer", () => {
       const reset = screen.getByRole("button", { name: "Reset to saved figures" });
       expect(reset.hasAttribute("disabled")).toBe(false);
       fireEvent.click(reset);
-      expect(screen.queryByText(/Extra take-home pay from the pay rise you tried:/)).toBeNull();
+      expect(
+        screen.queryByText(/Estimated extra take-home pay from the pay rise you tried:/),
+      ).toBeNull();
       expect(mockNavigate).toHaveBeenCalledWith("/app/savings", {
         replace: true,
         state: null,
@@ -545,10 +553,14 @@ describe("SavingsContainer", () => {
     it("keeps a handed-over pay rise when the router state later changes without one", () => {
       mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 230 } };
       const { rerender } = render(<SavingsContainer />);
-      expect(zone().textContent).toContain("Extra take-home pay from the pay rise you tried:");
+      expect(zone().textContent).toContain(
+        "Estimated extra take-home pay from the pay rise you tried:",
+      );
       mockLocation.current = { pathname: "/app/savings", hash: "", state: {} };
       rerender(<SavingsContainer />);
-      expect(zone().textContent).toContain("Extra take-home pay from the pay rise you tried:");
+      expect(zone().textContent).toContain(
+        "Estimated extra take-home pay from the pay rise you tried:",
+      );
     });
 
     it("opens and closes the add account dialog from the header button", () => {

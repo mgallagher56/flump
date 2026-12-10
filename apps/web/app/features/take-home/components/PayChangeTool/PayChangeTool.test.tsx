@@ -1,16 +1,18 @@
 import type { PayChange } from "@flump/finance-engine";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { PayChangeTool } from "./PayChangeTool";
 
 /** The engine's £5,000 rise on £32,000 (pay-page.test.ts works it out by hand). */
 const RISE: PayChange = {
+  held: 5000,
   monthly: 283,
   payBeforeTax: 416,
   parts: { incomeTax: 79, nationalInsurance: 33, pension: 21, studentLoan: 0, takeHome: 283 },
 };
 /** The engine's £5,000 fall on £32,000. */
 const FALL: PayChange = {
+  held: -5000,
   monthly: -284,
   payBeforeTax: -417,
   parts: { incomeTax: -79, nationalInsurance: -34, pension: -20, studentLoan: 0, takeHome: -284 },
@@ -40,12 +42,13 @@ const outcomeText = () => screen.getByTestId("pay-change-outcome").textContent;
 describe("<PayChangeTool />", () => {
   it("shows the change in monthly take-home in whole pounds, with a sign and a unit", () => {
     renderTool();
-    expect(outcomeText()).toBe("Change in take-home pay+£283 a month");
+    // Seen as "+£283", read out as "plus £283".
+    expect(outcomeText()).toBe("Change in take-home pay+£283plus £283 a month");
   });
 
   it("shows a fall with a minus sign", () => {
     renderTool({ change: -5000, payChange: FALL });
-    expect(outcomeText()).toBe("Change in take-home pay-£284 a month");
+    expect(outcomeText()).toBe("Change in take-home pay-£284minus £284 a month");
   });
 
   it("lists what changes each month, leaving out a part that does not change", () => {
@@ -95,7 +98,7 @@ describe("<PayChangeTool />", () => {
     const props = renderTool();
     expect(
       screen.getByText(
-        "Opens your savings forecast with this £283 a month added to what you save. Nothing is saved.",
+        "Opens your savings forecast with this £283 a month added to what you save. Your saved figures do not change.",
       ),
     ).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Try this in your savings forecast" }));
@@ -105,5 +108,16 @@ describe("<PayChangeTool />", () => {
   it("offers no savings forecast for a fall or for no change", () => {
     renderTool({ change: -5000, payChange: FALL });
     expect(screen.queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
+    cleanup();
+    renderTool({ change: 0, payChange: null });
+    expect(screen.queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
+  });
+
+  it("offers the savings forecast from the smallest rise, £1 a month", () => {
+    renderTool({
+      change: 500,
+      payChange: { ...RISE, monthly: 1, parts: { ...RISE.parts, takeHome: 1 } },
+    });
+    expect(screen.getByRole("button", { name: "Try this in your savings forecast" })).toBeDefined();
   });
 });

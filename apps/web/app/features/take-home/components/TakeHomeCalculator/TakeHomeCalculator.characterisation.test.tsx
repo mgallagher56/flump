@@ -262,7 +262,7 @@ describe("take-home characterisation: the pay rise", () => {
     fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
       target: { value: "-5000" },
     });
-    expect(outcome(container)).toContain("-£284 a month");
+    expect(outcome(container)).toContain("-£284minus £284 a month");
     fireEvent.click(getByRole("button", { name: "Hide estimate" }));
     expect(container.querySelector('[data-testid="scenario-zone-summary"]')?.textContent).toBe(
       "Your illustration: £5,000 less pay a year takes an estimated £284 a month off your take-home pay.",
@@ -292,6 +292,6 @@ describe("take-home characterisation: the pay rise", () => {
     fireEvent.change(getByLabelText("Change in pay a year, before tax"), {
       target: { value: "20000" },
     });
-    expect(outcome(container)).toContain("+£961 a month");
+    expect(outcome(container)).toContain("+£961plus £961 a month");
   });
 });

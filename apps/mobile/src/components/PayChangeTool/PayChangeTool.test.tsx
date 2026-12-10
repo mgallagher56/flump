@@ -78,18 +78,38 @@ describe("PayChangeTool", () => {
     expect(onChangeChange).toHaveBeenLastCalledWith(-12);
   });
 
-  it("holds a typed figure inside the lowest change and £50,000", async () => {
+  it("holds a typed figure inside the lowest change and £50,000 once focus leaves", async () => {
     const onChangeChange = jest.fn();
     await draw({ ...payChangeToolStates.blank, onChangeChange });
     const input = screen.getByLabelText(LABEL);
-    await fireEvent.changeText(input, "-31500");
-    expect(onChangeChange).toHaveBeenLastCalledWith(-31_500);
+    await fireEvent(input, "focus");
+    await fireEvent.changeText(input, "500000");
+    // Mid-typing the words stay as typed.
+    expect(onChangeChange).toHaveBeenLastCalledWith(500_000);
+    expect(input).toHaveDisplayValue("500000");
+    await fireEvent(input, "blur");
+    expect(onChangeChange).toHaveBeenLastCalledWith(50_000);
+    expect(input).toHaveDisplayValue("50,000");
+    await fireEvent(input, "focus");
     await fireEvent.changeText(input, "-31501");
+    await fireEvent(input, "blur");
     expect(onChangeChange).toHaveBeenLastCalledWith(-31_500);
-    await fireEvent.changeText(input, "50000");
-    expect(onChangeChange).toHaveBeenLastCalledWith(50_000);
-    await fireEvent.changeText(input, "50001");
-    expect(onChangeChange).toHaveBeenLastCalledWith(50_000);
+    expect(input).toHaveDisplayValue("-31,500");
+    // The edge: the lowest change itself stays as typed.
+    await fireEvent(input, "focus");
+    await fireEvent.changeText(input, "-31500");
+    await fireEvent(input, "blur");
+    expect(onChangeChange).toHaveBeenLastCalledWith(-31_500);
+  });
+
+  it("a minus typed alone is a fall on its way, not an error", async () => {
+    const onChangeChange = jest.fn();
+    await draw({ ...payChangeToolStates.blank, onChangeChange });
+    await fireEvent.changeText(screen.getByLabelText(LABEL), "-");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(onChangeChange).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText(LABEL), "-a");
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
   });
 
   it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {

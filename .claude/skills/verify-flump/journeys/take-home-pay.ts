@@ -60,15 +60,17 @@ await journey("take-home-pay", async ({ page, step, save }) => {
 
   await step("open the pay what-if", async () => {
     await page.getByRole("button", { name: "Show estimate: change your pay" }).click();
-    await expect(page.getByRole("tab", { name: "A pay rise" })).toBeVisible();
+    await expect(
+      page.getByRole("slider", { name: "Change in pay a year, before tax" }),
+    ).toBeVisible();
   });
 
   await step("a £10,000 pay rise adds £443 a month", async () => {
     await typeInPill(
-      page.getByRole("textbox", { name: "Pay rise a year, before tax input" }),
+      page.getByRole("textbox", { name: "Change in pay a year, before tax input" }),
       "10000",
     );
-    await expect(page.getByTestId("pay-rise-outcome")).toContainText("+£443");
+    await expect(page.getByTestId("pay-change-outcome")).toContainText("+£443");
   });
 
   await step("Mortgage estimates shows the same take-home pay", async () => {

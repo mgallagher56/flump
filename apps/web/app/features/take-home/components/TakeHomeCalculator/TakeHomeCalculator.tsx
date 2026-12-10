@@ -99,7 +99,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     () => selectPayPage({ profile, annualSalary: initialSalary, taxYear }),
     [profile, initialSalary, taxYear],
   );
-  const { facts, savedSalary, state } = page;
+  const { savedSalary, state } = page;
 
   const [change, setChange] = useState<number>(DEFAULT_PAY_CHANGE);
   const payChange = useMemo(() => selectPayChange(page, change), [page, change]);
@@ -325,7 +325,9 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           changeModified
             ? monthly < 0
               ? `estimated change in take-home pay: ${formatCurrency(-monthly)} a month less`
-              : `estimated change in take-home pay: ${formatCurrency(monthly)} a month more`
+              : monthly > 0
+                ? `estimated change in take-home pay: ${formatCurrency(monthly)} a month more`
+                : "estimated change in take-home pay: £0 a month"
             : undefined
         }
         collapsible
