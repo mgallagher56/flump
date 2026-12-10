@@ -25,8 +25,8 @@ const ZERO_STROKE = 1.5;
 
 /**
  * Quiet mark opacity for earlier bars, gap dots and the zero line over `surface.hero` (WCAG 1.4.11 >= 3:1):
- * - Light `text.onHero` (#0f2a2a) at 0.6 over `surface.hero` (#6fd0ba): 3.26:1 plain; 3.21:1 over
- *   `material.grain.figure` (rgba(0,0,0,0.016)); 3.07:1 over worst corner (`gradients.hero`
+ * - Light `text.onHero` (#0f2a2a) at 0.6 over `surface.hero` (#6fd0ba): 3.26:1 plain; 3.15:1 over
+ *   `material.grain.figure` (rgba(0,0,0,0.039)); 3.00:1 over worst corner (`gradients.hero`
  *   bottom-right 10% `primary` #0b6b5d + `material.grain.figure`).
  * - Dark `text.onHero` (#f1eee8) at 0.6 over `surface.hero` (#1d2128): 5.88:1 plain; 5.42:1 over
  *   `material.grain.figure` (rgba(248,252,250,0.047)); 4.36:1 over worst corner (`gradients.hero`

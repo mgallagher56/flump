@@ -1,9 +1,9 @@
 {
-  "inputs": "fb113b912f96fc8b0e415e7fc8976db5926eed35ab6f73d24d36fa96418b3096",
+  "inputs": "4d14df70db94b16f3be9443a207b41cd8ddda5b32e40d5998631cfb6c3fd4cbf",
   "maxAlpha": {
-    "standard-light": 8,
+    "standard-light": 13,
     "standard-dark": 20,
-    "figure-light": 4,
+    "figure-light": 10,
     "figure-dark": 12
   },
   "generatedBy": "scripts/generate-grain-tiles.ts"

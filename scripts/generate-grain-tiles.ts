@@ -4,11 +4,18 @@
  * differently between engines. Production ships the same noise pre-rendered once, so every browser
  * draws the same speckle and the contrast tests know the worst pixel.
  *
- * For each strength (`material.grain.standard`, `material.grain.figure`) and theme, this renders the
+ * For each strength (`material.grain.standard`, `material.grain.figure`) this renders the
  * prototype's filter in Chromium (fractal noise, base frequency 1.1, three octaves, seed 7, grey,
- * alpha through the table `0 0 mid peak`), works out what it does to the theme's card colour, and
- * stores that as a one-colour tile: black speckle in light (the noise only darkens there), off-white
- * in dark (it only lightens there). The alpha is held to a few levels so each tile stays small.
+ * alpha through the table `0 0 mid peak`) and stores it as a one-colour tile per theme. Dark is what
+ * the prototype's speckle does to the Midnight card: off-white ink, since it only lightens there.
+ * Light is the same speckle as black ink, set so each pixel moves the light card as far in
+ * lightness (CIE L*) as it moves the dark card. Copying the prototype's own light result is what
+ * made light grain hard to see: the noise is a light grey (about 175 to 195 of 255), so over the
+ * off-white card it moved each pixel about a third as far as over charcoal (peak 2.7 L* against
+ * 7.2). Light is then held under the strongest speckle its contrast floors allow (text and controls
+ * on the grain's darkest pixel, the G4 matrix in packages/tokens/src/contrast.ts), so the few
+ * strongest dark levels share one light level. The alpha is held to a few levels so each tile
+ * stays small.
  *
  *   bun scripts/generate-grain-tiles.ts          # writes the tiles and grain.manifest.json
  *
@@ -23,7 +30,10 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { PASSING_PAIRS, pairContrast } from "../packages/tokens/src/contrast";
+import type { Pair } from "../packages/tokens/src/contrast";
 import { colors, semanticTokens } from "../packages/tokens/src/index";
+import { light as nativeLight } from "../packages/tokens/src/native.generated";
 import { colourReference } from "./lib/colourReference";
 
 export const GRAIN_DIR = resolve(import.meta.dir, "../packages/ui/src/assets/grain");
@@ -34,13 +44,13 @@ export const GRAIN_MANIFEST = join(GRAIN_DIR, "grain.manifest.json");
  */
 export const MOBILE_GRAIN_DIR = resolve(import.meta.dir, "../apps/mobile/assets/grain");
 /** Bump when anything below changes what the tiles look like. */
-const GRAIN_SCENE_VERSION = 1;
+const GRAIN_SCENE_VERSION = 2;
 const GRAIN_TILE_PX = 160;
 /**
- * Alpha steps kept per tile (out of 255). Light speckle is faint (8 at most), so its levels are
- * kept in steps of 2; dark speckle is stronger and steps of 4 keep each tile under 6 KB.
+ * The dark tile's alpha is kept in steps of 4 (out of 255), which keeps it under 6 KB. Each light
+ * level is worked out from a dark level, so the light tile has as few levels as the dark one.
  */
-const GRAIN_ALPHA_STEP = { light: 2, dark: 4 } as const;
+const GRAIN_ALPHA_STEP = 4;
 export const GRAIN_STRENGTHS = ["standard", "figure"] as const;
 export const GRAIN_THEMES = ["light", "dark"] as const;
 export type GrainStrength = (typeof GRAIN_STRENGTHS)[number];
@@ -75,6 +85,7 @@ function grainInputs() {
     noise: PROTOTYPE_NOISE,
     ink: GRAIN_INK,
     card: semanticTokens.colors.surface.card.value,
+    ceiling: Object.fromEntries(GRAIN_STRENGTHS.map((s) => [s, lightGrainCeiling(s)])),
   };
 }
 
@@ -131,6 +142,126 @@ const channelsOf = (value: string) => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const;
 };
 
+type Rgb = readonly [number, number, number];
+
+const linear = (channel: number) => {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+/** CIE L* (0 to 100) of an sRGB colour: how light it looks. */
+export const lightnessOf = ([r, g, b]: Rgb): number => {
+  const y = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  return y > 216 / 24_389 ? 116 * Math.cbrt(y) - 16 : (24_389 / 27) * y;
+};
+
+/** `ground` with `ink` laid over it at `alpha`, as the browser blends it (in sRGB). */
+export const over = (ground: Rgb, ink: Rgb, alpha: number): Rgb =>
+  [0, 1, 2].map(
+    (i) => (ground[i] ?? 0) + alpha * ((ink[i] ?? 0) - (ground[i] ?? 0)),
+  ) as unknown as Rgb;
+
+/** The alpha of `ink` over `ground` that moves its lightness by `delta` L* (bisection). */
+const alphaForLightnessShift = (ground: Rgb, ink: Rgb, delta: number): number => {
+  if (delta <= 0) {
+    return 0;
+  }
+  const start = lightnessOf(ground);
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 30; i += 1) {
+    const midAlpha = (low + high) / 2;
+    if (Math.abs(lightnessOf(over(ground, ink, midAlpha)) - start) < delta) {
+      low = midAlpha;
+    } else {
+      high = midAlpha;
+    }
+  }
+  return (low + high) / 2;
+};
+
+const mentions = (pair: Pair, path: string): boolean => {
+  const layers =
+    pair.under === undefined ? [] : typeof pair.under === "string" ? [pair.under] : pair.under;
+  return (
+    pair.fg === path ||
+    pair.bg === path ||
+    pair.veil?.path === path ||
+    layers.some((layer) => (typeof layer === "string" ? layer : layer.path) === path)
+  );
+};
+
+/**
+ * The strongest light speckle (alpha level, 0 to 255) that keeps every light contrast floor in the
+ * G4 matrix that draws this grain: text and controls over the grain's darkest pixel. The level is
+ * tried as the token stores it, to three places.
+ */
+export function lightGrainCeiling(strength: GrainStrength): number {
+  const path = `material.grain.${strength}`;
+  const pairs = PASSING_PAIRS.filter(
+    (pair) => pair.themes.includes("light") && mentions(pair, path),
+  );
+  const colours: Readonly<Record<string, string | undefined>> = nativeLight.colors;
+  const passes = (level: number) => {
+    const ink = `rgba(0, 0, 0, ${(level / 255).toFixed(3)})`;
+    const resolve = (name: string) => {
+      if (name === path) {
+        return ink;
+      }
+      const value = colours[name.replace(/\.DEFAULT$/, "")];
+      if (value === undefined) {
+        throw new Error(`No native colour for ${name}`);
+      }
+      return value;
+    };
+    return pairs.every((pair) => pairContrast(pair, "light", resolve) >= pair.min);
+  };
+  let level = 0;
+  while (level < 255 && passes(level + 1)) {
+    level += 1;
+  }
+  return level;
+}
+
+/**
+ * Each pixel's ink alpha level (0 to 255) per theme, from the prototype's noise (RGBA bytes). Dark
+ * keeps what the prototype's speckle does to the Midnight card, card + a * (grey - card), as
+ * off-white ink in steps of GRAIN_ALPHA_STEP. Light mirrors it: black ink that darkens the light
+ * card by the same L* that the dark level lightens the dark card by, so the speckle reads as
+ * strongly on either card, up to `lightCeiling` (lightGrainCeiling).
+ */
+export function grainTileAlphas(
+  noise: ReadonlyArray<number>,
+  lightCard: Rgb,
+  darkCard: Rgb,
+  lightCeiling: number,
+): Record<GrainTheme, Array<number>> {
+  const light: Array<number> = [];
+  const dark: Array<number> = [];
+  const darkInk = GRAIN_INK.dark;
+  const darkStart = lightnessOf(darkCard);
+  const lightLevelOf = new Map<number, number>();
+  for (let i = 0; i < noise.length; i += 4) {
+    const a = (noise[i + 3] ?? 0) / 255;
+    const grey = noise[i] ?? 0;
+    const shifted = darkCard[0] + a * (grey - darkCard[0]);
+    const alpha = Math.max(0, (shifted - darkCard[0]) / (darkInk[0] - darkCard[0]));
+    const level = Math.round((alpha * 255) / GRAIN_ALPHA_STEP) * GRAIN_ALPHA_STEP;
+    dark.push(level);
+    let lightLevel = lightLevelOf.get(level);
+    if (lightLevel === undefined) {
+      const delta = lightnessOf(over(darkCard, darkInk, level / 255)) - darkStart;
+      lightLevel = Math.min(
+        lightCeiling,
+        Math.round(alphaForLightnessShift(lightCard, GRAIN_INK.light, delta) * 255),
+      );
+      lightLevelOf.set(level, lightLevel);
+    }
+    light.push(lightLevel);
+  }
+  return { light, dark };
+}
+
 /** The little of Playwright this script uses, typed here as Playwright is not a root dependency. */
 interface ChromiumLike {
   launch(): Promise<{
@@ -155,23 +286,40 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: GRAIN_TILE_PX, height: GRAIN_TILE_PX } });
   const maxAlpha: Record<string, number> = {};
   const card = semanticTokens.colors.surface.card.value as unknown as ThemeValue;
+  const lightCard = channelsOf(card.base);
+  const darkCard = channelsOf(card._dark);
   for (const strength of GRAIN_STRENGTHS) {
+    const { peak, mid } = PROTOTYPE_NOISE[strength];
+    const size = GRAIN_TILE_PX;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><filter id="g" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" stitchTiles="stitch" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 0 ${mid} ${peak}"/></feComponentTransfer></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>`;
+    await page.setContent(`<html><body style="margin:0">${svg}</body></html>`);
+    const shot = await page.screenshot({
+      omitBackground: true,
+      clip: { x: 0, y: 0, width: size, height: size },
+    });
+    const noise = await page.evaluate(
+      async ({ b64, size }) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        if (!ctx) {
+          throw new Error("no canvas");
+        }
+        ctx.drawImage(img, 0, 0);
+        return Array.from(ctx.getImageData(0, 0, size, size).data);
+      },
+      { b64: shot.toString("base64"), size },
+    );
+    const tiles = grainTileAlphas(noise, lightCard, darkCard, lightGrainCeiling(strength));
     for (const theme of GRAIN_THEMES) {
-      const key = theme === "light" ? "base" : "_dark";
-      const { peak, mid } = PROTOTYPE_NOISE[strength];
-      const [cardRed] = channelsOf(card[key]);
-      const size = GRAIN_TILE_PX;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><filter id="g" x="0" y="0"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" stitchTiles="stitch" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 0 ${mid} ${peak}"/></feComponentTransfer></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>`;
-      await page.setContent(`<html><body style="margin:0">${svg}</body></html>`);
-      const noise = await page.screenshot({
-        omitBackground: true,
-        clip: { x: 0, y: 0, width: size, height: size },
-      });
-      const { png, most } = await page.evaluate(
-        async ({ b64, size, cardRed, ink, step }) => {
-          const img = new Image();
-          img.src = `data:image/png;base64,${b64}`;
-          await img.decode();
+      const levels = tiles[theme];
+      maxAlpha[`${strength}-${theme}`] = Math.max(...levels);
+      const png = await page.evaluate(
+        ({ levels, size, ink }) => {
           const c = document.createElement("canvas");
           c.width = size;
           c.height = size;
@@ -179,36 +327,18 @@ async function main() {
           if (!ctx) {
             throw new Error("no canvas");
           }
-          ctx.drawImage(img, 0, 0);
-          const src = ctx.getImageData(0, 0, size, size);
           const out = ctx.createImageData(size, size);
-          let most = 0;
-          for (let i = 0; i < src.data.length; i += 4) {
-            const a = (src.data[i + 3] ?? 0) / 255;
-            const grey = src.data[i] ?? 0;
-            // What the prototype's speckle does to the card: card + a * (grey - card). The tile
-            // gives the same result with one ink: card + A * (ink - card).
-            const shifted = cardRed + a * (grey - cardRed);
-            const alpha = Math.max(0, (shifted - cardRed) / ((ink[0] ?? 0) - cardRed));
-            out.data[i] = ink[0] ?? 0;
-            out.data[i + 1] = ink[1] ?? 0;
-            out.data[i + 2] = ink[2] ?? 0;
-            const level = Math.round((alpha * 255) / step) * step;
-            out.data[i + 3] = level;
-            most = Math.max(most, level);
-          }
+          levels.forEach((level, p) => {
+            out.data[p * 4] = ink[0] ?? 0;
+            out.data[p * 4 + 1] = ink[1] ?? 0;
+            out.data[p * 4 + 2] = ink[2] ?? 0;
+            out.data[p * 4 + 3] = level;
+          });
           ctx.putImageData(out, 0, 0);
-          return { png: c.toDataURL("image/png").split(",")[1] ?? "", most };
+          return c.toDataURL("image/png").split(",")[1] ?? "";
         },
-        {
-          b64: noise.toString("base64"),
-          size,
-          cardRed,
-          ink: [...GRAIN_INK[theme]],
-          step: GRAIN_ALPHA_STEP[theme],
-        },
+        { levels, size, ink: [...GRAIN_INK[theme]] },
       );
-      maxAlpha[`${strength}-${theme}`] = most;
       const pngPath = join(scratch, `${strength}-${theme}.png`);
       writeFileSync(pngPath, Buffer.from(png, "base64"));
       execFileSync("cwebp", [
