@@ -1,8 +1,22 @@
 import type { DebtItem } from "@flump/finance-engine";
 import { fireEvent, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import { DebtAccountsList } from "./DebtAccountsList";
+
+// The shared setup's Link renders its children only; here it is an anchor, so its target shows.
+vi.mock("react-router", async () => {
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
+  return {
+    ...actual,
+    Link: ({ to, children, ...rest }: { to: string; children?: ReactNode }) => (
+      <a href={to} {...rest}>
+        {children}
+      </a>
+    ),
+  };
+});
 
 const baseProps = { onDeleteDebt: vi.fn(), onUpdateDebt: vi.fn() };
 
@@ -134,5 +148,49 @@ describe("DebtAccountsList", () => {
   it("states an empty list plainly", () => {
     customRender(<DebtAccountsList {...baseProps} debts={[]} />);
     expect(screen.getByText("No debts added")).toBeDefined();
+  });
+});
+
+describe("DebtAccountsList: overdrawn current accounts", () => {
+  const overdrawn = [
+    { id: "cur", name: "Everyday", overdrawn: 120.5, limit: 500 },
+    { id: "joint", name: "Joint bills", overdrawn: 40, limit: null },
+  ];
+
+  it("lists each after the debts, read-only, with the amount below zero and any limit", () => {
+    const onDeleteDebt = vi.fn();
+    const onUpdateDebt = vi.fn();
+    const { container } = customRender(
+      <DebtAccountsList
+        debts={[debt({ id: "a", name: "Card" })]}
+        overdrawnAccounts={overdrawn}
+        onDeleteDebt={onDeleteDebt}
+        onUpdateDebt={onUpdateDebt}
+      />,
+    );
+    const list = within(screen.getByRole("list", { name: "Overdrawn current accounts" }));
+    const rows = list.getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    const first = within(rows[0] as HTMLElement);
+    // To the pound, as the debt rows: 120.50 below zero rounds half up to £121; the limit is £500.
+    expect(first.getByText("£121")).toBeDefined();
+    expect(first.getByText("Overdraft limit £500")).toBeDefined();
+    expect(first.getByRole("link", { name: "View Everyday" }).getAttribute("href")).toBe(
+      "/app/accounts/cur",
+    );
+    // No edit or delete control on a derived row.
+    expect(first.queryByRole("button")).toBeNull();
+    expect(within(rows[1] as HTMLElement).queryByText(/Overdraft limit/)).toBeNull();
+    // Three rows in all: the card and the two current accounts.
+    expect(container.querySelectorAll("[data-list-row]")).toHaveLength(3);
+    expect(onDeleteDebt).not.toHaveBeenCalled();
+    expect(onUpdateDebt).not.toHaveBeenCalled();
+  });
+
+  it("with no debts, lists only the overdrawn accounts and never says no debts added", () => {
+    customRender(<DebtAccountsList {...baseProps} debts={[]} overdrawnAccounts={overdrawn} />);
+    expect(screen.queryByText("No debts added")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Your debts" })).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 });

@@ -56,3 +56,20 @@ export const Empty: Story = {
     await expect(canvas.getAllByText("No debts added").length).toBeGreaterThan(0);
   },
 };
+
+/** An overdrawn current account listed after the debts: read-only, with a link to the account. */
+export const WithOverdrawnCurrentAccount: Story = {
+  args: {
+    overdrawnAccounts: [{ id: "c1", name: "Everyday current account", overdrawn: 240, limit: 500 }],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText("Overdraft limit £500").length).toBeGreaterThan(0);
+    await expect(
+      canvas.getAllByRole("link", { name: "View Everyday current account" }).length,
+    ).toBeGreaterThan(0);
+    await expect(
+      canvas.queryAllByRole("button", { name: "Edit Everyday current account" }).length,
+    ).toBe(0);
+  },
+};

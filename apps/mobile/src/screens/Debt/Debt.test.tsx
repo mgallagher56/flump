@@ -22,6 +22,7 @@ async function debt(
     onOpenCalculators: jest.fn(),
     onAddDebt: jest.fn(),
     onEditDebt: jest.fn(),
+    onOpenAccount: jest.fn(),
     onOpenBudget: jest.fn(),
   };
   const { ui } = withApi(
@@ -241,6 +242,31 @@ describe("Debt", () => {
       expect(screen.getByTestId("debt-overdrawn-current").props.children).toBe(
         'Your current account is £350 below zero. That is counted in "What you owe" on Home.',
       );
+    });
+
+    it("lists an overdrawn current account after the debts, read-only, opening the account", async () => {
+      const h = household([
+        {
+          name: "Card",
+          type: "Credit Card",
+          balance: -1200,
+          interestRate: 0,
+          monthlyContribution: 100,
+        },
+        { name: "Everyday", type: "Current", balance: -350, creditLimit: 500 },
+      ]);
+      const props = await debt(fakeApi(routes(h)));
+      const id = h.idOf("Everyday");
+      const row = await screen.findByTestId(`debt-list-overdrawn-${id}`);
+      // The name, the detail, then 350 below zero to the pound.
+      expect(row).toHaveTextContent(
+        "EverydayCurrent account below zero · Overdraft limit £500£350",
+      );
+      // The hero holds both: 1,200 (card) + 350 (overdrawn) = 1,550.
+      expect(screen.getByTestId("debt-hero")).toHaveTextContent("Total you owe£1,550Across 1 debt");
+      await user().press(row);
+      expect(props.onOpenAccount).toHaveBeenCalledWith(id);
+      expect(props.onEditDebt).not.toHaveBeenCalled();
     });
 
     it("a failed read is an error with Try again, never No debts added", async () => {

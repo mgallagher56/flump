@@ -49,6 +49,7 @@ describe("the debt entry", () => {
       "selectDebtPageFromRows",
       "selectDebtPage",
       "debtPageDebts",
+      "debtPageOverdrawnAccounts",
       "debtLeftOver",
       "debtScenarioOutcome",
       "selectPayExtra",

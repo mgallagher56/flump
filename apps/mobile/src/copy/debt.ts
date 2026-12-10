@@ -142,6 +142,19 @@ export function debtRowDetail(debt: {
 /** "Edit Credit card": the row's name for a screen reader, as web's edit button. */
 export const editDebt = (name: string) => `Edit ${name}`;
 
+/**
+ * An overdrawn current account's row after the debts, as web's: "Current account below zero", then
+ * "Overdraft limit £500" when a limit is set. Read-only: the row opens the account.
+ */
+export function overdrawnRowDetail(limit: number | null): string {
+  return ["Current account below zero", limit !== null ? `Overdraft limit ${pounds(limit)}` : null]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** "View Everyday": an overdrawn row's name for a screen reader, as web's link. */
+export const viewAccount = (name: string) => `View ${name}`;
+
 /** Web's `ScenarioZone` on the Debt page. */
 export const ZONE = {
   title: "Estimate a change",

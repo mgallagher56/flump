@@ -1,6 +1,7 @@
 import {
   compareAvalancheAndSnowball,
   debtPageDebts,
+  debtPageOverdrawnAccounts,
   debtScenarioOutcome,
   selectDebtPage,
 } from "@flump/finance-engine";
@@ -89,6 +90,11 @@ export const DebtContainer: FC = () => {
   // and the ownership, so a joint debt is edited and saved whole (SD-7).
   const debts = useMemo<Array<DebtPageDebt>>(
     () => debtPageDebts(accounts, accountDetails),
+    [accounts, accountDetails],
+  );
+  // Current accounts below zero: listed read-only after the debts, each linking to its account.
+  const overdrawnAccounts = useMemo(
+    () => debtPageOverdrawnAccounts(accounts, accountDetails),
     [accounts, accountDetails],
   );
 
@@ -327,6 +333,7 @@ export const DebtContainer: FC = () => {
           <DebtAccountsList
             partnerMode={partnerMode}
             debts={debts}
+            overdrawnAccounts={overdrawnAccounts}
             editingId={editingId}
             onDeleteDebt={(id) => setConfirmDeleteId(id)}
             onEditingIdChange={setEditingId}
