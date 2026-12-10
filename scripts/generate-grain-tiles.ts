@@ -202,8 +202,8 @@ export function lightGrainCeiling(strength: GrainStrength): number {
     (pair) => pair.themes.includes("light") && mentions(pair, path),
   );
   const colours: Readonly<Record<string, string | undefined>> = nativeLight.colors;
-  const passes = (level: number) => {
-    const ink = `rgba(0, 0, 0, ${(level / 255).toFixed(3)})`;
+  const passesAt = (alpha: string) => {
+    const ink = `rgba(0, 0, 0, ${alpha})`;
     const resolve = (name: string) => {
       if (name === path) {
         return ink;
@@ -216,6 +216,8 @@ export function lightGrainCeiling(strength: GrainStrength): number {
     };
     return pairs.every((pair) => pairContrast(pair, "light", resolve) >= pair.min);
   };
+  const passes = (level: number) =>
+    passesAt(String(level / 255)) && passesAt((level / 255).toFixed(3));
   let level = 0;
   while (level < 255 && passes(level + 1)) {
     level += 1;
