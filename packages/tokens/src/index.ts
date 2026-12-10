@@ -274,6 +274,13 @@ export const semanticTokens = {
       // text.primary, text.secondary, text.muted and primary clear 4.5:1 on it in both themes
       // (SLIP_PAIRS in contrast.ts).
       slip: { value: { base: "{colors.mint.950}", _dark: "{colors.dark.surfaceOverlay}" } },
+      // The hover and pressed layer of a row on a card (DataList's interactive rows, the phone's
+      // list rows), laid over the card's fill, grain and sheen so they show through. Light: a faint
+      // teal wash. Midnight: a faint shade, a soft well in the card; a lighter layer would drop
+      // text.muted under 4.5:1 on the grained overlay card. surface.subtle is a step on the
+      // surface ladder, not a state: opaque, it hid the grain and sat flat on the grained card.
+      // Text on it is checked over each card ground and the grain (ROW_HOVER_PAIRS in contrast.ts).
+      hover: { value: { base: "rgba(11, 107, 93, 0.07)", _dark: "rgba(5, 7, 9, 0.24)" } },
       // Modal/drawer backdrop. A translucent backdrop, never a text surface: contrast is not
       // asserted, only that it visibly dims the page (see tokens.a11y.test.ts).
       scrim: { value: { base: "rgba(15, 42, 42, 0.4)", _dark: "rgba(5, 7, 9, 0.6)" } },

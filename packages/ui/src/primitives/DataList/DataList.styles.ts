@@ -28,6 +28,62 @@ export const dataListRow = cva({
       outlineOffset: "2px",
     },
   },
+  variants: {
+    /**
+     * A row that opens something, in a list that runs to its card's edges. The words sit 16px in
+     * from the edge, and hover, press and keyboard focus draw one rounded layer inset 8px from the
+     * row's sides and 4px from its dividers, so it never meets the card's corners and needs no
+     * clipping from the card (which would cut off focus rings and popovers). The layer is
+     * `surface.hover`, translucent, so the card's grain and sheen show through it.
+     */
+    interactive: {
+      true: {
+        position: "relative",
+        isolation: "isolate",
+        paddingInline: "16px",
+        cursor: "pointer",
+        _before: {
+          content: '""',
+          position: "absolute",
+          insetBlock: "4px",
+          insetInline: "8px",
+          zIndex: "-1",
+          borderRadius: "lg",
+          pointerEvents: "none",
+          _motionSafe: {
+            transitionProperty: "background-color",
+            transitionDuration: "fast",
+            transitionTimingFunction: "standard",
+          },
+        },
+        "@media (hover: hover)": {
+          _hover: { _before: { backgroundColor: "surface.hover" } },
+        },
+        _active: { _before: { backgroundColor: "surface.hover" } },
+        // Keyboard focus rings the same rounded layer, never a square ring on the row: when the
+        // row itself is focused (the first row revealed by "Show all"), and when the row's main
+        // link is, which marks itself `data-focus-managed` and draws no ring of its own. Another
+        // control in the row (a second link) keeps its own ring, so only one ring shows.
+        _focusVisible: {
+          outline: "none",
+          _before: {
+            outlineWidth: "2px",
+            outlineStyle: "solid",
+            outlineColor: "border.focusRing",
+            outlineOffset: "0",
+          },
+        },
+        "&:has([data-focus-managed]:focus-visible)": {
+          _before: {
+            outlineWidth: "2px",
+            outlineStyle: "solid",
+            outlineColor: "border.focusRing",
+            outlineOffset: "0",
+          },
+        },
+      },
+    },
+  },
 });
 
 export const dataListText = cva({

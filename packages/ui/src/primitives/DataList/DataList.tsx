@@ -43,6 +43,12 @@ export interface DataListProps {
   label?: string;
   /** Start with every row shown. Once expanded the list does not collapse again. */
   defaultExpanded?: boolean;
+  /**
+   * Each row opens something (its own link stretched over the row) and the list runs to its
+   * card's edges: rows pad 16px in and draw the rounded hover, press and focus layer. Mark the
+   * row's main link `data-focus-managed` (and give it no outline) so the row draws its ring.
+   */
+  interactive?: boolean;
   className?: string;
 }
 
@@ -55,6 +61,7 @@ export const DataList: FC<DataListProps> = ({
   noun = { one: "item", other: "items" },
   label,
   defaultExpanded = false,
+  interactive = false,
   className,
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -93,7 +100,7 @@ export const DataList: FC<DataListProps> = ({
           const isFirstRevealed = index === cap && overflowing;
           return (
             <li
-              className={dataListRow()}
+              className={dataListRow({ interactive })}
               key={item.id}
               ref={isFirstRevealed ? firstRevealedRef : undefined}
               onBlur={focusTarget === item.id ? () => setFocusTarget(null) : undefined}

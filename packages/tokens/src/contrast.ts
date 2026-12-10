@@ -396,6 +396,38 @@ export const POINTER_LIGHT_PAIRS: Array<Pair> = POINTER_LIGHT_GROUNDS.flatMap(
 );
 
 /**
+ * The row hover and pressed layer (surface.hover): a row on a card in the apps (DataList's
+ * interactive rows on web, the phone's list rows). The layer sits over the card's fill and grain,
+ * so every text ink on a row clears its floor there: on a plain card, and on a grained card over
+ * the standard grain's worst pixel (surface.card, the glass fill, and surface.overlay where Midnight
+ * lifts the grained card). Small secondary text in Midnight keeps 5:1, as on the grained card.
+ */
+const ROW_HOVER_GROUNDS: ReadonlyArray<Pair["under"]> = [
+  ["surface.card"],
+  ["surface.card", "material.grain.standard"],
+  ["surface.overlay", "material.grain.standard"],
+];
+
+export const ROW_HOVER_PAIRS: Array<Pair> = ROW_HOVER_GROUNDS.flatMap((under): Array<Pair> => [
+  ...["text.primary", "text.onCard.secondary", "text.muted", "primary"].map((fg): Pair => ({
+    fg,
+    bg: "surface.hover",
+    under,
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  })),
+  {
+    fg: "text.onCard.secondary",
+    bg: "surface.hover",
+    under,
+    themes: ["dark"],
+    min: 5,
+    role: "text",
+  },
+]);
+
+/**
  * Home's trend bars (app redesign W2; NetWorthTrendBars `MARK_OPACITY`): the zero line, the
  * missed-month dots and the earlier months' bars are `text.onHero` at 0.6 opacity on the hero, so
  * each is a graphic that clears 3:1 (SC 1.4.11) in both themes over (a) the plain hero, (b) the
@@ -458,6 +490,7 @@ export const PASSING_PAIRS: Array<Pair> = [
   SLIP_FOCUS_PAIR,
   ...SUBTLE_HOVER_PAIRS,
   ...POINTER_LIGHT_PAIRS,
+  ...ROW_HOVER_PAIRS,
   ...TEXTS.flatMap((fg) =>
     SURFACES.map((bg): Pair => ({ fg, bg, themes: BOTH, min: 4.5, role: "text" })),
   ),

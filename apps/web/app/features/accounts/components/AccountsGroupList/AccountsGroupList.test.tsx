@@ -93,6 +93,23 @@ describe("<AccountsGroupList />", () => {
     expect(container.textContent).not.toContain(".50");
   });
 
+  test("each account link hands its focus ring to its row; the ISA link keeps its own", () => {
+    const { getByRole } = customRender(
+      <AccountsGroupList
+        {...props}
+        rows={[row({ id: "i1", name: "Vanguard stocks and shares ISA", type: "Investment" })]}
+      />,
+    );
+    expect(
+      getByRole("link", { name: "Vanguard stocks and shares ISA" }).hasAttribute(
+        "data-focus-managed",
+      ),
+    ).toBe(true);
+    expect(
+      getByRole("link", { name: "See your ISA allowance" }).hasAttribute("data-focus-managed"),
+    ).toBe(false);
+  });
+
   test("links an ISA row to its allowance on the savings page", () => {
     const { getByRole } = customRender(
       <AccountsGroupList

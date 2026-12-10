@@ -18,8 +18,7 @@ export const accountLink = cva({
   base: {
     textStyle: "label.md",
     color: "text.primary",
-    // A list of account names reads as a list of links without an underline on every row; the
-    // underline comes back on hover and focus.
+    // A list of account names reads as a list of links without an underline on every row.
     textDecoration: "none",
     textUnderlineOffset: "3px",
     borderRadius: "sm",
@@ -30,12 +29,17 @@ export const accountLink = cva({
       inset: "0",
       zIndex: "0",
     },
-    _hover: { color: "primary", textDecoration: "underline" },
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
+    // The row's hover layer is the cue; the name takes the link colour with it, no underline.
+    // Keyboard focus rings the whole row (DataList's interactive row; the link opts out of the
+    // global ring with data-focus-managed).
+    _motionSafe: {
+      transitionProperty: "color",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
     },
+    _hover: { color: "primary" },
+    outline: "none",
+    _focusVisible: { color: "primary" },
   },
 });
 
@@ -92,19 +96,11 @@ export const groupsGrid = cva({
 export const listInCard = cva({
   base: {
     // One row height whether or not a type line shows under the name.
+    // DataList's interactive rows own the padding, hover and focus (a rounded layer inset from the
+    // card's edges).
     "& > ul > li": {
-      position: "relative",
-      paddingInline: "16px",
       alignItems: "center",
       minHeight: "72px",
-      cursor: "pointer",
-      _hover: { backgroundColor: "surface.subtle" },
-      _focusWithin: {
-        outlineWidth: "2px",
-        outlineStyle: "solid",
-        outlineColor: "border.focusRing",
-        outlineOffset: "-2px",
-      },
     },
     "& > div": { paddingInline: "16px", paddingBlockEnd: "12px" },
   },
