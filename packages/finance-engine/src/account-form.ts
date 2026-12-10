@@ -6,6 +6,7 @@
  */
 
 import { isOwedAccountType } from "./account-balance.js";
+import { isOverdrawableAccountType } from "./account-type-change.js";
 import { BUY_TO_LET_PROPERTY_LABEL, isBuyToLetAccount } from "./buy-to-let.js";
 import { canAccountBeJoint, DEFAULT_JOINT_SHARE_PERCENT } from "./joint-share.js";
 import type { AccountOwnership } from "./joint-share.js";
@@ -554,18 +555,49 @@ export function withPotStatus(state: AccountFormState, isCurrent: boolean): Acco
   return state.isCurrent === isCurrent ? state : { ...state, isCurrent, monthlyContribution: "" };
 }
 
+/** Overdraft and Current share a rate (the overdraft's EAR) and a limit (the arranged overdraft). */
+const OVERDRAFT_PAIR = new Set(["Current", "Overdraft"]);
+
+/**
+ * The shown balance for the new type, by the stored sign rule. A debt shows the amount owed (stored
+ * negative). Moving to Current, which keeps its sign and can be overdrawn, the debt stays owed, so
+ * 500 owed shows -500 (CH-4 keeps the stored sign). Moving from any non-debt to a debt, the figure
+ * shows as owed (its size). A debt moving to a type that cannot be overdrawn re-signs positive
+ * (CH-4, typeChangeFlipsSign), so its shown amount is unchanged, as is any other move.
+ */
+const balanceForType = (balance: string, from: string, to: string): string => {
+  const value = Number(balance);
+  if (balance.trim() === "" || !Number.isFinite(value) || value === 0) {
+    return balance;
+  }
+  const fromOwed = isOwedAccountType(from);
+  const toOwed = isOwedAccountType(to);
+  if (fromOwed && !toOwed && isOverdrawableAccountType(to)) {
+    return String(-Math.abs(value));
+  }
+  if (!fromOwed && toOwed) {
+    return String(Math.abs(value));
+  }
+  return balance;
+};
+
 /**
  * Changes the form's type. The kind always clears. A rate typed for a current account is its
- * overdraft's, so it clears when the type changes to or from Current: it never becomes a savings
- * AER or a card's APR unseen.
+ * overdraft's, so it clears when the type changes to or from Current, except between Current and a
+ * saved Overdraft, where it is the same overdraft rate: it never becomes a savings AER or a card's
+ * APR unseen. The shown balance follows the stored sign rule for the new type (balanceForType).
  */
 export function withAccountType(state: AccountFormState, type: string): AccountFormState {
-  const rateChangesMeaning =
-    state.type !== type && (state.type === "Current" || type === "Current");
+  if (state.type === type) {
+    return { ...state, accountSubtype: "" };
+  }
+  const rateKeepsMeaning = OVERDRAFT_PAIR.has(state.type) && OVERDRAFT_PAIR.has(type);
+  const rateChangesMeaning = !rateKeepsMeaning && (state.type === "Current" || type === "Current");
   return {
     ...state,
     type,
     accountSubtype: "",
+    balance: balanceForType(state.balance, state.type, type),
     ...(rateChangesMeaning && { interestRate: "" }),
   };
 }

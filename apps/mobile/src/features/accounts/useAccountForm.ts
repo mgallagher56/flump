@@ -262,37 +262,45 @@ export function useAccountForm({
   );
 
   /**
-   * A new type clears the kind (and an overdraft rate moving to or from Current), as web's select
-   * does through the engine's `withAccountType`, and re-evaluates a typed negative balance.
+   * A new type clears the kind (and an overdraft rate moving to or from Current, except between
+   * Current and a saved Overdraft), as web's select does through the engine's `withAccountType`,
+   * which also re-derives the shown balance for the new type's sign rule (500 owed on an Overdraft
+   * shows -500 on Current). A typed negative balance a debt refused is re-evaluated.
    */
-  const setType = useCallback((type: string) => {
-    const allowsNegative = !isOwedAccountType(type);
-    const reparsed = allowsNegative ? parseMoneyInput(balanceTextRef.current, true) : null;
-    setForm((prev) => ({
-      ...withAccountType(prev, type),
-      ...(allowsNegative &&
-        prev.balance === "" &&
-        reparsed !== null && { balance: asText(reparsed) }),
-    }));
-    if (allowsNegative && reparsed !== null) {
-      setBelowZero((prev) => {
-        if (!prev.has("balance")) {
-          return prev;
-        }
-        const next = new Set(prev);
-        next.delete("balance");
-        return next;
-      });
-      setUnread((prev) => {
-        if (!prev.has("balance")) {
-          return prev;
-        }
-        const next = new Set(prev);
-        next.delete("balance");
-        return next;
-      });
-    }
-  }, []);
+  const setType = useCallback(
+    (type: string) => {
+      const allowsNegative = !isOwedAccountType(type);
+      const reparsed = allowsNegative ? parseMoneyInput(balanceTextRef.current, true) : null;
+      const next = withAccountType(form, type);
+      const balance =
+        allowsNegative && form.balance === "" && reparsed !== null
+          ? asText(reparsed)
+          : next.balance;
+      if (balance !== form.balance) {
+        balanceTextRef.current = balance;
+      }
+      setForm({ ...next, balance });
+      if (allowsNegative && reparsed !== null) {
+        setBelowZero((prev) => {
+          if (!prev.has("balance")) {
+            return prev;
+          }
+          const without = new Set(prev);
+          without.delete("balance");
+          return without;
+        });
+        setUnread((prev) => {
+          if (!prev.has("balance")) {
+            return prev;
+          }
+          const without = new Set(prev);
+          without.delete("balance");
+          return without;
+        });
+      }
+    },
+    [form],
+  );
 
   const setOwnership = useCallback((ownership: AccountOwnership) => {
     setForm((prev) => ({

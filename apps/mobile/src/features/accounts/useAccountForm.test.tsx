@@ -4,8 +4,7 @@ import { fakeApi, withApi } from "../../data/fakeApi";
 import { useAccountForm } from "./useAccountForm";
 import type { FormAccount } from "./useAccountForm";
 
-function wrapper() {
-  const api = fakeApi({});
+function wrapper(api = fakeApi({})) {
   return ({ children }: { children: ReactNode }) =>
     withApi(children as ReactElement, api.client).ui;
 }
@@ -55,8 +54,9 @@ describe("useAccountForm balanceTextRef", () => {
 
     expect(result.current.form.balance).toBe("-50");
 
+    // An overdrawn -50 shows as 50 owed on a card, and -50 again back on Current.
     await act(async () => result.current.setType("Credit Card"));
-    expect(result.current.form.balance).toBe("-50");
+    expect(result.current.form.balance).toBe("50");
 
     await act(async () => result.current.setType("Current"));
     expect(result.current.form.balance).toBe("-50");
@@ -64,5 +64,55 @@ describe("useAccountForm balanceTextRef", () => {
     await act(async () => result.current.set("balance", ""));
     await act(async () => result.current.setType("Saving"));
     expect(result.current.form.balance).toBe("");
+  });
+});
+
+describe("useAccountForm type change and the shown balance", () => {
+  const overdraft: FormAccount = {
+    id: "od-1",
+    name: "Overdraft",
+    type: "Overdraft",
+    balance: -500,
+  };
+  const editHook = async (account: FormAccount) => {
+    const api = fakeApi({});
+    const rendered = await renderHook(
+      () =>
+        useAccountForm({
+          mode: { kind: "edit", account },
+          accounts: [account],
+          partnerMode: false,
+          onSaved: jest.fn(),
+          onDeleted: jest.fn(),
+        }),
+      { wrapper: wrapper(api) },
+    );
+    return { ...rendered, api };
+  };
+
+  it("shows a saved Overdraft of 500 owed as -500 on Current, and sends -500", async () => {
+    // The answer is not read here: the request body is what this checks.
+    const { result, api } = await editHook(overdraft);
+    expect(result.current.form.balance).toBe("500");
+    await act(async () => result.current.setType("Current"));
+    expect(result.current.form.balance).toBe("-500");
+    await act(async () => result.current.save());
+    expect(api.calls.at(-1)).toMatchObject({
+      method: "PATCH",
+      path: "/accounts/od-1",
+      body: { type: "Current", balance: -500 },
+    });
+  });
+
+  it("keeps the overdraft rate and limit on Overdraft to Current", async () => {
+    const { result } = await editHook({ ...overdraft, interestRate: 39.9, creditLimit: 1000 });
+    await act(async () => result.current.setType("Current"));
+    expect(result.current.form).toMatchObject({ interestRate: "39.9", creditLimit: "1000" });
+  });
+
+  it("leaves the shown amount of an Overdraft moved to Saving (CH-4 turns it positive)", async () => {
+    const { result } = await editHook(overdraft);
+    await act(async () => result.current.setType("Saving"));
+    expect(result.current.form.balance).toBe("500");
   });
 });

@@ -3,7 +3,7 @@ import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
 
-const mocks = vi.hoisted(() => ({ mockUseLoaderData: vi.fn() }));
+const mocks = vi.hoisted(() => ({ mockUseLoaderData: vi.fn(), mockFetcherSubmit: vi.fn() }));
 
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
@@ -11,13 +11,25 @@ vi.mock("react-router", async () => {
     ...actual,
     useLoaderData: mocks.mockUseLoaderData,
     useRevalidator: () => ({ revalidate: vi.fn() }),
-    useFetcher: () => ({ submit: vi.fn(), state: "idle", data: null, Form: "form" }),
+    useFetcher: () => ({
+      submit: mocks.mockFetcherSubmit,
+      state: "idle",
+      data: null,
+      Form: "form",
+    }),
     Form: ({ children }: { children: ReactNode }) => <form>{children}</form>,
   };
 });
 
 const SENTENCE =
   "This turns the debt into something you own, so net worth this month and in every past month rises by twice its balance.";
+
+const submitted = (): Record<string, string> =>
+  mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
+
+beforeEach(() => {
+  mocks.mockFetcherSubmit.mockReset();
+});
 
 const openEdit = async (type: string, balance: number) => {
   mocks.mockUseLoaderData.mockReturnValue({
@@ -62,5 +74,34 @@ describe("a saved Overdraft account (the add form no longer offers the type)", (
     await user.selectOptions(select, "Current");
     expect(getByLabelText("Arranged overdraft limit (optional)")).toBeInstanceOf(HTMLInputElement);
     expect(queryByLabelText("0% interest period ends (optional)")).toBeNull();
+  });
+});
+
+describe("the shown balance follows the sign rule of the new type", () => {
+  test("an overdraft of 500 owed moved to Current shows and sends -500", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
+    expect((getByLabelText("Amount owed") as HTMLInputElement).value).toBe("500");
+    await user.selectOptions(getByLabelText("Account type"), "Current");
+    expect((getByLabelText("Balance") as HTMLInputElement).value).toBe("-500");
+    await user.click(getByText("save"));
+    expect(submitted()).toMatchObject({ type: "Current", balance: "-500" });
+  });
+
+  test("an overdrawn current account moved to Loan shows 500 owed and sends -500", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("Current", -500);
+    await user.selectOptions(getByLabelText("Account type"), "Loan");
+    expect((getByLabelText("Amount owed") as HTMLInputElement).value).toBe("500");
+    await user.click(getByText("save"));
+    expect(submitted()).toMatchObject({ type: "Loan", balance: "-500" });
+  });
+
+  test("an overdraft moved to Saving keeps its shown amount, which turns positive (CH-4)", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
+    await user.selectOptions(getByLabelText("Account type"), "Saving");
+    expect((getByLabelText("Balance") as HTMLInputElement).value).toBe("500");
+    await user.click(getByText("save"));
+    // The shown amount is unchanged, so no balance is sent: the server re-signs it positive.
+    expect(submitted()).toMatchObject({ type: "Saving" });
+    expect(submitted()).not.toHaveProperty("balance");
   });
 });

@@ -647,6 +647,55 @@ describe("withAccountType", () => {
     const current = form({ type: "Current", interestRate: "39.9" });
     expect(withAccountType(current, "Current").interestRate).toBe("39.9");
   });
+
+  it("keeps the overdraft rate and limit between a saved Overdraft and Current", () => {
+    const overdraft = form({ type: "Overdraft", interestRate: "39.9", creditLimit: "1000" });
+    expect(withAccountType(overdraft, "Current")).toMatchObject({
+      type: "Current",
+      interestRate: "39.9",
+      creditLimit: "1000",
+    });
+    const current = form({ type: "Current", interestRate: "39.9", creditLimit: "1000" });
+    expect(withAccountType(current, "Overdraft")).toMatchObject({
+      type: "Overdraft",
+      interestRate: "39.9",
+      creditLimit: "1000",
+    });
+    const card = form({ type: "Credit Card", interestRate: "24.9" });
+    expect(withAccountType(card, "Current").interestRate).toBe("");
+  });
+
+  it("shows a debt moved to Current as overdrawn, keeping its stored sign", () => {
+    expect(withAccountType(form({ type: "Overdraft", balance: "500" }), "Current").balance).toBe(
+      "-500",
+    );
+    expect(withAccountType(form({ type: "Loan", balance: "1200.5" }), "Current").balance).toBe(
+      "-1200.5",
+    );
+    expect(withAccountType(form({ type: "Overdraft", balance: "0" }), "Current").balance).toBe("0");
+    expect(withAccountType(form({ type: "Overdraft", balance: "" }), "Current").balance).toBe("");
+  });
+
+  it("shows a current account moved to a debt as the amount owed", () => {
+    expect(withAccountType(form({ type: "Current", balance: "-500" }), "Overdraft").balance).toBe(
+      "500",
+    );
+    expect(withAccountType(form({ type: "Current", balance: "300" }), "Credit Card").balance).toBe(
+      "300",
+    );
+  });
+
+  it("leaves the shown amount of a debt moved to a type that cannot be overdrawn (CH-4)", () => {
+    expect(withAccountType(form({ type: "Overdraft", balance: "500" }), "Saving").balance).toBe(
+      "500",
+    );
+    expect(withAccountType(form({ type: "Loan", balance: "500" }), "Credit Card").balance).toBe(
+      "500",
+    );
+    expect(withAccountType(form({ type: "Current", balance: "-20" }), "Saving").balance).toBe(
+      "-20",
+    );
+  });
 });
 
 describe("accountFormToSend", () => {
