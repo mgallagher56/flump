@@ -25,13 +25,13 @@ const PAUSED = "[data-motion-state=paused] > &";
 /** The Pause motion choice, from the pre-paint script: wins before React has run. */
 const NOT_CHOSEN_STILL = "html:not([data-motion=reduce])";
 
-/** One drift cycle, and a quarter of it: the cross axis's lag behind the first. */
+/** One drift cycle. The up-and-down move runs a quarter of it apart from the across move. */
 const CYCLE = "token(durations.drift)";
 
 /**
  * The drift (spec 5.2): two animations over `durations.drift` with `easings.drift` on each half.
  * `drift` moves the orb across and changes its size; `driftCross` moves it up or down a quarter
- * cycle behind, so the orb circles a small ellipse and never comes to a stop (one axis is at full
+ * cycle apart, so the orb circles a small ellipse and never comes to a stop (one axis is at full
  * speed while the other turns). Each orb starts `--orb-phase` of the way into its cycle. They run
  * while the group is `running`, hold their phase while `paused` (off screen, hidden tab, or before
  * hydration), and are absent while `still` (reduced motion or the Pause motion choice), so the orbs

@@ -5,7 +5,7 @@ import type { AmbientMotionState } from "../../theme/MotionProvider/MotionProvid
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import {
-  CROSS_LAG,
+  CROSS_OFFSET,
   createStyles,
   DRIFT_DURATION,
   DRIFT_EASING,
@@ -95,12 +95,12 @@ export function OrbGroup({ area, testID = "orb-group" }: OrbGroupProps) {
     () =>
       ORB_DRIFT.map(({ dx, dy, scale, phase }) => {
         const along = clock.interpolate(driftFrames(phase, driftEase));
-        // A quarter cycle behind, as web's `driftCross`: the orb circles an ellipse and never stops.
-        const across = clock.interpolate(driftFrames(phase + CROSS_LAG, driftEase));
+        // A quarter cycle apart, as web's `driftCross`: the orb circles an ellipse and never stops.
+        const upDown = clock.interpolate(driftFrames(phase + CROSS_OFFSET, driftEase));
         return {
           transform: [
             { translateX: along.interpolate({ inputRange: [0, 1], outputRange: [0, dx] }) },
-            { translateY: across.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }) },
+            { translateY: upDown.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }) },
             { scale: along.interpolate({ inputRange: [0, 1], outputRange: [1, scale] }) },
           ],
         };
