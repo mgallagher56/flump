@@ -502,9 +502,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
          WHERE a.user_id = $1 GROUP BY a.id, a.type, a.balance`,
             [USER],
           );
+        // A staged "Overdraft" is imported as a current account below zero: its figures are
+        // amounts overdrawn, so 300 and -400 are both stored as minus the amount (-300, -400).
+        // The staged "Current" keeps its sign (300, -400). Exactly one of each.
+        const currentRows = rows.filter((r) => r.type === "Current");
+        expect(currentRows.map((r) => r.values.map(Number)).sort()).toEqual([
+          [-300, -400],
+          [300, -400],
+        ]);
         for (const r of rows) {
           if (r.type === "Mortgage" && r.values.length === 1) {
             expect(r.values.map(Number)).toEqual([-1200]);
+            continue;
+          }
+          if (r.type === "Current") {
+            expect(Number(r.balance), r.type).toBe(-400);
             continue;
           }
           expect(r.values.map(Number), r.type).toEqual([
