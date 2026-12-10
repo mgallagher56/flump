@@ -16,26 +16,29 @@ import { CheckCircle2, Circle, PiggyBank, Plus, Rocket } from "@flump/icons/web"
 import {
   Button,
   Card,
-  Checkbox,
   ConfirmDialog,
   CurrencyInput,
   FormField,
   Icon,
   Money,
   ProgressBar,
+  Switch,
   TextInput,
 } from "@repo/ui";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { useScrollEdges } from "~/hooks/useScrollEdges";
 import type { BudgetEntry } from "~/types/budget";
+import { ESSENTIAL_SPENDING_HINT, ESSENTIAL_SPENDING_LABEL } from "../../essentialSpending";
 import { linkedSourceText } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { WizardEntryRow } from "../WizardEntryRow/WizardEntryRow";
 import {
   addActions,
+  addButton,
   addPanel,
   addRow,
   callout,
@@ -46,15 +49,19 @@ import {
   choiceTitle,
   emptyNote,
   entryList,
+  essentialNote,
   navRight,
   navRow,
   pointIcon,
   pointList,
   pointRow,
   stepBody,
+  stepCard,
+  stepContent,
   stepDescription,
   stepItem,
   stepList,
+  stepScroll,
   stepTitle,
   summaryNote,
   summaryRow,
@@ -175,6 +182,21 @@ const ADD_PLACEHOLDERS: Partial<Record<WizardStep, string>> = {
   expenses: "For example, gym",
 };
 
+/** Scrolls an element just into view; a browser without layout (a test DOM) has no scrollIntoView. */
+const bringIntoView = (el: Element | null) => {
+  if (el && typeof el.scrollIntoView === "function") {
+    el.scrollIntoView({ block: "nearest" });
+  }
+};
+
+/** The steps whose rows can be essential or flexible: each says once what that means. */
+const SPENDING_STEPS: ReadonlySet<WizardStep> = new Set([
+  "housing",
+  "bills",
+  "expenses",
+  "savings",
+]);
+
 const WELCOME_POINTS = [
   "Enter your income and monthly spending",
   "Fill in the amounts for any common entries you add",
@@ -210,6 +232,36 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   const [newAmount, setNewAmount] = useState<number | null>(null);
   const [newIsEssential, setNewIsEssential] = useState(true);
   const [adding, setAdding] = useState(false);
+
+  // The step card keeps one height and scrolls inside (BudgetSetupWizard.styles `stepCard`).
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(scrollRef);
+
+  // Each step starts at its top: the scroll box is the same element from step to step.
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [currentStep]);
+
+  // A row that arrives (typed or from an account) and the add form, once open, come into view.
+  // "nearest" moves only as far as needed; no smooth scroll, so there is nothing to reduce.
+  const seenIds = useRef(new Set(entries.map((entry) => entry.id)));
+  useEffect(() => {
+    const added = entries.find((entry) => !seenIds.current.has(entry.id));
+    seenIds.current = new Set(entries.map((entry) => entry.id));
+    if (added) {
+      bringIntoView(
+        scrollRef.current?.querySelector(`[data-entry-id="${CSS.escape(added.id)}"]`) ?? null,
+      );
+    }
+  }, [entries]);
+  const addPanelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isAdding) {
+      bringIntoView(addPanelRef.current);
+    }
+  }, [isAdding]);
 
   const resetAddForm = () => {
     setIsAdding(false);
@@ -444,6 +496,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     if (!isAdding) {
       return (
         <Button
+          className={addButton()}
           variant="outline"
           onClick={() => {
             setIsAdding(true);
@@ -459,7 +512,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
       );
     }
     return (
-      <div className={addPanel()}>
+      <div ref={addPanelRef} className={addPanel()}>
         <div className={addRow()}>
           <FormField label="Name">
             {(field) => (
@@ -499,11 +552,11 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           </FormField>
         </div>
         {currentStep !== "income" && (
-          <Checkbox
+          <Switch
             checked={newIsEssential}
-            hint="Untick for flexible spending."
-            id="budget-essential-expense-checkbox"
-            label="Essential spending"
+            hint={ESSENTIAL_SPENDING_HINT}
+            id="budget-essential-expense-switch"
+            label={ESSENTIAL_SPENDING_LABEL}
             onChange={(e) => setNewIsEssential(e.target.checked)}
           />
         )}
@@ -576,203 +629,216 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           })}
       </ol>
 
-      <Card grain="standard" padding="lg">
-        <div className={stepBody()}>
-          <div>
-            <h2 className={stepTitle()}>{headingTitle}</h2>
-            <p className={stepDescription()}>{headingDescription}</p>
-          </div>
+      <Card className={stepCard()} grain="standard" padding="none">
+        <div
+          ref={scrollRef}
+          className={stepScroll()}
+          data-more-above={edges.moreAbove}
+          data-more-below={edges.moreBelow}
+          id="wizard-step-scroll"
+          // A box that scrolls is reachable by keyboard, named for its step (WCAG 2.1.1).
+          {...(edges.overflows ? { role: "region", "aria-label": headingTitle, tabIndex: 0 } : {})}
+        >
+          <div className={stepBody()}>
+            <div>
+              <h2 className={stepTitle()}>{headingTitle}</h2>
+              <p className={stepDescription()}>{headingDescription}</p>
+              {SPENDING_STEPS.has(currentStep) && (
+                <p className={essentialNote()}>{ESSENTIAL_SPENDING_HINT}</p>
+              )}
+            </div>
 
-          {currentStep === "welcome" && (
-            <ul className={pointList()}>
-              {WELCOME_POINTS.map((point) => (
-                <li key={point} className={pointRow()}>
-                  <span className={pointIcon()}>
-                    <Icon icon={Check} size="sm" />
-                  </span>
-                  {point}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {currentStep === "defaults" && isAdd && (
-            <div className={choiceCard({ featured: true })}>
-              <ul aria-label="Common budget items" className={pointList()}>
-                {WIZARD_COMMON_ITEMS.map((item) => {
-                  const has = !missingCommon.includes(item);
-                  return (
-                    <li key={item.label} className={pointRow()}>
-                      <span className={pointIcon()}>
-                        <Icon icon={has ? Check : Plus} size="sm" />
-                      </span>
-                      {item.label}
-                      {has ? ": already in your budget" : ""}
-                    </li>
-                  );
-                })}
+            {currentStep === "welcome" && (
+              <ul className={pointList()}>
+                {WELCOME_POINTS.map((point) => (
+                  <li key={point} className={pointRow()}>
+                    <span className={pointIcon()}>
+                      <Icon icon={Check} size="sm" />
+                    </span>
+                    {point}
+                  </li>
+                ))}
               </ul>
-              {missingCommon.length > 0 ? (
-                <>
-                  <p className={choiceText()}>
-                    The amounts start empty for you to fill in. Select Next to go on without adding
-                    them.
-                  </p>
-                  <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
-                    <Icon icon={Plus} size="sm" />
-                    {saving
-                      ? "Adding…"
-                      : `Add ${missingCommon.length === 1 ? "this item" : "these items"}`}
-                  </Button>
-                </>
-              ) : (
-                <p className={choiceText()}>Your budget already has all of these.</p>
-              )}
-            </div>
-          )}
+            )}
 
-          {currentStep === "defaults" && !isAdd && (
-            <div className={choiceGrid()}>
+            {currentStep === "defaults" && isAdd && (
               <div className={choiceCard({ featured: true })}>
-                <div>
-                  <h3 className={choiceTitle()}>Common entries</h3>
-                  <p className={choiceText()}>
-                    Rent or mortgage, council tax, gas and electricity, water, broadband and
-                    groceries, with the amounts left for you to fill in. You can change or remove
-                    each one in the next steps.
-                  </p>
-                </div>
-                <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
-                  <Icon icon={Rocket} size="sm" />
-                  {saving ? "Adding…" : "Add common entries"}
-                </Button>
+                <ul aria-label="Common budget items" className={pointList()}>
+                  {WIZARD_COMMON_ITEMS.map((item) => {
+                    const has = !missingCommon.includes(item);
+                    return (
+                      <li key={item.label} className={pointRow()}>
+                        <span className={pointIcon()}>
+                          <Icon icon={has ? Check : Plus} size="sm" />
+                        </span>
+                        {item.label}
+                        {has ? ": already in your budget" : ""}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {missingCommon.length > 0 ? (
+                  <>
+                    <p className={choiceText()}>
+                      The amounts start empty for you to fill in. Select Next to go on without
+                      adding them.
+                    </p>
+                    <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
+                      <Icon icon={Plus} size="sm" />
+                      {saving
+                        ? "Adding…"
+                        : `Add ${missingCommon.length === 1 ? "this item" : "these items"}`}
+                    </Button>
+                  </>
+                ) : (
+                  <p className={choiceText()}>Your budget already has all of these.</p>
+                )}
               </div>
-              <div className={choiceCard()}>
-                <div>
-                  <h3 className={choiceTitle()}>Start from scratch</h3>
-                  <p className={choiceText()}>
-                    Begin with a blank budget and enter only what applies to you.
-                  </p>
+            )}
+
+            {currentStep === "defaults" && !isAdd && (
+              <div className={choiceGrid()}>
+                <div className={choiceCard({ featured: true })}>
+                  <div>
+                    <h3 className={choiceTitle()}>Common entries</h3>
+                    <p className={choiceText()}>
+                      Rent or mortgage, council tax, gas and electricity, water, broadband and
+                      groceries, with the amounts left for you to fill in. You can change or remove
+                      each one in the next steps.
+                    </p>
+                  </div>
+                  <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
+                    <Icon icon={Rocket} size="sm" />
+                    {saving ? "Adding…" : "Add common entries"}
+                  </Button>
                 </div>
-                <Button type="button" variant="outline" onClick={() => void saveAllAndProceed()}>
-                  Start blank
-                </Button>
+                <div className={choiceCard()}>
+                  <div>
+                    <h3 className={choiceTitle()}>Start from scratch</h3>
+                    <p className={choiceText()}>
+                      Begin with a blank budget and enter only what applies to you.
+                    </p>
+                  </div>
+                  <Button type="button" variant="outline" onClick={() => void saveAllAndProceed()}>
+                    Start blank
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {currentStep === "income" && (
-            <div>
-              {monthlyTakeHome ? (
-                // One stored value (owner item 7): the profile's salary. The budget reads the
-                // take-home worked out from it, so nothing is copied here.
-                <div
-                  className={callout()}
-                  data-testid="wizard-linked-take-home"
-                  id="wizard-linked-take-home"
-                >
-                  <p className={calloutText()}>
-                    {takeHomeInBudget ? (
-                      <>
-                        Your take-home pay of{" "}
-                        <strong>{formatCurrency(Math.abs(monthlyTakeHome))}</strong> a month is in
-                        your budget, worked out from your salary in{" "}
-                        <Link className={tipLink()} to="/app/profile">
-                          Profile
-                        </Link>
-                        .{" "}
-                        {takeHomeLinked
-                          ? "Income entries you add count beside it."
-                          : "If you add income entries of your own, you choose whether to keep it too."}
-                      </>
-                    ) : (
-                      <>
-                        Your take-home pay of{" "}
-                        <strong>{formatCurrency(Math.abs(monthlyTakeHome))}</strong> from{" "}
-                        <Link className={tipLink()} to="/app/profile">
-                          Profile
-                        </Link>{" "}
-                        is not in this budget yet. You can add it, or use it for one of your
-                        entries, when you edit your budget.
-                      </>
-                    )}
-                    {takeHomeNotice ? ` ${takeHomeNotice}` : null}
-                  </p>
-                </div>
-              ) : takeHomeNotice ? (
-                <div
-                  className={callout()}
-                  data-testid="wizard-take-home-notice"
-                  id="wizard-take-home-notice"
-                >
-                  <p className={calloutText()}>{takeHomeNotice}</p>
-                </div>
-              ) : null}
-              {renderEntries("income", "No income yet. Add your salary or other earnings below.")}
-              {renderAddSection()}
-            </div>
-          )}
+            {currentStep === "income" && (
+              <div className={stepContent()}>
+                {monthlyTakeHome ? (
+                  // One stored value (owner item 7): the profile's salary. The budget reads the
+                  // take-home worked out from it, so nothing is copied here.
+                  <div
+                    className={callout()}
+                    data-testid="wizard-linked-take-home"
+                    id="wizard-linked-take-home"
+                  >
+                    <p className={calloutText()}>
+                      {takeHomeInBudget ? (
+                        <>
+                          Your take-home pay of{" "}
+                          <strong>{formatCurrency(Math.abs(monthlyTakeHome))}</strong> a month is in
+                          your budget, worked out from your salary in{" "}
+                          <Link className={tipLink()} to="/app/profile">
+                            Profile
+                          </Link>
+                          .{" "}
+                          {takeHomeLinked
+                            ? "Income entries you add count beside it."
+                            : "If you add income entries of your own, you choose whether to keep it too."}
+                        </>
+                      ) : (
+                        <>
+                          Your take-home pay of{" "}
+                          <strong>{formatCurrency(Math.abs(monthlyTakeHome))}</strong> from{" "}
+                          <Link className={tipLink()} to="/app/profile">
+                            Profile
+                          </Link>{" "}
+                          is not in this budget yet. You can add it, or use it for one of your
+                          entries, when you edit your budget.
+                        </>
+                      )}
+                      {takeHomeNotice ? ` ${takeHomeNotice}` : null}
+                    </p>
+                  </div>
+                ) : takeHomeNotice ? (
+                  <div
+                    className={callout()}
+                    data-testid="wizard-take-home-notice"
+                    id="wizard-take-home-notice"
+                  >
+                    <p className={calloutText()}>{takeHomeNotice}</p>
+                  </div>
+                ) : null}
+                {renderEntries("income", "No income yet. Add your salary or other earnings below.")}
+                {renderAddSection()}
+              </div>
+            )}
 
-          {(currentStep === "housing" ||
-            currentStep === "bills" ||
-            currentStep === "expenses" ||
-            currentStep === "savings") && (
-            <div>
-              {renderEntries(currentStep, "Nothing here yet. Add an entry below.")}
-              {currentStep === "savings" && renderAccountChoices("savings")}
-              {/* Debt payments sit with the bills: the lines linked to a card or loan, then the
+            {(currentStep === "housing" ||
+              currentStep === "bills" ||
+              currentStep === "expenses" ||
+              currentStep === "savings") && (
+              <div className={stepContent()}>
+                {renderEntries(currentStep, "Nothing here yet. Add an entry below.")}
+                {currentStep === "savings" && renderAccountChoices("savings")}
+                {/* Debt payments sit with the bills: the lines linked to a card or loan, then the
                   cards and loans that can still be added. */}
-              {currentStep === "bills" && (
-                <>
-                  {getCategoryEntries(BUDGET_ACCOUNT_LINK_CATEGORY.debt).length > 0 &&
-                    renderEntries(BUDGET_ACCOUNT_LINK_CATEGORY.debt, "")}
-                  {renderAccountChoices("debt")}
-                </>
-              )}
-              {renderAddSection()}
-              {currentStep === "savings" && (
-                <div className={tipBox()}>
-                  <Icon icon={PiggyBank} size="md" />
+                {currentStep === "bills" && (
+                  <>
+                    {getCategoryEntries(BUDGET_ACCOUNT_LINK_CATEGORY.debt).length > 0 &&
+                      renderEntries(BUDGET_ACCOUNT_LINK_CATEGORY.debt, "")}
+                    {renderAccountChoices("debt")}
+                  </>
+                )}
+                {renderAddSection()}
+                {currentStep === "savings" && (
+                  <div className={tipBox()}>
+                    <Icon icon={PiggyBank} size="md" />
+                    <span>
+                      Savings accounts, their interest rates and growth are on the{" "}
+                      <Link className={tipLink()} to="/app/savings">
+                        savings page
+                      </Link>
+                      .
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {currentStep === "summary" && (
+              <div className={summaryRows()}>
+                <div className={summaryRow()}>
+                  <span>Total income</span>
                   <span>
-                    Savings accounts, their interest rates and growth are on the{" "}
-                    <Link className={tipLink()} to="/app/savings">
-                      savings page
-                    </Link>
-                    .
+                    <Money size="md" value={totalIncome} /> a month
                   </span>
                 </div>
-              )}
-            </div>
-          )}
-
-          {currentStep === "summary" && (
-            <div className={summaryRows()}>
-              <div className={summaryRow()}>
-                <span>Total income</span>
-                <span>
-                  <Money size="md" value={totalIncome} /> a month
-                </span>
+                <div className={summaryRow()}>
+                  <span>Total spending</span>
+                  <span>
+                    <Money size="md" value={totalExpenses} /> a month
+                  </span>
+                </div>
+                <div className={summaryRow()}>
+                  <span>
+                    {surplus === null || surplus >= 0 ? "Left over each month" : "Short each month"}
+                  </span>
+                  <span>
+                    <Money size="lg" value={surplus === null ? null : Math.abs(surplus)} /> a month
+                  </span>
+                </div>
+                <p className={summaryNote()}>
+                  You can edit each entry on the budget page. Your changes are saved as you move
+                  through each step.
+                </p>
               </div>
-              <div className={summaryRow()}>
-                <span>Total spending</span>
-                <span>
-                  <Money size="md" value={totalExpenses} /> a month
-                </span>
-              </div>
-              <div className={summaryRow()}>
-                <span>
-                  {surplus === null || surplus >= 0 ? "Left over each month" : "Short each month"}
-                </span>
-                <span>
-                  <Money size="lg" value={surplus === null ? null : Math.abs(surplus)} /> a month
-                </span>
-              </div>
-              <p className={summaryNote()}>
-                You can edit each entry on the budget page. Your changes are saved as you move
-                through each step.
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </Card>
 

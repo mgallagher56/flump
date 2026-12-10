@@ -290,6 +290,9 @@ export const EDITOR = {
   /** Mobile only: the existing category an entry sits in. */
   category: "Category",
   essential: "Essential spending",
+  /** Web's `ESSENTIAL_SPENDING_HINT`: what the switch means, under it. */
+  essentialHint:
+    "Essential spending is what you keep paying whatever happens, like rent and bills. Breathing room is worked out from it. Flexible spending, like eating out, is the rest.",
   save: "Save",
   cancel: "Cancel",
   deleteEntry: "Delete entry",

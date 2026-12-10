@@ -133,9 +133,8 @@ describe("BudgetSetupWizard: take-home from the profile (owner item 7)", () => {
       fireEvent.click(screen.getByRole("button", { name: /next/i }));
     }
     fireEvent.click(await screen.findByText("Add savings entry"));
-    expect((screen.getByRole("checkbox", { name: /essential/i }) as HTMLInputElement).checked).toBe(
-      false,
-    );
+    const essential = screen.getByRole("switch", { name: "Essential spending" });
+    expect(essential instanceof HTMLInputElement && !essential.checked).toBe(true);
   });
 });
 
@@ -754,5 +753,87 @@ describe("BudgetSetupWizard: a refused take-home (2027/28)", () => {
     expect(
       screen.getByText("No income yet. Add your salary or other earnings below."),
     ).toBeDefined();
+  });
+});
+
+describe("BudgetSetupWizard: one card height, scrolling inside", () => {
+  const props = {
+    onAddEntry: vi.fn().mockResolvedValue(undefined),
+    onCancel: vi.fn(),
+    onComplete: vi.fn(),
+    onDeleteEntry: vi.fn().mockResolvedValue(undefined),
+    onUpdateEntry: vi.fn().mockResolvedValue(undefined),
+  };
+
+  it("starts each step at the top of its scroll box", async () => {
+    render(
+      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
+    );
+    const box = screen.getByTestId("wizard-step-scroll");
+    box.scrollTop = 180;
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    await screen.findByRole("heading", { name: "Housing" });
+    expect(box.scrollTop).toBe(0);
+  });
+
+  it("is a named, focusable region only while its content overflows", async () => {
+    render(
+      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
+    );
+    const box = screen.getByTestId("wizard-step-scroll");
+    expect(box.getAttribute("tabindex")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Income" })).toBeNull();
+    // 900 of content in a 500 box, as the browser would measure it.
+    Object.defineProperty(box, "scrollHeight", { configurable: true, value: 900 });
+    Object.defineProperty(box, "clientHeight", { configurable: true, value: 500 });
+    fireEvent.scroll(box);
+    const region = await screen.findByRole("region", { name: "Income" });
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(region.dataset.moreBelow).toBe("true");
+    expect(region.dataset.moreAbove).toBe("false");
+  });
+});
+
+describe("BudgetSetupWizard: what Essential means", () => {
+  const props = {
+    onAddEntry: vi.fn().mockResolvedValue(undefined),
+    onCancel: vi.fn(),
+    onComplete: vi.fn(),
+    onDeleteEntry: vi.fn().mockResolvedValue(undefined),
+    onUpdateEntry: vi.fn().mockResolvedValue(undefined),
+  };
+  const hint = /^Essential spending is what you keep paying whatever happens/;
+
+  it("says it on each spending step, not on Income", async () => {
+    render(
+      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
+    );
+    await screen.findByRole("heading", { name: "Income" });
+    expect(screen.queryByText(hint)).toBeNull();
+    for (const step of ["Housing", "Bills", "Expenses", "Savings"]) {
+      fireEvent.click(screen.getByRole("button", { name: /next/i }));
+      await screen.findByRole("heading", { name: step });
+      expect(screen.getAllByText(hint)).toHaveLength(1);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    await screen.findByRole("heading", { name: "Your budget at a glance" });
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
+  it("shows each spending row's Essential as a switch named for the row", async () => {
+    render(
+      <BudgetSetupWizard {...props} entries={mockEntries} mode="edit" monthlyTakeHome={2400} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    await screen.findByRole("heading", { name: "Housing" });
+    const rows = screen.getAllByRole("switch", { name: /^Essential: / });
+    expect(rows.length).toBeGreaterThan(0);
+    const first = rows[0];
+    if (!(first instanceof HTMLInputElement)) {
+      throw new Error("The Essential switch is not an input");
+    }
+    const wasOn = first.checked;
+    fireEvent.click(first);
+    expect(first.checked).toBe(!wasOn);
   });
 });

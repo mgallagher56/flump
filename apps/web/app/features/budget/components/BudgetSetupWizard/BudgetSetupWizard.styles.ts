@@ -54,8 +54,78 @@ export const stepItem = cva({
   defaultVariants: { state: "todo" },
 });
 
+/** Tall enough for the wizard to keep one height: above it, the steps' card scrolls inside. */
+const TALL_ENOUGH = "@media screen and (min-height: 40em)";
+
+/**
+ * The step card keeps one height on every step, so Back and Next stay put as the steps change; a
+ * longer step scrolls inside it (`stepScroll`). The height leaves room in the viewport for the top
+ * bar, the progress bar, the step list and the Back and Next row (plus the phone's bottom bar),
+ * and is set in rem so it grows with the text size. Under 40em tall (a phone on its side, or
+ * large text or zoom), a fixed height would leave a sliver, so the card takes its content's
+ * height and the page scrolls as it did before.
+ */
+export const stepCard = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
+    [TALL_ENOUGH]: {
+      height: {
+        base: "clamp(20rem, 100dvh - 21rem, 38rem)",
+        md: "clamp(20rem, 100dvh - 17rem, 38rem)",
+      },
+    },
+  },
+});
+
+/**
+ * The scrolling part of the step card, padded as a `Card padding="lg"`. Its edges fade where more
+ * content is hidden (`data-more-above`, `data-more-below`), so it is plain that it scrolls even
+ * where the browser hides the scroll bar.
+ */
+export const stepScroll = cva({
+  base: {
+    flex: "1 1 auto",
+    minHeight: 0,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    p: { base: "20px", md: "28px" },
+    "--fade-top": "0px",
+    "--fade-bottom": "0px",
+    maskImage:
+      "linear-gradient(to bottom, transparent 0, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent 100%)",
+    "&[data-more-above=true]": { "--fade-top": "24px" },
+    "&[data-more-below=true]": { "--fade-bottom": "24px" },
+    _focusVisible: {
+      outline: "2px solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "-2px",
+    },
+  },
+});
+
 export const stepBody = cva({
-  base: { display: "flex", flexDirection: "column", gap: "24px", minHeight: "320px" },
+  base: { display: "flex", flexDirection: "column", gap: "24px" },
+});
+
+/**
+ * One step's content: the rows, the account suggestions, the add button or form and the tip, a
+ * stack 16px apart. Each part used to bring its own top margin, or none, so the add button sat
+ * flush under the suggestions and the tip 16px under the button.
+ */
+export const stepContent = cva({
+  base: { display: "flex", flexDirection: "column", alignItems: "stretch", gap: "16px" },
+});
+
+/** The add button keeps its own width in the stack. */
+export const addButton = cva({
+  base: { alignSelf: "flex-start" },
+});
+
+/** What Essential and Flexible mean, once on each spending step, under its description. */
+export const essentialNote = cva({
+  base: { textStyle: "body.sm", color: "text.secondary", margin: 0, marginTop: "8px" },
 });
 
 export const stepTitle = cva({
@@ -176,7 +246,6 @@ export const addPanel = cva({
     flexDirection: "column",
     gap: "12px",
     padding: "16px",
-    marginTop: "12px",
     borderRadius: "lg",
     borderWidth: "1px",
     borderStyle: "dashed",
@@ -203,7 +272,6 @@ export const tipBox = cva({
     alignItems: "center",
     gap: "12px",
     padding: "14px 16px",
-    marginTop: "16px",
     borderRadius: "lg",
     backgroundColor: "primary.subtle",
     borderWidth: "1px",

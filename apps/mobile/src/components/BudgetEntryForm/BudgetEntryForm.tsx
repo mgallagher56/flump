@@ -166,6 +166,7 @@ export function BudgetEntryForm({
       {values.category === INCOME ? null : (
         <Switch
           label={EDITOR.essential}
+          hint={EDITOR.essentialHint}
           value={values.isEssential}
           onValueChange={(isEssential) => set("isEssential", isEssential)}
           testID={`${testID}-essential`}

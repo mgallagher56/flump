@@ -1011,7 +1011,6 @@
     "apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.test.tsx": 16,
     "apps/web/app/features/budget/components/BudgetEntryDialog/BudgetEntryDialog.test.tsx": 2,
     "apps/web/app/features/budget/components/BudgetOverview/BudgetOverview.test.tsx": 1,
-    "apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.test.tsx": 1,
     "apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.test.tsx": 2,
     "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.stories.tsx": 2,
     "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx": 6,
