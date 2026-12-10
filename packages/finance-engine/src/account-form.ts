@@ -245,6 +245,7 @@ export const ACCOUNT_FORM_SECTION_HEADINGS = {
   about: "About the account",
   amountWorth: "What it is worth",
   amountOwed: "What you owe",
+  amountOwedToYou: "What you are owed",
   ownership: "Who it belongs to",
   mortgageTerm: "Mortgage term",
   property: "The property",
@@ -266,7 +267,14 @@ export function accountFormSections(input: {
   const h = ACCOUNT_FORM_SECTION_HEADINGS;
   const sections: Array<AccountFormSection> = [
     { id: "about", heading: h.about },
-    { id: "amount", heading: isOwedAccountType(input.type) ? h.amountOwed : h.amountWorth },
+    {
+      id: "amount",
+      heading: isOwedAccountType(input.type)
+        ? h.amountOwed
+        : input.type === "Owed"
+          ? h.amountOwedToYou
+          : h.amountWorth,
+    },
   ];
   if (input.showsOwnership) {
     sections.push({ id: "ownership", heading: h.ownership });

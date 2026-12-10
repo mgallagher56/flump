@@ -1133,13 +1133,14 @@ describe("accountFormSections", () => {
     ]);
   });
 
-  it("calls the amount what you owe for a debt, and what it is worth for anything else", () => {
+  it("calls the amount what you owe for a debt, what you are owed for money owed to you, and what it is worth otherwise", () => {
     for (const type of ["Mortgage", "Loan", "Credit Card", "Overdraft", "Student Loan"]) {
       expect(accountFormSections({ type, ...none })[1]?.heading).toBe("What you owe");
     }
-    for (const type of ["Current", "Saving", "Investment", "Pension", "Property", "Owed"]) {
+    for (const type of ["Current", "Saving", "Investment", "Pension", "Property"]) {
       expect(accountFormSections({ type, ...none })[1]?.heading).toBe("What it is worth");
     }
+    expect(accountFormSections({ type: "Owed", ...none })[1]?.heading).toBe("What you are owed");
   });
 
   it("shows who it belongs to only when the form shows ownership", () => {
