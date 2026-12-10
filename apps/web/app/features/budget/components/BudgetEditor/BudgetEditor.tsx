@@ -922,7 +922,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   // later (after an add) does not open its row for the same request.
   const addTargetFor = (request: number) => {
     if (request <= 0) {
-      return undefined;
+      return null;
     }
     if (sectionOrder.includes(EVERYDAY_EXPENSES)) {
       return EVERYDAY_EXPENSES;

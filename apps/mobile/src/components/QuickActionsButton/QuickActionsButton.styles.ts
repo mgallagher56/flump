@@ -5,8 +5,11 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 /** The plus's size (build spec: 56 points), over the 48 point target. */
 export const QUICK_ACTIONS_BUTTON_SIZE = 56;
 
-/** The gap between the plus and what it sits above (the tab bar, or the bottom safe area). */
-export const quickActionsGap = (theme: Theme) => theme.spacing["4"];
+/**
+ * The gap between the plus and what it sits above (the tab bar, or the bottom safe area): 12
+ * points, web's 12px gap above its bottom bar (spacing token 3).
+ */
+export const quickActionsGap = (theme: Theme) => theme.spacing["3"];
 
 /**
  * The room the plus takes above the page's bottom edge, which a scrolling page adds below its

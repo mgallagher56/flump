@@ -233,6 +233,8 @@ describe("Debt", () => {
       expect(screen.queryByTestId("debt-overdrawn-current")).toBeNull();
       // The help line is for everyone, no debts included.
       expect(screen.getByTestId("debt-help-link")).toBeOnTheScreen();
+      // The empty state's button is the one way in: no page action for the plus menu, as on web.
+      expect(props.probe.actions()).toEqual([]);
       await user().press(screen.getByRole("button", { name: "Add a debt" }));
       expect(props.onAddDebt).toHaveBeenCalledTimes(1);
     });

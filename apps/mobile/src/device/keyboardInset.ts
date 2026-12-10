@@ -10,13 +10,17 @@ import type { RefObject } from "react";
 import { Keyboard, Platform } from "react-native";
 import type { ViewInstance } from "react-native";
 
+/** The keyboard events to follow: iOS tells before the keyboard moves, Android only after. */
+const keyboardEvents = () =>
+  Platform.OS === "ios"
+    ? ({ show: "keyboardWillShow", hide: "keyboardWillHide" } as const)
+    : ({ show: "keyboardDidShow", hide: "keyboardDidHide" } as const);
+
 /** The keyboard's height in points, 0 while it is closed. */
 export function useKeyboardInset(): number {
   const [inset, setInset] = useState(0);
   useEffect(() => {
-    // iOS tells before the keyboard moves, Android only after.
-    const show = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-    const hide = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const { show, hide } = keyboardEvents();
     const shown = Keyboard.addListener(show, (e) => setInset(Math.max(0, e.endCoordinates.height)));
     const hidden = Keyboard.addListener(hide, () => setInset(0));
     return () => {
@@ -25,6 +29,25 @@ export function useKeyboardInset(): number {
     };
   }, []);
   return inset;
+}
+
+/**
+ * Whether the keyboard is open, whatever its height (a floating keyboard reports little or none).
+ * Something floating over the page's bottom hides while it is, so it never covers the field being
+ * typed in (WCAG 2.4.11): the quick actions plus does.
+ */
+export function useKeyboardShown(): boolean {
+  const [shown, setShown] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const { show, hide } = keyboardEvents();
+    const opened = Keyboard.addListener(show, () => setShown(true));
+    const closed = Keyboard.addListener(hide, () => setShown(false));
+    return () => {
+      opened.remove();
+      closed.remove();
+    };
+  }, []);
+  return shown;
 }
 
 export interface FieldInView {

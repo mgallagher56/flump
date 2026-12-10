@@ -6,6 +6,7 @@ import {
   quickActionsGap,
   quickActionsRoom,
 } from "../components/QuickActionsButton/QuickActionsButton.styles";
+import { useKeyboardShown } from "../device/keyboardInset";
 import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
 import { PageActionsContext, QuickActionsRoomContext, usePageActionsRegistry } from "./pageActions";
 import { usePhoneTabs } from "./phoneTabs";
@@ -38,8 +39,11 @@ export interface QuickActionsHostProps {
  * pages room below their content for the plus (`QuickActionsRoomContext`), and draws the plus over
  * the pages with the person's quick actions from the live or cached profile, less any the page's
  * own actions repeat. Offline every action writes (the pages hide their add buttons offline the
- * same way), so there is no plus; nor while the profile is first being read, as the tab bar waits.
- * While the menu is open the pages are hidden from screen readers, so focus stays in the menu.
+ * same way), so there is no plus; nor while the profile is first being read, as the tab bar waits;
+ * nor while the keyboard is open, where it could cover the field being typed in (WCAG 2.4.11).
+ * While the menu is open the pages are hidden from screen readers, so focus stays in the menu. The
+ * menu is open only while the plus is drawn: hiding the plus closes it, so a plus drawn again
+ * later starts closed and the pages are read again.
  */
 export function QuickActionsHost({
   under,
@@ -51,8 +55,13 @@ export function QuickActionsHost({
   const { profile, waiting } = usePhoneTabs();
   const { actions, registry } = usePageActionsRegistry();
   const openQuickAction = useOpenQuickAction();
+  const keyboardShown = useKeyboardShown();
   const [menuOpen, setMenuOpen] = useState(false);
-  const shown = !shell.offline && !waiting;
+  const shown = !shell.offline && !waiting && !keyboardShown;
+  // The open state cannot outlive the plus: set back as the plus goes, not when it comes back.
+  if (!shown && menuOpen) {
+    setMenuOpen(false);
+  }
   const open = shown && menuOpen;
   const quickActions = useMemo(() => {
     const repeated = new Set(actions.flatMap((action) => (action.sameAs ? [action.sameAs] : [])));

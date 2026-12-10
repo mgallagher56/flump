@@ -281,6 +281,8 @@ describe("Savings", () => {
           screen.getByTestId("savings-empty-picture", { includeHiddenElements: true }).props.style,
         ).aspectRatio,
       ).toBeGreaterThan(0);
+      // The empty state's button is the one way in: no page action for the plus menu, as on web.
+      expect(props.probe.actions()).toEqual([]);
       await user().press(screen.getByRole("button", { name: "Add an account" }));
       expect(props.onAddAccount).toHaveBeenCalledTimes(1);
     });
