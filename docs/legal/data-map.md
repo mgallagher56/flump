@@ -166,6 +166,13 @@ needs clear information and a simple, free way to object: the `StoragePreference
 
 Fonts are self-hosted, so no request to Google Fonts. No analytics or trackers were found.
 
+## Phone app storage
+
+| Data                                                                                                              | Where                                                                                                                                                                 | Content                                                                | Lifetime / clearing                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Invoicing reads: invoicing settings, work log entries and invoices, with **the client's name, email and address** | Memory only (the query cache), not sealed: left out of the sealed offline cache (`CACHED_READS`, S23 ruling 6)                                                        | The answers of `GET /invoicing/settings`, `/work-logs` and `/invoices` | Gone when the app closes, and dropped on sign-out, session end and deletion; never written to the phone's storage            |
+| CSV and PDF files shared from Work log and invoicing (the work log and invoices CSVs, one invoice as a PDF)       | The `exports` folder in the app's cache folder (left out of backups); expo-print first writes the PDF to the cache `Print` folder and the app moves it into `exports` | The file the person chose to share                                     | Removed when the share sheet closes, shared or not; both folders are swept on launch, sign-out and deletion (`sweepExports`) |
+
 ## Data flows
 
 - Browser to web (Railway) to backend (Railway) to Postgres (Railway), all in `us-west2` (United States) today; the move to EU West is the owner's runbook `docs/runbooks/region-move.md` and has not been done. The browser also calls the backend with a bearer token.

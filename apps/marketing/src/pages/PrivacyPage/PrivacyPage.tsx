@@ -169,6 +169,12 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>They are in the copy of your data that you can download.</li>
         <li>
+          In the app on your phone, your clients&apos; details are shown but not kept on the phone.
+          If you share an invoice as a PDF or export a CSV file, the app makes the file, passes it
+          to your phone&apos;s share menu and deletes its own copy when the menu closes. Where the
+          file goes after that is up to you.
+        </li>
+        <li>
           They are deleted when you delete a draft invoice or a work log entry, delete your
           financial data or delete your account. Issued and paid invoices cannot be deleted one at a
           time.
@@ -366,6 +372,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.6, 10 December 2026: says how the app on your phone handles your clients&apos;
+          details, and the PDF and CSV files you share from it.
+        </li>
         <li>
           Version 0.5, 2 December 2026: removed the two optional questions after a check-in. Flump
           no longer asks them and has deleted the answers.
