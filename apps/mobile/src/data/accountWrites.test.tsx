@@ -79,6 +79,22 @@ describe("account writes", () => {
     ]);
   });
 
+  it("reads the other mortgages a home-pair save answers with as loosely as one account", async () => {
+    const propertyId = randomUUID();
+    const api = fakeApi({
+      "POST /accounts/home-pair": () => ({
+        property: saved(propertyId),
+        mortgage: null,
+        otherMortgages: [saved(randomUUID(), { someNewField: 1 })],
+      }),
+    });
+    const body = {
+      property: { accountId: propertyId, fields: {} },
+      otherMortgages: [{ accountId: randomUUID(), fields: { accountSubtype: "btl_mortgage" } }],
+    };
+    await expect(postHomePair(api.client, body, "key-4:home")).resolves.toBeUndefined();
+  });
+
   it("refuses a home pair with neither side, before any request", async () => {
     const api = fakeApi({});
     await expect(postHomePair(api.client, {}, "key")).rejects.toThrow();

@@ -161,10 +161,15 @@ export class FinanceController {
   @Post("accounts/home-pair")
   @HttpCode(200)
   async saveHomePair(@Req() req: AuthenticatedRequest, @Body() body: SaveHomePairRequest) {
-    const { property, mortgage } = await this.financeService.saveHomePair(req.user.id, body);
+    const { property, mortgage, otherMortgages } = await this.financeService.saveHomePair(
+      req.user.id,
+      body,
+    );
     return {
       property: property ? toPublicAccount(property) : null,
       mortgage: mortgage ? toPublicAccount(mortgage) : null,
+      // Absent when none were sent: JSON leaves an undefined key out.
+      otherMortgages: otherMortgages?.map(toPublicAccount),
     };
   }
 

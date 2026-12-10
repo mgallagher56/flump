@@ -1,6 +1,7 @@
-import type { CreateAccountRequest } from "@flump/api-contract";
+import type { CreateAccountRequest, SaveHomePairRequest } from "@flump/api-contract";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { Account } from "../../entities/account.entity";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository, fakeListQueryBuilder } from "../../testing/in-memory-repository";
 import { withManager } from "../../testing/with-manager";
@@ -155,6 +156,10 @@ const createMocks = () => {
   };
 };
 
+/** A saved account row, owned by u1. */
+const accountRow = (id: string, type: string): Account =>
+  Object.assign(new Account(), { id, userId: "u1", name: id, type, balance: 1 });
+
 describe("FinanceController & FinanceService", () => {
   it("handles account CRUD without seeding", async () => {
     const { controller, mockAccountRepo, mockAccountDetailRepo, mockAuditInsert } = createMocks();
@@ -229,6 +234,19 @@ describe("FinanceController & FinanceService", () => {
     await expect(
       controller.updateAccount(req, "acc-1", { fixedRateEndDate: "not-a-date" }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it("returns every mortgage the home-pair save wrote, the other mortgages included", async () => {
+    const { controller, service } = createMocks();
+    vi.spyOn(service, "saveHomePair").mockResolvedValueOnce({
+      property: accountRow("home", "Property"),
+      mortgage: accountRow("m1", "Mortgage"),
+      otherMortgages: [accountRow("m2", "Mortgage")],
+    });
+    const body: SaveHomePairRequest = { property: { accountId: "home", fields: {} } };
+    const saved = await controller.saveHomePair({ user: { id: "u1" } }, body);
+    expect(saved.otherMortgages?.map((m) => m.id)).toEqual(["m2"]);
+    expect(saved.otherMortgages?.[0]).not.toHaveProperty("userId");
   });
 
   it("handles bank connections listing", async () => {
