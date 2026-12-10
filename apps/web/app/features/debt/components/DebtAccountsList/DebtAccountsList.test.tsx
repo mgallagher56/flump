@@ -193,4 +193,33 @@ describe("DebtAccountsList: overdrawn current accounts", () => {
     expect(screen.queryByRole("list", { name: "Your debts" })).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
+
+  it("counts the overdrawn rows inside the cap of eight, the rest behind the drawer", () => {
+    const debts = Array.from({ length: 6 }, (_, i) => debt({ id: `d${i}`, name: `Debt ${i}` }));
+    const accounts = Array.from({ length: 4 }, (_, i) => ({
+      id: `c${i}`,
+      name: `Current ${i}`,
+      overdrawn: 10 + i,
+      limit: null,
+    }));
+    const { container } = customRender(
+      <DebtAccountsList {...baseProps} debts={debts} overdrawnAccounts={accounts} />,
+    );
+    // Six debts and two current accounts show; the last two wait in the drawer.
+    expect(container.querySelectorAll("[data-list-row]")).toHaveLength(8);
+    expect(
+      within(screen.getByRole("list", { name: "Overdrawn current accounts" })).getAllByRole(
+        "listitem",
+      ),
+    ).toHaveLength(2);
+    const trigger = screen.getByRole("button", { name: /More debts/ });
+    expect(trigger.textContent).toMatch(/2 more debts/);
+    fireEvent.click(trigger);
+    expect(
+      within(screen.getByRole("list", { name: "More overdrawn current accounts" })).getAllByRole(
+        "listitem",
+      ),
+    ).toHaveLength(2);
+    expect(container.querySelectorAll("[data-list-row]")).toHaveLength(10);
+  });
 });

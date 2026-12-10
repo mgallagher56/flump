@@ -65,8 +65,23 @@ export function DebtList({
       testID={`${testID}-row-${debt.id}`}
     />
   );
+  const overdrawnRow = (account: DebtListRow) => (
+    <AccountRow
+      key={account.id}
+      name={account.name}
+      typeLine={account.detail}
+      balance={account.balance}
+      onPress={onOpenAccount ? () => onOpenAccount(account.id) : undefined}
+      accessibilityHint={onOpenAccount ? viewAccount(account.name) : undefined}
+      testID={`${testID}-overdrawn-${account.id}`}
+    />
+  );
+  // The overdrawn rows follow the debts inside the same cap of eight: past it, both go in the drawer.
   const visible = debts.slice(0, VISIBLE_ROWS);
   const rest = debts.slice(VISIBLE_ROWS);
+  const overdrawnSlots = Math.max(0, VISIBLE_ROWS - debts.length);
+  const visibleOverdrawn = overdrawn.slice(0, overdrawnSlots);
+  const restOverdrawn = overdrawn.slice(overdrawnSlots);
   return (
     <View style={styles.base} testID={testID}>
       <SectionHeader
@@ -78,26 +93,17 @@ export function DebtList({
       />
       <Card variant="glass" padding="none">
         {visible.map(row)}
-        {rest.length > 0 ? (
+        {visibleOverdrawn.map(overdrawnRow)}
+        {rest.length + restOverdrawn.length > 0 ? (
           <CollapsibleDrawer
             label={LIST.showAll}
             openLabel={LIST.hideRest}
             testID={`${testID}-more`}
           >
             {rest.map(row)}
+            {restOverdrawn.map(overdrawnRow)}
           </CollapsibleDrawer>
         ) : null}
-        {overdrawn.map((account) => (
-          <AccountRow
-            key={account.id}
-            name={account.name}
-            typeLine={account.detail}
-            balance={account.balance}
-            onPress={onOpenAccount ? () => onOpenAccount(account.id) : undefined}
-            accessibilityHint={onOpenAccount ? viewAccount(account.name) : undefined}
-            testID={`${testID}-overdrawn-${account.id}`}
-          />
-        ))}
       </Card>
     </View>
   );
