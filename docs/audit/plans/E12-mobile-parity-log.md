@@ -422,3 +422,4 @@ Mobile follows the ruling. When the web PR merges, the row moves to table 1 with
 ```text
 | YYYY-MM-DD | What changed for the user on web | PR number | What the mobile app must do to match | Slice | Not started |
 ```
+| 2026-12-10 | Budget: an entry's add form (editor add row and the setup steps) is locked while it saves, so a change made after Add is not lost and Enter cannot add it twice. Cause of the Essential switch that seemed to flip back straight after an add | Budget lock PR | The entry sheet locks its fields while it saves, done in the same PR | Budget | Done |

@@ -715,6 +715,10 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
     );
   }
 
+  // While the add saves, the row is locked: the save sends what was there when Add was pressed, so
+  // a change made after that was never saved and the saved row then showed the old value (an
+  // Essential switch pressed straight after Add "flipped back", 10 Dec 2026). Text fields go read
+  // only rather than disabled, so a field pressed Enter in keeps focus.
   return (
     <form className={addRow()} onSubmit={(event) => void submit(event)}>
       <TextInput
@@ -723,6 +727,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
         data-testid={`budget-editor-new-name-${slug}`}
         id={`budget-editor-new-name-${slug}`}
         placeholder={NAME_EXAMPLES[category] ?? "Name"}
+        readOnly={adding}
         size="sm"
         value={name}
         onChange={(event) => setName(event.target.value)}
@@ -733,6 +738,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
             aria-label={`New entry amount in ${label}`}
             data-testid={`budget-editor-new-amount-${slug}`}
             id={`budget-editor-new-amount-${slug}`}
+            readOnly={adding}
             size="sm"
             value={amount}
             onValueChange={setAmount}
@@ -742,6 +748,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
           <Select
             aria-label={`How often for new entry in ${label}`}
             data-testid={`budget-editor-new-frequency-${slug}`}
+            disabled={adding}
             id={`budget-editor-new-frequency-${slug}`}
             options={FREQUENCY_OPTIONS}
             size="sm"
@@ -760,6 +767,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
               aria-label={`Essential: ${newLabel}`}
               checked={isEssential}
               data-testid={`budget-editor-new-essential-${slug}`}
+              disabled={adding}
               id={`budget-editor-new-essential-${slug}`}
               label="Essential"
               onChange={(event) => setIsEssential(event.target.checked)}
@@ -771,6 +779,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean }> = ({
       {partnerMode ? (
         <div className={ownershipCell()}>
           <EntryOwnershipField
+            disabled={adding}
             entryName={newLabel}
             idPrefix={`budget-editor-new-${slug}`}
             ownership={ownership}

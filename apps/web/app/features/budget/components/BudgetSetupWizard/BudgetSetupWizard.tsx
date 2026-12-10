@@ -289,7 +289,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   };
 
   const handleAddItem = async () => {
-    if (!newName.trim()) {
+    // Enter in a field while the add saves would send it twice.
+    if (!newName.trim() || adding) {
       return;
     }
     setAdding(true);
@@ -630,6 +631,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         </Button>
       );
     }
+    // While the add saves, the form is locked: the save sends what was there when Add was pressed,
+    // and the form then clears, so a change made after that was lost. Text fields go read only
+    // rather than disabled, so a field pressed Enter in keeps focus.
     return (
       <div ref={addPanelRef} className={addPanel()}>
         <div className={addRow()}>
@@ -638,6 +642,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
               <TextInput
                 id={field.id}
                 placeholder={ADD_PLACEHOLDERS[currentStep]}
+                readOnly={adding}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 onKeyDown={(e) => {
@@ -656,6 +661,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
               <CurrencyInput
                 id={field.id}
                 placeholder="0"
+                readOnly={adding}
                 value={newAmount}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -673,6 +679,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         {currentStep !== "income" && (
           <Switch
             checked={newIsEssential}
+            disabled={adding}
             hint={ESSENTIAL_SPENDING_HINT}
             id="budget-essential-expense-switch"
             label={ESSENTIAL_SPENDING_LABEL}

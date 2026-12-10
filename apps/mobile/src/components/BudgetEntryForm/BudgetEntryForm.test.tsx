@@ -184,6 +184,23 @@ describe("BudgetEntryForm", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  // The save sends what was there when Save was pressed and the sheet then closes, so a change made
+  // while it saves was lost: the fields are locked until it ends (10 Dec 2026).
+  it("while saving locks every field, so nothing changed then is lost", async () => {
+    const onSave = jest.fn();
+    await draw({ ...budgetEntryFormStates.saving, onSave });
+    expect(screen.getByLabelText(/^Name/).props.editable).toBe(false);
+    expect(screen.getByLabelText(/^Amount/).props.editable).toBe(false);
+    const essential = screen.getByRole("switch", { name: "Essential spending" });
+    expect(essential).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Expenses/ })).toBeDisabled();
+    const user = userEvent.setup();
+    await user.press(essential);
+    await user.press(screen.getByRole("radio", { name: /Expenses/ }));
+    expect(essential).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Bills/ })).toBeChecked();
+  });
+
   it("shows what went wrong with the last save", async () => {
     await draw(budgetEntryFormStates.failed);
     expect(

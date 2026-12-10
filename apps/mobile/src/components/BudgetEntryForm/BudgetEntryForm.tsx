@@ -130,8 +130,11 @@ export function BudgetEntryForm({
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {invalid ? <InlineAlert message={EDITOR.fixFields} testID={`${testID}-fix`} /> : null}
+      {/* While it saves the fields are locked: the save sends what was there when Save was pressed
+          and the sheet then closes, so a change made after that was lost (10 Dec 2026). */}
       <FormField label={EDITOR.name} error={nameError}>
         <TextField
+          editable={!saving}
           value={values.name}
           onChangeText={(name) => set("name", name)}
           accessibilityLabel={EDITOR.name}
@@ -140,6 +143,7 @@ export function BudgetEntryForm({
       </FormField>
       <FormField label={EDITOR.amount} error={amountError}>
         <CurrencyInput
+          editable={!saving}
           value={values.amount}
           onValueChange={(amount, text) => {
             set("amount", amount);
@@ -151,6 +155,7 @@ export function BudgetEntryForm({
       </FormField>
       <OptionList
         label={EDITOR.frequency}
+        disabled={saving}
         options={FREQUENCY_OPTIONS}
         value={values.frequency}
         onChange={(frequency) => set("frequency", frequency)}
@@ -158,6 +163,7 @@ export function BudgetEntryForm({
       />
       <OptionList
         label={EDITOR.category}
+        disabled={saving}
         options={options}
         value={values.category}
         onChange={(category) => set("category", category)}
@@ -166,6 +172,7 @@ export function BudgetEntryForm({
       {values.category === INCOME ? null : (
         <Switch
           label={EDITOR.essential}
+          disabled={saving}
           hint={EDITOR.essentialHint}
           value={values.isEssential}
           onValueChange={(isEssential) => set("isEssential", isEssential)}

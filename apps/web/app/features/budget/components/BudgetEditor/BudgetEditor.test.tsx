@@ -941,6 +941,50 @@ describe("BudgetEditor", () => {
     expect(document.activeElement).toBe(add);
   });
 
+  // The add sends what was typed when Add was pressed. While it saves, the row's fields are locked:
+  // a change made then was never sent, and the saved row showed the old value once the row closed
+  // (an Essential switch pressed straight after Add "flipped back", 10 Dec 2026).
+  it("locks the add row's fields while it saves, so nothing changed then is lost", async () => {
+    let finish: (() => void) | undefined;
+    const onAdd = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    setup({ onAdd, partnerMode: true });
+    fireEvent.click(screen.getByTestId("budget-editor-open-add-expenses"));
+    fireEvent.change(screen.getByTestId("budget-editor-new-name-expenses"), {
+      target: { value: "Swimming" },
+    });
+    fireEvent.click(screen.getByTestId("budget-editor-add-expenses"));
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    const essential = screen.getByRole("switch", {
+      name: "Essential: Swimming",
+    });
+    expect(essential).toHaveProperty("disabled", true);
+    // Text fields go read only, so one pressed Enter in keeps focus.
+    for (const id of ["name", "amount"]) {
+      expect(screen.getByTestId(`budget-editor-new-${id}-expenses`)).toHaveProperty(
+        "readOnly",
+        true,
+      );
+    }
+    expect(screen.getByTestId("budget-editor-new-frequency-expenses")).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(screen.getByTestId("budget-editor-new-expenses-ownership")).toHaveProperty(
+      "disabled",
+      true,
+    );
+    fireEvent.click(essential);
+    expect(essential).toHaveProperty("checked", false);
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ isEssential: false }));
+    finish?.();
+    await waitFor(() => expect(screen.queryByTestId("budget-editor-new-name-expenses")).toBeNull());
+  });
+
   it("asks before removing, naming the entry, then deletes", async () => {
     const { onDelete } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Delete Rent" }));
