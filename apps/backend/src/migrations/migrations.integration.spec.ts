@@ -3892,6 +3892,39 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await payloadOf(plain)).toEqual(before);
     });
 
+    it("negates only refs whose own entries are all Overdraft, never a ref listed twice", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      // A pre-deploy batch listing "dup" once as Overdraft and once as Saving: its balances cannot
+      // be told apart, so none is negated (its commit refuses the duplicate ref anyway).
+      const open = await stageBatch({
+        accounts: [
+          { ref: "dup", name: "Bank overdraft", type: "Overdraft" },
+          { ref: "dup", name: "Rainy day", type: "Saving" },
+          { ref: "od", name: "Other overdraft", type: "Overdraft" },
+        ],
+        balances: [
+          { accountRef: "dup", month: "2026-10", value: 800 },
+          { accountRef: "od", month: "2026-10", value: 50 },
+        ],
+        chunkKeys: [],
+      });
+
+      await ds.runMigrations();
+      expect(await payloadOf(open)).toEqual({
+        accounts: [
+          { ref: "dup", name: "Bank overdraft", type: "Current", importedAs: "Overdraft" },
+          { ref: "dup", name: "Rainy day", type: "Saving" },
+          { ref: "od", name: "Other overdraft", type: "Current", importedAs: "Overdraft" },
+        ],
+        balances: [
+          { accountRef: "dup", month: "2026-10", value: 800 },
+          { accountRef: "od", month: "2026-10", value: -50 },
+        ],
+        chunkKeys: [],
+      });
+    });
+
     it("logs counts only, and a second run changes nothing", async () => {
       await ds.runMigrations();
       await undoThrough(NAME);
