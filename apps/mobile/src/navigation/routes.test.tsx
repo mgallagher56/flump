@@ -42,6 +42,7 @@ import { fail, fakeApi, fakePage, testQueryClient } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
 import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
+import { ownerHousehold } from "../features/mortgage/mortgageTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
@@ -535,6 +536,27 @@ describe("the signed-in routes", () => {
     expect(budget.router.getPathname()).toBe("/budget");
     expect(appStack(budget.router)).toEqual(["(tabs)"]);
     expect(tab("Budget").props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("Mortgage estimates' rate change link opens Mortgage on top, its what-if on the rate change tool, then forgets the request", async () => {
+    // The home owner: a complete residential mortgage, so Mortgage has its what-if.
+    const { router } = await openApp(
+      "/page/mortgage-estimates",
+      { status: "signedIn" },
+      ownerHousehold(),
+    );
+    await userEvent.setup().press(
+      await screen.findByRole("link", {
+        name: "See what a rate change would do to your mortgage",
+      }),
+    );
+    expect(router.getPathname()).toBe("/page/mortgage");
+    expect(await screen.findByTestId("mortgage-what-if-rate")).toBeOnTheScreen();
+    // Taken once: the route no longer asks, so a later visit starts on overpayment.
+    expect(router.getSearchParams()).toEqual({ key: "mortgage" });
+    // Back returns to the estimates.
+    await act(async () => appRouter.back());
+    expect(await screen.findByTestId("mortgage-estimates")).toBeOnTheScreen();
   });
 
   it("flump://page/connectAi opens the app's Connect AI screen, not a placeholder (S16)", async () => {

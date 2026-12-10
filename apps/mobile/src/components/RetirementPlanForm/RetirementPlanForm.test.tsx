@@ -32,6 +32,14 @@ const formId = (suffix: string) => screen.getByTestId(`retirement-plan-form-${su
 describe("RetirementPlanForm", () => {
   beforeEach(() => jest.useRealTimers());
 
+  it("inside a section (headed off) leaves the title and description to the section's header", async () => {
+    const { ui } = renderForm({ headed: false });
+    await render(ui());
+    expect(screen.queryByRole("header", { name: PLAN_DETAILS.title })).toBeNull();
+    expect(screen.queryByText(PLAN_DETAILS.description)).toBeNull();
+    expect(formId("retirement-age").props.value).toBe("65");
+  });
+
   it("seeds every field from the saved plan and opens the GOV.UK State Pension link", async () => {
     const { ui } = renderForm();
     await render(ui());

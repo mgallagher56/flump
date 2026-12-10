@@ -16,6 +16,7 @@ import {
   RetirementSectionPage,
   SavingsSectionPage,
   SelfAssessmentSectionPage,
+  useOpenMortgageRateChange,
 } from "../../../src/navigation/sectionPages";
 import {
   AI_GUIDE_MARKETING_PATH,
@@ -86,6 +87,7 @@ export default function MorePageRoute() {
 function MorePageBody({ pageKey: key }: { pageKey: string }) {
   const shell = useShell();
   const openTab = useOpenTab();
+  const openRateChange = useOpenMortgageRateChange();
 
   if (key === MORTGAGE_ESTIMATES_KEY) {
     return (
@@ -98,6 +100,7 @@ function MorePageBody({ pageKey: key }: { pageKey: string }) {
             marketingOrigin={shell.marketingOrigin}
             onOpenPay={() => openTab("/pay")}
             onOpenBudget={() => openTab("/budget")}
+            onOpenRateChange={openRateChange}
           />
         </OfflineReading>
       </>

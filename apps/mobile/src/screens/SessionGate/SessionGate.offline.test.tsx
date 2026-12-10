@@ -586,32 +586,36 @@ async function budgetPage(status: "restoredOffline" | "signedIn") {
 }
 
 describe("the Budget from saved figures (E12 S10)", () => {
-  it("offline: the saved figures with their age, and no Edit budget, editor or switch", async () => {
+  it("offline: the saved figures with their age, and no Edit budget, editor or way into it", async () => {
     const api = await budgetPage("restoredOffline");
     expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
     expect(screen.getByText(/£2,085/)).toBeOnTheScreen();
     expect(screen.getByText(/£1,960/)).toBeOnTheScreen();
     expect(screen.queryByTestId("budget-categories-edit")).toBeNull();
     expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "How long your money lasts" }));
     await fireEvent.press(screen.getByRole("button", { name: "Show what counts" }));
     await settle();
-    for (const row of screen.getAllByRole("switch")) {
-      expect(row.props.accessibilityState).toMatchObject({ disabled: true });
-    }
+    // The Essential switch lives in Edit budget only (choice D), which offline does not open.
+    expect(screen.queryAllByRole("switch", { name: "Eating out" })).toHaveLength(0);
+    expect(
+      screen.queryByRole("button", { name: "Change what is essential in Edit budget" }),
+    ).toBeNull();
     // The what-if zone stays: it sends nothing.
     expect(screen.getByTestId("runway")).toBeOnTheScreen();
     expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
   });
 
-  it("online: Edit budget and the own entries' switches are there", async () => {
+  it("online: Edit budget and the way into it from what Breathing room counts are there", async () => {
     await budgetPage("signedIn");
     expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
     expect(screen.getByTestId("budget-categories-edit")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "How long your money lasts" }));
     await fireEvent.press(screen.getByRole("button", { name: "Show what counts" }));
     await settle();
     expect(
-      screen.getByRole("switch", { name: "Eating out" }).props.accessibilityState,
-    ).toMatchObject({ disabled: false });
+      screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
+    ).toBeOnTheScreen();
   });
 });
 

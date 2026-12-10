@@ -5,6 +5,7 @@ import {
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
   OFFLINE_CACHE_KEY,
+  SECTION_OPEN_KEY,
   THEME_KEY,
 } from "../device/storageKeys";
 import { deviceKeys } from "./deviceKeys";
@@ -121,6 +122,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [HIDE_AMOUNTS_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 7 }],
+      [SECTION_OPEN_KEY, { keychainAccessible: 7 }],
     ]);
     expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);
   });

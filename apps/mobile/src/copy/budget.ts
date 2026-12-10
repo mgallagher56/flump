@@ -155,6 +155,20 @@ export const BREATHING_ROOM = {
   essentialsWorking: "Essential spending",
 } as const;
 
+/**
+ * Web's one section for breathing room, what it counts and the runway what-if (collapsible
+ * sections spec, choice C): its title, and the closed summary that still says the saved figure.
+ */
+export const MONEY_LASTS = {
+  title: "How long your money lasts",
+  summaryUnsaved: "Add your essential spending to see your Breathing room.",
+} as const;
+
+/** Web's closed summary with a saved figure: "Breathing room: about 4.5 months." */
+export function moneyLastsSummary(phrase: string): string {
+  return `${BREATHING_ROOM.label}: ${phrase}.`;
+}
+
 /** Web's source line under the figure. */
 export function breathingRoomSource(liquidCash: number, monthlyEssentials: number): string {
   return `From your savings of ${pounds(liquidCash)} and essentials of ${pounds(monthlyEssentials)} a month.`;

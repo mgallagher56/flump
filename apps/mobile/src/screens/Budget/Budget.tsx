@@ -350,17 +350,6 @@ function Ready({
     setToast({ message, count: toasts.current });
   };
 
-  const setEssential = async (id: string, isEssential: boolean) => {
-    const result = await writes.update(id, { isEssential });
-    if (result === "saved") {
-      setActionError(null);
-      say(EDITOR.saved);
-    } else {
-      setActionError(result === "conflict" ? EDITOR.conflict : EDITOR.saveFailed);
-    }
-    return result;
-  };
-
   return (
     <>
       <TaxRatesStatusBanner rates={page.ratesContext} />
@@ -475,14 +464,13 @@ function Ready({
               monthly: row.monthly,
               fixedReason: row.fixedReason,
               counted: row.counted,
-              // Joint and linked entries are read-only on the phone, their essential flag too.
-              editable: !offline && editableRow(row.entry, saved) !== null,
             }))}
             counted={page.basis.counted}
-            onSetEssential={setEssential}
             onViewSavings={onOpenAccounts}
+            // The Essential switch lives in Edit budget only (choice D); offline nothing is edited.
+            onEditEssentials={offline ? undefined : () => setView("editing")}
+            whatIf={<Runway page={page} />}
           />
-          <Runway page={page} />
         </>
       )}
       {/* The same line for everyone, never triggered by their figures (ruling 1, R3, R4). */}

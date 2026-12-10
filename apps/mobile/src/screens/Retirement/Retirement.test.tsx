@@ -14,11 +14,13 @@ import { formatCurrency } from "@flump/format";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { Linking } from "react-native";
-import { PLAN_DETAILS } from "../../copy/retirement";
+import { AccessibilityInfo, Linking, ScrollView } from "react-native";
+import { PLAN_DETAILS, planDetailsSummary } from "../../copy/retirement";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";
 import { AppRetirementPlan, usePlanReading } from "../../data/retirementPlan";
+import { memorySectionOpenStore } from "../../device/sectionOpen";
+import type { SectionOpenStore } from "../../device/sectionOpen";
 import { withJoint } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import {
@@ -31,6 +33,7 @@ import {
 import type { RetirementHousehold } from "../../features/retirement/retirementTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OfflineReading } from "../OfflineReading/OfflineReading";
 import { Retirement } from "./Retirement";
@@ -45,6 +48,12 @@ type Api = ReturnType<typeof fakeApi>;
 
 /** 1 June 2027: tax year 2027/28, which has no Scottish rates yet. */
 const JUNE_2027 = () => new Date("2027-06-01T12:00:00Z");
+
+/**
+ * The person left "Your plan details" open on this phone, so the form tests read it as they did
+ * before the section could close. The default states have their own tests ("plan details section").
+ */
+const detailsLeftOpen = () => memorySectionOpenStore({ "retirement.plan-details": true });
 
 /** The household's reads and its saved plan, as the backend answers them. */
 const planRoutes = (h: RetirementHousehold, overrides: Parameters<typeof routes>[1] = {}) =>
@@ -83,12 +92,15 @@ async function retirement(
     scheme = "light",
     now = NOW,
     sealedPlan,
+    sections = detailsLeftOpen(),
   }: {
     shell?: Shell;
     scheme?: "light" | "dark";
     now?: () => Date;
     /** A plan already in memory, as the offline restore puts it there. */
     sealedPlan?: unknown;
+    /** The open sections kept on this phone: by default the plan details were left open. */
+    sections?: SectionOpenStore;
   } = {},
 ) {
   const props = { onSignOut: jest.fn(), onOpenPension: jest.fn() };
@@ -103,9 +115,11 @@ async function retirement(
   );
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
-      <ShellContext.Provider value={shell}>
-        {shell.offline ? <PlanRoute now={() => now().getTime()}>{screenUi}</PlanRoute> : screenUi}
-      </ShellContext.Provider>
+      <SectionOpenProvider store={sections}>
+        <ShellContext.Provider value={shell}>
+          {shell.offline ? <PlanRoute now={() => now().getTime()}>{screenUi}</PlanRoute> : screenUi}
+        </ShellContext.Provider>
+      </SectionOpenProvider>
     </ThemeProvider>,
     api.client,
     queryClient,
@@ -494,8 +508,99 @@ describe("Retirement", () => {
     });
   });
 
+  describe("plan details section (collapsible sections, choice E)", () => {
+    const DETAILS = "Your plan details";
+    const detailsToggle = () => screen.getByRole("button", { name: DETAILS });
+
+    it("with an estimate and nothing kept, starts closed to the saved plan's summary", async () => {
+      const sections = memorySectionOpenStore();
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())), { sections });
+      await screen.findByTestId("retirement-hero");
+      expect(detailsToggle().props.accessibilityState).toMatchObject({ expanded: false });
+      // The owner's saved plan: retirement age 65, until age 90, a typed £30,000 target.
+      expect(detailsToggle().props.accessibilityHint).toBe(
+        "Retirement age 65. Until age 90. Target £30,000 a year.",
+      );
+      expect(screen.queryByTestId("retirement-plan-form")).toBeNull();
+      expect(screen.queryByText("Save plan")).toBeNull();
+    });
+
+    it("with no estimate yet, starts open: the form is how to get one", async () => {
+      const base = renterRetirementHousehold();
+      const h = { ...base, plan: retirementPlanDto(base.profile.userId, {}, { saved: false }) };
+      await retirement(fakeApi(planRoutes(h)), { sections: memorySectionOpenStore() });
+      await screen.findByTestId("retirement-add-plan-details");
+      expect(detailsToggle().props.accessibilityState).toMatchObject({ expanded: true });
+      expect(screen.getByTestId("retirement-plan-form")).toBeOnTheScreen();
+    });
+
+    it("is remembered on this phone: opened once, it opens on the next visit", async () => {
+      const sections = memorySectionOpenStore();
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())), { sections });
+      await screen.findByTestId("retirement-hero");
+      await user().press(detailsToggle());
+      expect(screen.getByTestId("retirement-plan-form")).toBeOnTheScreen();
+      expect(sections.read("retirement.plan-details")).toBe(true);
+      await screen.unmount();
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())), { sections });
+      await screen.findByTestId("retirement-hero");
+      expect(detailsToggle().props.accessibilityState).toMatchObject({ expanded: true });
+    });
+
+    it("the what-if reads Estimate a change, and its Update your details opens the details, scrolls and moves focus, unremembered", async () => {
+      const focus = jest
+        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
+        .mockImplementation(() => {});
+      const focusEvent = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      const sections = memorySectionOpenStore();
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())), { sections });
+      await screen.findByTestId("retirement-hero");
+      await fireEvent(screen.getByTestId("retirement-plan-details"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 720, width: 358, height: 120 } },
+      });
+      expect(screen.getByRole("header", { name: "Estimate a change" })).toBeOnTheScreen();
+      expect(
+        screen.getByRole("button", { name: "Show estimate: change your plan" }),
+      ).toBeOnTheScreen();
+      await openZone();
+      await user().press(screen.getByRole("button", { name: "Update your details" }));
+      expect(detailsToggle().props.accessibilityState).toMatchObject({ expanded: true });
+      expect(screen.getByTestId("retirement-plan-form")).toBeOnTheScreen();
+      expect(scrollTo).toHaveBeenCalledWith({ y: 720, animated: false });
+      // The section's title takes a screen reader's focus, by node handle or by the view's event.
+      expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(1);
+      // Opened for the person, not by them: nothing is kept.
+      expect(sections.read("retirement.plan-details")).toBeUndefined();
+      focus.mockRestore();
+      focusEvent.mockRestore();
+      scrollTo.mockRestore();
+    });
+
+    it("the closed summary reads only saved facts, with web's words for a budget target and for none", () => {
+      expect(
+        planDetailsSummary({
+          retirementAge: 62,
+          planToAge: 90,
+          target: { kind: "typed", yearlyAmount: 24_000 },
+        }),
+      ).toBe("Retirement age 62. Until age 90. Target £24,000 a year.");
+      expect(planDetailsSummary({ retirementAge: 62, target: { kind: "budget" } })).toBe(
+        "Retirement age 62. Target from your budget lines.",
+      );
+      expect(planDetailsSummary({ retirementAge: null, planToAge: null, target: null })).toBe(
+        "Add your retirement age and target to see an estimate.",
+      );
+      expect(planDetailsSummary(null)).toBe(
+        "Add your retirement age and target to see an estimate.",
+      );
+    });
+  });
+
   describe("details, links and order", () => {
-    it("web's order: hero, strip, zone, unused savings, self-employed, MoneyHelper, plan details", async () => {
+    it("web's order: hero, strip, plan details, zone, unused savings, self-employed, MoneyHelper", async () => {
       await retirement(fakeApi(planRoutes(selfEmployedRetirementHousehold())));
       await screen.findByTestId("retirement-hero");
       const ids = testIdsInOrder();
@@ -504,11 +609,11 @@ describe("Retirement", () => {
         "retirement-subtitle",
         "retirement-hero",
         "retirement-strip",
+        "retirement-plan-details",
         "retirement-what-if-zone",
         "retirement-unused-savings",
         "retirement-self-employed",
         "retirement-moneyhelper",
-        "retirement-plan-details",
       ].map(at);
       expect(order.every((i) => i >= 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
@@ -517,7 +622,10 @@ describe("Retirement", () => {
     it("Your plan details: seeded with saved values, GOV.UK link and Save plan", async () => {
       await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
       await screen.findByTestId("retirement-hero");
-      expect(screen.getByRole("header", { name: "Your plan details" })).toBeOnTheScreen();
+      // The section's title is its show and hide control (choice E), open as it was left.
+      expect(
+        screen.getByRole("button", { name: "Your plan details" }).props.accessibilityState,
+      ).toMatchObject({ expanded: true });
       expect(screen.getByTestId("retirement-plan-form-retirement-age").props.value).toBe("65");
       expect(screen.getByTestId("retirement-plan-form-plan-to-age").props.value).toBe("90");
       expect(screen.getByTestId("retirement-plan-form-typed-target").props.value).toBe("30,000");
@@ -767,8 +875,9 @@ describe("Retirement", () => {
       expect(screen.queryByTestId("retirement-plan-form")).toBeNull();
       expect(screen.queryByText("Save plan")).toBeNull();
 
-      expect(screen.getByRole("header", { name: PLAN_DETAILS.title })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: PLAN_DETAILS.title })).toBeOnTheScreen();
       expect(screen.getByText(PLAN_DETAILS.readOnlyDescription)).toBeOnTheScreen();
+      expect(screen.queryByText(PLAN_DETAILS.description)).toBeNull();
       expect(screen.getByLabelText("Retirement age, 65")).toBeOnTheScreen();
       expect(
         screen.getByLabelText("How long should your money last?, Until age 90"),

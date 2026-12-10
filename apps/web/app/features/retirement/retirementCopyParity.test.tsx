@@ -27,6 +27,11 @@ interface MobileRetirement {
   PLAN_DETAILS: Words;
   ageInputError(min: number, max: number): string;
   extraMonthlyInputError(max: string): string;
+  planDetailsSummary(plan: {
+    retirementAge?: number | null;
+    planToAge?: number | null;
+    target?: { kind: "typed"; yearlyAmount: number } | { kind: "budget" } | null;
+  }): string;
 }
 
 async function load(): Promise<MobileRetirement> {
@@ -74,6 +79,26 @@ describe("the mobile Retirement screen says what web's Retirement page says", ()
     expect(m.extraMonthlyInputError("£2,000")).toBe(
       "Enter a whole number of pounds from £0 to £2,000.",
     );
+  });
+
+  it("the plan details' closed summary says what web's says (choice E)", async () => {
+    const m = await load();
+    // Web builds the same three parts from the saved plan, in this order, and the same fallback.
+    expect(planner).toContain("parts.push(`Retirement age ${plan.retirementAge}.`);");
+    expect(planner).toContain("parts.push(`${untilAgeText(plan.planToAge)}.`);");
+    expect(planner).toContain(
+      "parts.push(`Target ${retirementWholePounds(plan.target.yearlyAmount)} a year.`);",
+    );
+    expect(planner).toContain(`parts.push("${m.PLAN_DETAILS.summaryBudgetTarget}");`);
+    expect(planner).toContain(`: "${m.PLAN_DETAILS.summaryEmpty}";`);
+    expect(planner).toContain('PLAN_DETAILS_KEY = "retirement.plan-details"');
+    expect(
+      m.planDetailsSummary({
+        retirementAge: 62,
+        planToAge: 90,
+        target: { kind: "typed", yearlyAmount: 24_000 },
+      }),
+    ).toBe("Retirement age 62. Until age 90. Target £24,000 a year.");
   });
 
   it("the what-if zone: its title, inputs, choices and the empty result", async () => {

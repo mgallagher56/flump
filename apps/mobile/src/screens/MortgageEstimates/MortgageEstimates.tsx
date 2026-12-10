@@ -3,8 +3,6 @@ import {
   estimatesBudgetLoanInput,
   estimatesDefaultMonthlyPayment,
   estimatesIncomeInput,
-  estimatesRateChangeLoan,
-  estimatesRateChangeRate,
   estimatesShowsStampDuty,
   estimatesStampDutyFromTool,
   housingRoomShown,
@@ -15,6 +13,8 @@ import {
 } from "@flump/finance-engine/mortgage-estimates";
 import type { MortgageEstimatesScenario } from "@flump/finance-engine/mortgage-estimates";
 import { useMemo, useState } from "react";
+import { View } from "react-native";
+import { Button } from "../../components/Button/Button";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { HousingRoomDetails } from "../../components/HousingRoomDetails/HousingRoomDetails";
@@ -52,6 +52,8 @@ export interface MortgageEstimatesProps {
   onOpenPay: () => void;
   /** Opens the Budget tab. */
   onOpenBudget: () => void;
+  /** Opens Mortgage with its rate change tool open (web's `/app/mortgage?tool=rate-change`). */
+  onOpenRateChange: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -69,6 +71,7 @@ export function MortgageEstimates({
   marketingOrigin,
   onOpenPay,
   onOpenBudget,
+  onOpenRateChange,
   now = () => new Date(),
 }: MortgageEstimatesProps) {
   const data = useMortgageEstimatesData(now);
@@ -96,6 +99,7 @@ export function MortgageEstimates({
         skeleton={skeleton}
         onOpenPay={onOpenPay}
         onOpenBudget={onOpenBudget}
+        onOpenRateChange={onOpenRateChange}
         now={now}
       />
     </Screen>
@@ -105,6 +109,7 @@ export function MortgageEstimates({
 interface ReadyProps {
   onOpenPay: () => void;
   onOpenBudget: () => void;
+  onOpenRateChange: () => void;
   now: () => Date;
 }
 
@@ -145,7 +150,7 @@ function Body({
   return <Ready saved={data.saved} {...props} />;
 }
 
-/** Every value the zone holds: the three tools and the stamp duty section. */
+/** Every value the zone holds: the two tools and the stamp duty section. */
 type ZoneValues = EstimateToolValues &
   Pick<
     MortgageEstimatesScenario,
@@ -163,9 +168,6 @@ const TOOL_KEYS = [
   "secondAnnualIncomeGbp",
   "lowMultiple",
   "highMultiple",
-  "rateChangeLoanGbp",
-  "rateChangeRatePct",
-  "rateChangeDeltaPct",
   "stampDutyPriceGbp",
   "propertyJurisdiction",
   "allFirstTimeBuyersMainHome",
@@ -178,6 +180,7 @@ function Ready({
   saved,
   onOpenPay,
   onOpenBudget,
+  onOpenRateChange,
   now,
 }: { saved: MortgageEstimatesPage } & ReadyProps) {
   const theme = useTheme();
@@ -217,7 +220,11 @@ function Ready({
       return { ...was, [key]: value };
     });
 
-  const est = useEstimates(values, tool, saved);
+  const est = useEstimates(values, tool);
+  // Rate change lives on Mortgage, with the real loan (choice F): offered with a saved balance and
+  // rate. A mortgage is stored as minus the amount owed (`accountBalanceStored`), so any balance
+  // other than £0 counts.
+  const hasMortgage = (saved.mortgageBalanceGbp ?? 0) !== 0 && (saved.mortgageRatePct ?? 0) > 0;
 
   return (
     <>
@@ -273,9 +280,21 @@ function Ready({
           tool={tool}
           onToolChange={setTool}
           propertyTax={est.propertyTax}
-          rateChange={est.rateChange}
           referenceDate={referenceDate}
         />
+        {hasMortgage ? (
+          <View testID="estimates-rate-change-link">
+            <Button
+              label={ESTIMATES.rateChangeLink}
+              variant="link"
+              size="sm"
+              accessibilityRole="link"
+              style={styles.rateChangeLink}
+              testID="estimates-rate-change-link-button"
+              onPress={onOpenRateChange}
+            />
+          </View>
+        ) : null}
         <StampDutyEstimate
           propertyPriceGbp={values.stampDutyPriceGbp}
           jurisdiction={values.propertyJurisdiction}
@@ -295,10 +314,10 @@ function Ready({
 
 /**
  * What the zone's parts read from each other, as web's container: the tax answers the loan tools
- * take off the deposit, the price the stamp duty section uses, the loan and rate "If rates change"
- * starts from, and whether a tax figure shows. Every rule is the engine's.
+ * take off the deposit, the price the stamp duty section uses, and whether a tax figure shows.
+ * Every rule is the engine's.
  */
-function useEstimates(values: ZoneValues, tool: EstimateTool, saved: MortgageEstimatesPage) {
+function useEstimates(values: ZoneValues, tool: EstimateTool) {
   const { propertyJurisdiction, allFirstTimeBuyersMainHome } = values;
   const { monthlyPaymentGbp, termYears, annualRatePct, depositGbp, buyingCostsGbp } = values;
   const { primaryAnnualIncomeGbp, secondAnnualIncomeGbp, lowMultiple, highMultiple } = values;
@@ -356,26 +375,11 @@ function useEstimates(values: ZoneValues, tool: EstimateTool, saved: MortgageEst
       }),
     [tool, budgetInput, budgetEstimate, incomeInput, propertyTax],
   );
-  const loanGbp = estimatesRateChangeLoan({
-    typedLoanGbp: values.rateChangeLoanGbp,
-    budgetEstimate,
-    savedBalanceGbp: saved.mortgageBalanceGbp,
-  });
-  const rateChangeRate = estimatesRateChangeRate({
-    typedRatePct: values.rateChangeRatePct,
-    loanToolRatePct: annualRatePct,
-    budgetEstimate,
-    savedRatePct: saved.mortgageRatePct,
-  });
-  const rateChange = useMemo(
-    () => ({ loanGbp, annualRatePct: rateChangeRate }),
-    [loanGbp, rateChangeRate],
-  );
   const showsStampDuty = estimatesShowsStampDuty({
     fromEstimate: stampDutyFromEstimate,
     propertyPriceGbp: values.stampDutyPriceGbp,
     jurisdiction: propertyJurisdiction,
     allFirstTimeBuyersMainHome,
   });
-  return { propertyTax, stampDutyFromEstimate, rateChange, showsStampDuty };
+  return { propertyTax, stampDutyFromEstimate, showsStampDuty };
 }

@@ -35,6 +35,11 @@ export const ESTIMATES = {
   loading: "Loading your mortgage estimates",
   /** When the page's reads fail. Mobile only. */
   loadErrorHeading: "We could not show your mortgage estimates",
+  /**
+   * Web's link line in place of the former "If rates change" tab (collapsible sections spec,
+   * choice F): shown with a saved mortgage balance and rate, it opens Mortgage's rate change.
+   */
+  rateChangeLink: "See what a rate change would do to your mortgage",
 } as const;
 
 /** Web's hero and strip of three. */

@@ -135,6 +135,10 @@ export const SHOW_DATA = { show: "Show data", hide: "Hide data" } as const;
 
 /* The account page (web's `AccountDetailContainer`, `AccountDetails`, `AccountDetailChart`) */
 
+/** Web's closed balance history line (collapsible sections spec): "4 months recorded". */
+export const historySummary = (months: number): string =>
+  `${months} ${months === 1 ? "month" : "months"} recorded`;
+
 export const ACCOUNT = {
   balanceLabel: "Current balance",
   owedLabel: "Amount owed",

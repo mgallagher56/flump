@@ -1,8 +1,9 @@
 /**
  * Every secure store key besides the refresh token (E12 S9): the theme and motion choices, the app
- * lock flag, since S7 the offline cache's key and since S18 the hide amounts flag, cleared together
- * by the iOS reinstall wipe (`reinstall.ts`). Sign-out keeps the theme and motion choices, so it
- * does not use this.
+ * lock flag, since S7 the offline cache's key, since S18 the hide amounts flag, and since the
+ * collapsible sections the remembered open sections, cleared together by the iOS reinstall wipe
+ * (`reinstall.ts`). Sign-out keeps the theme, motion and open section choices, so it does not use
+ * this.
  */
 import {
   CHECK_IN_REMINDER_ID_KEY,
@@ -11,6 +12,7 @@ import {
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
   OFFLINE_CACHE_KEY,
+  SECTION_OPEN_KEY,
   THEME_KEY,
 } from "../device/storageKeys";
 import type { Clearable } from "./reinstall";
@@ -29,6 +31,7 @@ export function deviceKeys(store: SecureStoreLike, accessible: number): Clearabl
         HIDE_AMOUNTS_KEY,
         CHECK_IN_REMINDER_KEY,
         CHECK_IN_REMINDER_ID_KEY,
+        SECTION_OPEN_KEY,
       ]) {
         try {
           await store.deleteItemAsync(key, options);

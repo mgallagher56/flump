@@ -15,11 +15,13 @@ import { createQueryClient } from "../src/data/queryClient";
 import { startQuietPlanRead } from "../src/data/retirementPlan";
 import { hideLogBoxInFixtureBuild } from "../src/device/fixtureLogBox";
 import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
+import { deviceSectionOpenStore } from "../src/device/sectionOpen";
 import { deviceThemePreferenceStore } from "../src/device/themePreference";
 import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired";
 import { useStackScreenOptions } from "../src/navigation/stackOptions";
 import { UpdateRequired } from "../src/screens/UpdateRequired/UpdateRequired";
 import { MotionProvider } from "../src/theme/MotionProvider/MotionProvider";
+import { SectionOpenProvider } from "../src/theme/SectionOpenProvider/SectionOpenProvider";
 import { holdSplashScreen, useSplashHandoff } from "../src/theme/splashHandoff";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider/ThemeProvider";
 
@@ -174,18 +176,22 @@ export default function RootLayout() {
   const [themeStore] = useState(deviceThemePreferenceStore);
   // The lasting Reduce motion choice, kept on this phone the same way (app redesign A9, G6).
   const [motionStore] = useState(deviceMotionPreferenceStore);
+  // Which collapsible sections were opened or closed, kept on this phone the same way (owner, 9 Dec).
+  const [sectionStore] = useState(deviceSectionOpenStore);
   return (
     <ThemeProvider store={themeStore}>
       <SplashRoot>
         <MotionProvider store={motionStore}>
-          {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
-          <SessionProvider app={app} problem={problem}>
-            <DataLayer queryClient={queryClient}>
-              <UpdateGate>
-                <ThemedStack />
-              </UpdateGate>
-            </DataLayer>
-          </SessionProvider>
+          <SectionOpenProvider store={sectionStore}>
+            {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
+            <SessionProvider app={app} problem={problem}>
+              <DataLayer queryClient={queryClient}>
+                <UpdateGate>
+                  <ThemedStack />
+                </UpdateGate>
+              </DataLayer>
+            </SessionProvider>
+          </SectionOpenProvider>
         </MotionProvider>
       </SplashRoot>
     </ThemeProvider>

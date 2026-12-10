@@ -29,6 +29,8 @@ import { ChartFigure } from "../../components/ChartFigure/ChartFigure";
 import { chartFigureStates } from "../../components/ChartFigure/ChartFigure.states";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
 import { collapsibleDrawerStates } from "../../components/CollapsibleDrawer/CollapsibleDrawer.states";
+import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
+import { collapsibleSectionStates } from "../../components/CollapsibleSection/CollapsibleSection.states";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import type { ConfirmDialogProps } from "../../components/ConfirmDialog/ConfirmDialog";
 import { confirmDialogStates } from "../../components/ConfirmDialog/ConfirmDialog.states";
@@ -400,6 +402,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DataList", DataList, dataListStates),
   entry("ChartFigure", ChartFigure, chartFigureStates),
   entry("CollapsibleDrawer", CollapsibleDrawer, collapsibleDrawerStates),
+  entry("CollapsibleSection", CollapsibleSection, collapsibleSectionStates),
   entry("Switch", Switch, switchStates),
   entry("OptionList", OptionList as ComponentType<OptionListProps<string>>, optionListStates),
   entry("TextField", TextField, textFieldStates),

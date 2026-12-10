@@ -253,6 +253,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         marketingOrigin={ORIGIN}
         onOpenPay={noop}
         onOpenBudget={noop}
+        onOpenRateChange={noop}
         now={NOW}
       />
     ),

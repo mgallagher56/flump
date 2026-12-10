@@ -1,4 +1,5 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback } from "react";
 import { usePlanReading } from "../data/retirementPlan";
 import { openSelfAssessmentSource, selfAssessmentLinks } from "../features/tax/selfAssessmentLinks";
 import { Debt } from "../screens/Debt/Debt";
@@ -10,6 +11,7 @@ import { Savings } from "../screens/Savings/Savings";
 import { SelfAssessment } from "../screens/SelfAssessment/SelfAssessment";
 import { useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
+import { tabPathFor, usePhoneTabs } from "./phoneTabs";
 import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
 
 /**
@@ -60,10 +62,36 @@ export function DebtSectionPage() {
   );
 }
 
-/** Shared Mortgage screen wrapper used by both `/(tabs)/mortgage` and `/page/mortgage`. */
+/** Mortgage's `tool` value that opens its what-if on the rate change tool (web's `?tool=`). */
+const RATE_CHANGE_TOOL = "rate-change";
+
+/**
+ * Mortgage estimates' "See what a rate change would do to your mortgage" (web's
+ * `/app/mortgage?tool=rate-change`): Mortgage's tab while it is on the bar, else `/page/mortgage`
+ * on top, so Back returns to the estimates.
+ */
+export function useOpenMortgageRateChange(): () => void {
+  const { activeKeys } = usePhoneTabs();
+  const openTab = useOpenTab();
+  return useCallback(() => {
+    const params = { tool: RATE_CHANGE_TOOL };
+    if (tabPathFor("mortgage", activeKeys)) {
+      openTab({ pathname: "/mortgage", params });
+    } else {
+      router.push({ pathname: "/page/[key]", params: { key: "mortgage", ...params } });
+    }
+  }, [activeKeys, openTab]);
+}
+
+/**
+ * Shared Mortgage screen wrapper used by both `/(tabs)/mortgage` and `/page/mortgage`.
+ * `?tool=rate-change`, from Mortgage estimates' rate change link, opens that tool once.
+ */
 export function MortgageSectionPage() {
   const shell = useShell();
   const openTab = useOpenTab();
+  const { tool } = useLocalSearchParams<{ tool?: string }>();
+  const forgetTool = useCallback(() => router.setParams({ tool: undefined }), []);
   return (
     <OfflineReading>
       <Mortgage
@@ -77,6 +105,8 @@ export function MortgageSectionPage() {
         onAddMortgage={() => addAccount("Mortgage")}
         onEditMortgage={editAccount}
         onOpenAccounts={() => openTab("/accounts")}
+        openRateChange={tool === RATE_CHANGE_TOOL}
+        onRateChangeOpened={forgetTool}
       />
     </OfflineReading>
   );

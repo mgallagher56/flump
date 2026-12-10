@@ -23,9 +23,14 @@ type Api = ReturnType<typeof fakeApi>;
 
 async function mortgage(
   api: Api,
-  { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
+  {
+    offline = false,
+    scheme = "light",
+    openRateChange = false,
+  }: { offline?: boolean; scheme?: "light" | "dark"; openRateChange?: boolean } = {},
 ) {
   const props = {
+    onRateChangeOpened: jest.fn(),
     onSignOut: jest.fn(),
     onAddMortgage: jest.fn(),
     onEditMortgage: jest.fn(),
@@ -36,7 +41,13 @@ async function mortgage(
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider value={{ offline } as never}>
-        <Mortgage {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
+        <Mortgage
+          {...props}
+          openRateChange={openRateChange}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+        />
       </ShellContext.Provider>
     </ThemeProvider>,
     api.client,
@@ -295,6 +306,24 @@ describe("Mortgage", () => {
       expect(screen.queryByTestId("mortgage-what-if-rate")).toBeNull();
       await user().press(screen.getByRole("button", { name: "Model a rate change" }));
       expect(screen.getByTestId("mortgage-what-if-rate")).toBeOnTheScreen();
+    });
+
+    it("from Mortgage estimates' link: the what-if opens on its rate change tool, and the request is taken once", async () => {
+      const props = await mortgage(fakeApi(routes(ownerHousehold())), { openRateChange: true });
+      await screen.findByTestId("mortgage-hero");
+      expect(
+        screen.getByRole("button", { name: "Hide estimate" }).props.accessibilityState,
+      ).toMatchObject({ expanded: true });
+      expect(screen.getByTestId("mortgage-what-if-rate")).toBeOnTheScreen();
+      expect(props.onRateChangeOpened).toHaveBeenCalledTimes(1);
+    });
+
+    it("with no request, the what-if starts closed on overpayment and nothing is taken", async () => {
+      const props = await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByTestId("mortgage-hero");
+      expect(screen.queryByTestId("mortgage-what-if-rate")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Hide estimate" })).toBeNull();
+      expect(props.onRateChangeOpened).not.toHaveBeenCalled();
     });
 
     it("a failed read is an error with Try again, never No mortgage added", async () => {

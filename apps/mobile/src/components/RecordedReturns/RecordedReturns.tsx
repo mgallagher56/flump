@@ -6,6 +6,7 @@ import {
   assumedReturnLine,
   assumesPaidIn,
   formatReturn,
+  investmentReturnsSummary,
   overallLabel,
   RETURNS,
   unreliableSentence,
@@ -13,8 +14,8 @@ import {
 } from "../../copy/savings";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Card } from "../Card/Card";
+import { CollapsibleSection } from "../CollapsibleSection/CollapsibleSection";
 import { DataList } from "../DataList/DataList";
-import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { Text } from "../Text/Text";
 import { createStyles } from "./RecordedReturns.styles";
 
@@ -32,7 +33,8 @@ export interface RecordedReturnsProps {
  * contribution it assumes and the standard investment line. A past figure, never a prediction. A
  * fall shows with a minus sign in the ordinary text colour. The person's own assumed return is a
  * separate line outside the card, so the two are not compared by placement. Nothing without an
- * investment account.
+ * investment account. Supplementary (collapsible sections spec, 9 Dec 2026): closed to how many
+ * accounts it covers, remembered on this phone.
  */
 export function RecordedReturns({ rows, testID = "recorded-returns" }: RecordedReturnsProps) {
   const theme = useTheme();
@@ -41,8 +43,13 @@ export function RecordedReturns({ rows, testID = "recorded-returns" }: RecordedR
     return null;
   }
   return (
-    <View style={styles.base} testID={testID}>
-      <SectionHeader title={RETURNS.heading} testID={`${testID}-header`} />
+    <CollapsibleSection
+      title={RETURNS.heading}
+      summary={investmentReturnsSummary(rows.length)}
+      tile={{ name: "chart-line", tone: "sage" }}
+      persistKey="savings.investment-returns"
+      testID={testID}
+    >
       {rows.map((row) => (
         <View key={row.id} style={styles.account} testID={`${testID}-${row.id}`}>
           <Card padding="md" style={styles.card}>
@@ -63,7 +70,7 @@ export function RecordedReturns({ rows, testID = "recorded-returns" }: RecordedR
           ) : null}
         </View>
       ))}
-    </View>
+    </CollapsibleSection>
   );
 }
 
