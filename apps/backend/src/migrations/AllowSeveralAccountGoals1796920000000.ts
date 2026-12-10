@@ -7,8 +7,9 @@ export const SEVERAL_GOALS_DOWN_REFUSAL =
 
 /**
  * Lets an account hold several goals, such as a holiday and a car (owner, 10 Dec 2026): drops the
- * one-goal-per-account unique index. `IDX_account_goals_user_account` still serves every lookup.
- * The caps per account and per user are kept by AccountGoalService.
+ * one-goal-per-account unique index. That index was also the one led by `account_id`, which the
+ * accounts foreign key needs (an account's delete cascades through it), so a plain index takes its
+ * place. The caps per account and per user are kept by AccountGoalService.
  */
 export class AllowSeveralAccountGoals1796920000000 implements MigrationInterface {
   name = "AllowSeveralAccountGoals1796920000000";
@@ -16,6 +17,9 @@ export class AllowSeveralAccountGoals1796920000000 implements MigrationInterface
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
     await queryRunner.query(`DROP INDEX IF EXISTS "UQ_account_goals_account_id"`);
+    await queryRunner.query(
+      `CREATE INDEX IF NOT EXISTS "IDX_account_goals_account_id" ON "account_goals" ("account_id")`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
@@ -34,5 +38,6 @@ export class AllowSeveralAccountGoals1796920000000 implements MigrationInterface
     await queryRunner.query(
       `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_account_goals_account_id" ON "account_goals" ("account_id")`,
     );
+    await queryRunner.query(`DROP INDEX IF EXISTS "IDX_account_goals_account_id"`);
   }
 }
