@@ -524,7 +524,7 @@ describe("NetWorthTrendBars", () => {
       expect(bar(container, "2026-09")?.getAttribute("opacity")).toBe("0.6");
       // No focus ring for a pointer.
       expect(container.querySelector("[data-focus-ring]")).toBeNull();
-      fireEvent.pointerOut(screen.getByTestId("net-worth-trend-plot"), {
+      fireEvent.pointerOut(screen.getByTestId("net-worth-trend"), {
         pointerType: "mouse",
         relatedTarget: document.body,
       });
@@ -544,7 +544,7 @@ describe("NetWorthTrendBars", () => {
       expect(readout()).toBeNull();
       fireEvent.click(hit(container, "2026-09"));
       expect(readout()?.textContent).toBe("September 2026: £1,000");
-      fireEvent.pointerOut(screen.getByTestId("net-worth-trend-plot"), {
+      fireEvent.pointerOut(screen.getByTestId("net-worth-trend"), {
         pointerType: "touch",
         relatedTarget: document.body,
       });
@@ -651,6 +651,53 @@ describe("NetWorthTrendBars", () => {
         ["195", "122"],
       ]);
       expect(hits.every((r) => r.getAttribute("height") === "100")).toBe(true);
+    });
+
+    it("splits a missed month's room between the bars either side, leaving no dead zone", () => {
+      // Slots: Aug bar (12), Sep dot (134), Oct bar (256); step 122.
+      // Aug: 12 - 61 = -49 to the midpoint (12 + 256) / 2 = 134, width 183.
+      // Oct: 134 to 256 + 61 = 317, width 183.
+      const { container } = render(
+        <NetWorthTrendBars
+          trend={trendOf([rec("2026-08", 1000), carried("2026-09", 1000), rec("2026-10", 1300)])}
+        />,
+      );
+      const hits = [...container.querySelectorAll("rect[data-hit]")];
+      expect(hits.map((r) => [r.getAttribute("x"), r.getAttribute("width")])).toEqual([
+        ["-49", "183"],
+        ["134", "183"],
+      ]);
+    });
+
+    it("keeps the readout while the pointer moves onto it, and clears when it leaves both", () => {
+      const { container } = render(<NetWorthTrendBars trend={three()} />);
+      fireEvent.pointerOver(hit(container, "2026-09"), { pointerType: "mouse" });
+      const shown = readout();
+      expect(shown?.textContent).toBe("September 2026: £1,000");
+      // From the bar onto the readout: still inside the chart.
+      fireEvent.pointerOut(hit(container, "2026-09"), {
+        pointerType: "mouse",
+        relatedTarget: shown,
+      });
+      expect(readout()?.textContent).toBe("September 2026: £1,000");
+      fireEvent.pointerOut(screen.getByTestId("net-worth-trend-readout"), {
+        pointerType: "mouse",
+        relatedTarget: document.body,
+      });
+      expect(readout()).toBeNull();
+    });
+
+    it("goes back to the keyboard's month when the pointer leaves", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<NetWorthTrendBars trend={three()} />);
+      await user.tab();
+      fireEvent.pointerOver(hit(container, "2026-09"), { pointerType: "mouse" });
+      expect(readout()?.textContent).toBe("September 2026: £1,000");
+      fireEvent.pointerOut(screen.getByTestId("net-worth-trend"), {
+        pointerType: "mouse",
+        relatedTarget: document.body,
+      });
+      expect(readout()?.textContent).toBe("November 2026: £4,000");
     });
 
     it("prints the readout with the printed figure (with its sign), not the spoken one", () => {
