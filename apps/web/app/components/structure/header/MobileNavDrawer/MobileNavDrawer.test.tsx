@@ -13,7 +13,9 @@ import MobileNavDrawer, {
 
 const mockLocation = { pathname: "/", search: "" };
 const mockRootData = {
-  current: undefined as { userProfile?: { employmentType?: string | null } } | undefined,
+  current: undefined as
+    | { userProfile?: { employmentType?: string | null; enabledPages?: Array<string> } }
+    | undefined,
 };
 
 vi.mock("react-router", async () => {
@@ -203,7 +205,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(screen.getAllByText("debt").length).toBeGreaterThan(0);
   });
 
-  test("shows Work log and invoicing only when signed in with employmentType self-employed", () => {
+  test("shows Work log and invoicing only when signed in, self-employed or with Self Assessment on", () => {
     mockRootData.current = undefined;
     const { rerender } = customRender(
       <MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />,
@@ -215,6 +217,13 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(screen.queryByRole("link", { name: /invoicing/i })).toBeNull();
 
     mockRootData.current = { userProfile: { employmentType: "self-employed" } };
+    rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("link", { name: /invoicing/i }).getAttribute("href")).toBe(
+      "/app/invoicing",
+    );
+
+    // A salary with self-employed work on the side: Self Assessment on is enough.
+    mockRootData.current = { userProfile: { employmentType: "employed", enabledPages: ["tax"] } };
     rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     expect(screen.getByRole("link", { name: /invoicing/i }).getAttribute("href")).toBe(
       "/app/invoicing",
@@ -346,6 +355,7 @@ describe("drawerLayout: the signed-in drawer beside the person's phone tabs", ()
   });
 
   it("Tax as a tab: Self Assessment leaves the drawer, as the tablet's Pay group holds it", () => {
+    // Self Assessment on also brings Work log and invoicing into Pay.
     const layout = layoutFor({
       phoneTabs: ["tax", "accounts", "budget"],
       enabledPages: ["accounts", "budget", "tax"],
@@ -354,7 +364,7 @@ describe("drawerLayout: the signed-in drawer beside the person's phone tabs", ()
       "taxAndPay",
       "navInline",
       // Pay left the phone bar, so Take-home pay shows on phones under the group heading.
-      ["takeHome:shown"],
+      ["takeHome:shown", "invoicing:shown"],
     ]);
   });
 });
