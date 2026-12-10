@@ -50,6 +50,7 @@ export * from "./retirement-tax.js";
 export * from "./round-estimate.js";
 export * from "./sample-households.js";
 export * from "./savings-interest.js";
+export * from "./savings-goals.js";
 export * from "./savings-page.js";
 export * from "./section24.js";
 export * from "./self-assessment-page.js";

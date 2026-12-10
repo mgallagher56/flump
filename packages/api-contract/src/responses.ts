@@ -1,6 +1,7 @@
 // Response schemas the manifest wires to routes (E21). Re-exported from the domain files.
 export {
   AccountDetailListResponse,
+  AccountGoalListResponse,
   AccountGoalResponse,
   AccountListResponse,
   AccountResponse,

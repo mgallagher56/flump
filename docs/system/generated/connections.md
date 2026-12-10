@@ -280,9 +280,10 @@ flowchart LR
   f_check_in_done -.-> s_export
   f_check_in_done -.-> s_mobile_home
   f_check_in_done -.-> s_mobile_check_in
-  f_account_goal(["Optional user-set goal on an account"])
+  f_account_goal(["Optional user-set goals on an account (several per account), such as a holiday or a purchase"])
   s_account_detail --> f_account_goal
   f_account_goal -.-> s_account_detail
+  f_account_goal -.-> s_savings
   f_account_goal -.-> s_export
   f_ownership_share(["Joint ownership and the user's share of an account"])
   s_accounts --> f_ownership_share
@@ -493,6 +494,14 @@ flowchart LR
   f_ownership_share ==> g_savings_interest
   g_savings_interest -.-> s_savings
   g_savings_interest -.-> s_mobile_savings
+  g_savings_goal_progress{{"A savings goal's progress, estimated time to reach it and savings with it spent"}}
+  f_account_goal ==> g_savings_goal_progress
+  f_account_balance ==> g_savings_goal_progress
+  f_account_rate ==> g_savings_goal_progress
+  f_account_monthly_amount ==> g_savings_goal_progress
+  f_ownership_share ==> g_savings_goal_progress
+  g_savings_goal_progress -.-> s_savings
+  g_savings_goal_progress -.-> s_account_detail
   g_isa_allowance_used{{"ISA allowance used this tax year"}}
   f_account_monthly_amount ==> g_isa_allowance_used
   g_isa_allowance_used -.-> s_savings

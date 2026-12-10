@@ -1,4 +1,5 @@
 import {
+  AccountGoalListResponse,
   CreateAccountResponse,
   DeleteAccountResponse,
   UpdateAccountResponse,
@@ -9,6 +10,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { data } from "react-router";
 import SavingsContainer from "~/containers/savings/SavingsContainer";
 import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
+import { isGoalIntent, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
 import { ifMatchFromForm, PROFILE_VERSION_FIELD, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
@@ -37,6 +39,10 @@ export const action = async (args: ActionFunctionArgs) => {
   const token = requireAccessToken({ accessToken });
 
   try {
+    if (isGoalIntent(intent)) {
+      await runGoalIntent(intent, formData, token);
+      return data({ success: true });
+    }
     if (intent === "createSavingsAccount") {
       const name = formData.get("name");
       const type = formData.get("type") || "Saving";
@@ -120,8 +126,8 @@ export const action = async (args: ActionFunctionArgs) => {
 export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { accounts, accountDetails, userProfile, budgetEntries, user, picture } =
-    await loadWorkspacePicture(args);
+  const [{ accounts, accountDetails, userProfile, budgetEntries, user, picture }, goals] =
+    await Promise.all([loadWorkspacePicture(args), loadGoals(args)]);
 
   return data({
     accounts,
@@ -135,8 +141,26 @@ export const loader = async (args: LoaderFunctionArgs) => {
     savingsBalanceWorking: picture?.savings.working ?? null,
     isaAllowanceUsed: picture?.isaAllowanceUsed ?? null,
     isaAllowanceWorking: picture?.isaAllowanceWorking ?? null,
+    goals,
   });
 };
+
+/**
+ * The user's goals. A failure leaves the list empty and never blocks the page: the goals section
+ * then shows none, and nothing saved changes.
+ */
+async function loadGoals(args: LoaderFunctionArgs) {
+  const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+  if (!accessToken) {
+    return [];
+  }
+  const response = await backendFetch("/account-goals", {
+    accessToken,
+    signal: args.request.signal,
+    schema: AccountGoalListResponse,
+  }).catch((): null => null);
+  return response?.goals ?? [];
+}
 
 const SavingsRoute = (): ReactElement => {
   return <SavingsContainer />;

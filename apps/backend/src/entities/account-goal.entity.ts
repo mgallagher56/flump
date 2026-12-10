@@ -10,11 +10,11 @@ import {
 import { numericTransformer } from "./numeric.transformer";
 
 /**
- * Optional user-set goal on an account (E35 Set 2). One goal per account, with no defaults or
- * suggestions: any non-negative amount, optional target date, and optional label.
+ * Optional user-set goal on an account (E35 Set 2), such as a holiday or a purchase, with no
+ * defaults or suggestions: any non-negative amount, optional target date, and optional label. An
+ * account can hold several (AllowSeveralAccountGoals1796920000000, owner 10 Dec 2026).
  */
 @Entity("account_goals")
-@Index("UQ_account_goals_account_id", ["accountId"], { unique: true })
 @Index("IDX_account_goals_user_account", ["userId", "accountId"])
 @Check("CHK_account_goals_target_amount", `"target_amount" IS NULL OR "target_amount" >= 0`)
 export class AccountGoal {

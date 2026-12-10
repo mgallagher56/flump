@@ -3,7 +3,7 @@ app: web
 route: /app/accounts/:account
 title: The account's name
 auth: required
-purpose: View an account's current balance (or amount owed), update its balance quickly, set or manage an account goal, inspect its monthly balance history, edit or delete the account, and jump to the mortgage or debt page for those account types.
+purpose: View an account's current balance (or amount owed), update its balance quickly, set and manage a savings or investment account's goals (progress, estimated time to reach each, savings with it spent; other account types keep goals saved earlier but take no new ones), inspect its monthly balance history, edit or delete the account, and jump to the mortgage or debt page for those account types.
 route_file: apps/web/app/routes/app.accounts.$account.tsx
 
 sections:
@@ -27,6 +27,18 @@ sections:
     facts_read:
       - account-balance
       - ownership-share
+
+  - id: savings-goals
+    component: apps/web/app/features/savings/components/SavingsGoals/SavingsGoals.tsx
+    facts_read:
+      - account-goal
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - ownership-share
+    figures_shown:
+      - savings-goal-progress
+      - savings-total
 
   - id: goal-section
     component: apps/web/app/features/accounts/components/AccountGoalSection/AccountGoalSection.tsx

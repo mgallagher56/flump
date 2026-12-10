@@ -80,7 +80,10 @@ async function run() {
 }
 
 /** Answers the account, goal and the profile; `profile` is a value or an Error to reject with. */
-const respond = (profile: Partial<UserProfile> | Error, goal: { goal: null } = { goal: null }) =>
+const respond = (
+  profile: Partial<UserProfile> | Error,
+  goals: { goals: Array<unknown> } = { goals: [] },
+) =>
   backendFetch.mockImplementation(async (endpoint: unknown) => {
     if (endpoint === "/user-profile") {
       if (profile instanceof Error) {
@@ -88,8 +91,8 @@ const respond = (profile: Partial<UserProfile> | Error, goal: { goal: null } = {
       }
       return profile;
     }
-    if (typeof endpoint === "string" && endpoint.endsWith("/goal")) {
-      return goal;
+    if (typeof endpoint === "string" && endpoint.endsWith("/goals")) {
+      return goals;
     }
     return account;
   });
@@ -112,7 +115,7 @@ describe("app.accounts.$account loader", () => {
       backendFetch
         .mockRejectedValueOnce(new BackendError(kind, "/accounts/a1", status))
         .mockResolvedValueOnce({})
-        .mockResolvedValueOnce({ goal: null });
+        .mockResolvedValueOnce({ goals: [] });
       const thrown = await routeErrorOf(loader(args));
       expect(thrown.init?.status).toBe(404);
       expect(thrown.data.kind).toBe("not-found");
@@ -125,7 +128,7 @@ describe("app.accounts.$account loader", () => {
       backendFetch
         .mockRejectedValueOnce(new BackendError("client", "/accounts/a1", status))
         .mockResolvedValueOnce({})
-        .mockResolvedValueOnce({ goal: null });
+        .mockResolvedValueOnce({ goals: [] });
       const thrown = await routeErrorOf(loader(args));
       // The kind's own route status (client: 400), not the 404 not-found page.
       expect(thrown.init?.status).toBe(400);
@@ -153,8 +156,8 @@ describe("app.accounts.$account loader", () => {
     backendFetch.mockImplementation(async (endpoint: unknown) =>
       endpoint === "/user-profile"
         ? {}
-        : typeof endpoint === "string" && endpoint.endsWith("/goal")
-          ? { goal: null }
+        : typeof endpoint === "string" && endpoint.endsWith("/goals")
+          ? { goals: [] }
           : mortgage,
     );
     backendFetchAll.mockReset();
@@ -162,13 +165,50 @@ describe("app.accounts.$account loader", () => {
     expect((await run()).accounts).toEqual([mortgage, home]);
   });
 
+  it("lists the user's accounts and this account's goals for a savings account", async () => {
+    const saver = { ...account, type: "Saving", name: "Holiday pot", balance: 2000 };
+    const goal = {
+      id: "g1",
+      accountId: "a1",
+      targetAmount: 3000,
+      targetDate: null,
+      label: "Holiday",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    };
+    backendFetch.mockImplementation(async (endpoint: unknown) =>
+      endpoint === "/user-profile"
+        ? {}
+        : endpoint === "/accounts/a1/goals"
+          ? { goals: [goal] }
+          : saver,
+    );
+    backendFetchAll.mockReset();
+    backendFetchAll.mockResolvedValue([saver]);
+    const data = await run();
+    expect(data.accounts).toEqual([saver]);
+    expect(data.goals).toEqual([goal]);
+  });
+
+  it("loads the page with no goals when they cannot be read", async () => {
+    backendFetch.mockImplementation(async (endpoint: unknown) => {
+      if (endpoint === "/accounts/a1/goals") {
+        throw new Error("goals down");
+      }
+      return endpoint === "/user-profile" ? {} : account;
+    });
+    const data = await run();
+    expect(data.goals).toEqual([]);
+    expect(data.account).toBe(account);
+  });
+
   it("leaves the list empty when it cannot be read, and still loads the mortgage", async () => {
     const mortgage = { ...account, type: "Mortgage" };
     backendFetch.mockImplementation(async (endpoint: unknown) =>
       endpoint === "/user-profile"
         ? {}
-        : typeof endpoint === "string" && endpoint.endsWith("/goal")
-          ? { goal: null }
+        : typeof endpoint === "string" && endpoint.endsWith("/goals")
+          ? { goals: [] }
           : mortgage,
     );
     backendFetchAll.mockReset();
@@ -270,34 +310,55 @@ describe("app.accounts.$account action", () => {
     expect(res.init.status).toBe(500);
   });
 
-  it("upserts an account goal with If-Match", async () => {
+  it("adds a goal to this page's account, whatever account the form names", async () => {
     const res = dataAnswer(
       await post({
-        intent: "upsert-goal",
-        accountId: "a1",
+        intent: "create-goal",
+        accountId: "someone-else",
+        targetAmount: "3000",
+        targetDate: "",
+        label: " Holiday ",
+      }),
+    );
+    expect(res.data).toEqual({ success: true });
+    expect(backendFetch).toHaveBeenCalledWith(
+      "/accounts/a1/goals",
+      expect.objectContaining({
+        method: "POST",
+        accessToken: "token",
+        body: { targetAmount: 3000, targetDate: null, label: "Holiday" },
+      }),
+    );
+  });
+
+  it("changes a goal with If-Match, clearing an emptied field", async () => {
+    const res = dataAnswer(
+      await post({
+        intent: "update-goal",
+        goalId: "g1",
         targetAmount: "500",
         targetDate: "2027-06-01",
-        label: "Buffer",
+        label: "",
         version: "2026-11-01T00:00:00.000Z",
       }),
     );
     expect(res.data).toEqual({ success: true });
     expect(backendFetch).toHaveBeenCalledWith(
-      "/accounts/a1/goal",
+      "/account-goals/g1",
       expect.objectContaining({
-        method: "PUT",
+        method: "PATCH",
         accessToken: "token",
         ifMatch: '"2026-11-01T00:00:00.000Z"',
-        body: { targetAmount: 500, targetDate: "2027-06-01", label: "Buffer" },
+        body: { targetAmount: 500, targetDate: "2027-06-01", label: null },
       }),
     );
   });
 
-  it("deletes an account goal", async () => {
-    const res = dataAnswer(await post({ intent: "delete-goal", accountId: "a1" }));
+  it("removes a goal by its id", async () => {
+    const res = dataAnswer(await post({ intent: "delete-goal", goalId: "g1" }));
     expect(res.data).toEqual({ success: true });
     expect(backendFetch).toHaveBeenCalledWith(
-      "/accounts/a1/goal",
+      "/account-goals/g1",
       expect.objectContaining({ method: "DELETE", accessToken: "token" }),
     );
   });

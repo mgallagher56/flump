@@ -320,7 +320,10 @@ export type CreateMortgageWithPropertyResponse = z.infer<typeof CreateMortgageWi
 export const DeleteAccountResponse = z.strictObject({ success: z.literal(true) });
 export type DeleteAccountResponse = z.infer<typeof DeleteAccountResponse>;
 
-/** Account goal (E35 Set 2): optional user-set target on an account. */
+/**
+ * Account goal (E35 Set 2): an optional user-set target on an account, such as a holiday or a
+ * purchase. An account can hold several goals (owner, 10 Dec 2026), up to `MAX_GOALS_PER_ACCOUNT`.
+ */
 export const AccountGoalDto = z.strictObject({
   id: Uuid,
   accountId: Uuid,
@@ -332,26 +335,42 @@ export const AccountGoalDto = z.strictObject({
 });
 export type AccountGoalDto = z.infer<typeof AccountGoalDto>;
 
-/** PUT /accounts/:id/goal */
-export const UpsertAccountGoalRequest = z.strictObject({
+/** The most goals one account holds; a create past it is refused with a 409. */
+export const MAX_GOALS_PER_ACCOUNT = 20;
+
+/**
+ * The most goals one user holds across their accounts, so `GET /account-goals` stays a small
+ * whole list; a create past it is refused with a 409.
+ */
+export const MAX_GOALS_PER_USER = 100;
+
+const goalLabel = z
+  .string()
+  .trim()
+  .max(120)
+  .refine((value) => !looksLikeEncryptedName(value), ENCRYPTED_NAME_LOOKALIKE_MESSAGE);
+
+/** POST /accounts/:id/goals and PATCH /account-goals/:id: a field left out keeps its value. */
+export const AccountGoalRequest = z.strictObject({
   targetAmount: MoneyNonNegative.nullish(),
   targetDate: IsoDate.nullish(),
-  label: z
-    .string()
-    .trim()
-    .max(120)
-    .refine((value) => !looksLikeEncryptedName(value), ENCRYPTED_NAME_LOOKALIKE_MESSAGE)
-    .nullish(),
+  label: goalLabel.nullish(),
 });
-export type UpsertAccountGoalRequest = z.infer<typeof UpsertAccountGoalRequest>;
+export type AccountGoalRequest = z.infer<typeof AccountGoalRequest>;
 
-/** GET /accounts/:id/goal and PUT /accounts/:id/goal */
+/** POST /accounts/:id/goals and PATCH /account-goals/:id */
 export const AccountGoalResponse = z.strictObject({
-  goal: AccountGoalDto.nullable(),
+  goal: AccountGoalDto,
 });
 export type AccountGoalResponse = z.infer<typeof AccountGoalResponse>;
 
-/** DELETE /accounts/:id/goal */
+/** GET /account-goals (every goal of the user's) and GET /accounts/:id/goals, oldest first. */
+export const AccountGoalListResponse = z.strictObject({
+  goals: z.array(AccountGoalDto),
+});
+export type AccountGoalListResponse = z.infer<typeof AccountGoalListResponse>;
+
+/** DELETE /account-goals/:id */
 export const DeleteAccountGoalResponse = z.strictObject({
   deleted: z.boolean(),
 });

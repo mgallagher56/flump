@@ -61,12 +61,12 @@ const GOAL = {
 const renderAccount = (
   account: Record<string, unknown>,
   accountDetails: Array<unknown>,
-  goal = null,
+  goal: typeof GOAL | null = null,
 ) => {
   mocks.mockUseLoaderData.mockReturnValue({
     account: { id: "a1", ...account },
     accountDetails,
-    goal,
+    goals: goal ? [goal] : [],
   });
   return customRender(<AccountDetailContainer />);
 };
@@ -181,8 +181,9 @@ describe("account page figures", () => {
     test("measures the change from the earliest month up to now against the hero", () => {
       // December 2026 is a future month, so the hero is March's 1,200, not the saved 1,500.
       // Earliest month up to now: January 2026, 1,000. 1,200 - 1,000 = +200 since January.
+      // A current account: savings accounts show their goals' own progress instead (10 Dec 2026).
       const { getByTestId } = renderAccount(
-        { name: "Easy saver", type: "Saving", balance: 1500 },
+        { name: "Everyday", type: "Current", balance: 1500 },
         [
           { month: 3, year: 2026, value: 1200 },
           { month: 1, year: 2026, value: 1000 },
@@ -213,7 +214,7 @@ describe("account page figures", () => {
 
     test("with one month only there is no earliest month to measure from", () => {
       const { queryByTestId } = renderAccount(
-        { name: "Easy saver", type: "Saving", balance: 1500 },
+        { name: "Everyday", type: "Current", balance: 1500 },
         [{ month: 10, year: 2026, value: 1000 }],
         GOAL,
       );

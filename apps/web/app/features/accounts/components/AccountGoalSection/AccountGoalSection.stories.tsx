@@ -10,15 +10,17 @@ const meta: Meta<typeof AccountGoalSection> = {
     currentBalance: 350,
     isLiability: false,
     earliestRecord: { value: 50, month: 1, year: 2026 },
-    goal: {
-      id: "goal-1",
-      accountId: "acc-1",
-      targetAmount: 1000,
-      targetDate: "2027-06-01",
-      label: null,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-    },
+    goals: [
+      {
+        id: "goal-1",
+        accountId: "acc-1",
+        targetAmount: 1000,
+        targetDate: "2027-06-01",
+        label: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ],
     onSave: fn(),
     onRemove: fn(),
     status: "idle",
@@ -45,15 +47,17 @@ export const DebtReached: Story = {
     currentBalance: 0,
     isLiability: true,
     earliestRecord: { value: 1800, month: 1, year: 2026 },
-    goal: {
-      id: "goal-2",
-      accountId: "acc-2",
-      targetAmount: 0,
-      targetDate: "2027-03-01",
-      label: null,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-    },
+    goals: [
+      {
+        id: "goal-2",
+        accountId: "acc-2",
+        targetAmount: 0,
+        targetDate: "2027-03-01",
+        label: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ],
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -64,10 +68,34 @@ export const DebtReached: Story = {
 
 export const DebtReachedDark: Story = { ...DebtReached, globals: { theme: "dark" } };
 
-export const NoGoal: Story = {
+export const SeveralGoals: Story = {
   args: {
-    goal: null,
+    goals: [
+      {
+        id: "goal-1",
+        accountId: "acc-1",
+        targetAmount: 1000,
+        targetDate: "2027-06-01",
+        label: "Buffer",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+      {
+        id: "goal-3",
+        accountId: "acc-1",
+        targetAmount: 200,
+        targetDate: null,
+        label: null,
+        createdAt: "2026-01-02T00:00:00.000Z",
+        updatedAt: "2026-01-02T00:00:00.000Z",
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("button", { name: "Change goal" })).toHaveLength(2);
+    await expect(canvas.queryByRole("button", { name: "Set a goal" })).toBeNull();
   },
 };
 
-export const NoGoalDark: Story = { ...NoGoal, globals: { theme: "dark" } };
+export const SeveralGoalsDark: Story = { ...SeveralGoals, globals: { theme: "dark" } };

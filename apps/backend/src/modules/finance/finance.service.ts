@@ -1,4 +1,4 @@
-import type { AccountDetailsOption } from "@flump/api-contract";
+import type { AccountDetailsOption, AccountGoalRequest } from "@flump/api-contract";
 import { BankSyncOrchestrator, isBankProviderError } from "@flump/banking/server";
 import {
   BadRequestException,
@@ -105,30 +105,36 @@ export class FinanceService {
     return this.accountIntakeService.deleteAccount(userId, id);
   }
 
-  async getAccountGoal(userId: string, accountId: string) {
+  private goals(): AccountGoalService {
     if (!this.accountGoalService) {
       throw new Error("AccountGoalService not configured");
     }
-    return this.accountGoalService.getGoal(userId, accountId);
+    return this.accountGoalService;
   }
 
-  async upsertAccountGoal(
+  async listAccountGoals(userId: string) {
+    return this.goals().listGoals(userId);
+  }
+
+  async listGoalsForAccount(userId: string, accountId: string) {
+    return this.goals().listAccountGoals(userId, accountId);
+  }
+
+  async createAccountGoal(userId: string, accountId: string, input: AccountGoalRequest) {
+    return this.goals().createGoal(userId, accountId, input);
+  }
+
+  async updateAccountGoal(
     userId: string,
-    accountId: string,
-    input: import("@flump/api-contract").UpsertAccountGoalRequest,
+    goalId: string,
+    input: AccountGoalRequest,
     expectedVersion?: Date,
   ) {
-    if (!this.accountGoalService) {
-      throw new Error("AccountGoalService not configured");
-    }
-    return this.accountGoalService.upsertGoal(userId, accountId, input, expectedVersion);
+    return this.goals().updateGoal(userId, goalId, input, expectedVersion);
   }
 
-  async deleteAccountGoal(userId: string, accountId: string) {
-    if (!this.accountGoalService) {
-      throw new Error("AccountGoalService not configured");
-    }
-    return this.accountGoalService.deleteGoal(userId, accountId);
+  async deleteAccountGoal(userId: string, goalId: string) {
+    return this.goals().deleteGoal(userId, goalId);
   }
 
   async getBankConnections(userId: string) {

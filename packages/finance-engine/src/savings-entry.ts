@@ -75,4 +75,26 @@ export {
   TODAYS_MONEY_INFLATION,
   withFullStop,
 } from "./savings-page.js";
+export {
+  addGoalMonths,
+  canAccountTakeNewGoal,
+  formatGoalMonth,
+  goalDateMonth,
+  goalDateText,
+  type GoalMonth,
+  goalMonthOf,
+  type GoalPounds,
+  goalProgressText,
+  goalSpentAtReachText,
+  goalSpentTodayText,
+  goalsSpentTodayText,
+  goalTimeText,
+  goalTitle,
+  type SavingsGoalRecord,
+  type SavingsGoals,
+  type SavingsGoalsInput,
+  type SavingsGoalTime,
+  type SavingsGoalView,
+  selectSavingsGoals,
+} from "./savings-goals.js";
 export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";

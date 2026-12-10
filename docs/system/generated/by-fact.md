@@ -19,7 +19,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Account balance today](#account-balance)                                                                                                | fact   | accounts    | Holds                                     |
 | [Balance for each past month](#balance-history)                                                                                          | fact   | accounts    | Broken                                    |
 | [Whether a month's check-in was started or finished](#check-in-done)                                                                     | fact   | accounts    | Holds                                     |
-| [Optional user-set goal on an account](#account-goal)                                                                                    | fact   | accounts    | Holds                                     |
+| [Optional user-set goals on an account (several per account), such as a holiday or a purchase](#account-goal)                            | fact   | accounts    | Holds                                     |
 | [Joint ownership and the user's share of an account](#ownership-share)                                                                   | fact   | accounts    | Broken                                    |
 | [Interest rate on an account](#account-rate)                                                                                             | fact   | accounts    | Holds                                     |
 | [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](#account-monthly-amount)                            | fact   | accounts    | Duplicated (two stores that can disagree) |
@@ -84,6 +84,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Breathing room (months of cover)](#months-of-cover)                                                                                     | figure | budget      | Broken                                    |
 | [Savings total and saved each month](#savings-total)                                                                                     | figure | accounts    | Duplicated (two stores that can disagree) |
 | [Savings interest over the next 12 months](#savings-interest)                                                                            | figure | accounts    | Holds                                     |
+| [A savings goal's progress, estimated time to reach it and savings with it spent](#savings-goal-progress)                                | figure | accounts    | Holds                                     |
 | [ISA allowance used this tax year](#isa-allowance-used)                                                                                  | figure | accounts    | Holds                                     |
 | [Estimated Self Assessment tax](#estimated-tax)                                                                                          | figure | tax         | Holds                                     |
 | [Where the Personal Allowance is set (non-savings, savings, dividends)](#personal-allowance-allocation)                                  | figure | tax         | Holds                                     |
@@ -575,7 +576,7 @@ Read by:
 - Mobile app Home: `apps/mobile/src/data/checkIn.ts` (GET /snapshots/check-ins, for the check-in card and Continue check-in)
 - Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useCheckInData.ts`
 
-### Optional user-set goal on an account
+### Optional user-set goals on an account (several per account), such as a holiday or a purchase
 
 <a id="account-goal"></a>
 
@@ -589,11 +590,12 @@ Other stores:
 
 Entered or changed by:
 
-- Account page: `apps/backend/src/modules/finance/account-goal.service.ts` (PUT and DELETE /accounts/:id/goal; optional target_amount, target_date and label)
+- Account page: `apps/backend/src/modules/finance/account-goal.service.ts` (POST /accounts/:id/goals (savings and investment accounts only), PATCH and DELETE /account-goals/:id; optional target_amount, target_date and label)
 
 Read by:
 
-- Account page: `apps/web/app/routes/app.accounts.$account.tsx` (GET /accounts/:id/goal in the account detail loader)
+- Account page: `apps/web/app/routes/app.accounts.$account.tsx` (GET /accounts/:id/goals in the account detail loader)
+- Savings: `apps/web/app/routes/app.savings.tsx` (GET /account-goals; progress, time to reach and savings after spending from selectSavingsGoals)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Joint ownership and the user's share of an account
@@ -1122,6 +1124,24 @@ Shown on:
 
 - Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
 - Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts` (through selectSavingsPageFromRows)
+
+### A savings goal's progress, estimated time to reach it and savings with it spent
+
+<a id="savings-goal-progress"></a>
+
+- Id: `savings-goal-progress` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectSavingsGoals` in `packages/finance-engine/src/savings-goals.ts`
+- Built from: `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
+- Account page: `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`
 
 ### ISA allowance used this tax year
 

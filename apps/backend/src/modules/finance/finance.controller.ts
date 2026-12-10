@@ -1,9 +1,9 @@
 import type {
+  AccountGoalRequest,
   ConnectBankRequest,
   CreateAccountRequest,
   CreateMortgageWithPropertyRequest,
   UpdateAccountRequest,
-  UpsertAccountGoalRequest,
 } from "@flump/api-contract";
 import { AccountDetailsOption } from "@flump/api-contract";
 import {
@@ -17,7 +17,6 @@ import {
   Param,
   Patch,
   Post,
-  Put,
   Query,
   Req,
   Res,
@@ -180,30 +179,41 @@ export class FinanceController {
     return this.financeService.deleteAccount(req.user.id, id);
   }
 
-  @Get("accounts/:id/goal")
+  @Get("account-goals")
   @HttpCode(200)
-  async getAccountGoal(
+  async listAccountGoals(@Req() req: AuthenticatedRequest) {
+    return this.financeService.listAccountGoals(req.user.id);
+  }
+
+  @Get("accounts/:id/goals")
+  @HttpCode(200)
+  async listGoalsForAccount(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
+    return this.financeService.listGoalsForAccount(req.user.id, id);
+  }
+
+  @Post("accounts/:id/goals")
+  @HttpCode(201)
+  async createAccountGoal(
     @Req() req: AuthenticatedRequest,
     @Param("id") id: string,
+    @Body() body: AccountGoalRequest,
     @Res({ passthrough: true }) res?: Response,
   ) {
-    const view = await this.financeService.getAccountGoal(req.user.id, id);
-    if (view.updatedAt) {
-      setEtag(res, view.updatedAt);
-    }
+    const view = await this.financeService.createAccountGoal(req.user.id, id, body);
+    setEtag(res, view.updatedAt);
     return { goal: view.goal };
   }
 
-  @Put("accounts/:id/goal")
+  @Patch("account-goals/:id")
   @HttpCode(200)
-  async upsertAccountGoal(
+  async updateAccountGoal(
     @Req() req: AuthenticatedRequest,
     @Param("id") id: string,
-    @Body() body: UpsertAccountGoalRequest,
+    @Body() body: AccountGoalRequest,
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ) {
-    const view = await this.financeService.upsertAccountGoal(
+    const view = await this.financeService.updateAccountGoal(
       req.user.id,
       id,
       body,
@@ -213,7 +223,7 @@ export class FinanceController {
     return { goal: view.goal };
   }
 
-  @Delete("accounts/:id/goal")
+  @Delete("account-goals/:id")
   @HttpCode(200)
   async deleteAccountGoal(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
     return this.financeService.deleteAccountGoal(req.user.id, id);

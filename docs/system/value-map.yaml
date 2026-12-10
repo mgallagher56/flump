@@ -1442,20 +1442,25 @@ facts:
     findings: [CH-3, CH-7, DB-10]
 
   - id: account-goal
-    name: Optional user-set goal on an account
+    name: Optional user-set goals on an account (several per account), such as a holiday or a purchase
     area: accounts
     source_of_truth: { ref: account_goals, path: apps/backend/src/entities/account-goal.entity.ts }
     writers:
       - {
           surface: account-detail,
           path: apps/backend/src/modules/finance/account-goal.service.ts,
-          note: "PUT and DELETE /accounts/:id/goal; optional target_amount, target_date and label",
+          note: "POST /accounts/:id/goals (savings and investment accounts only), PATCH and DELETE /account-goals/:id; optional target_amount, target_date and label",
         }
     readers:
       - {
           surface: account-detail,
           path: "apps/web/app/routes/app.accounts.$account.tsx",
-          note: "GET /accounts/:id/goal in the account detail loader",
+          note: "GET /accounts/:id/goals in the account detail loader",
+        }
+      - {
+          surface: savings,
+          path: apps/web/app/routes/app.savings.tsx,
+          note: "GET /account-goals; progress, time to reach and savings after spending from selectSavingsGoals",
         }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     links: []
@@ -3552,6 +3557,21 @@ figures:
     links: [L40]
     verdict: holds
     findings: [SD-11]
+
+  - id: savings-goal-progress
+    name: A savings goal's progress, estimated time to reach it and savings with it spent
+    area: accounts
+    computed_by:
+      { function: selectSavingsGoals, path: packages/finance-engine/src/savings-goals.ts }
+    inputs: [account-goal, account-balance, account-rate, account-monthly-amount, ownership-share]
+    shown_on:
+      - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
+      - {
+          surface: account-detail,
+          path: apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx,
+        }
+    links: []
+    verdict: holds
 
   - id: isa-allowance-used
     name: ISA allowance used this tax year
