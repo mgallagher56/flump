@@ -19,13 +19,41 @@ export const FROZEN_INSTITUTION_NAMES: ReadonlyArray<readonly [id: string, name:
   ["chase", "Chase"],
 ];
 
+/**
+ * The names demo mode wrote until "remove dummy data and enable real bank connections" (10 Nov
+ * 2026), frozen from that code: for a bank with no OAuth credentials, connect saved a demo row
+ * named from this list by the exact id, else FROZEN_DEMO_FALLBACK_NAME. Staging still held three
+ * such rows on 10 Dec 2026 (no tokens, status error), up() refused them and the backend could not
+ * start. A demo name is a fixed function of the id, like the list above, so dropping it loses
+ * nothing a person typed. Never change it.
+ */
+export const FROZEN_DEMO_INSTITUTION_NAMES: ReadonlyArray<readonly [id: string, name: string]> = [
+  ["hsbc", "HSBC Bank"],
+  ["barclays", "Barclays Bank"],
+  ["monzo", "Monzo Bank (Demo)"],
+  ["revolut", "Revolut (Demo)"],
+  ["chase", "Chase (Demo)"],
+  ["fidelity", "Fidelity Investments (Demo)"],
+  ["vanguard", "Vanguard (Demo)"],
+  ["starling", "Starling Bank (Demo)"],
+];
+
+/** Demo mode's name for an id not in its list. */
+export const FROZEN_DEMO_FALLBACK_NAME = "External Bank (Demo)";
+
 /** The connect-time rule in SQL over `c`, joined to the frozen list as `k`. */
 const EXPECTED_NAME = `COALESCE(k."name", c."institution_id")`;
 
-const frozenValues = () => ({
-  sql: FROZEN_INSTITUTION_NAMES.map((_, i) => `($${i * 2 + 1}, $${i * 2 + 2})`).join(", "),
-  params: FROZEN_INSTITUTION_NAMES.flat(),
+/** The demo-mode rule in SQL over `c`, joined to the frozen demo list as `d` by the exact id. */
+const DEMO_NAME = `COALESCE(d."name", '${FROZEN_DEMO_FALLBACK_NAME}')`;
+
+/** A VALUES list of id and name pairs, numbering its parameters after the first `offset`. */
+const valuesOf = (list: ReadonlyArray<readonly [string, string]>, offset = 0) => ({
+  sql: list.map((_, i) => `($${offset + i * 2 + 1}, $${offset + i * 2 + 2})`).join(", "),
+  params: list.flat(),
 });
+
+const frozenValues = () => valuesOf(FROZEN_INSTITUTION_NAMES);
 
 /** The row of up()'s check; the column probe reads only how many rows came back. */
 interface CountRow {
@@ -52,11 +80,13 @@ const hasColumn = async (sql: SqlRunner): Promise<boolean> => {
  * nothing; the API and the export derive it.
  *
  * up() first compares every row's stored name with what connect would have written from the frozen
- * list (the known name of the lowercase id, else the id itself, which is what the API now shows).
+ * list (the known name of the lowercase id, else the id itself, which is what the API now shows),
+ * or with what demo mode wrote before 10 Nov 2026 (FROZEN_DEMO_INSTITUTION_NAMES).
  * Connect once wrote "External Bank" for an unknown id connected by token; the API would show the
  * id for such a row, so it counts as differing and the migration refuses. If any row differs, the stored name carries something the lookup cannot give back, so it
  * refuses with counts only (never a name) and changes nothing. down() re-adds the column and fills
- * it by the same rule, so up then down returns every row that up accepted. Both are idempotent.
+ * it by the current rule, so up then down returns every row that up accepted, except that a demo row
+ * comes back with its current name (the demo label is not restored). Both are idempotent.
  */
 export class DropBankConnectionInstitutionName1795790000000 implements MigrationInterface {
   name = "DropBankConnectionInstitutionName1795790000000";
@@ -68,12 +98,17 @@ export class DropBankConnectionInstitutionName1795790000000 implements Migration
       return;
     }
     const values = frozenValues();
+    const demo = valuesOf(FROZEN_DEMO_INSTITUTION_NAMES, values.params.length);
     const rows = await sql.query(
       `SELECT count(*)::int AS "total",
-              count(*) FILTER (WHERE c."institution_name" IS DISTINCT FROM ${EXPECTED_NAME})::int AS "differ"
+              count(*) FILTER (
+                WHERE c."institution_name" IS DISTINCT FROM ${EXPECTED_NAME}
+                  AND c."institution_name" IS DISTINCT FROM ${DEMO_NAME}
+              )::int AS "differ"
        FROM "bank_connections" c
-       LEFT JOIN (VALUES ${values.sql}) AS k("id", "name") ON k."id" = lower(c."institution_id")`,
-      values.params,
+       LEFT JOIN (VALUES ${values.sql}) AS k("id", "name") ON k."id" = lower(c."institution_id")
+       LEFT JOIN (VALUES ${demo.sql}) AS d("id", "name") ON d."id" = c."institution_id"`,
+      [...values.params, ...demo.params],
     );
     const total = Number(rows[0]?.total ?? 0);
     const differ = Number(rows[0]?.differ ?? 0);
