@@ -3,7 +3,7 @@ app: mobile
 route: /savings
 title: Your savings
 auth: required
-purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, recorded returns and savings what-if.
+purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, your goals (each with progress, an estimated time to reach it and savings with it spent; add, change and remove), recorded returns and savings what-if.
 route_file: apps/mobile/app/(app)/(tabs)/savings.tsx
 
 sections:
@@ -27,6 +27,19 @@ sections:
       - account-balance
       - account-type
       - ownership-share
+
+  - id: savings-goals
+    component: apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx
+    facts_read:
+      - account-goal
+      - account-name
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - ownership-share
+    figures_shown:
+      - savings-goal-progress
+      - savings-total
 
   - id: recorded-returns
     component: apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx

@@ -232,6 +232,8 @@ export function routes(h: Household, overrides: Record<string, FakeRoute> = {}) 
     "GET /user-profile": () => h.profile,
     "GET /snapshots/check-ins": () => h.checkIns,
     "GET /budget-entries": () => h.budgetEntries,
+    // No goals unless a test names some (Savings and the account page read them).
+    "GET /account-goals": () => ({ goals: [] }),
     [`PUT /snapshots/${MONTH}`]: (body) => {
       const parsed = UpsertSnapshotRequest.safeParse(body);
       if (!parsed.success) {

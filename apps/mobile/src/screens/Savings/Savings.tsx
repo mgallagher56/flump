@@ -3,6 +3,7 @@ import {
   defaultDepositTarget,
   depositOutcome,
   depositReachedBy,
+  goalsSpentTodayText,
   savingsRowBalance,
   selectSavingsForecast,
 } from "@flump/finance-engine/savings";
@@ -11,6 +12,7 @@ import type {
   SavingsForecastValues,
   SavingsStripCard,
 } from "@flump/finance-engine/savings";
+import * as Crypto from "expo-crypto";
 import { useContext, useMemo, useState } from "react";
 import { Button } from "../../components/Button/Button";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
@@ -19,6 +21,7 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { RecordedReturns } from "../../components/RecordedReturns/RecordedReturns";
+import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { SavingsList } from "../../components/SavingsList/SavingsList";
 import { SavingsWhatIf } from "../../components/SavingsWhatIf/SavingsWhatIf";
 import type { SavingsTool } from "../../components/SavingsWhatIf/SavingsWhatIf";
@@ -39,10 +42,13 @@ import {
   ZONE,
   zoneSummary,
 } from "../../copy/savings";
+import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
+import { goalItem, goalPounds, useSavingsGoals } from "../../features/savings/useSavingsGoals";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -61,6 +67,8 @@ export interface SavingsProps {
   onAddAccount: () => void;
   /** Opens S8's account form for this account; delete sits inside it. */
   onEditAccount: (id: string) => void;
+  /** Opens an account's page, from a goal's card. */
+  onOpenAccount: (id: string) => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -68,7 +76,8 @@ export interface SavingsProps {
 /**
  * Savings (E12 S12, plan 9.10e): web's Savings page for the same rows. The rates banner, the hero
  * ("Total savings"), the strip of up to three (or the one prompt), "Your accounts", "Recorded
- * returns" and the what-if closed under the saved figures, in web's order and words. Add, edit and
+ * returns" and the what-if closed under the saved figures, in web's order and words, with "Your
+ * goals" after the accounts (owner, 10 Dec 2026). Add, edit and
  * delete go through S8's account form. Every figure and its working comes from the engine
  * (`selectSavingsPageFromRows`, `selectSavingsForecast`, `depositOutcome`).
  */
@@ -78,10 +87,12 @@ export function Savings({
   onOpenEstimates,
   onAddAccount,
   onEditAccount,
+  onOpenAccount,
   now = () => new Date(),
 }: SavingsProps) {
   const data = useSavingsData(now);
   const { refreshAll } = useCheckInQueries();
+  const refreshGoals = useRefreshAccountGoals();
   const skeleton = useDelayedLoading(data.status === "loading");
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
@@ -98,7 +109,11 @@ export function Savings({
   }
   const hasAccounts = data.status === "ready" && data.page.accountCount > 0;
   return (
-    <Screen edges={EDGES} testID="savings" onRefresh={refreshAll}>
+    <Screen
+      edges={EDGES}
+      testID="savings"
+      onRefresh={() => Promise.all([refreshAll(), refreshGoals()]).then(() => undefined)}
+    >
       {/* The title is the header's page title. With no accounts the empty state explains. */}
       {hasAccounts ? <Text color="secondary">{SAVINGS.description}</Text> : null}
       <Body
@@ -107,6 +122,8 @@ export function Savings({
         onOpenEstimates={onOpenEstimates}
         onAddAccount={onAddAccount}
         onEditAccount={onEditAccount}
+        onOpenAccount={onOpenAccount}
+        now={now}
       />
     </Screen>
   );
@@ -122,6 +139,8 @@ function Body({
   onOpenEstimates(): void;
   onAddAccount(): void;
   onEditAccount(id: string): void;
+  onOpenAccount(id: string): void;
+  now: () => Date;
 }) {
   if (data.status === "error") {
     // Never "No savings accounts yet" or £0 for a failed read; out of step never blames the connection.
@@ -189,12 +208,16 @@ function Ready({
   onOpenEstimates,
   onAddAccount,
   onEditAccount,
+  onOpenAccount,
+  now,
 }: {
   page: SavingsPageState;
   currentMonth: string;
   onOpenEstimates: () => void;
   onAddAccount: () => void;
   onEditAccount: (id: string) => void;
+  onOpenAccount: (id: string) => void;
+  now: () => Date;
 }) {
   // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
   // changes need a connection. The what-if stays, as it sends nothing.
@@ -263,9 +286,55 @@ function Ready({
         onEdit={offline ? undefined : onEditAccount}
         testID="savings-list"
       />
+      <Goals page={page} offline={offline} onOpenAccount={onOpenAccount} now={now} />
       <RecordedReturns rows={page.recordedReturns} testID="savings-returns" />
       <WhatIf page={page} currentMonth={currentMonth} onOpenEstimates={onOpenEstimates} />
     </>
+  );
+}
+
+/** The account forms' check of a typed amount, in their words, for the goal form. */
+const checkGoalAmount = (value: number | null, text: string) => {
+  const problem = amountProblem(value, text);
+  return problem ? amountProblemMessage(problem, false) : null;
+};
+
+/**
+ * Web's "Your goals" under the accounts: every goal on a savings or investment account, each naming
+ * its account, with savings after every goal spent. A new goal can go on any of these accounts.
+ */
+function Goals({
+  page,
+  offline,
+  onOpenAccount,
+  now,
+}: {
+  page: SavingsPageState;
+  offline: boolean;
+  onOpenAccount: (id: string) => void;
+  now: () => Date;
+}) {
+  const goals = useSavingsGoals({ offline, now });
+  const writes = useAccountGoalWrites();
+  const accounts = page.accounts.map((account) => ({
+    id: String(account.id ?? ""),
+    name: typeof account.name === "string" ? account.name : "",
+  }));
+  return (
+    <SavingsGoals
+      status={goals.status}
+      items={goals.status === "ready" ? goals.figures.goals.map((v) => goalItem(v, true)) : []}
+      records={goals.status === "ready" ? goals.records : []}
+      accounts={accounts}
+      summary={goals.status === "ready" ? goalsSpentTodayText(goals.figures, goalPounds) : null}
+      offline={offline}
+      writes={writes}
+      makeKey={Crypto.randomUUID}
+      checkAmount={checkGoalAmount}
+      onOpenAccount={onOpenAccount}
+      onRetry={goals.status === "error" ? goals.retry : undefined}
+      testID="savings-goals"
+    />
   );
 }
 

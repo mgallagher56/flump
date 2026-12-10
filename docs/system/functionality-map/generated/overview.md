@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 75 | Sections: 499 | Excluded routes: 23
+Mapped pages: 75 | Sections: 501 | Excluded routes: 23
 
 ## web
 
@@ -687,11 +687,12 @@ Mapped pages: 75 | Sections: 499 | Excluded routes: 23
 ### mobile-account-detail: Account
 
 - Route: `/accounts/:id` (auth: `required`, file: `apps/mobile/app/(app)/accounts/[id].tsx`)
-- Purpose: One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name. The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place, its balance history with the chart, its summary and every month, then a mortgage's or debt's link to the app's Mortgage or Cards and loans page. Goals and the estimated return stay on the website and the page says so. An unknown id says so with Back to accounts. Restored offline it shows the saved figures with their age.
+- Purpose: One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name. The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place, its balance history with the chart, its summary and every month, then a savings or investment account's goals (progress, an estimated time to reach each, savings with it spent; add, change and remove), or goals saved earlier on another type (change and remove only), then a mortgage's or debt's link to the app's Mortgage or Cards and loans page. The estimated return stays on the website and the page says so. An unknown id says so with Back to accounts. Restored offline it shows the saved figures with their age.
 
 | Section                | Component                                                              | Facts read                                                                                                   | Figures                                   |
 | ---------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | `hero`                 | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-name`, `account-type`, `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices` | `account-shown-balance`                   |
+| `savings-goals`        | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx`             | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`               | `savings-goal-progress`, `savings-total`  |
 | `quick-balance-update` | `apps/mobile/src/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share`                                                                         | -                                         |
 | `balance-history`      | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx`               | `account-balance`, `balance-history`                                                                         | `account-balance-series`, `series-change` |
 | `owner-page-link`      | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-type`                                                                                               | -                                         |
@@ -938,15 +939,16 @@ Mapped pages: 75 | Sections: 499 | Excluded routes: 23
 ### mobile-savings: Your savings
 
 - Route: `/savings` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/savings.tsx`)
-- Purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, recorded returns and savings what-if.
+- Purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, your goals (each with progress, an estimated time to reach it and savings with it spent; add, change and remove), recorded returns and savings what-if.
 
-| Section            | Component                                                        | Facts read                                                                                     | Figures                                                   |
-| ------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `hero-and-kpis`    | `apps/mobile/src/screens/Savings/Savings.tsx`                    | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
-| `accounts-list`    | `apps/mobile/src/components/SavingsList/SavingsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                           | -                                                         |
-| `recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount`                               | -                                                         |
-| `scenario-zone`    | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx`     | `account-balance`, `account-monthly-amount`, `account-rate`                                    | `savings-total`                                           |
-| `empty-state`      | `apps/mobile/src/screens/Savings/Savings.tsx`                    | -                                                                                              | -                                                         |
+| Section            | Component                                                        | Facts read                                                                                                     | Figures                                                   |
+| ------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `hero-and-kpis`    | `apps/mobile/src/screens/Savings/Savings.tsx`                    | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share`                 | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `accounts-list`    | `apps/mobile/src/components/SavingsList/SavingsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                                           | -                                                         |
+| `savings-goals`    | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx`       | `account-goal`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share` | `savings-goal-progress`, `savings-total`                  |
+| `recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount`                                               | -                                                         |
+| `scenario-zone`    | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx`     | `account-balance`, `account-monthly-amount`, `account-rate`                                                    | `savings-total`                                           |
+| `empty-state`      | `apps/mobile/src/screens/Savings/Savings.tsx`                    | -                                                                                                              | -                                                         |
 
 ### mobile-self-assessment-source: Income source
 
