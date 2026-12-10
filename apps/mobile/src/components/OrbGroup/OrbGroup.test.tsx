@@ -9,6 +9,7 @@ import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OrbGroup } from "./OrbGroup";
 import { orbGroupStates } from "./OrbGroup.states";
 import {
+  CROSS_LAG,
   DRIFT_DURATION,
   DRIFT_EASING,
   driftFrames,
@@ -149,7 +150,6 @@ async function drawWith(reduceChosen = false) {
 
 const transformOf = (slot: number) =>
   viewStyle(screen.getByTestId(`o-${slot}`, HIDDEN).props.style).transform;
-const AT_REST = [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }];
 const DRIFTING = [
   { translateX: expect.any(Number) },
   { translateY: expect.any(Number) },
@@ -218,9 +218,10 @@ describe("OrbGroup drift (A4, G6)", () => {
     for (const slot of [1, 2, 3]) {
       expect(transformOf(slot)).toEqual(DRIFTING);
     }
-    // Slot 1's phase is 0, so at the clock's start it is at rest; slot 2 is 0.075 into its cycle.
-    expect(transformOf(1)).toEqual(AT_REST);
-    expect(transformOf(2)).not.toEqual(AT_REST);
+    // Slot 1's phase is 0, so at the clock's start it is at rest across and in size, and a quarter
+    // cycle into its up-and-down move (half way, 1.5 of its 3 points); slot 2 is 0.075 further on.
+    expect(transformOf(1)).toEqual([{ translateX: 0 }, { translateY: 1.5 }, { scale: 1 }]);
+    expect(transformOf(2)).not.toEqual(transformOf(1));
   });
 
   it("starts the next cycle when one finishes", async () => {
@@ -301,6 +302,21 @@ describe("driftFrames", () => {
     expect(outputRange[2]).toBeCloseTo(0.5, 3);
     expect(outputRange[1]).toBeLessThan(0.25);
     expect(outputRange[4]).toBeCloseTo(1, 6);
+  });
+
+  it("runs the up-and-down move a quarter cycle behind the across move, so an orb never stops", () => {
+    const ease = Easing.bezier(...DRIFT_EASING);
+    const across = driftFrames(0, ease).outputRange;
+    const upDown = driftFrames(CROSS_LAG, ease).outputRange;
+    expect(CROSS_LAG).toBe(0.25);
+    // On one timing both axes turned at once and the orb stood still; a quarter apart, one axis
+    // is always moving well (each step is at least a fifth of the fastest step).
+    const steps = across.slice(1).map((value, i) => {
+      const dAcross = Math.abs(value - (across[i] ?? 0));
+      const dUpDown = Math.abs((upDown[i + 1] ?? 0) - (upDown[i] ?? 0));
+      return Math.max(dAcross, dUpDown);
+    });
+    expect(Math.min(...steps)).toBeGreaterThan(Math.max(...steps) / 5);
   });
 
   it("keeps every orb's size change between 2.5 and 5%, and the phases apart", () => {

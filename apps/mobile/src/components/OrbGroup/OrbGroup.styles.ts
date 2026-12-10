@@ -95,6 +95,14 @@ export const ORB_DRIFT = [
   { dx: 7, dy: -4, scale: 1.05, phase: 0.13125 },
 ] as const;
 
+/**
+ * How far behind the across move the up-and-down move runs, as a share of the cycle (web's
+ * `driftCross`, a quarter cycle later). One axis is then at full speed whenever the other turns, so
+ * an orb circles a small ellipse and never stops; on one shared timing it moved out and back on a
+ * line and stopped at each end, which read as stop-start rather than a float.
+ */
+export const CROSS_LAG = 0.25;
+
 /** One drift cycle, from the native tokens (16 s). */
 export const DRIFT_DURATION = durations.drift;
 /** The drift's sine ease from the native tokens, for `Easing.bezier`. */

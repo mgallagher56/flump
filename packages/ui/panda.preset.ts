@@ -45,7 +45,11 @@ const colours = semanticTokens.colors;
 const materialColours = colours.material;
 const textColours = colours.text;
 const semanticShadows = semanticTokens.shadows;
-const { drift: driftKeyframes, ...sharedKeyframes } = motionKeyframes;
+const {
+  drift: driftKeyframes,
+  driftCross: driftCrossKeyframes,
+  ...sharedKeyframes
+} = motionKeyframes;
 const { drift: driftDuration, ...sharedDurations } = durations;
 const { drift: driftEasing, ...sharedEasings } = easings;
 
@@ -66,7 +70,7 @@ export const appLookTheme = {
     shadows: { ...pick(semanticShadows, MEDIUM_DEPTH_KEYS), ...stampShadows },
     gradients: materialGradients,
   }),
-  keyframes: { drift: driftKeyframes },
+  keyframes: { drift: driftKeyframes, driftCross: driftCrossKeyframes },
 } as const;
 
 /** Every semantic token but the web app's look's own (see `appLookTheme`). */

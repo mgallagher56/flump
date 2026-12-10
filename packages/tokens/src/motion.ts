@@ -140,10 +140,19 @@ export const motionKeyframes = {
     to: { transform: "translateY(0)", opacity: "1" },
   },
   // G6: an orb's slow drift (OrbGroup in packages/ui), one cycle over durations.drift with
-  // easings.drift. Each orb sets its own vector (`--orb-dx`, `--orb-dy`) and size change
-  // (`--orb-ds`, 2.5 to 5%). Transform only, so it never moves layout.
+  // easings.drift on each half. Two keyframes run together on each orb: `drift` carries it across
+  // (`--orb-dx`) and changes its size (`--orb-ds`, 2.5 to 5%); `driftCross` carries it up or down
+  // (`--orb-dy`) a quarter cycle later. Out of step like that, one axis is at full speed whenever
+  // the other turns, so the orb circles an ellipse and never stops. With both axes on one
+  // keyframe it moved out and back on a line and came to a full stop at each end, which read as
+  // stop-start rather than a float. Transform and translate only, so it never moves layout and
+  // both run on the compositor.
   drift: {
     "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
-    "50%": { transform: "translate3d(var(--orb-dx), var(--orb-dy), 0) scale(var(--orb-ds))" },
+    "50%": { transform: "translate3d(var(--orb-dx), 0, 0) scale(var(--orb-ds))" },
+  },
+  driftCross: {
+    "0%, 100%": { translate: "0 0" },
+    "50%": { translate: "0 var(--orb-dy)" },
   },
 } as const;
