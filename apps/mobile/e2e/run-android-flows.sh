@@ -47,7 +47,9 @@ export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 # ANDROID_SERIAL when set, otherwise the first booted emulator from `adb devices`.
 maestro_device="${ANDROID_SERIAL:-}"
 if [ -z "$maestro_device" ]; then
-  maestro_device="$(adb devices | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1; exit }')"
+  # The reader takes all its input (no early `exit` or `grep -q`): under pipefail a reader that
+  # stops early can kill the writer with SIGPIPE, and the pipeline then fails with 141.
+  maestro_device="$(adb devices | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" && !found { found = $1 } END { print found }')"
 fi
 maestro_device_args=()
 if [ -n "$maestro_device" ]; then
@@ -105,7 +107,7 @@ stop_app_and_settle() {
   adb shell am force-stop "$app_id"
   # SETTLE_TRIES is for the script's own test only; real runs use the default.
   for _ in $(seq 1 "${SETTLE_TRIES:-20}"); do
-    if ! adb shell dumpsys activity activities | grep -q "ActivityRecord{[^}]* ${app_id}/"; then
+    if ! adb shell dumpsys activity activities | grep "ActivityRecord{[^}]* ${app_id}/" > /dev/null; then
       return 0
     fi
     sleep 0.5
@@ -119,7 +121,7 @@ for theme in $themes; do
   if [ "$theme" = dark ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
   # The theme is set before any flow starts; a mismatch is a runner fault, not a flaky flow.
   want=$([ "$theme" = dark ] && echo yes || echo no)
-  if ! adb shell cmd uimode night | grep -q "Night mode: ${want}"; then
+  if ! adb shell cmd uimode night | grep "Night mode: ${want}" > /dev/null; then
     echo "Night mode did not switch to ${want}" >&2
     exit 1
   fi
