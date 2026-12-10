@@ -17,13 +17,16 @@ appId: app.flump.mobile
       id: "accounts-hero"
     timeout: 30000
 # Account ids are made at runtime, so the row is found by its name (the row's spoken label starts
-# with it). "What you owe" sits below the fold.
+# with it). "What you owe" sits below the fold, and the mortgage is its last row: only the total
+# follows it, so it stops below the middle at the page's end and cannot be centred. It can first
+# show under the tab bar, which iOS still counts as on screen; one more scroll takes the page to its
+# end, where it sits above the bar.
 - scrollUntilVisible:
     element:
       text: "Residential mortgage.*"
     direction: DOWN
-    centerElement: true
     timeout: 15000
+- scroll
 - tapOn:
     text: "Residential mortgage.*"
 - extendedWaitUntil:
