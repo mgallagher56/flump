@@ -18,6 +18,7 @@ import { IdempotencyInterceptor } from "./contract/idempotency.interceptor";
 import { HealthController } from "./health/health.controller";
 import { RetentionModule } from "./jobs/retention.module";
 import { AgentModule } from "./modules/agent/agent.module";
+import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler";
 import { BudgetModule } from "./modules/budget/budget.module";
 import { FinanceModule } from "./modules/finance/finance.module";
 import { HouseholdModule } from "./modules/household/household.module";
@@ -30,6 +31,7 @@ import { ProfileModule } from "./modules/profile/profile.module";
 import { RetirementModule } from "./modules/retirement/retirement.module";
 import { SessionModule } from "./modules/session/session.module";
 import { SnapshotsModule } from "./modules/snapshots/snapshots.module";
+import { taxRecordHandler } from "./modules/tax/tax-record-change.handler";
 import { TaxModule } from "./modules/tax/tax.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
@@ -43,6 +45,8 @@ import { SecurityModule } from "./security/security.module";
  */
 const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   work_log: workLogHandler,
+  tax_record: taxRecordHandler,
+  budget_entry: budgetEntryHandler,
 };
 
 /**

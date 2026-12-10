@@ -8,7 +8,7 @@ import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
-import type { ChangeHandler, StageLoad } from "../../../changes/change-handler";
+import type { ChangeHandler, FieldsRefusal, StageLoad } from "../../../changes/change-handler";
 import type { ChangeHandlers } from "../../../changes/change-registry";
 import type { JsonObject, StagedChange, UndoEntry } from "../../../entities/import-batch.entity";
 import { caught } from "../../../testing/caught";
@@ -81,10 +81,12 @@ const fake = {
     },
   ),
   project: vi.fn((change: StagedChange) => ({ title: `t:${change.ref}`, fields: [] })),
+  // A domain rule the schema cannot see: refuses nothing unless a test says so.
+  checkFields: vi.fn(async (): Promise<FieldsRefusal | null> => null),
 } satisfies ChangeHandler;
 
-/** The handler map the helpers are given: the fake stands in for the one kind. */
-const handlers: ChangeHandlers = { work_log: fake };
+/** The handler map the helpers are given: the fake stands in for every kind (it is work_log). */
+const handlers: ChangeHandlers = { work_log: fake, tax_record: fake, budget_entry: fake };
 
 /** A manager whose `transaction` runs the work on itself, as a savepoint would. */
 const transaction = vi.fn(async <R>(work: (em: EntityManager) => Promise<R>): Promise<R> =>
@@ -235,7 +237,7 @@ describe("validateChanges", () => {
     ],
     [
       "kind_not_available for a kind with no handler",
-      { ref: "r", kind: "tax_record", action: "add", fields: {} },
+      { ref: "r", kind: "invoice", action: "add", fields: {} },
       { code: "kind_not_available" },
     ],
     [
@@ -274,6 +276,40 @@ describe("validateChanges", () => {
       { ref: "x", code: "locked" },
       { ref: "y", code: "locked" },
     ]);
+  });
+
+  it("refuses a delete the record refuses, and still accepts an edit of it", async () => {
+    live.set(uuid(3), { etag: ETAG_T1, prior: { hours: 1 }, refusesDelete: "has_receipt" });
+    const out = await validate([
+      { ref: "x", kind: "work_log", action: "delete", targetId: uuid(3) },
+      { ref: "y", kind: "work_log", action: "edit", targetId: uuid(3), fields: { hours: 9 } },
+    ]);
+    expect(out.errors).toEqual([{ ref: "x", code: "has_receipt" }]);
+    expect(out.accepted.map((c) => c.ref)).toEqual(["y"]);
+  });
+
+  it("refuses an add or an edit a domain rule refuses, naming the field it gives", async () => {
+    fake.checkFields
+      .mockResolvedValueOnce({ field: "hours" })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce(null);
+    const out = await validate([
+      { ref: "a", kind: "work_log", action: "add", fields: { label: "x", hours: 1 } },
+      { ref: "e", kind: "work_log", action: "edit", targetId: uuid(1), fields: { hours: 5 } },
+      { ref: "b", kind: "work_log", action: "add", fields: { label: "y", hours: 2 } },
+    ]);
+    expect(out.errors).toEqual([
+      { ref: "a", code: "invalid_fields", field: "hours" },
+      { ref: "e", code: "invalid_fields" },
+    ]);
+    expect(out.accepted.map((c) => c.ref)).toEqual(["b"]);
+    // An edit is checked at the version read at staging.
+    expect(fake.checkFields).toHaveBeenNthCalledWith(2, m, OWNER, {
+      action: "edit",
+      targetId: uuid(1),
+      fields: { hours: 5 },
+      expected: T1,
+    });
   });
 
   it("refuses a ref or a target already staged, in this call or an earlier chunk", async () => {
@@ -382,6 +418,18 @@ describe("previewChanges", () => {
       live.get(uuid(1))?.prior,
     );
   });
+
+  it("blocks a delete the record now refuses, and keeps an edit of it ready", async () => {
+    live.set(uuid(4), { etag: ETAG_T1, prior: {}, refusesDelete: "has_receipt" });
+    const rows = await previewChanges(handlers, m, OWNER, [
+      staged({ ref: "d", action: "delete", targetId: uuid(4), baseEtag: ETAG_T1 }),
+      staged({ ref: "e", action: "edit", targetId: uuid(4), baseEtag: ETAG_T1, fields: {} }),
+    ]);
+    expect(rows.map((r) => [r.ref, r.status, r.code ?? null])).toEqual([
+      ["d", "blocked", "has_receipt"],
+      ["e", "ready", null],
+    ]);
+  });
 });
 
 describe("applyChanges", () => {
@@ -453,6 +501,7 @@ describe("applyChanges", () => {
     ["stale_target", new PreconditionFailedException()],
     ["target_not_found", new NotFoundException()],
     ["locked", new ConflictException()],
+    ["invalid_fields", new BadRequestException("Another line already uses this saved figure")],
   ])("turns a domain refusal at write time into an import_conflict (%s)", async (code, thrown) => {
     fake.applyEdit.mockRejectedValueOnce(thrown);
     const error = await caught(applyChanges(handlers, m, OWNER, [edit]), ConflictException);

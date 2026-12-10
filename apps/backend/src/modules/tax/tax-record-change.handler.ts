@@ -1,0 +1,269 @@
+import {
+  CreateTaxRecordChangeRequest,
+  etagFor,
+  IsoDate,
+  IsoDateTime,
+  TAX_RECORD_FREQUENCIES,
+  TAX_RECORD_SOURCES,
+  TAX_RECORD_TYPES,
+  UpdateTaxRecordChangeRequest,
+  Uuid,
+} from "@flump/api-contract";
+import { z } from "zod";
+import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import { dryRunRefusal } from "../../changes/dry-run";
+import { Account } from "../../entities/account.entity";
+import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
+import { TaxRecord } from "../../entities/tax-record.entity";
+import {
+  accountFitsSource,
+  createTaxRecordIn,
+  deleteTaxRecordIn,
+  taxRecordHasReceipt,
+  updateTaxRecordIn,
+} from "./tax-writes";
+
+/**
+ * A deleted Self Assessment record, re-parsed before it is put back. It never carries a receipt:
+ * an agent may not delete a record that has one (owner, 10 Dec), so a restored record has none.
+ * `invoiceIds` are the paid invoices that were synced to it, whose link the delete cleared.
+ */
+export const TaxRecordSnapshot = z.strictObject({
+  id: Uuid,
+  type: z.enum(TAX_RECORD_TYPES),
+  source: z.enum(TAX_RECORD_SOURCES),
+  category: z.string().min(1).max(64),
+  name: z.string().min(1).max(255),
+  amount: z.number().finite(),
+  frequency: z.enum(TAX_RECORD_FREQUENCIES),
+  date: IsoDate,
+  endDate: IsoDate.nullable(),
+  notes: z.string().nullable(),
+  accountId: Uuid.nullable(),
+  invoiceIds: z.array(Uuid).max(100),
+  createdAt: IsoDateTime,
+});
+export type TaxRecordSnapshot = z.infer<typeof TaxRecordSnapshot>;
+
+type Add = z.infer<typeof CreateTaxRecordChangeRequest>;
+type Edit = z.infer<typeof UpdateTaxRecordChangeRequest>;
+
+/** The fields the review page shows, in the form's order, with how each is formatted. */
+const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
+  ["name", "text"],
+  ["amount", "money"],
+  ["frequency", "text"],
+  ["date", "date"],
+  ["endDate", "date"],
+  ["source", "text"],
+  ["type", "text"],
+  ["category", "text"],
+  ["notes", "text"],
+];
+
+/** The record's reviewable fields: what an edit can change. Never the receipt or the account. */
+const toPrior = (row: TaxRecord): JsonObject => ({
+  type: row.type,
+  source: row.source,
+  category: row.category,
+  name: row.name,
+  amount: Number(row.amount),
+  frequency: row.frequency,
+  date: row.date,
+  endDate: row.endDate,
+  notes: row.notes,
+});
+
+const reviewValue = (value: JsonValue | undefined): ReviewValue =>
+  typeof value === "string" ||
+  typeof value === "number" ||
+  typeof value === "boolean" ||
+  value === null
+    ? value
+    : null;
+
+function projectFields(change: StagedChange, current: JsonObject | null): Array<ReviewField> {
+  const fields = change.fields ?? {};
+  const before = current ?? change.prior ?? {};
+  if (change.action === "delete") {
+    return FIELD_FORMATS.map(([name, format]) => ({
+      name,
+      before: reviewValue(before[name] ?? null),
+      after: null,
+      format,
+    }));
+  }
+  return FIELD_FORMATS.flatMap(([name, format]) =>
+    name in fields
+      ? [
+          {
+            name,
+            before: change.action === "add" ? null : reviewValue(before[name] ?? null),
+            after: reviewValue(fields[name] ?? null),
+            format,
+          },
+        ]
+      : [],
+  );
+}
+
+export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
+  kind: "tax_record",
+  shortIdKind: "tax",
+  actions: ["add", "edit", "delete"],
+  addSchema: CreateTaxRecordChangeRequest,
+  editSchema: UpdateTaxRecordChangeRequest,
+  snapshotSchema: TaxRecordSnapshot,
+
+  async listIds(em, userId) {
+    return em.getRepository(TaxRecord).find({ where: { userId }, select: { id: true } });
+  },
+
+  async loadForStage(em, userId, targetId) {
+    const row = await em.getRepository(TaxRecord).findOne({ where: { id: targetId, userId } });
+    if (!row) {
+      return null;
+    }
+    // Owner, 10 Dec: an agent may edit a record with a receipt but never delete it.
+    const hasReceipt = await taxRecordHasReceipt(em, userId, targetId);
+    return {
+      etag: etagFor(row.updatedAt),
+      prior: toPrior(row),
+      ...(hasReceipt && { refusesDelete: "has_receipt" as const }),
+    };
+  },
+
+  async checkFields(em, userId, change) {
+    const sent = Object.keys(change.fields);
+    return dryRunRefusal(em, sent, (sp) =>
+      change.action === "add"
+        ? createTaxRecordIn(sp, userId, change.fields)
+        : updateTaxRecordIn(sp, userId, change.targetId, change.fields, change.expected),
+    );
+  },
+
+  async findDuplicate(em, userId, fields) {
+    // Same date, type, source, category and amount, and the same name ignoring case and spaces.
+    const count = await em
+      .getRepository(TaxRecord)
+      .createQueryBuilder("t")
+      .where('"t"."user_id" = :userId', { userId })
+      .andWhere('"t"."date" = :date', { date: fields.date })
+      .andWhere('"t"."type" = :type', { type: fields.type })
+      .andWhere('"t"."source" = :source', { source: fields.source })
+      .andWhere('"t"."category" = :category', { category: fields.category })
+      .andWhere('"t"."amount" = :amount', { amount: fields.amount })
+      .andWhere('lower(btrim("t"."name")) = :name', { name: fields.name.trim().toLowerCase() })
+      .getCount();
+    return count > 0;
+  },
+
+  async applyAdd(em, userId, fields) {
+    const saved = await createTaxRecordIn(em, userId, fields);
+    return { id: saved.id, updatedAt: saved.updatedAt };
+  },
+
+  async applyEdit(em, userId, id, fields, expected) {
+    const saved = await updateTaxRecordIn(em, userId, id, fields, expected);
+    return { updatedAt: saved.updatedAt };
+  },
+
+  editSnapshot(prior, edited) {
+    const snapshot: JsonObject = {};
+    for (const key of Object.keys(edited)) {
+      snapshot[key] = prior[key] ?? null;
+    }
+    // An annual record's end date follows its date (the domain derives it), so an edit of the
+    // date or the frequency keeps the end date it had, for the undo to put back.
+    if ("date" in edited || "frequency" in edited) {
+      snapshot.endDate = prior.endDate ?? null;
+    }
+    return snapshot;
+  },
+
+  async undoEdit(em, userId, id, raw, expected) {
+    const fields = UpdateTaxRecordChangeRequest.parse(raw);
+    const saved = await updateTaxRecordIn(em, userId, id, fields, expected);
+    return { updatedAt: saved.updatedAt };
+  },
+
+  async applyDelete(em, userId, id, expected) {
+    const { record, invoiceIds } = await deleteTaxRecordIn(em, userId, id, expected, {
+      keepIfReceipt: true,
+    });
+    return {
+      snapshot: {
+        id: record.id,
+        type: record.type,
+        source: record.source,
+        category: record.category,
+        name: record.name,
+        amount: Number(record.amount),
+        frequency: record.frequency,
+        date: record.date,
+        endDate: record.endDate,
+        notes: record.notes,
+        accountId: record.accountId,
+        invoiceIds,
+        createdAt: record.createdAt.toISOString(),
+      },
+    };
+  },
+
+  async restore(em, userId, raw) {
+    const snapshot = TaxRecordSnapshot.parse(raw);
+    const repo = em.getRepository(TaxRecord);
+    // Any row with this id, the user's or not: an id in use again is never overwritten.
+    if (await repo.exists({ where: { id: snapshot.id } })) {
+      return "kept";
+    }
+    // The account link was ON DELETE SET NULL: it comes back only to the user's own account that
+    // still exists and still fits the record's source, as the form would allow.
+    const account =
+      snapshot.accountId === null
+        ? null
+        : await em.getRepository(Account).findOne({
+            where: { id: snapshot.accountId, userId },
+            select: { id: true, type: true, accountSubtype: true },
+          });
+    const accountId = account && accountFitsSource(snapshot.source, account) ? account.id : null;
+    await repo.insert({
+      id: snapshot.id,
+      userId,
+      type: snapshot.type,
+      source: snapshot.source,
+      category: snapshot.category,
+      name: snapshot.name,
+      amount: snapshot.amount,
+      frequency: snapshot.frequency,
+      date: snapshot.date,
+      endDate: snapshot.endDate,
+      notes: snapshot.notes,
+      receiptFilename: null,
+      receiptMimeType: null,
+      receiptData: null,
+      accountId,
+      createdAt: new Date(snapshot.createdAt),
+    });
+    // The user's paid invoices synced to it get their link back, unless one was synced again
+    // since (its link then names the new record). Their version stays as it is.
+    if (snapshot.invoiceIds.length > 0) {
+      await em.query(
+        `UPDATE "invoices" SET "tax_record_id" = $1
+         WHERE "id" = ANY($2::uuid[]) AND "user_id" = $3 AND "tax_record_id" IS NULL`,
+        [snapshot.id, snapshot.invoiceIds, userId],
+      );
+    }
+    return "restored";
+  },
+
+  project(change, current) {
+    const fields = change.fields ?? {};
+    const live = current ?? change.prior ?? {};
+    const title = change.action === "add" ? fields.name : live.name;
+    return {
+      title: typeof title === "string" ? title.trim() : "",
+      fields: projectFields(change, current),
+    };
+  },
+};

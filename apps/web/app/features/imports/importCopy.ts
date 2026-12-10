@@ -169,11 +169,19 @@ export function formatDate(iso: string): string {
 const changesLabel = (n: number) => plural(n, "change", "changes");
 
 /** The section heading for each kind of record a change set can change. */
-const KIND_LABEL = new Map([["work_log", "Work log"]]);
+const KIND_LABEL = new Map([
+  ["work_log", "Work log"],
+  ["tax_record", "Self Assessment records"],
+  ["budget_entry", "Budget"],
+]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
 /** What one record of each kind is called, for the delete warning. */
-const KIND_NOUN = new Map([["work_log", { one: "work log entry", other: "work log entries" }]]);
+const KIND_NOUN = new Map([
+  ["work_log", { one: "work log entry", other: "work log entries" }],
+  ["tax_record", { one: "Self Assessment record", other: "Self Assessment records" }],
+  ["budget_entry", { one: "budget entry", other: "budget entries" }],
+]);
 const RECORD_NOUN = { one: "record", other: "records" };
 
 export const ACTION_HEADING: Record<ChangeAction, string> = {
@@ -189,7 +197,7 @@ export const ACTION_PREFIX: Record<ChangeAction, string> = {
   delete: "Delete:",
 };
 
-/** Field labels, matching the work log form. */
+/** Field labels, matching the work log, Self Assessment record and budget entry forms. */
 const FIELD_LABEL = new Map([
   ["date", "Date"],
   ["description", "Work description"],
@@ -199,6 +207,17 @@ const FIELD_LABEL = new Map([
   ["incomeSource", "Income source"],
   ["notes", "Notes"],
   ["amount", "Amount"],
+  ["name", "Name"],
+  ["type", "Type"],
+  ["source", "Income source"],
+  ["category", "Category"],
+  ["frequency", "How often"],
+  ["endDate", "End date"],
+  ["isIncome", "Income"],
+  ["isEssential", "Essential spending"],
+  ["ownership", "Ownership"],
+  ["sharePercent", "Your share (%)"],
+  ["linkKind", "Linked to"],
 ]);
 export const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
 
@@ -209,8 +228,18 @@ export const VALUE_COLUMN = "Value";
 export const NOT_SET = "Not set";
 export const UNTITLED = "Untitled entry";
 
-export const DUPLICATE_NOTE =
-  "An entry with the same date, hours, rate and description is already in Flump. This one is not ticked, so it is skipped unless you tick it.";
+const DUPLICATE_MATCH = new Map([
+  ["work_log", "An entry with the same date, hours, rate and description is already in Flump."],
+  [
+    "tax_record",
+    "A record with the same date, type, category, amount and name is already in Flump.",
+  ],
+  ["budget_entry", "An entry with the same name in the same category is already in your budget."],
+]);
+
+/** The note on an add that matches a record the user already has, by what each kind compares. */
+export const duplicateNote = (kind: string) =>
+  `${DUPLICATE_MATCH.get(kind) ?? "A matching record is already in Flump."} This one is not ticked, so it is skipped unless you tick it.`;
 
 /** Why a conflict or blocked change cannot be saved, in plain words. */
 export function changeReason(row: Pick<ChangeRow, "code" | "status">): string {
@@ -221,6 +250,8 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status">): string {
       return "This entry is no longer in Flump, so it cannot be saved.";
     case "locked":
       return "This entry is on an invoice, so it cannot be changed here.";
+    case "has_receipt":
+      return "This record has a receipt attached, so it cannot be deleted here.";
     case "no_change":
       return "This change matches what is already saved.";
     case "kind_not_available":
@@ -237,8 +268,14 @@ export const conflictNotice = (n: number) =>
 
 export const CHANGES_TITLE = "Review changes";
 
+const KIND_PLACE = new Map([
+  ["work_log", "your work log"],
+  ["tax_record", "your Self Assessment records"],
+  ["budget_entry", "your budget"],
+]);
+
 export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {
-  const where = kinds.length === 1 && kinds[0] === "work_log" ? "your work log" : "your records";
+  const where = (kinds.length === 1 && KIND_PLACE.get(kinds[0] ?? "")) || "your records";
   return `${changesLabel(n)} prepared for ${where}. Nothing is saved until you confirm.`;
 }
 

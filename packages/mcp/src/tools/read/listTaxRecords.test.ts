@@ -221,3 +221,18 @@ describe("list_tax_records notes and missing", () => {
     expect(e.error.hint.length).toBeGreaterThan(0);
   });
 });
+
+describe("list_tax_records: ids and versions for stage_changes", () => {
+  it("gives each row the version of its last change, and none when the change time is unknown", async () => {
+    const out = await list([
+      rec({ id: "v1", updatedAt: "2026-01-12T09:30:00.000Z" }),
+      rec({ id: "v2", date: "2025-06-10", updatedAt: "" }),
+    ]);
+    const byDate = out.result.rows.map((r) => [r.date, r.version ?? null]);
+    expect(byDate).toEqual([
+      ["2025-05-10", '"2026-01-12T09:30:00.000Z"'],
+      ["2025-06-10", null],
+    ]);
+    expect(out.result.rows[0]?.id).toMatch(/^tax_[0-9a-f]{12}$/);
+  });
+});

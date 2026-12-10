@@ -43,6 +43,12 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
       "Monthly totals from your budget entries: income, essential and flexible spending, what is left over, and spending by category. Weekly and yearly entries are converted to monthly.",
   },
   {
+    name: "list_budget_entries",
+    kind: "read",
+    description:
+      "Your budget entries as you saved them: name, category, amount, how often and your share. Notes are never sent.",
+  },
+  {
     name: "get_debt_overview",
     kind: "read",
     description:
@@ -106,7 +112,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "stage_changes",
     kind: "stage",
     description:
-      "Proposes adding, changing or deleting your work log entries for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself.",
+      "Proposes adding, changing or deleting your work log entries, Self Assessment records and budget entries for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself.",
   },
   {
     name: "get_import_status",

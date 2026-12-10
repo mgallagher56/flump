@@ -193,6 +193,10 @@ async function validateOne(
     if (!parsed.success) {
       return fieldsError(ref, handler.addSchema, parsed.error);
     }
+    const refused = await handler.checkFields?.(m, userId, { action, fields: parsed.data });
+    if (refused) {
+      return { ref, code: "invalid_fields", ...(refused.field && { field: refused.field }) };
+    }
     return { ref, kind, action, fields: toJsonObject(parsed.data) };
   }
 
@@ -220,6 +224,9 @@ async function validateOne(
   }
 
   if (action === "delete") {
+    if (load.refusesDelete) {
+      return { ref, code: load.refusesDelete };
+    }
     return { ref, kind, action, targetId, baseEtag: load.etag, prior: load.prior };
   }
   if (!handler.editSchema) {
@@ -232,6 +239,18 @@ async function validateOne(
   const fields = toJsonObject(parsed.data);
   if (Object.keys(fields).length === 0 || isNoChange(fields, load.prior)) {
     return { ref, code: "no_change" };
+  }
+  const expected = parseEtag(load.etag);
+  const refused =
+    expected &&
+    (await handler.checkFields?.(m, userId, {
+      action,
+      targetId,
+      fields: parsed.data,
+      expected,
+    }));
+  if (refused) {
+    return { ref, code: "invalid_fields", ...(refused.field && { field: refused.field }) };
   }
   return { ref, kind, action, targetId, baseEtag: load.etag, fields, prior: load.prior };
 }
@@ -266,6 +285,9 @@ async function checkChange(
   }
   if (load.blocked) {
     return { status: "blocked", code: load.blocked, current: load.prior };
+  }
+  if (change.action === "delete" && load.refusesDelete) {
+    return { status: "blocked", code: load.refusesDelete, current: load.prior };
   }
   return { status: "ready", current: load.prior };
 }
@@ -331,7 +353,8 @@ function refusalCode(error: unknown): ChangeValidationCode | null {
   if (error instanceof ConflictException) {
     return "locked";
   }
-  if (error instanceof ZodError) {
+  // A domain rule the staging check passed refuses the fields now (another line took the link).
+  if (error instanceof ZodError || error instanceof BadRequestException) {
     return "invalid_fields";
   }
   return null;

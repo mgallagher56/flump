@@ -50,7 +50,11 @@ export interface AccountCoverage {
 export type McpTaxRecord = Pick<
   TaxRecord,
   "id" | "type" | "source" | "category" | "name" | "amount" | "frequency" | "date" | "endDate"
-> & { notes?: string | null };
+> & {
+  notes?: string | null;
+  /** ISO timestamp of the last change; list_tax_records turns it into the version an edit sends. */
+  updatedAt?: string;
+};
 
 /**
  * One work log entry as the MCP reads it. Client name and notes are never read; `description` is
@@ -76,6 +80,35 @@ export const MAX_WORK_LOG_ROWS = 500;
 /** A page of work log entries: at most `limit` of them, and how many the range holds in all. */
 export interface McpWorkLogPage {
   entries: Array<McpWorkLogEntry>;
+  total: number;
+}
+
+/**
+ * One budget entry as the MCP reads it. Notes and the linked account's id are never read; `name`
+ * is the user's own text, which the tool returns sanitised, or a neutral label when anonymised.
+ */
+export interface McpBudgetEntry {
+  id: string;
+  category: string;
+  name: string;
+  /** The stored amount; a linked line stores 0 and reads its figure from the link. */
+  amount: number;
+  frequency: string;
+  isIncome: boolean;
+  isEssential: boolean;
+  ownership: "sole" | "joint";
+  sharePercent: number | null;
+  linkKind: "take_home" | "housing" | "savings" | "debt" | null;
+  /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
+  updatedAt: string;
+}
+
+/** The most budget entries one read returns (list_budget_entries). */
+export const MAX_BUDGET_ENTRY_ROWS = 500;
+
+/** A page of budget entries: at most `limit` of them, and how many the user has in all. */
+export interface McpBudgetEntryPage {
+  entries: Array<McpBudgetEntry>;
   total: number;
 }
 
@@ -138,6 +171,11 @@ export interface McpUserDataProvider {
       limit: number;
     },
   ): Promise<McpWorkLogPage>;
+  /**
+   * The user's budget entries in creation order. Returns at most `limit` entries (never more than
+   * MAX_BUDGET_ENTRY_ROWS), with `total` counting every entry.
+   */
+  getBudgetEntries(userId: string, options: { limit: number }): Promise<McpBudgetEntryPage>;
 }
 
 /** One account row of a staged import. `ref` is the caller's own id; `name` is never echoed back. */

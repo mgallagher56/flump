@@ -13,7 +13,10 @@ import {
   conflictNotice,
   deleteDialogLead,
   deleteDialogTitle,
+  duplicateNote,
   expiryLine,
+  fieldLabel,
+  kindLabel,
   planSentence,
   replaceLabel,
   reviewDescription,
@@ -63,10 +66,45 @@ describe("importCopy", () => {
 });
 
 describe("change set copy", () => {
+  it("heads each kind's section and names its fields as the forms do", () => {
+    expect(kindLabel("work_log")).toBe("Work log");
+    expect(kindLabel("tax_record")).toBe("Self Assessment records");
+    expect(kindLabel("budget_entry")).toBe("Budget");
+    expect(kindLabel("invoice")).toBe("Other records");
+    expect(
+      ["name", "source", "frequency", "endDate", "isEssential", "sharePercent", "linkKind"].map(
+        fieldLabel,
+      ),
+    ).toEqual([
+      "Name",
+      "Income source",
+      "How often",
+      "End date",
+      "Essential spending",
+      "Your share (%)",
+      "Linked to",
+    ]);
+  });
+
+  it("says what each kind compares to flag a possible duplicate", () => {
+    expect(duplicateNote("work_log")).toBe(
+      "An entry with the same date, hours, rate and description is already in Flump. This one is not ticked, so it is skipped unless you tick it.",
+    );
+    expect(duplicateNote("tax_record")).toContain("same date, type, category, amount and name");
+    expect(duplicateNote("budget_entry")).toContain("same name in the same category");
+    expect(duplicateNote("invoice")).toBe(
+      "A matching record is already in Flump. This one is not ticked, so it is skipped unless you tick it.",
+    );
+  });
+
   it("titles the delete warning by count and kind", () => {
     expect(deleteDialogTitle(3, ["work_log"])).toBe("Delete 3 work log entries?");
     expect(deleteDialogTitle(1, ["work_log"])).toBe("Delete 1 work log entry?");
     expect(deleteDialogTitle(2, ["work_log", "tax_record"])).toBe("Delete 2 records?");
+    expect(deleteDialogTitle(1, ["tax_record"])).toBe("Delete 1 Self Assessment record?");
+    expect(deleteDialogTitle(2, ["tax_record"])).toBe("Delete 2 Self Assessment records?");
+    expect(deleteDialogTitle(1, ["budget_entry"])).toBe("Delete 1 budget entry?");
+    expect(deleteDialogTitle(3, ["budget_entry"])).toBe("Delete 3 budget entries?");
     expect(deleteDialogLead(1)).toBe("This deletes this entry from Flump:");
     expect(deleteDialogLead(2)).toBe("This deletes these entries from Flump:");
   });
@@ -89,6 +127,9 @@ describe("change set copy", () => {
     );
     expect(changeReason({ status: "blocked", code: "locked" })).toContain("on an invoice");
     expect(changeReason({ status: "conflict" })).toBe("This change cannot be saved.");
+    expect(changeReason({ status: "blocked", code: "has_receipt" })).toBe(
+      "This record has a receipt attached, so it cannot be deleted here.",
+    );
   });
 
   it("describes the outcome of a commit, a refused commit and an undo", () => {
@@ -104,6 +145,15 @@ describe("change set copy", () => {
     );
     expect(changesDescription(7, ["work_log"])).toBe(
       "7 changes prepared for your work log. Nothing is saved until you confirm.",
+    );
+    expect(changesDescription(2, ["tax_record"])).toBe(
+      "2 changes prepared for your Self Assessment records. Nothing is saved until you confirm.",
+    );
+    expect(changesDescription(1, ["budget_entry"])).toBe(
+      "1 change prepared for your budget. Nothing is saved until you confirm.",
+    );
+    expect(changesDescription(3, ["work_log", "budget_entry"])).toBe(
+      "3 changes prepared for your records. Nothing is saved until you confirm.",
     );
     expect(changesExpiryLine(0)).toBe("These changes expire today.");
     expect(changesExpiryLine(1)).toBe("These changes expire in 1 day.");

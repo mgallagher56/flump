@@ -1,0 +1,560 @@
+import "reflect-metadata";
+import { etagFor } from "@flump/api-contract";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import { DataSource } from "typeorm";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
+import { AuditEvent } from "../../entities/audit-event.entity";
+import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { caught } from "../../testing/caught";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
+import { resolveDbTestMode } from "../../testing/dbTestMode";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import { must } from "../../testing/must";
+import { ImportsService } from "./imports.service";
+
+// Agent change sets PR D: staging, review, commit and undo of Self Assessment record changes
+// against real Postgres, through the same tax record writes as the form. This suite DROPs the
+// public schema:
+//   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:55432/flump_e3_test \
+//     bunx vitest run src/modules/imports/imports-changes-tax.integration.spec.ts
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const OWNER_ID = "owner-tax-changes";
+const OTHER_ID = "other-tax-changes";
+
+interface TaxRow {
+  id: string;
+  name: string;
+  amount: number;
+  frequency: string;
+  date: string;
+  endDate: string | null;
+  accountId: string | null;
+  receiptFilename: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+describe.skipIf(resolveDbTestMode(process.env) === "skip")(
+  "agent change sets over Self Assessment records (real Postgres)",
+  { timeout: 60_000 },
+  () => {
+    let ds: DataSource;
+    let svc: ImportsService;
+
+    beforeEach(async () => {
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
+      const options = typeOrmOptionsFromEnv({
+        NODE_ENV: "test",
+        DATABASE_URL: TEST_DATABASE_URL,
+      });
+      if (options.type !== "postgres") {
+        throw new Error("the test database is Postgres");
+      }
+      ds = new DataSource({
+        ...options,
+        type: "postgres",
+        migrations: await discoverMigrations(),
+        synchronize: false,
+        migrationsRun: false,
+      });
+      await ds.initialize();
+      await ds.query("DROP SCHEMA public CASCADE");
+      await ds.query("CREATE SCHEMA public");
+      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await ds.runMigrations();
+      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+    });
+
+    afterEach(async () => {
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
+    });
+
+    const record = async (id: string): Promise<TaxRow | undefined> => {
+      const rows: Array<TaxRow> = await ds.query(
+        `SELECT id, name, amount::float AS amount, frequency, date::text AS date,
+                end_date::text AS "endDate", account_id AS "accountId",
+                receipt_filename AS "receiptFilename",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+         FROM tax_records WHERE id = $1`,
+        [id],
+      );
+      return rows[0];
+    };
+
+    const insertRecord = async (
+      userId: string,
+      over: {
+        name: string;
+        amount: number;
+        source?: string;
+        category?: string;
+        accountId?: string;
+      },
+    ): Promise<TaxRow> => {
+      const [row]: Array<{ id: string }> = await ds.query(
+        `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, account_id, created_at)
+         VALUES ($1, 'income', $2, $3, $4, $5, 'one-off', '2026-05-10', $6, now() - interval '3 days')
+         RETURNING id`,
+        [
+          userId,
+          over.source ?? "self-employed",
+          over.category ?? "self_employed_income",
+          over.name,
+          over.amount,
+          over.accountId ?? null,
+        ],
+      );
+      return must(await record(must(row, "inserted row").id), "inserted record");
+    };
+
+    const insertAccount = async (userId: string, type = "Saving"): Promise<string> => {
+      const [row]: Array<{ id: string }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         VALUES ($1, 'Easy saver', $2, 1000, 'GBP') RETURNING id`,
+        [userId, type],
+      );
+      return must(row, "inserted account").id;
+    };
+
+    const attachReceipt = async (id: string) => {
+      await ds.query(
+        `UPDATE tax_records SET receipt_filename = 'receipt.pdf', receipt_mime_type = 'application/pdf',
+                receipt_data = 'v1:x:y:z', updated_at = updated_at + interval '1 second'
+         WHERE id = $1`,
+        [id],
+      );
+    };
+
+    const namesOf = async (userId: string): Promise<Array<string>> => {
+      const rows: Array<{ name: string }> = await ds.query(
+        `SELECT name FROM tax_records WHERE user_id = $1 ORDER BY name`,
+        [userId],
+      );
+      return rows.map((r) => r.name);
+    };
+
+    const auditActions = async (): Promise<Array<string>> =>
+      (await ds.manager.find(AuditEvent, { where: { userId: OWNER_ID } })).map((e) => e.action);
+
+    /** One add, one edit and one delete over two existing records. */
+    const stageMixed = async (now: Date) => {
+      const fees = await insertRecord(OWNER_ID, { name: "Design fees", amount: 1200 });
+      const old = await insertRecord(OWNER_ID, { name: "Old invoice", amount: 300 });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-mixed",
+          changes: [
+            {
+              ref: "add-1",
+              kind: "tax_record",
+              action: "add",
+              fields: {
+                type: "expense",
+                source: "self-employed",
+                category: "office_costs",
+                name: "Laptop stand",
+                amount: 45.99,
+                frequency: "annual",
+                date: "2026-06-01",
+              },
+            },
+            {
+              ref: "edit-1",
+              kind: "tax_record",
+              action: "edit",
+              targetId: fees.id,
+              version: etagFor(fees.updatedAt),
+              fields: { amount: 1350.5 },
+            },
+            { ref: "del-1", kind: "tax_record", action: "delete", targetId: old.id },
+          ],
+        },
+        now,
+      );
+      return { fees, old, staged };
+    };
+
+    const commitAll = (batchId: string, now: Date) =>
+      svc.commit(
+        OWNER_ID,
+        batchId,
+        { rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
+        now,
+      );
+
+    it("previews, then commits an add, an edit and a delete through the form's rules", async () => {
+      const now = new Date();
+      const { fees, old, staged } = await stageMixed(now);
+      expect(staged.changeErrors).toEqual([]);
+
+      const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+      expect(preview.changes.map((c) => [c.ref, c.status, c.title])).toEqual([
+        ["add-1", "ready", "Laptop stand"],
+        ["edit-1", "ready", "Design fees"],
+        ["del-1", "ready", "Old invoice"],
+      ]);
+      expect(preview.changes[1]?.fields).toEqual([
+        { name: "amount", before: 1200, after: 1350.5, format: "money" },
+      ]);
+
+      const committed = await commitAll(staged.batchId, now);
+      expect(committed.counts.changes).toMatchObject({ saved: 3, skipped: 0 });
+
+      expect(must(await record(fees.id))).toMatchObject({ amount: 1350.5 });
+      expect(await record(old.id)).toBeUndefined();
+      const [added] = await ds.query(
+        `SELECT amount::float AS amount, frequency, end_date::text AS "endDate"
+         FROM tax_records WHERE user_id = $1 AND name = 'Laptop stand'`,
+        [OWNER_ID],
+      );
+      // An annual record dated 1 June 2026 belongs to the 2026/27 tax year, which ends on
+      // 5 April 2027: the form derives that end date, and so does the change set.
+      expect(added).toEqual({ amount: 45.99, frequency: "annual", endDate: "2027-04-05" });
+      expect(await auditActions()).toEqual(["change_set.committed"]);
+    });
+
+    it("writes nothing when a ticked record changed after staging (409 import_conflict)", async () => {
+      const now = new Date();
+      const { fees, staged } = await stageMixed(now);
+      await ds.query(
+        `UPDATE tax_records SET name = 'Design fees (edited)', updated_at = updated_at + interval '1 second' WHERE id = $1`,
+        [fees.id],
+      );
+      const error = await caught(commitAll(staged.batchId, now), ConflictException);
+      expect(error.getResponse()).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "edit-1", code: "stale_target" }],
+      });
+      expect(await namesOf(OWNER_ID)).toEqual(["Design fees (edited)", "Old invoice"]);
+    });
+
+    it("writes nothing when a ticked delete is not confirmed", async () => {
+      const now = new Date();
+      const { staged } = await stageMixed(now);
+      const error = await caught(
+        svc.commit(OWNER_ID, staged.batchId, { rows: ["add-1", "del-1"] }, now),
+        BadRequestException,
+      );
+      expect(error.getResponse()).toMatchObject({ code: "delete_confirmation_required" });
+      expect(await namesOf(OWNER_ID)).toEqual(["Design fees", "Old invoice"]);
+    });
+
+    it("undoes each action, and restores a delete with its id, creation time and own links", async () => {
+      const now = new Date();
+      const account = await insertAccount(OWNER_ID);
+      const interest = await insertRecord(OWNER_ID, {
+        name: "Saver interest",
+        amount: 82.4,
+        source: "savings",
+        category: "savings_interest",
+        accountId: account,
+      });
+      const [invoice] = await ds.query(
+        `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date, status, tax_record_id)
+         VALUES ($1, 'INV-0007', 'Client', '2026-05-01', '2026-05-31', 'paid', $2) RETURNING id, updated_at AS "updatedAt"`,
+        [OWNER_ID, interest.id],
+      );
+      const { fees, staged } = await stageMixed(now);
+      const more = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-linked",
+          batchId: staged.batchId,
+          changes: [{ ref: "del-2", kind: "tax_record", action: "delete", targetId: interest.id }],
+        },
+        now,
+      );
+      expect(more.changeErrors).toEqual([]);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { rows: ["add-1", "edit-1", "del-1", "del-2"], confirmDeletes: true },
+        now,
+      );
+      // The delete cleared the invoice's link (ON DELETE SET NULL).
+      const [cleared] = await ds.query(`SELECT tax_record_id FROM invoices WHERE id = $1`, [
+        invoice.id,
+      ]);
+      expect(cleared.tax_record_id).toBeNull();
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 3, removed: 1, kept: 0 });
+      expect(await namesOf(OWNER_ID)).toEqual(["Design fees", "Old invoice", "Saver interest"]);
+      expect(must(await record(fees.id)).amount).toBe(1200);
+      const restored = must(await record(interest.id));
+      expect(restored.createdAt).toEqual(interest.createdAt);
+      expect(restored.accountId).toBe(account);
+      const [relinked] = await ds.query(
+        `SELECT tax_record_id, updated_at AS "updatedAt" FROM invoices WHERE id = $1`,
+        [invoice.id],
+      );
+      // The paid invoice is synced to the record again, its version unmoved.
+      expect(relinked).toEqual({ tax_record_id: interest.id, updatedAt: invoice.updatedAt });
+      expect(await auditActions()).toEqual(["change_set.committed", "change_set.reverted"]);
+    });
+
+    it("restores a deleted record's account link only to the user's own account that still exists", async () => {
+      const now = new Date();
+      const gone = await insertAccount(OWNER_ID);
+      const moved = await insertAccount(OWNER_ID);
+      const a = await insertRecord(OWNER_ID, {
+        name: "Interest A",
+        amount: 10,
+        source: "savings",
+        category: "savings_interest",
+        accountId: gone,
+      });
+      const b = await insertRecord(OWNER_ID, {
+        name: "Interest B",
+        amount: 20,
+        source: "savings",
+        category: "savings_interest",
+        accountId: moved,
+      });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-links",
+          changes: [
+            { ref: "a", kind: "tax_record", action: "delete", targetId: a.id },
+            { ref: "b", kind: "tax_record", action: "delete", targetId: b.id },
+          ],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["a", "b"], confirmDeletes: true }, now);
+      await ds.query(`DELETE FROM accounts WHERE id = $1`, [gone]);
+      // The other account is someone else's now: the restored record must not point at it.
+      await ds.query(`UPDATE accounts SET user_id = $2 WHERE id = $1`, [moved, OTHER_ID]);
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 2, removed: 0, kept: 0 });
+      expect(must(await record(a.id)).accountId).toBeNull();
+      expect(must(await record(b.id)).accountId).toBeNull();
+    });
+
+    it("keeps records changed after the commit, and undoes the rest", async () => {
+      const now = new Date();
+      const { fees, staged } = await stageMixed(now);
+      await commitAll(staged.batchId, now);
+      await ds.query(
+        `UPDATE tax_records SET name = name || ' (later)', updated_at = updated_at + interval '1 second'
+         WHERE user_id = $1`,
+        [OWNER_ID],
+      );
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      // The edit and the add were changed since; the delete is restored.
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 2 });
+      expect(must(await record(fees.id))).toMatchObject({
+        name: "Design fees (later)",
+        amount: 1350.5,
+      });
+      expect(await namesOf(OWNER_ID)).toEqual([
+        "Design fees (later)",
+        "Laptop stand (later)",
+        "Old invoice",
+      ]);
+    });
+
+    it("refuses to stage the delete of a record with a receipt, and still stages an edit of it", async () => {
+      const now = new Date();
+      const receipt = await insertRecord(OWNER_ID, { name: "Train to client", amount: 64 });
+      await attachReceipt(receipt.id);
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-receipt",
+          changes: [
+            { ref: "d", kind: "tax_record", action: "delete", targetId: receipt.id },
+            {
+              ref: "e",
+              kind: "tax_record",
+              action: "edit",
+              targetId: receipt.id,
+              fields: { amount: 66 },
+            },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([{ ref: "d", code: "has_receipt" }]);
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+      // The edit kept the receipt as it was.
+      expect(must(await record(receipt.id))).toMatchObject({
+        amount: 66,
+        receiptFilename: "receipt.pdf",
+      });
+    });
+
+    it("blocks a staged delete once a receipt is attached, and refuses its commit", async () => {
+      const now = new Date();
+      const rec = await insertRecord(OWNER_ID, { name: "Printer ink", amount: 30 });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-receipt-later",
+          changes: [{ ref: "d", kind: "tax_record", action: "delete", targetId: rec.id }],
+        },
+        now,
+      );
+      // A receipt attached without moving the version: only the receipt rule can refuse it.
+      await ds.query(
+        `UPDATE tax_records SET receipt_filename = 'ink.png', receipt_mime_type = 'image/png',
+                receipt_data = 'v1:x:y:z' WHERE id = $1`,
+        [rec.id],
+      );
+      const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+      expect(preview.changes[0]).toMatchObject({ status: "blocked", code: "has_receipt" });
+      const error = await caught(
+        svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now),
+        ConflictException,
+      );
+      expect(error.getResponse()).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "d", code: "has_receipt" }],
+      });
+      expect(await record(rec.id)).toBeDefined();
+    });
+
+    it("refuses receipt and account fields, and a merged record the form refuses, writing nothing", async () => {
+      const now = new Date();
+      const fees = await insertRecord(OWNER_ID, { name: "Design fees", amount: 1200 });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-refused",
+          changes: [
+            {
+              ref: "r",
+              kind: "tax_record",
+              action: "edit",
+              targetId: fees.id,
+              fields: { receiptData: "data:image/png;base64,AAAA" },
+            },
+            {
+              ref: "a",
+              kind: "tax_record",
+              action: "edit",
+              targetId: fees.id,
+              fields: { accountId: fees.id },
+            },
+            // self_employed_income is not a rental category: the form refuses the merged record.
+            {
+              ref: "s",
+              kind: "tax_record",
+              action: "edit",
+              targetId: fees.id,
+              fields: { source: "rental" },
+            },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([
+        { ref: "r", code: "unknown_field" },
+        { ref: "a", code: "unknown_field" },
+        { ref: "s", code: "invalid_fields" },
+      ]);
+      // The staging check ran the write in a savepoint and rolled it back: nothing moved.
+      expect(must(await record(fees.id)).updatedAt).toEqual(fees.updatedAt);
+    });
+
+    it("flags a possible duplicate add", async () => {
+      const now = new Date();
+      await insertRecord(OWNER_ID, { name: "Design fees", amount: 1200 });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-dup",
+          changes: [
+            {
+              ref: "same",
+              kind: "tax_record",
+              action: "add",
+              fields: {
+                type: "income",
+                source: "self-employed",
+                category: "self_employed_income",
+                name: " design FEES ",
+                amount: 1200,
+                date: "2026-05-10",
+              },
+            },
+            {
+              ref: "other",
+              kind: "tax_record",
+              action: "add",
+              fields: {
+                type: "income",
+                source: "self-employed",
+                category: "self_employed_income",
+                name: "Design fees",
+                amount: 1200.01,
+                date: "2026-05-10",
+              },
+            },
+          ],
+        },
+        now,
+      );
+      const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+      expect(preview.changes.map((c) => [c.ref, c.possibleDuplicate])).toEqual([
+        ["same", true],
+        ["other", false],
+      ]);
+    });
+
+    it("never stages, shows, saves or undoes another user's records or batch", async () => {
+      const now = new Date();
+      const theirs = await insertRecord(OTHER_ID, { name: "Their fees", amount: 10 });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-idor",
+          changes: [
+            {
+              ref: "e",
+              kind: "tax_record",
+              action: "edit",
+              targetId: theirs.id,
+              fields: { amount: 99 },
+            },
+            { ref: "d", kind: "tax_record", action: "delete", targetId: theirs.id },
+            {
+              ref: "a",
+              kind: "tax_record",
+              action: "add",
+              fields: {
+                type: "income",
+                source: "self-employed",
+                category: "self_employed_income",
+                name: "Mine",
+                amount: 1,
+                date: "2026-05-10",
+              },
+            },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([
+        { ref: "e", code: "target_not_found" },
+        { ref: "d", code: "target_not_found" },
+      ]);
+      await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["a"] }, now)).rejects.toThrow(
+        NotFoundException,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+      await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
+      expect(must(await record(theirs.id)).amount).toBe(10);
+      expect(await namesOf(OTHER_ID)).toEqual(["Their fees"]);
+    });
+  },
+);

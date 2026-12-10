@@ -1,3 +1,4 @@
+import { etagFor } from "@flump/api-contract";
 import {
   createTaxRecordAnonymiser,
   isFinanceCostsBroughtForwardRecord,
@@ -43,7 +44,10 @@ const result = z.object({
   ),
   rows: z.array(
     z.object({
+      /** Short id for stage_changes (tax_...). */
       id: z.string(),
+      /** The version stage_changes sends back with an edit or delete of this record. */
+      version: z.string().optional(),
       source: SOURCE,
       type: z.enum(["income", "expense"]),
       category: z.string(),
@@ -69,7 +73,7 @@ export const listTaxRecords = defineFlumpTool({
   name: "list_tax_records",
   title: "Tax records",
   description:
-    "The income and expense records the user keeps for a UK tax year (PAYE, self-employment, rental and savings), with totals by source and either a month-by-month or a per-category breakdown, plus the records themselves (up to 25, or 100 in detailed format). Amounts are what each record adds up to inside the tax year. Record names appear only with full read access, otherwise a neutral label by source such as Rental 1; notes and receipts never do.",
+    "The income and expense records the user keeps for a UK tax year (PAYE, self-employment, rental and savings), with totals by source and either a month-by-month or a per-category breakdown, plus the records themselves (up to 25, or 100 in detailed format). Amounts are what each record adds up to inside the tax year. Each row has the id and version that stage_changes takes to propose an edit or delete. Record names appear only with full read access, otherwise a neutral label by source such as Rental 1; notes and receipts never do.",
   input: {
     taxYear: taxYearInput,
     category: z
@@ -168,8 +172,10 @@ export const listTaxRecords = defineFlumpTool({
         groupTotals.set(gk, g);
       }
 
+      const updatedAt = r.updatedAt ? new Date(r.updatedAt) : null;
       rows.push({
         id: shortId(key, "tax", r.id),
+        ...(updatedAt && !Number.isNaN(updatedAt.getTime()) && { version: etagFor(updatedAt) }),
         source,
         type: isIncome ? "income" : "expense",
         category,
