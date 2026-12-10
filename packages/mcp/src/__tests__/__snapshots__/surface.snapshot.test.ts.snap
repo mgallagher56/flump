@@ -2672,7 +2672,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only with full read access; client names and notes never do.",
+    "description": "The user's self-employed work log entries dated between fromDate and toDate: date, hours, hourly rate, amount and whether each is on an invoice, oldest first, up to 500. rowCount counts every entry in the range; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. Descriptions appear only with full read access; client names and notes never do.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -5974,7 +5974,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": false,
     },
-    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only. Take each id and version from a list tool such as list_work_log; an edit or delete names its record by id, an add has no id. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only. Take each id and version from a list tool such as list_work_log; an edit or delete must carry both the record's id and its version, and an add carries neither. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -6007,7 +6007,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 "type": "object",
               },
               "id": {
-                "description": "Edit and delete: the record's id from a list tool; leave out for an add",
+                "description": "Required for edit and delete: the record's id from a list tool; leave out for an add",
                 "pattern": "^[a-z]{2,8}_[0-9a-f]{6,32}$",
                 "type": "string",
               },
@@ -6024,7 +6024,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                 "type": "string",
               },
               "version": {
-                "description": "Edit and delete: the record's version from the same list call",
+                "description": "Required for edit and delete: the record's version from the same list call; leave out for an add",
                 "maxLength": 64,
                 "type": "string",
               },

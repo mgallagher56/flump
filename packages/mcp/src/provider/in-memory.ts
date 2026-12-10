@@ -14,6 +14,7 @@ import type {
   McpWorkLogEntry,
   MonthRange,
 } from "../types.js";
+import { MAX_WORK_LOG_ROWS } from "../types.js";
 
 /** Month index (year * 12 + month - 1); "YYYY-MM" strings compare the same way. */
 export const monthIndex = (year: number, month: number): number => year * 12 + (month - 1);
@@ -59,7 +60,9 @@ export async function withFinancialPicture(
   data: BuildContextPackInput,
   asOf: Date = new Date(),
 ): Promise<McpFinancialData> {
-  const { picture } = await loadFinancialPicture(inMemoryPictureSource(data), { asOf });
+  const { picture } = await loadFinancialPicture(inMemoryPictureSource(data), {
+    asOf,
+  });
   return { ...data, picture };
 }
 
@@ -77,7 +80,13 @@ function rowsOf(data: BuildContextPackInput): Array<AccountSnapshotRow> {
     if (month < 1 || month > 12 || !Number.isFinite(value)) {
       continue;
     }
-    out.push({ accountId, year, month, value, source: String(d.source ?? "manual") });
+    out.push({
+      accountId,
+      year,
+      month,
+      value,
+      source: String(d.source ?? "manual"),
+    });
   }
   return out.sort(
     (a, b) =>
@@ -169,8 +178,8 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         return date >= fromDate;
       });
     },
-    async getWorkLogEntries(userId, { fromDate, toDate, billed }) {
-      return ((await load(userId)).workLogEntries ?? [])
+    async getWorkLogEntries(userId, { fromDate, toDate, billed, limit }) {
+      const matches = ((await load(userId)).workLogEntries ?? [])
         .filter((e) => {
           const date = String(e.date).slice(0, 10);
           return (
@@ -179,6 +188,10 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         })
         .map((e) => ({ ...e }))
         .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+      return {
+        entries: matches.slice(0, Math.min(limit, MAX_WORK_LOG_ROWS)),
+        total: matches.length,
+      };
     },
   };
 }

@@ -67,7 +67,9 @@ describe("McpConnectionCard", () => {
     fireEvent.click(toggle);
     const panel = screen.getByTestId("set-up-panel");
     expect(within(panel).getAllByRole("listitem")).toHaveLength(HOW_TO_CONNECT_STEPS.length);
-    const link = within(panel).getByRole("link", { name: /Connect AI on the Flump website/ });
+    const link = within(panel).getByRole("link", {
+      name: /Connect AI on the Flump website/,
+    });
     expect(link.getAttribute("href")).toBe("https://example.test/features/ai-connection#setup");
     expect(screen.queryByText(/no setup guide/)).toBeNull();
     expect(screen.queryByText(/npx/)).toBeNull();
@@ -85,7 +87,12 @@ describe("McpConnectionCard", () => {
       <McpConnectionCard
         initialTokens={[
           token({ lastUsedAt: "2026-11-09T14:30:00.000Z" }),
-          token({ id: "tok_2", name: "Old", isRevoked: true, totalToolCalls: 1 }),
+          token({
+            id: "tok_2",
+            name: "Old",
+            isRevoked: true,
+            totalToolCalls: 1,
+          }),
           token({ id: "tok_3", name: "Stale", isExpired: true }),
         ]}
       />,
@@ -136,7 +143,9 @@ describe("McpConnectionCard", () => {
     const mockGenerate = vi.fn().mockResolvedValue(created());
     render(<McpConnectionCard onGenerateToken={mockGenerate} />);
     fireEvent.click(screen.getByTestId("generate-token-trigger"));
-    fireEvent.change(screen.getByLabelText("Connection name"), { target: { value: "Client" } });
+    fireEvent.change(screen.getByLabelText("Connection name"), {
+      target: { value: "Client" },
+    });
     const select = screen.getByLabelText("Token expires after") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.value)).toEqual(["7", "30", "90", "365"]);
     fireEvent.change(select, { target: { value: "365" } });
@@ -165,6 +174,12 @@ describe("McpConnectionCard", () => {
       name: "Let this connection propose changes for you to review",
     }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
+    // The hint says nothing is saved without the user, and that deletes need their own confirm.
+    expect(
+      screen.getByText(
+        "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. Off by default.",
+      ),
+    ).toBeDefined();
     fireEvent.click(toggle);
     fireEvent.click(screen.getByTestId("confirm-generate-token"));
     await waitFor(() =>
@@ -214,7 +229,10 @@ describe("McpConnectionCard", () => {
   it("exports the summary with names hidden unless the switch is turned off", async () => {
     const mockFetchPack = vi.fn().mockResolvedValue({ pack: {}, markdown: "# Flump" });
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
     render(
       <ToastProvider>
         <McpConnectionCard onFetchContextPack={mockFetchPack} />
@@ -227,7 +245,9 @@ describe("McpConnectionCard", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("# Flump"));
     expect(await screen.findByText("Summary copied")).toBeDefined();
     fireEvent.click(
-      screen.getByRole("switch", { name: "Hide bank and provider names in the summary" }),
+      screen.getByRole("switch", {
+        name: "Hide bank and provider names in the summary",
+      }),
     );
     fireEvent.click(screen.getByTestId("copy-context-pack-btn"));
     await waitFor(() => expect(mockFetchPack).toHaveBeenLastCalledWith(false));

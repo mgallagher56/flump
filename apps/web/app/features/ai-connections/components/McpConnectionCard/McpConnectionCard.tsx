@@ -53,7 +53,7 @@ const SAFE_MESSAGES = new Set([TOKENS_UNAVAILABLE, CREATE_FAILED, REVOKE_FAILED,
 export const STAGE_SCOPE = "write:stage";
 export const STAGING_TOGGLE_LABEL = "Let this connection propose changes for you to review";
 export const STAGING_TOGGLE_HINT =
-  "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. Off by default.";
+  "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. Off by default.";
 const EXPIRY_OPTIONS = TOKEN_EXPIRY_DAYS.map((d) => ({
   value: String(d),
   label: { 7: "7 days", 30: "30 days", 90: "90 days (default)", 365: "1 year" }[d],

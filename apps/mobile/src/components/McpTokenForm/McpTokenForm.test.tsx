@@ -27,6 +27,12 @@ describe("McpTokenForm", () => {
       name: "Let this connection propose changes for you to review",
     });
     expect(staging.props.accessibilityState).toMatchObject({ checked: false });
+    // The hint says nothing is saved without the user, and that deletes need their own confirm.
+    expect(
+      screen.getByText(
+        "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. Off by default.",
+      ),
+    ).toBeOnTheScreen();
 
     const user = userEvent.setup();
     await user.press(staging);

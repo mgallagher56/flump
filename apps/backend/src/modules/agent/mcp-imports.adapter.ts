@@ -1,5 +1,5 @@
 import { StageChangesRequest, StageImportRequest } from "@flump/api-contract";
-import { FlumpToolError, resolveShortId, shortIdKey, WRITE_STAGE_SCOPE } from "@flump/mcp";
+import { FlumpToolError, shortIdIndex, shortIdKey, WRITE_STAGE_SCOPE } from "@flump/mcp";
 import type {
   McpImportBatch,
   McpImportProvider,
@@ -137,9 +137,11 @@ export class McpImportsAdapter implements McpImportProvider {
   }
 
   /**
-   * Swaps each short id for the UUID of the user's own record it names, recomputed over that
-   * user's records of the row's kind (one read per kind). An id that names none of them, a raw
-   * UUID included, becomes UNRESOLVED_TARGET.
+   * Swaps each short id for the UUID of the user's own record it names. Per kind, the user's
+   * records are read once and each record's short id is computed once, so a call costs one HMAC
+   * per record, not one per record per change. An id that names none of them, a raw UUID
+   * included, or that two records share (a truncated-hash collision: never guess), becomes
+   * UNRESOLVED_TARGET.
    */
   private async resolveTargets(
     token: VerifiedToken,
@@ -147,17 +149,20 @@ export class McpImportsAdapter implements McpImportProvider {
   ): Promise<StageChangesRequest["changes"]> {
     const key = shortIdKey(token);
     const kinds = new Set(changes.flatMap((c) => (c.targetId === undefined ? [] : [c.kind])));
-    const targets = new Map<string, Awaited<ReturnType<ImportsService["changeTargets"]>>>();
+    const indexes = new Map<string, Map<string, Array<string>>>();
     for (const kind of kinds) {
-      targets.set(kind, await this.run(() => this.imports.changeTargets(token.userId, kind)));
+      const t = await this.run(() => this.imports.changeTargets(token.userId, kind));
+      if (t) {
+        indexes.set(kind, shortIdIndex(key, t.shortIdKind, t.ids));
+      }
     }
     return changes.map((c) => {
       if (c.targetId === undefined) {
         return c;
       }
-      const t = targets.get(c.kind);
-      const found = t ? resolveShortId(key, t.shortIdKind, t.ids, c.targetId) : undefined;
-      return { ...c, targetId: found?.id ?? UNRESOLVED_TARGET };
+      const matches = indexes.get(c.kind)?.get(c.targetId);
+      const found = matches?.length === 1 ? matches[0] : undefined;
+      return { ...c, targetId: found ?? UNRESOLVED_TARGET };
     });
   }
 
