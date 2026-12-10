@@ -227,6 +227,8 @@ describe("CurrencyInput", () => {
       await render(ui());
       await fireEvent(input(), "submitEditing");
       expect(onSubmitEditing).toHaveBeenCalledTimes(1);
+      // fireEvent also bubbles to the parent's own prop, so check the input itself carries the handler.
+      expect(input().props.onSubmitEditing).toBe(onSubmitEditing);
     });
   });
 
