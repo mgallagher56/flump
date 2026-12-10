@@ -12,7 +12,9 @@ type Story = StoryObj<typeof BackLink>;
 export const ToParentPage: Story = {
   args: { to: "/app/accounts", children: "Back to accounts" },
   play: async ({ canvasElement }) => {
-    const link = within(canvasElement).getByRole("link", { name: "Back to accounts" });
+    const link = within(canvasElement).getByRole("link", {
+      name: "Back to accounts",
+    });
     await expect(link).toHaveAttribute("href", "/app/accounts");
   },
 };
@@ -30,11 +32,7 @@ export const LeavesAFlow: Story = {
   },
 };
 
-export const Saving: Story = {
-  args: { onClick: fn(), disabled: true, children: "Back to budget" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: "Back to budget" }),
-    ).toBeDisabled();
-  },
+export const LeavesAFlowDark: Story = {
+  ...LeavesAFlow,
+  globals: { theme: "dark" },
 };

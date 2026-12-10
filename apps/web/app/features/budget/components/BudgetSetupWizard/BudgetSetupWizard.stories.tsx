@@ -68,7 +68,9 @@ export const AddMode: Story = {
     ).toBeDefined();
     await expect(canvas.getAllByText("Step 1 of 7")[0]).toBeDefined();
     await expect(canvas.queryByRole("button", { name: "Start blank" })).toBeNull();
-    const add = canvas.getAllByRole("button", { name: /Add (these|this) item/ })[0];
+    const add = canvas.getAllByRole("button", {
+      name: /Add (these|this) item/,
+    })[0];
     if (!add) {
       throw new Error("Add button missing");
     }

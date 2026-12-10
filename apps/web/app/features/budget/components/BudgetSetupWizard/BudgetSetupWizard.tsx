@@ -28,7 +28,7 @@ import {
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { Link, useBlocker } from "react-router";
+import { Link, useBlocker, useNavigate } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScrollEdges } from "~/hooks/useScrollEdges";
@@ -328,7 +328,10 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   const isLast = currentStep === "summary";
 
   const localUpdate = (id: string, update: Partial<BudgetEntry>) => {
-    setLocalUpdates((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), ...update } }));
+    setLocalUpdates((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? {}), ...update },
+    }));
   };
 
   const getEffectiveEntry = (entry: BudgetEntry): BudgetEntry => ({
@@ -364,25 +367,48 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     }
   };
 
-  // Typed but not saved: amounts and Essential changes on this step's rows wait for Next, and a
-  // new entry waits for "Add entry". A new entry needs a name to be saved, so an amount alone in
-  // the add form is not something to keep.
+  // Typed but not saved: amounts and Essential changes wait for Next (Back keeps them, so they
+  // may be on another step), and a new entry waits for "Add entry". A new entry needs a name to be
+  // saved, so an amount alone in the add form is not something to keep.
   const hasNewEntryTyped = isAdding && newName.trim() !== "";
   const hasUnsaved = Object.keys(localUpdates).length > 0 || hasNewEntryTyped;
 
   // Leaving with something unsaved asks first (owner card, 10 December 2026), whichever way the
   // person leaves: "Back to budget", Cancel, a menu link or the browser's Back. The wizard is shown
   // in place on the Budget page, so its own exit is not a navigation and is asked here directly.
+  //
+  // A blocked navigation is not held open while the dialog shows: each save revalidates the page,
+  // and a revalidation sets every blocker back to unblocked, so a held blocker could be gone by the
+  // time "Save and leave" finished and `proceed()` would throw. Instead the place they were going
+  // is kept, the blocker is reset at once, and leaving navigates there with the block let through.
+  const navigate = useNavigate();
+  const lettingThrough = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
+      !lettingThrough.current &&
       hasUnsaved &&
       (currentLocation.pathname !== nextLocation.pathname ||
         currentLocation.search !== nextLocation.search),
   );
   const [exitAsked, setExitAsked] = useState(false);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [leaveSaving, setLeaveSaving] = useState(false);
   const [leaveFailed, setLeaveFailed] = useState(false);
-  const leaveOpen = exitAsked || blocker.state === "blocked";
+  const savingToLeave = useRef(false);
+  const leaveOpen = exitAsked || leaveTo !== null;
+
+  // The place a blocked navigation was going is kept as the render sees it (React's "adjust state
+  // while rendering"), and the blocker itself is freed once the render is committed.
+  if (blocker.state === "blocked" && leaveTo === null) {
+    const { pathname, search, hash } = blocker.location;
+    setLeaveFailed(false);
+    setLeaveTo(`${pathname}${search}${hash}`);
+  }
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      blocker.reset();
+    }
+  }, [blocker]);
 
   // Closing or reloading the tab cannot show the dialog; the browser asks its own question.
   useEffect(() => {
@@ -403,29 +429,31 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     onCancel();
   };
 
-  const closeLeave = () => {
+  const stay = () => {
     setExitAsked(false);
+    setLeaveTo(null);
     setLeaveFailed(false);
   };
 
-  const stay = () => {
-    if (blocker.state === "blocked") {
-      blocker.reset();
-    }
-    closeLeave();
-  };
-
   const leave = () => {
-    const wasBlocked = blocker.state === "blocked";
-    closeLeave();
-    if (wasBlocked) {
-      blocker.proceed();
-    } else {
+    const to = leaveTo;
+    stay();
+    if (to === null) {
       onCancel();
+      return;
     }
+    lettingThrough.current = true;
+    void Promise.resolve(navigate(to)).finally(() => {
+      lettingThrough.current = false;
+    });
   };
 
   const saveAndLeave = async () => {
+    // A ref, not the `leaveSaving` state this render captured, so a double press saves once.
+    if (savingToLeave.current) {
+      return;
+    }
+    savingToLeave.current = true;
     setLeaveSaving(true);
     setLeaveFailed(false);
     try {
@@ -440,10 +468,11 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     } catch (error) {
       console.error("Failed to save budget entries before leaving the wizard:", error);
       setLeaveFailed(true);
-      setLeaveSaving(false);
       return;
+    } finally {
+      savingToLeave.current = false;
+      setLeaveSaving(false);
     }
-    setLeaveSaving(false);
     leave();
   };
 
@@ -692,7 +721,11 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   return (
     <div className={wizardRoot()}>
-      <BackLink id="wizard-back-to-budget" onClick={requestExit}>
+      <BackLink
+        data-testid="wizard-back-to-budget"
+        id="wizard-back-to-budget"
+        onClick={requestExit}
+      >
         Back to budget
       </BackLink>
       <ProgressBar

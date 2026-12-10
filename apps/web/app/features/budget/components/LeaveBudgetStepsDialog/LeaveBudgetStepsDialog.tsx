@@ -1,14 +1,16 @@
 import { Button, Dialog, InlineAlert } from "@repo/ui";
 import type { FC } from "react";
+import { leaveBody } from "./LeaveBudgetStepsDialog.styles";
 
 export const LEAVE_STEPS_COPY = {
   title: "Save what you typed?",
-  description: "Some of what you typed on this step is not saved yet.",
+  description: "Some of what you typed is not saved yet.",
   stay: "Stay",
   discard: "Leave without saving",
   save: "Save and leave",
-  saving: "Saving",
-  failed: "We could not save what you typed. Try again, or leave without saving.",
+  saving: "Saving…",
+  failed:
+    "Some of what you typed did not save. It is still here, so try again or leave without saving.",
 } as const;
 
 export interface LeaveBudgetStepsDialogProps {
@@ -39,6 +41,7 @@ export const LeaveBudgetStepsDialog: FC<LeaveBudgetStepsDialogProps> = ({
     footer={
       <>
         <Button
+          data-testid="leave-steps-stay"
           id="leave-steps-stay"
           disabled={saving}
           type="button"
@@ -48,6 +51,7 @@ export const LeaveBudgetStepsDialog: FC<LeaveBudgetStepsDialogProps> = ({
           {LEAVE_STEPS_COPY.stay}
         </Button>
         <Button
+          data-testid="leave-steps-discard"
           id="leave-steps-discard"
           disabled={saving}
           type="button"
@@ -56,7 +60,13 @@ export const LeaveBudgetStepsDialog: FC<LeaveBudgetStepsDialogProps> = ({
         >
           {LEAVE_STEPS_COPY.discard}
         </Button>
-        <Button id="leave-steps-save" disabled={saving} type="button" onClick={onSave}>
+        <Button
+          data-testid="leave-steps-save"
+          id="leave-steps-save"
+          disabled={saving}
+          type="button"
+          onClick={onSave}
+        >
           {saving ? LEAVE_STEPS_COPY.saving : LEAVE_STEPS_COPY.save}
         </Button>
       </>
@@ -73,6 +83,10 @@ export const LeaveBudgetStepsDialog: FC<LeaveBudgetStepsDialogProps> = ({
       }
     }}
   >
-    {failed ? <InlineAlert tone="danger">{LEAVE_STEPS_COPY.failed}</InlineAlert> : null}
+    {failed ? (
+      <div className={leaveBody()}>
+        <InlineAlert tone="danger">{LEAVE_STEPS_COPY.failed}</InlineAlert>
+      </div>
+    ) : null}
   </Dialog>
 );

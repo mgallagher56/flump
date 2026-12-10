@@ -14,16 +14,19 @@ interface StandInBlocker {
   state: "unblocked" | "blocked";
   reset?: () => void;
   proceed?: () => void;
+  location?: Location;
 }
 type ShouldBlock = (args: Parameters<BlockerFunction>[0]) => boolean;
 interface NavStandIn {
   blocker: StandInBlocker;
   shouldBlock: ShouldBlock | null;
+  navigate: (to: string) => void;
 }
 const nav = vi.hoisted(
   (): NavStandIn => ({
     blocker: { state: "unblocked" },
     shouldBlock: null,
+    navigate: () => undefined,
   }),
 );
 vi.mock("react-router", async (importOriginal) => {
@@ -31,6 +34,7 @@ vi.mock("react-router", async (importOriginal) => {
   return {
     ...actual,
     Link: (props: { children?: ReactNode }): ReactNode => props.children,
+    useNavigate: () => (to: string) => nav.navigate(to),
     useBlocker: (fn: ShouldBlock) => {
       nav.shouldBlock = fn;
       return nav.blocker;
@@ -950,10 +954,25 @@ const typeSalary = async (value: string) => {
 const backToBudget = () =>
   fireEvent.click(screen.getByTestId("wizard-back-to-budget"));
 
+const blockedAt = (pathname: string) => {
+  const reset = vi.fn();
+  const proceed = vi.fn();
+  const navigate = vi.fn();
+  nav.blocker = {
+    state: "blocked",
+    reset,
+    proceed,
+    location: routeAt(pathname),
+  };
+  nav.navigate = navigate;
+  return { reset, proceed, navigate };
+};
+
 describe("BudgetSetupWizard: leaving part way (owner card, 10 December 2026: ask before leaving)", () => {
   afterEach(() => {
     nav.blocker = { state: "unblocked" };
     nav.shouldBlock = null;
+    nav.navigate = () => undefined;
   });
 
   it("leaves at once from any step when nothing is typed", async () => {
@@ -1076,22 +1095,79 @@ describe("BudgetSetupWizard: leaving part way (owner card, 10 December 2026: ask
     ).toBe(false);
   });
 
-  it("a blocked menu link asks, and each choice resolves the blocker its own way", async () => {
-    const reset = vi.fn();
-    const proceed = vi.fn();
-    nav.blocker = { state: "blocked", reset, proceed };
+  it("a blocked menu link asks, frees the blocker at once, and Stay goes nowhere", async () => {
+    const { reset, proceed, navigate } = blockedAt("/app/accounts");
     const props = renderWizard();
     expect(screen.getByRole("dialog").textContent).toContain(
       LEAVE_STEPS_COPY.title,
     );
-    fireEvent.click(screen.getByTestId("leave-steps-stay"));
+    // Not held while the dialog shows: a save's revalidation would unblock it under us.
     expect(reset).toHaveBeenCalledTimes(1);
+    nav.blocker = { state: "unblocked" };
+    fireEvent.click(screen.getByTestId("leave-steps-stay"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
     expect(proceed).not.toHaveBeenCalled();
+    expect(props.onCancel).not.toHaveBeenCalled();
+  });
+
+  it("Leave without saving from a menu link goes where it was going, let through the block", async () => {
+    const navigate = vi.fn();
+    nav.navigate = navigate;
+    const props = renderWizard();
+    goToIncome();
+    const input = await screen.findByLabelText("Amount for Salary");
+    nav.blocker = {
+      state: "blocked",
+      reset: vi.fn(),
+      location: routeAt("/app/accounts"),
+    };
+    fireEvent.change(input, { target: { value: "3200" } });
+    nav.blocker = { state: "unblocked" };
+    let blockedWhileLeaving: boolean | undefined;
+    navigate.mockImplementation(() => {
+      blockedWhileLeaving = nav.shouldBlock?.({
+        currentLocation: routeAt("/app/budget"),
+        nextLocation: routeAt("/app/accounts"),
+        historyAction: NavigationType.Push,
+      });
+    });
     fireEvent.click(
       screen.getByRole("button", { name: LEAVE_STEPS_COPY.discard }),
     );
-    expect(proceed).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith("/app/accounts");
+    // The amount is still typed, yet this one navigation is not asked about again.
+    expect(blockedWhileLeaving).toBe(false);
+    expect(props.onUpdateEntry).not.toHaveBeenCalled();
     // The menu link goes on to its own page; the wizard's own exit is not used.
+    expect(props.onCancel).not.toHaveBeenCalled();
+  });
+
+  it("Save and leave from a menu link saves, then goes where it was going", async () => {
+    const navigate = vi.fn();
+    nav.navigate = navigate;
+    const props = renderWizard();
+    goToIncome();
+    const input = await screen.findByLabelText("Amount for Salary");
+    // The menu link is pressed: the next render sees the blocked navigation.
+    const reset = vi.fn();
+    nav.blocker = {
+      state: "blocked",
+      reset,
+      location: routeAt("/app/accounts"),
+    };
+    fireEvent.change(input, { target: { value: "3200" } });
+    expect(reset).toHaveBeenCalledTimes(1);
+    // Freed, as a save's revalidation would also leave it.
+    nav.blocker = { state: "unblocked" };
+    fireEvent.click(
+      screen.getByRole("button", { name: LEAVE_STEPS_COPY.save }),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/app/accounts"));
+    expect(props.onUpdateEntry).toHaveBeenCalledWith(
+      "entry-1",
+      expect.objectContaining({ amount: 3200 }),
+    );
     expect(props.onCancel).not.toHaveBeenCalled();
   });
 });
