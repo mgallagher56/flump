@@ -278,6 +278,8 @@ export const WIZARD = {
   startBlank: "Start blank",
   cancel: "Cancel",
   back: "Back",
+  /** The way out from any step to the Budget page, as web's "Back to budget". */
+  backToBudget: "Back to budget",
   next: "Next",
   stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
   /** The app's own: an add that did not save. */

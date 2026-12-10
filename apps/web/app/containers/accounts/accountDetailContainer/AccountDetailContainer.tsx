@@ -11,13 +11,13 @@ import {
   selectSavingsGoals,
 } from "@flump/finance-engine";
 import type { NetWorthBasis } from "@flump/finance-engine";
-import { Button, HeroFigure, Icon, PageBody, PageHeader } from "@repo/ui";
-import { ArrowLeft } from "lucide-react";
+import { Button, HeroFigure, PageBody, PageHeader } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
 import AccountDetails from "~/components/accounts/AccountDetails/AccountDetails";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { isLiabilityType } from "~/containers/accounts/utils";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection/AccountGoalSection";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
@@ -34,7 +34,7 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts.$account";
 import { versionField } from "~/services/conflict";
-import { backLink, notFound, ownerLink } from "./AccountDetailContainer.styles";
+import { notFound, ownerLink } from "./AccountDetailContainer.styles";
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
 
@@ -133,11 +133,8 @@ const sentences = (...parts: Array<string | null>): string | undefined => {
   return said.map((part) => (part.endsWith(".") ? part : `${part}.`)).join(" ");
 };
 
-const BackLink: FC = () => (
-  <Link className={backLink()} to="/app/accounts">
-    <Icon icon={ArrowLeft} size="sm" />
-    {ACCOUNT_DETAIL_COPY.backToAccounts}
-  </Link>
+const BackToAccounts: FC = () => (
+  <BackLink to="/app/accounts">{ACCOUNT_DETAIL_COPY.backToAccounts}</BackLink>
 );
 
 const AccountDetailContainer: FC = () => {
@@ -197,7 +194,7 @@ const AccountDetailContainer: FC = () => {
   if (!account) {
     return (
       <PageBody>
-        <BackLink />
+        <BackToAccounts />
         <p className={notFound()}>{ACCOUNT_DETAIL_COPY.notFound}</p>
       </PageBody>
     );
@@ -238,7 +235,7 @@ const AccountDetailContainer: FC = () => {
 
   return (
     <PageBody>
-      <BackLink />
+      <BackToAccounts />
 
       {/* One action, Edit, which holds the account's saved details and its deletion (R2-5). */}
       <PageHeader

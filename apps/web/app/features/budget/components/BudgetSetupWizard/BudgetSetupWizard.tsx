@@ -28,13 +28,15 @@ import {
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { Link } from "react-router";
+import { Link, useBlocker } from "react-router";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScrollEdges } from "~/hooks/useScrollEdges";
 import type { BudgetEntry } from "~/types/budget";
 import { ESSENTIAL_SPENDING_HINT, ESSENTIAL_SPENDING_LABEL } from "../../essentialSpending";
 import { linkedSourceText } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
+import { LeaveBudgetStepsDialog } from "../LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 import { WizardEntryRow } from "../WizardEntryRow/WizardEntryRow";
 import {
   addActions,
@@ -270,24 +272,29 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     setNewIsEssential(true);
   };
 
+  /** The add form's entry as typed, saved by "Add entry" and by "Save and leave". */
+  const typedNewEntry = () => {
+    const isIncome = currentStep === "income";
+    return {
+      category: currentStep,
+      name: newName.trim(),
+      amount: newAmount ?? 0,
+      frequency: "monthly" as const,
+      isIncome,
+      isPrimaryIncome: false,
+      isEssential: isIncome ? true : newIsEssential,
+      notes: null,
+      isDefault: false,
+    };
+  };
+
   const handleAddItem = async () => {
     if (!newName.trim()) {
       return;
     }
     setAdding(true);
     try {
-      const isIncome = currentStep === "income";
-      await onAddEntry({
-        category: currentStep,
-        name: newName.trim(),
-        amount: newAmount ?? 0,
-        frequency: "monthly",
-        isIncome,
-        isPrimaryIncome: false,
-        isEssential: isIncome ? true : newIsEssential,
-        notes: null,
-        isDefault: false,
-      });
+      await onAddEntry(typedNewEntry());
       resetAddForm();
     } catch (error) {
       console.error("Failed to add entry in wizard:", error);
@@ -355,6 +362,89 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     } finally {
       setSaving(false);
     }
+  };
+
+  // Typed but not saved: amounts and Essential changes on this step's rows wait for Next, and a
+  // new entry waits for "Add entry". A new entry needs a name to be saved, so an amount alone in
+  // the add form is not something to keep.
+  const hasNewEntryTyped = isAdding && newName.trim() !== "";
+  const hasUnsaved = Object.keys(localUpdates).length > 0 || hasNewEntryTyped;
+
+  // Leaving with something unsaved asks first (owner card, 10 December 2026), whichever way the
+  // person leaves: "Back to budget", Cancel, a menu link or the browser's Back. The wizard is shown
+  // in place on the Budget page, so its own exit is not a navigation and is asked here directly.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      hasUnsaved &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search),
+  );
+  const [exitAsked, setExitAsked] = useState(false);
+  const [leaveSaving, setLeaveSaving] = useState(false);
+  const [leaveFailed, setLeaveFailed] = useState(false);
+  const leaveOpen = exitAsked || blocker.state === "blocked";
+
+  // Closing or reloading the tab cannot show the dialog; the browser asks its own question.
+  useEffect(() => {
+    if (!hasUnsaved) {
+      return;
+    }
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsaved]);
+
+  const requestExit = () => {
+    if (hasUnsaved) {
+      setLeaveFailed(false);
+      setExitAsked(true);
+      return;
+    }
+    onCancel();
+  };
+
+  const closeLeave = () => {
+    setExitAsked(false);
+    setLeaveFailed(false);
+  };
+
+  const stay = () => {
+    if (blocker.state === "blocked") {
+      blocker.reset();
+    }
+    closeLeave();
+  };
+
+  const leave = () => {
+    const wasBlocked = blocker.state === "blocked";
+    closeLeave();
+    if (wasBlocked) {
+      blocker.proceed();
+    } else {
+      onCancel();
+    }
+  };
+
+  const saveAndLeave = async () => {
+    setLeaveSaving(true);
+    setLeaveFailed(false);
+    try {
+      await Promise.all(
+        Object.entries(localUpdates).map(([id, update]) => onUpdateEntry(id, update)),
+      );
+      setLocalUpdates({});
+      if (hasNewEntryTyped) {
+        await onAddEntry(typedNewEntry());
+        resetAddForm();
+      }
+    } catch (error) {
+      console.error("Failed to save budget entries before leaving the wizard:", error);
+      setLeaveFailed(true);
+      setLeaveSaving(false);
+      return;
+    }
+    setLeaveSaving(false);
+    leave();
   };
 
   const goBack = () => {
@@ -602,6 +692,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   return (
     <div className={wizardRoot()}>
+      <BackLink id="wizard-back-to-budget" onClick={requestExit}>
+        Back to budget
+      </BackLink>
       <ProgressBar
         label={isEdit ? "Edit your budget" : isAdd ? ADD_TITLE : "Budget setup"}
         valueDisplay={`Step ${stepIndex + 1} of ${steps.length}`}
@@ -843,7 +936,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
       </Card>
 
       <div className={navRow()}>
-        <Button type="button" variant="outline" onClick={isFirst ? onCancel : goBack}>
+        <Button type="button" variant="outline" onClick={isFirst ? requestExit : goBack}>
           {isFirst ? (
             "Cancel"
           ) : (
@@ -871,6 +964,15 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           </Button>
         </div>
       </div>
+
+      <LeaveBudgetStepsDialog
+        failed={leaveFailed}
+        open={leaveOpen}
+        saving={leaveSaving}
+        onDiscard={leave}
+        onSave={() => void saveAndLeave()}
+        onStay={stay}
+      />
 
       <ConfirmDialog
         scope="single"

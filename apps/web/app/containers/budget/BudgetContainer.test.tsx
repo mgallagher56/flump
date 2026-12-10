@@ -41,6 +41,8 @@ vi.mock("react-router", () => ({
   // Saved writes reload saved data (audit slice 8).
   useRevalidator: () => ({ revalidate: mockRevalidate, state: "idle" }),
   useSearchParams: () => [mockSearchParams, mockSetSearchParams],
+  // The wizard asks before a route change while something is unsaved; no route changes here.
+  useBlocker: () => ({ state: "unblocked" }),
 }));
 
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => {

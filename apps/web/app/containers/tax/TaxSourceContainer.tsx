@@ -19,10 +19,10 @@ import {
   PageSection,
   ProjectionNotice,
 } from "@repo/ui";
-import { ArrowLeft } from "lucide-react";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { AllowanceComparison } from "~/features/tax/components/AllowanceComparison/AllowanceComparison";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRecordsTable";
@@ -40,13 +40,7 @@ import {
 import type { loader } from "~/routes/app.self-assessment_.$source";
 import { salaryProfileFirst } from "~/utils/profileFirst";
 import { EstimateNoticeLead } from "./TaxContainer";
-import {
-  addActions,
-  backLink,
-  errorText,
-  headerActions,
-  pageRoot,
-} from "./TaxSourceContainer.styles";
+import { addActions, errorText, headerActions, pageRoot } from "./TaxSourceContainer.styles";
 
 /** What each page says under its title: one sentence, no figures. */
 const DESCRIPTION: Record<TaxSource, string> = {
@@ -146,10 +140,7 @@ const TaxSourceContainer: FC = () => {
 
   return (
     <PageBody className={pageRoot()} data-testid="tax-source-page">
-      <Link className={backLink()} to={selfAssessmentPath(taxYear)}>
-        <Icon icon={ArrowLeft} size="sm" />
-        Back to Self Assessment
-      </Link>
+      <BackLink to={selfAssessmentPath(taxYear)}>Back to Self Assessment</BackLink>
 
       <PageHeader
         actions={

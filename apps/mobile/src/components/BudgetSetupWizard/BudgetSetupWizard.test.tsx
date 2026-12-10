@@ -164,6 +164,16 @@ describe("BudgetSetupWizard", () => {
     expect(screen.getByText("Set up your budget")).toBeOnTheScreen();
   });
 
+  it("Back to budget leaves from the second step, where there is no Cancel", async () => {
+    const { props, ui } = setup();
+    await render(ui(props));
+    await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to budget" }));
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+    expect(props.onComplete).not.toHaveBeenCalled();
+  });
+
   it.each(Object.entries(states))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<BudgetSetupWizard {...props} />);
   });
