@@ -28,6 +28,8 @@ export const ERROR_CODES = [
   "terms_not_accepted",
   "terms_version_mismatch",
   "account_deletion_unavailable",
+  "delete_confirmation_required",
+  "import_conflict",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -42,6 +44,13 @@ export const ErrorIssue = z.strictObject({
 });
 export type ErrorIssue = z.infer<typeof ErrorIssue>;
 
+/** One staged change refused at commit (`import_conflict`): its ref and why, never a value. */
+export const ErrorConflict = z.strictObject({
+  ref: z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/),
+  code: z.string().regex(/^[a-z][a-z0-9_]*$/),
+});
+export type ErrorConflict = z.infer<typeof ErrorConflict>;
+
 /**
  * The one error body every non-2xx JSON response carries (BE-09). `requestId` matches the
  * `x-request-id` response header, so a report can be traced in the logs. `issues` is present only
@@ -52,6 +61,11 @@ export const ErrorResponse = z.strictObject({
   code: z.string().regex(/^[a-z][a-z0-9_]*$/),
   message: z.string(),
   issues: z.array(ErrorIssue).optional(),
+  /**
+   * Present only for `import_conflict`: the staged rows that could not be saved, by the caller's
+   * ref and a change code. Never a value or a title.
+   */
+  conflicts: z.array(ErrorConflict).optional(),
   requestId: z.string(),
 });
 export type ErrorResponse = z.infer<typeof ErrorResponse>;

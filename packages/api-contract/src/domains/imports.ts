@@ -75,7 +75,75 @@ export const ImportIdParams = z.strictObject({ id: Uuid });
 export const CommitImportRequest = z.strictObject({
   accountMap: z.record(ImportRef, Uuid.nullable()).optional(),
   overwriteManual: z.array(ImportRowKey).max(MAX_IMPORT_ROWS).optional(),
+  /**
+   * Change sets only: the refs of the staged changes the user ticked. Unticked changes are skipped.
+   * Required (non-empty) for a change set, refused on an accounts and balances import.
+   */
+  rows: z.array(ImportRef).max(MAX_IMPORT_ROWS).optional(),
+  /**
+   * Change sets only: sent by the delete warning dialog alone. A commit that ticks any delete
+   * without it is refused with 400 `delete_confirmation_required` before anything is written.
+   */
+  confirmDeletes: z.literal(true).optional(),
 });
+
+/** What a change set can change. Each kind gets its handler in its own release. */
+export const CHANGE_KINDS = ["work_log"] as const;
+export const ChangeKind = z.enum(CHANGE_KINDS);
+export type ChangeKind = z.infer<typeof ChangeKind>;
+
+export const CHANGE_ACTIONS = ["add", "edit", "delete"] as const;
+export const ChangeAction = z.enum(CHANGE_ACTIONS);
+export type ChangeAction = z.infer<typeof ChangeAction>;
+
+/**
+ * Why a staged change was refused at staging, or cannot be saved at review. `field` on an error
+ * is a key path of the kind's schema, never a value.
+ */
+export const CHANGE_VALIDATION_CODES = [
+  "invalid_fields",
+  "unknown_field",
+  "missing_target",
+  "target_not_found",
+  "stale_target",
+  "duplicate_ref",
+  "duplicate_target",
+  "locked",
+  "no_change",
+  "kind_not_available",
+  "fields_on_delete",
+] as const;
+export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
+export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;
+
+/** A key path of a kind's schema (`hoursWorked`, `lines.0.amount`), never a submitted value. */
+const SchemaKeyPath = z.string().regex(/^[A-Za-z0-9_.]{1,128}$/);
+
+/**
+ * The staging input of a change set, as the MCP adapter hands it to the imports service (there is
+ * no REST route). `kind` is any snake_case name, so a kind this server has no handler for is a
+ * row error (`kind_not_available`), not a failed call. `targetId` is the record's id, resolved by
+ * the adapter from the agent's short id; `version` is the ETag the agent read with it.
+ */
+export const StageChangesRequest = z.strictObject({
+  batchId: Uuid.optional(),
+  idempotencyKey: z
+    .string()
+    .regex(/^[A-Za-z0-9_.:-]{8,128}$/, "must be 8-128 of A-Z a-z 0-9 _ . : -"),
+  changes: z
+    .array(
+      z.strictObject({
+        ref: ImportRef,
+        kind: z.string().regex(/^[a-z][a-z_]{0,39}$/, "must be a change kind"),
+        action: ChangeAction,
+        targetId: z.string().max(64).optional(),
+        version: z.string().max(64).optional(),
+        fields: z.record(z.string(), z.unknown()).optional(),
+      }),
+    )
+    .max(MAX_IMPORT_ROWS),
+});
+export type StageChangesRequest = z.infer<typeof StageChangesRequest>;
 
 /**
  * POST /imports/:id/preview. A dry run of a commit with this account map, for the review page.
@@ -101,6 +169,30 @@ export const IMPORT_VALIDATION_CODES = [
 
 const Count = z.number().int().min(0);
 
+/** `import`: accounts and month-end balances. `changes`: a change set (adds, edits, deletes). */
+export const IMPORT_MODES = ["import", "changes"] as const;
+export const ImportMode = z.enum(IMPORT_MODES);
+export type ImportMode = z.infer<typeof ImportMode>;
+
+/** The change counts of a change set; all zero and null on an accounts and balances import. */
+const ChangeCounts = z.strictObject({
+  add: Count,
+  edit: Count,
+  delete: Count,
+  /** null until commit, then the changes written, left unticked, and refused. */
+  saved: Count.nullable(),
+  skipped: Count.nullable(),
+  conflicts: Count.nullable(),
+});
+const NO_CHANGE_COUNTS = {
+  add: 0,
+  edit: 0,
+  delete: 0,
+  saved: null,
+  skipped: null,
+  conflicts: null,
+};
+
 // --- Responses (E21) ---
 // Refs, row keys and counts only: never account names or values.
 
@@ -108,6 +200,8 @@ const Count = z.number().int().min(0);
 export const ImportBatchResponse = z.strictObject({
   batchId: Uuid,
   status: ImportBatchStatus,
+  /** Defaults to `import`: an older backend has only accounts and balances imports. */
+  mode: ImportMode.default("import"),
   /**
    * `staged`: monthly values held by the batch. new, overwrite, unchanged and skipped are null
    * until commit (nothing can be compared with live data before accounts are mapped), then say
@@ -120,8 +214,10 @@ export const ImportBatchResponse = z.strictObject({
     unchanged: Count.nullable(),
     skipped: Count.nullable(),
     errors: Count,
+    /** Defaults to zeros: an older backend has no change sets. */
+    changes: ChangeCounts.default(NO_CHANGE_COUNTS),
   }),
-  /** Rows in the batch (accounts plus balances, across chunks). */
+  /** Rows in the batch (accounts plus balances, or changes, across chunks). */
   rows: Count,
   /**
    * Rows refused by this stage call, also on a replay of the same idempotency key (empty on the
@@ -134,6 +230,19 @@ export const ImportBatchResponse = z.strictObject({
       code: z.enum(IMPORT_VALIDATION_CODES),
     }),
   ),
+  /**
+   * Changes refused by this stage call of a change set, also on a replay (empty on the other
+   * routes and on imports). Ref, code and a schema key path only. At most 100 listed.
+   */
+  changeErrors: z
+    .array(
+      z.strictObject({
+        ref: ImportRef,
+        code: ChangeValidationCode,
+        field: SchemaKeyPath.optional(),
+      }),
+    )
+    .default([]),
   /**
    * Row keys the commit skipped as protected: an existing non-import value, or the current month
    * of a bank-connected account, not ticked in `overwriteManual`.
@@ -154,6 +263,33 @@ export type ImportBatchListResponse = z.infer<typeof ImportBatchListResponse>;
 
 const ImportMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
+/** A value shown on the review page: plain text, a number, a flag or nothing. */
+const ReviewValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+
+/**
+ * One staged change as the review page shows it. `ready` can be ticked; `conflict` means the
+ * record changed or went since staging; `blocked` means a domain rule refuses it (for example a
+ * work log entry on a live invoice). Titles and values are the user's own data, shown as text.
+ */
+const ChangePreviewRow = z.strictObject({
+  ref: ImportRef,
+  kind: ChangeKind,
+  action: ChangeAction,
+  status: z.enum(["ready", "conflict", "blocked"]),
+  code: ChangeValidationCode.optional(),
+  /** An add that matches a record the user already has (same date, hours, rate and text). */
+  possibleDuplicate: z.boolean(),
+  title: z.string(),
+  fields: z.array(
+    z.strictObject({
+      name: z.string(),
+      before: ReviewValue,
+      after: ReviewValue,
+      format: z.enum(["text", "money", "date", "number"]),
+    }),
+  ),
+});
+
 /**
  * POST /imports/:id/preview. Session auth only (never an MCP token), so unlike the other import
  * responses it carries the user's own staged account names and values for the review page.
@@ -162,6 +298,10 @@ export const ImportPreviewResponse = z.strictObject({
   batchId: Uuid,
   status: z.literal("staged"),
   expiresAt: IsoDateTime,
+  /** Defaults to `import`: an older backend has only accounts and balances imports. */
+  mode: ImportMode.default("import"),
+  /** A change set's staged changes, in staged order (empty on an import, and from older backends). */
+  changes: z.array(ChangePreviewRow).default([]),
   accounts: z.array(
     z.strictObject({
       ref: ImportRef,

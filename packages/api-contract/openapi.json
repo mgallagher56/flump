@@ -8,6 +8,24 @@
             "pattern": "^[a-z][a-z0-9_]*$",
             "type": "string"
           },
+          "conflicts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "pattern": "^[a-z][a-z0-9_]*$",
+                  "type": "string"
+                },
+                "ref": {
+                  "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                  "type": "string"
+                }
+              },
+              "required": ["ref", "code"],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "issues": {
             "items": {
               "additionalProperties": false,
@@ -8150,12 +8168,113 @@
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "type": "string"
                       },
+                      "changeErrors": {
+                        "default": [],
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": [
+                                "invalid_fields",
+                                "unknown_field",
+                                "missing_target",
+                                "target_not_found",
+                                "stale_target",
+                                "duplicate_ref",
+                                "duplicate_target",
+                                "locked",
+                                "no_change",
+                                "kind_not_available",
+                                "fields_on_delete"
+                              ],
+                              "type": "string"
+                            },
+                            "field": {
+                              "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                              "type": "string"
+                            },
+                            "ref": {
+                              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": ["ref", "code"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
                       "committedAt": {
                         "type": ["string", "null"]
                       },
                       "counts": {
                         "additionalProperties": false,
                         "properties": {
+                          "changes": {
+                            "additionalProperties": false,
+                            "default": {
+                              "add": 0,
+                              "conflicts": null,
+                              "delete": 0,
+                              "edit": 0,
+                              "saved": null,
+                              "skipped": null
+                            },
+                            "properties": {
+                              "add": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "conflicts": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "delete": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "edit": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "saved": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "skipped": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": ["add", "edit", "delete", "saved", "skipped", "conflicts"],
+                            "type": "object"
+                          },
                           "errors": {
                             "maximum": 9007199254740991,
                             "minimum": 0,
@@ -8221,7 +8340,8 @@
                           "overwrite",
                           "unchanged",
                           "skipped",
-                          "errors"
+                          "errors",
+                          "changes"
                         ],
                         "type": "object"
                       },
@@ -8229,6 +8349,11 @@
                         "type": "string"
                       },
                       "expiresAt": {
+                        "type": "string"
+                      },
+                      "mode": {
+                        "default": "import",
+                        "enum": ["import", "changes"],
                         "type": "string"
                       },
                       "revert": {
@@ -8311,9 +8436,11 @@
                     "required": [
                       "batchId",
                       "status",
+                      "mode",
                       "counts",
                       "rows",
                       "validationErrors",
+                      "changeErrors",
                       "skippedManual",
                       "revert",
                       "createdAt",
@@ -8534,12 +8661,113 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "changeErrors": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "invalid_fields",
+                              "unknown_field",
+                              "missing_target",
+                              "target_not_found",
+                              "stale_target",
+                              "duplicate_ref",
+                              "duplicate_target",
+                              "locked",
+                              "no_change",
+                              "kind_not_available",
+                              "fields_on_delete"
+                            ],
+                            "type": "string"
+                          },
+                          "field": {
+                            "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                            "type": "string"
+                          },
+                          "ref": {
+                            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["ref", "code"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "committedAt": {
                       "type": ["string", "null"]
                     },
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "changes": {
+                          "additionalProperties": false,
+                          "default": {
+                            "add": 0,
+                            "conflicts": null,
+                            "delete": 0,
+                            "edit": 0,
+                            "saved": null,
+                            "skipped": null
+                          },
+                          "properties": {
+                            "add": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "conflicts": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "delete": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "edit": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "saved": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "skipped": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["add", "edit", "delete", "saved", "skipped", "conflicts"],
+                          "type": "object"
+                        },
                         "errors": {
                           "maximum": 9007199254740991,
                           "minimum": 0,
@@ -8599,13 +8827,26 @@
                           ]
                         }
                       },
-                      "required": ["staged", "new", "overwrite", "unchanged", "skipped", "errors"],
+                      "required": [
+                        "staged",
+                        "new",
+                        "overwrite",
+                        "unchanged",
+                        "skipped",
+                        "errors",
+                        "changes"
+                      ],
                       "type": "object"
                     },
                     "createdAt": {
                       "type": "string"
                     },
                     "expiresAt": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "default": "import",
+                      "enum": ["import", "changes"],
                       "type": "string"
                     },
                     "revert": {
@@ -8688,9 +8929,11 @@
                   "required": [
                     "batchId",
                     "status",
+                    "mode",
                     "counts",
                     "rows",
                     "validationErrors",
+                    "changeErrors",
                     "skippedManual",
                     "revert",
                     "createdAt",
@@ -8840,12 +9083,113 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "changeErrors": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "invalid_fields",
+                              "unknown_field",
+                              "missing_target",
+                              "target_not_found",
+                              "stale_target",
+                              "duplicate_ref",
+                              "duplicate_target",
+                              "locked",
+                              "no_change",
+                              "kind_not_available",
+                              "fields_on_delete"
+                            ],
+                            "type": "string"
+                          },
+                          "field": {
+                            "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                            "type": "string"
+                          },
+                          "ref": {
+                            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["ref", "code"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "committedAt": {
                       "type": ["string", "null"]
                     },
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "changes": {
+                          "additionalProperties": false,
+                          "default": {
+                            "add": 0,
+                            "conflicts": null,
+                            "delete": 0,
+                            "edit": 0,
+                            "saved": null,
+                            "skipped": null
+                          },
+                          "properties": {
+                            "add": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "conflicts": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "delete": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "edit": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "saved": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "skipped": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["add", "edit", "delete", "saved", "skipped", "conflicts"],
+                          "type": "object"
+                        },
                         "errors": {
                           "maximum": 9007199254740991,
                           "minimum": 0,
@@ -8905,13 +9249,26 @@
                           ]
                         }
                       },
-                      "required": ["staged", "new", "overwrite", "unchanged", "skipped", "errors"],
+                      "required": [
+                        "staged",
+                        "new",
+                        "overwrite",
+                        "unchanged",
+                        "skipped",
+                        "errors",
+                        "changes"
+                      ],
                       "type": "object"
                     },
                     "createdAt": {
                       "type": "string"
                     },
                     "expiresAt": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "default": "import",
+                      "enum": ["import", "changes"],
                       "type": "string"
                     },
                     "revert": {
@@ -8994,9 +9351,11 @@
                   "required": [
                     "batchId",
                     "status",
+                    "mode",
                     "counts",
                     "rows",
                     "validationErrors",
+                    "changeErrors",
                     "skippedManual",
                     "revert",
                     "createdAt",
@@ -9129,9 +9488,21 @@
                     },
                     "type": "object"
                   },
+                  "confirmDeletes": {
+                    "const": true,
+                    "type": "boolean"
+                  },
                   "overwriteManual": {
                     "items": {
                       "pattern": "^[A-Za-z0-9_.-]{1,64}:\\d{4}-(0[1-9]|1[0-2])$",
+                      "type": "string"
+                    },
+                    "maxItems": 5000,
+                    "type": "array"
+                  },
+                  "rows": {
+                    "items": {
+                      "pattern": "^[A-Za-z0-9_.-]{1,64}$",
                       "type": "string"
                     },
                     "maxItems": 5000,
@@ -9156,12 +9527,113 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "changeErrors": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "invalid_fields",
+                              "unknown_field",
+                              "missing_target",
+                              "target_not_found",
+                              "stale_target",
+                              "duplicate_ref",
+                              "duplicate_target",
+                              "locked",
+                              "no_change",
+                              "kind_not_available",
+                              "fields_on_delete"
+                            ],
+                            "type": "string"
+                          },
+                          "field": {
+                            "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                            "type": "string"
+                          },
+                          "ref": {
+                            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["ref", "code"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "committedAt": {
                       "type": ["string", "null"]
                     },
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "changes": {
+                          "additionalProperties": false,
+                          "default": {
+                            "add": 0,
+                            "conflicts": null,
+                            "delete": 0,
+                            "edit": 0,
+                            "saved": null,
+                            "skipped": null
+                          },
+                          "properties": {
+                            "add": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "conflicts": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "delete": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "edit": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "saved": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "skipped": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["add", "edit", "delete", "saved", "skipped", "conflicts"],
+                          "type": "object"
+                        },
                         "errors": {
                           "maximum": 9007199254740991,
                           "minimum": 0,
@@ -9221,13 +9693,26 @@
                           ]
                         }
                       },
-                      "required": ["staged", "new", "overwrite", "unchanged", "skipped", "errors"],
+                      "required": [
+                        "staged",
+                        "new",
+                        "overwrite",
+                        "unchanged",
+                        "skipped",
+                        "errors",
+                        "changes"
+                      ],
                       "type": "object"
                     },
                     "createdAt": {
                       "type": "string"
                     },
                     "expiresAt": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "default": "import",
+                      "enum": ["import", "changes"],
                       "type": "string"
                     },
                     "revert": {
@@ -9310,9 +9795,11 @@
                   "required": [
                     "batchId",
                     "status",
+                    "mode",
                     "counts",
                     "rows",
                     "validationErrors",
+                    "changeErrors",
                     "skippedManual",
                     "revert",
                     "createdAt",
@@ -9557,7 +10044,92 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "changes": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "action": {
+                            "enum": ["add", "edit", "delete"],
+                            "type": "string"
+                          },
+                          "code": {
+                            "enum": [
+                              "invalid_fields",
+                              "unknown_field",
+                              "missing_target",
+                              "target_not_found",
+                              "stale_target",
+                              "duplicate_ref",
+                              "duplicate_target",
+                              "locked",
+                              "no_change",
+                              "kind_not_available",
+                              "fields_on_delete"
+                            ],
+                            "type": "string"
+                          },
+                          "fields": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "after": {
+                                  "type": ["string", "number", "boolean", "null"]
+                                },
+                                "before": {
+                                  "type": ["string", "number", "boolean", "null"]
+                                },
+                                "format": {
+                                  "enum": ["text", "money", "date", "number"],
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["name", "before", "after", "format"],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "kind": {
+                            "enum": ["work_log"],
+                            "type": "string"
+                          },
+                          "possibleDuplicate": {
+                            "type": "boolean"
+                          },
+                          "ref": {
+                            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                            "type": "string"
+                          },
+                          "status": {
+                            "enum": ["ready", "conflict", "blocked"],
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "ref",
+                          "kind",
+                          "action",
+                          "status",
+                          "possibleDuplicate",
+                          "title",
+                          "fields"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "expiresAt": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "default": "import",
+                      "enum": ["import", "changes"],
                       "type": "string"
                     },
                     "rows": {
@@ -9660,7 +10232,16 @@
                       "type": "object"
                     }
                   },
-                  "required": ["batchId", "status", "expiresAt", "accounts", "rows", "totals"],
+                  "required": [
+                    "batchId",
+                    "status",
+                    "expiresAt",
+                    "mode",
+                    "changes",
+                    "accounts",
+                    "rows",
+                    "totals"
+                  ],
                   "type": "object"
                 }
               }
@@ -9815,12 +10396,113 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "changeErrors": {
+                      "default": [],
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "invalid_fields",
+                              "unknown_field",
+                              "missing_target",
+                              "target_not_found",
+                              "stale_target",
+                              "duplicate_ref",
+                              "duplicate_target",
+                              "locked",
+                              "no_change",
+                              "kind_not_available",
+                              "fields_on_delete"
+                            ],
+                            "type": "string"
+                          },
+                          "field": {
+                            "pattern": "^[A-Za-z0-9_.]{1,128}$",
+                            "type": "string"
+                          },
+                          "ref": {
+                            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["ref", "code"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "committedAt": {
                       "type": ["string", "null"]
                     },
                     "counts": {
                       "additionalProperties": false,
                       "properties": {
+                        "changes": {
+                          "additionalProperties": false,
+                          "default": {
+                            "add": 0,
+                            "conflicts": null,
+                            "delete": 0,
+                            "edit": 0,
+                            "saved": null,
+                            "skipped": null
+                          },
+                          "properties": {
+                            "add": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "conflicts": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "delete": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "edit": {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "saved": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "skipped": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["add", "edit", "delete", "saved", "skipped", "conflicts"],
+                          "type": "object"
+                        },
                         "errors": {
                           "maximum": 9007199254740991,
                           "minimum": 0,
@@ -9880,13 +10562,26 @@
                           ]
                         }
                       },
-                      "required": ["staged", "new", "overwrite", "unchanged", "skipped", "errors"],
+                      "required": [
+                        "staged",
+                        "new",
+                        "overwrite",
+                        "unchanged",
+                        "skipped",
+                        "errors",
+                        "changes"
+                      ],
                       "type": "object"
                     },
                     "createdAt": {
                       "type": "string"
                     },
                     "expiresAt": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "default": "import",
+                      "enum": ["import", "changes"],
                       "type": "string"
                     },
                     "revert": {
@@ -9969,9 +10664,11 @@
                   "required": [
                     "batchId",
                     "status",
+                    "mode",
                     "counts",
                     "rows",
                     "validationErrors",
+                    "changeErrors",
                     "skippedManual",
                     "revert",
                     "createdAt",
