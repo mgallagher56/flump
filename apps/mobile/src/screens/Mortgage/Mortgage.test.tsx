@@ -104,6 +104,22 @@ function testIdsInOrder(): Array<string> {
 const BTL_ID = "00000000-0000-4000-8000-000000000001";
 const SECOND_ID = "00000000-0000-4000-8000-000000000002";
 
+/** The home owner plus a second residential mortgage, "Second charge", £30,000 owed at £400 a month. */
+const ownerWithSecondMortgage = () =>
+  ownerHousehold({
+    accounts: (rows) => [
+      ...rows,
+      {
+        ...(rows.find((a) => a.type === "Mortgage") as Account),
+        id: SECOND_ID,
+        name: "Second charge",
+        balance: -30_000,
+        monthlyContribution: 400,
+        fixedRateEndDate: null,
+      },
+    ],
+  });
+
 /** The owner's mortgage with some fields changed. */
 const withMortgage = (fields: Partial<Account>) =>
   ownerHousehold({
@@ -318,6 +334,21 @@ describe("Mortgage", () => {
       expect(props.onRateChangeOpened).toHaveBeenCalledTimes(1);
     });
 
+    it("after the request is acted on, choosing another mortgage starts its what-if closed again", async () => {
+      const h = ownerWithSecondMortgage();
+      await mortgage(fakeApi(routes(h)), { openRateChange: true });
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.getByTestId("mortgage-what-if-rate")).toBeOnTheScreen();
+      await user().press(screen.getByTestId("mortgage-picker"));
+      await user().press(screen.getByTestId(`mortgage-picker-option-${SECOND_ID}`));
+      expect(
+        await screen.findByLabelText("Monthly payment, £400, Repayment mortgage"),
+      ).toBeOnTheScreen();
+      // The zone remounted for the second mortgage: closed, not reopened by the old request.
+      expect(screen.queryByTestId("mortgage-what-if-rate")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Hide estimate" })).toBeNull();
+    });
+
     it("with no request, the what-if starts closed on overpayment and nothing is taken", async () => {
       const props = await mortgage(fakeApi(routes(ownerHousehold())));
       await screen.findByTestId("mortgage-hero");
@@ -417,19 +448,7 @@ describe("Mortgage", () => {
     });
 
     it("two residential mortgages: the picker above the hero, with web's option words", async () => {
-      const h = ownerHousehold({
-        accounts: (rows) => [
-          ...rows,
-          {
-            ...(rows.find((a) => a.type === "Mortgage") as Account),
-            id: SECOND_ID,
-            name: "Second charge",
-            balance: -30_000,
-            monthlyContribution: 400,
-            fixedRateEndDate: null,
-          },
-        ],
-      });
+      const h = ownerWithSecondMortgage();
       await mortgage(fakeApi(routes(h)));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       const ids = testIdsInOrder();
