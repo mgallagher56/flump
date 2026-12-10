@@ -1,12 +1,15 @@
 import { TREND_MAX_GAP_DOTS } from "@flump/finance-engine/net-worth";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine/net-worth";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
+import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
-import { barLine, missedLine, todayLine, trendIntro } from "../../copy/home";
+import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "../../copy/home";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import {
   createStyles,
   MARK_OPACITY,
@@ -26,6 +29,28 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** Where amounts are hidden (E12 S18): every bar at the engine's level height, 60% of the plot. */
 const HIDDEN_LEVEL = 60;
+
+/**
+ * Each bar's share of the drawing's width, in drawing units: halfway to the next bar either side,
+ * so a missed month's dots belong to the bars around them (web's hit areas).
+ */
+export function hitBounds(
+  slots: ReadonlyArray<NetWorthTrendBar | null>,
+): Array<{ month: string; left: number; right: number }> {
+  const half = slots.length === 1 ? 20 : (V.width - 36) / (slots.length - 1) / 2;
+  const centres = slots.flatMap((bar, i) =>
+    bar === null ? [] : [{ month: bar.month, cx: xFor(i, slots.length) }],
+  );
+  return centres.map(({ month, cx }, i) => {
+    const prev = centres[i - 1];
+    const next = centres[i + 1];
+    return {
+      month,
+      left: round2(prev ? (prev.cx + cx) / 2 : cx - half),
+      right: round2(next ? (cx + next.cx) / 2 : cx + half),
+    };
+  });
+}
 
 /**
  * What a screen reader hears for the bars: web's visually hidden list, read in order. The
@@ -49,12 +74,20 @@ function trendSummary(trend: NetWorthTrend): string {
  * Each missed month is one quiet dot on the baseline, three at most per break. No colour or arrow
  * for a fall. The drawing is hidden from screen readers, which hear the same months as one list.
  * Where amounts are hidden (E12 S18) every bar is drawn level and the summary says "Hidden".
+ *
+ * A tap on a bar names its month and figure under the bars and lifts the bar to full ink, as web's
+ * readout (C8; Marc, 10 Dec 2026: history stays on the link under the hero). The whole drawing is
+ * one touch, at least 48 points each way, and the tap picks the bar whose share of the width it
+ * lands in, each bar's share reaching halfway to its neighbours. Tapping the same bar again clears
+ * it. Screen readers already hear every month in the summary, so the touch is no stop for them.
  */
 export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWorthTrendBarsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(), []);
   const ink = trendInk(theme);
   const hidden = useAmountsHidden();
+  const [active, setActive] = useState<string | null>(null);
+  const [plotWidth, setPlotWidth] = useState(0);
   const slots: Array<NetWorthTrendBar | null> = trend.bars.flatMap((bar) => [
     ...Array.from<null>({
       length: bar.missedBefore ? Math.min(bar.missedBefore.count, TREND_MAX_GAP_DOTS) : 0,
@@ -66,6 +99,18 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
   const fitted = hidden || trend.scale === "fitted";
   const zeroY = fitted ? V.base + 2 : round2(V.top + (trend.zeroLine / 100) * plotHeight);
   const dotY = fitted ? V.base - 2 : zeroY;
+  const bounds = hitBounds(slots);
+  const activeBar = trend.bars.find((bar) => bar.month === active) ?? null;
+  const onPress = (event: GestureResponderEvent) => {
+    if (plotWidth <= 0) {
+      return;
+    }
+    const x = (event.nativeEvent.locationX / plotWidth) * V.width;
+    const hit = bounds.find((b) => x >= b.left && x < b.right) ?? null;
+    if (hit) {
+      setActive((current) => (current === hit.month ? null : hit.month));
+    }
+  };
   return (
     <View
       accessible
@@ -77,60 +122,80 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
+        onLayout={(event: LayoutChangeEvent) => setPlotWidth(event.nativeEvent.layout.width)}
         style={styles.plot}
+        testID={`${testID}-drawing`}
       >
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox={`0 0 ${V.width} ${V.height}`}
-          testID={`${testID}-plot`}
+        <Pressable
+          accessible={false}
+          onPress={onPress}
+          style={styles.touch}
+          testID={`${testID}-touch`}
         >
-          <Line
-            testID={`${testID}-zero`}
-            x1={0}
-            x2={V.width}
-            y1={zeroY}
-            y2={zeroY}
-            stroke={ink.earlier}
-            strokeOpacity={MARK_OPACITY}
-            strokeWidth={V.zeroStroke}
-          />
-          {slots.map((bar, i) => {
-            const cx = xFor(i, slots.length);
-            if (bar === null) {
+          <Svg
+            width="100%"
+            height="100%"
+            viewBox={`0 0 ${V.width} ${V.height}`}
+            testID={`${testID}-plot`}
+          >
+            <Line
+              testID={`${testID}-zero`}
+              x1={0}
+              x2={V.width}
+              y1={zeroY}
+              y2={zeroY}
+              stroke={ink.earlier}
+              strokeOpacity={MARK_OPACITY}
+              strokeWidth={V.zeroStroke}
+            />
+            {slots.map((bar, i) => {
+              const cx = xFor(i, slots.length);
+              if (bar === null) {
+                return (
+                  <Circle
+                    key={`gap-${i}`}
+                    testID={`${testID}-gap-${i}`}
+                    cx={cx}
+                    cy={dotY}
+                    r={V.gapDotRadius}
+                    fill={ink.earlier}
+                    fillOpacity={MARK_OPACITY}
+                  />
+                );
+              }
+              const percent = hidden ? HIDDEN_LEVEL : fitted ? bar.fittedHeight : bar.height;
+              const h = round2((percent / 100) * plotHeight);
+              if (h === 0) {
+                return null;
+              }
+              const y = fitted ? round2(V.base - h) : round2(V.top + (bar.top / 100) * plotHeight);
               return (
-                <Circle
-                  key={`gap-${i}`}
-                  testID={`${testID}-gap-${i}`}
-                  cx={cx}
-                  cy={dotY}
-                  r={V.gapDotRadius}
-                  fill={ink.earlier}
-                  fillOpacity={MARK_OPACITY}
+                <Rect
+                  key={bar.month}
+                  testID={`${testID}-bar-${bar.month}`}
+                  x={round2(cx - V.barWidth / 2)}
+                  y={y}
+                  width={V.barWidth}
+                  height={h}
+                  rx={V.barRadius}
+                  fill={bar.latest ? ink.latest : ink.earlier}
+                  fillOpacity={bar.latest || bar.month === active ? 1 : MARK_OPACITY}
                 />
               );
-            }
-            const percent = hidden ? HIDDEN_LEVEL : fitted ? bar.fittedHeight : bar.height;
-            const h = round2((percent / 100) * plotHeight);
-            if (h === 0) {
-              return null;
-            }
-            const y = fitted ? round2(V.base - h) : round2(V.top + (bar.top / 100) * plotHeight);
-            return (
-              <Rect
-                key={bar.month}
-                testID={`${testID}-bar-${bar.month}`}
-                x={round2(cx - V.barWidth / 2)}
-                y={y}
-                width={V.barWidth}
-                height={h}
-                rx={V.barRadius}
-                fill={bar.latest ? ink.latest : ink.earlier}
-                fillOpacity={bar.latest ? 1 : MARK_OPACITY}
-              />
-            );
-          })}
-        </Svg>
+            })}
+          </Svg>
+        </Pressable>
+        {activeBar ? (
+          <Text
+            color="onHero"
+            style={styles.readout}
+            tabular
+            testID={`${testID}-readout`}
+            textStyle="label.sm"
+          >
+            {readoutLine(activeBar, hidden)}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

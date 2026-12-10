@@ -46,4 +46,8 @@ export const createStyles = () =>
   StyleSheet.create({
     root: { alignSelf: "stretch" },
     plot: { width: TREND_PLOT_WIDTH, height: TREND_PLOT_HEIGHT, maxWidth: "100%" },
+    // The whole drawing is one touch (at least 48 points each way); the tap's x picks the bar.
+    touch: { width: "100%", height: "100%" },
+    // Under the bars in the hero's end padding, so a tap never moves the card (web's narrow hero).
+    readout: { position: "absolute", top: "100%", right: 0 },
   });
