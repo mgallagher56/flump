@@ -616,7 +616,7 @@ describe("the what-if", () => {
     expect(s.row).toEqual({ label: "From State Pension age (67)", value: "~£15,600 a year" });
     // 5,000 - 20,000 = -15,000; no tax in the first year (£3,750 taxed, under the allowance).
     expect(s.note).toBe(
-      "Your target: £20,000 a year. Difference: ~£-15,000 a year. Estimated income tax: £0 a year.",
+      "Your target: £20,000 a year. Difference: −~£15,000 a year. Estimated income tax: £0 a year.",
     );
     expect(scenarioOf({ ...ARGS, plan: { ...PLAN, target: null } }).note).toBe(
       "Add your own yearly target in your plan details to compare. Estimated income tax: £0 a year.",
@@ -631,7 +631,7 @@ describe("the what-if", () => {
     // To 100: £100,000 over 40 years is £2,500, so 2,500 - 5,000 = -2,500.
     const s = scenarioOf(ARGS, { planToAge: 100 });
     expect(s.note).toBe(
-      "Your target: £20,000 a year. Difference: ~£-17,500 a year. Estimated income tax: £0 a year. Change from your saved plan: −~£2,500 a year.",
+      "Your target: £20,000 a year. Difference: −~£17,500 a year. Estimated income tax: £0 a year. Change from your saved plan: −~£2,500 a year.",
     );
     // Not modified: never a change line, even for other figures.
     expect(scenarioOf(ARGS, { planToAge: 100 }, { isModified: false }).note).not.toContain(
@@ -1177,7 +1177,7 @@ describe("the edges each rule turns on", () => {
     );
     // Refused: £5,000 before tax against £20,000 is -£15,000, and no income tax sentence.
     const refused = scenarioOf(REFUSED, {}, { isModified: false });
-    expect(refused.note).toBe("Your target: £20,000 a year. Difference: ~£-15,000 a year.");
+    expect(refused.note).toBe("Your target: £20,000 a year. Difference: −~£15,000 a year.");
     // From 67 before tax: 5,000 + 11,000 = £16,000.
     expect(refused.row).toEqual({
       label: "From State Pension age (67)",
