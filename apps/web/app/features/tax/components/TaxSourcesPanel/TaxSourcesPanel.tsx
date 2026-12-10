@@ -4,11 +4,10 @@ import {
   selfAssessmentSourceRows,
 } from "@flump/finance-engine";
 import type { TaxRecord } from "@flump/finance-engine";
-import { Briefcase, Home, Laptop, Layers, PiggyBank } from "@flump/icons/web";
-import type { IconComponent } from "@flump/icons/web";
+import { Home, Layers } from "@flump/icons/web";
 import { IconTile, PageSection } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { SOURCE_OPTIONS } from "../../tax-labels";
+import { SOURCE_ICON, SOURCE_OPTIONS } from "../../tax-labels";
 import TaxIncomeSectionCard from "../TaxIncomeSectionCard/TaxIncomeSectionCard";
 import {
   btlDetails,
@@ -19,13 +18,6 @@ import {
   footer,
   list,
 } from "./TaxSourcesPanel.styles";
-
-const SOURCE_ICON: Record<(typeof SOURCE_OPTIONS)[number]["value"], IconComponent> = {
-  "self-employed": Laptop,
-  rental: Home,
-  savings: PiggyBank,
-  paye: Briefcase,
-};
 
 interface BtlSourceAccount {
   id: string;

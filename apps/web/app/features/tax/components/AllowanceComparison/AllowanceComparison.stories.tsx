@@ -22,9 +22,13 @@ const meta: Meta<typeof AllowanceComparison> = {
 export default meta;
 type Story = StoryObj<typeof AllowanceComparison>;
 
+/** Opened by its title, then "Who cannot use the trading allowance" opened inside it. */
 export const TradingAllowanceLarger: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: /^Expenses and the trading allowance/ }),
+    );
     await userEvent.click(
       canvas.getByRole("button", { name: /Who cannot use the trading allowance/ }),
     );

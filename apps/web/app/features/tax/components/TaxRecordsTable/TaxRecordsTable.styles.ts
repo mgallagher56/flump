@@ -26,21 +26,36 @@ export const summary = cva({
   },
 });
 
+/** The type's seal beside the record's name and category. */
+export const nameCell = cva({
+  base: { display: "flex", alignItems: "center", gap: "3", minWidth: 0 },
+});
+
+export const nameText = cva({
+  base: { display: "flex", flexDirection: "column", gap: "0.5", minWidth: 0 },
+});
+
+/**
+ * The record's name: a button that opens the record (the keyboard way in; a mouse can click the
+ * whole row). Plain text at rest, not underlined, so it does not read as a link to another page;
+ * the underline comes with hover, as the row lights up.
+ */
 export const nameButton = cva({
   base: {
     display: "inline",
+    alignSelf: "flex-start",
     padding: 0,
     border: "none",
     background: "none",
     color: "text.primary",
     textStyle: "body.md",
-    fontWeight: "medium",
+    fontWeight: "semibold",
     textAlign: "left",
     cursor: "pointer",
-    textDecoration: "underline",
-    textDecorationColor: "border.strong",
+    textDecoration: "none",
     textUnderlineOffset: "3px",
-    _hover: { color: "primary", textDecorationColor: "primary" },
+    _hover: { color: "primary", textDecoration: "underline" },
+    "tr:hover &": { textDecoration: "underline", textDecorationColor: "border.strong" },
     _focusVisible: {
       outlineWidth: "2px",
       outlineStyle: "solid",
