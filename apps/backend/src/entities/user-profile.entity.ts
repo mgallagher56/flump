@@ -251,6 +251,14 @@ export class UserProfile {
   phoneTabs: Array<string> | null;
 
   /**
+   * Phone quick actions (Marc, 10 Dec 2026): the actions the person picked for the plus button
+   * menu, in order, as keys from QUICK_ACTION_KEYS (@flump/api-contract). Null = not chosen, which
+   * shows DEFAULT_QUICK_ACTIONS; an empty array shows none. Shared by the web phone menu and the app.
+   */
+  @Column({ name: "quick_actions", type: "text", array: true, nullable: true })
+  quickActions: Array<string> | null;
+
+  /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().
    */

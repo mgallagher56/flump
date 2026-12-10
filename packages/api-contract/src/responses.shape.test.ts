@@ -48,6 +48,7 @@ describe("response shapes", () => {
         "pensionPercent",
         "phoneTabs",
         "propertyOwnershipShare",
+        "quickActions",
         "rentalIncomeMonthly",
         "secondIncomeMonthly",
         "setupChecklistCompletedSteps",

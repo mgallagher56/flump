@@ -21,6 +21,8 @@ import { ERROR_CODES } from "./errors.js";
 
 const parsePhoneTabs = (phoneTabs: unknown) =>
   UpdateProfileRequest.safeParse({ phoneTabs }).success;
+const parseQuickActions = (quickActions: unknown) =>
+  UpdateProfileRequest.safeParse({ quickActions }).success;
 import { routes } from "./manifest.js";
 
 /**
@@ -167,6 +169,23 @@ describe("UpdateProfileRequest", () => {
     expect(parse(["accounts", "budget", "home"])).toBe(false);
     expect(parse(["accounts", "budget", "more"])).toBe(false);
     expect(parse("accounts,budget,tax")).toBe(false);
+  });
+
+  it("accepts none up to four different known quick actions or null, and rejects anything else", () => {
+    const parse = parseQuickActions;
+    expect(parse(null)).toBe(true);
+    expect(parse([])).toBe(true);
+    expect(parse(["logWork"])).toBe(true);
+    expect(parse(["addSavingsAccount", "addPensionPot", "addDebt", "checkIn"])).toBe(true);
+    // Five is one over the cap.
+    expect(parse(["addSavingsAccount", "addPensionPot", "addDebt", "checkIn", "logWork"])).toBe(
+      false,
+    );
+    // A repeat, an unknown key and wrong types.
+    expect(parse(["checkIn", "checkIn"])).toBe(false);
+    expect(parse(["addAccount", "accounts"])).toBe(false);
+    expect(parse("addAccount")).toBe(false);
+    expect(parse([3])).toBe(false);
   });
 
   it("accepts the net worth choices as booleans only, never null", () => {

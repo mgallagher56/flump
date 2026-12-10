@@ -2,6 +2,7 @@ import { z } from "zod";
 import { IsoDateTime, Money, PensionPercent, Percent, ResponseMoney, Uuid } from "../primitives.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
+import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
 import {
   RetirementGrowthRatesSchema,
   RetirementHousingOverrideSchema,
@@ -47,6 +48,14 @@ const PhoneTabs = z
   .array(z.enum(PHONE_TAB_KEYS))
   .length(PHONE_TAB_COUNT)
   .refine((keys) => new Set(keys).size === keys.length, { message: "Each tab may appear once." });
+
+/** The phone quick actions: known actions, each once, none up to four. */
+const QuickActions = z
+  .array(z.enum(QUICK_ACTION_KEYS))
+  .max(QUICK_ACTION_MAX)
+  .refine((keys) => new Set(keys).size === keys.length, {
+    message: "Each quick action may appear once.",
+  });
 
 /** Where the person lives. Null (not answered) is never read as renting. */
 export const HousingStatus = z.enum(["renting", "mortgage", "own_outright", "living_with_family"]);
@@ -102,6 +111,8 @@ export const UpdateProfileRequest = z.strictObject({
   partnerMode: z.boolean().optional(),
   /** Phone bottom bar: the three middle tabs (null = the default three). */
   phoneTabs: PhoneTabs.nullish(),
+  /** Phone quick actions: the picked actions, in order (null = the default ones). */
+  quickActions: QuickActions.nullish(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
@@ -188,6 +199,11 @@ export const UserProfileDto = z.strictObject({
    * reader does not reject a key added later; `resolvePhoneTabs` drops keys it does not know.
    */
   phoneTabs: z.array(z.string()).nullable().default(null),
+  /**
+   * Phone quick actions: the picked actions, or null for the default ones. Plain strings so a
+   * reader does not reject a key added later; `resolveQuickActions` drops keys it does not know.
+   */
+  quickActions: z.array(z.string()).nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -372,6 +388,7 @@ export const AccountExportProfile = z.strictObject({
   birthYear: z.number().int().nullable(),
   checkInDay: z.number().int().nullable(),
   phoneTabs: TextList.default(null),
+  quickActions: TextList.default(null),
   studentLoanPlans: TextList,
   housingStatus: NullableText,
   monthlyHousingCost: NullableNumber,

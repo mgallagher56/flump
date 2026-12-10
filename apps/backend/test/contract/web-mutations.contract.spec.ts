@@ -154,8 +154,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect([...responseViolations].sort()).toEqual([]);
       // Request schemas are strict (BE-09): every web payload must match the contract exactly. The
       // fields the backend drops are listed in the schemas as accepted and ignored. The only
-      // violations are the deliberate 400 probes below (taxRegion MARS, studentLoanPlans PLAN_9).
+      // violations are the deliberate 400 probes below. The shadow log samples each route's 1st,
+      // 2nd and 10th violation (shouldLogOccurrence), so of the profile probes it shows taxRegion
+      // MARS, studentLoanPlans PLAN_9 and the first quickActions probe (five actions).
       expect([...shadowViolations].sort()).toEqual([
+        "profile.update body quickActions too_big",
         "profile.update body studentLoanPlans.0 invalid_value",
         "profile.update body taxRegion invalid_value",
       ]);
@@ -273,6 +276,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           birthYear: null,
           checkInDay: null,
           phoneTabs: null,
+          quickActions: null,
           studentLoanPlans: null,
           housingStatus: null,
           monthlyHousingCost: null,
@@ -313,6 +317,27 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect((await get("/user-profile")).body.phoneTabs).toBeNull();
       });
 
+      // Phone quick actions (Marc, 10 Dec 2026): up to four round-trip, empty stays empty, null clears.
+      it("stores the phone quick actions, null until set, keeps an empty pick, and clears back to null", async () => {
+        expect((await get("/user-profile")).body.quickActions).toBeNull();
+        const four = ["addSavingsAccount", "logWork", "addDebt", "checkIn"];
+        expect2xx(
+          await send("patch", "/user-profile", { quickActions: four }),
+          "PATCH /user-profile (quick actions)",
+        );
+        expect((await get("/user-profile")).body.quickActions).toEqual(four);
+        expect2xx(
+          await send("patch", "/user-profile", { quickActions: [] }),
+          "PATCH /user-profile (no quick actions)",
+        );
+        expect((await get("/user-profile")).body.quickActions).toEqual([]);
+        expect2xx(
+          await send("patch", "/user-profile", { quickActions: null }),
+          "PATCH /user-profile (clear quick actions)",
+        );
+        expect((await get("/user-profile")).body.quickActions).toBeNull();
+      });
+
       it("rejects an unknown region or plan with 400, never a 500", async () => {
         expect((await send("patch", "/user-profile", { taxRegion: "MARS" })).status).toBe(400);
         expect(
@@ -328,6 +353,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ["accounts", "budget", "home"],
         ]) {
           expect((await send("patch", "/user-profile", { phoneTabs })).status).toBe(400);
+        }
+        for (const quickActions of [
+          ["addAccount", "addExpense", "logWork", "checkIn", "addDebt"],
+          ["checkIn", "checkIn"],
+          ["addAccount", "accounts"],
+        ]) {
+          expect((await send("patch", "/user-profile", { quickActions })).status).toBe(400);
         }
       });
     });
