@@ -92,6 +92,11 @@ describe("PrivacyPage", () => {
     expect(within(clients).getByRole("link", { name: "terms of use" }).getAttribute("href")).toBe(
       "/terms#client-details",
     );
+    // Privacy notice 0.6 (S23 follow-ups ruling 4): the phone shows client details but keeps none,
+    // and the PDF and CSV files it shares are deleted when the share menu closes.
+    expect(clients.textContent).toContain(
+      "In the app on your phone, your clients' details are shown but not kept on the phone. If you share an invoice as a PDF or export a CSV file, the app makes the file, passes it to your phone's share menu and deletes its own copy when the menu closes. Where the file goes after that is up to you.",
+    );
   });
 
   it("names each provider and its country, and says data leaves the UK", () => {

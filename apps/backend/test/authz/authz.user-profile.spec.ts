@@ -66,8 +66,8 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   const deletedLogins: Array<string> = [];
   const revokedSessions: Array<string> = [];
 
-  // The newest versions in LEGAL_PAGES (packages/business-details): terms 0.1, privacy notice 0.5.
-  const NEWEST = { termsVersion: "0.1", privacyNoticeVersion: "0.5" };
+  // The newest versions in LEGAL_PAGES (packages/business-details): terms 0.1, privacy notice 0.6.
+  const NEWEST = { termsVersion: "0.1", privacyNoticeVersion: "0.6" };
 
   beforeAll(async () => {
     h = await bootAuthzHarness();
@@ -601,8 +601,8 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const after = await rows();
     expect(after.map((r) => [r.userId, r.termsVersionAgreed, r.privacyNoticeVersionShown])).toEqual(
       [
-        [USER_A, "0.1", "0.5"],
-        [USER_B, "0.1", "0.5"],
+        [USER_A, "0.1", "0.6"],
+        [USER_B, "0.1", "0.6"],
       ],
     );
     // A's row is untouched by B's calls.
@@ -616,7 +616,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(a.status).toBe(200);
     expect(a.body).toMatchObject({ required: false, agreed: true, firstTime: false });
     expect(a.body.terms).toMatchObject({ version: "0.1", path: "/terms", changed: false });
-    expect(a.body.privacyNotice).toMatchObject({ version: "0.5", path: "/privacy" });
+    expect(a.body.privacyNotice).toMatchObject({ version: "0.6", path: "/privacy" });
 
     const c = await h.call(
       "get",
@@ -686,7 +686,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   it("export and erasure cover the agreement record", async () => {
     const exported = await h.call("get", "/user-profile/export", h.tokens.a).buffer(true);
     expect(JSON.parse(exported.text).termsAcceptances).toEqual([
-      expect.objectContaining({ termsVersionAgreed: "0.1", privacyNoticeVersionShown: "0.5" }),
+      expect.objectContaining({ termsVersionAgreed: "0.1", privacyNoticeVersionShown: "0.6" }),
     ]);
     const deleted = await h.call("delete", "/user-profile", h.tokens.a, { confirmation: "DELETE" });
     expect(deleted.status).toBe(200);

@@ -12,7 +12,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 | Page                        | Route            | Source                                                             | Verdict                     |
 | --------------------------- | ---------------- | ------------------------------------------------------------------ | --------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.5 approved in round 10    |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13    |
 | Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | Approved on the second look |
 | Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look  |
 | Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look |
@@ -92,6 +92,10 @@ The app redesign (W1) gives the web app's header a "Pause motion" button that st
 ### Round 12: remembered open and closed sections (cookies 0.4)
 
 Collapsible page sections in the web app can remember whether the person opened or closed them (owner: remember per device, under the optional storage switch). The state is kept in `flump.section-open` in the app's localStorage: a map of fixed section names to open or closed, written only when the person presses a section's title, only for a change from the section's default, and never sent anywhere. It is removed when every section is back at its default and when optional storage is switched off, and it is not written while the switch is off. It stays after sign-out, as the theme does. Cookies statement 0.4 lists it as the fourth optional item, and the switch's label and hint name it. An independent Fable decider, signed `fable-decider`, checked the wording against the code on 9 December 2026 and approved it with changes: the registry version, the item's lifetime line, a rule that section names are fixed, and this record. It rests on PECR Schedule A1 paragraph 6 (appearance and functionality), with the existing switch as the simple, free way to object, so no consent or banner is needed, and the privacy notice needs no change. Not legal advice; Fable is not a solicitor.
+
+### Round 13: client details in the phone app (privacy notice 0.6)
+
+The phone app gains "Share as PDF" on each invoice (S23 follow-ups ruling 3, 9 December 2026): expo-print renders web's print sheet to a PDF in the cache `Print` folder, the app moves it into the cache `exports` folder, hands it to the share sheet and deletes both files when the sheet closes; both folders are swept on launch, sign-out and deletion, as the CSV exports' folder already was. The invoicing reads stay in memory only and are never written to the sealed offline cache. Privacy notice 0.6 adds one item to "Details about your clients" saying so, with a version line; `data-map.md` gains "Phone app storage". An independent Fable decider, signed `fable-decider`, ruled the wording on 9 December 2026 (ruling 4), conditional on the PDF shipping in the same change with tests proving the removal, the sweep, and that invoicing query keys are never persisted; those tests are in `apps/mobile/src/data` (`invoicingExport.test.ts`, `invoicePdfDevice.test.tsx`, `exportData.test.ts`, `offlineCache.test.ts`) and `apps/mobile/src/auth/deletionWipe.test.tsx`. Not legal advice; Fable is not a solicitor. The notice is dated 10 December 2026; if it deploys later, the date moves to the deploy day in the version line, the registry's `updated` and `effectiveFrom`, and the tests that pin it.
 
 ## Judgement calls the reviewer made
 
