@@ -263,7 +263,7 @@ describe("HomeDashboard", () => {
     const { unmount } = renderDashboard({ ...noDebt, netWorthTrend: trend });
     const hero = screen.getByTestId("hero-figure");
     const bars = within(hero).getByTestId("net-worth-trend");
-    expect(bars.querySelectorAll("rect")).toHaveLength(3);
+    expect(bars.querySelectorAll("rect[data-month]")).toHaveLength(3);
     expect(within(bars).getByText("November 2026, the latest: £50,000")).toBeDefined();
     expect(within(bars).queryByText(/^Today:/)).toBeNull();
     // The one delta stays; the bars add no second change figure.
@@ -289,7 +289,9 @@ describe("HomeDashboard", () => {
     });
     const hero = screen.getByTestId("hero-figure");
     expect(hero.textContent).toContain("Same as October");
-    const rects = [...within(hero).getByTestId("net-worth-trend").querySelectorAll("rect")];
+    const rects = [
+      ...within(hero).getByTestId("net-worth-trend").querySelectorAll("rect[data-month]"),
+    ];
     expect(rects).toHaveLength(3);
     expect(rects[1]?.getAttribute("height")).toBe(rects[2]?.getAttribute("height"));
     expect(within(hero).getByText("Today: £50,000")).toBeDefined();
