@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { TakeHomeDeltaPanel } from "../patterns/TakeHomeDeltaPanel/TakeHomeDeltaPanel";
 import {
   DebtSnowballCalculator,
-  MarginalRateExplorer,
   MarginalRateExplorerStandalone,
   MortgageVsIsaCalculator,
   OverdraftCostCalculator,
@@ -305,22 +304,6 @@ const CASES: Array<Case> = [
   {
     name: "pay rise unknown year",
     element: <MarginalRateExplorerStandalone initialValues={{ ...PAY_RISE_2026, taxYear: "x" }} />,
-  },
-  {
-    name: "pay rise in a scenario zone",
-    element: (
-      <MarginalRateExplorer
-        inScenarioZone
-        now={NOW}
-        values={{
-          ...PAY_RISE_2026,
-          grossPay: 51_000,
-          pensionMethod: "salary-sacrifice",
-          pensionAmount: 2040,
-        }}
-        onChange={() => undefined}
-      />
-    ),
   },
   // TakeHomeDeltaPanel's pence rule and its rows above zero
   {

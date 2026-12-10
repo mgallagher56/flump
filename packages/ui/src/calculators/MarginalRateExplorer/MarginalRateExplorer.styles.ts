@@ -77,22 +77,6 @@ export const explorerBadges = cva({
   base: { display: "flex", flexWrap: "wrap", gap: "2" },
 });
 
-/** The outcome on a ScenarioZone's surface (`inScenarioZone`): label, figure, caption, no card. */
-export const explorerOutcome = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "1",
-    minWidth: "0",
-    // No tabular-nums on the wrapper: Inter's tnum widens the hyphen ("take - home"). Money sets
-    // tabular-nums on the figure itself.
-  },
-});
-
-export const explorerOutcomeLabel = cva({
-  base: { textStyle: "label.md", color: "text.secondary", margin: "0" },
-});
-
 export const explorerOutcomeCaption = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: "0" },
 });

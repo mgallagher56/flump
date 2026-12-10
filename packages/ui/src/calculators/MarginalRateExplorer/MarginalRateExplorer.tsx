@@ -9,7 +9,6 @@ import {
   joinStudentLoanPlans,
   PAY_RISE_CURVE_MAX,
   PAY_RISE_CURVE_STEP,
-  PAY_RISE_DELTA_GROSS,
   PAY_RISE_EXTRA_PENSION_START,
   PAY_RISE_LIMITS,
   parseStudentLoanPlans,
@@ -24,11 +23,7 @@ import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import {
-  MarginalRateChart,
-  MarginalRateDataTable,
-  marginalRateTableRows,
-} from "../../patterns/MarginalRateChart/MarginalRateChart";
+import { MarginalRateChart } from "../../patterns/MarginalRateChart/MarginalRateChart";
 import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/SimulatorSplitLayout";
 import {
   asAtTaxYear,
@@ -38,7 +33,6 @@ import {
   STEPPED_ZONE_LABEL,
   STUDENT_LOAN_PLAN_LABELS,
   thresholdLabel,
-  zoneChartSummary,
 } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { TakeHomeDeltaPanel } from "../../patterns/TakeHomeDeltaPanel/TakeHomeDeltaPanel";
 import { Button } from "../../primitives/Button/Button";
@@ -48,7 +42,7 @@ import { FormField } from "../../primitives/FormField/FormField";
 import { Icon } from "../../primitives/Icon/Icon";
 import { KpiCard } from "../../primitives/KpiCard/KpiCard";
 import { LiveRegion } from "../../primitives/LiveRegion/LiveRegion";
-import { formatMoney, Money } from "../../primitives/Money/Money";
+import { formatMoney } from "../../primitives/Money/Money";
 import { Select } from "../../primitives/Select/Select";
 import { SliderField } from "../../primitives/SliderField/SliderField";
 import { StatusBadge } from "../../primitives/StatusBadge/StatusBadge";
@@ -64,9 +58,7 @@ import {
   explorerDetails,
   explorerFieldset,
   explorerLegend,
-  explorerOutcome,
   explorerOutcomeCaption,
-  explorerOutcomeLabel,
   explorerOutcomes,
   explorerRoot,
 } from "./MarginalRateExplorer.styles";
@@ -94,9 +86,6 @@ export function pensionAmountLabel(method: MarginalRateExplorerPensionMethod): s
 /** The engine's example starting values (`payRiseExampleValues`). */
 export const getMarginalRateExplorerDefaults = (now?: Date): MarginalRateExplorerValues =>
   payRiseExampleValues(now);
-
-/** The chart's shorter title in a ScenarioZone, where the outcome above already names the £1,000. */
-const ZONE_CHART_TITLE = "Share deducted, by pay";
 
 export { parseStudentLoanPlans };
 
@@ -129,14 +118,6 @@ export interface MarginalRateExplorerProps {
   now?: Date;
   /** Shows the panel's "Guidance, not advice" notice. Pass false inside a ScenarioZone, which has its own. */
   showNotice?: boolean;
-  /** Passed to the delta panel: the page's notice already carries the "Unverified estimate" sentence. */
-  unverifiedInPageNotice?: boolean;
-  /**
-   * Inside a ScenarioZone (the signed-in take-home page). The outcome sits on the zone's surface
-   * instead of in a card of its own (no card inside the zone), and the chart marks only the
-   * thresholds either side of your pay. Default false: the tool pages keep their layout.
-   */
-  inScenarioZone?: boolean;
   className?: string;
 }
 
@@ -149,8 +130,6 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
   cta,
   now,
   showNotice = true,
-  unverifiedInPageNotice = false,
-  inScenarioZone = false,
   className,
 }) => {
   const sectionHeading = headingLevel ?? (embedded ? "h2" : "h3");
@@ -251,15 +230,8 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
   );
 
   const { yourGross, inRange, takeHomeDigits } = tool;
-  // In a ScenarioZone the chart carries one visible line saying the outcome in words (P10.1).
-  // Elsewhere no figure is in the summary when your pay is on the chart: the cards show it.
-  const zoneSummary = inScenarioZone && inRange;
-  const summary = zoneSummary
-    ? zoneChartSummary(
-        formatMoney(PAY_RISE_DELTA_GROSS, { fractionDigits: 0 }).text,
-        formatMoney(delta.deltaTakeHome, { fractionDigits: 0 }).text,
-      )
-    : chartSummary(inRange, formatMoney(PAY_RISE_CURVE_MAX).text);
+  // No figure is in the summary when your pay is on the chart: the cards show it.
+  const summary = chartSummary(inRange, formatMoney(PAY_RISE_CURVE_MAX).text);
   const announcement = liveTakeHomeMessage(
     formatMoney(delta.deltaTakeHome, { fractionDigits: takeHomeDigits }).text,
   );
@@ -267,23 +239,17 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
 
   const set = onChange;
 
-  const grossPaySlider = (
-    <SliderField
-      format="currency"
-      label={EXPLORER_COPY.grossPay}
-      max={PAY_RISE_LIMITS.grossPay.max}
-      min={PAY_RISE_LIMITS.grossPay.min}
-      step={PAY_RISE_LIMITS.grossPay.step}
-      value={grossPay}
-      onChange={(v) => set("grossPay", v)}
-    />
-  );
-
-  // In a ScenarioZone the pay starts at the saved salary, which the page's hero already shows, so
-  // its slider waits under "Salary and deduction options" and the bonus is the one input in view.
   const controls = (
     <div className={explorerControls()}>
-      {inScenarioZone ? null : grossPaySlider}
+      <SliderField
+        format="currency"
+        label={EXPLORER_COPY.grossPay}
+        max={PAY_RISE_LIMITS.grossPay.max}
+        min={PAY_RISE_LIMITS.grossPay.min}
+        step={PAY_RISE_LIMITS.grossPay.step}
+        value={grossPay}
+        onChange={(v) => set("grossPay", v)}
+      />
       <SliderField
         format="currency"
         label={EXPLORER_COPY.bonus}
@@ -297,14 +263,12 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
           input past the first two (gross pay and bonus), including the extra pension, with the
           state in the parent. */}
       <CollapsibleDrawer
-        closedLabel={inScenarioZone ? undefined : ""}
+        closedLabel=""
         defaultOpen={extraPension > 0}
-        openLabel={inScenarioZone ? undefined : ""}
+        openLabel=""
         title={EXPLORER_COPY.moreDetails}
-        variant={inScenarioZone ? "quiet" : undefined}
       >
         <div className={explorerDetails()}>
-          {inScenarioZone ? grossPaySlider : null}
           <FormField label={EXPLORER_COPY.region}>
             {(field) => (
               <Select
@@ -424,31 +388,20 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
 
   const content = (
     <div className={explorerContent()}>
-      {/* The tax year sits at the top of the results, in the same place as the tax trap tool. In a
-          ScenarioZone it shares the outcome's label row instead. */}
-      {inScenarioZone ? null : (
-        <div className={explorerBadges()}>
-          <StatusBadge variant="neutral">{asAtTaxYear(delta.before.ratesYear)}</StatusBadge>
-        </div>
-      )}
+      {/* The tax year sits at the top of the results, in the same place as the tax trap tool. */}
+      <div className={explorerBadges()}>
+        <StatusBadge variant="neutral">{asAtTaxYear(delta.before.ratesYear)}</StatusBadge>
+      </div>
       {/* Scenario outcome, not a saved figure, so a plain outcome card rather than a KpiStrip. The
-          share deducted is the rest of the £1,000, so it is a caption, not a second card. Inside a
-          ScenarioZone it sits on the zone's own surface, with no card. */}
-      {inScenarioZone ? (
-        <div className={explorerOutcome()} data-testid="explorer-outcomes">
-          <p className={explorerOutcomeLabel()}>{EXPLORER_COPY.kpiNextThousand}</p>
-          <Money fractionDigits={takeHomeDigits} size="kpi" value={delta.deltaTakeHome} />
-        </div>
-      ) : (
-        <div className={explorerOutcomes()} data-density="compact" data-testid="explorer-outcomes">
-          <KpiCard
-            label={EXPLORER_COPY.kpiNextThousand}
-            subtext={EXPLORER_COPY.kpiNextThousandSubtext}
-            value={delta.deltaTakeHome}
-            valueFormat={{ fractionDigits: takeHomeDigits }}
-          />
-        </div>
-      )}
+          share deducted is the rest of the £1,000, so it is a caption, not a second card. */}
+      <div className={explorerOutcomes()} data-density="compact" data-testid="explorer-outcomes">
+        <KpiCard
+          label={EXPLORER_COPY.kpiNextThousand}
+          subtext={EXPLORER_COPY.kpiNextThousandSubtext}
+          value={delta.deltaTakeHome}
+          valueFormat={{ fractionDigits: takeHomeDigits }}
+        />
+      </div>
       {loanLeftOut ? (
         <p className={explorerOutcomeCaption()} data-testid="explorer-loan-left-out">
           {loanLeftOut}
@@ -458,14 +411,11 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
       <MarginalRateChart
         headingLevel={sectionHeading}
         points={points}
-        showSummary={zoneSummary || !inRange}
+        showSummary={!inRange}
         steppedZones={zones}
         summary={summary}
-        showDataTable={!inScenarioZone}
-        showThresholdNote={!inScenarioZone}
         thresholds={thresholds}
-        title={inScenarioZone ? ZONE_CHART_TITLE : EXPLORER_COPY.chartTitle}
-        variant={inScenarioZone ? "zone" : "full"}
+        title={EXPLORER_COPY.chartTitle}
         yourPay={inRange ? yourGross : undefined}
       />
       <TakeHomeDeltaPanel
@@ -473,23 +423,6 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
         calendarYear={tool.banner.calendarYear}
         collapseTable
         components={delta.components}
-        disclosureExtra={
-          inScenarioZone ? (
-            <>
-              {/* In the zone the tax year and the rest of the £1,000 are explained here, so the
-                  first view keeps to the outcome and the chart (which draws no threshold lines). */}
-              <div className={explorerBadges()}>
-                <StatusBadge variant="neutral">{asAtTaxYear(delta.before.ratesYear)}</StatusBadge>
-              </div>
-              <p className={explorerOutcomeCaption()}>{EXPLORER_COPY.kpiNextThousandSubtext}</p>
-              <MarginalRateDataTable
-                caption={EXPLORER_COPY.chartTitle}
-                rows={marginalRateTableRows(points)}
-              />
-            </>
-          ) : undefined
-        }
-        mergeDisclosures={inScenarioZone}
         deltaGross={delta.deltaGross}
         headingLevel={sectionHeading}
         isFallback={tool.banner.isFallback}
@@ -507,7 +440,6 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
         ratesYear={delta.before.ratesYear}
         showNotice={showNotice}
         showTaxYearBadge={false}
-        unverifiedInPageNotice={unverifiedInPageNotice}
         takeHome={delta.deltaTakeHome}
       />
       <LiveRegion debounceMs={1000} message={announcement} visuallyHidden />

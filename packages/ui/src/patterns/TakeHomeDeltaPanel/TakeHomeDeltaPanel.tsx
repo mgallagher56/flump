@@ -1,5 +1,5 @@
 import { deductionRowsShown, penceDigits } from "@flump/finance-engine/calculators";
-import type { FC, ReactNode } from "react";
+import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
 import { formatMoney } from "../../primitives/Money/Money";
@@ -53,11 +53,6 @@ export interface TakeHomeDeltaPanelProps {
    */
   showNotice?: boolean;
   /**
-   * With `showNotice={false}`: true when the page's one notice already leads with the
-   * "Unverified estimate" sentence, so the panel does not repeat it as quiet text. Default false.
-   */
-  unverifiedInPageNotice?: boolean;
-  /**
    * Shows the "As at tax year" badge in the header. Default true; pass false when the caller
    * already shows it (the pay rise explorer shows it at the top of its results).
    */
@@ -68,14 +63,6 @@ export interface TakeHomeDeltaPanelProps {
    * Default false.
    */
   collapseTable?: boolean;
-  /**
-   * One quiet "How this is worked out" disclosure holding the table and the assumptions (and
-   * `disclosureExtra`), in place of two. Used inside a ScenarioZone, where stacked disclosures add
-   * length. Implies no header, like `collapseTable`. Default false.
-   */
-  mergeDisclosures?: boolean;
-  /** With `mergeDisclosures`: more content for the end of the one disclosure (a chart's data). */
-  disclosureExtra?: ReactNode;
   className?: string;
 }
 
@@ -93,11 +80,8 @@ export const TakeHomeDeltaPanel: FC<TakeHomeDeltaPanelProps> = ({
   pensionPreview,
   headingLevel = "h3",
   showNotice = true,
-  unverifiedInPageNotice = false,
   showTaxYearBadge = true,
   collapseTable = false,
-  mergeDisclosures = false,
-  disclosureExtra,
   className,
 }) => {
   const Heading = headingLevel;
@@ -156,7 +140,7 @@ export const TakeHomeDeltaPanel: FC<TakeHomeDeltaPanelProps> = ({
       className={cx(deltaPanelRoot(), className)}
       data-testid="take-home-delta-panel"
     >
-      {collapseTable || mergeDisclosures ? null : (
+      {collapseTable ? null : (
         <div className={deltaPanelHeader()}>
           <Heading className={deltaPanelTitle()}>{DELTA_PANEL_COPY.heading}</Heading>
           {showTaxYearBadge ? (
@@ -177,7 +161,7 @@ export const TakeHomeDeltaPanel: FC<TakeHomeDeltaPanelProps> = ({
         ratesYear={ratesYear}
       />
 
-      {mergeDisclosures ? null : collapseTable ? (
+      {collapseTable ? (
         <CollapsibleDrawer title={DELTA_PANEL_COPY.tableCaption} variant="quiet">
           {table}
         </CollapsibleDrawer>
@@ -191,31 +175,7 @@ export const TakeHomeDeltaPanel: FC<TakeHomeDeltaPanelProps> = ({
         </p>
       ) : null}
 
-      {mergeDisclosures ? (
-        <CollapsibleDrawer title={DELTA_PANEL_COPY.assumptionsHeading} variant="quiet">
-          <div className={deltaPanelAssumptions()}>
-            {table}
-            {known.length > 0 ? (
-              <ul className={deltaPanelAssumptionsList()}>
-                {known.map((a) => (
-                  <li key={a.code}>
-                    {ASSUMPTION_COPY[a.code]}
-                    {a.unverified ? (
-                      <>
-                        {" "}
-                        <span className={deltaPanelUnverified()}>
-                          {DELTA_PANEL_COPY.notConfirmed}
-                        </span>
-                      </>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {disclosureExtra}
-          </div>
-        </CollapsibleDrawer>
-      ) : known.length > 0 ? (
+      {known.length > 0 ? (
         <CollapsibleDrawer title={DELTA_PANEL_COPY.assumptionsHeading} variant="quiet">
           <div className={deltaPanelAssumptions()}>
             <ul className={deltaPanelAssumptionsList()}>
@@ -243,7 +203,7 @@ export const TakeHomeDeltaPanel: FC<TakeHomeDeltaPanelProps> = ({
         <ProjectionNotice
           lead={isUnverifiedEstimate ? DELTA_PANEL_COPY.unverifiedBanner : undefined}
         />
-      ) : isUnverifiedEstimate && !unverifiedInPageNotice ? (
+      ) : isUnverifiedEstimate ? (
         // The page shows its one notice elsewhere, so the sentence stays as quiet text here.
         <p className={deltaPanelUnverifiedNote()}>{DELTA_PANEL_COPY.unverifiedBanner}</p>
       ) : null}
