@@ -198,7 +198,8 @@ export const SliderField: FC<SliderFieldProps> = ({
     onChange(stops ? (stops[raw] ?? current) : raw);
   };
 
-  // Arrow keys step by `step`, PageUp/PageDown by a tenth of the range, Home/End jump to the ends.
+  // Arrow keys step by `step` (one stop with bands), PageUp/PageDown by a tenth of the range,
+  // Home/End jump to the ends.
   // Handled explicitly (the native range behaviour matches) so it is identical in every browser
   // and testable.
   const handleSliderKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
