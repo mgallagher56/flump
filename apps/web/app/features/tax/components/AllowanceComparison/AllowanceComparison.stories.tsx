@@ -1,6 +1,6 @@
 import { compareExpensesWithAllowance } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, within, waitFor } from "storybook/test";
 import { AllowanceComparison } from "./AllowanceComparison";
 
 /** The Storybook preview renders every story side by side in light and dark. */
@@ -36,6 +36,7 @@ export const TradingAllowanceLarger: Story = {
   },
 };
 
+/** Closed, as a page first shows it: the title and its rule. */
 export const ExpensesLarger: Story = {
   args: {
     comparison: compareExpensesWithAllowance({
@@ -63,6 +64,12 @@ export const RentalShareWithMortgageInterest: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(/Mortgage interest is not in these expenses/)).toBeTruthy();
+    await userEvent.click(
+      canvas.getByRole("button", { name: /^Expenses and the property allowance/ }),
+    );
+    // The section opens with a short height transition.
+    await waitFor(() =>
+      expect(canvas.getByText(/Mortgage interest is not in these expenses/)).toBeVisible(),
+    );
   },
 };
