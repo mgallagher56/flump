@@ -44,9 +44,9 @@ describe("E15 preset wiring", () => {
     }
     expect(extend.textStyles).toBe(textStyles);
     // The orbs' drift keyframes are the web app's look's own (appLookTheme), not the shared preset's.
-    const { drift, ...shared } = motionKeyframes;
+    const { drift, driftCross, ...shared } = motionKeyframes;
     expect(extend.keyframes).toEqual(shared);
-    expect(appLookTheme.keyframes).toEqual({ drift });
+    expect(appLookTheme.keyframes).toEqual({ drift, driftCross });
     expect(extend.semanticTokens.sizes).toBe(densitySizes);
     expect(extend.semanticTokens.spacing).toBe(densitySpacing);
   });
