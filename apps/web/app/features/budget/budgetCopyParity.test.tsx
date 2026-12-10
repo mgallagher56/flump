@@ -26,6 +26,7 @@ import {
   MONEY_TO_DRAW_ON_LABEL,
 } from "~/utils/breathingRoom";
 import { housingTenureLabel } from "../housing/components/HousingDetails/HousingDetails";
+import { BUDGET_FREQUENCY_OPTIONS } from "./budgetLabels";
 import { ESSENTIAL_SPENDING_HINT } from "./essentialSpending";
 import { linkedSourceText } from "./linkedEntries";
 
@@ -301,9 +302,9 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(editor).toContain("{ESSENTIAL_SPENDING_HINT}");
     expect(dialog).toContain(`"${e.save}"`);
     expect(dialog).toContain(`${e.cancel}\n`);
-    for (const { value, label } of m.FREQUENCY_OPTIONS) {
-      expect(dialog).toContain(`<option value="${value}">${label}</option>`);
-    }
+    // The dialog lists web's one set of frequency options, which mobile mirrors in order.
+    expect(m.FREQUENCY_OPTIONS).toEqual(BUDGET_FREQUENCY_OPTIONS);
+    expect(dialog).toContain("BUDGET_FREQUENCY_OPTIONS.map(");
     expect(editor).toContain(`${e.heading}\n`);
     expect(editor).toContain(`${e.finish}\n`);
     expect(editor).toContain(`INCOME ? "${e.moneyIn}"`);

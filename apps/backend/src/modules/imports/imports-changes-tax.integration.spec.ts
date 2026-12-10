@@ -297,6 +297,66 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await auditActions()).toEqual(["change_set.committed", "change_set.reverted"]);
     });
 
+    it("re-links on undo only the invoices still paid and not synced again", async () => {
+      const now = new Date();
+      const fees = await insertRecord(OWNER_ID, { name: "Client fees", amount: 500 });
+      const invoices: Array<{ id: string }> = await ds.query(
+        `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date, status, tax_record_id)
+         SELECT $1, 'INV-' || n, 'Client', '2026-05-01', '2026-05-31', 'paid', $2
+         FROM generate_series(1, 3) AS n ORDER BY n RETURNING id`,
+        [OWNER_ID, fees.id],
+      );
+      const [stillPaid, voided, resynced] = invoices.map((i) => i.id);
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-invoices",
+          changes: [{ ref: "d", kind: "tax_record", action: "delete", targetId: fees.id }],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await ds.query(`UPDATE invoices SET status = 'void' WHERE id = $1`, [voided]);
+      const other = await insertRecord(OWNER_ID, { name: "Synced again", amount: 500 });
+      await ds.query(`UPDATE invoices SET tax_record_id = $2 WHERE id = $1`, [resynced, other.id]);
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      const links: Array<{ id: string; tax_record_id: string | null }> = await ds.query(
+        `SELECT id, tax_record_id FROM invoices WHERE user_id = $1`,
+        [OWNER_ID],
+      );
+      const linkOf = new Map(links.map((l) => [l.id, l.tax_record_id]));
+      expect(linkOf.get(must(stillPaid))).toBe(fees.id);
+      expect(linkOf.get(must(voided))).toBeNull();
+      expect(linkOf.get(must(resynced))).toBe(other.id);
+    });
+
+    it("restores a delete through the form's rules, keeping its id and creation time", async () => {
+      const now = new Date();
+      const rec = await insertRecord(OWNER_ID, { name: "  Yearly fees ", amount: 700 });
+      // Saved before the end date was derived: an annual record whose end date is not 5 April.
+      await ds.query(
+        `UPDATE tax_records SET frequency = 'annual', end_date = '2026-12-31' WHERE id = $1`,
+        [rec.id],
+      );
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "tax-changes-restore-rules",
+          changes: [{ ref: "d", kind: "tax_record", action: "delete", targetId: rec.id }],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      const restored = must(await record(rec.id));
+      // Dated 10 May 2026, so in the 2026/27 tax year, which ends on 5 April 2027.
+      expect(restored).toMatchObject({ frequency: "annual", endDate: "2027-04-05", amount: 700 });
+      expect(restored.createdAt).toEqual(rec.createdAt);
+    });
+
     it("restores a deleted record's account link only to the user's own account that still exists", async () => {
       const now = new Date();
       const gone = await insertAccount(OWNER_ID);

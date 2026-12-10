@@ -309,7 +309,22 @@ describe("validateChanges", () => {
       targetId: uuid(1),
       fields: { hours: 5 },
       expected: T1,
+      prior: { label: "Design work", hours: 3, note: null },
     });
+  });
+
+  it("passes on the row code a domain refusal gives (a 412 or a 409 in the dry run)", async () => {
+    fake.checkFields
+      .mockResolvedValueOnce({ code: "stale_target" })
+      .mockResolvedValueOnce({ code: "locked" });
+    const out = await validate([
+      { ref: "s", kind: "work_log", action: "add", fields: { label: "x", hours: 1 } },
+      { ref: "l", kind: "work_log", action: "edit", targetId: uuid(1), fields: { hours: 5 } },
+    ]);
+    expect(out.errors).toEqual([
+      { ref: "s", code: "stale_target" },
+      { ref: "l", code: "locked" },
+    ]);
   });
 
   it("refuses a ref or a target already staged, in this call or an earlier chunk", async () => {

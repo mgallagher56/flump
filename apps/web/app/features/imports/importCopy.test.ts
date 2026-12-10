@@ -19,6 +19,7 @@ import {
   kindLabel,
   planSentence,
   replaceLabel,
+  reviewValueLabel,
   reviewDescription,
   savedSentence,
   undoneSentence,
@@ -65,6 +66,9 @@ describe("importCopy", () => {
   });
 });
 
+const tax = (field: string, value: unknown) => reviewValueLabel("tax_record", field, value);
+const budget = (field: string, value: unknown) => reviewValueLabel("budget_entry", field, value);
+
 describe("change set copy", () => {
   it("heads each kind's section and names its fields as the forms do", () => {
     expect(kindLabel("work_log")).toBe("Work log");
@@ -84,6 +88,28 @@ describe("change set copy", () => {
       "Your share (%)",
       "Linked to",
     ]);
+  });
+
+  it("names each kind's stored choices with the form's own labels", () => {
+    expect(tax("source", "self-employed")).toBe("Self-employed");
+    expect(tax("type", "expense")).toBe("Expense");
+    expect(tax("frequency", "one-off")).toBe("One-off");
+    expect(tax("frequency", "annual")).toBe("Yearly");
+    expect(tax("category", "office_costs")).toBe("Office, phone and internet");
+    expect(budget("category", "housing")).toBe("Housing");
+    expect(budget("frequency", "weekly")).toBe("Weekly");
+    expect(budget("ownership", "joint")).toBe("Joint");
+    expect(budget("ownership", "sole")).toBe("Sole (yours only)");
+    expect(budget("linkKind", "take_home")).toBe("Your take-home pay");
+    expect(budget("linkKind", "housing")).toBe("Your housing details");
+  });
+
+  it("leaves values that are not choices to the review's own formatting", () => {
+    expect(reviewValueLabel("tax_record", "name", "self-employed")).toBeUndefined();
+    expect(reviewValueLabel("budget_entry", "sharePercent", 30)).toBeUndefined();
+    expect(reviewValueLabel("budget_entry", "linkKind", null)).toBeUndefined();
+    expect(reviewValueLabel("work_log", "source", "self-employed")).toBeUndefined();
+    expect(reviewValueLabel("tax_record", "frequency", "fortnightly")).toBeUndefined();
   });
 
   it("says what each kind compares to flag a possible duplicate", () => {

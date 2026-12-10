@@ -7,12 +7,12 @@ import {
   NotFoundException,
   PreconditionFailedException,
 } from "@nestjs/common";
-import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
-import type { ChangeHandler } from "../../../changes/change-handler";
+import type { ChangeHandler, FieldsRefusal } from "../../../changes/change-handler";
 import { handlerFor } from "../../../changes/change-registry";
 import type { ChangeHandlers } from "../../../changes/change-registry";
+import { isIntegrityViolation } from "../../../changes/dry-run";
 import type {
   JsonObject,
   JsonValue,
@@ -161,6 +161,13 @@ export async function validateChanges(
   return { accepted, errors };
 }
 
+/** The row error for a domain refusal of a change's fields. */
+const refusalError = (ref: string, refused: FieldsRefusal): ChangeError => ({
+  ref,
+  code: refused.code ?? "invalid_fields",
+  ...(refused.field && { field: refused.field }),
+});
+
 async function validateOne(
   handlers: ChangeHandlers,
   m: EntityManager,
@@ -195,7 +202,7 @@ async function validateOne(
     }
     const refused = await handler.checkFields?.(m, userId, { action, fields: parsed.data });
     if (refused) {
-      return { ref, code: "invalid_fields", ...(refused.field && { field: refused.field }) };
+      return refusalError(ref, refused);
     }
     return { ref, kind, action, fields: toJsonObject(parsed.data) };
   }
@@ -248,9 +255,10 @@ async function validateOne(
       targetId,
       fields: parsed.data,
       expected,
+      prior: load.prior,
     }));
   if (refused) {
-    return { ref, code: "invalid_fields", ...(refused.field && { field: refused.field }) };
+    return refusalError(ref, refused);
   }
   return { ref, kind, action, targetId, baseEtag: load.etag, fields, prior: load.prior };
 }
@@ -430,21 +438,6 @@ export async function applyChanges(
   }
   return undo;
 }
-
-/** A Postgres integrity constraint violation (SQLSTATE class 23: foreign key, unique, check). */
-const isIntegrityViolation = (error: unknown): boolean => {
-  if (!(error instanceof QueryFailedError)) {
-    return false;
-  }
-  const driverError: unknown = error.driverError;
-  return (
-    typeof driverError === "object" &&
-    driverError !== null &&
-    "code" in driverError &&
-    typeof driverError.code === "string" &&
-    driverError.code.startsWith("23")
-  );
-};
 
 /**
  * Undoes a committed change set, last change first. Each change is undone only while its record is

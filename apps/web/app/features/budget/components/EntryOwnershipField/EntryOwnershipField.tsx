@@ -2,6 +2,7 @@ import { DEFAULT_JOINT_SHARE_PERCENT } from "@flump/finance-engine";
 import { PercentInput, Select } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
+import { ENTRY_OWNERSHIP_OPTIONS } from "../../budgetLabels";
 import { ownershipField, shareField, shareLabel } from "./EntryOwnershipField.styles";
 
 export type EntryOwnership = "sole" | "joint";
@@ -22,11 +23,6 @@ export interface EntryOwnershipFieldProps {
    */
   locked?: boolean;
 }
-
-const OWNERSHIP_OPTIONS = [
-  { value: "sole", label: "Sole (yours only)" },
-  { value: "joint", label: "Joint" },
-];
 
 /** The label a joint entry carries, as accounts show it: "Joint, 50%". */
 export const jointShareLabel = (ownership: EntryOwnership, sharePercent: number | null) =>
@@ -74,7 +70,7 @@ export const EntryOwnershipField: FC<EntryOwnershipFieldProps> = ({
         data-testid={`${idPrefix}-ownership`}
         disabled={locked}
         id={`${idPrefix}-ownership`}
-        options={OWNERSHIP_OPTIONS}
+        options={ENTRY_OWNERSHIP_OPTIONS}
         size="sm"
         value={ownership}
         onChange={(event) =>

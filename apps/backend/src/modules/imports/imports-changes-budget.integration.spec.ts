@@ -348,6 +348,117 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
+    it("undoes an unlink with no account when the account has gone, as a restored delete does", async () => {
+      const now = new Date();
+      const saver = await insertAccount(OWNER_ID);
+      const saving = await insertEntry(OWNER_ID, {
+        name: "Saver",
+        category: "savings",
+        linkKind: "savings",
+        linkAccountId: saver,
+      });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "budget-changes-unlink-gone",
+          changes: [
+            {
+              ref: "u",
+              kind: "budget_entry",
+              action: "edit",
+              targetId: saving.id,
+              fields: { linkKind: null, amount: 200 },
+            },
+          ],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["u"] }, now);
+      await ds.query(`DELETE FROM accounts WHERE id = $1`, [saver]);
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      // The line is a savings line again, reading "Not set", with the stored 0 of a linked line.
+      expect(must(await entry(saving.id))).toMatchObject({
+        linkKind: "savings",
+        linkAccountId: null,
+        amount: 0,
+        ownership: "sole",
+        sharePercent: null,
+      });
+    });
+
+    it("undoes joint 30% made sole back to joint 30%", async () => {
+      const now = new Date();
+      const rent = await insertEntry(OWNER_ID, { name: "Rent", category: "housing", amount: 900 });
+      await ds.query(
+        `UPDATE budget_entries SET ownership = 'joint', share_percent = 30 WHERE id = $1`,
+        [rent.id],
+      );
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "budget-changes-share-undo",
+          changes: [
+            {
+              ref: "s",
+              kind: "budget_entry",
+              action: "edit",
+              targetId: rent.id,
+              fields: { ownership: "sole" },
+            },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["s"] }, now);
+      expect(must(await entry(rent.id))).toMatchObject({ ownership: "sole", sharePercent: null });
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      // Not 50%, the share a joint line without one would get.
+      expect(must(await entry(rent.id))).toMatchObject({ ownership: "joint", sharePercent: 30 });
+    });
+
+    it("stages 5,000 changes within a generous bound", { timeout: 120_000 }, async () => {
+      const now = new Date();
+      // 2,500 existing lines to edit, and 2,500 adds: the most one batch takes (MAX_IMPORT_ROWS).
+      const existing: Array<{ id: string; updatedAt: Date }> = await ds.query(
+        `INSERT INTO budget_entries (user_id, category, name, amount)
+         SELECT $1, 'bills', 'Line ' || n, n FROM generate_series(1, 2500) AS n
+         RETURNING id, updated_at AS "updatedAt"`,
+        [OWNER_ID],
+      );
+      const changes = [
+        ...existing.map((row, i) => ({
+          ref: `e${i}`,
+          kind: "budget_entry",
+          action: "edit" as const,
+          targetId: row.id,
+          version: etagFor(row.updatedAt),
+          fields: { amount: i + 0.5, ownership: "joint" as const, sharePercent: 40 },
+        })),
+        ...existing.map((_row, i) => ({
+          ref: `a${i}`,
+          kind: "budget_entry",
+          action: "add" as const,
+          fields: { name: `New ${i}`, category: "living", amount: i + 1 },
+        })),
+      ];
+      const started = performance.now();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        { idempotencyKey: "budget-changes-5000", changes },
+        now,
+      );
+      const elapsed = performance.now() - started;
+      expect(staged.changeErrors).toEqual([]);
+      expect(staged.counts.changes).toMatchObject({ add: 2500, edit: 2500, delete: 0 });
+      // Measured on a dev container (10 Dec 2026): about 1.4 s, against about 8.5 s when every row
+      // ran its domain write in a savepoint. 6 s gives a slower CI runner four times the headroom
+      // and still fails if the per-row savepoint comes back.
+      expect(elapsed).toBeLessThan(6000);
+    });
+
     it("keeps entries changed after the commit, and undoes the rest", async () => {
       const now = new Date();
       const { energy, staged } = await stageMixed(now);
@@ -423,6 +534,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
               action: "add",
               fields: { name: "Saver", category: "savings", amount: 0, linkKind: "savings" },
             },
+            // A linked line takes its amount from the take-home pay.
+            {
+              ref: "amt",
+              kind: "budget_entry",
+              action: "edit",
+              targetId: takeHome.id,
+              fields: { amount: 2100 },
+            },
           ],
         },
         now,
@@ -433,6 +552,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         { ref: "full", code: "invalid_fields" },
         { ref: "acct", code: "unknown_field" },
         { ref: "save", code: "invalid_fields", field: "linkKind" },
+        { ref: "amt", code: "invalid_fields", field: "amount" },
       ]);
       expect(await namesOf(OWNER_ID)).toEqual(["Energy", "Take-home pay"]);
       expect(must(await entry(energy.id)).updatedAt).toEqual(energy.updatedAt);
