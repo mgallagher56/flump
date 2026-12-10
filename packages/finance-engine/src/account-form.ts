@@ -731,8 +731,8 @@ export function mortgageLinkChoices(input: {
  * The account fields a save sends. An add sends the fields its type shows (name, type and
  * ownership always; the kind, credit fields and plan when the type has them, even empty; anything
  * else when typed). An edit sends only what changed, and the share with a changed ownership, so a
- * share is never left behind on a sole one. The balance is compared as shown and sent as stored
- * (minus the amount owed for a debt); an empty balance or share is never sent.
+ * share is never left behind on a sole one. The balance is sent as stored (minus the amount owed
+ * for a debt) when the stored figure changed; an empty balance or share is never sent.
  */
 export function accountFormToSend(input: {
   editing: boolean;
@@ -761,6 +761,18 @@ export function accountFormToSend(input: {
       );
   if (editing && "ownership" in toSend && current.sharePercent !== "") {
     toSend.sharePercent = current.sharePercent as string;
+  }
+  // A type change re-derives the shown balance (withAccountType): when the stored figure is the
+  // same, nothing is sent, so the server keeps the balance and writes no history row for it.
+  if (
+    editing &&
+    "balance" in toSend &&
+    state.balance !== "" &&
+    opened.balance !== "" &&
+    Number(accountBalanceStored(opened.type, opened.balance)) ===
+      Number(accountBalanceStored(state.type, state.balance))
+  ) {
+    delete toSend.balance;
   }
   if ("balance" in toSend) {
     const stored = accountBalanceStored(state.type, toSend.balance ?? "");

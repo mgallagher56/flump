@@ -1,3 +1,4 @@
+import { fireEvent } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
@@ -78,21 +79,33 @@ describe("a saved Overdraft account (the add form no longer offers the type)", (
 });
 
 describe("the shown balance follows the sign rule of the new type", () => {
-  test("an overdraft of 500 owed moved to Current shows and sends -500", async () => {
+  test("an overdraft of 500 owed moved to Current shows -500 and keeps the stored -500", async () => {
     const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
     expect((getByLabelText("Amount owed") as HTMLInputElement).value).toBe("500");
     await user.selectOptions(getByLabelText("Account type"), "Current");
-    expect((getByLabelText("Balance") as HTMLInputElement).value).toBe("-500");
+    const balance = getByLabelText("Balance") as HTMLInputElement;
+    expect(balance.value).toBe("-500");
+    // Unchanged, the stored -500 is kept: no balance is sent.
     await user.click(getByText("save"));
-    expect(submitted()).toMatchObject({ type: "Current", balance: "-500" });
+    expect(submitted()).toMatchObject({ type: "Current" });
+    expect(submitted()).not.toHaveProperty("balance");
   });
 
-  test("an overdrawn current account moved to Loan shows 500 owed and sends -500", async () => {
+  test("an overdraft moved to Current and edited to -600 saves -600", async () => {
+    const { getByLabelText, getByText, user } = await openEdit("Overdraft", -500);
+    await user.selectOptions(getByLabelText("Account type"), "Current");
+    fireEvent.change(getByLabelText("Balance"), { target: { value: "-600" } });
+    await user.click(getByText("save"));
+    expect(submitted()).toMatchObject({ type: "Current", balance: "-600" });
+  });
+
+  test("an overdrawn current account moved to Loan shows 500 owed, keeping the stored -500", async () => {
     const { getByLabelText, getByText, user } = await openEdit("Current", -500);
     await user.selectOptions(getByLabelText("Account type"), "Loan");
     expect((getByLabelText("Amount owed") as HTMLInputElement).value).toBe("500");
     await user.click(getByText("save"));
-    expect(submitted()).toMatchObject({ type: "Loan", balance: "-500" });
+    expect(submitted()).toMatchObject({ type: "Loan" });
+    expect(submitted()).not.toHaveProperty("balance");
   });
 
   test("an overdraft moved to Saving keeps its shown amount, which turns positive (CH-4)", async () => {
