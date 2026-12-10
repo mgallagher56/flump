@@ -298,6 +298,7 @@ Seeded on 2026-11-14 from the PRs merged on 13 and 14 November (the E15 Directio
 | 2026-12-09 | Web and mobile stop the selection at the contract's 200 entries per draft invoice; the limit comes from the engine, and mobile says so in a line under the selection | S23 PR C | Nothing further | S23 | Done (S23 PR C) |
 | 2026-12-09 | Known gap, web and mobile: settings never saved take their first `PATCH /invoicing/settings` without `If-Match` (there is no version yet) and the backend creates the row. The backend has no create-only condition, so two devices' first saves can both land and the later one overwrites the other. Mobile sends no `If-Match` only when the server answered `id` and `updatedAt` both null; any other row without a version is held back | this PR | Nothing on mobile; a create-only condition on the backend is a follow-up | S23 | Known gap (backend follow-up) |
 | 2026-12-09 | Follow-up, web and mobile: the backend ignores `If-Match` on `DELETE /work-logs/:id` and `DELETE /invoices/:id`, so a delete after another device's edit is not refused with 412. Mobile sends `If-Match` on both deletes already | this PR | Nothing on mobile; the backend check is a follow-up | S23 | Follow-up (backend) |
+| 2026-12-10 | Content under a quiet details button ("Hide details", "Hide data") now opens 16px below the button instead of 8px (PR 1187) | 1187 | Mobile `CollapsibleDrawer` opens its content 16px under the toggle (this PR); a phone look is owed | Spacing | Done (device look owed) |
 
 ## 2. Owner rulings not yet merged on web
 
@@ -409,4 +410,3 @@ Mobile follows the ruling. When the web PR merges, the row moves to table 1 with
 ```text
 | YYYY-MM-DD | What changed for the user on web | PR number | What the mobile app must do to match | Slice | Not started |
 ```
-| 2026-12-10 | Content under a quiet details button ("Hide details", "Hide data") now opens 16px below the button instead of 8px (PR 1187) | 1187 | Mobile `CollapsibleDrawer` opens its content 16px under the toggle (this PR); a phone look is owed | Spacing | Done (device look owed) |
