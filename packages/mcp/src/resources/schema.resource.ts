@@ -66,8 +66,10 @@ export const SCHEMA_DOCUMENT = {
     get_data_coverage: "Which months have recorded balances, per account.",
     list_accounts: "Accounts with balances and stored terms.",
     get_budget_summary: "Monthly budget totals.",
+    list_budget_entries: "Budget entries as stored, with the id and version stage_changes takes.",
     get_debt_overview: "Debts, APRs and minimum payments.",
-    list_tax_records: "Tax records and totals for a tax year.",
+    list_tax_records:
+      "Tax records and totals for a tax year, with the id and version stage_changes takes.",
     get_tax_year_position: "Income, allowances and tax estimates for a tax year.",
     list_work_log: "Work log entries in a date range, with the id and version stage_changes takes.",
     get_retirement_picture:

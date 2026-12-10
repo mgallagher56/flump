@@ -8,13 +8,14 @@ import type { BuildContextPackInput, PictureRowSource, TaxRecord } from "@flump/
 import type {
   AccountCoverage,
   AccountSnapshotRow,
+  McpBudgetEntry,
   McpFinancialData,
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogEntry,
   MonthRange,
 } from "../types.js";
-import { MAX_WORK_LOG_ROWS } from "../types.js";
+import { MAX_BUDGET_ENTRY_ROWS, MAX_WORK_LOG_ROWS } from "../types.js";
 
 /** Month index (year * 12 + month - 1); "YYYY-MM" strings compare the same way. */
 export const monthIndex = (year: number, month: number): number => year * 12 + (month - 1);
@@ -30,6 +31,9 @@ export function parseMonth(value: string): number | null {
 }
 
 type Queries = Omit<McpUserDataProvider, "getUserFinancialData">;
+
+/** The change time the in-memory budget entries report when a fixture gives none. */
+const FIXTURE_UPDATED_AT = "2026-01-01T00:00:00.000Z";
 
 /**
  * One user's loaded data for the in-memory queries. The context pack carries no work log, so
@@ -192,6 +196,24 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         entries: matches.slice(0, Math.min(limit, MAX_WORK_LOG_ROWS)),
         total: matches.length,
       };
+    },
+    async getBudgetEntries(userId, { limit }) {
+      const all: Array<McpBudgetEntry> = ((await load(userId)).budgetEntries ?? []).map((e) => ({
+        id: e.id,
+        category: e.category,
+        name: e.name,
+        amount: Number(e.amount),
+        frequency: e.frequency,
+        isIncome: e.isIncome,
+        isEssential: e.isEssential,
+        ownership: e.ownership === "joint" ? "joint" : "sole",
+        sharePercent: e.sharePercent ?? null,
+        linkKind: e.linkKind ?? null,
+        // The context pack's entries carry no change time: a fixture's own, else a fixed one.
+        updatedAt:
+          "updatedAt" in e && typeof e.updatedAt === "string" ? e.updatedAt : FIXTURE_UPDATED_AT,
+      }));
+      return { entries: all.slice(0, Math.min(limit, MAX_BUDGET_ENTRY_ROWS)), total: all.length };
     },
   };
 }

@@ -12,6 +12,16 @@ export interface StageLoad {
   prior: JsonObject;
   /** A domain rule refuses any change to it now (for example a work log entry on a live invoice). */
   blocked?: "locked";
+  /**
+   * A rule refuses a delete of it now, though an edit may go ahead (for example a Self Assessment
+   * record with a receipt attached, which an agent may not delete).
+   */
+  refusesDelete?: "has_receipt";
+}
+
+/** A domain rule that refuses an add's or an edit's fields; `field` is a schema key, never a value. */
+export interface FieldsRefusal {
+  field?: string;
 }
 
 export type ReviewValue = string | number | boolean | null;
@@ -50,6 +60,19 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   listIds(em: EntityManager, userId: string): Promise<Array<{ id: string }>>;
   /** The user's record as it is now, or null when it does not exist or is another user's. */
   loadForStage(em: EntityManager, userId: string, targetId: string): Promise<StageLoad | null>;
+  /**
+   * Optional: whether the domain write would refuse these parsed fields now, for a rule the schema
+   * cannot see (one that reads other rows, or the merged record of an edit). Called at staging
+   * only, inside the staging transaction, so a refusal is a row error and never a failed commit.
+   * Null when the write would go ahead.
+   */
+  checkFields?(
+    em: EntityManager,
+    userId: string,
+    change:
+      | { action: "add"; fields: Add }
+      | { action: "edit"; targetId: string; fields: Edit; expected: Date },
+  ): Promise<FieldsRefusal | null>;
   /** True when the user already has a record that looks like this add. */
   findDuplicate(em: EntityManager, userId: string, fields: Add): Promise<boolean>;
   applyAdd(

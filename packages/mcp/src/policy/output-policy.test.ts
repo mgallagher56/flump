@@ -357,6 +357,28 @@ describe("staging results never carry staged fields or titles (change-set spec P
             version: '"2026-01-12T09:30:00.000Z"',
             fields: { description: "STAGED_TEXT_on a delete" },
           },
+          {
+            ref: "c3",
+            kind: "tax_record",
+            action: "add",
+            fields: {
+              type: "income",
+              source: "rental",
+              category: "rental_income",
+              name: "STAGED_TEXT_Flat 2 rent",
+              amount: 987.65,
+              date: "2026-01-12",
+              notes: "STAGED_TEXT_tenant note",
+            },
+          },
+          {
+            ref: "c4",
+            kind: "budget_entry",
+            action: "edit",
+            id: "bud_0123456789ab",
+            version: '"2026-01-12T09:30:00.000Z"',
+            fields: { name: "STAGED_TEXT_Nursery", amount: 987.65 },
+          },
         ],
       });
       const { batchId } = z
@@ -369,6 +391,8 @@ describe("staging results never carry staged fields or titles (change-set spec P
         expect(keys).not.toContain("fields");
         expect(keys).not.toContain("title");
         expect(keys).not.toContain("description");
+        expect(keys).not.toContain("name");
+        expect(keys).not.toContain("notes");
         const text = JSON.stringify(out);
         expect(text).not.toContain("STAGED_TEXT_");
         expect(text).not.toContain("987.65");

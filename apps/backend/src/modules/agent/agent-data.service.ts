@@ -7,11 +7,12 @@ import {
   workplacePensionFromProfile,
 } from "@flump/finance-engine";
 import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
-import { MAX_WORK_LOG_ROWS, monthLabel, parseMonth } from "@flump/mcp";
+import { MAX_BUDGET_ENTRY_ROWS, MAX_WORK_LOG_ROWS, monthLabel, parseMonth } from "@flump/mcp";
 import type {
   AccountCoverage,
   AccountSnapshotRow,
   McpFinancialData,
+  McpBudgetEntryPage,
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogPage,
@@ -25,6 +26,7 @@ import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
+import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";
@@ -71,6 +73,7 @@ const MCP_TAX_RECORD_SELECT = [
   "t.frequency",
   "t.date",
   "t.endDate",
+  "t.updatedAt",
 ];
 
 /** A real calendar day as YYYY-MM-DD (2026-02-30 is not one). */
@@ -150,6 +153,24 @@ type RetirementPlanReads = Pick<Repository<RetirementPlan>, "findOne">;
 /** The work log the service reads. */
 type WorkLogReads = Pick<Repository<WorkLogEntry>, "findAndCount">;
 
+/** The budget entries the service reads. */
+type BudgetEntryReads = Pick<Repository<BudgetEntry>, "findAndCount">;
+
+/** Budget entry columns the MCP list tool needs. Never the notes or the linked account's id. */
+const BUDGET_ENTRY_COLUMNS = {
+  id: true,
+  category: true,
+  name: true,
+  amount: true,
+  frequency: true,
+  isIncome: true,
+  isEssential: true,
+  ownership: true,
+  sharePercent: true,
+  linkKind: true,
+  updatedAt: true,
+} as const satisfies FindOptionsSelect<BudgetEntry>;
+
 /** Work log columns the MCP list tool needs. Never the client name or notes. */
 const WORK_LOG_COLUMNS = {
   id: true,
@@ -180,6 +201,8 @@ export class AgentDataService implements McpUserDataProvider {
     private readonly financialPicture: FinancialPictureService,
     @InjectRepository(WorkLogEntry)
     private readonly workLogRepository: WorkLogReads,
+    @InjectRepository(BudgetEntry)
+    private readonly budgetEntryRepository: BudgetEntryReads,
   ) {}
 
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
@@ -356,7 +379,33 @@ export class AgentDataService implements McpUserDataProvider {
       frequency: t.frequency,
       date: t.date,
       endDate: t.endDate,
+      updatedAt: t.updatedAt.toISOString(),
     }));
+  }
+
+  async getBudgetEntries(userId: string, options: { limit: number }): Promise<McpBudgetEntryPage> {
+    // Bounded in SQL, with a count of every entry (same user filter) so the total stays honest.
+    const [rows, total] = await this.budgetEntryRepository.findAndCount({
+      where: { userId },
+      select: BUDGET_ENTRY_COLUMNS,
+      order: { createdAt: "ASC", id: "ASC" },
+      // Clamped to 1..MAX_BUDGET_ENTRY_ROWS: TypeORM reads `take: 0` as no limit at all.
+      take: Math.min(Math.max(Math.trunc(options.limit) || 1, 1), MAX_BUDGET_ENTRY_ROWS),
+    });
+    const entries = rows.map((b) => ({
+      id: b.id,
+      category: b.category,
+      name: b.name,
+      amount: Number(b.amount),
+      frequency: b.frequency,
+      isIncome: b.isIncome,
+      isEssential: b.isEssential,
+      ownership: b.ownership,
+      sharePercent: b.sharePercent,
+      linkKind: b.linkKind,
+      updatedAt: b.updatedAt.toISOString(),
+    }));
+    return { entries, total };
   }
 
   async getWorkLogEntries(

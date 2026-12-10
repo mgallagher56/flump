@@ -175,6 +175,29 @@ export const CreateTaxRecordRequest = CreateTaxRecordFields.superRefine(recordRu
 
 export const UpdateTaxRecordRequest = CreateTaxRecordFields.partial().superRefine(recordRules);
 
+/**
+ * The fields an agent change set may set on a tax record: the app's own request fields and rules,
+ * without the receipt (never settable or returned to an agent) and without the account link (an
+ * agent has no way to name an account by its id yet, so a change never moves the link).
+ */
+const TAX_RECORD_CHANGE_OMIT = {
+  receiptFilename: true,
+  receiptMimeType: true,
+  receiptData: true,
+  accountId: true,
+} as const;
+
+/** `stage_changes` add of a `tax_record`: CreateTaxRecordRequest without receipt and link. */
+export const CreateTaxRecordChangeRequest =
+  CreateTaxRecordFields.omit(TAX_RECORD_CHANGE_OMIT).superRefine(recordRules);
+export type CreateTaxRecordChangeRequest = z.infer<typeof CreateTaxRecordChangeRequest>;
+
+/** `stage_changes` edit of a `tax_record`: UpdateTaxRecordRequest without receipt and link. */
+export const UpdateTaxRecordChangeRequest = CreateTaxRecordFields.omit(TAX_RECORD_CHANGE_OMIT)
+  .partial()
+  .superRefine(recordRules);
+export type UpdateTaxRecordChangeRequest = z.infer<typeof UpdateTaxRecordChangeRequest>;
+
 /** Most records (and most caps) one `POST tax-records/bulk` accepts; the backend handler enforces it too. */
 export const MAX_BULK_TAX_RECORDS = 500;
 

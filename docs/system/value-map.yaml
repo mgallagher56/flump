@@ -2165,6 +2165,11 @@ facts:
           path: apps/mobile/src/data/onboarding.ts,
           note: "the same seed rows as web (buildOnboardingSeedJobs)",
         }
+      - {
+          surface: imports,
+          path: apps/backend/src/modules/budget/budget-entry-change.handler.ts,
+          note: "a change set the user ticked and saved on /app/imports, through the same budget writes as the form; never sets an account link",
+        }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/selectors/budget-totals.ts }
       - {
@@ -2175,6 +2180,11 @@ facts:
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: debt, path: apps/web/app/features/debt/utils/debtInputs.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/common.ts, note: "its own sums" }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listBudgetEntries.ts,
+          note: "entries as stored, with ids and versions for stage_changes; never notes or the linked account",
+        }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
       - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
       - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
@@ -2332,6 +2342,11 @@ facts:
           surface: mobile-self-assessment,
           path: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx,
           note: "add, edit and delete; never sets or clears the linked account (decision 6)",
+        }
+      - {
+          surface: imports,
+          path: apps/backend/src/modules/tax/tax-record-change.handler.ts,
+          note: "a change set the user ticked and saved on /app/imports, through the same tax record writes as the form; never a receipt or the linked account",
         }
     readers:
       - { surface: self-assessment, path: packages/finance-engine/src/tax-calculator.ts }

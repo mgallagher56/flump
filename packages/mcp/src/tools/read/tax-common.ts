@@ -71,7 +71,7 @@ function asEngineRecord(r: McpTaxRecord): TaxRecord {
     receiptFilename: null,
     receiptMimeType: null,
     createdAt: "",
-    updatedAt: "",
+    updatedAt: r.updatedAt ?? "",
   };
 }
 

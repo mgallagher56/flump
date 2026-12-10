@@ -8,6 +8,7 @@ export const MINIMAL_TOOL_ARGS: Readonly<Record<string, Record<string, unknown>>
   get_data_coverage: {},
   list_accounts: {},
   get_budget_summary: {},
+  list_budget_entries: {},
   get_debt_overview: {},
   list_tax_records: { taxYear: "2025/26" },
   get_tax_year_position: { taxYear: "2025/26" },

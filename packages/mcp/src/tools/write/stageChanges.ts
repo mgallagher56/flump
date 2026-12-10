@@ -60,7 +60,7 @@ export const stageChanges = defineFlumpTool({
   name: "stage_changes",
   title: "Stage changes for review",
   description:
-    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only. Take each id and version from a list tool such as list_work_log; an edit or delete must carry both the record's id and its version, and an add carries neither. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries); an edit or delete must carry both the record's id and its version, and an add carries neither. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
   input: {
     batchId: batchIdSchema
       .optional()
@@ -90,7 +90,7 @@ export const stageChanges = defineFlumpTool({
               .record(z.string(), z.unknown())
               .optional()
               .describe(
-                "Add and edit: the record's fields, as the kind's form takes them (work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds). Leave out for a delete",
+                "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. Leave out for a delete",
               ),
           })
           .superRefine(requireTargetForEditAndDelete),

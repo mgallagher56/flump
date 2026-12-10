@@ -798,6 +798,7 @@ flowchart LR
   s_budget["Budget"]
   s_debt["Debt"]
   s_picture["Engine picture (headline figures)"]
+  s_imports["Staged import"]
   s_mcp_read["AI read tools"]
   s_context_pack["AI context pack"]
   s_export["Data export and erasure"]
@@ -810,6 +811,7 @@ flowchart LR
   s_onboarding --> f_budget_entries
   s_mobile_budget --> f_budget_entries
   s_mobile_onboarding --> f_budget_entries
+  s_imports --> f_budget_entries
   f_budget_entries -.-> s_picture
   f_budget_entries -.-> s_budget
   f_budget_entries -.-> s_dashboard
@@ -927,6 +929,7 @@ flowchart LR
   f_tax_records(["Self Assessment income and expense records"])
   s_self_assessment --> f_tax_records
   s_mobile_self_assessment --> f_tax_records
+  s_imports --> f_tax_records
   f_tax_records -.-> s_self_assessment
   f_tax_records -.-> s_picture
   f_tax_records -.-> s_dashboard

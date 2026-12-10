@@ -94,7 +94,7 @@ export const CommitImportRequest = z.strictObject({
 });
 
 /** What a change set can change. Each kind gets its handler in its own release. */
-export const CHANGE_KINDS = ["work_log"] as const;
+export const CHANGE_KINDS = ["work_log", "tax_record", "budget_entry"] as const;
 export const ChangeKind = z.enum(CHANGE_KINDS);
 export type ChangeKind = z.infer<typeof ChangeKind>;
 
@@ -118,6 +118,8 @@ export const CHANGE_VALIDATION_CODES = [
   "no_change",
   "kind_not_available",
   "fields_on_delete",
+  /** A Self Assessment record with a receipt attached: an agent may not delete it (owner, 10 Dec). */
+  "has_receipt",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;

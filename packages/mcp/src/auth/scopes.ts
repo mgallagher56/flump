@@ -71,6 +71,7 @@ export const TOOL_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   get_data_coverage: READ,
   list_accounts: READ,
   get_budget_summary: READ,
+  list_budget_entries: READ,
   get_debt_overview: READ,
   list_tax_records: READ,
   get_tax_year_position: READ,

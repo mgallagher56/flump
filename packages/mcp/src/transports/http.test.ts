@@ -50,6 +50,7 @@ const noDataProvider: McpUserDataProvider = {
   getAccountSnapshots: notUsed,
   getDataCoverage: notUsed,
   getTaxRecords: notUsed,
+  getBudgetEntries: notUsed,
   getWorkLogEntries: notUsed,
 };
 

@@ -16,6 +16,7 @@ import { BankConnection } from "../entities/bank-connection.entity";
 import { Transaction } from "../entities/transaction.entity";
 import { UserProfile } from "../entities/user-profile.entity";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../testing/change-handlers";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { AgentModule } from "./agent/agent.module";
 import { FinancialPictureService } from "./agent/financial-picture.service";
@@ -33,7 +34,6 @@ import { ImportsModule } from "./imports/imports.module";
 import { InvoicingController } from "./invoicing/invoicing.controller";
 import { InvoicingModule } from "./invoicing/invoicing.module";
 import { InvoicingService } from "./invoicing/invoicing.service";
-import { workLogHandler } from "./invoicing/work-log-change.handler";
 import { AccountDeletionService } from "./privacy/account-deletion.service";
 import { AccountExportService } from "./privacy/account-export.service";
 import { PrivacyModule } from "./privacy/privacy.module";
@@ -165,7 +165,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
 
   // The composition root's change handler map, which the imports module (and the agent, through
   // it) takes from a global platform module.
-  const changeHandlers = ChangeHandlersModule.forRoot({ work_log: workLogHandler });
+  const changeHandlers = ChangeHandlersModule.forRoot(CHANGE_HANDLERS_FOR_TESTS);
   const cases: Array<[string, Type, Array<Type>, Array<DynamicModule>?]> = [
     ["banking", BankingModule, [BankProviderRegistry]],
     ["snapshots", SnapshotsModule, [SnapshotsController]],

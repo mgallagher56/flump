@@ -9548,7 +9548,8 @@
                                 "locked",
                                 "no_change",
                                 "kind_not_available",
-                                "fields_on_delete"
+                                "fields_on_delete",
+                                "has_receipt"
                               ],
                               "type": "string"
                             },
@@ -10041,7 +10042,8 @@
                               "locked",
                               "no_change",
                               "kind_not_available",
-                              "fields_on_delete"
+                              "fields_on_delete",
+                              "has_receipt"
                             ],
                             "type": "string"
                           },
@@ -10463,7 +10465,8 @@
                               "locked",
                               "no_change",
                               "kind_not_available",
-                              "fields_on_delete"
+                              "fields_on_delete",
+                              "has_receipt"
                             ],
                             "type": "string"
                           },
@@ -10907,7 +10910,8 @@
                               "locked",
                               "no_change",
                               "kind_not_available",
-                              "fields_on_delete"
+                              "fields_on_delete",
+                              "has_receipt"
                             ],
                             "type": "string"
                           },
@@ -11428,7 +11432,8 @@
                               "locked",
                               "no_change",
                               "kind_not_available",
-                              "fields_on_delete"
+                              "fields_on_delete",
+                              "has_receipt"
                             ],
                             "type": "string"
                           },
@@ -11456,7 +11461,7 @@
                             "type": "array"
                           },
                           "kind": {
-                            "enum": ["work_log"],
+                            "enum": ["work_log", "tax_record", "budget_entry"],
                             "type": "string"
                           },
                           "possibleDuplicate": {
@@ -11776,7 +11781,8 @@
                               "locked",
                               "no_change",
                               "kind_not_available",
-                              "fields_on_delete"
+                              "fields_on_delete",
+                              "has_receipt"
                             ],
                             "type": "string"
                           },

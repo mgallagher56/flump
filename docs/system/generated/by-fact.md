@@ -1898,6 +1898,7 @@ Entered or changed by:
 - Onboarding: `apps/web/app/services/onboarding-seed.ts` (copies take-home, housing and other outgoings into rows once)
 - Mobile app Budget: `apps/mobile/src/screens/Budget/Budget.tsx` (add, edit, delete and the setup wizard)
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (the same seed rows as web (buildOnboardingSeedJobs))
+- Staged import: `apps/backend/src/modules/budget/budget-entry-change.handler.ts` (a change set the user ticked and saved on /app/imports, through the same budget writes as the form; never sets an account link)
 
 Read by:
 
@@ -1906,6 +1907,7 @@ Read by:
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Debt: `apps/web/app/features/debt/utils/debtInputs.ts`
 - AI read tools: `packages/mcp/src/tools/read/common.ts` (its own sums)
+- AI read tools: `packages/mcp/src/tools/read/listBudgetEntries.ts` (entries as stored, with ids and versions for stage_changes; never notes or the linked account)
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
@@ -2119,6 +2121,7 @@ Entered or changed by:
 
 - Self Assessment: `apps/web/app/features/tax/taxActions.server.ts`
 - Mobile app Self Assessment: `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` (add, edit and delete; never sets or clears the linked account (decision 6))
+- Staged import: `apps/backend/src/modules/tax/tax-record-change.handler.ts` (a change set the user ticked and saved on /app/imports, through the same tax record writes as the form; never a receipt or the linked account)
 
 Read by:
 

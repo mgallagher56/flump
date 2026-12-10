@@ -11,6 +11,7 @@ import type { VerifiedToken } from "@flump/mcp";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AgentAuditEvent } from "../../src/entities/agent-audit-event.entity";
+import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { ImportBatch } from "../../src/entities/import-batch.entity";
 import { McpToken } from "../../src/entities/mcp-token.entity";
 import { WorkLogEntry } from "../../src/entities/work-log-entry.entity";
@@ -840,6 +841,8 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         expect(
           Object.keys(r).filter((k) => k.startsWith("receipt") || k === "notes" || k === "userId"),
         ).toEqual([]);
+        // The version list_tax_records returns for stage_changes.
+        expect(r.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
       }
       expect(
         await provider().getTaxRecords(USER_B, {
@@ -869,6 +872,55 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       const fromMemory = (await memory.getTaxRecords(USER_A, range)).map((r) => r.id).sort();
       expect(fromDb).toEqual(fromMemory);
       expect(fromDb).toEqual(expect.arrayContaining([edgeMonthly, edgeOneOff]));
+    });
+
+    it("getBudgetEntries returns the caller's entries only, never notes or the linked account", async () => {
+      const repo = h.dataSource.getRepository(BudgetEntry);
+      const add = async (userId: string, name: string, createdAt: string) =>
+        (
+          await repo.save(
+            repo.create({
+              userId,
+              category: "bills",
+              name,
+              amount: 120.5,
+              notes: "private note",
+              createdAt: new Date(createdAt),
+            }),
+          )
+        ).id;
+      const first = await add(USER_A, "a first", "2026-01-01T09:00:00.000Z");
+      const second = await add(USER_A, "a second", "2026-01-02T09:00:00.000Z");
+      const theirs = await add(USER_B, "b only", "2026-01-01T10:00:00.000Z");
+
+      const page = await provider().getBudgetEntries(USER_A, { limit: 500 });
+      expect(page.entries.map((e) => e.id)).toEqual([first, second]);
+      expect(page.total).toBe(2);
+      expect(page.entries[0]).toMatchObject({
+        name: "a first",
+        category: "bills",
+        amount: 120.5,
+        frequency: "monthly",
+        isIncome: false,
+        ownership: "sole",
+        sharePercent: null,
+        linkKind: null,
+      });
+      expect(page.entries[0]?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      for (const e of page.entries) {
+        expect(Object.keys(e)).not.toContain("notes");
+        expect(Object.keys(e)).not.toContain("linkAccountId");
+      }
+      expect(JSON.stringify(page)).not.toMatch(/private note/);
+      expect(JSON.stringify(page)).not.toContain(theirs);
+      expect(
+        (await provider().getBudgetEntries(USER_B, { limit: 500 })).entries.map((e) => e.id),
+      ).toEqual([theirs]);
+      // The limit is applied in SQL; the count covers all of the user's entries, and only theirs.
+      expect(await provider().getBudgetEntries(USER_A, { limit: 1 })).toMatchObject({
+        entries: [{ id: first }],
+        total: 2,
+      });
     });
 
     it("getWorkLogEntries returns the caller's entries in the inclusive range only, never notes or client", async () => {

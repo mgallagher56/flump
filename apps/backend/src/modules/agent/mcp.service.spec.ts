@@ -42,6 +42,9 @@ function agentData(
   workLog: ConstructorParameters<typeof AgentDataService>[7] = {
     findAndCount: async () => [[], 0],
   },
+  budgetEntries: ConstructorParameters<typeof AgentDataService>[8] = {
+    findAndCount: async () => [[], 0],
+  },
 ): AgentDataService {
   const picture = new FinancialPictureService(budget, tax, finance, profile);
   return new AgentDataService(
@@ -53,6 +56,7 @@ function agentData(
     plans,
     picture,
     workLog,
+    budgetEntries,
   );
 }
 

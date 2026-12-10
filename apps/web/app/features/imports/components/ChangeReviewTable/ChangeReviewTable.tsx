@@ -7,7 +7,7 @@ import {
   AFTER_COLUMN,
   CHANGED_BADGE,
   changeReason,
-  DUPLICATE_NOTE,
+  duplicateNote,
   FIELD_COLUMN,
   fieldLabel,
   kindLabel,
@@ -117,7 +117,7 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
                     const title = row.title.trim() === "" ? UNTITLED : row.title;
                     const note = ready
                       ? row.possibleDuplicate
-                        ? DUPLICATE_NOTE
+                        ? duplicateNote(row.kind)
                         : undefined
                       : changeReason(row);
                     return (
