@@ -340,7 +340,7 @@ flowchart LR
   f_account_monthly_amount -.-> s_mobile_retirement
   f_account_monthly_amount -.-> s_mobile_budget
   f_account_monthly_amount -.-> s_mobile_check_in
-  f_card_limit_and_zero_percent_end(["Credit limit and 0% end date"])
+  f_card_limit_and_zero_percent_end(["Credit limit (or arranged overdraft limit) and 0% end date"])
   s_accounts --> f_card_limit_and_zero_percent_end
   s_debt --> f_card_limit_and_zero_percent_end
   s_mobile_account_form --> f_card_limit_and_zero_percent_end

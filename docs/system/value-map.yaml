@@ -1568,7 +1568,7 @@ facts:
     links: [L08, L40, L44]
     verdict: holds
     findings: [SD-8]
-    note: SD-8 fixed. The Accounts form (web and mobile) shows a rate field for every type the engine's accountFieldSet gives one, so a rate no longer needs a second page.
+    note: "SD-8 fixed. The Accounts form (web and mobile) shows a rate field for every type the engine's accountFieldSet gives one, so a rate no longer needs a second page. On a Current account the column holds the arranged overdraft's interest rate (EAR), set in the form's Overdraft section; nothing reads it as savings interest (savings figures read Saving and Investment only, and a current account never counts towards retirement). A type change to or from Current clears it in the form (withAccountType)."
 
   - id: account-monthly-amount
     name: Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)
@@ -1640,7 +1640,7 @@ facts:
     findings: [HM-1, BU-5, BU-6, BU-7, SD-10, PP-11, DB-6]
 
   - id: card-limit-and-zero-percent-end
-    name: Credit limit and 0% end date
+    name: Credit limit (or arranged overdraft limit) and 0% end date
     area: accounts
     source_of_truth:
       {
@@ -1667,7 +1667,7 @@ facts:
     links: [L44, L72]
     verdict: holds
     findings: [SD-4, SD-5]
-    note: "SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect."
+    note: "SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect. accounts.credit_limit is a card's limit or, on a Current account, its arranged overdraft limit (owner, 10 December 2026), shown on the Debt page's read-only row for an overdrawn current account (getOverdrawnCurrentAccounts). The 0% end date is for cards and saved Overdraft accounts only (PROMO_RATE_ACCOUNT_TYPES)."
 
   - id: mortgage-term-and-fix-end
     name: Mortgage term left and fix end date

@@ -569,6 +569,7 @@
 | `ownership-share`                 | `mobile.mobile-accounts.accounts-lists`                           | mobile/mobile-accounts               | `/accounts`                    |
 | `ownership-share`                 | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
 | `ownership-share`                 | `mobile.mobile-debt.hero-and-kpis`                                | mobile/mobile-debt                   | `/debt`                        |
+| `ownership-share`                 | `mobile.mobile-debt.list`                                         | mobile/mobile-debt                   | `/debt`                        |
 | `ownership-share`                 | `mobile.mobile-more-page.debt-hero-and-kpis`                      | mobile/mobile-more-page              | `/page/:key`                   |
 | `ownership-share`                 | `mobile.mobile-more-page.mortgage-details`                        | mobile/mobile-more-page              | `/page/:key`                   |
 | `ownership-share`                 | `mobile.mobile-more-page.mortgage-hero-and-kpis`                  | mobile/mobile-more-page              | `/page/:key`                   |
@@ -593,6 +594,7 @@
 | `ownership-share`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
 | `ownership-share`                 | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
 | `ownership-share`                 | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
+| `ownership-share`                 | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.debt.hero-and-kpis`                                          | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.history.csv-download`                                        | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.history.debts-over-time`                                     | web/history                          | `/app/accounts/history`        |
