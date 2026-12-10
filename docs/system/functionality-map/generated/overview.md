@@ -179,7 +179,7 @@ Mapped pages: 74 | Sections: 496 | Excluded routes: 23
 ### invoicing: Work log and invoicing
 
 - Route: `/app/invoicing` (auth: `required`, file: `apps/web/app/routes/app.invoicing.tsx`)
-- Purpose: Log billable self-employed hours, build and issue numbered invoices, record payments, export CSVs, print invoices, and sync paid totals to Self Assessment. No navigation, menu or page links here, so it opens only by typing the URL.
+- Purpose: Log billable self-employed hours, build and issue numbered invoices, record payments, export CSVs, print invoices, and sync paid totals to Self Assessment. Reached from the Pay menu (and the phone drawer's Pay group) for anyone whose main work is self-employed or who has Self Assessment on, and from the Self Assessment self-employed page.
 
 | Section          | Component                                                                              | Facts read                                               | Figures                            |
 | ---------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
@@ -764,11 +764,11 @@ Mapped pages: 74 | Sections: 496 | Excluded routes: 23
 ### mobile-more: More
 
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
-- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs). Accounts, Budget and Pay appear here whenever replaced by other tabs. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first. Development builds add the device check, gallery and sign-in check links. It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
+- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs). Accounts, Budget and Pay appear here whenever replaced by other tabs. Pay's group adds Work log and invoicing for anyone whose main work is self-employed or who has Self Assessment on. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first. Development builds add the device check, gallery and sign-in check links. It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
 
-| Section | Component                               | Facts read                                                   | Figures |
-| ------- | --------------------------------------- | ------------------------------------------------------------ | ------- |
-| `list`  | `apps/mobile/src/screens/More/More.tsx` | `name-and-avatar`, `enabled-pages-and-widgets`, `phone-tabs` | -       |
+| Section | Component                               | Facts read                                                                      | Figures |
+| ------- | --------------------------------------- | ------------------------------------------------------------------------------- | ------- |
+| `list`  | `apps/mobile/src/screens/More/More.tsx` | `name-and-avatar`, `enabled-pages-and-widgets`, `phone-tabs`, `employment-type` | -       |
 
 ### mobile-more-page: A More page
 

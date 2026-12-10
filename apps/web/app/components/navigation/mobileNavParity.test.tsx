@@ -187,12 +187,12 @@ describe("the mobile More list mirrors the phone drawer", () => {
   it("lists every switchable page of web's (and no other) in its pages and footer", async () => {
     const { moreEntries } = await loadMobile();
     // With every page on, More reaches every switchable page the tab bar does not.
-    expect(pageKeys(moreEntries(SWITCHABLE)).sort()).toEqual(
-      ["debt", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
-    );
-    expect(pageKeys(moreEntries(SWITCHABLE, undefined, { selfEmployed: true })).sort()).toEqual(
-      ["debt", "invoicing", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
-    );
+    // Self Assessment is on, so Work log and invoicing shows whatever the main work is.
+    for (const selfEmployed of [false, true]) {
+      expect(pageKeys(moreEntries(SWITCHABLE, undefined, { selfEmployed })).sort()).toEqual(
+        ["debt", "invoicing", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
+      );
+    }
     expect(SWITCHABLE.length).toBe(7);
     expect(ALL_LISTS).toHaveLength(128);
   });

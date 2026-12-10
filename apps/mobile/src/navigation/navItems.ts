@@ -186,8 +186,8 @@ export interface MorePage {
   readonly webRoute: string;
   /** Shown whatever the person has switched off (web's `alwaysOn`): Take-home pay. */
   readonly alwaysOn?: boolean;
-  /** Profile condition that controls visibility when the item is not a switchable module. */
-  readonly showWhen?: "selfEmployed";
+  /** Shown to people who work for themselves (`isSelfEmployedWorkVisible`), as on web. */
+  readonly showWhen?: "selfEmployedWork";
 }
 
 export interface MoreGroup {
@@ -244,7 +244,7 @@ export const MORE_GROUPS = [
         label: "Work log and invoicing",
         icon: "clipboard-list",
         webRoute: "/app/invoicing",
-        showWhen: "selfEmployed",
+        showWhen: "selfEmployedWork",
       },
     ],
   },

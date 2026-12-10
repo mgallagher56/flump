@@ -394,6 +394,7 @@
 | `employment-type`                 | `mobile.mobile-more-page.retirement-rules`                        | mobile/mobile-more-page              | `/page/:key`                   |
 | `employment-type`                 | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `employment-type`                 | `mobile.mobile-more-page.self-assessment-mtd-notice`              | mobile/mobile-more-page              | `/page/:key`                   |
+| `employment-type`                 | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
 | `employment-type`                 | `mobile.mobile-onboarding.step-income`                            | mobile/mobile-onboarding             | `/onboarding`                  |
 | `employment-type`                 | `mobile.mobile-onboarding.step-review`                            | mobile/mobile-onboarding             | `/onboarding`                  |
 | `employment-type`                 | `mobile.mobile-pay.hero-and-kpis`                                 | mobile/mobile-pay                    | `/pay`                         |

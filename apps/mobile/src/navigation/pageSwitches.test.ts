@@ -13,7 +13,7 @@ describe("pageSwitches", () => {
     expect(isPageEnabled([], "tax")).toBe(false);
   });
 
-  it("with Self Assessment on, Pay's group holds it under web's name and icon", () => {
+  it("with Self Assessment on, Pay's group holds it and Work log and invoicing", () => {
     const list = withSelfAssessment([], true);
     const pay = moreEntries(list)[0];
     expect(pay).toEqual({
@@ -26,6 +26,13 @@ describe("pageSwitches", () => {
           label: "Self Assessment",
           icon: "file-text",
           webRoute: "/app/self-assessment",
+        },
+        {
+          key: "invoicing",
+          label: "Work log and invoicing",
+          icon: "clipboard-list",
+          webRoute: "/app/invoicing",
+          showWhen: "selfEmployedWork",
         },
       ],
     });
@@ -98,7 +105,7 @@ describe("pageSwitches", () => {
     expect(savingsAndPension.pages.map((p) => p.key)).toEqual(["savings", "retirement"]);
   });
 
-  it("when Tax is a tab, Pay keeps Take-home pay in More under its group", () => {
+  it("when Tax is a tab, Pay keeps Take-home pay and Work log and invoicing in More", () => {
     const entries = moreEntries(
       ["accounts", "budget", "tax"],
       new Set(["tax", "accounts", "budget"]),
@@ -116,12 +123,19 @@ describe("pageSwitches", () => {
             webRoute: "/app/take-home",
             alwaysOn: true,
           },
+          {
+            key: "invoicing",
+            label: "Work log and invoicing",
+            icon: "clipboard-list",
+            webRoute: "/app/invoicing",
+            showWhen: "selfEmployedWork",
+          },
         ],
       },
     ]);
   });
 
-  it("shows Work log and invoicing under Pay only when selfEmployed is true", () => {
+  it("shows Work log and invoicing under Pay for the self-employed or with Self Assessment on", () => {
     expect(moreEntries(undefined, undefined, { selfEmployed: true })[0]).toEqual({
       kind: "group",
       key: "taxAndPay",
@@ -132,12 +146,16 @@ describe("pageSwitches", () => {
           label: "Work log and invoicing",
           icon: "clipboard-list",
           webRoute: "/app/invoicing",
-          showWhen: "selfEmployed",
+          showWhen: "selfEmployedWork",
         },
       ],
     });
     expect(
       moreEntries(undefined, undefined, { selfEmployed: false }).some((e) => e.key === "taxAndPay"),
     ).toBe(false);
+    // A salary with self-employed work on the side: Self Assessment on is enough.
+    const withTax = moreEntries(["accounts", "budget", "tax"], undefined, { selfEmployed: false });
+    const pay = withTax.find((e) => e.key === "taxAndPay");
+    expect(pay?.kind === "group" ? pay.pages.map((p) => p.key) : []).toEqual(["tax", "invoicing"]);
   });
 });
