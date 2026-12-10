@@ -36,9 +36,12 @@ appId: app.flump.mobile
 - runFlow: ../subflows/hide-keyboard.yaml
 - tapOn:
     id: "account-form-type"
+# The sheet's options, not the sheet: on iOS the Modal's and its body's test ids reach no element
+# XCUITest lists (10 December 2026, the sheet open on screen), while the options group shows on
+# both platforms.
 - extendedWaitUntil:
     visible:
-      id: "account-form-type-sheet"
+      id: "account-form-type-option"
     timeout: 10000
 - tapOn:
     id: "account-form-type-option-Saving"
