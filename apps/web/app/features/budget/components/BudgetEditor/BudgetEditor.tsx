@@ -109,10 +109,11 @@ export interface BudgetEditorProps {
   /** Show sole/joint ownership and share controls for sole/new items (profile preference). */
   partnerMode?: boolean;
   /**
-   * Opens with the add row of everyday expenses (else the first spending section) open and its name focused: the editor
-   * as the "Add an expense" quick action (`?add=1`) opens it.
+   * An "Add an expense" request (`?add=1`, the quick action): each new number above 0 opens the
+   * everyday expenses add row (else the first spending section's) and focuses its name, on
+   * opening the editor or while it is open. 0 asks for nothing.
    */
-  startAdding?: boolean;
+  addRequest?: number;
 }
 
 /** Everyday expenses: where "Add an expense" starts, as on the app. */
@@ -639,15 +640,23 @@ interface NewEntryFields {
  * the editor does not show an empty form under every section. It holds the same fields, in the
  * same sizes and columns, as a saved row: name, amount, how often, Essential and sole or joint.
  */
-const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; defaultOpen?: boolean }> = ({
+const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: number }> = ({
   category,
   slug,
   label,
   onAdd,
   partnerMode = false,
-  defaultOpen = false,
+  openRequest = 0,
 }) => {
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(openRequest > 0);
+  // A new request (a number above 0 not seen before) opens the row, even one already mounted.
+  const [seenRequest, setSeenRequest] = useState(openRequest);
+  if (openRequest !== seenRequest) {
+    setSeenRequest(openRequest);
+    if (openRequest > 0) {
+      setOpen(true);
+    }
+  }
   const nameRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   // Set when the row closes from an Add or a Cancel, so focus goes back to the opener (UX A3).
@@ -705,6 +714,12 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; defaultOpen?: 
       openerRef.current?.focus();
     }
   }, [open]);
+  // A new request on a row already open moves focus to its name again.
+  useLayoutEffect(() => {
+    if (seenRequest > 0) {
+      nameRef.current?.focus();
+    }
+  }, [seenRequest]);
 
   if (!open) {
     return (
@@ -859,7 +874,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   onSaveHousing,
   onFinishEditing,
   partnerMode = false,
-  startAdding = false,
+  addRequest = 0,
 }) => {
   const toastApi = useOptionalToast();
   const { formatCurrency } = useFormatCurrency();
@@ -903,16 +918,24 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     new Set([INCOME, ...rankedOrder.filter((c) => categories.includes(c)), ...categories]),
   );
   // Where "Add an expense" starts: everyday expenses, as on the app, or the first spending section
-  // when this budget has no such category. Taken once on opening.
-  const [addingIn] = useState(() => {
-    if (!startAdding) {
+  // when this budget has no such category. Chosen once per request, so a section that appears
+  // later (after an add) does not open its row for the same request.
+  const addTargetFor = (request: number) => {
+    if (request <= 0) {
       return undefined;
     }
     if (sectionOrder.includes(EVERYDAY_EXPENSES)) {
       return EVERYDAY_EXPENSES;
     }
     return sectionOrder.find((category) => category !== INCOME);
-  });
+  };
+  const [addTarget, setAddTarget] = useState(() => ({
+    request: addRequest,
+    category: addTargetFor(addRequest),
+  }));
+  if (addTarget.request !== addRequest) {
+    setAddTarget({ request: addRequest, category: addTargetFor(addRequest) });
+  }
 
   // Saved rows a linked row stands in for count nowhere, so they are not listed.
   const listed = entries.filter((e) => !shadowedIds.includes(e.id));
@@ -1201,7 +1224,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
               )}
               <AddEntryRow
                 category={category}
-                defaultOpen={category === addingIn}
+                openRequest={category === addTarget.category ? addTarget.request : 0}
                 partnerMode={partnerMode}
                 label={label}
                 slug={slug}

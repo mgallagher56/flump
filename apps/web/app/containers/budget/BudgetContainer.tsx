@@ -304,16 +304,18 @@ const BudgetContainer: FC = () => {
     );
   }, [setupParam, setSearchParams]);
 
-  // "?add=1" (the phone quick action "Add an expense") opens the editor with the top spending
-  // everyday expenses add row open (the first spending section if there is none). Only that editor starts adding: the other ways in reset it. An empty budget has no editor yet: the wizard, its one way in, opens.
-  const [startAdding, setStartAdding] = useState(false);
+  // "?add=1" (the phone quick action "Add an expense") opens the editor with the everyday
+  // expenses add row open (the first spending section if there is none). Each request is a new
+  // number, so a request made while the editor is already open opens the row too. The other ways
+  // into the editor set it back to 0. An empty budget has no editor yet: the wizard opens.
+  const [addRequest, setAddRequest] = useState(0);
   useAddParam(() => {
     if (isBudgetEmpty) {
       openWizard();
       return;
     }
     setChoosingEntry(false);
-    setStartAdding(true);
+    setAddRequest((request) => request + 1);
     setView("editing");
   });
 
@@ -491,7 +493,7 @@ const BudgetContainer: FC = () => {
    */
   const chooseEntry = () => {
     setChoosingEntry(true);
-    setStartAdding(false);
+    setAddRequest(0);
     setView("editing");
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>('[id^="budget-editor-use-link-"]')?.focus(),
@@ -500,7 +502,7 @@ const BudgetContainer: FC = () => {
 
   const openEditor = () => {
     setChoosingEntry(false);
-    setStartAdding(false);
+    setAddRequest(0);
     setView("editing");
     requestAnimationFrame(() =>
       document.getElementById("budget-editor-heading")?.focus({ preventScroll: false }),
@@ -677,7 +679,7 @@ const BudgetContainer: FC = () => {
                 housingStatus={housingStatus}
                 onSaveHousing={handleSaveHousing}
                 onFinishEditing={() => setView("budget")}
-                startAdding={startAdding}
+                addRequest={addRequest}
               />
             </>
           ) : isBudgetEmpty ? (

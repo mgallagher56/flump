@@ -469,6 +469,67 @@ describe("<AccountsContainer />", () => {
       expect((view.getByLabelText("Account type") as HTMLSelectElement).value).not.toBe("Property");
     });
 
+    test("?add=1 followed while the page is open opens the add dialog", async () => {
+      mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+      const view = customRender(<AccountsContainer />);
+      expect(view.queryByRole("dialog")).toBeNull();
+      const setParams = withParams("add=1");
+      view.rerender(<AccountsContainer />);
+      await waitFor(() => expect(view.getByRole("dialog")).toBeDefined());
+      expect((view.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+      const [next] = setParams.mock.calls[0] as [URLSearchParams];
+      expect(next.has("add")).toBe(false);
+    });
+
+    test("?add=1 followed on the open empty state opens the add dialog", async () => {
+      mocks.mockUseLoaderData.mockReturnValue(loaderData({ accounts: [] }));
+      const view = customRender(<AccountsContainer />);
+      expect(view.queryByRole("dialog")).toBeNull();
+      withParams("add=1");
+      view.rerender(<AccountsContainer />);
+      await waitFor(() => expect(view.getByRole("dialog")).toBeDefined());
+      expect(view.getByLabelText("Name")).toBeDefined();
+    });
+
+    test("the empty state's Add account opens the dialog in place, without following the link", () => {
+      mocks.mockUseLoaderData.mockReturnValue(loaderData({ accounts: [] }));
+      const view = customRender(<AccountsContainer />);
+      const link = view.getByTestId("add-account-link");
+      expect(link.getAttribute("href")).toBe("/app/accounts?add=1");
+      expect(fireEvent.click(link)).toBe(false);
+      expect(view.getByRole("dialog")).toBeDefined();
+    });
+
+    test("adding the first account does not reopen the add dialog", async () => {
+      mocks.mockUseLoaderData.mockReturnValue(loaderData({ accounts: [] }));
+      const view = customRender(<AccountsContainer />);
+      fireEvent.click(view.getByTestId("add-account-link"));
+      fireEvent.keyDown(view.getByRole("dialog"), { key: "Escape" });
+      await waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+      mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+      view.rerender(<AccountsContainer />);
+      expect(view.queryByRole("dialog")).toBeNull();
+    });
+
+    test("?checkIn=1 followed while the page is open opens the check-in", async () => {
+      mocks.mockUseLoaderData.mockReturnValue(oneAccount());
+      const view = customRender(<AccountsContainer />);
+      expect(view.queryByRole("dialog")).toBeNull();
+      withParams("checkIn=1");
+      view.rerender(<AccountsContainer />);
+      await waitFor(() =>
+        expect(view.getByRole("dialog", { name: "Monthly check-in" })).toBeDefined(),
+      );
+    });
+
+    test("?checkIn=1 with no accounts opens the check-in, which says to add an account first", () => {
+      withParams("checkIn=1");
+      mocks.mockUseLoaderData.mockReturnValue(loaderData({ accounts: [] }));
+      const view = customRender(<AccountsContainer />);
+      const dialog = view.getByRole("dialog", { name: "Monthly check-in" });
+      expect(dialog.textContent).toContain("Add an account first");
+    });
+
     test("the list follows new loader data after a reload", () => {
       mocks.mockUseLoaderData.mockReturnValue(oneAccount());
       const view = customRender(<AccountsContainer />);
