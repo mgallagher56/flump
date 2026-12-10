@@ -8,7 +8,6 @@ import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
 import { TREND_PLOT_HEIGHT } from "../../components/NetWorthTrendBars/NetWorthTrendBars.styles";
-import { Pressable } from "../../components/Pressable/Pressable";
 import { Screen } from "../../components/Screen/Screen";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
@@ -308,18 +307,9 @@ function NetWorth({
         working={hero.working}
         testID="home-hero"
       >
-        {hero.trend ? (
-          // A touch on the bars opens history. The touch is not a stop of its own for a screen
-          // reader, which reads the bars' list and then meets the link below (plan 9.9).
-          <Pressable
-            accessible={false}
-            importantForAccessibility="no"
-            testID="home-trend-open-history"
-            onPress={onOpenHistory}
-          >
-            <NetWorthTrendBars trend={hero.trend} />
-          </Pressable>
-        ) : null}
+        {/* A tap on a bar names its month and figure; history is the link below (Marc, 10 Dec
+            2026, in place of plan 9.9's touch on the bars opening history). */}
+        {hero.trend ? <NetWorthTrendBars trend={hero.trend} /> : null}
       </HeroFigure>
       {hero.trend ? (
         <Button

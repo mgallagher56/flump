@@ -1,5 +1,5 @@
 import { light } from "@flump/tokens/native";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -415,19 +415,30 @@ describe("Home", () => {
     expect(screen.queryByText("£0")).toBeNull();
   });
 
-  it("the bars and the link under them open net worth history; the link is what is read", async () => {
+  it("the link under the bars opens net worth history; a tap on the bars reads a month instead", async () => {
     const { onOpenHistory } = await home(fakeApi(routes(household(RISING))));
     const link = await screen.findByRole("link", { name: "See how it has changed" });
     const user = userEvent.setup();
     await user.press(link);
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
-    // The bars' touch is not a stop of its own: no second control with that name.
     expect(screen.getAllByRole("link", { name: "See how it has changed" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "See how it has changed" })).toBeNull();
-    const bars = screen.getByTestId("home-trend-open-history");
+    // Marc, 10 Dec 2026: the bars' touch shows a month's figure and no longer opens history.
+    const bars = screen.getByTestId("net-worth-trend-touch", { includeHiddenElements: true });
     expect(bars.props.accessible).toBe(false);
-    await user.press(bars);
-    expect(onOpenHistory).toHaveBeenCalledTimes(2);
+    await fireEvent(
+      screen.getByTestId("net-worth-trend-drawing", { includeHiddenElements: true }),
+      "layout",
+      {
+        nativeEvent: { layout: { width: 280, height: 76 } },
+      },
+    );
+    // The right-hand end of the drawing is the latest bar.
+    await fireEvent.press(bars, { nativeEvent: { locationX: 270 } });
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByTestId("net-worth-trend-readout", { includeHiddenElements: true }),
+    ).toHaveTextContent(/^[A-Z][a-z]+ \d{4}: £[\d,]+$/);
   });
 
   it("the names a screen reader reaches on Home are unique, and the bars' touch adds none", async () => {
@@ -462,7 +473,7 @@ describe("Home", () => {
     }
     expect(labels.length).toBeGreaterThan(0);
     expect(labels.filter((label, i) => labels.indexOf(label) !== i)).toEqual([]);
-    const barsTouch = screen.getByTestId("home-trend-open-history");
+    const barsTouch = screen.getByTestId("net-worth-trend-touch", { includeHiddenElements: true });
     expect(barsTouch.props.accessible).toBe(false);
     expect(barsTouch.props.accessibilityRole).toBeUndefined();
     // Never announced, so it has no name to give.

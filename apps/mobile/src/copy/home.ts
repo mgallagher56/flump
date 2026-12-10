@@ -15,6 +15,7 @@ import type {
 } from "@flump/finance-engine/net-worth";
 import { formatTrendTodayLine, joinNetWorthLeftOut } from "@flump/finance-engine/net-worth";
 import { formatCurrency, formatMonthYear } from "@flump/format";
+import { HIDE_AMOUNTS } from "./settings";
 
 export const HOME = {
   /** Web's `HERO_LABEL`. */
@@ -177,6 +178,15 @@ export function missedLine(missed: NonNullable<NetWorthTrendBar["missedBefore"]>
   return missed.count === 1
     ? `No check-in for ${monthLabel(missed.from)}`
     : `No check-ins from ${monthLabel(missed.from)} to ${monthLabel(missed.to)}`;
+}
+
+/**
+ * Web's `readoutLine`: what a tapped bar shows under the bars, "October 2026: £635,755" or
+ * "Today: £641,700". Where amounts are hidden the figure is the mask, so the month alone shows.
+ */
+export function readoutLine(bar: NetWorthTrendBar, hidden = false): string {
+  const money = hidden ? HIDE_AMOUNTS.mask : pounds(bar.netWorth);
+  return bar.isToday ? formatTrendTodayLine(money) : `${monthLabel(bar.month)}: ${money}`;
 }
 
 /** Web's `barLine`: "November 2026, the latest: £52,100", a minus read as "minus". */

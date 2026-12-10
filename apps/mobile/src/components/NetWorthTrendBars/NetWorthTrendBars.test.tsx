@@ -1,7 +1,8 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
-import { NetWorthTrendBars } from "./NetWorthTrendBars";
+import { hitBounds, NetWorthTrendBars } from "./NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "./NetWorthTrendBars.states";
 
 const hidden = { includeHiddenElements: true } as const;
@@ -31,6 +32,17 @@ async function draw(
  * Web's geometry: a 280 by 100 drawing, plot from y 10 to the baseline at 92 (82 high), 18 wide
  * bars, slot centres 12 + i x (280 - 36) / (n - 1), one slot alone at 280 - 24 = 256.
  */
+/** Lays the drawing out 280 points wide (one point per drawing unit), then taps at `x`. */
+const tapAt = async (x: number) => {
+  await fireEvent(screen.getByTestId("net-worth-trend-drawing", hidden), "layout", {
+    nativeEvent: { layout: { width: 280, height: 76 } },
+  });
+  await fireEvent.press(screen.getByTestId("net-worth-trend-touch", hidden), {
+    nativeEvent: { locationX: x },
+  });
+};
+const readout = () => screen.queryByTestId("net-worth-trend-readout", hidden);
+
 describe("NetWorthTrendBars", () => {
   it("fits a rising run from a 30% floor to the top, the latest in the hero figure's ink", async () => {
     await draw("sevenMonths");
@@ -120,5 +132,66 @@ describe("NetWorthTrendBars", () => {
     expect(screen.getByTestId("net-worth-trend").props.accessibilityLabel).toContain(
       "August 2026: minus £3,000",
     );
+  });
+
+  describe("a tap on a bar names its month and figure (C8)", () => {
+    it("shows the tapped month under the bars at full ink, and clears on a second tap", async () => {
+      await draw("sevenMonths");
+      expect(readout()).toBeNull();
+      // Seven slots, step 244 / 6 = 40.67: June centres at 12 + 2 x 40.67 = 93.33.
+      await tapAt(93);
+      expect(readout()).toHaveTextContent("June 2026: £50,100");
+      expect(Number(props("net-worth-trend-bar-2026-06").fillOpacity)).toBe(1);
+      expect(Number(props("net-worth-trend-bar-2026-05").fillOpacity)).toBe(0.6);
+      // Another bar moves the readout.
+      await tapAt(256);
+      expect(readout()).toHaveTextContent("October 2026: £52,100");
+      expect(Number(props("net-worth-trend-bar-2026-06").fillOpacity)).toBe(0.6);
+      await tapAt(256);
+      expect(readout()).toBeNull();
+    });
+
+    it("reads today's bar as Today", async () => {
+      await draw("withToday");
+      await tapAt(270);
+      expect(readout()).toHaveTextContent("Today: £52,400");
+    });
+
+    it("gives a missed month's room to the bars either side", async () => {
+      await draw("withBreak");
+      // Slots: April 12, three dots, August 207.2, September 256. April reaches halfway to August:
+      // (12 + 207.2) / 2 = 109.6, so a tap at 100 (over the dots) is April and 120 is August.
+      await tapAt(100);
+      expect(readout()).toHaveTextContent("April 2026: £3,000");
+      await tapAt(120);
+      expect(readout()).toHaveTextContent("August 2026: £3,500");
+    });
+
+    it("shows the month with the mask where amounts are hidden", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <HideAmountsContext.Provider value={{ hidden: true }}>
+            <NetWorthTrendBars {...netWorthTrendBarsStates.sevenMonths} />
+          </HideAmountsContext.Provider>
+        </ThemeProvider>,
+      );
+      await tapAt(256);
+      expect(readout()).toHaveTextContent("October 2026: £••••");
+    });
+
+    it("splits the width halfway between bars, half a step past each end", () => {
+      // 3 slots, step 122: centres 12, 134, 256.
+      const [a, b, c] = netWorthTrendBarsStates.belowZero.trend.bars;
+      expect(hitBounds([a ?? null, b ?? null, c ?? null])).toEqual([
+        { month: "2026-08", left: -49, right: 73 },
+        { month: "2026-09", left: 73, right: 195 },
+        { month: "2026-10", left: 195, right: 317 },
+      ]);
+    });
+
+    it("is one touch the screen reader passes by", async () => {
+      await draw("sevenMonths");
+      expect(props("net-worth-trend-touch").accessible).toBe(false);
+    });
   });
 });
