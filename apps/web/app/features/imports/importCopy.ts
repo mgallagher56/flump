@@ -303,14 +303,14 @@ export const UNDO_EXPIRED_LINE = "Changes can be undone for 30 days after they a
 export const CHANGES_UNDO_LABEL = "Undo changes";
 export const CHANGES_UNDO_TITLE = "Undo these changes?";
 export const CHANGES_UNDO_CONFIRM =
-  "Entries these changes edited or deleted go back to how they were, and entries they added are removed. Any that have changed since stay as they are.";
+  "Entries these changes edited or deleted go back to how they were, and entries they added are deleted. Any that have changed since stay as they are.";
 
 export function changesUndoneSentence(r: {
   restored: number;
   removed: number;
   kept: number;
 }): string {
-  const parts = [`${formatCount(r.restored)} restored`, `${formatCount(r.removed)} removed`];
+  const parts = [`${formatCount(r.restored)} restored`, `${formatCount(r.removed)} deleted`];
   if (r.kept > 0) {
     parts.push(`${formatCount(r.kept)} left as they are now`);
   }

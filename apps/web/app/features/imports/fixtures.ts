@@ -246,7 +246,7 @@ export const CHANGE_ROWS: Array<ChangeRow> = [
   },
 ];
 
-const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
+export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
   batchId: CHANGE_BATCH_ID,
   status: "staged",
   expiresAt: "2026-12-17T10:00:00.000Z",

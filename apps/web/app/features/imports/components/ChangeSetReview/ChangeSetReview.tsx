@@ -11,7 +11,7 @@ import {
 } from "@repo/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
-import { Link } from "react-router";
+import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { BackendError } from "~/services/backend-error";
 import {
   CHANGES_COMMIT_ERROR,
@@ -65,11 +65,8 @@ export interface ChangeSetReviewProps {
   now?: Date;
 }
 
-const BACK_LINK = (
-  <Button asChild variant="secondary">
-    <Link to="/app/imports">All imports</Link>
-  </Button>
-);
+/** The way back to the list, above the heading in every state (one pattern for every sub-page). */
+const BACK_LINK = <BackLink to="/app/imports">Back to imports</BackLink>;
 
 const isImportConflict = (error: unknown) =>
   error instanceof BackendError && error.status === 409 && error.code === "import_conflict";
@@ -93,6 +90,8 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   );
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
+  // Counts every refused commit, so a second conflict with the same text still moves focus.
+  const [noticeKey, setNoticeKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -121,10 +120,10 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
 
   // After a refused commit, take focus to the notice that says what changed.
   useEffect(() => {
-    if (notice) {
+    if (noticeKey > 0) {
       noticeRef.current?.focus();
     }
-  }, [notice]);
+  }, [noticeKey]);
 
   const changes = useMemo(() => preview?.changes ?? [], [preview]);
   const plan = useMemo(() => changePlan(changes, ticked), [changes, ticked]);
@@ -160,6 +159,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         setChanged(moved);
         if (moved.size > 0) {
           setNotice(conflictNotice(moved.size));
+          setNoticeKey((key) => key + 1);
         } else {
           setError(CHANGES_COMMIT_ERROR);
         }
@@ -202,9 +202,9 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   if (batch.status === "expired" || (batch.status === "staged" && !preview)) {
     return (
       <PageBody data-testid="import-review" id="import-review">
+        {BACK_LINK}
         <PageHeader badge={badge} title={CHANGES_TITLE} />
         <EmptyState
-          action={BACK_LINK}
           description={CHANGES_EXPIRED_BODY}
           id="import-expired"
           title={CHANGES_EXPIRED_TITLE}
@@ -222,11 +222,8 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
     const canUndo = !reverted && canUndoChanges(batch.committedAt, now);
     return (
       <PageBody data-testid="import-review" id="import-review">
-        <PageHeader
-          actions={BACK_LINK}
-          badge={badge}
-          title={reverted ? CHANGES_UNDONE_TITLE : CHANGES_SAVED_TITLE}
-        />
+        {BACK_LINK}
+        <PageHeader badge={badge} title={reverted ? CHANGES_UNDONE_TITLE : CHANGES_SAVED_TITLE} />
         {reverted && batch.revertedAt ? (
           <p className={statusLine()}>Undone on {formatDate(batch.revertedAt)}.</p>
         ) : batch.committedAt ? (
@@ -287,8 +284,8 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   const kinds = [...new Set(changes.map((c) => c.kind))];
   return (
     <PageBody data-testid="import-review" id="import-review">
+      {BACK_LINK}
       <PageHeader
-        actions={BACK_LINK}
         badge={badge}
         description={changesDescription(changes.length, kinds)}
         title={CHANGES_TITLE}
@@ -304,14 +301,12 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         ]}
       />
 
-      {p.totals.errors > 0 ? (
-        <InlineAlert tone="info">{invalidChangesLine(p.totals.errors)}</InlineAlert>
-      ) : null}
-
-      {notice ? (
+      {error ? null : notice ? (
         <div data-testid="change-conflict" id="change-conflict" ref={noticeRef} tabIndex={-1}>
           <InlineAlert tone="info">{notice}</InlineAlert>
         </div>
+      ) : p.totals.errors > 0 ? (
+        <InlineAlert tone="info">{invalidChangesLine(p.totals.errors)}</InlineAlert>
       ) : null}
 
       <ChangeReviewTable

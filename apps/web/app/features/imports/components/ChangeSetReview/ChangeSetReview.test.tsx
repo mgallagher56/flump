@@ -10,6 +10,7 @@ import {
   CHANGE_PREVIEW_AFTER_CONFLICT,
   CHANGE_REVERTED_BATCH,
   CHANGE_STAGED_BATCH,
+  changePreview,
   COMMITTED_BATCH,
   PREVIEW,
   REVERTED_BATCH,
@@ -176,7 +177,7 @@ describe("ChangeSetReview", () => {
     await user.click(await screen.findByRole("button", { name: "Undo changes" }));
     expect(actions.revert).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("heading", { name: "Changes undone" })).toBeDefined();
-    expect(screen.getByText("Changes undone: 3 restored, 1 removed.")).toBeDefined();
+    expect(screen.getByText("Changes undone: 3 restored, 1 deleted.")).toBeDefined();
     expect(screen.queryByTestId("import-undo")).toBeNull();
   });
 
@@ -206,5 +207,121 @@ describe("ChangeSetReview", () => {
     renderPage({ batch: CHANGE_EXPIRED_BATCH, initialPreview: null });
     expect(screen.getByText("These changes have expired")).toBeDefined();
     expect(screen.queryByTestId("import-commit")).toBeNull();
+  });
+
+  it("shows one notice at a time: error over conflict over invalid changes", async () => {
+    const user = userEvent.setup();
+    const invalid = { ...CHANGE_PREVIEW, totals: { ...CHANGE_PREVIEW.totals, errors: 2 } };
+    // Invalid changes alone.
+    const { unmount } = render(
+      <MemoryRouter>
+        <ChangeSetReview
+          actions={makeActions()}
+          batch={CHANGE_STAGED_BATCH}
+          initialPreview={invalid}
+          now={NOW}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/2 changes were not valid/)).toBeDefined();
+    expect(screen.queryByText(/changes have changed|Nothing was saved/)).toBeNull();
+    unmount();
+
+    // A conflict replaces the invalid-changes alert.
+    renderPage({
+      initialPreview: invalid,
+      actions: makeActions({
+        commitChanges: vi.fn(async () => {
+          throw conflictError();
+        }),
+        previewChanges: vi.fn(async () => ({
+          ...CHANGE_PREVIEW_AFTER_CONFLICT,
+          totals: invalid.totals,
+        })),
+      }),
+    });
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    await user.click(screen.getByTestId("import-commit"));
+    await screen.findByTestId("change-conflict");
+    expect(screen.getByTestId("change-conflict").textContent).toContain("Nothing was saved");
+    expect(screen.queryByText(/not valid and will not be saved/)).toBeNull();
+  });
+
+  it("shows only the error when a commit error and a conflict notice both exist", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    renderPage({
+      actions: makeActions({
+        commitChanges: vi.fn(async () => {
+          calls += 1;
+          if (calls === 1) {
+            throw conflictError();
+          }
+          throw new BackendError("server", "/imports/x/commit", 500);
+        }),
+        previewChanges: vi.fn(async () => CHANGE_PREVIEW_AFTER_CONFLICT),
+      }),
+    });
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    await user.click(screen.getByTestId("import-commit"));
+    await screen.findByTestId("change-conflict");
+    await user.click(screen.getByTestId("import-commit"));
+    await screen.findByTestId("import-error");
+    expect(screen.queryByTestId("change-conflict")).toBeNull();
+  });
+
+  it("moves focus to the notice again on a second conflict with the same text", async () => {
+    const user = userEvent.setup();
+    renderPage({
+      actions: makeActions({
+        commitChanges: vi.fn(async () => {
+          throw conflictError();
+        }),
+        previewChanges: vi
+          .fn()
+          .mockResolvedValueOnce(CHANGE_PREVIEW_AFTER_CONFLICT)
+          .mockResolvedValueOnce(
+            changePreview(
+              CHANGE_PREVIEW_AFTER_CONFLICT.changes.map((c) =>
+                c.ref === "c1" || c.ref === "c6"
+                  ? { ...c, status: "conflict", code: "stale_target" }
+                  : c,
+              ),
+            ),
+          ),
+      }),
+    });
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    await user.click(screen.getByTestId("import-commit"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
+    const first = screen.getByTestId("change-conflict").textContent;
+    // Make the second conflict report the same two changes: the text is identical.
+    screen.getByTestId("change-conflict").blur();
+    expect(document.activeElement?.id).not.toBe("change-conflict");
+    await user.click(screen.getByTestId("import-commit"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
+    expect(screen.getByTestId("change-conflict").textContent).toBe(first);
+  });
+
+  it("links back to the imports list in every state", () => {
+    for (const batch of [CHANGE_STAGED_BATCH, CHANGE_COMMITTED_BATCH, CHANGE_EXPIRED_BATCH]) {
+      const { unmount } = render(
+        <MemoryRouter>
+          <ChangeSetReview
+            actions={makeActions()}
+            batch={batch}
+            initialPreview={batch === CHANGE_STAGED_BATCH ? CHANGE_PREVIEW : null}
+            now={NOW}
+          />
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole("link", { name: /Back to imports/ }).getAttribute("href")).toBe(
+        "/app/imports",
+      );
+      unmount();
+    }
   });
 });

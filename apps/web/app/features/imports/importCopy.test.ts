@@ -97,10 +97,10 @@ describe("change set copy", () => {
     expect(conflictNotice(1)).toContain("1 entry has changed");
     expect(conflictNotice(2)).toContain("2 entries have changed");
     expect(changesUndoneSentence({ restored: 3, removed: 1, kept: 0 })).toBe(
-      "Changes undone: 3 restored, 1 removed.",
+      "Changes undone: 3 restored, 1 deleted.",
     );
     expect(changesUndoneSentence({ restored: 1, removed: 0, kept: 2 })).toBe(
-      "Changes undone: 1 restored, 0 removed, 2 left as they are now.",
+      "Changes undone: 1 restored, 0 deleted, 2 left as they are now.",
     );
     expect(changesDescription(7, ["work_log"])).toBe(
       "7 changes prepared for your work log. Nothing is saved until you confirm.",
