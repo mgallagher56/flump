@@ -18,11 +18,11 @@ import type {
   SavingsProjection,
 } from "@flump/finance-engine/savings";
 import {
+  formatEstimate as formatEstimateWith,
   formatSavingsDuration,
   formatSavingsYears,
   MAX_PLAUSIBLE_MONTHLY_RETURN,
   MIN_RECORDED_RETURN_MONTHS,
-  roundEstimate,
   savingsZoneSummary,
   TODAYS_MONEY_INFLATION,
 } from "@flump/finance-engine/savings";
@@ -31,8 +31,11 @@ import { formatCurrency, formatMonthYear } from "@flump/format";
 /** Whole pounds, as web's `formatCurrency`: "£1,960". */
 const pounds = (value: number) => formatCurrency(value);
 
-/** "~£206,000": a rounded long-range estimate, as web's `formatEstimate` (Rule B9). */
-export const formatEstimate = (value: number) => `~${pounds(roundEstimate(value))}`;
+/**
+ * "~£206,000": a rounded long-range estimate (Rule B9), through the engine's `formatEstimate` as
+ * web's, so a negative one reads "−~£2,310" on both.
+ */
+export const formatEstimate = (value: number) => formatEstimateWith(value, pounds);
 
 /** Web's `PageHeader` on the Savings page. */
 export const SAVINGS = {
