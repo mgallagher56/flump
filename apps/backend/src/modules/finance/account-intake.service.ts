@@ -956,7 +956,10 @@ export class AccountIntakeService implements IAccountIntake {
     if (!takesCreditLimit(account.type)) {
       account.creditLimit = null;
     }
-    if (!takesPromoDate(account.type)) {
+    // The 0% date is cleared only with a type change (or when the caller sends null): a Current
+    // account converted from an Overdraft keeps its stored date through a rename or any other
+    // edit, as OverdraftToCurrent1796930000000 promised (nothing lost).
+    if (!takesPromoDate(account.type) && account.type !== previousType) {
       account.promoZeroPercentUntil = null;
     }
     if (!takesMortgageFields(account.type)) {

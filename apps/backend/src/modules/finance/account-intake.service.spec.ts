@@ -1011,19 +1011,6 @@ describe("AccountIntakeService (Deep Module)", () => {
       expect(loan.creditLimit).toBeNull();
       expect(loan.promoZeroPercentUntil).toBeNull();
 
-      // A Current account converted from an Overdraft (OverdraftToCurrent1796930000000) with a 0%
-      // date: its next edit keeps the limit as the arranged overdraft and clears the date.
-      const overdraft = overOne({
-        name: "Bank overdraft",
-        type: "Current",
-        balance: -300,
-        creditLimit: 1000,
-        promoZeroPercentUntil: "2027-01-31",
-      });
-      const current = await overdraft.updateAccount("userA", "a1", { name: "Bank" });
-      expect(current.creditLimit).toBe(1000);
-      expect(current.promoZeroPercentUntil).toBeNull();
-
       const btl = overOne({
         name: "Oak Street",
         type: "Mortgage",
@@ -1032,6 +1019,36 @@ describe("AccountIntakeService (Deep Module)", () => {
       });
       const property = await btl.updateAccount("userA", "a1", { type: "Loan" });
       expect(property.accountSubtype).toBeNull();
+    });
+
+    it("keeps a converted Overdraft's 0% date through an edit that leaves the type", async () => {
+      // A Current account converted from an Overdraft (OverdraftToCurrent1796930000000) keeps its
+      // 0% date: a name-only edit, or a balance edit, leaves the limit and the date stored.
+      const converted = {
+        name: "Bank overdraft",
+        type: "Current",
+        balance: -300,
+        creditLimit: 1000,
+        promoZeroPercentUntil: "2027-01-31",
+      };
+      const renamed = await overOne(converted).updateAccount("userA", "a1", { name: "Bank" });
+      expect(renamed.creditLimit).toBe(1000);
+      expect(renamed.promoZeroPercentUntil).toBe("2027-01-31");
+      const rebalanced = await overOne(converted).updateAccount("userA", "a1", { balance: -250 });
+      expect(rebalanced.promoZeroPercentUntil).toBe("2027-01-31");
+
+      // The user clearing it themselves clears it; a new date is still refused on a Current.
+      const cleared = await overOne(converted).updateAccount("userA", "a1", {
+        promoZeroPercentUntil: null,
+      });
+      expect(cleared.promoZeroPercentUntil).toBeNull();
+      await expect(
+        overOne(converted).updateAccount("userA", "a1", { promoZeroPercentUntil: "2028-01-31" }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      // Changing the type clears it, as for any type that does not take one.
+      const saving = await overOne(converted).updateAccount("userA", "a1", { type: "Saving" });
+      expect(saving.promoZeroPercentUntil).toBeNull();
     });
 
     it("judges joint on the subtype left after a type change clears a stale one", async () => {
