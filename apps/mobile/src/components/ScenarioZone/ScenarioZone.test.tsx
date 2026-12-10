@@ -158,8 +158,8 @@ describe("ScenarioZone", () => {
   });
 
   it("shows its intro under the heading while closed and while open, as web's", async () => {
-    const intro = "Facing redundancy? See how long your money would last.";
-    await draw({ ...scenarioZoneStates.closed, intro });
+    const { intro } = scenarioZoneStates.closedWithIntro;
+    await draw(scenarioZoneStates.closedWithIntro);
     expect(screen.getByTestId("scenario-zone-intro")).toHaveTextContent(intro);
     expect(screen.getByTestId("scenario-zone-summary")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByTestId("scenario-zone-toggle"));

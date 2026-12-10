@@ -85,7 +85,7 @@ export const ZONE = {
   title: "Estimate a mortgage",
   /** Web's zone `intro`: the invitation under the heading, open or closed. */
   intro:
-    "Thinking about buying a home or moving? See an estimate of the loan a monthly payment or your income would cover.",
+    "Thinking about buying a home or moving? See an estimate of the loan size from a monthly payment or from your income.",
   tools: "Mortgage estimate tools",
   fromPayment: "From a monthly payment",
   fromIncome: "From income",

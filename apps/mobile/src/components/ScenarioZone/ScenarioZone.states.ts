@@ -16,6 +16,17 @@ export const scenarioZoneStates = {
     children: inputs,
     result,
   },
+  closedWithIntro: {
+    title: "Estimate a change",
+    intro:
+      "Facing redundancy, or planning time out of work? See how long your money would last with a lump sum or less spending.",
+    basis: "Starting from your saved budget and accounts.",
+    summary: "Starting from your savings of £8,200 and essentials of £1,615 a month.",
+    showLabel: "Show estimate: redundancy pay, a spending cut",
+    collapsible: true,
+    children: inputs,
+    result,
+  },
   open: {
     title: "Estimate a change",
     basis: "Starting from your saved budget and accounts.",

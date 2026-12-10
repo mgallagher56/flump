@@ -147,7 +147,7 @@ export const ZONE = {
   title: "Estimate a change",
   /** Web's zone `intro`: the invitation under the heading, open or closed. */
   intro:
-    "Got a bonus, a pay rise or some money freed up? See how paying more each month would change your debt-free date.",
+    "Thinking about paying more towards your debts each month? See how it would change your debt-free date.",
   show: "Show estimate: pay more each month",
   noBudgetLead:
     "We do not know what you have left over each month, so these results assume you can afford the extra payment you choose.",
