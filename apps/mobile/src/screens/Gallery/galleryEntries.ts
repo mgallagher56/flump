@@ -64,6 +64,10 @@ import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { flumpLogoStates } from "../../components/FlumpLogo/FlumpLogo.states";
 import { FormField } from "../../components/FormField/FormField";
 import { formFieldStates } from "../../components/FormField/FormField.states";
+import { GoalCard } from "../../components/GoalCard/GoalCard";
+import { goalCardStates } from "../../components/GoalCard/GoalCard.states";
+import { GoalForm } from "../../components/GoalForm/GoalForm";
+import { goalFormStates } from "../../components/GoalForm/GoalForm.states";
 import { GrainLayer } from "../../components/GrainLayer/GrainLayer";
 import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
 import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
@@ -179,6 +183,8 @@ import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
 import { rulesDrawerStates } from "../../components/RulesDrawer/RulesDrawer.states";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame/SavedFiguresFrame";
 import { savedFiguresFrameStates } from "../../components/SavedFiguresFrame/SavedFiguresFrame.states";
+import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
+import { savingsGoalsStates } from "../../components/SavingsGoals/SavingsGoals.states";
 import { SavingsList } from "../../components/SavingsList/SavingsList";
 import { savingsListStates } from "../../components/SavingsList/SavingsList.states";
 import { SavingsWhatIf } from "../../components/SavingsWhatIf/SavingsWhatIf";
@@ -439,6 +445,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PayChangeTool", PayChangeTool, payChangeToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
   entry("SavingsList", SavingsList, savingsListStates),
+  entry("SavingsGoals", SavingsGoals, savingsGoalsStates),
+  entry("GoalCard", GoalCard, goalCardStates),
+  entry("GoalForm", GoalForm, goalFormStates),
   entry("RecordedReturns", RecordedReturns, recordedReturnsStates),
   entry("SavingsWhatIf", SavingsWhatIf, savingsWhatIfStates),
   entry("PotList", PotList, potListStates),

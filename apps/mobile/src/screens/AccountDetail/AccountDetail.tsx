@@ -7,6 +7,8 @@ import {
   describeJointShareOfWhole,
   describeJointWholeHistory,
 } from "@flump/finance-engine/accounts";
+import { canAccountTakeNewGoal, goalTitle } from "@flump/finance-engine/savings";
+import * as Crypto from "expo-crypto";
 import { useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 import { Button } from "../../components/Button/Button";
@@ -19,6 +21,7 @@ import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate";
+import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
@@ -38,6 +41,8 @@ import {
   SHOW_DATA,
 } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
+import { legacyGoalLine, legacyProgressLine, legacyReachedLine } from "../../copy/savingsGoals";
+import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useAccountWrites } from "../../data/accountWrites";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -45,6 +50,7 @@ import type { AccountDetail as Detail } from "../../features/accounts/accountsMo
 import { HISTORY_TILE } from "../../features/accounts/accountTiles";
 import { useAccountDetail } from "../../features/accounts/useAccountsData";
 import type { AccountDetailState } from "../../features/accounts/useAccountsData";
+import { goalItem, useSavingsGoals } from "../../features/savings/useSavingsGoals";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -92,6 +98,7 @@ export function AccountDetail({
   now = () => new Date(),
 }: AccountDetailProps) {
   const { state, refresh } = useAccountDetail(id, now);
+  const refreshGoals = useRefreshAccountGoals();
   const title =
     state.status === "ready" && state.detail ? state.detail.name : ACCOUNT.titleFallback;
   if (state.status === "error" && state.problem === "termsNotAccepted") {
@@ -118,12 +125,18 @@ export function AccountDetail({
   return (
     <>
       {header(title)}
-      <Screen edges={EDGES} testID="account-detail" onRefresh={refresh} keyboardAware>
+      <Screen
+        edges={EDGES}
+        testID="account-detail"
+        onRefresh={() => Promise.all([refresh(), refreshGoals()]).then(() => undefined)}
+        keyboardAware
+      >
         <Body
           state={state}
           onBackToAccounts={onBackToAccounts}
           onEdit={onEdit}
           onOpenOwnerPage={onOpenOwnerPage}
+          now={now}
         />
       </Screen>
     </>
@@ -135,8 +148,10 @@ function Body({
   onBackToAccounts,
   onEdit,
   onOpenOwnerPage,
+  now,
 }: {
   state: Exclude<AccountDetailState, { status: "notSetUp" }>;
+  now: () => Date;
 } & Pick<AccountDetailProps, "onBackToAccounts" | "onEdit" | "onOpenOwnerPage">) {
   const skeleton = useDelayedLoading(state.status === "loading");
   if (state.status === "error") {
@@ -181,15 +196,17 @@ function Body({
       </Card>
     );
   }
-  return <Loaded detail={detail} onEdit={onEdit} onOpenOwnerPage={onOpenOwnerPage} />;
+  return <Loaded detail={detail} onEdit={onEdit} onOpenOwnerPage={onOpenOwnerPage} now={now} />;
 }
 
 function Loaded({
   detail,
   onEdit,
   onOpenOwnerPage,
+  now,
 }: {
   detail: Detail;
+  now: () => Date;
   onEdit: () => void;
   onOpenOwnerPage: AccountDetailProps["onOpenOwnerPage"];
 }) {
@@ -331,6 +348,19 @@ function Loaded({
           />
         </>
       )}
+      <AccountGoals
+        detail={detail}
+        now={now}
+        accountId={account.id}
+        accountName={detail.name}
+        type={account.type}
+        owed={owed}
+        offline={offline}
+        check={(value, text) => {
+          const problem = amountProblem(value, text);
+          return problem ? amountProblemMessage(problem, false) : null;
+        }}
+      />
       {owner ? (
         <Button
           label={owner.label}
@@ -344,6 +374,94 @@ function Loaded({
         {ACCOUNT.onWebsite}
       </Text>
     </>
+  );
+}
+
+/**
+ * The account's goals (owner, 10 Dec 2026), as web's account page: "Your goals" on a savings or
+ * investment account, where a new goal goes on this account; on any other type only goals saved
+ * there earlier, which stay visible and can be changed or removed, and nothing when there are none.
+ */
+function AccountGoals({
+  detail,
+  now,
+  accountId,
+  accountName,
+  type,
+  owed,
+  offline,
+  check,
+}: {
+  detail: Detail;
+  now: () => Date;
+  accountId: string;
+  accountName: string;
+  type: string;
+  owed: boolean;
+  offline: boolean;
+  check: (value: number | null, text: string) => string | null;
+}) {
+  const goals = useSavingsGoals({ offline, now });
+  const writes = useAccountGoalWrites();
+  const savings = canAccountTakeNewGoal(type);
+  const records =
+    goals.status === "ready" ? goals.records.filter((goal) => goal.accountId === accountId) : [];
+  if (savings) {
+    return (
+      <SavingsGoals
+        status={goals.status}
+        items={
+          goals.status === "ready"
+            ? goals.figures.goals
+                .filter((v) => v.accountId === accountId)
+                .map((v) => goalItem(v, false))
+            : []
+        }
+        records={records}
+        accounts={[{ id: accountId, name: accountName }]}
+        offline={offline}
+        writes={writes}
+        makeKey={Crypto.randomUUID}
+        checkAmount={check}
+        onRetry={goals.status === "error" ? goals.retry : undefined}
+        testID="account-goals"
+      />
+    );
+  }
+  // Another type: only goals saved there earlier, in web's `AccountGoalSection` words, with the
+  // balance's move since the first month recorded under the last. No add. A failed or offline read
+  // shows nothing here: most such accounts never had a goal, so an error would be noise.
+  const balance = detail.hero.balance ?? 0;
+  const first = detail.series[0];
+  const progressLine = legacyProgressLine(
+    balance,
+    first ? { value: first.value, month: first.month } : null,
+    owed,
+  );
+  return (
+    <SavingsGoals
+      status="ready"
+      legacy
+      items={records.map((goal, index) => ({
+        id: goal.id,
+        title: goalTitle(goal),
+        progress: null,
+        percent: null,
+        lines: [
+          legacyGoalLine(goal, owed),
+          legacyReachedLine(goal, balance, owed),
+          index === records.length - 1 ? progressLine : null,
+        ].filter((line): line is string => line !== null),
+        accountId,
+      }))}
+      records={records}
+      accounts={[]}
+      offline={offline}
+      writes={writes}
+      makeKey={Crypto.randomUUID}
+      checkAmount={check}
+      testID="account-goals"
+    />
   );
 }
 

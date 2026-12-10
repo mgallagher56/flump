@@ -6,6 +6,7 @@
 import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
+  AccountGoalRequest,
   CreateAccountRequest,
   CreateBudgetEntryRequest,
   CreateInvoiceRequest,
@@ -79,6 +80,8 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /invoices/:id/void": VoidInvoiceRequest,
   "POST /invoices/:id/sync-to-tax": SyncInvoiceToTaxRequest,
   "POST /mcp-tokens": CreateMcpTokenRequest,
+  "POST /accounts/:id/goals": AccountGoalRequest,
+  "PATCH /account-goals/:id": AccountGoalRequest,
 };
 
 /** One page of a list, as a route answers it for `requestPage`: the rows and the next cursor. */

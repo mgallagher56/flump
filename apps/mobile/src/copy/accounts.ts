@@ -155,7 +155,7 @@ export const ACCOUNT = {
    * leaves to the website for now, shown whatever the build's configuration, so the page says it
    * even when the link can only say "Open the Flump website".
    */
-  onWebsite: "Goals and the estimated return are on the Flump website for now.",
+  onWebsite: "The estimated return is on the Flump website for now.",
   /** Web's `ownerPageFor` link words; both pages are in the app since S11. */
   seeMortgage: "See your mortgage",
   seeDebts: "See your debts",

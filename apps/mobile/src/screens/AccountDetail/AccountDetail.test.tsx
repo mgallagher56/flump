@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import type { AccountGoalDto } from "@flump/api-contract";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { Text } from "../../components/Text/Text";
@@ -10,7 +12,7 @@ import { refreshControl } from "../../testing/refresh";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { AccountDetail } from "./AccountDetail";
 
-const ON_WEBSITE = "Goals and the estimated return are on the Flump website for now.";
+const ON_WEBSITE = "The estimated return is on the Flump website for now.";
 
 async function detail(
   api: ReturnType<typeof fakeApi>,
@@ -40,6 +42,18 @@ async function detail(
 /** Opens "Balance history", closed by default once months are recorded (collapsible sections). */
 const openHistory = () =>
   userEvent.setup().press(screen.getByRole("button", { name: "Balance history" }));
+
+/** A saved goal as the backend answers it, on the given account. */
+const goalDto = (accountId: string, extra: Partial<AccountGoalDto> = {}): AccountGoalDto => ({
+  id: randomUUID(),
+  accountId,
+  label: "Holiday",
+  targetAmount: 10_000,
+  targetDate: null,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+  ...extra,
+});
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
@@ -535,7 +549,98 @@ describe("AccountDetail", () => {
     await act(async () => {
       await refreshControl()?.onRefresh();
     });
-    expect(api.request).toHaveBeenCalledTimes(8);
+    // The four check-in reads and the goals, read once and again on the pull.
+    expect(api.request).toHaveBeenCalledTimes(10);
     expect(screen.getByTestId("account-detail-hero")).toBeOnTheScreen();
+  });
+
+  describe("goals", () => {
+    it("a savings account shows its own goals and offers Add a goal", async () => {
+      const h = household();
+      const other = goalDto(h.idOf("Stocks and shares ISA"), { label: "Elsewhere" });
+      const goals = [goalDto(h.idOf("Easy access savings")), other];
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
+        h.idOf("Easy access savings"),
+      );
+      expect(await screen.findByRole("header", { name: "Your goals" })).toBeOnTheScreen();
+      expect(await screen.findByText("£8,200 of £10,000 saved.")).toBeOnTheScreen();
+      // By hand: savings £8,200 + £15,500 = £23,700; less £10,000 is £13,700.
+      expect(
+        screen.getByText("Spent today, it would leave your savings at £13,700."),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("Elsewhere")).toBeNull();
+      expect(screen.getByRole("button", { name: "Add a goal" })).toBeOnTheScreen();
+      expect(screen.getByText(ON_WEBSITE)).toBeOnTheScreen();
+    });
+
+    it("a failed read of the goals on a savings account says so", async () => {
+      const h = household();
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => fail("client", 400) })),
+        h.idOf("Easy access savings"),
+      );
+      expect(await screen.findByText("We could not load your goals.")).toBeOnTheScreen();
+    });
+
+    it("another type keeps a goal saved there earlier, in web's words, with no Add", async () => {
+      const h = household();
+      const goals = [
+        goalDto(h.idOf("Current account"), { targetAmount: 2000, targetDate: "2027-06-01" }),
+      ];
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
+        h.idOf("Current account"),
+      );
+      expect(
+        await screen.findByText("Goal: £2,000 in this account by June 2027."),
+      ).toBeOnTheScreen();
+      // By hand: September's £1,100 to £1,204 now is up £104.
+      expect(screen.getByText("Balance changed by +£104 since September.")).toBeOnTheScreen();
+      // £1,204 is under £2,000: not reached, so no balance line.
+      expect(screen.queryByText(/^Balance £/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Change Holiday" })).toHaveTextContent(
+        "Change goal",
+      );
+      expect(screen.getByRole("button", { name: "Remove Holiday" })).toHaveTextContent(
+        "Remove goal",
+      );
+      expect(screen.queryByText("Your goals")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Add a goal" })).toBeNull();
+    });
+
+    it("an old goal already met says the balance and the month set", async () => {
+      const h = household();
+      const goals = [
+        goalDto(h.idOf("Current account"), { targetAmount: 1000, targetDate: "2027-06-01" }),
+      ];
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
+        h.idOf("Current account"),
+      );
+      // £1,204 is at or over £1,000.
+      expect(
+        await screen.findByText("Balance £1,204. You set this goal for June 2027."),
+      ).toBeOnTheScreen();
+    });
+
+    it("a debt's old goal reads as an amount owed", async () => {
+      const h = household();
+      const goals = [goalDto(h.idOf("Credit card"), { label: null, targetAmount: 0 })];
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
+        h.idOf("Credit card"),
+      );
+      expect(await screen.findByText("Goal: £0 owed.")).toBeOnTheScreen();
+    });
+
+    it("another type with no goals shows no goals section", async () => {
+      const h = household();
+      await detail(fakeApi(routes(h)), h.idOf("Current account"));
+      expect(await screen.findByTestId("account-detail-hero")).toBeOnTheScreen();
+      await settle();
+      expect(screen.queryByTestId("account-goals")).toBeNull();
+      expect(screen.queryByText("Your goals")).toBeNull();
+    });
   });
 });

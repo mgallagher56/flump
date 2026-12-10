@@ -10,6 +10,7 @@ import {
   briefcase,
   building2,
   calculator,
+  calendarCheck,
   chartLine,
   circle,
   circleCheck,
@@ -100,4 +101,5 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   plus,
   "user-round": userRound,
   receipt,
+  "calendar-check": calendarCheck,
 };

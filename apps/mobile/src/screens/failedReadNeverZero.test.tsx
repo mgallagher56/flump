@@ -270,6 +270,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenEstimates={noop}
         onAddAccount={noop}
         onEditAccount={noop}
+        onOpenAccount={noop}
         now={NOW}
       />
     ),

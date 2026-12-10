@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import type { AccountGoalDto } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
@@ -29,6 +31,7 @@ async function savings(api: Api, { offline = false }: { offline?: boolean } = {}
     onOpenEstimates: jest.fn(),
     onAddAccount: jest.fn(),
     onEditAccount: jest.fn(),
+    onOpenAccount: jest.fn(),
   };
   const { ui } = withApi(
     <ThemeProvider scheme="light">
@@ -43,6 +46,17 @@ async function savings(api: Api, { offline = false }: { offline?: boolean } = {}
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+/** A saved goal as the backend answers it. */
+const goalDto = (accountId: string, label: string, targetAmount: number): AccountGoalDto => ({
+  id: randomUUID(),
+  accountId,
+  label,
+  targetAmount,
+  targetDate: null,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+});
+
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
 /** The home owner's hero, read out as one item. By hand: 7,600 + 10,000 = 17,600 in 2 accounts. */
@@ -433,6 +447,51 @@ describe("Savings", () => {
       expect(props.onEditAccount).toHaveBeenCalledWith(h.idOf("Cash ISA"));
       await u.press(screen.getByRole("button", { name: "Add account" }));
       expect(props.onAddAccount).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("Your goals", () => {
+    it("lists each goal under the accounts, naming its account, with all spent", async () => {
+      const h = savingsOwnerHousehold();
+      const goals = [
+        goalDto(h.idOf("Cash ISA"), "Holiday", 3000),
+        goalDto(h.idOf("Easy access savings"), "Car", 9000),
+      ];
+      const props = await savings(fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })));
+      expect(await screen.findByText("Holiday")).toBeOnTheScreen();
+      // The ISA holds £10,000, more than £3,000.
+      expect(screen.getAllByText("The account already holds this amount.")).toHaveLength(1);
+      // By hand: savings £7,600 + £10,000 = £17,600; less £3,000 is £14,600.
+      expect(
+        screen.getByText("Spent today, it would leave your savings at £14,600."),
+      ).toBeOnTheScreen();
+      // By hand: £17,600 less £3,000 and £9,000 is £5,600.
+      expect(screen.getByTestId("savings-goals-summary")).toHaveTextContent(
+        "With every goal spent today, your savings would be £5,600.",
+      );
+      const ids = testIdsInOrder();
+      expect(ids.indexOf("savings-goals")).toBeGreaterThan(ids.indexOf("savings-list"));
+      await user().press(screen.getByRole("link", { name: "Open Cash ISA" }));
+      expect(props.onOpenAccount).toHaveBeenCalledWith(h.idOf("Cash ISA"));
+    });
+
+    it("a failed read of the goals says so, and the rest of the page stays", async () => {
+      await savings(
+        fakeApi(
+          routes(savingsOwnerHousehold(), { "GET /account-goals": () => fail("client", 400) }),
+        ),
+      );
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(await screen.findByText("We could not load your goals.")).toBeOnTheScreen();
+      expect(screen.queryByText("Add a goal to see how long it could take.")).toBeNull();
+    });
+
+    it("offline, goals not read show a line and nothing that writes", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())), { offline: true });
+      expect(
+        await screen.findByText("Your goals show when you are back online."),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Add a goal" })).toBeNull();
     });
   });
 });

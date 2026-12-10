@@ -38,6 +38,9 @@ const addAccount = (type: string) => router.push({ pathname: "/accounts/new", pa
 const editAccount = (id: string) =>
   router.push({ pathname: "/accounts/[id]/edit", params: { id } });
 
+/** A goal's account page, from Savings' "Your goals". */
+const openAccount = (id: string) => router.push({ pathname: "/accounts/[id]", params: { id } });
+
 /** Mortgage's and Savings' links to Mortgage estimates, on top of the page so Back returns here. */
 const openMortgageEstimates = () =>
   router.push({ pathname: "/page/[key]", params: { key: MORTGAGE_ESTIMATES_KEY } });
@@ -123,6 +126,7 @@ export function SavingsSectionPage() {
         onOpenEstimates={openMortgageEstimates}
         onAddAccount={() => addAccount("Saving")}
         onEditAccount={editAccount}
+        onOpenAccount={openAccount}
       />
     </OfflineReading>
   );

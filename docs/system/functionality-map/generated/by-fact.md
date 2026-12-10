@@ -12,6 +12,7 @@
 | `account-balance`                 | `mobile.mobile-account-detail.balance-history`                    | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-balance`                 | `mobile.mobile-account-detail.hero`                               | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-balance`                 | `mobile.mobile-account-detail.quick-balance-update`               | mobile/mobile-account-detail         | `/accounts/:id`                |
+| `account-balance`                 | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-balance`                 | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `account-balance`                 | `mobile.mobile-accounts.accounts-lists`                           | mobile/mobile-accounts               | `/accounts`                    |
 | `account-balance`                 | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
@@ -55,6 +56,7 @@
 | `account-balance`                 | `mobile.mobile-retirement.scenario-zone`                          | mobile/mobile-retirement             | `/retirement`                  |
 | `account-balance`                 | `mobile.mobile-savings.accounts-list`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-balance`                 | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings                | `/savings`                     |
+| `account-balance`                 | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-balance`                 | `mobile.mobile-savings.scenario-zone`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-balance`                 | `mobile.sign-in.hero`                                             | mobile/sign-in                       | `/`                            |
 | `account-balance`                 | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
@@ -110,10 +112,13 @@
 | `account-balance`                 | `web.self-assessment-source.calculated-figures`                   | web/self-assessment-source           | `/app/self-assessment/:source` |
 | `account-balance`                 | `web.self-assessment.calculated-figures`                          | web/self-assessment                  | `/app/self-assessment`         |
 | `account-balance`                 | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
+| `account-goal`                    | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
+| `account-goal`                    | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-goal`                    | `web.account-detail.goal-section`                                 | web/account-detail                   | `/app/accounts/:account`       |
 | `account-goal`                    | `web.account-detail.savings-goals`                                | web/account-detail                   | `/app/accounts/:account`       |
 | `account-goal`                    | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `account-monthly-amount`          | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
+| `account-monthly-amount`          | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-monthly-amount`          | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `account-monthly-amount`          | `mobile.mobile-budget.overview`                                   | mobile/mobile-budget                 | `/budget`                      |
 | `account-monthly-amount`          | `mobile.mobile-debt.hero-and-kpis`                                | mobile/mobile-debt                   | `/debt`                        |
@@ -132,6 +137,7 @@
 | `account-monthly-amount`          | `mobile.mobile-pension.hero-and-kpis`                             | mobile/mobile-pension                | `/pension`                     |
 | `account-monthly-amount`          | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-monthly-amount`          | `mobile.mobile-savings.recorded-returns`                          | mobile/mobile-savings                | `/savings`                     |
+| `account-monthly-amount`          | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-monthly-amount`          | `mobile.mobile-savings.scenario-zone`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-monthly-amount`          | `web.account-detail.balance-history`                              | web/account-detail                   | `/app/accounts/:account`       |
 | `account-monthly-amount`          | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
@@ -174,6 +180,7 @@
 | `account-name`                    | `mobile.mobile-pension.details`                                   | mobile/mobile-pension                | `/pension`                     |
 | `account-name`                    | `mobile.mobile-retirement.plan-details`                           | mobile/mobile-retirement             | `/retirement`                  |
 | `account-name`                    | `mobile.mobile-savings.accounts-list`                             | mobile/mobile-savings                | `/savings`                     |
+| `account-name`                    | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-name`                    | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
 | `account-name`                    | `web.account-detail.hero`                                         | web/account-detail                   | `/app/accounts/:account`       |
 | `account-name`                    | `web.accounts.accounts-lists`                                     | web/accounts                         | `/app/accounts`                |
@@ -193,6 +200,7 @@
 | `account-name`                    | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `account-name`                    | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
 | `account-rate`                    | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
+| `account-rate`                    | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-rate`                    | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `account-rate`                    | `mobile.mobile-debt.hero-and-kpis`                                | mobile/mobile-debt                   | `/debt`                        |
 | `account-rate`                    | `mobile.mobile-debt.scenario-zone`                                | mobile/mobile-debt                   | `/debt`                        |
@@ -212,6 +220,7 @@
 | `account-rate`                    | `mobile.mobile-mortgage.scenario-zone`                            | mobile/mobile-mortgage               | `/mortgage`                    |
 | `account-rate`                    | `mobile.mobile-pension.details`                                   | mobile/mobile-pension                | `/pension`                     |
 | `account-rate`                    | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings                | `/savings`                     |
+| `account-rate`                    | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-rate`                    | `mobile.mobile-savings.scenario-zone`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-rate`                    | `web.account-detail.balance-history`                              | web/account-detail                   | `/app/accounts/:account`       |
 | `account-rate`                    | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
@@ -555,6 +564,7 @@
 | `ownership-share`                 | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `ownership-share`                 | `mobile.mobile-account-detail.hero`                               | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `ownership-share`                 | `mobile.mobile-account-detail.quick-balance-update`               | mobile/mobile-account-detail         | `/accounts/:id`                |
+| `ownership-share`                 | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `ownership-share`                 | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `ownership-share`                 | `mobile.mobile-accounts.accounts-lists`                           | mobile/mobile-accounts               | `/accounts`                    |
 | `ownership-share`                 | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
@@ -570,6 +580,7 @@
 | `ownership-share`                 | `mobile.mobile-retirement.plan-details`                           | mobile/mobile-retirement             | `/retirement`                  |
 | `ownership-share`                 | `mobile.mobile-savings.accounts-list`                             | mobile/mobile-savings                | `/savings`                     |
 | `ownership-share`                 | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings                | `/savings`                     |
+| `ownership-share`                 | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
 | `ownership-share`                 | `mobile.sign-in.hero`                                             | mobile/sign-in                       | `/`                            |
 | `ownership-share`                 | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
 | `ownership-share`                 | `web.account-detail.balance-history`                              | web/account-detail                   | `/app/accounts/:account`       |
@@ -1000,15 +1011,19 @@
 | `safe-to-spend`                     | `mobile.mobile-budget.overview`                                   | mobile/mobile-budget            | `/budget`                      |
 | `safe-to-spend`                     | `web.budget.overview`                                             | web/budget                      | `/app/budget`                  |
 | `safe-to-spend`                     | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
+| `savings-goal-progress`             | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail    | `/accounts/:id`                |
+| `savings-goal-progress`             | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings           | `/savings`                     |
 | `savings-goal-progress`             | `web.account-detail.savings-goals`                                | web/account-detail              | `/app/accounts/:account`       |
 | `savings-goal-progress`             | `web.savings.savings-goals`                                       | web/savings                     | `/app/savings`                 |
 | `savings-interest`                  | `mobile.mobile-more-page.savings-hero-and-kpis`                   | mobile/mobile-more-page         | `/page/:key`                   |
 | `savings-interest`                  | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings           | `/savings`                     |
 | `savings-interest`                  | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
 | `savings-interest`                  | `web.savings.hero-and-kpis`                                       | web/savings                     | `/app/savings`                 |
+| `savings-total`                     | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail    | `/accounts/:id`                |
 | `savings-total`                     | `mobile.mobile-more-page.savings-hero-and-kpis`                   | mobile/mobile-more-page         | `/page/:key`                   |
 | `savings-total`                     | `mobile.mobile-more-page.savings-scenario-zone`                   | mobile/mobile-more-page         | `/page/:key`                   |
 | `savings-total`                     | `mobile.mobile-savings.hero-and-kpis`                             | mobile/mobile-savings           | `/savings`                     |
+| `savings-total`                     | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings           | `/savings`                     |
 | `savings-total`                     | `mobile.mobile-savings.scenario-zone`                             | mobile/mobile-savings           | `/savings`                     |
 | `savings-total`                     | `web.account-detail.savings-goals`                                | web/account-detail              | `/app/accounts/:account`       |
 | `savings-total`                     | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
