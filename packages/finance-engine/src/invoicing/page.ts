@@ -995,6 +995,20 @@ export function buildInvoicesCsvExport(
 
 export const DEFAULT_PRINT_BUSINESS_NAME = "Self-employed invoice";
 
+/**
+ * The phone's PDF of one invoice (S23 follow-ups ruling 3): `invoice-INV-0001.pdf`. The prefix is
+ * typed by the person, so anything but ASCII letters and digits becomes one hyphen; a number with
+ * none left gives `invoice.pdf`. The app checks the name against this shape before it is used.
+ */
+export function invoicePdfFileName(invoiceNumber: string): string {
+  const slug = invoiceNumber
+    .replaceAll(/[^A-Za-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+  return slug ? `invoice-${slug}.pdf` : "invoice.pdf";
+}
+
 export interface InvoicePrintLineItem {
   id: string;
   date: string;

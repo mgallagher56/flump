@@ -411,6 +411,10 @@
               {
                 "name": "expo-sharing",
                 "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-print",
+                "message": "Only src/data makes PDF files (S23 follow-ups ruling 3): the invoice PDF is moved to the cache exports folder and deleted when the share sheet closes. Use the PDF share exported by src/data."
               }
             ],
             "patterns": [
@@ -464,6 +468,10 @@
               {
                 "name": "expo-sharing",
                 "message": "Only src/data writes files or opens the share sheet (E12 S9): the export keeps its file in the cache folder and deletes it when the sheet closes. Use the export exported by src/data."
+              },
+              {
+                "name": "expo-print",
+                "message": "Only src/data makes PDF files (S23 follow-ups ruling 3): the invoice PDF is moved to the cache exports folder and deleted when the share sheet closes. Use the PDF share exported by src/data."
               }
             ],
             "patterns": [

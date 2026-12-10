@@ -157,6 +157,34 @@ describe("saving", () => {
     expect(store.write).not.toHaveBeenCalled();
   });
 
+  it("never writes the invoicing reads to the sealed file, whatever they hold (S23 ruling 6, follow-ups ruling 4)", async () => {
+    const store = memoryStore();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    const stop = cache.watch(queryClient, () => true);
+    const cachedKeys = Object.values(CACHED_READS).map((read) => JSON.stringify(read.key));
+    for (const key of [queryKeys.invoicingSettings(), queryKeys.workLogs(), queryKeys.invoices()]) {
+      expect(cachedKeys).not.toContain(JSON.stringify(key));
+    }
+    // Client names, emails and addresses: shown on the phone, kept in memory only.
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.invoicingSettings(),
+      queryFn: async () => ({ businessName: "Studio North Ltd", vatNumber: "GB123456789" }),
+    });
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.workLogs(),
+      queryFn: async () => [{ description: "Discovery workshop", clientName: "Albion Retail" }],
+    });
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.invoices(),
+      queryFn: async () => [{ clientName: "Albion Retail", clientAddress: "1 High Street, York" }],
+    });
+    queryClient.setQueryData(queryKeys.invoices(), [{ clientName: "Changed by a write" }]);
+    await settle();
+    stop();
+    expect(store.write).not.toHaveBeenCalled();
+  });
+
   it("a save planned before a wipe is dropped, never written after it", async () => {
     const store = memoryStore();
     let release: () => void = () => {};

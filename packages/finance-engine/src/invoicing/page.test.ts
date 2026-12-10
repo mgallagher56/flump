@@ -29,6 +29,7 @@ import {
   formatWorkLogHours,
   invoiceCardActions,
   invoiceMetaParts,
+  invoicePdfFileName,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
   isValidOptionalVatRateText,
@@ -1202,6 +1203,29 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         showVat: false,
         notes: null,
       });
+    });
+  });
+
+  describe("invoicePdfFileName", () => {
+    it("names the phone's PDF after the invoice number", () => {
+      expect(invoicePdfFileName("INV-0001")).toBe("invoice-INV-0001.pdf");
+    });
+
+    it("turns anything but ASCII letters and digits into one hyphen", () => {
+      expect(invoicePdfFileName("Façade / 2026 #7")).toBe("invoice-Fa-ade-2026-7.pdf");
+      expect(invoicePdfFileName("../../etc/passwd")).toBe("invoice-etc-passwd.pdf");
+      expect(invoicePdfFileName("--INV--")).toBe("invoice-INV.pdf");
+    });
+
+    it("falls back to a plain name when nothing is left", () => {
+      expect(invoicePdfFileName("")).toBe("invoice.pdf");
+      expect(invoicePdfFileName("£ / ?")).toBe("invoice.pdf");
+    });
+
+    it("keeps the name short", () => {
+      expect(invoicePdfFileName(`${"A".repeat(59)}-${"9".repeat(40)}`)).toBe(
+        `invoice-${"A".repeat(59)}.pdf`,
+      );
     });
   });
 

@@ -1,10 +1,12 @@
 /**
- * The real files and share sheet behind the export (E12 S9) and the invoicing CSV exports (E12 S23
- * PR D): expo-file-system's legacy calls (its download answers with the status and headers, which
- * the export needs to tell a 401 or a 429 from a file) and expo-sharing. Only `src/data` may import either module (no-restricted-imports
- * in .oxlintrc.json), so no screen can write a file or open a share sheet behind the export's back.
- * Not unit tested: the exports' tests drive `exportData.ts` and `invoicingExport.ts` with in-memory
- * stand-ins.
+ * The real files, printer and share sheet behind the export (E12 S9), the invoicing CSV exports
+ * (E12 S23 PR D) and the invoice PDF (S23 follow-ups ruling 3): expo-file-system's legacy calls (its
+ * download answers with the status and headers, which the export needs to tell a 401 or a 429 from
+ * a file), expo-print and expo-sharing. Only `src/data` may import these modules
+ * (no-restricted-imports in .oxlintrc.json), so no screen can write a file or open a share sheet
+ * behind the export's back. The exports' tests drive `exportData.ts` and `invoicingExport.ts` with
+ * in-memory stand-ins; `invoicePdfDevice.test.tsx` drives the PDF through these with the modules
+ * mocked.
  */
 
 import { requireOptionalNativeModule } from "expo";
@@ -19,10 +21,11 @@ import {
   readDirectoryAsync,
   writeAsStringAsync,
 } from "expo-file-system/legacy";
+import type * as Print from "expo-print";
 import type * as Sharing from "expo-sharing";
 import type { ExportFiles, ShareSheet } from "./exportData";
 import type { SweepFiles } from "./httpCacheSweep";
-import type { CsvFiles } from "./invoicingExport";
+import type { CsvFiles, PdfPrinter } from "./invoicingExport";
 
 /** The cache folder for the HTTP cache sweep (`httpCacheSweep.ts`, E12 S7). */
 export function createSweepFiles(): SweepFiles {
@@ -67,4 +70,42 @@ export function createShareSheet(): ShareSheet {
     isAvailable: () => sharing.isAvailableAsync(),
     share: (uri, options) => sharing.shareAsync(uri, options),
   };
+}
+
+/** A4 at 72 points to the inch, as UK invoices print (expo-print's default is US Letter). */
+const A4 = { width: 595, height: 842 };
+
+/**
+ * expo-print, required only once its native module is known to be there (as expo-sharing): a
+ * development build from before the PDF says it could not prepare the file instead of failing to
+ * start. It writes the PDF to `<cache>/Print/<uuid>.pdf` on both platforms.
+ */
+export function createPdfPrinter(): PdfPrinter {
+  if (!requireOptionalNativeModule("ExpoPrint")) {
+    return {
+      printToFile: async () => {
+        throw new Error("expo-print is not in this build");
+      },
+    };
+  }
+  return {
+    async printToFile(html) {
+      // Required as `unknown` and checked, so a module of another shape fails here, not later.
+      const print: unknown = require("expo-print");
+      if (!isPrintModule(print)) {
+        throw new Error("expo-print did not load");
+      }
+      const { uri } = await print.printToFileAsync({ html, ...A4 });
+      return { uri };
+    },
+  };
+}
+
+function isPrintModule(value: unknown): value is Pick<typeof Print, "printToFileAsync"> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "printToFileAsync" in value &&
+    typeof value.printToFileAsync === "function"
+  );
 }

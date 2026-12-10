@@ -21,7 +21,6 @@ import {
 import {
   AI_GUIDE_MARKETING_PATH,
   IMPORTS_WEB_ROUTE,
-  INVOICING_WEB_ROUTE,
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
@@ -128,7 +127,6 @@ function MorePageBody({ pageKey: key }: { pageKey: string }) {
         <Invoicing
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
-          websiteLink={webLink(shell, INVOICING_WEB_ROUTE)}
           onOpenSelfAssessment={() =>
             router.push({ pathname: "/page/[key]", params: { key: "tax" } })
           }

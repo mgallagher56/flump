@@ -104,6 +104,7 @@ describe("the invoicing entry", () => {
       "mapInvoicesToCsvRows",
       "buildInvoicesCsvExport",
       "buildInvoicePrintModel",
+      "invoicePdfFileName",
       "selectInvoicingPage",
       "hasAtMostTwoDecimals",
       "hasFieldErrors",
