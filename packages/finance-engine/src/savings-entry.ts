@@ -26,7 +26,7 @@ export {
   type RecordedBalance,
   type RecordedReturnResult,
 } from "./recorded-return.js";
-export { roundEstimate } from "./round-estimate.js";
+export { formatEstimate, roundEstimate } from "./round-estimate.js";
 export type { SavingsInterestEstimate } from "./savings-interest.js";
 export {
   DEFAULT_FORECAST_YEARS,

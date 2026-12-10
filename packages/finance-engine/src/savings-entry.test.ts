@@ -57,6 +57,7 @@ describe("the savings entry", () => {
       "formatSavingsDuration",
       "formatSavingsYears",
       "roundEstimate",
+      "formatEstimate",
       "getUkTaxYearContext",
       "formatFigureWorking",
     ] satisfies Array<keyof typeof entry>) {
