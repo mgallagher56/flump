@@ -12,11 +12,15 @@ appId: app.flump.mobile
     file: tap-tab.yaml
     env:
       TAB: "tab-more"
-# The More list's Sign out is its last row; on a short screen it is below the fold.
+# Sign out is More's last row, but the build's version line and the page's foot sit under it, so
+# it reaches the middle (one swipe on the iPhone) and is centred, as in flows/sign-out.yaml: with
+# the tab bar below, iOS counts a row under the bar as on screen. Not invited's own Sign out sits
+# mid-screen already.
 - scrollUntilVisible:
     element:
       text: "Sign out"
     direction: DOWN
+    centerElement: true
     timeout: 10000
 - tapOn: "Sign out"
 - extendedWaitUntil:

@@ -16,6 +16,8 @@
 # and so every LABEL qualified and the one highest on screen was tapped; Not invited's own Sign out
 # sits higher than the alert's. Not `childOf: {text: TITLE}`: Maestro resolves a text match to the
 # deepest element, the title's own label, which has no children.)
+# Maestro has no selector for the alert itself: its iOS tree gives no element type, and `css` is
+# for web views only.
 appId: app.flump.mobile
 ---
 - assertTrue:
