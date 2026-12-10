@@ -1,16 +1,18 @@
 # Taps a native alert's button on both platforms. Takes BUTTON ("positive" or "negative"; anything
-# else fails at once on both platforms) and LABEL (the button's visible text).
+# else fails at once on both platforms), LABEL (the button's visible text) and TITLE (the alert's
+# title as a Maestro regex, `?` escaped as `\\?`, from the ConfirmDialog title in src/).
 #
 # Android: AlertDialog assigns fixed resource ids (android:id/button1 for positive,
 # android:id/button2 for negative), which avoids matching an identically named button behind the
 # dialog.
 #
-# iOS: there are no such ids, and the system alert carries no test id to anchor childOf or
-# containsDescendants on, so a plain `text: ${LABEL}` could hit the same-named button behind the
-# alert ("Delete record" on the Self Assessment form, "Sign out" on More). Maestro 2.12.1 has no
-# negative index, so this counts the LABEL matches and taps the last one: the alert sits in its own
-# window above the app, which XCUITest lists after the app's own views. (Maestro docs recipe
-# "get the last matching element".)
+# iOS: there are no such ids, and a same-named button often sits behind the alert ("Sign out" on
+# More, "Delete record" on the Self Assessment form). The alert is the one element that holds both
+# its title and its buttons, and nothing behind it holds its title, so the tap is limited to
+# `childOf` the deepest element containing both TITLE and LABEL. (Not `childOf: {text: TITLE}`:
+# Maestro resolves that to the deepest match, the title's own label, which has no children. And not
+# "the last LABEL match", used until 10 December 2026: Maestro orders matches by screen position,
+# so the row behind won whenever it sat lower on the screen than the alert's buttons.)
 appId: app.flump.mobile
 ---
 - assertTrue:
@@ -19,6 +21,9 @@ appId: app.flump.mobile
 - assertTrue:
     condition: ${!!LABEL}
     label: confirm-alert LABEL is set
+- assertTrue:
+    condition: ${!!TITLE}
+    label: confirm-alert TITLE is set
 - runFlow:
     when:
       platform: Android
@@ -39,28 +44,11 @@ appId: app.flump.mobile
     commands:
       - extendedWaitUntil:
           visible:
-            text: ${LABEL}
+            text: ${TITLE}
           timeout: 10000
-      - evalScript: ${output.confirmAlertLast = 0}
-      - evalScript: ${output.confirmAlertDone = false}
-      - repeat:
-          while:
-            true: ${!output.confirmAlertDone}
-          commands:
-            - runFlow:
-                when:
-                  visible:
-                    text: ${LABEL}
-                    index: ${output.confirmAlertLast + 1}
-                commands:
-                  - evalScript: ${output.confirmAlertLast = output.confirmAlertLast + 1}
-            - runFlow:
-                when:
-                  notVisible:
-                    text: ${LABEL}
-                    index: ${output.confirmAlertLast + 1}
-                commands:
-                  - evalScript: ${output.confirmAlertDone = true}
       - tapOn:
           text: ${LABEL}
-          index: ${output.confirmAlertLast}
+          childOf:
+            containsDescendants:
+              - text: ${TITLE}
+              - text: ${LABEL}

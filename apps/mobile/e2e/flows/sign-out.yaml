@@ -28,6 +28,7 @@ appId: app.flump.mobile
     env:
       BUTTON: "negative"
       LABEL: "Cancel"
+      TITLE: "Sign out of Flump\\?"
 # The More list is behind the dialog all along, so wait for the dialog itself to go.
 - extendedWaitUntil:
     notVisible: "Sign out of Flump\\?"

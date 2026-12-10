@@ -28,6 +28,7 @@ appId: app.flump.mobile
     env:
       BUTTON: "positive"
       LABEL: "Sign out"
+      TITLE: "Sign out of Flump\\?"
 - extendedWaitUntil:
     visible: "Create account"
     timeout: 60000

@@ -122,12 +122,13 @@ appId: app.flump.mobile
     visible: "It will no longer count towards your estimate. This cannot be undone."
     timeout: 10000
 # The platform alert's confirm button: its own label is the form's button's, so Android taps by
-# resource id and iOS taps by label.
+# resource id and iOS taps the button inside the alert titled TITLE.
 - runFlow:
     file: ../subflows/confirm-alert.yaml
     env:
       BUTTON: "positive"
       LABEL: "Delete record"
+      TITLE: "Delete Teaching\\?"
 - extendedWaitUntil:
     visible:
       id: "self-assessment-source-toast"
