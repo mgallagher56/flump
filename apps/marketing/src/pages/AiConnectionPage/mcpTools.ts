@@ -61,6 +61,12 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
       "Your UK tax position for a tax year, from your saved salary and tax records. It shows income by source and the Income Tax bands for your region. It also shows Class 4 National Insurance on self-employed profit and where income sits against the Personal Allowance taper.",
   },
   {
+    name: "list_work_log",
+    kind: "read",
+    description:
+      "Your self-employed work log entries between two dates: date, hours, rate, amount and whether each is on an invoice. Client names and notes are never sent.",
+  },
+  {
     name: "get_retirement_picture",
     kind: "read",
     description:
@@ -95,6 +101,12 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     kind: "stage",
     description:
       "Stages your own account list and month-end balances as an import for you to review. It saves nothing: you check and confirm the import in Flump.",
+  },
+  {
+    name: "stage_changes",
+    kind: "stage",
+    description:
+      "Proposes adding, changing or deleting your work log entries for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself.",
   },
   {
     name: "get_import_status",
