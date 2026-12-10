@@ -16,6 +16,8 @@ import { numericTransformer } from "./numeric.transformer";
  */
 @Entity("account_goals")
 @Index("IDX_account_goals_user_account", ["userId", "accountId"])
+// Leads with account_id for the accounts foreign key (an account's delete cascades through it).
+@Index("IDX_account_goals_account_id", ["accountId"])
 @Check("CHK_account_goals_target_amount", `"target_amount" IS NULL OR "target_amount" >= 0`)
 export class AccountGoal {
   @PrimaryGeneratedColumn("uuid")

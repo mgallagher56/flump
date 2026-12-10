@@ -83,6 +83,7 @@ describe("HTTP success status", () => {
     expect(creates.sort()).toEqual(
       [
         "accounts.create",
+        "accounts.createGoal",
         "accounts.createMortgageWithProperty",
         "bankConnections.connect",
         "beta.createInvite",
