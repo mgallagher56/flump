@@ -1640,6 +1640,42 @@ describe("BudgetContainer behaviour around saved data", () => {
     render(<BudgetContainer />);
     fireEvent.click(screen.getByTestId("budget-link-notice-choose"));
     expect(screen.getByTestId("budget-editor")).toBeDefined();
+    expect(screen.getByTestId("budget-editor-use-link-old-rent")).toBeDefined();
+  });
+
+  it("Edit budget alone offers no saved figure on any entry until the person chooses to replace one", () => {
+    // Rows carry no income type and a name decides nothing, so the take-home offer could land on
+    // self-employed or rental income: it shows only once the person asks to pick an entry.
+    mockLoaderData = {
+      ...baseLoaderData,
+      budgetEntries: [
+        groceries,
+        row({
+          id: "pay",
+          name: "Salary after tax",
+          category: "income",
+          amount: 2000,
+          isIncome: true,
+        }),
+        row({
+          id: "flat",
+          name: "Rent from the flat",
+          category: "income",
+          amount: 900,
+          isIncome: true,
+        }),
+      ],
+      userProfile: salaryProfile,
+    };
+    render(<BudgetContainer />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    expect(screen.queryByTestId("budget-editor-use-link-pay")).toBeNull();
+    expect(screen.queryByTestId("budget-editor-use-link-flat")).toBeNull();
+    // The notice inside the editor still offers to choose.
+    fireEvent.click(screen.getByTestId("budget-link-notice-choose"));
+    expect(screen.getByTestId("budget-editor-use-link-pay")).toBeDefined();
+    expect(screen.getByTestId("budget-editor-use-link-flat")).toBeDefined();
+    expect(screen.queryByTestId("budget-link-notice-choose")).toBeNull();
   });
 
   it("?setup=common arriving on the open page opens the wizard", () => {

@@ -11,8 +11,8 @@ export interface BudgetLinkNoticeProps {
   /** Adds the saved figure as its own linked entry. Rejects when the save failed; the page says why. */
   onAdd: (offer: BudgetLinkOffer) => Promise<void>;
   /**
-   * Opens the editor, where each of the person's entries offers to be replaced by the saved figure.
-   * Left out inside the editor, where those buttons are already on the entries.
+   * Turns on choosing: the person's entries then offer to be replaced by the saved figure (opening
+   * the editor first from the page). Left out once choosing, when those buttons are on the entries.
    */
   onChooseEntry?: () => void;
 }

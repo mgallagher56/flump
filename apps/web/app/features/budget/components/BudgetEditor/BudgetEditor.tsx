@@ -86,7 +86,8 @@ export interface BudgetEditorProps {
   /**
    * Saved figures not in the budget yet (an income or housing row of the person's own is already
    * there): each listed row gets a button that replaces it with the saved figure. The page's
-   * notice offers to add the figure as its own entry instead.
+   * notice offers to add the figure as its own entry instead. The page passes them only once the
+   * person chose to replace one of their entries, so plain editing shows none.
    */
   linkOffers?: Array<BudgetLinkOffer>;
   /**
