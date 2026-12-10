@@ -38,10 +38,11 @@ const SavedPair = CreateMortgageWithPropertyResponse.extend({
   property: SavedAccount,
 }).loose();
 const Deleted = DeleteAccountResponse.loose();
-/** The pair as saved, each side read as loosely as one account. */
+/** The pair and any other mortgages as saved, each row read as loosely as one account. */
 const SavedHomePair = SaveHomePairResponse.extend({
   property: SavedAccount.nullable(),
   mortgage: SavedAccount.nullable(),
+  otherMortgages: SavedAccount.array().optional(),
 }).loose();
 const DeletedPair = DeleteHomePairResponse.loose();
 
