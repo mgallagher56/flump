@@ -61,6 +61,23 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     fields: Edit,
     expected: Date,
   ): Promise<{ updatedAt: Date }>;
+  /**
+   * What an edit's undo keeps, from the target's prior values: at least the edited fields, plus
+   * any value the domain write derives from them (the work log's amount), so the undo can put the
+   * record back exactly as it was.
+   */
+  editSnapshot(prior: JsonObject, edited: Edit): JsonObject;
+  /**
+   * Writes an edit's snapshot back at `expected` only (a 412, 404 or 409 keeps the record), with
+   * every stored value as it was: a derived value comes from the snapshot, never recalculated.
+   */
+  undoEdit(
+    em: EntityManager,
+    userId: string,
+    id: string,
+    snapshot: JsonValue,
+    expected: Date,
+  ): Promise<{ updatedAt: Date }>;
   applyDelete(
     em: EntityManager,
     userId: string,

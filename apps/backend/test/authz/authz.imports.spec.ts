@@ -1,5 +1,9 @@
 import "reflect-metadata";
-import { CreateAccountResponse, ImportBatchResponse } from "@flump/api-contract";
+import {
+  CreateAccountResponse,
+  CreateMcpTokenResponse,
+  ImportBatchResponse,
+} from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AccountDetail } from "../../src/entities/account-detail.entity";
 import { Account } from "../../src/entities/account.entity";
@@ -132,6 +136,25 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
       expect((await revert(token, MISSING_ID)).status).toBe(401);
     }
     expect(await batches().count()).toBe(0);
+  });
+
+  it("a minted MCP token gets 401 on preview, commit and revert of its owner's batch", async () => {
+    const minted = await h.call("post", "/mcp-tokens", h.tokens.a, {
+      name: "agent",
+      expiryDays: 30,
+    });
+    expect(minted.status).toBe(201);
+    const pat = parseBody(CreateMcpTokenResponse, minted.body).rawToken;
+    const staged = await stage(h.tokens.a, simple());
+    expect(staged.status).toBe(201);
+    const batchId = staged.body.batchId;
+
+    expect((await preview(pat, batchId)).status).toBe(401);
+    expect((await commit(pat, batchId)).status).toBe(401);
+    expect((await revert(pat, batchId)).status).toBe(401);
+    // Refused before the batch is touched: still staged, nothing written live.
+    expect((await batches().findOneByOrFail({ id: batchId })).status).toBe("staged");
+    expect(await details().count()).toBe(0);
   });
 
   it("stage stores the batch, touches nothing live, and returns refs and counts, never names", async () => {

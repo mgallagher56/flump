@@ -30,7 +30,9 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   // The caller's own WorkOS session (mobile sign-out, E12 S2b): identity is platform code.
   session: [],
   banking: ["snapshots"],
-  imports: ["snapshots", "finance"],
+  // invoicing: the agent change-set work log handler calls the EntityManager-taking
+  // `work-log-writes.ts` functions only, never invoicing.service (signed by fable-decider, 10 Dec 2026).
+  imports: ["snapshots", "finance", "invoicing"],
   finance: ["banking", "snapshots"],
   privacy: ["banking"],
   profile: ["banking", "privacy", "snapshots"],

@@ -7,6 +7,7 @@ import {
   NotFoundException,
   PreconditionFailedException,
 } from "@nestjs/common";
+import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
 import type {
@@ -23,8 +24,6 @@ import type { ChangeHandler } from "./change-handler";
 import { handlerFor } from "./change-registry";
 
 /** Staging, review, commit and undo of change sets, behind ImportsService (spec sections 1, 4). */
-
-const SCHEMA_KEY_PATH = /^[A-Za-z0-9_.]{1,128}$/;
 
 export interface ParsedStageChanges {
   key: string;
@@ -69,15 +68,40 @@ export function parseStageChanges(input: StageChangesInput): ParsedStageChanges 
   };
 }
 
-/** The first schema problem of a row's fields as a change error: a key path, never a value. */
-function fieldsError(ref: string, error: ZodError): ChangeError {
+/**
+ * The part of an issue path made of the schema's own object keys: it stops at the first segment
+ * that is not a key of an object shape (a record's key, an array index), so a key the caller chose
+ * is never echoed back. Null when not even the first segment is a schema key.
+ */
+function schemaKeyPath(schema: z.ZodType, path: ReadonlyArray<PropertyKey>): string | null {
+  const keys: Array<string> = [];
+  let node: unknown = schema;
+  for (const segment of path) {
+    while (node instanceof z.ZodOptional || node instanceof z.ZodNullable) {
+      node = node.unwrap();
+    }
+    if (
+      !(node instanceof z.ZodObject) ||
+      typeof segment !== "string" ||
+      !Object.hasOwn(node.shape, segment)
+    ) {
+      break;
+    }
+    keys.push(segment);
+    node = node.shape[segment];
+  }
+  return keys.length > 0 ? keys.join(".") : null;
+}
+
+/** The first schema problem of a row's fields as a change error: a schema key path, never a value. */
+function fieldsError(ref: string, schema: z.ZodType, error: ZodError): ChangeError {
   const issue = error.issues[0];
   // An unknown key is the caller's text, not a schema key: it is never echoed back.
   if (issue?.code === "unrecognized_keys") {
     return { ref, code: "unknown_field" };
   }
-  const path = issue?.path.join(".") ?? "";
-  return { ref, code: "invalid_fields", ...(SCHEMA_KEY_PATH.test(path) && { field: path }) };
+  const field = issue ? schemaKeyPath(schema, issue.path) : null;
+  return { ref, code: "invalid_fields", ...(field !== null && { field }) };
 }
 
 /** A field value as the form would store it: text trimmed, empty text and absence as null. */
@@ -159,12 +183,12 @@ async function validateOne(
     if (row.targetId !== undefined || row.version !== undefined) {
       return { ref, code: "unknown_field" };
     }
-    const parsed = handler.addSchema?.safeParse(row.fields ?? {});
-    if (!parsed) {
+    if (!handler.addSchema) {
       return { ref, code: "kind_not_available" };
     }
+    const parsed = handler.addSchema.safeParse(row.fields ?? {});
     if (!parsed.success) {
-      return fieldsError(ref, parsed.error);
+      return fieldsError(ref, handler.addSchema, parsed.error);
     }
     return { ref, kind, action, fields: toJsonObject(parsed.data) };
   }
@@ -195,12 +219,12 @@ async function validateOne(
   if (action === "delete") {
     return { ref, kind, action, targetId, baseEtag: load.etag, prior: load.prior };
   }
-  const parsed = handler.editSchema?.safeParse(row.fields ?? {});
-  if (!parsed) {
+  if (!handler.editSchema) {
     return { ref, code: "kind_not_available" };
   }
+  const parsed = handler.editSchema.safeParse(row.fields ?? {});
   if (!parsed.success) {
-    return fieldsError(ref, parsed.error);
+    return fieldsError(ref, handler.editSchema, parsed.error);
   }
   const fields = toJsonObject(parsed.data);
   if (Object.keys(fields).length === 0 || isNoChange(fields, load.prior)) {
@@ -334,12 +358,8 @@ async function applyOne(
     }
     const fields = handler.editSchema.parse(change.fields);
     const edited = await handler.applyEdit(m, userId, targetId, fields, expected);
-    const prior = change.prior ?? {};
-    // Only the edited fields go back on undo; the rest were not touched by this change.
-    const snapshot: JsonObject = {};
-    for (const key of Object.keys(toJsonObject(fields))) {
-      snapshot[key] = prior[key] ?? null;
-    }
+    // The handler keeps the edited fields' prior values and any value derived from them.
+    const snapshot = handler.editSnapshot(change.prior ?? {}, fields);
     return { ...base, targetId, writtenEtag: etagFor(edited.updatedAt), snapshot };
   }
   const deleted = await handler.applyDelete(m, userId, targetId, expected);
@@ -383,10 +403,26 @@ export async function applyChanges(
   return undo;
 }
 
+/** A Postgres integrity constraint violation (SQLSTATE class 23: foreign key, unique, check). */
+const isIntegrityViolation = (error: unknown): boolean => {
+  if (!(error instanceof QueryFailedError)) {
+    return false;
+  }
+  const driverError: unknown = error.driverError;
+  return (
+    typeof driverError === "object" &&
+    driverError !== null &&
+    "code" in driverError &&
+    typeof driverError.code === "string" &&
+    driverError.code.startsWith("23")
+  );
+};
+
 /**
  * Undoes a committed change set, last change first. Each change is undone only while its record is
  * still as the commit left it (its version is the one written), each in a savepoint, so a record
- * changed since, or a domain refusal, keeps it and leaves no trace. An add is deleted, an edit gets
+ * changed since, a domain refusal, or a database integrity error (a link that no longer holds)
+ * keeps it and leaves no trace. An add is deleted, an edit gets
  * its prior fields back, and a delete is restored with its id and creation time.
  */
 export async function revertChanges(
@@ -401,7 +437,11 @@ export async function revertChanges(
       const outcome = await m.transaction((sp) => revertOne(sp, userId, handler, entry));
       result[outcome]++;
     } catch (error) {
-      if (error instanceof HttpException || error instanceof ZodError) {
+      if (
+        error instanceof HttpException ||
+        error instanceof ZodError ||
+        isIntegrityViolation(error)
+      ) {
         result.kept++;
         continue;
       }
@@ -429,15 +469,6 @@ async function revertOne(
     await handler.applyDelete(m, userId, entry.targetId, written);
     return "removed";
   }
-  if (!handler.editSchema) {
-    return "kept";
-  }
-  await handler.applyEdit(
-    m,
-    userId,
-    entry.targetId,
-    handler.editSchema.parse(entry.snapshot),
-    written,
-  );
+  await handler.undoEdit(m, userId, entry.targetId, entry.snapshot, written);
   return "restored";
 }

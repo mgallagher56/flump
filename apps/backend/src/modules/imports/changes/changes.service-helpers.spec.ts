@@ -4,10 +4,11 @@ import {
   NotFoundException,
   PreconditionFailedException,
 } from "@nestjs/common";
+import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
-import type { StagedChange, UndoEntry } from "../../../entities/import-batch.entity";
+import type { JsonObject, StagedChange, UndoEntry } from "../../../entities/import-batch.entity";
 import { caught } from "../../../testing/caught";
 import type { ChangeError } from "../imports.types";
 import type { ChangeHandler, StageLoad } from "./change-handler";
@@ -34,6 +35,9 @@ const EditSchema = z.strictObject({
   label: z.string().min(1).optional(),
   hours: z.number().min(0).optional(),
   note: z.string().nullable().optional(),
+  // A record and a nested object, as later kinds may have: only schema keys are ever echoed.
+  tags: z.record(z.string(), z.number()).optional(),
+  when: z.strictObject({ day: z.number() }).nullable().optional(),
 });
 
 /** The fake kind's live records, by id. */
@@ -60,7 +64,20 @@ const fake = {
     calls.push(`delete:${id}`);
     return { snapshot: { id } };
   }),
-  restore: vi.fn(async (): Promise<"restored" | "kept"> => "restored"),
+  // The handler decides an edit's undo data: here the edited hours and a derived total.
+  editSnapshot: vi.fn((prior: JsonObject) => ({ hours: prior.hours ?? null, total: 99 })),
+  undoEdit: vi.fn(async (_m: EntityManager, _u: string, id: string) => {
+    calls.push(`undo-edit:${id}`);
+    return { updatedAt: T2 };
+  }),
+  restore: vi.fn(
+    async (_m: EntityManager, _u: string, snapshot: unknown): Promise<"restored" | "kept"> => {
+      const id =
+        typeof snapshot === "object" && snapshot !== null && "id" in snapshot ? snapshot.id : null;
+      calls.push(`restore:${String(id)}`);
+      return "restored";
+    },
+  ),
   project: vi.fn((change: StagedChange) => ({ title: `t:${change.ref}`, fields: [] })),
 } satisfies ChangeHandler;
 
@@ -130,6 +147,28 @@ describe("validateChanges", () => {
       "invalid_fields with the schema key path",
       { ref: "r", kind: "work_log", action: "add", fields: { label: "x", hours: -1 } },
       { code: "invalid_fields", field: "hours" },
+    ],
+    [
+      "invalid_fields naming only the record's schema key, never the caller's nested key",
+      {
+        ref: "r",
+        kind: "work_log",
+        action: "edit",
+        targetId: uuid(1),
+        fields: { tags: { agentChosen: "x" } },
+      },
+      { code: "invalid_fields", field: "tags" },
+    ],
+    [
+      "invalid_fields with a nested object's schema key path",
+      {
+        ref: "r",
+        kind: "work_log",
+        action: "edit",
+        targetId: uuid(1),
+        fields: { when: { day: "x" } },
+      },
+      { code: "invalid_fields", field: "when.day" },
     ],
     [
       "unknown_field without echoing the key",
@@ -371,14 +410,14 @@ describe("applyChanges", () => {
         writtenEtag: ETAG_T2,
         snapshot: null,
       },
-      // Only the edited field's prior value is kept for the undo.
+      // The undo data is the handler's edit snapshot of the staged prior.
       {
         ref: "e",
         kind: "work_log",
         action: "edit",
         targetId: uuid(1),
         writtenEtag: ETAG_T2,
-        snapshot: { hours: 3 },
+        snapshot: { hours: 3, total: 99 },
       },
       {
         ref: "d",
@@ -443,8 +482,10 @@ describe("revertChanges", () => {
     ]);
     expect(result).toEqual({ restored: 2, removed: 1, kept: 0 });
     expect(fake.restore).toHaveBeenCalledWith(m, OWNER, { id: uuid(6) });
-    expect(calls).toEqual([`edit:${uuid(5)}`, `delete:${uuid(4)}`]);
-    expect(fake.applyEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T2);
+    expect(calls).toEqual([`restore:${uuid(6)}`, `undo-edit:${uuid(5)}`, `delete:${uuid(4)}`]);
+    // The edit's snapshot goes to the handler's undo as stored, at the version the commit wrote.
+    expect(fake.undoEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T2);
+    expect(fake.applyEdit).not.toHaveBeenCalled();
     expect(fake.applyDelete).toHaveBeenCalledWith(m, OWNER, uuid(4), T2);
     // Each change in its own savepoint, so a refusal leaves no trace.
     expect(transaction).toHaveBeenCalledTimes(3);
@@ -452,7 +493,7 @@ describe("revertChanges", () => {
 
   it("keeps a record changed since, refused by the domain, or whose id is in use again", async () => {
     fake.applyDelete.mockRejectedValueOnce(new PreconditionFailedException());
-    fake.applyEdit.mockRejectedValueOnce(new ConflictException());
+    fake.undoEdit.mockRejectedValueOnce(new ConflictException());
     fake.restore.mockResolvedValueOnce("kept");
     const result = await revertChanges(m, OWNER, [
       entry({ ref: "a", action: "add" }),
@@ -470,8 +511,28 @@ describe("revertChanges", () => {
     expect(fake.restore).not.toHaveBeenCalled();
   });
 
-  it("lets an unexpected error through", async () => {
-    const boom = new Error("database down");
+  it("keeps an entry whose undo hits a database integrity error, and undoes the rest", async () => {
+    const fkViolation = new QueryFailedError(
+      "INSERT",
+      [],
+      Object.assign(new Error("fk"), { code: "23503" }),
+    );
+    fake.restore.mockRejectedValueOnce(fkViolation);
+    const result = await revertChanges(m, OWNER, [
+      entry({ ref: "a", action: "add", targetId: uuid(4) }),
+      entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6) } }),
+    ]);
+    expect(result).toEqual({ restored: 0, removed: 1, kept: 1 });
+    expect(calls).toEqual([`delete:${uuid(4)}`]);
+  });
+
+  it.each([
+    ["an unexpected error", new Error("database down")],
+    [
+      "a database error outside the integrity class",
+      new QueryFailedError("x", [], Object.assign(new Error("deadlock"), { code: "40P01" })),
+    ],
+  ])("lets %s through", async (_label, boom) => {
     fake.applyDelete.mockRejectedValueOnce(boom);
     await expect(revertChanges(m, OWNER, [entry({ ref: "a", action: "add" })])).rejects.toBe(boom);
   });
