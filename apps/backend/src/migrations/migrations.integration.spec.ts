@@ -2451,6 +2451,33 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await ds.query("SELECT count(*)::int AS n FROM bank_connections")).toEqual([{ n: 3 }]);
     });
 
+    // Staging, 10 Dec 2026: three rows demo mode wrote before 10 Nov made up() refuse at boot.
+    it("drops the column over names demo mode wrote, matched by the exact id", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await insertNamed("u1", "monzo", "Monzo Bank (Demo)");
+      await insertNamed("u2", "starling", "Starling Bank (Demo)");
+      await insertNamed("u3", "revolut", "Revolut (Demo)");
+      await insertNamed("u4", "barclays", "Barclays Bank");
+      // Demo mode's fallback for an id not in its list.
+      await insertNamed("u5", "acme", "External Bank (Demo)");
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      expect(await nameColumn()).toEqual([]);
+    });
+
+    it("refuses a demo name stored against another id or another case of the id", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await insertNamed("u1", "monzo", "Revolut (Demo)");
+      // Demo mode looked the id up as given, so "MONZO" got the fallback, never Monzo's name.
+      await insertNamed("u2", "MONZO", "Monzo Bank (Demo)");
+      await insertNamed("u3", "revolut", "Revolut (Demo)");
+      const up = runUpInTransaction(new DropBankConnectionInstitutionName1795790000000());
+      await expect(up).rejects.toThrow("refused: 2 of 3 bank_connections rows");
+      expect(await nameColumn()).toEqual([{ is_nullable: "NO", data_type: "character varying" }]);
+    });
+
     it("refuses, with counts and no names, when a stored name differs, and changes nothing", async () => {
       await ds.runMigrations();
       await undoThrough(NAME);
