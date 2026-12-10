@@ -27,7 +27,7 @@ describe("McpTokenList", () => {
 
     expect(screen.getByText("Claude Desktop")).toBeOnTheScreen();
     expect(screen.getByText("Active")).toBeOnTheScreen();
-    expect(screen.getByText("Can prepare imports")).toBeOnTheScreen();
+    expect(screen.getByText("Can propose changes")).toBeOnTheScreen();
     expect(screen.getByText("Last used 9 Nov 2026")).toBeOnTheScreen();
     expect(screen.getByText("1,234 requests")).toBeOnTheScreen();
 

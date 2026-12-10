@@ -41,8 +41,12 @@ describe("write tools (re-plan PR D)", () => {
     await h?.close();
   });
 
-  it("registers exactly stage_import and get_import_status; no tool can commit, revert or delete", () => {
-    expect(WRITE_TOOLS.map((t) => t.name)).toEqual(["stage_import", "get_import_status"]);
+  it("registers exactly stage_import, stage_changes and get_import_status; no tool can commit, revert or delete", () => {
+    expect(WRITE_TOOLS.map((t) => t.name)).toEqual([
+      "stage_import",
+      "stage_changes",
+      "get_import_status",
+    ]);
     expect(
       FLUMP_TOOLS.map((t) => t.name).filter((n) => /commit|revert|delete|undo/.test(n)),
     ).toEqual([]);

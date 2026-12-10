@@ -2,14 +2,14 @@ import { MCP_NOTICE } from "@flump/finance-engine";
 import { defineFlumpTool } from "../../define-tool.js";
 import { batchIdSchema, importBatchResult, requireImports, toBatchResult } from "./common.js";
 
-/** Reads back one of the user's import batches (E17 re-plan PR D). Refs and counts only. */
+/** Reads back one of the user's import batches or change sets. Refs, codes and counts only. */
 export const getImportStatus = defineFlumpTool({
   name: "get_import_status",
   title: "Import status",
   description:
-    "The status of an import batch staged with stage_import: staged (waiting for the user to review and commit it in Flump), committed (the user committed it, with counts of rows written, unchanged and skipped), reverted (the user undid it) or expired (never committed; nothing was saved). Use it after sending the user to reviewUrl. It cannot commit anything.",
+    "The status of a batch staged with stage_import or stage_changes: staged (waiting for the user to review it in Flump), committed (the user saved it, with counts of rows saved, unchanged, skipped or in conflict), reverted (the user undid it) or expired (nothing from it was saved). Use it after sending the user to reviewUrl. It cannot save anything.",
   input: {
-    batchId: batchIdSchema.describe("The batchId returned by stage_import"),
+    batchId: batchIdSchema.describe("The batchId returned by stage_import or stage_changes"),
   },
   result: importBatchResult,
   async handler({ batchId }, ctx) {

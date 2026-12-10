@@ -323,13 +323,13 @@ describe("ConnectAi", () => {
     await user.press(screen.getByTestId("mcp-token-expiry"));
     await user.press(screen.getByText("1 year"));
     await user.press(
-      screen.getByRole("switch", { name: "Let this connection prepare imports for you to review" }),
+      screen.getByRole("switch", { name: "Let this connection propose changes for you to review" }),
     );
     await user.press(screen.getByTestId("confirm-generate-token"));
 
     await waitFor(() => expect(screen.getByTestId("new-token-banner")).toBeOnTheScreen());
     expect(screen.getByTestId("new-token-banner-value")).toHaveTextContent(SAMPLE_RAW_TOKEN);
-    expect(screen.getByText("Can prepare imports")).toBeOnTheScreen();
+    expect(screen.getByText("Can propose changes")).toBeOnTheScreen();
     expect(screen.getByTestId("connect-ai-imports")).toBeOnTheScreen();
 
     // Always sends anonymizeInstitutions: true and idempotencyKey: false.

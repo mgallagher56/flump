@@ -146,6 +146,7 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
 
 export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
   kind: "work_log",
+  shortIdKind: "wl",
   actions: ["add", "edit", "delete"],
   addSchema: CreateWorkLogEntryRequest,
   editSchema: UpdateWorkLogEntryRequest,

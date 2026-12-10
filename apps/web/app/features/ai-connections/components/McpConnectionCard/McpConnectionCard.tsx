@@ -49,11 +49,11 @@ export const EXPORT_FAILED = "The summary could not be loaded. Try again in a mo
 /** The only messages the card shows; anything else falls back to a fixed line. */
 const SAFE_MESSAGES = new Set([TOKENS_UNAVAILABLE, CREATE_FAILED, REVOKE_FAILED, RATE_LIMITED]);
 
-/** The opt-in write scope (E17 re-plan section 5): stage only, never commit. */
+/** The opt-in write scope: proposes changes for the user to review and save, never saves. */
 export const STAGE_SCOPE = "write:stage";
-export const STAGING_TOGGLE_LABEL = "Let this connection prepare imports for you to review";
+export const STAGING_TOGGLE_LABEL = "Let this connection propose changes for you to review";
 export const STAGING_TOGGLE_HINT =
-  "The assistant can prepare balances, such as from a spreadsheet, as an import. Nothing is saved until you review it and confirm in Flump. It cannot confirm imports or delete anything. Off by default.";
+  "The assistant can propose adding, changing and deleting your records. Nothing is saved until you review the changes and save them in Flump. Off by default.";
 const EXPIRY_OPTIONS = TOKEN_EXPIRY_DAYS.map((d) => ({
   value: String(d),
   label: { 7: "7 days", 30: "30 days", 90: "90 days (default)", 365: "1 year" }[d],
@@ -318,7 +318,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               </StatusBadge>
               {tok.scopes.includes(STAGE_SCOPE) ? (
                 <StatusBadge size="sm" variant="neutral">
-                  Can prepare imports
+                  Can propose changes
                 </StatusBadge>
               ) : null}
             </div>

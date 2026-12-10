@@ -1,5 +1,6 @@
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 import { connectTestClient } from "../testing/client.js";
 import {
   emptyUser,
@@ -323,5 +324,56 @@ describe("provider names in any case (unit)", () => {
     expect(collectDescriptionViolations("MOVE IT TO MONZO")).toEqual([
       expect.objectContaining({ kind: "provider-name", detail: "Monzo" }),
     ]);
+  });
+});
+
+describe("staging results never carry staged fields or titles (change-set spec PR C)", () => {
+  /** Every key anywhere in a JSON value. */
+  const keysOf = (value: unknown): Array<string> =>
+    Array.isArray(value)
+      ? value.flatMap(keysOf)
+      : value && typeof value === "object"
+        ? Object.entries(value).flatMap(([k, v]) => [k, ...keysOf(v)])
+        : [];
+
+  it("stage_changes and get_import_status return refs, codes and counts only", async () => {
+    const h = await connectTestClient(emptyUser);
+    try {
+      const fields = {
+        date: "2026-01-12",
+        description: "STAGED_TEXT_Acme retainer",
+        hoursWorked: 3.25,
+        hourlyRate: 987.65,
+      };
+      const staged: unknown = await h.callJson("stage_changes", {
+        idempotencyKey: "policy-key-0001",
+        changes: [
+          { ref: "c1", kind: "work_log", action: "add", fields },
+          {
+            ref: "c2",
+            kind: "work_log",
+            action: "delete",
+            id: "wl_0123456789ab",
+            fields: { description: "STAGED_TEXT_on a delete" },
+          },
+        ],
+      });
+      const { batchId } = z
+        .object({ result: z.object({ batchId: z.string() }) })
+        .parse(staged).result;
+      const status: unknown = await h.callJson("get_import_status", { batchId });
+      for (const out of [staged, status]) {
+        expect(collectToolOutputViolations(out)).toEqual([]);
+        const keys = keysOf(out);
+        expect(keys).not.toContain("fields");
+        expect(keys).not.toContain("title");
+        expect(keys).not.toContain("description");
+        const text = JSON.stringify(out);
+        expect(text).not.toContain("STAGED_TEXT_");
+        expect(text).not.toContain("987.65");
+      }
+    } finally {
+      await h.close();
+    }
   });
 });

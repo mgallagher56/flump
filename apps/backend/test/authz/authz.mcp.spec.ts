@@ -12,6 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-
 import { AgentAuditEvent } from "../../src/entities/agent-audit-event.entity";
 import { ImportBatch } from "../../src/entities/import-batch.entity";
 import { McpToken } from "../../src/entities/mcp-token.entity";
+import { WorkLogEntry } from "../../src/entities/work-log-entry.entity";
 import { OWNER_KEY } from "../../src/migrations/AccountDetailsOwnerKey1795510000000";
 import { AgentDataService } from "../../src/modules/agent/agent-data.service";
 import { McpService } from "../../src/modules/agent/mcp.service";
@@ -793,6 +794,69 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       const fromMemory = (await memory.getTaxRecords(USER_A, range)).map((r) => r.id).sort();
       expect(fromDb).toEqual(fromMemory);
       expect(fromDb).toEqual(expect.arrayContaining([edgeMonthly, edgeOneOff]));
+    });
+
+    it("getWorkLogEntries returns the caller's entries in the inclusive range only, never notes or client", async () => {
+      const repo = h.dataSource.getRepository(WorkLogEntry);
+      const add = async (userId: string, date: string, description: string) =>
+        (
+          await repo.save(
+            repo.create({
+              userId,
+              date,
+              description,
+              hoursWorked: 7.5,
+              hourlyRate: 45,
+              // 7.5 hours at £45 an hour = £337.50.
+              amount: 337.5,
+              clientName: "Private client",
+              notes: "private note",
+              invoiceId: null,
+            }),
+          )
+        ).id;
+      const first = await add(USER_A, "2026-01-01", "a first day");
+      const last = await add(USER_A, "2026-01-31", "a last day");
+      await add(USER_A, "2025-12-31", "a before");
+      await add(USER_A, "2026-02-01", "a after");
+      const bInRange = await add(USER_B, "2026-01-15", "b in range");
+
+      const range = { fromDate: "2026-01-01", toDate: "2026-01-31" };
+      const rows = await provider().getWorkLogEntries(USER_A, range);
+      expect(rows.map((r) => r.id)).toEqual([first, last]);
+      expect(rows[0]).toMatchObject({
+        date: "2026-01-01",
+        hoursWorked: 7.5,
+        hourlyRate: 45,
+        amount: 337.5,
+        billed: false,
+      });
+      expect(rows[0]?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      for (const r of rows) {
+        expect(Object.keys(r).sort()).toEqual(
+          [
+            "amount",
+            "billed",
+            "date",
+            "description",
+            "hourlyRate",
+            "hoursWorked",
+            "id",
+            "updatedAt",
+          ].sort(),
+        );
+      }
+      expect(JSON.stringify(rows)).not.toMatch(/Private client|private note/);
+      // Another user's entries never come back, whatever the range.
+      expect(JSON.stringify(rows)).not.toContain(bInRange);
+      expect((await provider().getWorkLogEntries(USER_B, range)).map((r) => r.id)).toEqual([
+        bInRange,
+      ]);
+      // billed filters in SQL: none of A's entries is on an invoice.
+      expect(await provider().getWorkLogEntries(USER_A, { ...range, billed: true })).toEqual([]);
+      expect(
+        (await provider().getWorkLogEntries(USER_A, { ...range, billed: false })).map((r) => r.id),
+      ).toEqual([first, last]);
     });
   });
 

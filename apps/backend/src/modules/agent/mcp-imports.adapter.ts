@@ -1,8 +1,9 @@
-import { StageImportRequest } from "@flump/api-contract";
-import { FlumpToolError, WRITE_STAGE_SCOPE } from "@flump/mcp";
+import { StageChangesRequest, StageImportRequest } from "@flump/api-contract";
+import { FlumpToolError, resolveShortId, shortIdKey, WRITE_STAGE_SCOPE } from "@flump/mcp";
 import type {
   McpImportBatch,
   McpImportProvider,
+  McpStageChangesInput,
   McpStageImportInput,
   VerifiedToken,
 } from "@flump/mcp";
@@ -26,15 +27,22 @@ import { runAsUserRequest } from "../privacy/user-data-lock";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Cap messages from ImportsService ("At most N ... per import", "At most N open imports"). */
 const CAP_MESSAGE = /^At most \d+ /;
+/**
+ * The target sent for a short id that names none of the user's records. It is not a UUID, so the
+ * imports service answers `target_not_found` for the row (and `unknown_field` on an add), exactly
+ * as for another user's id: the agent's own text never reaches the service as a target.
+ */
+const UNRESOLVED_TARGET = "unresolved";
 
 /**
  * The MCP side of the import pipeline (E17 re-plan PR D). MCP tool calls land in this process
  * (McpService runs the MCP handler), so this is where `write:stage` is enforced server-side: the
  * token is checked here again, whatever the tool layer did. It applies the same rules as
  * POST /imports and GET /imports/:id: the imports allowlist, the contract schema, the `importStage`
- * rate limit (one shared per-user budget with the REST route; a replayed key is not charged), then
- * ImportsService. It has
- * no commit, revert or delete: those need a web session.
+ * rate limit (one shared per-user budget with the REST route and both staging tools; a replayed
+ * key is not charged), then ImportsService. Change sets (`stage_changes`) get the same checks and
+ * the same budget, and their short ids are resolved here over the user's own records only. It has
+ * no commit, revert or delete: those need a web session, and only the user saves a change set.
  */
 @Injectable()
 export class McpImportsAdapter implements McpImportProvider {
@@ -63,20 +71,7 @@ export class McpImportsAdapter implements McpImportProvider {
         ...(issue?.path.length && { field: issue.path.join(".") }),
       });
     }
-    // A retry with a key already staged is a replay: it adds nothing, so it does not spend the
-    // hourly budget (a client retrying after a timeout must not lock itself out).
-    if (!(await this.imports.isReplay(token.userId, parsed.data.idempotencyKey))) {
-      const decision = this.rateLimits.hit(
-        `user:${token.userId}:importStage`,
-        RATE_LIMIT_POLICIES.importStage,
-      );
-      if (!decision.allowed) {
-        throw new FlumpToolError("RATE_LIMITED", "Too many staging calls this hour.", {
-          hint: "Wait, then resend the same chunk with the same idempotencyKey.",
-          retryAfterSeconds: decision.retryAfterSeconds,
-        });
-      }
-    }
+    await this.chargeUnlessReplay(token, parsed.data.idempotencyKey);
     const body = parsed.data;
     const view = await this.run(() =>
       this.imports.stage(token.userId, {
@@ -87,6 +82,105 @@ export class McpImportsAdapter implements McpImportProvider {
       }),
     );
     return toMcpBatch(view);
+  }
+
+  async stageChanges(token: VerifiedToken, input: McpStageChangesInput): Promise<McpImportBatch> {
+    // As stageImport: run as the token's user, under the user-data write fence.
+    return runAsUserRequest(token.userId, () => this.stageChangesAsUser(token, input));
+  }
+
+  private async stageChangesAsUser(
+    token: VerifiedToken,
+    input: McpStageChangesInput,
+  ): Promise<McpImportBatch> {
+    this.authorize(token);
+    // The contract schema checks the shape first. `id` is carried as `targetId` until resolved.
+    const parsed = StageChangesRequest.safeParse({
+      ...(input.batchId !== undefined && { batchId: input.batchId }),
+      idempotencyKey: input.idempotencyKey,
+      changes: input.changes.map((c) => ({
+        ref: c.ref,
+        kind: c.kind,
+        action: c.action,
+        ...(c.id !== undefined && { targetId: c.id }),
+        ...(c.version !== undefined && { version: c.version }),
+        ...(c.fields !== undefined && { fields: c.fields }),
+      })),
+    });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      // The path and the schema's own message only; never the offending value.
+      throw new FlumpToolError("INVALID_ARGUMENT", issue?.message ?? "Invalid changes.", {
+        hint: "Check the input schema and try again.",
+        ...(issue?.path.length && { field: issue.path.join(".") }),
+      });
+    }
+    const body = parsed.data;
+    // Charged once per call, like stage_import: both carry at most 5,000 rows a call, and the
+    // service checks each row against one indexed lookup of the user's own record.
+    const replay = await this.chargeUnlessReplay(token, body.idempotencyKey);
+    // A replay stages nothing, so its targets are never read; the service returns that call's result.
+    const changes = replay
+      ? body.changes.map((c) => ({
+          ...c,
+          ...(c.targetId !== undefined && { targetId: UNRESOLVED_TARGET }),
+        }))
+      : await this.resolveTargets(token, body.changes);
+    const view = await this.run(() =>
+      this.imports.stageChanges(token.userId, {
+        ...(body.batchId && { batchId: body.batchId }),
+        idempotencyKey: body.idempotencyKey,
+        changes,
+      }),
+    );
+    return toMcpBatch(view);
+  }
+
+  /**
+   * Swaps each short id for the UUID of the user's own record it names, recomputed over that
+   * user's records of the row's kind (one read per kind). An id that names none of them, a raw
+   * UUID included, becomes UNRESOLVED_TARGET.
+   */
+  private async resolveTargets(
+    token: VerifiedToken,
+    changes: StageChangesRequest["changes"],
+  ): Promise<StageChangesRequest["changes"]> {
+    const key = shortIdKey(token);
+    const kinds = new Set(changes.flatMap((c) => (c.targetId === undefined ? [] : [c.kind])));
+    const targets = new Map<string, Awaited<ReturnType<ImportsService["changeTargets"]>>>();
+    for (const kind of kinds) {
+      targets.set(kind, await this.run(() => this.imports.changeTargets(token.userId, kind)));
+    }
+    return changes.map((c) => {
+      if (c.targetId === undefined) {
+        return c;
+      }
+      const t = targets.get(c.kind);
+      const found = t ? resolveShortId(key, t.shortIdKind, t.ids, c.targetId) : undefined;
+      return { ...c, targetId: found?.id ?? UNRESOLVED_TARGET };
+    });
+  }
+
+  /**
+   * Charges the shared `importStage` budget unless the key already names one of the user's stage
+   * calls. A replay adds nothing, so it is not charged (a client retrying after a timeout must not
+   * lock itself out). Returns whether the call is a replay.
+   */
+  private async chargeUnlessReplay(token: VerifiedToken, idempotencyKey: string): Promise<boolean> {
+    if (await this.imports.isReplay(token.userId, idempotencyKey)) {
+      return true;
+    }
+    const decision = this.rateLimits.hit(
+      `user:${token.userId}:importStage`,
+      RATE_LIMIT_POLICIES.importStage,
+    );
+    if (!decision.allowed) {
+      throw new FlumpToolError("RATE_LIMITED", "Too many staging calls this hour.", {
+        hint: "Wait, then resend the same chunk with the same idempotencyKey.",
+        retryAfterSeconds: decision.retryAfterSeconds,
+      });
+    }
+    return false;
   }
 
   async getImportStatus(token: VerifiedToken, batchId: string): Promise<McpImportBatch> {
@@ -157,14 +251,18 @@ export class McpImportsAdapter implements McpImportProvider {
 
 const notFound = () =>
   new FlumpToolError("NOT_FOUND", "Import not found.", {
-    hint: "Use a batchId returned by stage_import for this user.",
+    hint: "Use a batchId returned by stage_import or stage_changes for this user.",
   });
 
-/** Copies listed fields only: the view never holds names or values, and neither does this. */
+/**
+ * Copies listed fields only: the view never holds names, values, staged fields or titles, and
+ * neither does this.
+ */
 function toMcpBatch(view: ImportBatchView): McpImportBatch {
   return {
     batchId: view.batchId,
     status: view.status,
+    mode: view.mode,
     reviewUrl: importReviewUrl(view.batchId),
     rows: view.rows,
     counts: {
@@ -174,11 +272,24 @@ function toMcpBatch(view: ImportBatchView): McpImportBatch {
       unchanged: view.counts.unchanged,
       skipped: view.counts.skipped,
       errors: view.counts.errors,
+      changes: {
+        add: view.counts.changes.add,
+        edit: view.counts.changes.edit,
+        delete: view.counts.changes.delete,
+        saved: view.counts.changes.saved,
+        skipped: view.counts.changes.skipped,
+        conflicts: view.counts.changes.conflicts,
+      },
     },
     validationErrors: view.validationErrors.map((e) => ({
       ref: e.ref,
       ...(e.month && { month: e.month }),
       code: e.code,
+    })),
+    changeErrors: view.changeErrors.map((e) => ({
+      ref: e.ref,
+      code: e.code,
+      ...(e.field && { field: e.field }),
     })),
     createdAt: view.createdAt,
     expiresAt: view.expiresAt,

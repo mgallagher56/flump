@@ -13,6 +13,7 @@ export * from "./prompts/import-prompts.js";
 export * from "./provider/in-memory.js";
 export * from "./resources/schema.resource.js";
 export * from "./server.js";
+export * from "./short-ids.js";
 export * from "./tools/read/index.js";
 export * from "./tools/simulate/index.js";
 export * from "./tools/write/index.js";

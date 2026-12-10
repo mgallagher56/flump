@@ -1,3 +1,5 @@
+import { CHANGE_KINDS, CHANGE_VALIDATION_CODES } from "@flump/api-contract";
+import type { StageChangesRequest } from "@flump/api-contract";
 import type {
   BuildContextPackInput,
   FinancialPicture,
@@ -51,6 +53,24 @@ export type McpTaxRecord = Pick<
 > & { notes?: string | null };
 
 /**
+ * One work log entry as the MCP reads it. Client name and notes are never read; `description` is
+ * the user's own text, which the tool returns sanitised and only to a token with full read access.
+ */
+export interface McpWorkLogEntry {
+  id: string;
+  /** "YYYY-MM-DD". */
+  date: string;
+  description: string;
+  hoursWorked: number;
+  hourlyRate: number;
+  amount: number;
+  /** True when the entry is on an invoice. */
+  billed: boolean;
+  /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
+  updatedAt: string;
+}
+
+/**
  * One user's saved rows for the context pack, plus the financial picture built from those same
  * rows by the engine's one assembler (`loadFinancialPicture`). The read tools report the
  * picture's figures and never rebuild it.
@@ -93,6 +113,14 @@ export interface McpUserDataProvider {
     userId: string,
     range: { fromDate: string; toDate: string },
   ): Promise<Array<McpTaxRecord>>;
+  /**
+   * Work log entries dated between `fromDate` and `toDate` ("YYYY-MM-DD", inclusive), oldest
+   * first; `billed` narrows to entries on an invoice (true) or not on one (false).
+   */
+  getWorkLogEntries(
+    userId: string,
+    range: { fromDate: string; toDate: string; billed?: boolean },
+  ): Promise<Array<McpWorkLogEntry>>;
 }
 
 /** One account row of a staged import. `ref` is the caller's own id; `name` is never echoed back. */
@@ -123,6 +151,32 @@ export interface McpStageImportInput {
   balances: Array<McpImportBalance>;
 }
 
+/** The kinds of record a change set can hold today, as the backend lists them. */
+export const MCP_CHANGE_KINDS = CHANGE_KINDS;
+export const MCP_CHANGE_ACTIONS = ["add", "edit", "delete"] as const;
+/** Why the server refused one staged change. Each is a fixed code, never a value. */
+export const MCP_CHANGE_VALIDATION_CODES = CHANGE_VALIDATION_CODES;
+
+/**
+ * One proposed change. `id` is the short id and `version` the version a list tool returned for
+ * the record; `fields` is passed to the server as data and never echoed back.
+ */
+export interface McpStagedChange {
+  ref: string;
+  kind: (typeof MCP_CHANGE_KINDS)[number];
+  action: (typeof MCP_CHANGE_ACTIONS)[number];
+  id?: string;
+  version?: string;
+  /** The kind's form fields, unchecked here: the server parses them with the kind's schema. */
+  fields?: StageChangesRequest["changes"][number]["fields"];
+}
+
+export interface McpStageChangesInput {
+  batchId?: string;
+  idempotencyKey: string;
+  changes: Array<McpStagedChange>;
+}
+
 export const MCP_IMPORT_STATUSES = ["staged", "committed", "reverted", "expired"] as const;
 export const MCP_IMPORT_VALIDATION_CODES = [
   "future_month",
@@ -136,6 +190,8 @@ export const MCP_IMPORT_VALIDATION_CODES = [
 export interface McpImportBatch {
   batchId: string;
   status: (typeof MCP_IMPORT_STATUSES)[number];
+  /** "import" for accounts and balances (stage_import), "changes" for a change set (stage_changes). */
+  mode: "import" | "changes";
   /** Where the user reviews and commits the batch in Flump. */
   reviewUrl: string;
   /** Rows in the batch (accounts plus balances, across chunks). */
@@ -147,11 +203,26 @@ export interface McpImportBatch {
     unchanged: number | null;
     skipped: number | null;
     errors: number;
+    /** Change sets: proposed adds, edits and deletes, then what the user saved, skipped or hit. */
+    changes: {
+      add: number;
+      edit: number;
+      delete: number;
+      saved: number | null;
+      skipped: number | null;
+      conflicts: number | null;
+    };
   };
   validationErrors: Array<{
     ref: string;
     month?: string;
     code: (typeof MCP_IMPORT_VALIDATION_CODES)[number];
+  }>;
+  /** Change sets: refused rows by ref, code and a schema key path (never a value). */
+  changeErrors: Array<{
+    ref: string;
+    code: (typeof MCP_CHANGE_VALIDATION_CODES)[number];
+    field?: string;
   }>;
   createdAt: string;
   expiresAt: string;
@@ -167,6 +238,8 @@ export interface McpImportBatch {
  */
 export interface McpImportProvider {
   stageImport(token: VerifiedToken, input: McpStageImportInput): Promise<McpImportBatch>;
+  /** Stages proposed adds, edits and deletes for the user to review; it never applies them. */
+  stageChanges(token: VerifiedToken, input: McpStageChangesInput): Promise<McpImportBatch>;
   getImportStatus(token: VerifiedToken, batchId: string): Promise<McpImportBatch>;
 }
 

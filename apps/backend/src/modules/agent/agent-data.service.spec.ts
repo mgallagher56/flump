@@ -1,4 +1,7 @@
+import { Between, IsNull, Not } from "typeorm";
+import type { FindManyOptions } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
 
@@ -12,9 +15,19 @@ function agentData(
   accounts: never,
   details: never,
   plans: never,
+  workLog: ConstructorParameters<typeof AgentDataService>[7] = { find: async () => [] },
 ): AgentDataService {
   const picture = new FinancialPictureService(budget, tax, finance, profile);
-  return new AgentDataService(tax, transactions, profile, accounts, details, plans, picture);
+  return new AgentDataService(
+    tax,
+    transactions,
+    profile,
+    accounts,
+    details,
+    plans,
+    picture,
+    workLog,
+  );
 }
 
 describe("AgentDataService.getUserFinancialData never exposes receipts (E20-N16, E17-N7)", () => {
@@ -283,7 +296,10 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
   });
 });
 
-function build(query = vi.fn(async (): Promise<Array<unknown>> => [])) {
+function build(
+  query = vi.fn(async (): Promise<Array<unknown>> => []),
+  workLog?: ConstructorParameters<typeof AgentDataService>[7],
+) {
   const qb = {
     select: vi.fn().mockReturnThis(),
     where: vi.fn().mockReturnThis(),
@@ -314,6 +330,7 @@ function build(query = vi.fn(async (): Promise<Array<unknown>> => [])) {
     { find: accountFind } as never,
     { query } as never,
     {} as never,
+    workLog,
   );
   return { service, query, qb, accountFind };
 }
@@ -633,5 +650,75 @@ describe("AgentDataService.queryTransactions", () => {
         timestamp: "2026-01-04T10:00:00.000Z",
       },
     ]);
+  });
+});
+
+/** A work log row as the repository returns it (the decimal transformer gives numbers). */
+const workLogRow = (over: Partial<WorkLogEntry> = {}): WorkLogEntry => ({
+  id: "w1",
+  userId: "u1",
+  date: "2026-01-12",
+  description: "Site visit",
+  hoursWorked: 7.5,
+  hourlyRate: 45,
+  // 7.5 hours at £45 an hour = £337.50.
+  amount: 337.5,
+  clientName: "Private client",
+  incomeSource: "self-employed",
+  invoiceId: null,
+  notes: "private note",
+  createdAt: new Date("2026-01-12T09:00:00.000Z"),
+  updatedAt: new Date("2026-01-12T09:30:00.123Z"),
+  ...over,
+});
+
+function workLogService(rows: Array<WorkLogEntry> = []) {
+  const find = vi.fn(async (_options?: FindManyOptions<WorkLogEntry>) => rows);
+  const { service } = build(undefined, { find });
+  return { service, find };
+}
+
+describe("AgentDataService.getWorkLogEntries (change-set spec PR C, unit)", () => {
+  const JANUARY = { fromDate: "2026-01-01", toDate: "2026-01-31" };
+
+  it("filters by the caller's user id and the date range in the query, never selecting notes or client", async () => {
+    const { service, find } = workLogService([
+      workLogRow(),
+      workLogRow({ id: "w2", invoiceId: "inv-1" }),
+    ]);
+    const out = await service.getWorkLogEntries("u1", JANUARY);
+    const options = find.mock.calls[0]?.[0];
+    expect(options?.where).toEqual({ userId: "u1", date: Between("2026-01-01", "2026-01-31") });
+    expect(options?.select).not.toHaveProperty("clientName");
+    expect(options?.select).not.toHaveProperty("notes");
+    expect(options?.select).not.toHaveProperty("userId");
+    expect(out).toEqual([
+      {
+        id: "w1",
+        date: "2026-01-12",
+        description: "Site visit",
+        hoursWorked: 7.5,
+        hourlyRate: 45,
+        amount: 337.5,
+        billed: false,
+        updatedAt: "2026-01-12T09:30:00.123Z",
+      },
+      expect.objectContaining({ id: "w2", billed: true }),
+    ]);
+    expect(JSON.stringify(out)).not.toMatch(/Private client|private note/);
+  });
+
+  it("narrows by billed both ways in the query", async () => {
+    const { service, find } = workLogService();
+    await service.getWorkLogEntries("u1", { ...JANUARY, billed: true });
+    await service.getWorkLogEntries("u1", { ...JANUARY, billed: false });
+    expect(find.mock.calls[0]?.[0]?.where).toHaveProperty("invoiceId", Not(IsNull()));
+    expect(find.mock.calls[1]?.[0]?.where).toHaveProperty("invoiceId", IsNull());
+  });
+
+  it("never queries for a malformed date", async () => {
+    const { service, find } = workLogService();
+    expect(await service.getWorkLogEntries("u1", { ...JANUARY, fromDate: "2026-1-1" })).toEqual([]);
+    expect(find).not.toHaveBeenCalled();
   });
 });

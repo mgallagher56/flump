@@ -4,9 +4,11 @@
  * Every tool, resource and prompt needs `mcp:read:anonymized` or `mcp:read:full`.
  * Simulation tools additionally need `mcp:simulate`. The staging tools and the import prompts
  * additionally need `write:stage` (re-plan PR D), an opt-in scope chosen when the token is minted.
- * It lets a token stage an import batch for review, never commit, revert or delete. Every registered primitive
- * must have an entry in the tables below (fail closed): the facade throws at
- * construction otherwise, and a runtime lookup of an unlisted name is denied.
+ * Since the change-set spec (PR C) it lets a token propose adds, edits and deletes of the user's
+ * records, and import batches, for the user to review and save in Flump. It never lets a token
+ * commit, revert or delete anything itself. Every registered primitive must have an entry in the
+ * tables below (fail closed): the facade throws at construction otherwise, and a runtime lookup
+ * of an unlisted name is denied.
  *
  * Known limit: `RegisteredTool.update({ callback })` replaces the handler and
  * bypasses the guard on facade-registered tools. Nothing calls it today. Tools built with
@@ -24,7 +26,7 @@ export const MCP_SCOPES = [
   "write:stage",
 ] as const;
 
-/** The opt-in staging scope (E17 re-plan PR D). */
+/** The opt-in staging scope (E17 re-plan PR D; proposes changes for review since PR C). */
 export const WRITE_STAGE_SCOPE = "write:stage" satisfies McpScope;
 
 export type McpScope = (typeof MCP_SCOPES)[number];
@@ -72,14 +74,17 @@ export const TOOL_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   get_debt_overview: READ,
   list_tax_records: READ,
   get_tax_year_position: READ,
+  list_work_log: READ,
   get_retirement_picture: READ,
   // Simulate tools v2 (E17-N11), frozen by the re-plan. compare_* is deprecated, first to cut.
   compare_mortgage_overpay_vs_invest: SIMULATE,
   simulate_debt_payoff: SIMULATE,
   project_net_worth: SIMULATE,
   simulate_retirement: SIMULATE,
-  // Write tools (re-plan PR D): stage and read back an import batch. Nothing here can commit.
+  // Write tools (re-plan PR D, change-set spec PR C): stage and read back an import batch or a
+  // change set for the user to review. Nothing here can commit.
   stage_import: STAGE,
+  stage_changes: STAGE,
   get_import_status: STAGE,
 };
 
