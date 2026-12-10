@@ -1001,11 +1001,23 @@ export const DEFAULT_PRINT_BUSINESS_NAME = "Self-employed invoice";
  * none left gives `invoice.pdf`. The app checks the name against this shape before it is used.
  */
 export function invoicePdfFileName(invoiceNumber: string): string {
-  const slug = invoiceNumber
-    .replaceAll(/[^A-Za-z0-9]+/g, "-")
-    .replaceAll(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/, "");
+  // Built from the letter-and-digit runs, so no pattern ever has to trim hyphens (a trimming
+  // pattern is slow on long runs of them).
+  let slug = "";
+  for (const part of invoiceNumber.split(/[^A-Za-z0-9]/)) {
+    if (!part) {
+      continue;
+    }
+    const next = slug ? `${slug}-${part}` : part;
+    if (next.length > 60) {
+      slug = next.slice(0, 60);
+      break;
+    }
+    slug = next;
+  }
+  if (slug.endsWith("-")) {
+    slug = slug.slice(0, -1);
+  }
   return slug ? `invoice-${slug}.pdf` : "invoice.pdf";
 }
 

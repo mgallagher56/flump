@@ -1226,6 +1226,13 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(invoicePdfFileName(`${"A".repeat(59)}-${"9".repeat(40)}`)).toBe(
         `invoice-${"A".repeat(59)}.pdf`,
       );
+      expect(invoicePdfFileName("A".repeat(80))).toBe(`invoice-${"A".repeat(60)}.pdf`);
+    });
+
+    it("stays fast on a long run of hyphens (no backtracking pattern)", () => {
+      const start = performance.now();
+      expect(invoicePdfFileName(`${"-".repeat(100_000)}x`)).toBe("invoice-x.pdf");
+      expect(performance.now() - start).toBeLessThan(500);
     });
   });
 
