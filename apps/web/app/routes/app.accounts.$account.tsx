@@ -123,7 +123,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // accounts. A failure leaves the list empty: the home form then opens the row alone and offers
     // no link, and the goals say nothing about the total.
     const accounts =
-      account.type === "Mortgage" || account.type === "Property" || isSavingsAccountType(account.type)
+      account.type === "Mortgage" ||
+      account.type === "Property" ||
+      isSavingsAccountType(account.type)
         ? await backendFetchAll("/accounts", {
             accessToken,
             signal: args.request.signal,
