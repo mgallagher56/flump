@@ -9,7 +9,7 @@ import { countUnsetKpis, KpiStrip } from "./KpiStrip";
  * text), never more than two (phone sweep 4).
  */
 const TWO_UP_CLASS =
-  "grid-tc_repeat(auto-fit,_minmax(max(7rem,_calc(50%_-_token(spacing.density.gap))),_1fr))";
+  "grid-tc_repeat(auto-fit,_minmax(max(7rem,_calc(50%_-_token(spacing.4))),_1fr))";
 
 const strip = (id?: string) => (
   <KpiStrip emptyPrompt={{ title: `Add details ${id ?? "x"}`, id }}>
