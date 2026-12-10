@@ -34,8 +34,14 @@ export const ACCOUNT_TYPES = new Set([
   "Pension",
   "Property",
   "Student Loan",
-  "Overdraft",
 ]);
+
+/**
+ * Incoming types the import takes as another (owner, 10 December 2026): an overdraft is a current
+ * account below zero, so an "Overdraft" row is staged as Current and its balances as minus the
+ * amount overdrawn. Saved Overdraft accounts are untouched.
+ */
+export const IMPORT_TYPE_ALIASES: Readonly<Record<string, string>> = { Overdraft: "Current" };
 export const REF = /^[A-Za-z0-9_.-]{1,64}$/;
 export const IDEMPOTENCY_KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
 

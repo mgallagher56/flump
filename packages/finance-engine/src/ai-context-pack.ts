@@ -952,7 +952,13 @@ ${p.accounts
     (a) =>
       `- ${a.name} (${a.category.toUpperCase()}): ${formatSignedGbp(a.nominalBalance)}${
         a.nominalBalance < 0 && a.category === "cash" ? " (overdrawn)" : ""
-      }${a.interestRate ? ` @ ${a.interestRate}%` : ""}`,
+      }${
+        a.interestRate
+          ? a.category === "cash"
+            ? ` (overdraft rate ${a.interestRate}%)`
+            : ` @ ${a.interestRate}%`
+          : ""
+      }`,
   )
   .join("\n")}
 

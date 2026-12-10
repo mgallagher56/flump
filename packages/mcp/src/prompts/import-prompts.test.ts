@@ -22,6 +22,14 @@ describe("import prompt text", () => {
     expect(text).toContain("Do not suggest financial actions");
   });
 
+  it("files an overdraft as a current account below zero, never as a type of its own", () => {
+    const text = importSpreadsheetText("2026-11");
+    expect(text).toContain(
+      "An overdraft is not a type of its own: it is a `Current` account with a balance below zero.",
+    );
+    expect(text).not.toContain("`Overdraft`");
+  });
+
   it("puts each numbered step on its own line", () => {
     expect(importSpreadsheetText("2026-11")).toMatch(/\n2\. Drop every month after 2026-11/);
     expect(monthlyCheckInText("2026-10")).toMatch(/\n2\. Ask me for the 2026-10/);

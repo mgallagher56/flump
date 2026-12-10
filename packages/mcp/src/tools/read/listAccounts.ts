@@ -23,6 +23,7 @@ const result = z.object({
       /** The percentage balanceGbp is taken at: 100 when sole, the user's share when joint (E34). */
       sharePercent: z.number(),
       isLiability: z.boolean(),
+      /** A cash (current) account's rate is its arranged overdraft's, never savings interest. */
       interestRatePct: z.number().nullable(),
       /** Debts only. */
       aprStatus: z.enum(["known", "unknown"]).optional(),
