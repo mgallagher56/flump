@@ -87,6 +87,25 @@ describe("ChangeReviewTable", () => {
     expect(add.getByText("8 December 2026")).toBeDefined();
   });
 
+  it("names stored choices as the forms do, never their ids", () => {
+    const row: ChangeRow = {
+      ref: "b1",
+      kind: "budget_entry",
+      action: "edit",
+      status: "ready",
+      title: "Pay",
+      possibleDuplicate: false,
+      fields: [
+        { name: "ownership", before: "joint", after: "sole", format: "text" },
+        { name: "linkKind", before: null, after: "take_home", format: "text" },
+      ],
+    };
+    renderTable([row], new Set(["b1"]));
+    const table = within(screen.getByRole("table", { name: "Edit: Pay" }));
+    const cells = table.getAllByRole("cell").map((c) => c.textContent);
+    expect(cells).toEqual(["Joint", "Sole (yours only)", "Not set", "Your take-home pay"]);
+  });
+
   it("renders staged text as plain text, never markup", () => {
     const html = "<img src=x onerror=alert(1)><b>Bold</b>";
     renderTable([{ ...CHANGE_ROWS[0], ref: "x1", title: html, fields: [] }], new Set(["x1"]));

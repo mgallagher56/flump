@@ -10,13 +10,19 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { accountFitsBudgetLink, isBudgetAccountLink } from "@flump/finance-engine";
+import { Not } from "typeorm";
 import { z } from "zod";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
-import { dryRunRefusal } from "../../changes/dry-run";
+import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
-import { createBudgetEntryIn, deleteBudgetEntryIn, updateBudgetEntryIn } from "./budget-writes";
+import {
+  budgetShareFor,
+  createBudgetEntryIn,
+  deleteBudgetEntryIn,
+  updateBudgetEntryIn,
+} from "./budget-writes";
 
 /** A deleted budget entry, re-parsed before it is put back. */
 export const BudgetEntrySnapshot = z.strictObject({
@@ -40,9 +46,21 @@ export type BudgetEntrySnapshot = z.infer<typeof BudgetEntrySnapshot>;
 
 /**
  * An edit's undo data: the prior values of the edited fields, written back through the app's own
- * update (so a link comes back only to the user's own account that still fits, or not at all).
+ * update. A savings or debt link comes back to its account only while that account is still the
+ * user's, still fits and is not read by another line; otherwise the line keeps its kind with no
+ * account and reads "Not set", as a restored delete does.
  */
 const BudgetEntryEditSnapshot = UpdateBudgetEntryRequest.omit({ title: true });
+
+/** The saved link and share an edit's staging check merges the fields over (toPrior wrote them). */
+const PriorShare = z.object({
+  linkKind: z.enum(BUDGET_ENTRY_LINK_KINDS).nullable(),
+  ownership: z.enum(["sole", "joint"]),
+  sharePercent: z.number().nullable(),
+});
+
+/** Fields whose change makes the write check a linked line's link against other rows. */
+const LINK_RULE_FIELDS = ["linkKind", "category", "isIncome"] as const;
 
 type Add = z.infer<typeof CreateBudgetEntryChangeRequest>;
 type Edit = z.infer<typeof UpdateBudgetEntryChangeRequest>;
@@ -120,7 +138,9 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
 async function restorableAccount(
   em: Parameters<ChangeHandler["restore"]>[0],
   userId: string,
-  snapshot: BudgetEntrySnapshot,
+  snapshot: Pick<BudgetEntrySnapshot, "linkKind" | "linkAccountId">,
+  /** The line being put back, when it exists (an edit's undo): its own link never takes it. */
+  selfId?: string,
 ): Promise<string | null> {
   if (snapshot.linkAccountId === null || !isBudgetAccountLink(snapshot.linkKind)) {
     return null;
@@ -132,9 +152,9 @@ async function restorableAccount(
   if (!account || !accountFitsBudgetLink(snapshot.linkKind, account.type)) {
     return null;
   }
-  const taken = await em
-    .getRepository(BudgetEntry)
-    .exists({ where: { userId, linkAccountId: account.id } });
+  const taken = await em.getRepository(BudgetEntry).exists({
+    where: { userId, linkAccountId: account.id, ...(selfId && { id: Not(selfId) }) },
+  });
   return taken ? null : account.id;
 }
 
@@ -157,11 +177,38 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
 
   async checkFields(em, userId, change) {
     const sent = Object.keys(change.fields);
-    return dryRunRefusal(em, sent, (sp) =>
-      change.action === "add"
-        ? createBudgetEntryIn(sp, userId, change.fields)
-        : updateBudgetEntryIn(sp, userId, change.targetId, change.fields, change.expected),
-    );
+    // The write reads other rows only to check a link (one line per profile fact or account).
+    // Every other rule reads the fields and the saved line alone, so it runs in memory, with no
+    // savepoint per row.
+    if (change.action === "add") {
+      if (change.fields.linkKind) {
+        return dryRunRefusal(em, sent, (sp) => createBudgetEntryIn(sp, userId, change.fields));
+      }
+      return checkInMemory(sent, () => {
+        budgetShareFor(null, change.fields);
+      });
+    }
+    const dryRun = () =>
+      dryRunRefusal(em, sent, (sp) =>
+        updateBudgetEntryIn(sp, userId, change.targetId, change.fields, change.expected),
+      );
+    const prior = PriorShare.safeParse(change.prior);
+    if (!prior.success) {
+      return dryRun();
+    }
+    const linkKind =
+      change.fields.linkKind !== undefined ? change.fields.linkKind : prior.data.linkKind;
+    // A linked line stores no amount of its own (the write keeps 0), so an amount sent for it
+    // would be dropped without a word: refused instead. Unlinking sends the amount with the null.
+    if (change.fields.amount !== undefined && linkKind !== null) {
+      return { field: "amount" };
+    }
+    if (linkKind !== null && LINK_RULE_FIELDS.some((key) => change.fields[key] !== undefined)) {
+      return dryRun();
+    }
+    return checkInMemory(sent, () => {
+      budgetShareFor(prior.data, change.fields);
+    });
   },
 
   async findDuplicate(em, userId, fields) {
@@ -194,6 +241,12 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     }
     // Linking stores the amount as 0; any edit may change it, so the stored one always goes back.
     snapshot.amount = prior.amount ?? 0;
+    // Ownership and share are one pair: an edit of either keeps both, so the undo of joint 30%
+    // made sole puts back 30%, not the 50% a joint line without a share would get.
+    if ("ownership" in edited || "sharePercent" in edited) {
+      snapshot.ownership = prior.ownership ?? "sole";
+      snapshot.sharePercent = prior.sharePercent ?? null;
+    }
     // A link change also moves the account and the share (a linked line takes its share from
     // the link), so the undo puts all three back together.
     if ("linkKind" in edited) {
@@ -206,8 +259,31 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
 
   async undoEdit(em, userId, id, raw, expected) {
     const fields = BudgetEntryEditSnapshot.parse(raw);
-    const saved = await updateBudgetEntryIn(em, userId, id, fields, expected);
-    return { updatedAt: saved.updatedAt };
+    const { linkKind, linkAccountId } = fields;
+    if (
+      !isBudgetAccountLink(linkKind) ||
+      linkAccountId === undefined ||
+      linkAccountId === null ||
+      (await restorableAccount(em, userId, { linkKind, linkAccountId }, id)) !== null
+    ) {
+      const saved = await updateBudgetEntryIn(em, userId, id, fields, expected);
+      return { updatedAt: saved.updatedAt };
+    }
+    // The account is gone, no longer fits or is read by another line: the rest goes back through
+    // the app's update unlinked, then the line takes its kind back with no account ("Not set"),
+    // as a restored delete does. A linked line stores sole, no share and amount 0, which the
+    // snapshot holds, so the row stays within the table's checks.
+    await updateBudgetEntryIn(
+      em,
+      userId,
+      id,
+      { ...fields, linkKind: null, linkAccountId: undefined },
+      expected,
+    );
+    const repo = em.getRepository(BudgetEntry);
+    await repo.update({ id, userId }, { linkKind, linkAccountId: null });
+    const row = await repo.findOneOrFail({ where: { id, userId }, select: { updatedAt: true } });
+    return { updatedAt: row.updatedAt };
   },
 
   async applyDelete(em, userId, id, expected) {

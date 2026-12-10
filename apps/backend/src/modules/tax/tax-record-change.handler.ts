@@ -11,16 +11,19 @@ import {
 } from "@flump/api-contract";
 import { z } from "zod";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
-import { dryRunRefusal } from "../../changes/dry-run";
+import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
 import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import {
   accountFitsSource,
+  assertMergedTaxRecordRules,
   createTaxRecordIn,
   deleteTaxRecordIn,
+  pickTaxRecordFields,
   taxRecordHasReceipt,
   updateTaxRecordIn,
+  withAnnualEndDate,
 } from "./tax-writes";
 
 /**
@@ -72,6 +75,16 @@ const toPrior = (row: TaxRecord): JsonObject => ({
   date: row.date,
   endDate: row.endDate,
   notes: row.notes,
+});
+
+/** The stored fields the merged-record rules read, from an edit's prior (as toPrior wrote it). */
+const PriorRuleFields = z.object({
+  type: z.enum(TAX_RECORD_TYPES),
+  source: z.enum(TAX_RECORD_SOURCES),
+  category: z.string(),
+  frequency: z.enum(TAX_RECORD_FREQUENCIES),
+  date: z.string(),
+  endDate: z.string().nullable(),
 });
 
 const reviewValue = (value: JsonValue | undefined): ReviewValue =>
@@ -135,11 +148,28 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
 
   async checkFields(em, userId, change) {
     const sent = Object.keys(change.fields);
-    return dryRunRefusal(em, sent, (sp) =>
-      change.action === "add"
-        ? createTaxRecordIn(sp, userId, change.fields)
-        : updateTaxRecordIn(sp, userId, change.targetId, change.fields, change.expected),
-    );
+    if (change.action === "add") {
+      // An agent's add carries no account and no receipt, so no rule of the write reads another
+      // row: the form's field rules run in memory, with no savepoint per row.
+      return checkInMemory(sent, () => {
+        withAnnualEndDate(pickTaxRecordFields(change.fields));
+      });
+    }
+    const prior = PriorRuleFields.safeParse(change.prior);
+    // A new source can stop fitting the record's account, which only the database knows (the
+    // account is never in the prior): that edit is tried in a rolled-back savepoint.
+    if ("source" in change.fields || !prior.success) {
+      return dryRunRefusal(em, sent, (sp) =>
+        updateTaxRecordIn(sp, userId, change.targetId, change.fields, change.expected),
+      );
+    }
+    // Every other rule reads the merged record alone, so it runs in memory over the prior.
+    return checkInMemory(sent, () => {
+      const picked = pickTaxRecordFields(change.fields);
+      const merged: Partial<TaxRecord> = { ...prior.data, ...picked };
+      assertMergedTaxRecordRules(merged, picked);
+      withAnnualEndDate(merged);
+    });
   },
 
   async findDuplicate(em, userId, fields) {
@@ -227,30 +257,39 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
             select: { id: true, type: true, accountSubtype: true },
           });
     const accountId = account && accountFitsSource(snapshot.source, account) ? account.id : null;
+    // Rebuilt through the form's own rules, as an add would be (an annual record's end date
+    // derived from its date); a record the form would now refuse stays deleted (kept). Only the
+    // id and the creation time come back as they were.
+    const fields = withAnnualEndDate(
+      pickTaxRecordFields({
+        type: snapshot.type,
+        source: snapshot.source,
+        category: snapshot.category,
+        name: snapshot.name,
+        amount: snapshot.amount,
+        frequency: snapshot.frequency,
+        date: snapshot.date,
+        endDate: snapshot.endDate,
+        notes: snapshot.notes,
+      }),
+    );
     await repo.insert({
+      ...fields,
       id: snapshot.id,
       userId,
-      type: snapshot.type,
-      source: snapshot.source,
-      category: snapshot.category,
-      name: snapshot.name,
-      amount: snapshot.amount,
-      frequency: snapshot.frequency,
-      date: snapshot.date,
-      endDate: snapshot.endDate,
-      notes: snapshot.notes,
       receiptFilename: null,
       receiptMimeType: null,
       receiptData: null,
       accountId,
       createdAt: new Date(snapshot.createdAt),
     });
-    // The user's paid invoices synced to it get their link back, unless one was synced again
-    // since (its link then names the new record). Their version stays as it is.
+    // The user's invoices synced to it get their link back while they are still paid and not
+    // synced again since (their link then names the new record). Their version stays as it is.
     if (snapshot.invoiceIds.length > 0) {
       await em.query(
         `UPDATE "invoices" SET "tax_record_id" = $1
-         WHERE "id" = ANY($2::uuid[]) AND "user_id" = $3 AND "tax_record_id" IS NULL`,
+         WHERE "id" = ANY($2::uuid[]) AND "user_id" = $3 AND "tax_record_id" IS NULL
+           AND "status" = 'paid'`,
         [snapshot.id, snapshot.invoiceIds, userId],
       );
     }

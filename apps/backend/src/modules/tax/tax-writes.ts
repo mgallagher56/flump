@@ -293,17 +293,28 @@ export async function writeTaxRecordUpdate(
     picked.receiptData = encryptReceiptData(picked.receiptData, record.id);
   }
   Object.assign(record, picked);
-  // Checked on the merged record: a change to one field can break the rules on its own.
-  assertBroughtForwardRules(record);
-  if (picked.category !== undefined || picked.source !== undefined) {
-    assertKnownCategory(record);
-  }
+  assertMergedTaxRecordRules(record, picked);
   // The link is checked on the merged record too: a new source can stop fitting the account.
   if (picked.accountId !== undefined || picked.source !== undefined) {
     await assertTaxAccountLinks(repos.accounts, userId, [record]);
   }
   withAnnualEndDate(record);
   return repos.records.save(record).catch(rethrowAccountLinkError);
+}
+
+/**
+ * The rules an update is checked against on the merged record that read no other row: a change to
+ * one field can break them on its own. The account link (which reads the account) is checked by
+ * the caller.
+ */
+export function assertMergedTaxRecordRules(
+  record: Partial<TaxRecord>,
+  picked: Partial<TaxRecord>,
+): void {
+  assertBroughtForwardRules(record);
+  if (picked.category !== undefined || picked.source !== undefined) {
+    assertKnownCategory(record);
+  }
 }
 
 /** Claims `expected` on the user's record: 404 when it is not theirs, 412 when it changed. */

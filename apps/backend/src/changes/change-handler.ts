@@ -19,9 +19,14 @@ export interface StageLoad {
   refusesDelete?: "has_receipt";
 }
 
-/** A domain rule that refuses an add's or an edit's fields; `field` is a schema key, never a value. */
+/**
+ * A domain rule that refuses an add's or an edit's fields; `field` is a schema key, never a value.
+ * `code` is the row error when it is not `invalid_fields`: the record moved on (stale_target) or a
+ * rule holds it now (locked).
+ */
 export interface FieldsRefusal {
   field?: string;
+  code?: "stale_target" | "locked";
 }
 
 export type ReviewValue = string | number | boolean | null;
@@ -64,14 +69,15 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * Optional: whether the domain write would refuse these parsed fields now, for a rule the schema
    * cannot see (one that reads other rows, or the merged record of an edit). Called at staging
    * only, inside the staging transaction, so a refusal is a row error and never a failed commit.
-   * Null when the write would go ahead.
+   * An edit carries the target's `prior` as loadForStage read it, so a rule on the merged record
+   * alone runs in memory. Null when the write would go ahead.
    */
   checkFields?(
     em: EntityManager,
     userId: string,
     change:
       | { action: "add"; fields: Add }
-      | { action: "edit"; targetId: string; fields: Edit; expected: Date },
+      | { action: "edit"; targetId: string; fields: Edit; expected: Date; prior: JsonObject },
   ): Promise<FieldsRefusal | null>;
   /** True when the user already has a record that looks like this add. */
   findDuplicate(em: EntityManager, userId: string, fields: Add): Promise<boolean>;

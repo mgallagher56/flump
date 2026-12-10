@@ -136,6 +136,36 @@ function storedShare(
   return { ownership: "joint", sharePercent: share };
 }
 
+/** What a line holds before an add (nothing) or an update (its saved link and share). */
+interface SavedShare {
+  linkKind: BudgetEntry["linkKind"];
+  ownership: AccountOwnership;
+  sharePercent: number | null;
+}
+
+const NEW_LINE: SavedShare = { linkKind: null, ownership: "sole", sharePercent: null };
+
+/**
+ * The stored ownership and share of an add (`saved` null) or an update, from the body merged over
+ * the saved line, refusing what the form refuses. It reads no other row, so a change set's staging
+ * check runs it in memory. Omitted ownership and share stay as saved; an explicit null share on a
+ * joint line is 50; linking a joint line to take-home pay or an account clears its share.
+ */
+export function budgetShareFor(
+  saved: SavedShare | null,
+  body: Pick<UpdateBudgetEntryRequest, "linkKind" | "ownership" | "sharePercent">,
+): StoredShare {
+  const line = saved ?? NEW_LINE;
+  const ownership = validateOwnership(body.ownership);
+  const sharePercent = validateSharePercent(body.sharePercent);
+  return storedShare(
+    body.linkKind !== undefined ? body.linkKind : line.linkKind,
+    (ownership ?? line.ownership) === "joint" ? "joint" : "sole",
+    sharePercent !== undefined ? sharePercent : line.sharePercent,
+    { ownership, sharePercent },
+  );
+}
+
 export async function createBudgetEntryWith(
   repos: BudgetWriteRepos,
   userId: string,
@@ -145,12 +175,7 @@ export async function createBudgetEntryWith(
   if (name === undefined) {
     throw new BadRequestException("Budget entry name is required");
   }
-  const ownership = validateOwnership(body.ownership);
-  const sharePercent = validateSharePercent(body.sharePercent);
-  const share = storedShare(body.linkKind, ownership ?? "sole", sharePercent, {
-    ownership,
-    sharePercent,
-  });
+  const share = budgetShareFor(null, body);
   const entry = repos.entries.create({
     userId,
     category: body.category,
@@ -191,22 +216,15 @@ export async function writeBudgetEntryUpdate(
 ): Promise<BudgetEntry> {
   const repository = repos.entries;
   // Checked before the lookup so a bad value never reaches the row.
-  const ownership = validateOwnership(body.ownership);
-  const sharePercent = validateSharePercent(body.sharePercent);
+  validateOwnership(body.ownership);
+  validateSharePercent(body.sharePercent);
   const entry = await repository.findOne({ where: { id, userId } });
 
   if (!entry) {
     throw new NotFoundException("Budget entry not found");
   }
-  // Worked out before any field changes so a refused share never reaches the row. Omitted
-  // ownership and share stay as saved; an explicit null share on a joint entry is 50. Linking a
-  // joint row to take-home pay or an account clears its share (the link's share replaces it).
-  const share = storedShare(
-    body.linkKind !== undefined ? body.linkKind : entry.linkKind,
-    (ownership ?? entry.ownership) === "joint" ? "joint" : "sole",
-    sharePercent !== undefined ? sharePercent : entry.sharePercent,
-    { ownership, sharePercent },
-  );
+  // Worked out before any field changes so a refused share never reaches the row.
+  const share = budgetShareFor(entry, body);
 
   if (body.category !== undefined) {
     entry.category = body.category;

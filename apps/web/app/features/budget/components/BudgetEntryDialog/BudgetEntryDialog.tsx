@@ -17,6 +17,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { oneOf } from "~/utils/optionValue";
+import { BUDGET_FREQUENCY_OPTIONS } from "../../budgetLabels";
 import { entryForm } from "./BudgetEntryDialog.styles";
 
 export interface EntryFormValues {
@@ -118,9 +119,11 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
                   }
                 }}
               >
-                <option value="monthly">Monthly</option>
-                <option value="annual">Yearly</option>
-                <option value="weekly">Weekly</option>
+                {BUDGET_FREQUENCY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </Select>
             )}
           </FormField>

@@ -1,4 +1,16 @@
+import {
+  BUDGET_FREQUENCY_OPTIONS,
+  ENTRY_OWNERSHIP_OPTIONS,
+  LINK_KIND_LABEL,
+} from "~/features/budget/budgetLabels";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
+import {
+  categoryShortLabel,
+  FREQUENCY_LABEL,
+  SOURCE_LABEL,
+  TYPE_OPTIONS,
+} from "~/features/tax/tax-labels";
+import { getCategoryLabel } from "~/types/budget";
 import type {
   ChangeAction,
   ChangePlan,
@@ -220,6 +232,45 @@ const FIELD_LABEL = new Map([
   ["linkKind", "Linked to"],
 ]);
 export const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
+
+const fromOptions = (options: ReadonlyArray<{ value: string; label: string }>) => {
+  const labels = new Map(options.map((o) => [o.value, o.label]));
+  return (value: string) => labels.get(value);
+};
+const fromRecord = (record: Readonly<Record<string, string>>) => {
+  const labels = new Map(Object.entries(record));
+  return (value: string) => labels.get(value);
+};
+
+/** Each kind's choice fields, named as the record's form names its options (the forms' own maps). */
+const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => string | undefined>>([
+  [
+    "tax_record",
+    new Map([
+      ["type", fromOptions(TYPE_OPTIONS)],
+      ["source", fromRecord(SOURCE_LABEL)],
+      ["frequency", fromRecord(FREQUENCY_LABEL)],
+      ["category", (id: string) => categoryShortLabel({ id, name: id })],
+    ]),
+  ],
+  [
+    "budget_entry",
+    new Map([
+      ["category", getCategoryLabel],
+      ["frequency", fromOptions(BUDGET_FREQUENCY_OPTIONS)],
+      ["ownership", fromOptions(ENTRY_OWNERSHIP_OPTIONS)],
+      ["linkKind", fromRecord(LINK_KIND_LABEL)],
+    ]),
+  ],
+]);
+
+/**
+ * The form's name for a stored choice (`take_home`, `self-employed`, a category id), or undefined
+ * for a value that is not a choice, which the review formats as it is.
+ */
+export function reviewValueLabel(kind: string, field: string, value: unknown): string | undefined {
+  return typeof value === "string" ? VALUE_LABEL.get(kind)?.get(field)?.(value) : undefined;
+}
 
 export const FIELD_COLUMN = "Field";
 export const NOW_COLUMN = "Now";

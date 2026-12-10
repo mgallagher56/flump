@@ -104,6 +104,11 @@ export const recordTypeCounts = (records: ReadonlyArray<Pick<TaxRecord, "type">>
   return parts.join(", ");
 };
 
+export const TYPE_OPTIONS: ReadonlyArray<{ value: TaxRecord["type"]; label: string }> = [
+  { value: "income", label: "Income" },
+  { value: "expense", label: "Expense" },
+];
+
 export const FREQUENCY_OPTIONS: ReadonlyArray<{ value: TaxRecord["frequency"]; label: string }> = [
   { value: "one-off", label: "One-off" },
   { value: "monthly", label: "Monthly" },

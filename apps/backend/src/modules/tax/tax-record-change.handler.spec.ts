@@ -1,5 +1,7 @@
+import type { EntityManager } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import type { StagedChange } from "../../entities/import-batch.entity";
+import { must } from "../../testing/must";
 import { taxRecordHandler } from "./tax-record-change.handler";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -64,6 +66,44 @@ describe("tax record change schemas (the app's own request schemas, without rece
     expect(
       taxRecordHandler.snapshotSchema.safeParse({ ...snapshot, receiptData: "x" }).success,
     ).toBe(false);
+  });
+});
+
+/** An EntityManager with no methods, so any database call fails: these checks run in memory. */
+const noDatabase: EntityManager = Object.create(null);
+
+describe("taxRecordHandler.checkFields in memory", () => {
+  const prior = {
+    type: "expense",
+    source: "rental",
+    category: "finance_costs_brought_forward",
+    name: "Interest brought forward",
+    amount: 900,
+    frequency: "annual",
+    date: "2026-05-10",
+    endDate: "2027-04-05",
+    notes: null,
+  };
+  const checkEdit = (fields: unknown) =>
+    taxRecordHandler.checkFields?.(noDatabase, "user-1", {
+      action: "edit",
+      targetId: uuid(1),
+      fields: taxRecordHandler.editSchema?.parse(fields) ?? {},
+      expected: new Date("2026-12-01T00:00:00Z"),
+      prior,
+    });
+
+  it("checks an add's fields with the form's rules and no write", async () => {
+    const add = must(taxRecordHandler.addSchema).parse(validAdd);
+    expect(
+      await taxRecordHandler.checkFields?.(noDatabase, "user-1", { action: "add", fields: add }),
+    ).toBeNull();
+  });
+
+  it("refuses an edit the merged record breaks", async () => {
+    // Interest brought forward is one yearly figure: monthly breaks it only on the merged record.
+    expect(await checkEdit({ frequency: "monthly" })).toEqual({});
+    expect(await checkEdit({ amount: 950 })).toBeNull();
   });
 });
 

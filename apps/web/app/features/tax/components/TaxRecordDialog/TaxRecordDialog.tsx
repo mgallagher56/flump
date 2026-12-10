@@ -26,6 +26,7 @@ import {
   FREQUENCY_OPTIONS,
   SOURCE_OPTIONS,
   selectableCategories,
+  TYPE_OPTIONS,
 } from "../../tax-labels";
 import {
   fieldRow,
@@ -386,8 +387,11 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                   }
                 }}
               >
-                <option value="income">Income</option>
-                <option value="expense">Expense</option>
+                {TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </Select>
             )}
           </FormField>

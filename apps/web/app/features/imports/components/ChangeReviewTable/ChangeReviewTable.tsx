@@ -13,6 +13,7 @@ import {
   kindLabel,
   NOT_SET,
   NOW_COLUMN,
+  reviewValueLabel,
   UNTITLED,
   VALUE_COLUMN,
 } from "../../importCopy";
@@ -40,16 +41,19 @@ export interface ChangeReviewTableProps {
   disabled?: boolean;
 }
 
-const value = (f: ChangeField, side: "before" | "after") => (
-  <span className={valueText()}>{formatReviewValue(f[side], f.format, NOT_SET)}</span>
+const value = (kind: string, f: ChangeField, side: "before" | "after") => (
+  <span className={valueText()}>
+    {reviewValueLabel(kind, f.name, f[side]) ?? formatReviewValue(f[side], f.format, NOT_SET)}
+  </span>
 );
 
 /** The fields of one change: Field and Value for an add, Field, Now and After for an edit. */
 const FieldTable: FC<{
+  kind: string;
   action: ChangeAction;
   title: string;
   fields: ReadonlyArray<ChangeField>;
-}> = ({ action, title, fields }) => {
+}> = ({ kind, action, title, fields }) => {
   if (fields.length === 0) {
     return null;
   }
@@ -70,8 +74,8 @@ const FieldTable: FC<{
           {fields.map((f) => (
             <Tr key={f.name}>
               <Th scope="row">{fieldLabel(f.name)}</Th>
-              {showNow ? <Td label={NOW_COLUMN}>{value(f, "before")}</Td> : null}
-              {showAfter ? <Td label={afterLabel}>{value(f, "after")}</Td> : null}
+              {showNow ? <Td label={NOW_COLUMN}>{value(kind, f, "before")}</Td> : null}
+              {showAfter ? <Td label={afterLabel}>{value(kind, f, "after")}</Td> : null}
             </Tr>
           ))}
         </TBody>
@@ -149,7 +153,12 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
                             </StatusBadge>
                           ) : null}
                         </div>
-                        <FieldTable action={row.action} fields={row.fields} title={title} />
+                        <FieldTable
+                          action={row.action}
+                          fields={row.fields}
+                          kind={row.kind}
+                          title={title}
+                        />
                       </li>
                     );
                   })}

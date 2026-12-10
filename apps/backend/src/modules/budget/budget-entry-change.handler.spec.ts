@@ -1,5 +1,6 @@
+import type { EntityManager } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
-import type { StagedChange } from "../../entities/import-batch.entity";
+import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
 import { budgetEntryHandler } from "./budget-entry-change.handler";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -59,6 +60,76 @@ describe("budgetEntryHandler.editSnapshot", () => {
       ownership: "sole",
       sharePercent: null,
     });
+  });
+});
+
+describe("budgetEntryHandler.editSnapshot of ownership and share", () => {
+  const joint = { name: "Rent", amount: 900, ownership: "joint", sharePercent: 30, linkKind: null };
+
+  it("keeps both halves of the pair when either is edited", () => {
+    expect(budgetEntryHandler.editSnapshot(joint, { ownership: "sole" })).toEqual({
+      ownership: "joint",
+      sharePercent: 30,
+      amount: 900,
+    });
+    expect(budgetEntryHandler.editSnapshot(joint, { sharePercent: 60 })).toEqual({
+      sharePercent: 30,
+      ownership: "joint",
+      amount: 900,
+    });
+  });
+
+  it("leaves the pair out when neither is edited", () => {
+    expect(budgetEntryHandler.editSnapshot(joint, { notes: "Flat 2" })).toEqual({
+      notes: null,
+      amount: 900,
+    });
+  });
+});
+
+/** An EntityManager with no methods, so any database call fails: these checks run in memory. */
+const noDatabase: EntityManager = Object.create(null);
+
+const checkEdit = (fields: unknown, prior: JsonObject) =>
+  budgetEntryHandler.checkFields?.(noDatabase, "user-1", {
+    action: "edit",
+    targetId: uuid(1),
+    fields: budgetEntryHandler.editSchema?.parse(fields) ?? {},
+    expected: new Date("2026-12-01T00:00:00Z"),
+    prior,
+  });
+
+describe("budgetEntryHandler.checkFields in memory", () => {
+  const unlinked = { ownership: "sole", sharePercent: null, linkKind: null };
+  const takeHome = { ownership: "sole", sharePercent: null, linkKind: "take_home" };
+
+  it("refuses an amount on a linked line, and accepts it on an unlinked one or with an unlink", async () => {
+    expect(await checkEdit({ amount: 2100 }, takeHome)).toEqual({ field: "amount" });
+    expect(await checkEdit({ amount: 2100 }, unlinked)).toBeNull();
+    expect(await checkEdit({ amount: 2100, linkKind: null }, takeHome)).toBeNull();
+  });
+
+  it("refuses a share on a line that takes its share from its link", async () => {
+    expect(await checkEdit({ ownership: "joint" }, takeHome)).toEqual({});
+    expect(await checkEdit({ ownership: "joint", sharePercent: 30 }, unlinked)).toBeNull();
+  });
+
+  it("refuses a joint add at 100% without a write", async () => {
+    const fields = budgetEntryHandler.addSchema?.parse({
+      ...validAdd,
+      ownership: "joint",
+      sharePercent: 100,
+    });
+    const refused = await budgetEntryHandler.checkFields?.(noDatabase, "user-1", {
+      action: "add",
+      fields: fields ?? validAdd,
+    });
+    expect(refused).toEqual({});
+    const fine = await budgetEntryHandler.checkFields?.(noDatabase, "user-1", {
+      action: "add",
+      fields: budgetEntryHandler.addSchema?.parse(validAdd) ?? validAdd,
+    });
+    expect(fine).toBeNull();
   });
 });
 
