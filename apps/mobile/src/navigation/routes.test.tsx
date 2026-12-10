@@ -596,6 +596,26 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("invoicing")).toBeOnTheScreen();
   });
 
+  it("Home offers Log work only to people who work for themselves, opening the add sheet", async () => {
+    const employed = household();
+    employed.profile = { ...employed.profile, employmentType: "employed" };
+    await openApp("/", { status: "signedIn" }, employed);
+    await screen.findByTestId("home");
+    expect(screen.queryByTestId("work-log-row")).toBeNull();
+    await screen.unmount();
+
+    const withTax = household();
+    withTax.profile = {
+      ...withTax.profile,
+      employmentType: "employed",
+      enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
+    };
+    const { router } = await openApp("/", { status: "signedIn" }, withTax);
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Log work" }));
+    expect(router.getPathname()).toBe("/page/invoicing");
+    expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
+  });
+
   it("Self Assessment self-employed source screen opens Work log and invoicing (S23)", async () => {
     const se = household();
     se.profile = {

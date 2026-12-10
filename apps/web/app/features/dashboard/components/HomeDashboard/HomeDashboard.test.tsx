@@ -15,6 +15,7 @@ const mockUpdateProfile = vi.hoisted(() => vi.fn());
 const mockMarkChecklistStep = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 const ALL_ENABLED = ["accounts", "budget", "savings", "pension", "mortgage", "tax", "debt"];
 const mockEnabledPages = vi.hoisted(() => ({ current: null as Array<string> | null }));
+const mockEmploymentType = vi.hoisted(() => ({ current: null as string | null }));
 /** The saved section order; empty means the default order. */
 const mockSavedOrder = vi.hoisted(() => ({ current: [] as Array<string> }));
 
@@ -41,6 +42,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
           firstName: "Alex",
           currency: "GBP",
           enabledPages: mockEnabledPages.current ?? ALL_ENABLED,
+          employmentType: mockEmploymentType.current,
           dashboardWidgets: widgets,
           dashboardWidgetOrder: order,
         },
@@ -324,7 +326,7 @@ describe("HomeDashboard", () => {
     );
   });
 
-  it("offers Log work after the check-in row only with Self Assessment on", () => {
+  it("offers Log work after the check-in row with Self Assessment on or to the self-employed", () => {
     mockEnabledPages.current = ALL_ENABLED;
     const { unmount } = renderDashboard(noDebt);
     const logWork = screen.getByRole("link", { name: "Log work" });
@@ -335,8 +337,14 @@ describe("HomeDashboard", () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     unmount();
     mockEnabledPages.current = ALL_ENABLED.filter((key) => key !== "tax");
-    renderDashboard(noDebt);
+    const employed = renderDashboard(noDebt);
     expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
+    employed.unmount();
+    // Self-employed as their main work, Self Assessment off: still offered.
+    mockEmploymentType.current = "self-employed";
+    renderDashboard(noDebt);
+    expect(screen.getByRole("link", { name: "Log work" })).toBeTruthy();
+    mockEmploymentType.current = null;
     mockEnabledPages.current = null;
   });
 

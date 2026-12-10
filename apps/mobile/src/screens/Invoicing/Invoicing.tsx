@@ -256,7 +256,8 @@ export function Invoicing({
   const offline = shell?.offline ?? false;
   // Held above the offline gate so an open sheet keeps what was typed if the connection drops.
   const [sheet, setSheet] = useState<InvoicingSheetState>(() =>
-    startLogging ? { mode: "add", requestKey: Crypto.randomUUID() } : null,
+    // Offline the page shows Offline with Try again, never a sheet that cannot save.
+    startLogging && !offline ? { mode: "add", requestKey: Crypto.randomUUID() } : null,
   );
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
