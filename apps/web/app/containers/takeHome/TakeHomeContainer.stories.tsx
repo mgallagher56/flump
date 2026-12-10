@@ -30,11 +30,14 @@ export const Overview: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("heading", { name: "Take-home pay" })[0]).toBeDefined();
     await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
-    // The what-if zone starts closed; opening it mounts the pay-change tabs.
+    // The what-if zone starts closed; opening it mounts the change your pay tool.
     await userEvent.click(
       canvas.getAllByRole("button", { name: "Show estimate: change your pay" })[0],
     );
-    await expect((await canvas.findAllByRole("tab", { name: "A pay rise" }))[0]).toBeDefined();
+    await expect(
+      (await canvas.findAllByLabelText("Change in pay a year, before tax input"))[0],
+    ).toBeDefined();
+    await expect(canvas.queryAllByRole("tab")).toEqual([]);
   },
 };
 
