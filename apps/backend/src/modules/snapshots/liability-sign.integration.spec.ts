@@ -506,7 +506,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         // amounts overdrawn, so 300 and -400 are both stored as minus the amount (-300, -400).
         // The staged "Current" keeps its sign (300, -400). Exactly one of each.
         const currentRows = rows.filter((r) => r.type === "Current");
-        expect(currentRows.map((r) => r.values.map(Number)).sort()).toEqual([
+        expect(
+          currentRows.map((r) => r.values.map(Number)).sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0)),
+        ).toEqual([
           [-300, -400],
           [300, -400],
         ]);
