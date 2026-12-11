@@ -11,20 +11,17 @@ import {
 import { ACCOUNT_TYPES, AccountDetailSource, StoredAccountType, TermMonths } from "./accounts.js";
 import { SnapshotMonth } from "./snapshots.js";
 
-/** Rows (accounts plus balances) one import batch may hold across all its chunks. */
-export const MAX_IMPORT_ROWS = 5000;
 /**
- * The most account, balance and savings goal changes one change set holds (a stopgap, owner
- * review pending). Each saves through the form's own one-record write, about seven queries a row,
- * and a commit or undo is one transaction. Measured on local Postgres only, not production: 5,000
- * balance edits took 12.2 s to commit and 8.2 s to undo; 1,500 took 3.8 to 4.6 s to commit; 1,000
- * is about 3.1 s by linear scaling. The transaction holds the per-user import lock (lockUser),
- * taken only by import and change-set calls, and row locks on the accounts it writes: the user's
- * other writes and the bank sync wait up to 5 s (the pool's lock_timeout) on those rows. The real
- * fix is batched writes (per-account bulk claims via unnest, a batch apply API, one balance sync
- * per account), which would lift the cap.
+ * Rows (accounts plus balances) one import batch may hold across all its chunks, and changes one
+ * change set may hold, of any kind. Balance changes commit and undo in batches, a few statements a
+ * run whatever its size (balance-batch-writes.ts), and account and savings goal changes are few
+ * (one per account, at most 100 goals), so this is their bound too. Measured on local Postgres 16 only, not production: a change set of 5,000 balance
+ * changes with 41 account and goal changes took 0.5 to 0.8 s to stage, 1.0 to 1.5 s to commit and
+ * 0.5 to 0.7 s to undo over three runs, in about 330, 500 and 500 queries, the same at 100 balances
+ * (imports-changes-scale.integration.spec.ts). That keeps a commit's row locks on the accounts
+ * under the 5 s the user's other writes and the bank sync wait for them (lock_timeout).
  */
-export const MAX_ACCOUNT_KIND_CHANGES = 1000;
+export const MAX_IMPORT_ROWS = 5000;
 /** Accounts one import batch may hold across all its chunks. */
 export const MAX_IMPORT_ACCOUNTS = 200;
 

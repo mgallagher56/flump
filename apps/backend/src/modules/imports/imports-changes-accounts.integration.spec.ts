@@ -1,10 +1,5 @@
 import "reflect-metadata";
-import {
-  etagFor,
-  MAX_ACCOUNT_KIND_CHANGES,
-  MAX_GOALS_PER_ACCOUNT,
-  MAX_GOALS_PER_USER,
-} from "@flump/api-contract";
+import { etagFor, MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -20,7 +15,7 @@ import { must } from "../../testing/must";
 import { accountHandler } from "../finance/account-change.handler";
 import { balanceHandler } from "../snapshots/balance-change.handler";
 import { londonDate, londonYearMonth, monthKey } from "../snapshots/london-date";
-import { ImportsService } from "./imports.service";
+import { ImportsService, MAX_IMPORT_ROWS } from "./imports.service";
 import type { StageChangesInput } from "./imports.types";
 
 // Agent change sets PR G: staging, review, commit and undo of account, month-end balance and
@@ -1585,37 +1580,73 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
-    it("refuses a change set of more account, balance and goal changes than one commit can save in time", async () => {
+    it("stages, commits and undoes more than 1,000 balance changes in one change set", async () => {
       const now = new Date();
-      const saver = await insertAccount(OWNER_ID);
-      // MAX_ACCOUNT_KIND_CHANGES + 1 months from January 2000 on (any past month will do).
-      const total = MAX_ACCOUNT_KIND_CHANGES + 1;
-      await ds.query(
-        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
-         SELECT $1, $2::varchar, 2000 + n / 12, 1 + n % 12, 500, make_date(2000 + n / 12, 1 + n % 12, 1), 'manual'
-           FROM generate_series(0, $3::int - 1) AS n`,
-        [saver.id, OWNER_ID, total],
-      );
-      const rows = await details(saver.id);
+      // Four savers with 251 past months each from January 2000 on (to November 2020): 1,004
+      // balances, past the 1,000 account, balance and goal changes a change set held before
+      // commits were batched.
+      const savers: Array<AccountRow> = [];
+      for (let i = 0; i < 4; i++) {
+        const saver = await insertAccount(OWNER_ID, { balance: 900 });
+        await ds.query(
+          `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+           SELECT $1, $2::varchar, 2000 + n / 12, 1 + n % 12, 500, make_date(2000 + n / 12, 1 + n % 12, 1), 'manual'
+             FROM generate_series(0, 250) AS n`,
+          [saver.id, OWNER_ID],
+        );
+        savers.push(saver);
+      }
+      const rows = (await Promise.all(savers.map((saver) => details(saver.id)))).flat();
+      const total = 1004;
       expect(rows).toHaveLength(total);
       const edits = rows.map((row, i) => balanceEdit(`b${i}`, row, 600));
-      // Exactly at the cap: staged.
-      const first = await stage("cap-at-limit", edits.slice(0, MAX_ACCOUNT_KIND_CHANGES), now);
+      // In two calls, as an agent sends a large set in chunks.
+      const first = await stage("many-first", edits.slice(0, 600), now);
       expect(first.changeErrors).toEqual([]);
-      // One more, appended to the same change set: the whole call is refused, nothing added.
+      const second = await svc.stageChanges(
+        OWNER_ID,
+        { batchId: first.batchId, idempotencyKey: "many-second", changes: edits.slice(600) },
+        now,
+      );
+      expect(second.changeErrors).toEqual([]);
+      const preview = await svc.preview(OWNER_ID, first.batchId, {}, now);
+      expect(preview.changes).toHaveLength(total);
+      expect(preview.changes.every((c) => c.status === "ready")).toBe(true);
+
+      await svc.commit(OWNER_ID, first.batchId, { rows: edits.map((e) => e.ref) }, now);
+      for (const saver of savers) {
+        expect(new Set((await details(saver.id)).map((d) => d.value))).toEqual(new Set([600]));
+        // The balance follows the newest month, now 600.
+        expect(must(await account(saver.id)).balance).toBe(600);
+      }
+
+      const reverted = await svc.revert(OWNER_ID, first.batchId, now);
+      expect(reverted.revert).toEqual({ restored: total, removed: 0, kept: 0 });
+      for (const saver of savers) {
+        expect(new Set((await details(saver.id)).map((d) => d.value))).toEqual(new Set([500]));
+        // Back to the 900 saved since the newest month, as before the commit.
+        expect(must(await account(saver.id)).balance).toBe(900);
+      }
+    });
+
+    it("refuses a change set of more than 5,000 changes, whatever their kinds", async () => {
+      const now = new Date();
+      const saver = await insertAccount(OWNER_ID);
+      const adds = Array.from({ length: MAX_IMPORT_ROWS + 1 }, (_, i) => ({
+        ref: `a${i}`,
+        kind: "balance" as const,
+        action: "add" as const,
+        fields: {
+          accountId: saver.id,
+          month: `${2000 + Math.floor(i / 12)}-${String(1 + (i % 12)).padStart(2, "0")}`,
+          value: 1,
+        },
+      }));
       const error = await caught(
-        svc.stageChanges(
-          OWNER_ID,
-          { batchId: first.batchId, idempotencyKey: "cap-over-limit", changes: edits.slice(-1) },
-          now,
-        ),
+        svc.stageChanges(OWNER_ID, { idempotencyKey: "too-many", changes: adds }, now),
         BadRequestException,
       );
-      expect(error.message).toBe(
-        `At most ${MAX_ACCOUNT_KIND_CHANGES} account, balance and savings goal changes per change set`,
-      );
-      const preview = await svc.preview(OWNER_ID, first.batchId, {}, now);
-      expect(preview.changes).toHaveLength(MAX_ACCOUNT_KIND_CHANGES);
+      expect(error.message).toBe(`At most ${MAX_IMPORT_ROWS} rows per import`);
     });
 
     it("never stages, shows, saves or undoes another user's accounts, balances, goals or batch", async () => {
