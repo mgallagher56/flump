@@ -46,13 +46,42 @@ const hasControlCharacter = (text: string): boolean => {
   return false;
 };
 
-/** 1 to 4,000 characters after trimming, line breaks allowed, no other control characters. */
+/**
+ * Whether the text holds a lone UTF-16 surrogate: half of a pair with no other half, which JSON
+ * can carry as an escape (`"\ud800"`). It is not a character and has no UTF-8 form, so the
+ * Postgres driver would store U+FFFD in its place and the owner would read a note other than the
+ * one sent. (NUL, which Postgres refuses in a text column and which would fail the insert with a
+ * 500, is caught by the control character check above.)
+ */
+const hasLoneSurrogate = (text: string): boolean => {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd8_00 && code <= 0xdb_ff) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc_00 && next <= 0xdf_ff) {
+        i++;
+        continue;
+      }
+      return true;
+    }
+    if (code >= 0xdc_00 && code <= 0xdf_ff) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * 1 to 4,000 characters after trimming, line breaks allowed, no other control characters and no
+ * lone surrogates, so every message that passes can be stored as sent.
+ */
 export const FeedbackMessage = z
   .string()
   .trim()
   .min(1, "must not be empty")
   .max(FEEDBACK_MESSAGE_MAX, `must be ${FEEDBACK_MESSAGE_MAX} characters or fewer`)
-  .refine((v) => !hasControlCharacter(v), "must not contain control characters");
+  .refine((v) => !hasControlCharacter(v), "must not contain control characters")
+  .refine((v) => !hasLoneSurrogate(v), "must be valid Unicode text");
 
 /** A route key or screen name: a letter, then letters, digits, dots, underscores or hyphens. */
 export const FeedbackSource = z

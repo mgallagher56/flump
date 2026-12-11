@@ -52,6 +52,10 @@ const PLATFORM_LABEL: Record<FeedbackReportDto["platform"], string> = {
 export const GITHUB_LINK_ERROR = "Enter a link like https://github.com/owner/repo/issues/12";
 export const TRELLO_LINK_ERROR = "Enter a link like https://trello.com/c/AbCd1234";
 
+export const STATUS_SAVE_ERROR = "We could not save the status. Nothing has changed. Try again.";
+export const LINKS_SAVE_ERROR = "We could not save the links. Nothing has changed. Try again.";
+export const DELETE_ERROR = "We could not delete this feedback. It is still here. Try again.";
+
 interface ActionResult {
   success: boolean;
   error?: string;
@@ -65,17 +69,28 @@ export interface FeedbackReportItemProps {
  * One note in the owner's inbox: what was sent, who sent it (their sign-in email, so he can reply
  * himself), its status, a prefilled GitHub "new issue" link (kind and message only) and the
  * GitHub issue and Trello card it is linked to. Each change sends the version it read (If-Match).
+ * The status is sent only when Save status is pressed, so arrow keys on the closed select cannot
+ * send several changes. Every control's name carries the note's kind and date, as each row has
+ * the same controls.
  */
 export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
-  const update = useFetcher<ActionResult>();
-  const remove = useFetcher<ActionResult>();
+  // One fetcher per kind of change, keyed by note, so each shows its own error.
+  const statusUpdate = useFetcher<ActionResult>({ key: `feedback-status-${report.id}` });
+  const update = useFetcher<ActionResult>({ key: `feedback-links-${report.id}` });
+  const remove = useFetcher<ActionResult>({ key: `feedback-delete-${report.id}` });
+  const [status, setStatus] = useState<string>(report.status);
   const [github, setGithub] = useState(report.githubIssueUrl ?? "");
   const [trello, setTrello] = useState(report.trelloCardUrl ?? "");
   const [triedLinks, setTriedLinks] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // A saved change (here or elsewhere) reloads the inbox: show the links as saved. Adjusted
+  // A saved change (here or elsewhere) reloads the inbox: show the status and links as saved. Adjusted
   // while rendering, as React advises for state that follows a prop, not in an effect.
+  const [shownStatus, setShownStatus] = useState(report.status);
+  if (shownStatus !== report.status) {
+    setShownStatus(report.status);
+    setStatus(report.status);
+  }
   const savedLinks = `${report.githubIssueUrl ?? ""}\n${report.trelloCardUrl ?? ""}`;
   const [shownLinks, setShownLinks] = useState(savedLinks);
   if (shownLinks !== savedLinks) {
@@ -96,23 +111,34 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
       ? TRELLO_LINK_ERROR
       : undefined;
 
-  const updateError =
-    update.state === "idle" && update.data && !update.data.success
-      ? (update.data.error ?? "That did not work. Try again.")
+  const failure = (fetcher: { state: string; data?: ActionResult }, fallback: string) =>
+    fetcher.state === "idle" && fetcher.data && !fetcher.data.success
+      ? (fetcher.data.error ?? fallback)
       : null;
-  const removeError =
-    remove.state === "idle" && remove.data && !remove.data.success
-      ? (remove.data.error ?? "That did not work. Try again.")
-      : null;
+  const statusError = failure(statusUpdate, STATUS_SAVE_ERROR);
+  const updateError = failure(update, LINKS_SAVE_ERROR);
+  const removeError = failure(remove, DELETE_ERROR);
+  const savingStatus = statusUpdate.state !== "idle";
   const saving = update.state !== "idle";
+  // Both changes send the version they read, so one waits for the other to land.
+  const busy = savingStatus || saving;
   const kind = FEEDBACK_KIND_LABEL[report.kind];
+  const date = formatInviteDate(report.createdAt);
+  // Read after each control's own label or text: "Status Bug note, 11 Dec 2026".
+  const nameId = `feedback-${report.id}-name`;
+  const named = (labelId: string) => `${labelId} ${nameId}`;
+  const statusId = `feedback-${report.id}-status`;
+  const githubId = `feedback-${report.id}-github`;
+  const trelloId = `feedback-${report.id}-trello`;
+  const forThisNote = <VisuallyHidden>{` ${kind} note, ${date}`}</VisuallyHidden>;
 
-  const setStatus = (next: string) => {
-    const parsed = FeedbackStatus.safeParse(next);
-    if (!parsed.success || parsed.data === report.status) {
+  const saveStatus = (event: FormEvent) => {
+    event.preventDefault();
+    const parsed = FeedbackStatus.safeParse(status);
+    if (!parsed.success || parsed.data === report.status || busy) {
       return;
     }
-    void update.submit(
+    void statusUpdate.submit(
       { intent: "status", id: report.id, version: report.updatedAt, status: parsed.data },
       { method: "POST", action: FEEDBACK_INBOX_ACTION },
     );
@@ -123,7 +149,7 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
     setTriedLinks(true);
     const githubOk = githubValue === "" || GITHUB_ISSUE_URL_PATTERN.test(githubValue);
     const trelloOk = trelloValue === "" || TRELLO_CARD_URL_PATTERN.test(trelloValue);
-    if (!githubOk || !trelloOk || saving) {
+    if (!githubOk || !trelloOk || busy) {
       return;
     }
     void update.submit(
@@ -142,33 +168,46 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
     <li className={reportItem()}>
       <div className={reportHeader()}>
         <span className={reportKind()}>{kind}</span>
+        {/* Hidden: read only as part of the names of this note's controls. */}
+        <span hidden id={nameId}>{`${kind} note, ${date}`}</span>
         <span className={reportMeta()}>
-          {`${formatInviteDate(report.createdAt)} · ${report.source} · ${PLATFORM_LABEL[report.platform]} ${report.appVersion}`}
+          {`${date} · ${report.source} · ${PLATFORM_LABEL[report.platform]} ${report.appVersion}`}
         </span>
       </div>
       <p className={reportSender()}>{report.senderEmail ?? "No email on record"}</p>
       <p className={reportMessage()}>{report.message}</p>
 
-      <div className={reportControls()}>
-        <FormField label="Status">
-          {(field) => (
-            <Select
-              {...controlProps(field)}
-              disabled={saving}
-              options={FEEDBACK_STATUS_OPTIONS}
-              value={report.status}
-              onChange={(event) => setStatus(event.target.value)}
-            />
-          )}
-        </FormField>
-      </div>
+      <form className={reportLinksForm()} noValidate onSubmit={saveStatus}>
+        <div className={reportControls()}>
+          <FormField id={statusId} label="Status">
+            {(field) => (
+              <Select
+                {...controlProps(field)}
+                aria-labelledby={named(`${statusId}-label`)}
+                disabled={savingStatus}
+                options={FEEDBACK_STATUS_OPTIONS}
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              />
+            )}
+          </FormField>
+        </div>
+        {statusError ? <InlineAlert tone="danger">{statusError}</InlineAlert> : null}
+        <div className={reportActions()}>
+          <Button disabled={busy} size="sm" type="submit" variant="outline">
+            {savingStatus ? "Saving…" : "Save status"}
+            {forThisNote}
+          </Button>
+        </div>
+      </form>
 
       <form className={reportLinksForm()} noValidate onSubmit={saveLinks}>
         <div className={reportControls()}>
-          <FormField error={githubError} label="GitHub issue link" optional>
+          <FormField error={githubError} id={githubId} label="GitHub issue link" optional>
             {(field) => (
               <TextInput
                 {...controlProps(field)}
+                aria-labelledby={named(`${githubId}-label`)}
                 autoComplete="off"
                 inputMode="url"
                 placeholder="https://github.com/…/issues/12"
@@ -178,10 +217,11 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
               />
             )}
           </FormField>
-          <FormField error={trelloError} label="Trello card link" optional>
+          <FormField error={trelloError} id={trelloId} label="Trello card link" optional>
             {(field) => (
               <TextInput
                 {...controlProps(field)}
+                aria-labelledby={named(`${trelloId}-label`)}
                 autoComplete="off"
                 inputMode="url"
                 placeholder="https://trello.com/c/…"
@@ -194,8 +234,9 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
         </div>
         {updateError ? <InlineAlert tone="danger">{updateError}</InlineAlert> : null}
         <div className={reportActions()}>
-          <Button disabled={saving} size="sm" type="submit" variant="outline">
+          <Button disabled={busy} size="sm" type="submit" variant="outline">
             {saving ? "Saving…" : "Save links"}
+            {forThisNote}
           </Button>
           <Button asChild size="sm" variant="outline">
             <a
@@ -204,13 +245,14 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
               target="_blank"
             >
               Make GitHub issue
-              <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
+              <VisuallyHidden>{` ${kind} note, ${date} (opens in a new tab)`}</VisuallyHidden>
               <Icon icon={ExternalLink} size="sm" />
             </a>
           </Button>
           <Button size="sm" type="button" variant="dangerSubtle" onClick={() => setDeleting(true)}>
             <Icon icon={Trash2} size="sm" stamp="small" />
             Delete
+            {forThisNote}
           </Button>
         </div>
       </form>

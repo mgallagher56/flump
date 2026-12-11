@@ -18,6 +18,8 @@ export const Editing: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Send feedback" }));
     await expect(canvas.getByText("Write your message")).toBeInTheDocument();
+    // Focus moves to the first field with an error.
+    await expect(canvas.getByLabelText("What is it about?")).toHaveFocus();
     await userEvent.selectOptions(canvas.getByLabelText("What is it about?"), "idea");
     await userEvent.type(canvas.getByLabelText("Your message"), "A dark chart option");
     await userEvent.click(canvas.getByRole("button", { name: "Send feedback" }));
@@ -40,7 +42,9 @@ export const Failed: Story = {
 export const Sent: Story = {
   args: { status: "sent" },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("status")).toHaveTextContent(/^Feedback sent/);
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^Feedback sent/);
+    await expect(canvas.getByRole("button", { name: "Close" })).toHaveFocus();
   },
 };
 

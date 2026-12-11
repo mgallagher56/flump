@@ -42,7 +42,13 @@ export const Default: Story = {
     const link = canvas.getByRole("link", { name: /Make GitHub issue/ });
     await expect(link).toHaveAttribute("target", "_blank");
     await userEvent.type(canvas.getByLabelText(/GitHub issue link/), "https://example.com");
-    await userEvent.click(canvas.getByRole("button", { name: "Save links" }));
+    await expect(
+      canvas.getByRole("combobox", { name: "Status Bug note, 11 Dec 2026" }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Delete Bug note, 11 Dec 2026" }),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /^Save links/ }));
     await expect(
       canvas.getByText("Enter a link like https://github.com/owner/repo/issues/12"),
     ).toBeInTheDocument();

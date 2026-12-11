@@ -49,6 +49,9 @@ const post = (fields: Record<string, string>) =>
     ),
   );
 
+const UNKNOWN_CHANGE_ERROR =
+  "We could not make that change. Nothing has changed. Reload the page and try again.";
+
 const lastCall = (mock: Mock<typeof fetch>) => {
   const [url, init] = mock.mock.calls.at(-1) ?? [];
   return { url: String(url), init: init ?? {}, headers: new Headers(init?.headers) };
@@ -122,7 +125,10 @@ describe("/app/feedback (the owner's feedback inbox)", () => {
       trelloCardUrl: "",
     });
     expect(result.init?.status).toBe(400);
-    expect(result.data).toEqual({ success: false, error: "Check the links and try again." });
+    expect(result.data).toEqual({
+      success: false,
+      error: "We could not save the links. Nothing has changed. Check them and try again.",
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -131,6 +137,28 @@ describe("/app/feedback (the owner's feedback inbox)", () => {
     globalThis.fetch = fetchMock;
     const result = await post({ intent: "delete", id: "../invites" });
     expect(result.init?.status).toBe(400);
+    expect(result.data).toEqual({ success: false, error: UNKNOWN_CHANGE_ERROR });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a status it does not know, saying what did not happen", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    globalThis.fetch = fetchMock;
+    const result = await post({ intent: "status", id: ID, version: VERSION, status: "closed" });
+    expect(result.init?.status).toBe(400);
+    expect(result.data).toEqual({
+      success: false,
+      error: "We could not save the status. Nothing has changed. Try again.",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a change it does not make without calling the API", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    globalThis.fetch = fetchMock;
+    const result = await post({ intent: "archive", id: ID });
+    expect(result.init?.status).toBe(400);
+    expect(result.data).toEqual({ success: false, error: UNKNOWN_CHANGE_ERROR });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

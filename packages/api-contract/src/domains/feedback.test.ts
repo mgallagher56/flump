@@ -50,6 +50,28 @@ describe("CreateFeedbackRequest", () => {
     expect(accepts({ ...valid, message: "a\tb\r\nc" })).toBe(true);
     expect(accepts({ ...valid, message: `a${String.fromCharCode(0)}b` })).toBe(false);
     expect(accepts({ ...valid, message: `a${String.fromCharCode(27)}b` })).toBe(false);
+    expect(accepts({ ...valid, message: `a${String.fromCharCode(127)}b` })).toBe(false);
+  });
+
+  it("refuses a lone surrogate, which has no UTF-8 form, and keeps a paired one", () => {
+    const high = String.fromCharCode(0xd8_3d);
+    const low = String.fromCharCode(0xde_00);
+    // A whole pair (U+1F600) is one character and passes, at the start, middle and end.
+    expect(accepts({ ...valid, message: `${high}${low}` })).toBe(true);
+    expect(accepts({ ...valid, message: `a${high}${low}b` })).toBe(true);
+    // Each half alone fails, wherever it is, and so do the halves the wrong way round.
+    for (const message of [`a${high}`, `${high}b`, `a${low}`, `${low}b`, `${low}${high}`]) {
+      expect(accepts({ ...valid, message }), JSON.stringify(message)).toBe(false);
+    }
+    // The edges of each range: U+D7FF and U+E000 are ordinary characters.
+    expect(accepts({ ...valid, message: `a${String.fromCharCode(0xd7_ff)}` })).toBe(true);
+    expect(accepts({ ...valid, message: `a${String.fromCharCode(0xe0_00)}` })).toBe(true);
+    expect(accepts({ ...valid, message: `a${String.fromCharCode(0xd8_00)}` })).toBe(false);
+    expect(accepts({ ...valid, message: `a${String.fromCharCode(0xdf_ff)}` })).toBe(false);
+    // A lone surrogate sent as a JSON escape arrives the same way.
+    const json = JSON.stringify({ ...valid, message: "MESSAGE" });
+    const body: unknown = JSON.parse(json.replace("MESSAGE", String.raw`a\ud800b`));
+    expect(CreateFeedbackRequest.safeParse(body).success).toBe(false);
   });
 
   it("takes a short source key of safe characters only", () => {
