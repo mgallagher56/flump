@@ -29,6 +29,7 @@ import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import {
+  ACCOUNT_UNDO_LIMITS,
   accountDeleteRefusal,
   deleteAccountForChangeIn,
   restoreAccountIn,
@@ -123,7 +124,7 @@ export const AccountSnapshot = z.strictObject({
         updatedAt: IsoDateTime,
       }),
     )
-    .max(6000),
+    .max(ACCOUNT_UNDO_LIMITS.details),
   goals: z
     .array(
       z.strictObject({
@@ -135,7 +136,7 @@ export const AccountSnapshot = z.strictObject({
         updatedAt: IsoDateTime,
       }),
     )
-    .max(100),
+    .max(ACCOUNT_UNDO_LIMITS.goals),
   budgetLinks: z
     .array(
       z.strictObject({
@@ -144,8 +145,10 @@ export const AccountSnapshot = z.strictObject({
         category: z.string().max(64),
       }),
     )
-    .max(100),
-  taxLinks: z.array(z.strictObject({ id: Uuid, source: z.string().max(32) })).max(1000),
+    .max(ACCOUNT_UNDO_LIMITS.budgetLinks),
+  taxLinks: z
+    .array(z.strictObject({ id: Uuid, source: z.string().max(32) }))
+    .max(ACCOUNT_UNDO_LIMITS.taxLinks),
 });
 export type AccountSnapshot = z.infer<typeof AccountSnapshot>;
 
@@ -197,7 +200,8 @@ const AccountUndoSnapshot = UpdateAccountChangeRequest.extend({
 
 /**
  * The editable fields the bank sync owns on a connected account (`bank-connection-sync.ts`
- * `upsertAccounts`: it rewrites the name, the type and the balance on every sync). An agent edit of
+ * `upsertAccounts`: it sets the name on every sync, and the type whenever it differs from the
+ * bank's, re-signing the balance and history). An agent edit of
  * one would be undone by the next sync, and a type change re-signs every month the bank recorded,
  * so it is refused (`bank_connected`). The name and balance are not in the agent's edit schema.
  */

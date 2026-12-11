@@ -431,6 +431,10 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
       return "A property or mortgage keeps its account type, so this change cannot be saved.";
     case "bank_month_locked":
       return "Past months on a bank-connected account come from your bank, so they cannot be changed here.";
+    case "too_large_to_undo":
+      return "This account has more history than a delete that can be undone keeps, so it cannot be deleted here.";
+    case "retyped_in_set":
+      return "Another change in this list makes this account a type that takes no savings goals.";
     case "month_recorded":
       return "This month already has a balance. Edit that balance instead.";
     case "deleted_in_set":

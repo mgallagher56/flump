@@ -9,9 +9,18 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { canAccountTakeNewGoal } from "@flump/finance-engine";
+import type { EntityManager } from "typeorm";
 import { z } from "zod";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type {
+  ChangeCall,
+  ChangeHandler,
+  ChangeScope,
+  ReviewField,
+  ReviewValue,
+} from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
+import { memoOverSet } from "../../changes/set-memo";
+import type { SetMemo } from "../../changes/set-memo";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
@@ -80,6 +89,68 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
   );
 }
 
+/** What checkSet reads of the change set (see memoOverSet). */
+interface GoalSetMemo {
+  /** Goal adds read so far, in all and by account. */
+  total: number;
+  perAccount: Map<string, number>;
+  /** For each goal add, the goal adds before it, in all and on its account. */
+  before: Map<string, { total: number; onAccount: number }>;
+  /** The type each account edit of the set gives its account, by account id in lower case. */
+  retyped: Map<string, string>;
+}
+
+const setMemos = new WeakMap<ChangeCall, SetMemo<GoalSetMemo>>();
+
+const readGoalSet = (scope: ChangeScope, change: StagedChange) =>
+  memoOverSet<GoalSetMemo>(
+    setMemos,
+    scope,
+    change,
+    () => ({ total: 0, perAccount: new Map(), before: new Map(), retyped: new Map() }),
+    (memo, row) => {
+      const type = row.fields?.type;
+      if (row.kind === "account" && row.action === "edit" && typeof type === "string") {
+        memo.retyped.set((row.targetId ?? "").toLowerCase(), type);
+      }
+      const accountId =
+        row.kind === "savings_goal" && row.action === "add" ? goalAccount(row) : null;
+      if (accountId === null) {
+        return;
+      }
+      const onAccount = memo.perAccount.get(accountId) ?? 0;
+      memo.before.set(row.ref, { total: memo.total, onAccount });
+      memo.total++;
+      memo.perAccount.set(accountId, onAccount + 1);
+    },
+  );
+
+/** The goals saved now, on the user and per account, read once per call (ChangeScope.call). */
+const countsByCall = new WeakMap<
+  ChangeCall,
+  { onUser: Promise<number>; onAccount: Map<string, Promise<number>> }
+>();
+
+async function savedGoalCounts(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+  scope: ChangeScope,
+): Promise<{ onUser: number; onAccount: number }> {
+  const goals = em.getRepository(AccountGoal);
+  let held = countsByCall.get(scope.call);
+  if (!held) {
+    held = { onUser: goals.count({ where: { userId } }), onAccount: new Map() };
+    countsByCall.set(scope.call, held);
+  }
+  let onAccount = held.onAccount.get(accountId);
+  if (!onAccount) {
+    onAccount = goals.count({ where: { accountId, userId } });
+    held.onAccount.set(accountId, onAccount);
+  }
+  return { onUser: await held.onUser, onAccount: await onAccount };
+}
+
 export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> = {
   kind: "savings_goal",
   shortIdKind: "goal",
@@ -129,33 +200,25 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     if (accountId === null) {
       return null;
     }
+    const { memo } = readGoalSet(scope, change);
     // A type change of the same account in the set to a type that takes no new goals: account
     // edits commit first, so the add would find the account no longer takes one.
-    const retyped = scope.changes.find(
-      (c) =>
-        c.kind === "account" &&
-        c.action === "edit" &&
-        c.targetId?.toLowerCase() === accountId &&
-        typeof c.fields?.type === "string",
-    );
-    if (retyped && !canAccountTakeNewGoal(retyped.fields?.type)) {
-      return { field: "accountId" };
+    const retyped = memo.retyped.get(accountId);
+    if (retyped !== undefined && !canAccountTakeNewGoal(retyped)) {
+      return { code: "retyped_in_set", field: "accountId" };
     }
     // The caps over every goal add before this one in the set, with the goals saved now: each
     // add alone fits, but the commit saves them one after another.
-    const at = scope.changes.findIndex((c) => c.ref === change.ref);
-    const earlier = (at < 0 ? scope.changes : scope.changes.slice(0, at)).filter(
-      (c) => c.kind === "savings_goal" && c.action === "add",
-    );
-    if (earlier.length === 0) {
+    const earlier = memo.before.get(change.ref) ?? {
+      total: memo.total,
+      onAccount: memo.perAccount.get(accountId) ?? 0,
+    };
+    if (earlier.total === 0) {
       return null;
     }
-    const goals = em.getRepository(AccountGoal);
-    const onAccount =
-      (await goals.count({ where: { accountId, userId } })) +
-      earlier.filter((c) => goalAccount(c) === accountId).length;
-    const onUser = (await goals.count({ where: { userId } })) + earlier.length;
-    return onAccount >= MAX_GOALS_PER_ACCOUNT || onUser >= MAX_GOALS_PER_USER
+    const counts = await savedGoalCounts(em, userId, accountId, scope);
+    return counts.onAccount + earlier.onAccount >= MAX_GOALS_PER_ACCOUNT ||
+      counts.onUser + earlier.total >= MAX_GOALS_PER_USER
       ? { code: "locked" }
       : null;
   },

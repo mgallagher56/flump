@@ -1,6 +1,11 @@
 import "reflect-metadata";
-import { etagFor, MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-contract";
-import { ConflictException, NotFoundException } from "@nestjs/common";
+import {
+  etagFor,
+  MAX_ACCOUNT_KIND_CHANGES,
+  MAX_GOALS_PER_ACCOUNT,
+  MAX_GOALS_PER_USER,
+} from "@flump/api-contract";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { changeRefusalOf } from "../../changes/change-handler";
@@ -1325,7 +1330,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(staged.changeErrors).toEqual([
           { ref: "a2", code: "month_recorded", field: "month" },
           { ref: "g2", code: "locked" },
-          { ref: "g3", code: "invalid_fields", field: "accountId" },
+          { ref: "g3", code: "retyped_in_set", field: "accountId" },
         ]);
 
         // A goal add staged before the type change: review flags the goal add.
@@ -1354,7 +1359,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(second.changeErrors).toEqual([]);
         const preview = await svc.preview(OWNER_ID, first.batchId, {}, now);
         expect(preview.changes.map((x) => [x.ref, x.status, x.code ?? null])).toEqual([
-          ["g", "conflict", "invalid_fields"],
+          ["g", "conflict", "retyped_in_set"],
           ["t", "ready", null],
         ]);
       });
@@ -1395,6 +1400,28 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(staged.changeErrors).toEqual([{ ref: "b", code: "no_change" }]);
       });
 
+      it("judges a sign-equal edit by the type the same set gives the account", async () => {
+        const now = new Date();
+        // A loan holding -500 in January. Made a current account in the same set, January keeps
+        // -500 (a debt moving to Current keeps its sign), so 500 is a real change there.
+        const loan = await insertAccount(OWNER_ID, { type: "Loan", balance: -500 });
+        const jan = await insertDetail(OWNER_ID, loan.id, 2026, 1, -500);
+        const staged = await stage(
+          "sign-equal-retyped",
+          [edit("t", loan, { type: "Current" }), balanceEdit("b", jan, 500)],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((x) => [x.ref, x.status])).toEqual([
+          ["t", "ready"],
+          ["b", "ready"],
+        ]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        expect(await values(loan.id)).toEqual([[1, 500]]);
+        expect(must(await account(loan.id))).toMatchObject({ type: "Current", balance: 500 });
+      });
+
       it("undoes an add back to the balance it replaced while the balance still holds the add", async () => {
         const now = new Date();
         // A balance of 1000 saved since January's 800 was recorded (the newest record is older).
@@ -1420,30 +1447,175 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(must(await account(saver.id)).balance).toBe(1000);
       });
 
-      it("refuses an account delete whose undo could not put it back", async () => {
+      it("undoes a balance edit back to a balance saved since the newest record (M-A)", async () => {
+        const now = new Date();
+        // A balance of 1000 saved since February's 700, the newest record, was recorded.
+        const saver = await insertAccount(OWNER_ID, { balance: 1000 });
+        await insertDetail(OWNER_ID, saver.id, 2026, 1, 500);
+        const feb = await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
+        const staged = await stage("ma-edit-balance", [balanceEdit("b", feb, 650)], now);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["b"] }, now);
+        // The balance follows the newest month: 650.
+        expect(must(await account(saver.id)).balance).toBe(650);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        // February is 700 again, and the balance is the 1000 the edit replaced, not 700.
+        expect(await values(saver.id)).toEqual([
+          [1, 500],
+          [2, 700],
+        ]);
+        expect(must(await account(saver.id)).balance).toBe(1000);
+      });
+
+      it("undoes a balance delete back to a balance saved since the newest record (M-A)", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { balance: 1000 });
+        await insertDetail(OWNER_ID, saver.id, 2026, 1, 500);
+        const feb = await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
+        const staged = await stage(
+          "ma-delete",
+          [{ ref: "d", kind: "balance", action: "delete", targetId: String(feb.id) }],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        // January is the newest month left: 500.
+        expect(must(await account(saver.id)).balance).toBe(500);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await values(saver.id)).toEqual([
+          [1, 500],
+          [2, 700],
+        ]);
+        expect(must(await account(saver.id)).balance).toBe(1000);
+      });
+
+      it("keeps the balance the newest month gives when the type now refuses the one an edit replaced", async () => {
+        const now = new Date();
+        // A current account with 300 saved since January's -100; February -50 is the newest.
+        const current = await insertAccount(OWNER_ID, { type: "Current", balance: 300 });
+        await insertDetail(OWNER_ID, current.id, 2026, 1, -100);
+        const feb = await insertDetail(OWNER_ID, current.id, 2026, 2, -50);
+        const staged = await stage("ma-sign-refused", [balanceEdit("b", feb, -80)], now);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["b"] }, now);
+        expect(must(await account(current.id)).balance).toBe(-80);
+        // It becomes a credit card since: every amount is already negative, so nothing moves.
+        await ds.query(`UPDATE accounts SET type = 'Credit Card' WHERE id = $1`, [current.id]);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        // February is -50 again; 300 cannot go back on a credit card, so the balance is -50.
+        expect(await values(current.id)).toEqual([
+          [1, -100],
+          [2, -50],
+        ]);
+        expect(must(await account(current.id))).toMatchObject({
+          type: "Credit Card",
+          balance: -50,
+        });
+      });
+
+      it("undoes an add whose replaced balance the type now refuses, leaving the newest month's", async () => {
+        const now = new Date();
+        // A current account with 1000 saved since January's -100.
+        const current = await insertAccount(OWNER_ID, { type: "Current", balance: 1000 });
+        await insertDetail(OWNER_ID, current.id, 2026, 1, -100);
+        const staged = await stage(
+          "add-sign-refused",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: current.id, month: "2026-03", value: -200 },
+            },
+          ],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        expect(must(await account(current.id)).balance).toBe(-200);
+        // A credit card since, the balance still -200: 1000 back would break the accounts CHECK.
+        await ds.query(`UPDATE accounts SET type = 'Credit Card' WHERE id = $1`, [current.id]);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 1, kept: 0 });
+        expect(await values(current.id)).toEqual([[1, -100]]);
+        expect(must(await account(current.id))).toMatchObject({
+          type: "Credit Card",
+          balance: -100,
+        });
+      });
+
+      it("refuses an account delete whose undo could not put it back, at staging, review and commit", async () => {
         const now = new Date();
         const saver = await insertAccount(OWNER_ID);
-        // More Self Assessment records name the account than an undo snapshot holds.
-        await ds.query(
-          `INSERT INTO tax_records (user_id, type, source, category, name, amount, date, account_id)
-           SELECT $1, 'income', 'savings', 'interest', 'Interest ' || n, 1, '2026-01-01', $2
-             FROM generate_series(1, 1001) AS n`,
-          [OWNER_ID, saver.id],
-        );
+        const taxRecords = (n: number) =>
+          ds.query(
+            `INSERT INTO tax_records (user_id, type, source, category, name, amount, date, account_id)
+             SELECT $1, 'income', 'savings', 'interest', 'Interest ' || n, 1, '2026-01-01', $2
+               FROM generate_series(1, $3::int) AS n`,
+            [OWNER_ID, saver.id, n],
+          );
+        // As many Self Assessment records name the account as an undo snapshot holds: it stages.
+        await taxRecords(1000);
         const staged = await stage(
-          "delete-too-many",
+          "delete-at-limit",
           [{ ref: "d", kind: "account", action: "delete", targetId: saver.id }],
           now,
         );
+        expect(staged.changeErrors).toEqual([]);
+        // One more since: review says why, and the commit refuses it with the same code.
+        await taxRecords(1);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((x) => [x.ref, x.status, x.code ?? null])).toEqual([
+          ["d", "blocked", "too_large_to_undo"],
+        ]);
         const error = await caught(
           svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now),
           ConflictException,
         );
         expect(error.getResponse()).toMatchObject({
-          conflicts: [{ ref: "d", code: "invalid_fields" }],
+          conflicts: [{ ref: "d", code: "too_large_to_undo" }],
         });
         expect(await account(saver.id)).toBeDefined();
+        // Staged now, it is refused at once.
+        const again = await stage(
+          "delete-over-limit",
+          [{ ref: "d", kind: "account", action: "delete", targetId: saver.id }],
+          now,
+        );
+        expect(again.changeErrors).toEqual([{ ref: "d", code: "too_large_to_undo" }]);
       });
+    });
+
+    it("refuses a change set of more account, balance and goal changes than one commit can save in time", async () => {
+      const now = new Date();
+      const saver = await insertAccount(OWNER_ID);
+      // MAX_ACCOUNT_KIND_CHANGES + 1 months from January 2000 on (any past month will do).
+      const total = MAX_ACCOUNT_KIND_CHANGES + 1;
+      await ds.query(
+        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+         SELECT $1, $2::varchar, 2000 + n / 12, 1 + n % 12, 500, make_date(2000 + n / 12, 1 + n % 12, 1), 'manual'
+           FROM generate_series(0, $3::int - 1) AS n`,
+        [saver.id, OWNER_ID, total],
+      );
+      const rows = await details(saver.id);
+      expect(rows).toHaveLength(total);
+      const edits = rows.map((row, i) => balanceEdit(`b${i}`, row, 600));
+      // Exactly at the cap: staged.
+      const first = await stage("cap-at-limit", edits.slice(0, MAX_ACCOUNT_KIND_CHANGES), now);
+      expect(first.changeErrors).toEqual([]);
+      // One more, appended to the same change set: the whole call is refused, nothing added.
+      const error = await caught(
+        svc.stageChanges(
+          OWNER_ID,
+          { batchId: first.batchId, idempotencyKey: "cap-over-limit", changes: edits.slice(-1) },
+          now,
+        ),
+        BadRequestException,
+      );
+      expect(error.message).toBe(
+        `At most ${MAX_ACCOUNT_KIND_CHANGES} account, balance and savings goal changes per change set`,
+      );
+      const preview = await svc.preview(OWNER_ID, first.batchId, {}, now);
+      expect(preview.changes).toHaveLength(MAX_ACCOUNT_KIND_CHANGES);
     });
 
     it("never stages, shows, saves or undoes another user's accounts, balances, goals or batch", async () => {

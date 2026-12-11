@@ -15,6 +15,7 @@ import {
   STAGED_REF_PREFIX,
 } from "../../../changes/change-handler";
 import type {
+  ChangeCall,
   ChangeHandler,
   ChangeScope,
   FieldsRefusal,
@@ -168,18 +169,20 @@ export async function validateChanges(
     ),
   );
   const links: Links = { claimed: new Set(), deleted: new Set(), parents: new Set() };
+  // One staging call: the scopes it builds share reads keyed on it (see ChangeScope.call).
+  const scope = newChangeScope(existing);
   for (const change of existing) {
     noteLinks(handlers, change, links);
   }
   const accepted: Array<StagedChange> = [];
   const errors: Array<ChangeError> = [];
   for (const row of incoming) {
-    const valid = await validateOne(handlers, m, userId, row, refs, targets, stagedAdds);
+    const valid = await validateOne(handlers, m, userId, row, refs, targets, stagedAdds, scope);
     const result =
       "code" in valid
         ? valid
         : (linkError(handlers, valid, links) ??
-          (await setError(handlers, m, userId, valid, [...existing, ...accepted])) ??
+          (await setError(handlers, m, userId, valid, [...existing, ...accepted], scope.call)) ??
           valid);
     if ("code" in result) {
       errors.push(result);
@@ -295,10 +298,16 @@ async function setError(
   userId: string,
   change: StagedChange,
   before: ReadonlyArray<StagedChange>,
+  call: ChangeCall,
 ): Promise<ChangeError | null> {
   const handler = handlerFor(handlers, change.kind);
   const refused = handler?.checkSet
-    ? await handler.checkSet(m, userId, change, newChangeScope([...before, change]))
+    ? await handler.checkSet(
+        m,
+        userId,
+        change,
+        newChangeScope([...before, change], new Set(), call),
+      )
     : null;
   return refused ? refusalError(change.ref, refused) : null;
 }
@@ -347,6 +356,7 @@ async function validateOne(
   refs: Set<string>,
   targets: Set<string>,
   stagedAdds: ReadonlySet<string>,
+  scope: ChangeScope,
 ): Promise<StagedChange | ChangeError> {
   const { ref, action } = row;
   if (refs.has(ref)) {
@@ -376,7 +386,7 @@ async function validateOne(
     if (!parsed.success) {
       return fieldsError(ref, handler.addSchema, parsed.error);
     }
-    const refused = await handler.checkFields?.(m, userId, { action, fields: parsed.data });
+    const refused = await handler.checkFields?.(m, userId, { action, fields: parsed.data }, scope);
     if (refused) {
       return refusalError(ref, refused);
     }
@@ -395,7 +405,7 @@ async function validateOne(
   const isTargetId = (id: string) => handler.isTargetId?.(id) ?? UUID.test(id);
   const load =
     handler.singleton || isTargetId(targetId)
-      ? await handler.loadForStage(m, userId, targetId)
+      ? await handler.loadForStage(m, userId, targetId, scope)
       : null;
   if (!load) {
     return { ref, code: "target_not_found" };
@@ -434,13 +444,18 @@ async function validateOne(
   const expected = parseEtag(load.etag);
   const refused =
     expected &&
-    (await handler.checkFields?.(m, userId, {
-      action,
-      targetId,
-      fields: parsed.data,
-      expected,
-      prior: load.prior,
-    }));
+    (await handler.checkFields?.(
+      m,
+      userId,
+      {
+        action,
+        targetId,
+        fields: parsed.data,
+        expected,
+        prior: load.prior,
+      },
+      scope,
+    ));
   if (refused) {
     return refusalError(ref, refused);
   }
@@ -473,7 +488,7 @@ async function checkChange(
       ? { status: "conflict", code: refused.code ?? "invalid_fields", current: null }
       : { status: "ready", current: null };
   }
-  const load = await handler.loadForStage(m, userId, change.targetId);
+  const load = await handler.loadForStage(m, userId, change.targetId, scope);
   if (!load) {
     return { status: "conflict", code: "target_not_found", current: null };
   }

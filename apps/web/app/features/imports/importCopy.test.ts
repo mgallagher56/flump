@@ -292,6 +292,12 @@ describe("change set copy", () => {
     expect(changeReason({ status: "conflict", code: "home_pair_type" })).toContain(
       "keeps its account type",
     );
+    expect(changeReason({ status: "blocked", code: "too_large_to_undo", kind: "account" })).toBe(
+      "This account has more history than a delete that can be undone keeps, so it cannot be deleted here.",
+    );
+    expect(changeReason({ status: "conflict", code: "retyped_in_set", kind: "savings_goal" })).toBe(
+      "Another change in this list makes this account a type that takes no savings goals.",
+    );
     expect(changeReason({ status: "conflict", code: "month_recorded" })).toBe(
       "This month already has a balance. Edit that balance instead.",
     );

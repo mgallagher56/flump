@@ -33,6 +33,8 @@ export interface SnapshotWriteOptions {
    * to the time of the write.
    */
   updatedAt?: Date;
+  /** The caller holds every written account's row lock already (see syncBalancesToNewestRecord). */
+  accountsLocked?: boolean;
 }
 
 const CHUNK = 1000;
@@ -70,6 +72,7 @@ export async function writeSnapshotRows(
     manager,
     userId,
     written.map((r) => r.accountId),
+    { locked: opts.accountsLocked === true },
   );
   return written;
 }
