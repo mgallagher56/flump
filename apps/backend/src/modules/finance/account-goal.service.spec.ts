@@ -91,6 +91,25 @@ function updateSetup(existing: AccountGoal | null, reloaded: AccountGoal | null 
   };
 }
 
+/** A transaction holding `existing` (or no goal of the user's). */
+function deleteSetup(existing: AccountGoal | null) {
+  const txGoalRepo = {
+    findOne: vi.fn().mockResolvedValue(existing),
+    delete: vi.fn().mockResolvedValue({ affected: existing ? 1 : 0 }),
+  };
+  const query = vi.fn(
+    async (_sql: string, _params: Array<unknown>): Promise<Array<never>> =>
+      // The stored label read (deleteGoalIn keeps it for an undo).
+      [{ label: existing?.label ?? null }] as unknown as Array<never>,
+  );
+  const { goalRepo } = transactionalGoalRepo({}, txGoalRepo, query);
+  return {
+    service: new AccountGoalService(fakeRepository<Account>(), goalRepo),
+    goalRepo,
+    txGoalRepo,
+  };
+}
+
 describe("AccountGoalService", () => {
   it("converts targetAmount 0 to 0 rather than null", () => {
     expect(toPublicGoal(makeGoalRow({ targetAmount: 0 })).targetAmount).toBe(0);
@@ -287,23 +306,23 @@ describe("AccountGoalService", () => {
   });
 
   describe("deleteGoal", () => {
-    it("deletes only the user's goal", async () => {
-      const goalRepo = {
-        delete: vi.fn().mockResolvedValue({ affected: 1 }),
-      } as unknown as Repository<AccountGoal>;
-      const service = new AccountGoalService(fakeRepository<Account>(), goalRepo);
+    it("deletes only the user's goal, in a transaction, after a locked read of it", async () => {
+      const { service, goalRepo, txGoalRepo } = deleteSetup(makeGoalRow());
 
       expect(await service.deleteGoal("u-1", "g-1")).toEqual({ deleted: true });
-      expect(goalRepo.delete).toHaveBeenCalledWith({ id: "g-1", userId: "u-1" });
+      expect(goalRepo.manager.transaction).toHaveBeenCalledTimes(1);
+      expect(txGoalRepo.findOne).toHaveBeenCalledWith({
+        where: { id: "g-1", userId: "u-1" },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(txGoalRepo.delete).toHaveBeenCalledWith({ id: "g-1", userId: "u-1" });
     });
 
-    it("is a 404 when no goal of the user's matches", async () => {
-      const goalRepo = {
-        delete: vi.fn().mockResolvedValue({ affected: 0 }),
-      } as unknown as Repository<AccountGoal>;
-      const service = new AccountGoalService(fakeRepository<Account>(), goalRepo);
+    it("is a 404 when no goal of the user's matches, and deletes nothing", async () => {
+      const { service, txGoalRepo } = deleteSetup(null);
 
       await expect(service.deleteGoal("u-1", "g-other")).rejects.toBeInstanceOf(NotFoundException);
+      expect(txGoalRepo.delete).not.toHaveBeenCalled();
     });
   });
 });

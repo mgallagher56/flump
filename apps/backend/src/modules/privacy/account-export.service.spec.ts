@@ -3,6 +3,7 @@ import { encryptReceiptData } from "@flump/banking/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
 import { AuditEvent } from "../../entities/audit-event.entity";
+import { writeName } from "../../security/name-cipher";
 import {
   AccountExportService,
   csvExportFileName,
@@ -220,6 +221,89 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
     // The mock rows are partial, so the strict export schema would refuse them: read the one field.
     const [first] = arrayField(JSON.parse(json.join("")), "taxRecords");
     expect(stringField(first, "receiptData")).toBe(plaintext);
+  });
+});
+
+describe("AccountExportService change-set undo data", () => {
+  const ACCOUNT_ID = "00000000-0000-4000-8000-0000000000a1";
+  const GOAL_ID = "00000000-0000-4000-8000-0000000000b1";
+  const OTHER_GOAL_ID = "00000000-0000-4000-8000-0000000000b2";
+
+  it("writes the names an account or goal delete kept for its undo as plain text, as the accounts and goals sections do", async () => {
+    vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+    vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+    vi.stubEnv("NAME_ENCRYPTION_KEY", "e".repeat(40));
+    try {
+      const batch = {
+        id: "00000000-0000-4000-8000-0000000000c1",
+        status: "committed",
+        revertData: {
+          rows: [],
+          createdAccountIds: [],
+          balances: [],
+          skippedManual: [],
+          changes: [
+            {
+              ref: "d",
+              kind: "account",
+              action: "delete",
+              targetId: ACCOUNT_ID,
+              writtenEtag: null,
+              snapshot: {
+                account: {
+                  id: ACCOUNT_ID,
+                  name: writeName("accounts", "name", ACCOUNT_ID, "Rainy day"),
+                },
+                goals: [
+                  {
+                    id: GOAL_ID,
+                    label: writeName("account_goals", "label", GOAL_ID, "Holiday"),
+                  },
+                  { id: OTHER_GOAL_ID, label: null },
+                ],
+              },
+            },
+            {
+              ref: "g",
+              kind: "savings_goal",
+              action: "delete",
+              targetId: OTHER_GOAL_ID,
+              writtenEtag: null,
+              snapshot: {
+                id: OTHER_GOAL_ID,
+                label: writeName("account_goals", "label", OTHER_GOAL_ID, "New car"),
+              },
+            },
+          ],
+        },
+      };
+      const { dataSource } = createMockDataSource({ rowsByEntity: { ImportBatch: [batch] } });
+      const json: Array<string> = [];
+      await exportService(dataSource).writeExport("user-1", async (chunk) => {
+        json.push(chunk);
+      });
+      const text = json.join("");
+      expect(text).not.toMatch(/v\d+:[0-9a-f]{24}:/);
+      const [first] = arrayField(JSON.parse(text), "importBatches");
+      expect(first).toMatchObject({
+        revertData: {
+          changes: [
+            {
+              snapshot: {
+                account: { id: ACCOUNT_ID, name: "Rainy day" },
+                goals: [
+                  { id: GOAL_ID, label: "Holiday" },
+                  { id: OTHER_GOAL_ID, label: null },
+                ],
+              },
+            },
+            { snapshot: { id: OTHER_GOAL_ID, label: "New car" } },
+          ],
+        },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

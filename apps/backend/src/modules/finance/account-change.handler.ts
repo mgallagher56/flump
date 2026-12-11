@@ -11,9 +11,16 @@ import {
   UpdateAccountChangeRequest,
   Uuid,
 } from "@flump/api-contract";
+import type { EntityManager } from "typeorm";
 import { z } from "zod";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type {
+  ChangeHandler,
+  MovedRecord,
+  ReviewField,
+  ReviewValue,
+} from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
+import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
@@ -138,6 +145,71 @@ export const AccountSnapshot = z.strictObject({
 export type AccountSnapshot = z.infer<typeof AccountSnapshot>;
 
 type Edit = z.infer<typeof UpdateAccountChangeRequest>;
+
+/**
+ * The profile's student loan plans (`student_loan_plans`, a simple-array: null is not answered,
+ * '' is no loan) before and after an edit that gave the profile the account's plan (PP-7).
+ */
+const ProfilePlansMove = z.strictObject({
+  before: z.string().max(200).nullable(),
+  after: z.string().max(200).nullable(),
+});
+
+/** An edit's undo snapshot: the editable fields as they were, and the profile plan it wrote. */
+const AccountUndoSnapshot = UpdateAccountChangeRequest.extend({
+  profilePlans: ProfilePlansMove.optional(),
+});
+
+const PlansRow = z.object({ plans: z.string().nullable() });
+const DetailVersionRow = z.object({ id: z.number(), updated_at: z.date() });
+
+/** The profile's stored plans as they are, or undefined when the user has no profile row. */
+async function storedProfilePlans(
+  em: EntityManager,
+  userId: string,
+): Promise<string | null | undefined> {
+  const [row] = parseRows(
+    "account-change.profile-plans",
+    PlansRow,
+    await em.query(
+      `SELECT "student_loan_plans" AS "plans" FROM "user_profiles" WHERE "user_id" = $1`,
+      [userId],
+    ),
+  );
+  return row ? row.plans : undefined;
+}
+
+/** The versions of an account's month-end values, by id. */
+async function detailVersions(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+): Promise<Map<number, Date>> {
+  const rows = parseRows(
+    "account-change.detail-versions",
+    DetailVersionRow,
+    await em.query(
+      `SELECT "id", "updated_at" FROM "account_details" WHERE "account_id" = $1 AND "user_id" = $2`,
+      [accountId, userId],
+    ),
+  );
+  return new Map(rows.map((row) => [row.id, row.updated_at]));
+}
+
+/**
+ * The month-end values an account edit saved again: a type change between a debt and an asset
+ * re-signs the account's history (resignHistoryForType), which moves each changed value's version.
+ */
+function movedDetails(before: Map<number, Date>, after: Map<number, Date>): Array<MovedRecord> {
+  const moved: Array<MovedRecord> = [];
+  for (const [id, from] of before) {
+    const to = after.get(id);
+    if (to && to.getTime() !== from.getTime()) {
+      moved.push({ kind: "balance", id: String(id), from, to });
+    }
+  }
+  return moved;
+}
 
 const num = (value: number | string | null | undefined): number | null =>
   value === null || value === undefined ? null : Number(value);
@@ -281,28 +353,58 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
   },
 
   async applyEdit(em, userId, id, fields, expected) {
+    // The account row first (the lock order of every balance write and the bank sync), so no
+    // other write can move its month-end values between this read and the edit's own.
+    await em.query(`SELECT "id" FROM "accounts" WHERE "id" = $1 AND "user_id" = $2 FOR UPDATE`, [
+      id,
+      userId,
+    ]);
+    const versionsBefore = await detailVersions(em, userId, id);
+    const plansBefore = await storedProfilePlans(em, userId);
     const saved = await updateAccountIn(em, userId, id, fields, expected);
-    return { updatedAt: saved.updatedAt };
+    const moved = movedDetails(versionsBefore, await detailVersions(em, userId, id));
+    const plansAfter = await storedProfilePlans(em, userId);
+    // A Student Loan edit gives the profile its plan when it had none (PP-7): the undo takes it out.
+    const wrotePlan =
+      plansBefore !== undefined && plansAfter !== undefined && plansBefore !== plansAfter;
+    return {
+      updatedAt: saved.updatedAt,
+      moved,
+      ...(wrotePlan && { undo: { profilePlans: { before: plansBefore, after: plansAfter } } }),
+    };
   },
 
-  editSnapshot(prior) {
+  editSnapshot(prior, _edited, applied) {
     // A type change clears or re-signs other fields (a subtype, a limit, the share), so the undo
     // keeps every editable field as it was, and writes them back together.
     const snapshot: JsonObject = {};
     for (const key of EDITABLE) {
       snapshot[key] = prior[key] ?? null;
     }
+    const plans = ProfilePlansMove.safeParse(applied?.profilePlans);
+    if (plans.success) {
+      snapshot.profilePlans = plans.data;
+    }
     return snapshot;
   },
 
   async undoEdit(em, userId, id, raw, expected) {
-    const fields = UpdateAccountChangeRequest.parse(raw);
+    const { profilePlans, ...fields } = AccountUndoSnapshot.parse(raw);
     // A current account converted from an overdraft may still hold a 0% end date the form keeps
     // through other edits (OverdraftToCurrent1796930000000) but would refuse if sent: left as it is.
     if (fields.type !== "Credit Card") {
       delete fields.promoZeroPercentUntil;
     }
     const saved = await updateAccountIn(em, userId, id, fields, expected);
+    if (profilePlans) {
+      // The plan the edit gave the profile goes, only while the profile still holds it: a plan
+      // the user saved in Settings since is theirs, and stays.
+      await em.query(
+        `UPDATE "user_profiles" SET "student_loan_plans" = $2, "updated_at" = now()
+          WHERE "user_id" = $1 AND "student_loan_plans" IS NOT DISTINCT FROM $3`,
+        [userId, profilePlans.before, profilePlans.after],
+      );
+    }
     return { updatedAt: saved.updatedAt };
   },
 

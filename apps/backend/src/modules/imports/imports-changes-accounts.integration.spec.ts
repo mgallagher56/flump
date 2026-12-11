@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { etagFor } from "@flump/api-contract";
+import { etagFor, MAX_GOALS_PER_USER } from "@flump/api-contract";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -472,6 +472,126 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(must(await account(saver.id)).name).toBe("Someone new");
       });
 
+      it("commits a type change and a balance edit of the same account together, and undoes both", async () => {
+        const now = new Date();
+        const loan = await insertAccount(OWNER_ID, { type: "Loan", balance: -1000 });
+        const jan = await insertDetail(OWNER_ID, loan.id, 2026, 1, -1000);
+        const staged = await stage(
+          "acc-type-and-balance",
+          [
+            {
+              ref: "t",
+              kind: "account",
+              action: "edit",
+              targetId: loan.id,
+              version: etagFor(loan.updatedAt),
+              fields: { type: "Saving" },
+            },
+            {
+              ref: "b",
+              kind: "balance",
+              action: "edit",
+              targetId: String(jan.id),
+              version: etagFor(jan.updatedAt),
+              fields: { value: 900 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        expect(must(await account(loan.id))).toMatchObject({ type: "Saving", balance: 900 });
+        expect((await details(loan.id)).map((d) => [d.id, d.value])).toEqual([[jan.id, 900]]);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 2, removed: 0, kept: 0 });
+        expect(must(await account(loan.id))).toMatchObject({ type: "Loan", balance: -1000 });
+        expect((await details(loan.id)).map((d) => [d.id, d.value])).toEqual([[jan.id, -1000]]);
+      });
+
+      it("undoes the student loan plan an edit wrote to the profile, unless it changed since", async () => {
+        const now = new Date();
+        const profilePlans = async (): Promise<string | null> => {
+          const rows: Array<{ p: string | null }> = await ds.query(
+            `SELECT student_loan_plans AS p FROM user_profiles WHERE user_id = $1`,
+            [OWNER_ID],
+          );
+          return must(rows[0], "profile").p;
+        };
+        await ds.query(
+          `INSERT INTO user_profiles (user_id, student_loan_plans) VALUES ($1, NULL)`,
+          [OWNER_ID],
+        );
+        const edit = async (key: string) => {
+          const loan = await insertAccount(OWNER_ID, { type: "Loan", balance: -1000 });
+          const staged = await stage(
+            key,
+            [
+              {
+                ref: "e",
+                kind: "account",
+                action: "edit",
+                targetId: loan.id,
+                version: etagFor(loan.updatedAt),
+                fields: { type: "Student Loan", studentLoanPlan: "PLAN_2" },
+              },
+            ],
+            now,
+          );
+          expect(staged.changeErrors).toEqual([]);
+          await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+          expect(await profilePlans()).toBe("PLAN_2");
+          return { batchId: staged.batchId, id: loan.id };
+        };
+
+        const first = await edit("acc-plan");
+        const reverted = await svc.revert(OWNER_ID, first.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(must(await account(first.id)).type).toBe("Loan");
+        expect(await profilePlans()).toBeNull();
+
+        // A plan the user saved on the profile since the commit is theirs: the undo keeps it.
+        const second = await edit("acc-plan-changed");
+        await ds.query(
+          `UPDATE user_profiles SET student_loan_plans = 'PLAN_1' WHERE user_id = $1`,
+          [OWNER_ID],
+        );
+        await svc.revert(OWNER_ID, second.batchId, now);
+        expect(must(await account(second.id)).type).toBe("Loan");
+        expect(await profilePlans()).toBe("PLAN_1");
+      });
+
+      it("keeps a deleted account whose goals no longer fit under the goal cap", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { name: "Goals saver" });
+        await insertGoal(OWNER_ID, saver.id, 100);
+        await insertGoal(OWNER_ID, saver.id, 200);
+        const staged = await stage(
+          "acc-goal-cap",
+          [{ ref: "d", kind: "account", action: "delete", targetId: saver.id }],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        // Goals set on other accounts since leave room for one of the two only.
+        const holders: Array<string> = [];
+        for (let i = 0; i < 5; i++) {
+          holders.push((await insertAccount(OWNER_ID, { name: `Holder ${i}` })).id);
+        }
+        await ds.query(
+          `INSERT INTO account_goals (user_id, account_id, target_amount)
+           SELECT $1, ($2::uuid[])[1 + (n % 5)], n FROM generate_series(1, $3::int) AS n`,
+          [OWNER_ID, holders, MAX_GOALS_PER_USER - 1],
+        );
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(await account(saver.id)).toBeUndefined();
+        const count: Array<{ n: number }> = await ds.query(
+          `SELECT count(*)::int AS n FROM account_goals WHERE user_id = $1`,
+          [OWNER_ID],
+        );
+        expect(must(count[0]).n).toBe(MAX_GOALS_PER_USER - 1);
+      });
+
       it("refuses a balance or goal change on an account deleted in the same set", async () => {
         const now = new Date();
         const saver = await insertAccount(OWNER_ID);
@@ -544,6 +664,31 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(must(await account(saver.id)).balance).toBe(900);
       });
 
+      it("undoes an add on an account with no other month back to the balance it had", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { balance: 1000 });
+        const staged = await stage(
+          "bal-first",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id, month: "2026-03", value: 950 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        expect(must(await account(saver.id)).balance).toBe(950);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 1, kept: 0 });
+        expect(await details(saver.id)).toEqual([]);
+        expect(must(await account(saver.id)).balance).toBe(1000);
+      });
+
       it("refuses an add for a month that already has a balance", async () => {
         const now = new Date();
         const saver = await insertAccount(OWNER_ID);
@@ -591,6 +736,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(preview.changes[0]?.fields.map((f) => f.name)).toContain("bankBalance");
         await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
         expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([[750, "manual"]]);
+        // The undo puts the bank's figure back as it was, so later syncs update it again.
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([
+          [800, "connected"],
+        ]);
       });
     });
 

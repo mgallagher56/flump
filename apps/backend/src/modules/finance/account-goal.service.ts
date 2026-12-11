@@ -4,13 +4,19 @@ import { InjectRepository } from "@nestjs/typeorm";
 import type { Repository } from "typeorm";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
-import { createGoalIn, newGoalFields, toPublicGoal, updateGoalIn } from "./goal-writes";
+import {
+  createGoalIn,
+  deleteGoalIn,
+  newGoalFields,
+  toPublicGoal,
+  updateGoalIn,
+} from "./goal-writes";
 
 /** Oldest first, id as the tiebreak, so a list reads in the order the goals were set. */
 const GOAL_ORDER = { createdAt: "ASC", id: "ASC" } as const;
 
 /** What the service uses of the goal repository. */
-type AccountGoalRepo = Pick<Repository<AccountGoal>, "delete" | "find" | "findOne" | "manager">;
+type AccountGoalRepo = Pick<Repository<AccountGoal>, "find" | "findOne" | "manager">;
 
 /** The accounts the service reads, to check the goal's account is the user's. */
 type GoalAccountReads = Pick<Repository<Account>, "findOne">;
@@ -84,12 +90,12 @@ export class AccountGoalService {
     });
   }
 
-  /** Removes one of the user's goals; another user's goal deletes nothing and is a 404. */
+  /**
+   * Removes one of the user's goals; another user's goal deletes nothing and is a 404. The same
+   * write as a change set's delete (`deleteGoalIn`), in its own transaction.
+   */
   async deleteGoal(userId: string, goalId: string): Promise<{ deleted: boolean }> {
-    const result = await this.goalRepository.delete({ id: goalId, userId });
-    if ((result.affected ?? 0) === 0) {
-      throw new NotFoundException("Goal not found");
-    }
+    await this.goalRepository.manager.transaction((em) => deleteGoalIn(em, userId, goalId));
     return { deleted: true };
   }
 }

@@ -587,6 +587,63 @@ export async function deleteBalanceIn(
   return toStored(row);
 }
 
+const BalanceText = z.object({ balance: z.string() });
+
+/**
+ * The account's balance as stored (numeric text, to the penny), or null when the account is not
+ * the user's. An add of a month-end value keeps it for its undo (`removeAddedBalanceIn`).
+ */
+export async function storedAccountBalance(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+): Promise<string | null> {
+  if (!UUID.test(accountId)) {
+    return null;
+  }
+  const [row] = parseRows(
+    "snapshots.account-balance",
+    BalanceText,
+    await em.query(
+      `SELECT "balance"::text AS "balance" FROM "accounts" WHERE "id" = $1 AND "user_id" = $2`,
+      [accountId.toLowerCase(), userId],
+    ),
+  );
+  return row?.balance ?? null;
+}
+
+/**
+ * The undo of an add: deletes the value at `expected` only, as `deleteBalanceIn` does, and the
+ * account's balance follows its newest remaining month. When no month is left, the rule has
+ * nothing to follow and would leave the balance at the added value: it goes back to
+ * `balanceBefore`, the balance the add replaced, while it still holds the added value (a balance
+ * the user saved since is theirs, and stays). Returns the value as it was.
+ */
+export async function removeAddedBalanceIn(
+  em: EntityManager,
+  userId: string,
+  id: number,
+  expected: Date,
+  balanceBefore: string | null,
+): Promise<StoredBalance> {
+  const removed = await deleteBalanceIn(em, userId, id, expected);
+  if (balanceBefore === null) {
+    return removed;
+  }
+  const left = await em
+    .getRepository(AccountDetail)
+    .exists({ where: { accountId: removed.accountId, userId } });
+  if (!left) {
+    await em.query(
+      `UPDATE "accounts" SET "balance" = $3::numeric, "updated_at" = now()
+        WHERE "id" = $1 AND "user_id" = $2 AND "balance" = $4::numeric
+          AND "balance" IS DISTINCT FROM $3::numeric`,
+      [removed.accountId, userId, balanceBefore, removed.value],
+    );
+  }
+  return removed;
+}
+
 /**
  * Puts a value back exactly as it was stored (value, date, source and the import batch that wrote
  * it, while that batch still exists), for an undo, and moves the account's balance to its newest

@@ -587,22 +587,37 @@ function refusalCode(error: unknown): ChangeValidationCode | null {
   return null;
 }
 
+interface AppliedChange {
+  entry: UndoEntry;
+  moved: ReadonlyArray<MovedRecord>;
+}
+
 async function applyOne(
   m: EntityManager,
   userId: string,
   handler: ChangeHandler,
   change: StagedChange,
-): Promise<UndoEntry> {
+  moves: RecordMoves,
+): Promise<AppliedChange> {
   const base = { ref: change.ref, kind: change.kind, action: change.action };
   if (change.action === "add") {
     if (!handler.addSchema) {
       throw new Error(`Kind ${change.kind} has no add schema`);
     }
     const added = await handler.applyAdd(m, userId, handler.addSchema.parse(change.fields));
-    return { ...base, targetId: added.id, writtenEtag: etagFor(added.updatedAt), snapshot: null };
+    const entry = {
+      ...base,
+      targetId: added.id,
+      writtenEtag: etagFor(added.updatedAt),
+      snapshot: added.undo ?? null,
+    };
+    return { entry, moved: [] };
   }
   const targetId = change.targetId;
-  const expected = parseEtag(change.baseEtag ?? "");
+  // A record an earlier change of this commit saved again is compared with the version written.
+  const expected = parseEtag(
+    targetId ? moves.versionFor(change.kind, targetId, change.baseEtag ?? "") : "",
+  );
   if (!targetId || !expected) {
     throw new PreconditionFailedException();
   }
@@ -613,11 +628,13 @@ async function applyOne(
     const fields = handler.editSchema.parse(change.fields);
     const edited = await handler.applyEdit(m, userId, targetId, fields, expected);
     // The handler keeps the edited fields' prior values and any value derived from them.
-    const snapshot = handler.editSnapshot(change.prior ?? {}, fields);
-    return { ...base, targetId, writtenEtag: etagFor(edited.updatedAt), snapshot };
+    const snapshot = handler.editSnapshot(change.prior ?? {}, fields, edited.undo);
+    const entry = { ...base, targetId, writtenEtag: etagFor(edited.updatedAt), snapshot };
+    return { entry, moved: edited.moved ?? [] };
   }
   const deleted = await handler.applyDelete(m, userId, targetId, expected);
-  return { ...base, targetId, writtenEtag: null, snapshot: deleted.snapshot };
+  const entry = { ...base, targetId, writtenEtag: null, snapshot: deleted.snapshot };
+  return { entry, moved: deleted.moved ?? [] };
 }
 
 /**
@@ -696,9 +713,18 @@ export async function applyChanges(
     (a, b) => commitOrder(a) - commitOrder(b) || ACTION_ORDER[a.action] - ACTION_ORDER[b.action],
   );
   const undo: Array<UndoEntry> = [];
+  const moves = new RecordMoves();
   for (const change of ordered) {
     try {
-      undo.push(await applyOne(m, userId, requireHandler(handlers, change.kind), change));
+      const applied = await applyOne(
+        m,
+        userId,
+        requireHandler(handlers, change.kind),
+        change,
+        moves,
+      );
+      moves.record(applied.moved);
+      undo.push(applied.entry);
     } catch (error) {
       const code = refusalCode(error);
       if (code === null) {
@@ -717,8 +743,11 @@ export async function applyChanges(
   return settled;
 }
 
-/** The records this undo has saved again so far, each from the version it had to the one written. */
-class UndoMoves {
+/**
+ * The records a commit or an undo has saved again so far besides their own targets, each from
+ * the version it had to the one written (see MovedRecord).
+ */
+class RecordMoves {
   private readonly byRecord = new Map<string, { from: string; to: string }>();
 
   private static key(kind: string, id: string) {
@@ -728,7 +757,7 @@ class UndoMoves {
   /** Notes a step's moves; a record moved twice keeps its first version and its latest. */
   record(moved: ReadonlyArray<MovedRecord>) {
     for (const move of moved) {
-      const key = UndoMoves.key(move.kind, move.id);
+      const key = RecordMoves.key(move.kind, move.id);
       const from = etagFor(move.from);
       const to = etagFor(move.to);
       const earlier = this.byRecord.get(key);
@@ -736,10 +765,24 @@ class UndoMoves {
     }
   }
 
+  /**
+   * The version to claim a record at: the one written here when the record had `etag` before
+   * this commit or undo moved it, else `etag` itself (a change made outside still conflicts).
+   */
+  versionFor(kind: string, id: string, etag: string): string {
+    const move = this.byRecord.get(RecordMoves.key(kind, id));
+    return move?.from === etag ? move.to : etag;
+  }
+
   /** The entry with the version this undo left its record at, when the undo moved it from the one the commit wrote. */
   expectedFor(entry: UndoEntry): UndoEntry {
-    const move = this.byRecord.get(UndoMoves.key(entry.kind, entry.targetId));
-    return move && entry.writtenEtag === move.from ? { ...entry, writtenEtag: move.to } : entry;
+    if (entry.writtenEtag === null) {
+      return entry;
+    }
+    return {
+      ...entry,
+      writtenEtag: this.versionFor(entry.kind, entry.targetId, entry.writtenEtag),
+    };
   }
 }
 
@@ -762,7 +805,7 @@ export async function revertChanges(
   entries: ReadonlyArray<UndoEntry>,
 ): Promise<{ restored: number; removed: number; kept: number }> {
   const result = { restored: 0, removed: 0, kept: 0 };
-  const moves = new UndoMoves();
+  const moves = new RecordMoves();
   for (const entry of [...entries].reverse()) {
     const handler = requireHandler(handlers, entry.kind);
     try {
@@ -808,8 +851,10 @@ async function revertOne(
     return { outcome: "kept", moved: [] };
   }
   if (entry.action === "add") {
-    const deleted = await handler.applyDelete(m, userId, entry.targetId, written);
-    return { outcome: "removed", moved: deleted.moved ?? [] };
+    const removed = handler.undoAdd
+      ? await handler.undoAdd(m, userId, entry.targetId, entry.snapshot, written)
+      : await handler.applyDelete(m, userId, entry.targetId, written);
+    return { outcome: "removed", moved: removed.moved ?? [] };
   }
   const undone = await handler.undoEdit(m, userId, entry.targetId, entry.snapshot, written);
   return { outcome: "restored", moved: undone.moved ?? [] };

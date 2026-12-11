@@ -8,6 +8,7 @@ import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { parseRows } from "../../common/parse-rows";
 import { formatCsvRow } from "./csv-export";
+import { revertDataForExport } from "./undo-data-names";
 import { withoutWriteFence } from "./user-data-lock";
 import { USER_DATA_REGISTRY } from "./user-data-registry";
 import type { UserDataTable } from "./user-data-registry";
@@ -390,8 +391,9 @@ function storedExportColumns(table: UserDataTable): Array<string> {
 /**
  * One export row: the table's allow-listed columns in order, derived fields computed, missing
  * values as null, and a tax
- * record's encrypted receipt decrypted (SEC-D, L4) so neither the JSON nor the CSV ever carries
- * the ciphertext envelope.
+ * record's encrypted receipt decrypted (SEC-D, L4) and the names in a change set's undo data read
+ * as the accounts and goals sections read them, so neither the JSON nor the CSV ever carries the
+ * ciphertext envelope.
  */
 function exportRow(table: UserDataTable, row: Record<string, unknown>): Record<string, unknown> {
   const derived = table.export.derived ?? {};
@@ -411,6 +413,11 @@ function exportRow(table: UserDataTable, row: Record<string, unknown>): Record<s
         typeof row.id === "string"
       ) {
         return [c, decryptReceiptData(val, row.id)];
+      }
+      // The names a change set's undo data keeps as stored, read as the other sections read them.
+      if (table.key === "importBatches" && c === "revertData") {
+        const stored = z.json().safeParse(val ?? null);
+        return [c, stored.success ? revertDataForExport(stored.data) : (val ?? null)];
       }
       // A budget line linked to a saved fact stores no amount of its own: its stored 0 is never
       // a figure, so the export says so with null. The fact itself is in the profile section.
