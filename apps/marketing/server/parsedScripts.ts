@@ -11,8 +11,8 @@ const isText = (node: ChildNode): node is DefaultTreeAdapterTypes.TextNode =>
 
 /**
  * The text of each inline script (a `<script>` with no `src`) in a document, in order, as an HTML
- * parser reads it: the cross-check for the pattern staticSite.ts inlineScriptHashes uses. Script
- * text is raw text, so it is the exact source the browser hashes. Pure: no file access.
+ * parser reads it (staticSite.ts inlineScriptHashes hashes these for the CSP). Script text is raw
+ * text, so it is the exact source the browser hashes. Pure: no file access.
  */
 export function parsedInlineScripts(html: string): Array<string> {
   const scripts: Array<string> = [];

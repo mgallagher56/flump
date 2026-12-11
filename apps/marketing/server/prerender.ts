@@ -9,14 +9,12 @@ import { BRAND_BOOK_FILE } from "./brandBook";
 import { HEALTH_BODY, robotsTxt, securityTxtBody } from "./ops";
 import { fontPreloadLinks, pagePreloadLinks } from "./pageChunks";
 import type { BuildManifest } from "./pageChunks";
-import { parsedInlineScripts } from "./parsedScripts";
 import { pageDocument } from "./renderPage";
 import type { RenderOutput } from "./renderPage";
 import { buildCsp, resolveAppUrl } from "./security";
 import { buildSitemap, indexingFlagWarning, isIndexingAllowed, normaliseSiteUrl } from "./sitemap";
 import {
   BRAND_BOOK_DIR,
-  scriptHash,
   headersFile,
   NOT_FOUND_FILE,
   pageOutputFile,
@@ -128,7 +126,6 @@ export async function prerender(
     return html;
   };
 
-  const htmlFiles = [...STATIC_PATHS.map(pageOutputFile), NOT_FOUND_FILE];
   const documents = STATIC_PATHS.map((page) => writePage(page, pageOutputFile(page), 200));
   documents.push(writePage(`/${NOT_FOUND_FILE}`, NOT_FOUND_FILE, 404));
 
@@ -144,7 +141,6 @@ export async function prerender(
     recursive: true,
   });
   documents.push(fs.readFileSync(path.join(brandBookOut, "index.html"), "utf8"));
-  htmlFiles.push(`${BRAND_BOOK_DIR}/index.html`);
 
   fs.writeFileSync(path.join(out, "robots.txt"), robotsTxt(env));
   const origin = normaliseSiteUrl(env.SITE_URL);
@@ -158,21 +154,8 @@ export async function prerender(
     fs.writeFileSync(path.join(out, ".well-known/security.txt"), securityTxt);
   }
 
+  // Every inline script in the written documents, found with an HTML parser (inlineScriptHashes).
   const scriptHashes = uniqueHashes(documents);
-  // Cross-check the hashes, taken with a pattern, against the inline scripts an HTML parser finds in
-  // each written file: a script the pattern missed would be blocked by the CSP on the live site.
-  const listed = new Set(scriptHashes);
-  for (const file of htmlFiles) {
-    const html = fs.readFileSync(path.join(out, file), "utf8");
-    const missing = parsedInlineScripts(html)
-      .map(scriptHash)
-      .filter((hash) => !listed.has(hash));
-    if (missing.length > 0) {
-      throw new Error(
-        `Prerender: ${file} has inline scripts the CSP does not list (${missing.join(", ")})`,
-      );
-    }
-  }
   const csp = buildCsp({ isProd: true, scriptHashes });
   fs.writeFileSync(
     path.join(out, "_headers"),

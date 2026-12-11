@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { parsedInlineScripts } from "./parsedScripts";
 import { redirectTable } from "./redirects";
 import { IMMUTABLE_CACHE, securityHeaders } from "./security";
 
@@ -28,22 +29,14 @@ export function pageOutputFile(pagePath: string): string {
   return pagePath === "/" ? "index.html" : `${pagePath.slice(1)}/index.html`;
 }
 
-const INLINE_SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-
 /**
  * The CSP hash source (`sha256-<base64>`) of each inline script in a document, in order. A script
- * with a `src` is same-origin and covered by 'self', so it has no hash. The hash is of the text
- * exactly as written between the tags, which is what the browser hashes.
+ * with a `src` is same-origin and covered by 'self', so it has no hash. The scripts are found by an
+ * HTML parser, as the browser finds them (any tag case, any end tag form), never by a pattern, and
+ * the hash is of the text exactly as written between the tags, which is what the browser hashes.
  */
 export function inlineScriptHashes(html: string): Array<string> {
-  const hashes: Array<string> = [];
-  for (const [, attributes = "", body = ""] of html.matchAll(INLINE_SCRIPT)) {
-    if (/\bsrc\s*=/i.test(attributes)) {
-      continue;
-    }
-    hashes.push(scriptHash(body));
-  }
-  return hashes;
+  return parsedInlineScripts(html).map(scriptHash);
 }
 
 /** The CSP hash source (`sha256-<base64>`) of one inline script's text. */
