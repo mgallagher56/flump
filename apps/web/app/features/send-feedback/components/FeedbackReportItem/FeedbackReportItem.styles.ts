@@ -76,3 +76,42 @@ export const reportNote = cva({
 export const reportNoteLabel = cva({
   base: { textStyle: "label.md", color: "text.primary", fontWeight: "semibold", margin: "0" },
 });
+
+/** The public summary: a multi-line field drawn like the shared TextInput. */
+export const reportSummaryField = cva({
+  base: {
+    display: "block",
+    width: "100%",
+    minHeight: "32",
+    resize: "vertical",
+    px: "density.controlPadX",
+    py: "density.controlPadY",
+    backgroundColor: "surface.subtle",
+    borderWidth: "1.5px",
+    borderStyle: "solid",
+    borderColor: "border.input",
+    borderRadius: "lg",
+    color: "text.primary",
+    textStyle: "body.md",
+    _motionSafe: {
+      transitionProperty: "border-color, background-color",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
+    },
+    _hover: { borderColor: "border.strong" },
+    _placeholder: { color: "text.muted" },
+    _focusVisible: {
+      backgroundColor: "surface.card",
+      borderColor: "border.focusRing",
+      outlineWidth: "2px",
+      outlineStyle: "solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "1px",
+    },
+  },
+});
+
+/** Make GitHub issue before a summary exists: looks off but stays focusable (aria-disabled). */
+export const reportIssueIdle = cva({
+  base: { color: "text.muted", cursor: "not-allowed" },
+});

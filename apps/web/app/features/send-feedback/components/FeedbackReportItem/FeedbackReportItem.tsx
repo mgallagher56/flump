@@ -22,7 +22,6 @@ import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
 import { formatInviteDate } from "~/features/invites/inviteFormat";
 import { FEEDBACK_KIND_LABEL, githubIssueLink } from "../../githubIssue";
-import { sendFeedbackMessage } from "../SendFeedbackForm/SendFeedbackForm.styles";
 import {
   reportActions,
   reportControls,
@@ -34,6 +33,8 @@ import {
   reportMeta,
   reportNote,
   reportNoteLabel,
+  reportSummaryField,
+  reportIssueIdle,
   reportSender,
   reportSummaryGrid,
 } from "./FeedbackReportItem.styles";
@@ -79,7 +80,8 @@ export interface FeedbackReportItemProps {
  * One note in the owner's inbox: what was sent, who sent it (their sign-in email, so he can reply
  * himself), its status, a public summary he writes beside the note, a prefilled GitHub "new issue"
  * link (kind and his summary only, never the sender's words: owner, 11 Dec 2026) and the GitHub
- * issue and Trello card it is linked to. The summary is not stored: it lives in this row only. Each change sends the version it read (If-Match).
+ * issue and Trello card it is linked to. The summary is not stored: it lives in this row only.
+ * Each change sends the version it read (If-Match).
  * The status is sent only when Save status is pressed, so arrow keys on the closed select cannot
  * send several changes. Every control's name carries the note's kind and date, as each row has
  * the same controls.
@@ -191,20 +193,18 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
       </div>
       <p className={reportSender()}>{report.senderEmail ?? "No email on record"}</p>
       <div className={reportSummaryGrid()}>
-        <div className={reportNote()}>
+        <section aria-labelledby={named(noteLabelId)} className={reportNote()}>
           <p className={reportNoteLabel()} id={noteLabelId}>
             Note as sent
           </p>
-          <p aria-labelledby={noteLabelId} className={reportMessage()}>
-            {report.message}
-          </p>
-        </div>
+          <p className={reportMessage()}>{report.message}</p>
+        </section>
         <FormField hint={PUBLIC_SUMMARY_HINT} id={summaryId} label="Public summary">
           {(field) => (
             <textarea
               aria-describedby={field.describedBy}
               aria-labelledby={named(`${summaryId}-label`)}
-              className={sendFeedbackMessage()}
+              className={reportSummaryField()}
               id={field.id}
               rows={4}
               value={summary}
@@ -289,12 +289,15 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
             </Button>
           ) : (
             // Off until the owner writes a public summary: the link never carries the note itself.
+            // aria-disabled, not disabled: it stays in the tab order so its hint can be reached.
             <Button
               aria-describedby={`${summaryId}-hint`}
-              disabled
+              aria-disabled="true"
+              className={reportIssueIdle()}
               size="sm"
               type="button"
               variant="outline"
+              onClick={(event) => event.preventDefault()}
             >
               Make GitHub issue
               {forThisNote}
