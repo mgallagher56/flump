@@ -78,8 +78,9 @@ const RECEIPT_UPLOAD_TIMEOUT_MS = 30_000;
 /**
  * Sends a receipt's bytes to the record's receipt route (`PUT /tax-records/:id/receipt`), for the
  * version of the record this action just saved (`If-Match`), so a change made elsewhere since is
- * never overwritten. The record is already saved, so a failure answers with why the receipt alone
- * did not save.
+ * never overwritten. The record is already saved, so a failure is a success for the record with a
+ * `receiptError` and the saved id: the editor closes and says why the receipt alone did not save,
+ * and a retry never adds the record twice or sends a stale version.
  */
 const uploadReceipt = async (
   accessToken: string,
@@ -102,8 +103,11 @@ const uploadReceipt = async (
     });
     return null;
   } catch (error) {
-    const status = error instanceof BackendError ? (error.status ?? 502) : 502;
-    return data({ success: false as const, error: receiptUploadError(error) }, { status });
+    return data({
+      success: true as const,
+      savedId: saved.id,
+      receiptError: receiptUploadError(error),
+    });
   }
 };
 

@@ -50,6 +50,16 @@ const draftFromTaxRecord = (record: TaxRecord): TaxRecordDraft => ({
   accountId: record.accountId ?? null,
 });
 
+/** The action's `receiptError`: the record saved, its receipt did not. */
+const receiptErrorOf = (result: unknown): string | null => {
+  if (typeof result !== "object" || result === null || !("receiptError" in result)) {
+    return null;
+  }
+  return typeof result.receiptError === "string" && result.receiptError
+    ? result.receiptError
+    : null;
+};
+
 /** The first day of a tax year ("2026/27" is 6 April 2026), where new records start. */
 const firstDayOf = (taxYear: string): string =>
   `${taxYear.split("/")[0] || new Date().getFullYear().toString()}-04-06`;
@@ -107,14 +117,25 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
   // The draft saved with "Add and start another", until its save lands.
   const another = useRef<TaxRecordDraft | null>(null);
 
+  // The record saved but its receipt did not: said on the page, with the dialog closed.
+  const [receiptNotice, setReceiptNotice] = useState<string | null>(null);
+
   const deleteOutcome = useFetcherOutcome(fetcher, { onSuccess: () => setRecordToDelete(null) });
   // A failed add or edit is said on the page, never dropped silently. The dialog closes only once
   // the save lands, so a failed save keeps what the user entered. After "Add and start another"
-  // it stays open on a blank record with the same source, type, date and frequency.
+  // it stays open on a blank record with the same source, type, date and frequency. A save whose
+  // record landed but whose receipt did not closes the dialog either way: the record exists now, so
+  // saving the dialog again would add it twice (or send the version it had before this save).
   const saveOutcome = useFetcherOutcome(fetcher, {
     onSuccess: () => {
       const saved = another.current;
       another.current = null;
+      const receiptError = receiptErrorOf(fetcher.data);
+      if (receiptError) {
+        setReceiptNotice(receiptError);
+        setIsRecordDialogOpen(false);
+        return;
+      }
       if (!saved) {
         setIsRecordDialogOpen(false);
         return;
@@ -148,6 +169,7 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
   const requestDelete = (id: string) => setRecordToDelete(records.find((r) => r.id === id) ?? null);
 
   const submit = (values: TaxRecordDraft, editing: TaxRecord | null) => {
+    setReceiptNotice(null);
     const payload = {
       intent: editing ? "update-transaction" : "create-transaction",
       id: editing?.id || "",
@@ -272,6 +294,9 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
     requestDelete,
     viewReceipt: setReceiptRecord,
     addCalculated,
+    /** Why a saved record's receipt did not save, for the page to show; null otherwise. */
+    receiptNotice,
+    dismissReceiptNotice: () => setReceiptNotice(null),
     /** True while a save (an added "Calculated" figure included) is on its way. */
     saving: saveOutcome.pending,
     dialogs,

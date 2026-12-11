@@ -169,6 +169,12 @@ const TaxSourceContainer: FC = () => {
         </p>
       ) : null}
 
+      {editor.receiptNotice && !editor.isRecordDialogOpen ? (
+        <p className={errorText()} role="alert">
+          {editor.receiptNotice}
+        </p>
+      ) : null}
+
       {recordCount > 0 ? (
         <KpiStrip columns={2}>
           <KpiCard

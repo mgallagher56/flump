@@ -33,6 +33,7 @@ const Page: FC = () => {
       <button onClick={() => editor.openAdd("self-employed", "income")} type="button">
         Open
       </button>
+      {editor.receiptNotice ? <p role="alert">{editor.receiptNotice}</p> : null}
       {editor.dialogs}
     </>
   );
@@ -103,6 +104,32 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
     // The name and type go with the file part only, never as fields of their own.
     expect(sent.has("receiptFilename")).toBe(false);
   });
+
+  it.each(["Add record", "Add and start another"])(
+    "after %s, a record that saved without its receipt closes the dialog and says why on the page",
+    async (button) => {
+      const { rerender } = render(<Page />);
+      await userEvent.click(screen.getByRole("button", { name: "Open" }));
+      const dialog = screen.getByRole("dialog", { name: "Add a record" });
+      await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
+      await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
+      const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
+      await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf);
+      await within(dialog).findByText("invoice.pdf");
+      await userEvent.click(within(dialog).getByRole("button", { name: button }));
+      expect(fetcherState.submit).toHaveBeenCalledTimes(1);
+
+      const receiptError =
+        "We saved the record but not the receipt. Edit the record to add the receipt again.";
+      fetcherState.state = "idle";
+      fetcherState.data = { success: true, savedId: "rec-1", receiptError };
+      rerender(<Page />);
+
+      // Closed, so saving again cannot add the record a second time.
+      await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(screen.getByRole("alert").textContent).toBe(receiptError);
+    },
+  );
 
   it("closes the dialog after Add record, as before", async () => {
     const { rerender } = render(<Page />);
