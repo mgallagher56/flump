@@ -48,6 +48,11 @@ describe("SecurityPage (E16 PR 12)", () => {
     renderPage();
     const text = screen.getByRole("main").textContent ?? "";
     expect(text).not.toMatch(/coming soon|bank feed|bank connection/i);
+    // Bank connection code exists behind an owner allow-list (bank-connections.access.ts) but no
+    // screen offers it, so the page says "currently" rather than promising it never will.
+    expect(text).toContain(
+      "Flump does not currently connect to your bank, so no bank login is needed.",
+    );
     expect(text).toContain(AI_STAGING_SENTENCE);
   });
 

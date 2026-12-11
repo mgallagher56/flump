@@ -11,6 +11,7 @@ How to read the references: `path:line` was checked on 2026-11-12. **[V-code]** 
 
 ### Fact 1. Bank data by personal access token [V-code]
 
+- **2026-12-11:** the wizard below was removed from the web app (#709); the API route remains for allow-listed ids only (Fact 3). The rest of this fact describes the code behind that route.
 - The user pastes a Monzo or Starling personal access token, or a Trading 212 key. The wizard describes this as "Preview: connect via Personal Access Token or OAuth" (`apps/web/app/components/dialogs/connectBankWizard/ConnectBankWizard.tsx:89`). The form action is the `connectBank` intent (`apps/web/app/routes/app.accounts._index.tsx:55`) and the API route is `POST bank-connections` (`apps/backend/src/modules/finance/finance.controller.ts:176-180`).
 - The backend encrypts the token with `BankSyncOrchestrator.encryptToken` and stores it on the connection (`apps/backend/src/modules/finance/finance.service.ts:178`).
 - Monzo calls: `https://api.monzo.com/accounts` (`apps/backend/src/modules/banking/providers/monzo.provider.ts:58`), `/balance` (`:78`), `/pots` (`:105`) and `/transactions` (`:135`). Trading 212: `/api/v0/equity/account/cash` (`apps/backend/src/modules/banking/providers/trading212.provider.ts:58`), `/account/info` (`:76`) and `/equity/history/orders` (`:110`). Starling calls are in `apps/backend/src/modules/banking/providers/starling.provider.ts:48-173`.
@@ -28,7 +29,7 @@ How to read the references: `path:line` was checked on 2026-11-12. **[V-code]** 
 - Bank connection is owner-allowlisted. `isBankConnectionAllowed` (`apps/backend/src/modules/banking/bank-connections.access.ts:16-31`) allows ids in `BANK_CONNECTIONS_ALLOWED_USER_IDS`, or everyone when `BANK_CONNECTIONS_ENABLED=true`, and defaults to off in production. `BankConnectionsEnabledGuard` (`:33-44`) returns a 404 `feature_disabled`. It guards `POST bank-connections` and the neighbouring routes (`apps/backend/src/modules/finance/finance.controller.ts:178,184,190`), and the capability endpoint reports it (`:172-175`). Reading and disconnecting existing connections is not gated.
 - **Production environment values are not visible from the repo.** The owner must confirm the Railway values before this brief is sent.
 - Sign-up goes through WorkOS AuthKit (`apps/web/app/routes/signup._index.tsx:23`, `getSignUpUrl`). The route contains no allowlist. Whether sign-up is invite-only is a WorkOS configuration, not evidenced in code [owner to confirm].
-- Marketing says bank connection is coming soon (`apps/marketing/src/pages/SecurityPage.tsx:83`).
+- **Refreshed 2026-12-11 [V-code].** No web or phone screen offers a bank connection: the add account dialog is a manual form only (`apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx:228-229`), and bank sync is deferred until Flump has revenue (DECISIONS, R2). `BANK_CONNECTIONS_ENABLED=true` is refused at boot until `BANK_LAUNCH_GATE_PASSED` is true (`apps/backend/src/config/boot-guards.ts:67-69`, `launch-gate.ts`). An allow-listed id can still connect through the API. The security page says "Flump does not currently connect to your bank" (`apps/marketing/src/pages/SecurityPage/SecurityPage.tsx:45`); it no longer says "coming soon".
 
 ### Fact 4. Calculators and user-specific outputs [V-code]
 
