@@ -21,6 +21,7 @@ export const createStyles = (theme: Theme) =>
       // Pressed in like web's inputs (app redesign 2.8): a faint shade at the top, a lit lower edge.
       boxShadow: theme.shadows.inputInset,
     },
+    multilineBox: { alignItems: "stretch" },
     focused: { borderColor: theme.colors["border.focusRing"] },
     disabled: { backgroundColor: theme.colors["surface.sunken"] },
     input: {
@@ -33,5 +34,10 @@ export const createStyles = (theme: Theme) =>
       marginVertical: -INPUT_BORDER,
       paddingVertical: theme.spacing["density.controlPadY"],
       color: theme.colors["text.primary"],
+    },
+    // Three lines' worth of room to start, the text at the top; it grows with what is typed.
+    multilineInput: {
+      minHeight: theme.sizes["control.lg"] * 3,
+      textAlignVertical: "top",
     },
   });
