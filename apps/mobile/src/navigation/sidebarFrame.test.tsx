@@ -1,0 +1,119 @@
+import { render, screen } from "@testing-library/react-native";
+import { useContext } from "react";
+import { Dimensions, StyleSheet } from "react-native";
+import {
+  SafeAreaFrameContext,
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+} from "react-native-safe-area-context";
+import { Text } from "../components/Text/Text";
+import { PageAreaWidthContext } from "../theme/pageColumn";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { ShellContext } from "./shell";
+import type { Shell } from "./shell";
+import { SidebarFrame } from "./sidebarFrame";
+import { useSidebarNav } from "./sidebarMode";
+
+let mockPathname = "/";
+jest.mock("expo-router", () => ({
+  ...jest.requireActual<typeof import("expo-router")>("expo-router"),
+  usePathname: () => mockPathname,
+}));
+jest.mock("./phoneTabs", () => ({
+  ...jest.requireActual<typeof import("./phoneTabs")>("./phoneTabs"),
+  usePhoneTabs: () => ({ profile: { data: undefined }, waiting: false }),
+}));
+jest.mock("./sidebarNav", () => ({
+  ...jest.requireActual<typeof import("./sidebarNav")>("./sidebarNav"),
+  useOpenFromSidebar: () => jest.fn(),
+}));
+jest.mock("./quickActions", () => ({
+  ...jest.requireActual<typeof import("./quickActions")>("./quickActions"),
+  useOpenQuickAction: () => jest.fn(),
+  openQuickActionsSettings: jest.fn(),
+}));
+
+const shell: Shell = {
+  offline: false,
+  signOut: jest.fn(),
+  retry: jest.fn(),
+  marketingOrigin: "https://example.test",
+  webAppOrigin: null,
+};
+
+/** What a page inside the frame is told: the area's width, its safe areas, its frame, the mode. */
+function Probe() {
+  const width = useContext(PageAreaWidthContext);
+  const insets = useContext(SafeAreaInsetsContext);
+  const frame = useContext(SafeAreaFrameContext);
+  const sidebar = useSidebarNav();
+  return (
+    <Text testID="probe">
+      {`width ${String(width)}, left ${String(insets?.left)}, right ${String(insets?.right)}, x ${String(frame?.x)}, sidebar ${String(sidebar)}`}
+    </Text>
+  );
+}
+
+/** The probe's line, as the test expects it. */
+const told = (width: number | null, left: number, right: number, x: number, sidebar: boolean) =>
+  `width ${String(width)}, left ${left}, right ${right}, x ${x}, sidebar ${String(sidebar)}`;
+
+/** Renders the frame in a window `width` wide, with the window's own safe areas. */
+async function frameIn(width: number, insets = { top: 24, right: 0, bottom: 20, left: 0 }) {
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 820, scale: 2, fontScale: 1 });
+  await render(
+    <SafeAreaProvider initialMetrics={{ insets, frame: { x: 0, y: 0, width, height: 820 } }}>
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider value={shell}>
+          <SidebarFrame>
+            <Probe />
+          </SidebarFrame>
+        </ShellContext.Provider>
+      </ThemeProvider>
+    </SafeAreaProvider>,
+  );
+  return screen.getByTestId("probe");
+}
+
+describe("SidebarFrame", () => {
+  beforeEach(() => {
+    mockPathname = "/";
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("beside the sidebar, hands the pages the area's width, past the sidebar and its hairline", async () => {
+    const seen = await frameIn(1180);
+    expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+    // 1180 less the 264 point sidebar and the hairline at its edge.
+    expect(seen).toHaveTextContent(
+      told(1180 - 264 - StyleSheet.hairlineWidth, 0, 0, 264 + StyleSheet.hairlineWidth, true),
+    );
+  });
+
+  it("with a left safe area, the sidebar takes it: the pages start past both, with no left inset", async () => {
+    const seen = await frameIn(1180, { top: 0, right: 48, bottom: 20, left: 48 });
+    // 1180 less the 48 point cutout, the 264 point sidebar and the hairline.
+    expect(seen).toHaveTextContent(
+      told(
+        1180 - 48 - 264 - StyleSheet.hairlineWidth,
+        0,
+        48,
+        48 + 264 + StyleSheet.hairlineWidth,
+        true,
+      ),
+    );
+  });
+
+  it("narrower than 600, no sidebar: the pages keep the window's safe areas and no area width", async () => {
+    const seen = await frameIn(599, { top: 0, right: 0, bottom: 20, left: 12 });
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    expect(seen).toHaveTextContent(told(null, 12, 0, 0, false));
+  });
+
+  it("hidden for the check-in, the pages fill the window, still in sidebar mode", async () => {
+    mockPathname = "/check-in";
+    const seen = await frameIn(1180, { top: 0, right: 0, bottom: 20, left: 30 });
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    expect(seen).toHaveTextContent(told(null, 30, 0, 0, true));
+  });
+});

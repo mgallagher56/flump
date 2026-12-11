@@ -1,5 +1,7 @@
 import { zIndex } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
+import type { EdgeInsets } from "react-native-safe-area-context";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
@@ -8,6 +10,9 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
  * leaves the page more than the 320 points a small phone has.
  */
 export const SIDEBAR_WIDTH = 264;
+
+/** The hairline at the sidebar's right edge, between it and the pages. */
+export const SIDEBAR_BORDER_WIDTH = StyleSheet.hairlineWidth;
 
 /** The quick actions menu beside the sidebar: as wide as it is on a large phone. */
 const SIDEBAR_MENU_WIDTH = 360;
@@ -22,7 +27,7 @@ export const createStyles = (theme: Theme) =>
     pages: { flex: 1 },
     sidebar: {
       backgroundColor: theme.colors["surface.card"],
-      borderRightWidth: StyleSheet.hairlineWidth,
+      borderRightWidth: SIDEBAR_BORDER_WIDTH,
       borderRightColor: theme.colors.border,
     },
     column: { width: SIDEBAR_WIDTH, flex: 1 },
@@ -73,3 +78,14 @@ export const createStyles = (theme: Theme) =>
     },
     menuBox: { width: SIDEBAR_MENU_WIDTH, maxWidth: "100%", flexShrink: 1 },
   });
+
+/**
+ * The padding that puts the menu beside the sidebar's Add: clear of the window's safe areas, with
+ * the sidebar (and its left safe area) to its left. `insets` are null outside a provider.
+ */
+export const createMenuAreaPadding = (theme: Theme, insets: EdgeInsets | null): ViewStyle => ({
+  paddingTop: (insets?.top ?? 0) + theme.spacing["5"],
+  paddingBottom: (insets?.bottom ?? 0) + theme.spacing["5"],
+  paddingLeft: (insets?.left ?? 0) + SIDEBAR_WIDTH + SIDEBAR_BORDER_WIDTH + theme.spacing["3"],
+  paddingRight: (insets?.right ?? 0) + theme.spacing["3"],
+});

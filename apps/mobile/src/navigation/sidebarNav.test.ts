@@ -1,35 +1,35 @@
-import { isSidebarHiddenOn, sidebarCurrentKey } from "./sidebarNav";
+import { isSidebarHiddenOn, sidebarPlace } from "./sidebarNav";
 
-describe("sidebarCurrentKey", () => {
+describe("sidebarPlace", () => {
   it.each([
-    ["/", "home"],
-    ["/accounts", "accounts"],
-    ["/accounts/history", "accounts"],
-    ["/accounts/abc-123/edit", "accounts"],
-    ["/budget", "budget"],
-    ["/pay", "takeHome"],
-    ["/tax", "tax"],
-    ["/invoicing", "invoicing"],
-    ["/savings", "savings"],
-    ["/pension", "pension"],
-    ["/retirement", "retirement"],
-    ["/debt", "debt"],
-    ["/mortgage", "mortgage"],
-    ["/page/savings", "savings"],
-    ["/page/connectAi", "connectAi"],
-    ["/page/tools", "tools"],
-    ["/page/mortgage-estimates", "mortgage"],
-    ["/settings", "settings"],
-    ["/settings/security", "settings"],
-    ["/calculators/stamp-duty", "tools"],
-    ["/self-assessment/self-employed", "tax"],
-    ["/profile", "profile"],
-  ])("%s is %s", (path, key) => {
-    expect(sidebarCurrentKey(path)).toBe(key);
+    ["/", "home", true],
+    ["/accounts", "accounts", true],
+    ["/accounts/history", "accounts", false],
+    ["/accounts/abc-123/edit", "accounts", false],
+    ["/budget", "budget", true],
+    ["/pay", "takeHome", true],
+    ["/tax", "tax", true],
+    ["/invoicing", "invoicing", true],
+    ["/savings", "savings", true],
+    ["/pension", "pension", true],
+    ["/retirement", "retirement", true],
+    ["/debt", "debt", true],
+    ["/mortgage", "mortgage", true],
+    ["/page/savings", "savings", true],
+    ["/page/connectAi", "connectAi", true],
+    ["/page/tools", "tools", true],
+    ["/page/mortgage-estimates", "mortgage", false],
+    ["/settings", "settings", true],
+    ["/settings/security", "settings", false],
+    ["/calculators/stamp-duty", "tools", false],
+    ["/self-assessment/self-employed", "tax", false],
+    ["/profile", "profile", true],
+  ])("%s is %s, its own page: %s", (path, key, atRoot) => {
+    expect(sidebarPlace(path)).toEqual({ key, atRoot });
   });
 
   it.each(["/more", "/check-in", "/onboarding", "/page", "/nowhere"])("%s is no row", (path) => {
-    expect(sidebarCurrentKey(path)).toBeNull();
+    expect(sidebarPlace(path)).toBeNull();
   });
 });
 

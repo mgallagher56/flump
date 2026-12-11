@@ -20,7 +20,7 @@ import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
 import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
 import { Text } from "../Text/Text";
-import { createStyles, ROW_STAMP_SIZE, SIDEBAR_WIDTH } from "./Sidebar.styles";
+import { createMenuAreaPadding, createStyles, ROW_STAMP_SIZE } from "./Sidebar.styles";
 
 /** What the plus menu holds for the focused page, as the sidebar's Add shows it. */
 interface SidebarMenuContents {
@@ -42,8 +42,14 @@ export interface SidebarProps {
   children: ReactNode;
   /** The switched-on pages in web's groups (`moreEntries` with nothing on a bar). */
   entries: ReadonlyArray<MoreEntry>;
-  /** The current place's key (`sidebarCurrentKey`): "home", a page's key, "settings", "profile". */
+  /** The current place's key (`sidebarPlace`): "home", a page's key, "settings", "profile". */
   currentKey: string | null;
+  /**
+   * Whether the path is the current row's own page, not a page under it (`/accounts/history`,
+   * `/settings/security`). There a tap on the current row does nothing; under it, the tap goes
+   * back to the row's own page.
+   */
+  currentAtRoot: boolean;
   /** Opens a place by its key: "home", a page's, a footer row's or "profile". */
   onOpen: (key: string) => void;
   /** The person's full name for the Profile row, or null/empty to show "Profile". */
@@ -80,6 +86,8 @@ interface RowProps {
   label: string;
   icon: IconName;
   current?: boolean;
+  /** The row's own page is open (not one under it): a tap does nothing. */
+  here?: boolean;
   inGroup?: boolean;
   accessibilityLabel?: string;
   accessibilityRole?: "link" | "button";
@@ -87,11 +95,15 @@ interface RowProps {
   onPress: () => void;
 }
 
-/** One place in the sidebar: its stamp and name, 48 high at least (Pressable), the current one filled. */
+/**
+ * One place in the sidebar: its stamp and name, 48 high at least (Pressable), the current one
+ * filled. A tap opens the place, unless its own page is already open.
+ */
 function Row({
   label,
   icon,
   current = false,
+  here = false,
   inGroup = false,
   accessibilityLabel,
   accessibilityRole = "link",
@@ -112,7 +124,7 @@ function Row({
         current ? styles.rowCurrent : pressed ? styles.rowPressed : null,
       ]}
       onPress={() => {
-        if (!current) {
+        if (!here) {
           onPress();
         }
       }}
@@ -141,7 +153,9 @@ function Row({
  * left with one page is one row, as in More); then Settings, Connect AI and Calculators, the
  * person's Profile row, Send feedback and Sign out. Groups open and close; the one holding the
  * current page starts open, and opens again when the current page moves into it. The current row
- * is announced as selected and drawn in the primary subtle fill and primary ink. The list scrolls
+ * is announced as selected and drawn in the primary subtle fill and primary ink; closed, the group
+ * holding it is drawn and announced so in its place. A tap on the current row does nothing on its
+ * own page and goes back to it from a page under it. The list scrolls
  * at large text. The menu opens beside the sidebar over a scrim, at once with no animation, with a
  * screen reader's focus on its title; it closes with Close, a tap on the scrim, Android's back
  * button or the iOS escape gesture, and focus then goes back to Add.
@@ -151,6 +165,7 @@ export function Sidebar({
   children,
   entries,
   currentKey,
+  currentAtRoot,
   onOpen,
   profileName,
   onSendFeedback,
@@ -163,6 +178,7 @@ export function Sidebar({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useContext(SafeAreaInsetsContext);
+  const menuAreaPadding = useMemo(() => createMenuAreaPadding(theme, insets), [theme, insets]);
   const trimmedName = profileName?.trim();
 
   const currentGroup = groupHolding(entries, currentKey);
@@ -228,12 +244,18 @@ export function Sidebar({
     return () => subscription.remove();
   }, [open, dismiss]);
 
+  /** The props marking the row for `key` as the current place, and whether its own page is open. */
+  const place = (key: string) => {
+    const current = key === currentKey;
+    return { current, here: current && currentAtRoot };
+  };
+
   const pageRow = (page: Pick<MorePage, "key" | "label" | "icon">, inGroup: boolean) => (
     <Row
       key={page.key}
       label={page.label}
       icon={page.icon}
-      current={page.key === currentKey}
+      {...place(page.key)}
       inGroup={inGroup}
       testID={`sidebar-row-${page.key}`}
       onPress={() => onOpen(page.key)}
@@ -270,7 +292,7 @@ export function Sidebar({
                 <Row
                   label={HOME_TAB_ITEM.label}
                   icon={HOME_TAB_ITEM.icon}
-                  current={currentKey === "home"}
+                  {...place("home")}
                   testID="sidebar-row-home"
                   onPress={() => onOpen("home")}
                 />
@@ -281,26 +303,41 @@ export function Sidebar({
                         key={entry.key}
                         label={entry.label}
                         icon={entry.icon}
-                        current={entry.pageKey === currentKey}
+                        {...place(entry.pageKey)}
                         testID={`sidebar-row-${entry.pageKey}`}
                         onPress={() => onOpen(entry.pageKey)}
                       />
                     );
                   }
                   const groupOpen = openGroups.has(entry.key);
+                  // Closed over the current page, the heading is marked in its place, as the row
+                  // would be, so the current page always shows.
+                  const holdsCurrent = !groupOpen && entry.key === currentGroup;
                   const icon: IconName =
                     MORE_GROUPS.find((group) => group.key === entry.key)?.icon ?? "folder";
                   return (
                     <View key={entry.key}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityState={{ expanded: groupOpen }}
+                        accessibilityState={{ expanded: groupOpen, selected: holdsCurrent }}
                         testID={`sidebar-group-${entry.key}`}
-                        style={({ pressed }) => [styles.row, pressed ? styles.rowPressed : null]}
+                        style={({ pressed }) => [
+                          styles.row,
+                          holdsCurrent ? styles.rowCurrent : pressed ? styles.rowPressed : null,
+                        ]}
                         onPress={() => toggleGroup(entry.key)}
                       >
-                        <IconTile name={icon} tone="teal" size={ROW_STAMP_SIZE} />
-                        <Text textStyle="label.md" wholeWords style={styles.label}>
+                        <IconTile
+                          name={icon}
+                          tone={holdsCurrent ? "neutral" : "teal"}
+                          size={ROW_STAMP_SIZE}
+                          testID={`sidebar-group-${entry.key}-tile`}
+                        />
+                        <Text
+                          textStyle="label.md"
+                          wholeWords
+                          style={[styles.label, holdsCurrent ? styles.labelCurrent : null]}
+                        >
                           {entry.label}
                         </Text>
                         <View style={groupOpen ? styles.chevronOpen : styles.chevron}>
@@ -321,7 +358,7 @@ export function Sidebar({
                       trimmedName ? `${SETTINGS.profile}, ${trimmedName}` : undefined
                     }
                     icon="user-round"
-                    current={currentKey === "profile"}
+                    {...place("profile")}
                     testID="sidebar-row-profile"
                     onPress={() => onOpen("profile")}
                   />
@@ -355,18 +392,7 @@ export function Sidebar({
           >
             {null}
           </Pressable>
-          <View
-            pointerEvents="box-none"
-            style={[
-              styles.menuArea,
-              {
-                paddingTop: (insets?.top ?? 0) + theme.spacing["5"],
-                paddingBottom: (insets?.bottom ?? 0) + theme.spacing["5"],
-                paddingLeft: (insets?.left ?? 0) + SIDEBAR_WIDTH + theme.spacing["3"],
-                paddingRight: (insets?.right ?? 0) + theme.spacing["3"],
-              },
-            ]}
-          >
+          <View pointerEvents="box-none" style={[styles.menuArea, menuAreaPadding]}>
             <View
               accessibilityViewIsModal
               onAccessibilityEscape={dismiss}
