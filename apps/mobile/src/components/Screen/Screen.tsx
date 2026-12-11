@@ -18,6 +18,7 @@ import {
   ScrollView,
   StatusBar,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import type {
@@ -37,6 +38,7 @@ import {
 } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
+import { pageSide } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
@@ -210,7 +212,8 @@ function StickyHeaderSlot({
 const FOLLOW_FRAMES = 20;
 
 /**
- * The page around every screen: the canvas colour, safe areas, the phone gutter and spacing. At
+ * The page around every screen: the canvas colour, safe areas, the gutter and spacing. On a tablet
+ * the content is one column of at most `PAGE_COLUMN_MAX` in the middle of the page. At
  * large text the header hands over the page title (`AppHeader`), drawn here first in the content
  * so it scrolls away under the bar.
  */
@@ -231,7 +234,17 @@ export function Screen({
   testID,
 }: ScreenProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  // The page's own width, not the window's: a sheet on an iPad, or a page beside a sidebar, is
+  // narrower than the window. Until the page has been laid out, a page takes the window's width
+  // (most pages fill it, so nothing moves) and a sheet the phone gutter.
+  const { width: windowWidth } = useWindowDimensions();
+  const [laidOutWidth, setLaidOutWidth] = useState<number | null>(null);
+  const side = pageSide(theme, laidOutWidth ?? (sheet ? 0 : windowWidth));
+  const styles = useMemo(() => createStyles(theme, side), [theme, side]);
+  const onPageLayout = useCallback((event: LayoutChangeEvent) => {
+    const next = event.nativeEvent.layout.width;
+    setLaidOutWidth((now) => (now === next ? now : next));
+  }, []);
   // A sheet's Screen inside this one handles the keyboard itself while it is shown.
   const claimAround = useContext(KeyboardClaim);
   // The tab bar under a tab page. A sheet is its own window over the tab bar, so not below it.
@@ -573,6 +586,7 @@ export function Screen({
       style={[styles.screen, statusBarTop ? { paddingTop: StatusBar.currentHeight ?? 0 } : null]}
       edges={pageEdges}
       testID={testID}
+      onLayout={onPageLayout}
     >
       {header ? (
         <View style={styles.header} testID={testID ? `${testID}-header` : undefined}>

@@ -8,7 +8,8 @@ import { ORB_GROUP_BOX } from "../OrbGroup/OrbGroup.styles";
  */
 export const HEADER_MAX_SHARE = 0.25;
 
-export const createStyles = (theme: Theme) =>
+/** `side`: the room either side of the page's column (`useWindowPageSide`, theme/pageColumn.ts). */
+export const createStyles = (theme: Theme, side: number = theme.spacing["page.gutter.sm"]) =>
   StyleSheet.create({
     // The header stays put while the page scrolls under it, so its lower edge takes web's sticky
     // top bar edge (TopBar.styles: a 1px `border` line on the bar's own background): scrolled rows
@@ -36,7 +37,7 @@ export const createStyles = (theme: Theme) =>
     // The page title, at web's pageTitle size; it wraps at large text rather than clip. The orbs
     // sit in its top right corner, inside the gutter.
     titleBlock: {
-      marginHorizontal: theme.spacing["page.gutter.sm"],
+      marginHorizontal: side,
       marginTop: theme.spacing["4"],
       marginBottom: theme.spacing["2"],
     },

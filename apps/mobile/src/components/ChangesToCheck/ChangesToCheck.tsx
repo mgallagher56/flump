@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
+import { useWindowPageSide } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Screen } from "../Screen/Screen";
@@ -62,7 +63,9 @@ export function ChangesToCheck({
 
 function ChangesBanner({ items, framed, testID }: Required<ChangesToCheckProps>) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  // Above the page, lined up with the page's column.
+  const side = useWindowPageSide(theme);
+  const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   const motion = useMotionPreference();
   const [open, setOpen] = useState(false);
   const count = items.length;

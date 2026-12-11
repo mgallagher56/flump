@@ -43,6 +43,12 @@ const baseConfig: ExpoConfig = {
   slug: "flump",
   scheme: "flump",
   version: "0.0.0",
+  // Phones stay in portrait. Tablets turn to any way up (tablet plan, owner pick 11 Dec 2026): on
+  // iPad, Expo writes all four orientations under `UISupportedInterfaceOrientations~ipad` whenever
+  // `supportsTablet` is on (App Store multitasking needs them, and from the iOS 27 SDK an iPad window
+  // can be resized whatever the app asks). On Android the manifest's portrait lock is lifted at
+  // start on a tablet (smallest width 600 dp or more) by the FlumpDevice module's package, as
+  // Android 16 already does for apps that target API 36.
   orientation: "portrait",
   // Follow the system light or dark setting; the theme provider reads the same setting.
   userInterfaceStyle: "automatic",
@@ -50,7 +56,9 @@ const baseConfig: ExpoConfig = {
   // splash screen is `SPLASH` above (expo-splash-screen; a new dev client build picks it up).
   icon: "./assets/icon.png",
   ios: {
-    supportsTablet: false,
+    // One universal app (tablet plan, owner pick 11 Dec 2026): pages keep one centred column on an
+    // iPad (`PAGE_COLUMN_MAX`, src/theme/pageColumn.ts) until the tablet layouts land.
+    supportsTablet: true,
     bundleIdentifier: "app.flump.mobile",
   },
   android: {

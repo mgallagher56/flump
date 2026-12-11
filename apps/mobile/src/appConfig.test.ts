@@ -164,3 +164,27 @@ describe("app.config Android fontScale and density (E12 S18)", () => {
     expect(configChanges).toBe("fontScale|density");
   });
 });
+
+describe("app.config tablets (tablet plan, owner pick 11 Dec 2026)", () => {
+  it("is one universal app: it runs on iPad as itself, not as a scaled iPhone app", () => {
+    expect(config.ios?.supportsTablet).toBe(true);
+    // Left out, Expo writes UIRequiresFullScreen false and all four iPad orientations, which App
+    // Store multitasking needs; iOS 27 ignores the key anyway.
+    expect(config.ios?.requireFullScreen).toBeUndefined();
+  });
+
+  it("phones stay in portrait; the FlumpDevice package lifts the lock on Android tablets", () => {
+    expect(config.orientation).toBe("portrait");
+    const dir = resolve(
+      __dirname,
+      "../modules/flump-device/android/src/main/java/expo/modules/flumpdevice",
+    );
+    const pkg = readFileSync(resolve(dir, "FlumpDevicePackage.kt"), "utf8");
+    // Expo autolinking finds a package only by this file name ending and this import.
+    expect(pkg).toMatch(/\bimport\s+expo\.modules\.core\.interfaces\.Package\b/);
+    expect(pkg).toContain("TabletOrientation.apply(activity)");
+    expect(readFileSync(resolve(dir, "TabletOrientation.kt"), "utf8")).toContain(
+      "TABLET_SMALLEST_WIDTH_DP = 600",
+    );
+  });
+});
