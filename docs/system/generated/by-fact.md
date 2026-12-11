@@ -2111,7 +2111,7 @@ Shown on:
 - Id: `tax-records` (stored fact)
 - Verdict: Holds. Findings: SA-4, SA-6, SA-7, SA-9, DB-16. Links: L47, L48, L49, L50.
 - Source of truth: `tax_records` in `apps/backend/src/entities/tax-record.entity.ts`
-- Note: A record can point at the account it describes (tax_records.account_id, slice 7): a rental Property or its mortgage for a rental record, a savings or investment account for a savings record. The Self Assessment page offers a calculated mortgage interest and savings interest figure from the linked account for the user to add as a record (decision 5), so the figure is not typed twice. Only listed categories can be written (PR 815).
+- Note: A record can point at the account it describes (tax_records.account_id, slice 7): a rental Property or its mortgage for a rental record, a savings or investment account for a savings record. The Self Assessment page offers a calculated mortgage interest and savings interest figure from the linked account for the user to add as a record (decision 5), so the figure is not typed twice. Only listed categories can be written (PR 815). A receipt file is stored encrypted in the receipt bucket under an opaque key (tax_records.receipt_key, with its size, type and filename); tax_records.receipt_data holds only receipts saved before the bucket, until the move job clears it.
 
 Other stores:
 
