@@ -7,8 +7,16 @@ import {
 import { formatCurrency } from "@flump/format";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
+import { CHECK_IN } from "../../copy/checkIn";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { QueuedEdit } from "../../data/outbox";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { household, MONTH, NOW, routes, SEEDS } from "../../features/check-in/checkInTestData";
+import { useChangesToCheck } from "../../features/offline/useChangesToCheck";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { onPlatform } from "../../testing/platformOs";
 import { CheckIn } from "./CheckIn";
 
@@ -588,5 +596,248 @@ describe("CheckIn loading timing", () => {
     expect(screen.queryByTestId("check-in-skeleton")).toBeNull();
     await act(async () => jest.advanceTimersByTime(1));
     expect(screen.getByTestId("check-in-skeleton")).toBeOnTheScreen();
+  });
+});
+
+/** The check-in with this phone's waiting edits (`OutboxProvider`), offline or online. */
+async function openKeeping(
+  api: ReturnType<typeof fakeApi>,
+  {
+    offline,
+    saved = [],
+    opensOn = "check-in-cards",
+  }: {
+    offline: boolean;
+    saved?: ReadonlyArray<QueuedEdit>;
+    opensOn?: string;
+  },
+) {
+  const phone = memoryOutboxDevice(saved);
+  const queryClient = testQueryClient();
+  const { ui } = withApi(
+    <OutboxProvider
+      device={phone.device}
+      api={offline ? null : api.client}
+      queryClient={queryClient}
+      offline={offline}
+    >
+      {/* The box above every page (`OfflineReading`), as the app shows it beside the check-in. */}
+      <ChangesBox />
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+        offline={offline}
+      />
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await screen.findByTestId(opensOn);
+  return { ...phone, queryClient };
+}
+
+const noop = () => undefined;
+
+function ChangesBox() {
+  return <ChangesToCheck items={useChangesToCheck()} />;
+}
+
+describe("CheckIn kept on this phone (11 December 2026)", () => {
+  it("offline: each answer is kept here, nothing is sent, and the card says it is not sent yet", async () => {
+    const h = household();
+    const api = fakeApi(routes(h));
+    const phone = await openKeeping(api, { offline: true });
+    const user = userEvent.setup();
+    expect(screen.getByTestId("check-in-later")).toHaveTextContent(
+      "You are offline. Your answers are saved on this phone and sent when you reconnect.",
+    );
+    // Nothing is saved here yet: no word that it was.
+    expect(screen.queryByTestId("check-in-saved-here")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Saving needs a connection. Your answers will save once you are back online.",
+      ),
+    ).toBeNull();
+    await user.type(screen.getByTestId("check-in-input"), "1250.40");
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("check-in-no-change"));
+    expect(await screen.findByText("Account 3 of 6")).toBeOnTheScreen();
+    expect(puts(api)).toEqual([]);
+    // Both saves of November are one kept change, each figure as Flump stores it.
+    const kept = phone.saved();
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({
+      kind: "checkIn.save",
+      target: `check-in-${MONTH}`,
+      body: {
+        [h.idOf("Current account")]: 1250.4,
+        [h.idOf("Easy access savings")]: 8200,
+        checkIn: true,
+      },
+      base: { [h.idOf("Current account")]: null, [h.idOf("Easy access savings")]: null },
+      // Nothing was read for November: read again before it goes.
+      version: null,
+    });
+    // Said once, as the other forms say it after a save offline.
+    expect(screen.getByTestId("check-in-saved-here")).toHaveTextContent(
+      "Saved on this phone. It is sent when you reconnect.",
+    );
+    await user.press(screen.getByTestId("check-in-back"));
+    expect(screen.getByTestId("check-in-not-sent")).toHaveTextContent(OFFLINE_EDITS.notSent);
+    // Heard with the answer it belongs to, in one label.
+    expect(screen.getByTestId("check-in-done-group")).toHaveProp(
+      "accessibilityLabel",
+      "No change, Not sent yet",
+    );
+  });
+
+  it("a second change to an answer not sent yet: 'Not sent yet' waits while it saves", async () => {
+    const h = household();
+    const api = fakeApi(routes(h));
+    const phone = await openKeeping(api, { offline: true });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("check-in-input"), "1250.40");
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("check-in-back"));
+    expect(screen.getByTestId("check-in-not-sent")).toBeOnTheScreen();
+    // Held: the next write of the phone's file waits.
+    let releaseAgain: () => void = noop;
+    const again = new Promise<void>((resolve) => {
+      releaseAgain = resolve;
+    });
+    const write = phone.device.store.write;
+    phone.device.store.write = async (...args) => {
+      await again;
+      return write(...args);
+    };
+    await user.press(screen.getByTestId("check-in-change"));
+    await user.clear(screen.getByTestId("check-in-input"));
+    await user.type(screen.getByTestId("check-in-input"), "1300");
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(screen.getByTestId("check-in-done-status")).toHaveTextContent(CHECK_IN.saving);
+    expect(screen.queryByTestId("check-in-not-sent")).toBeNull();
+    expect(screen.getByTestId("check-in-done-group")).toHaveProp(
+      "accessibilityLabel",
+      CHECK_IN.saving,
+    );
+    releaseAgain();
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(phone.saved()[0]?.body[h.idOf("Current account")]).toBe(1300);
+  });
+
+  it("Finish offline: the summary says the answers are on this phone and not sent yet", async () => {
+    const h = household(recorded(SEEDS.map((x) => x.name)), {
+      latestCompletedMonth: "2026-10",
+      latestStartedMonth: MONTH,
+    });
+    const api = fakeApi(routes(h));
+    const phone = await openKeeping(api, { offline: true });
+    await userEvent.setup().press(screen.getByRole("button", { name: "Finish check-in" }));
+    expect(await screen.findByText("November is checked in.")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-done-waiting")).toHaveTextContent(
+      "Your answers are saved on this phone. They are sent when you reconnect.",
+    );
+    expect(puts(api)).toEqual([]);
+    expect(phone.saved()).toEqual([
+      expect.objectContaining({
+        kind: "checkIn.save",
+        target: `check-in-${MONTH}`,
+        body: { complete: true },
+      }),
+    ]);
+  });
+
+  it("a check-in clash shows in Changes to check, each account by its name and as the check-in asks", async () => {
+    const h = household();
+    const api = fakeApi(routes(h));
+    const card = h.idOf("Credit card");
+    await openKeeping(api, {
+      offline: true,
+      saved: [
+        {
+          id: "w1",
+          kind: "checkIn.save",
+          queuedAt: 0,
+          target: `check-in-${MONTH}`,
+          body: { [card]: -700, checkIn: true },
+          base: { [card]: -650 },
+          version: null,
+          check: { reason: "clash", theirs: { [card]: -680 }, version: null },
+        },
+      ],
+    });
+    // An answer left from before is not one just saved: no word that it was.
+    expect(screen.queryByTestId("check-in-saved-here")).toBeNull();
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("changes-to-check-open"));
+    expect(
+      screen.getByText(
+        "Another device also saved a change to your November 2026 check-in. Choose which to keep.",
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        "Credit card. On this phone: £700.00. Saved on another device: £680.00.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("online, behind a change to the month still waiting: kept in turn, never sent past it", async () => {
+    const h = household();
+    const api = fakeApi(routes(h));
+    const isa = h.idOf("Stocks and shares ISA");
+    const phone = await openKeeping(api, {
+      offline: false,
+      saved: [
+        {
+          id: "w1",
+          kind: "checkIn.save",
+          queuedAt: 0,
+          target: `check-in-${MONTH}`,
+          body: { [isa]: 16_000, checkIn: true },
+          base: { [isa]: null },
+          version: null,
+          check: { reason: "clash", theirs: { [isa]: 15_900 }, version: null },
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("check-in-input"), "1250.40");
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(puts(api)).toEqual([]);
+    expect(phone.saved().map((edit) => edit.body)).toEqual([
+      { [isa]: 16_000, checkIn: true },
+      {
+        [h.idOf("Current account")]: 1250.4,
+        [`source:${h.idOf("Current account")}`]: "manual",
+        checkIn: true,
+      },
+    ]);
+  });
+
+  it("online with nothing waiting: sent at once, as before, and nothing is kept", async () => {
+    const h = household();
+    const api = fakeApi(routes(h));
+    const phone = await openKeeping(api, { offline: false });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("check-in-input"), "1250.40");
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(puts(api)).toHaveLength(1);
+    expect(phone.saved()).toEqual([]);
+    expect(screen.queryByTestId("check-in-not-sent")).toBeNull();
+    // The answer is in the month's figures, so a change kept later replaces it, not the old read.
+    const rows = phone.queryClient.getQueryData<
+      Array<{ accountId: string; month: number; value: number }>
+    >(queryKeys.accountDetails());
+    expect(
+      rows?.find((r) => r.accountId === h.idOf("Current account") && r.month === 11)?.value,
+    ).toBe(1250.4);
   });
 });

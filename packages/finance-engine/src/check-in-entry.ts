@@ -5,7 +5,8 @@
  * only what the check-in needs; `check-in-entry.test.ts` keeps the vectors out of it.
  */
 
-export { categorizeAccountType } from "./account-category.js";
+export { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+export { isDebtAccountType } from "./account-type-change.js";
 export * from "./check-in.js";
 export * from "./check-in-day.js";
 export {

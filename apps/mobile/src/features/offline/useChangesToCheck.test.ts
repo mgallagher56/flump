@@ -3,7 +3,14 @@ import { OFFLINE_EDITS } from "../../copy/offline";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { QueuedEdit } from "../../data/outbox";
 import { queryKeys } from "../../data/queryKeys";
-import { changeName, changesToCheck, clashFields, shownValue } from "./useChangesToCheck";
+import {
+  accountAsksOwed,
+  accountName,
+  changeName,
+  changesToCheck,
+  clashFields,
+  shownValue,
+} from "./useChangesToCheck";
 
 const edit = (over: Partial<QueuedEdit>): QueuedEdit => ({
   id: "e1",
@@ -156,5 +163,87 @@ describe("changesToCheck", () => {
       ["g", "theirs"],
       ["u", "theirs"],
     ]);
+  });
+});
+
+describe("monthly check-ins (11 December 2026)", () => {
+  const CURRENT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const CARD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const checkIn = (over: Partial<QueuedEdit> = {}) =>
+    edit({
+      kind: "checkIn.save",
+      target: "check-in-2026-11",
+      body: { [CURRENT]: 1500, [`source:${CURRENT}`]: "manual", [CARD]: -700, checkIn: true },
+      check: { reason: "clash", theirs: { [CURRENT]: 1300 }, version: null },
+      ...over,
+    });
+
+  it("names the change by its month, mid-sentence and lower case", () => {
+    const queryClient = new QueryClient();
+    expect(changeName(queryClient, checkIn())).toBe("your November 2026 check-in");
+    const [item] = changesToCheck([checkIn()], (e) => changeName(queryClient, e), jest.fn());
+    expect(item?.message).toBe(
+      "Another device also saved a change to your November 2026 check-in. Choose which to keep.",
+    );
+  });
+
+  it("lists each clashing account by its name with both balances in pounds and pence", () => {
+    const names = new Map([[CURRENT, "Current account"]]);
+    const fields = clashFields(checkIn(), false, (id) => names.get(id) ?? null);
+    expect(fields).toEqual([
+      { label: "Current account", mine: "£1,500.00", theirs: "£1,300.00", money: true },
+    ]);
+    // An account this phone has no name for reads as its balance.
+    expect(clashFields(checkIn())[0]?.label).toBe("Balance");
+  });
+
+  it("shows a card's figures as the check-in asks for them: what is owed, as a positive amount", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.accounts(), [
+      { id: CURRENT, name: "Current account", type: "Current" },
+      { id: CARD, name: "Card", type: "Credit Card" },
+    ]);
+    const clash = checkIn({
+      body: { [CURRENT]: -50, [CARD]: -700 },
+      check: { reason: "clash", theirs: { [CURRENT]: -20, [CARD]: -650 }, version: null },
+    });
+    const [item] = changesToCheck(
+      [clash],
+      () => "x",
+      jest.fn(),
+      false,
+      (id) => accountName(queryClient, id),
+      (id) => accountAsksOwed(queryClient, id),
+    );
+    // The card is owed: £700.00, not -£700.00. An overdrawn current account keeps its minus.
+    expect(item?.fields?.map((f) => [f.label, f.mine, f.theirs])).toEqual([
+      ["Current account", "-£50.00", "-£20.00"],
+      ["Card", "£700.00", "£650.00"],
+    ]);
+    expect(accountAsksOwed(queryClient, CURRENT)).toBe(false);
+    expect(accountAsksOwed(queryClient, "unknown")).toBe(false);
+  });
+
+  it("draws both balances as the mask while amounts are hidden", () => {
+    const fields = clashFields(checkIn(), true);
+    expect(fields.map((f) => [f.mine, f.theirs])).toEqual([[HIDE_AMOUNTS.mask, HIDE_AMOUNTS.mask]]);
+  });
+
+  it("reads an account's name from the accounts this phone holds", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.accounts(), [{ id: CURRENT, name: " Current account " }]);
+    expect(accountName(queryClient, CURRENT)).toBe("Current account");
+    expect(accountName(queryClient, CARD)).toBeNull();
+  });
+
+  it("passes the account's name through to the box's items", () => {
+    const [item] = changesToCheck(
+      [checkIn()],
+      () => "x",
+      jest.fn(),
+      false,
+      () => "Current account",
+    );
+    expect(item?.fields?.[0]?.label).toBe("Current account");
   });
 });

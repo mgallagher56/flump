@@ -33,7 +33,8 @@ import type { CacheStore } from "./cacheStore";
 
 /**
  * The edits that may be made offline (owner's choices, 11 December 2026): budget rows and
- * accounts; then pay and profile details, the retirement plan, and work log adds and changes.
+ * accounts; then pay and profile details, the retirement plan, and work log adds and changes; then
+ * the monthly check-in, one kept change per month.
  */
 const EDIT_KINDS = [
   "budget.add",
@@ -43,6 +44,7 @@ const EDIT_KINDS = [
   "retirementPlan.update",
   "workLog.add",
   "workLog.update",
+  "checkIn.save",
 ] as const;
 export type EditKind = (typeof EDIT_KINDS)[number];
 
@@ -299,6 +301,21 @@ export interface EditKindSpec {
    * before it goes (`catchUp`), never sent blind over a row saved since.
    */
   firstSaveUnchecked?: boolean;
+  /**
+   * The version `send` puts in `If-Match`, or null when it sends none (a kept version it cannot
+   * use). Without this, the kept version as it is. With `firstSaveUnchecked`, null is read first.
+   */
+  sentVersion?(edit: QueuedEdit): string | null;
+  /**
+   * Fields of the body that the row as read never holds (how a value was given): not compared on a
+   * merge, so they neither clash nor keep a change that is already there from being dropped.
+   */
+  unread?(field: string): boolean;
+  /**
+   * A change to several rows, one of which Flump answered was gone (404): the change without the
+   * rows gone, to send again, or null when nothing of it is left. Rejects as `current` does.
+   */
+  withoutGone?(api: ApiClient, edit: QueuedEdit): Promise<QueuedEdit | null>;
 }
 
 /**
@@ -796,7 +813,9 @@ export function createOutbox(deps: {
   async function sendOne(api: ApiClient, edit: QueuedEdit, startedAt: number): Promise<boolean> {
     const spec = deps.kinds[edit.kind];
     let current = edit;
-    if (spec.firstSaveUnchecked === true && (current.version ?? null) === null) {
+    const sentVersion = (edit: QueuedEdit) =>
+      spec.sentVersion ? spec.sentVersion(edit) : (edit.version ?? null);
+    if (spec.firstSaveUnchecked === true && sentVersion(current) === null) {
       // Never sent blind over a row saved since: read it first (`catchUp`).
       const caught = await catchUp(api, spec, current);
       if (caught === "offline") {
@@ -850,6 +869,17 @@ export function createOutbox(deps: {
           current = merged;
           continue;
         }
+        if (failure === "gone" && spec.withoutGone) {
+          // One of several rows is gone: send the rest, and ask only when nothing is left.
+          const left = await partLeft(api, spec, current);
+          if (left === "offline") {
+            return false;
+          }
+          if (left !== null) {
+            current = left;
+            continue;
+          }
+        }
         const check: EditCheck =
           failure === "gone" || failure === "conflict"
             ? { reason: "gone" }
@@ -869,6 +899,28 @@ export function createOutbox(deps: {
     }
     // Changed elsewhere again and again while this run sent it: the next run tries again.
     return false;
+  }
+
+  /**
+   * A change to several rows refused because one is gone (404): the change without the rows gone,
+   * kept, to send again. Null when nothing is left or nothing was dropped (the 404 was not a row's).
+   */
+  async function partLeft(
+    api: ApiClient,
+    spec: EditKindSpec,
+    edit: QueuedEdit,
+  ): Promise<QueuedEdit | null | "offline"> {
+    let left: QueuedEdit | null;
+    try {
+      left = (await spec.withoutGone?.(api, edit)) ?? null;
+    } catch (error) {
+      return failureOf(error, spec.mode) === "gone" ? null : "offline";
+    }
+    if (!left || sameValue(left.body, edit.body)) {
+      return null;
+    }
+    await replace(edit.id, left);
+    return left;
   }
 
   /**
@@ -932,7 +984,11 @@ export function createOutbox(deps: {
   ): Promise<QueuedEdit | "asked" | "landed"> {
     const theirs: Record<string, FieldValue> = {};
     let allMine = true;
+    const spec = deps.kinds[edit.kind];
     for (const [field, mine] of Object.entries(edit.body)) {
+      if (spec.unread?.(field) === true) {
+        continue;
+      }
       const saved = row.fields[field];
       if (!sameValue(saved, mine)) {
         allMine = false;

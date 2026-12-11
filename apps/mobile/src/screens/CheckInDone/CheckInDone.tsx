@@ -2,6 +2,7 @@ import type { CheckInMonth, CheckInSummary } from "@flump/finance-engine/check-i
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button/Button";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Money, spokenPounds } from "../../components/Money/Money";
 import { PictureScene } from "../../components/PictureScene/PictureScene";
 import { Screen } from "../../components/Screen/Screen";
@@ -14,6 +15,7 @@ import {
   monthInBrief,
   netWorthChangeText,
 } from "../../copy/checkIn";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./CheckInDone.styles";
 
@@ -24,6 +26,8 @@ export interface CheckInDoneProps {
   onDone: () => void;
   /** Back to the cards to correct one. */
   onChangeBalance: () => void;
+  /** The answers are saved on this phone and not sent yet (offline, 11 December 2026). */
+  waiting?: boolean;
 }
 
 /**
@@ -34,16 +38,24 @@ export interface CheckInDoneProps {
  * card, and the two actions on one line (Change a balance quiet, Done the primary), wrapping at
  * large text.
  */
-export function CheckInDone({ month, summary, onDone, onChangeBalance }: CheckInDoneProps) {
+export function CheckInDone({
+  month,
+  summary,
+  onDone,
+  onChangeBalance,
+  waiting = false,
+}: CheckInDoneProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const heading = checkedInText(month);
   const brief = monthInBrief(month, summary);
   const changeLine = netWorthChangeText(summary.change, summary.previousMonth);
+  // Said with the heading, so "checked in" is never heard without "not sent yet" beside it.
+  const announced = waiting ? `${heading} ${OFFLINE_EDITS.checkInWaiting}` : heading;
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(heading);
-  }, [heading]);
+    AccessibilityInfo.announceForAccessibility(announced);
+  }, [announced]);
 
   return (
     <Screen edges={["bottom", "left", "right"]} testID="check-in-summary">
@@ -52,6 +64,13 @@ export function CheckInDone({ month, summary, onDone, onChangeBalance }: CheckIn
       <Text accessibilityRole="header" textStyle="heading.md">
         {heading}
       </Text>
+      {waiting ? (
+        <InlineAlert
+          tone="info"
+          message={OFFLINE_EDITS.checkInWaiting}
+          testID="check-in-done-waiting"
+        />
+      ) : null}
 
       {brief ? (
         <View style={styles.slip} testID="check-in-brief">

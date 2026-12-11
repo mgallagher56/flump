@@ -3,7 +3,8 @@
  * "Changes to check" box shows: what each is to, what happened, and the choices. A clash lists
  * only the fields changed to something else in both places, each with both values.
  */
-import { formatCurrency, formatDate, formatPercent } from "@flump/format";
+import { categorizeAccountType, isLiabilityCategory } from "@flump/finance-engine/check-in";
+import { formatCurrency, formatDate, formatMonthYear, formatPercent } from "@flump/format";
 import { QueryClientContext } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useContext, useMemo } from "react";
@@ -12,6 +13,7 @@ import { categoryLabel, FREQUENCY_OPTIONS } from "../../copy/budget";
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
 import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "../../copy/pay";
 import { HIDE_AMOUNTS } from "../../copy/settings";
+import { checkInMonthOf } from "../../data/checkInEdit";
 import { fieldValues } from "../../data/outbox";
 import type { FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
 import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
@@ -129,17 +131,35 @@ export function shownValue(field: string, value: FieldValue | undefined): string
   return String(value);
 }
 
-/** The fields of a clash, as both sides hold them; money is the mask while amounts are hidden. */
-export function clashFields(edit: QueuedEdit, hidden = false): Array<ClashField> {
+/**
+ * The fields of a clash, as both sides hold them; money is the mask while amounts are hidden. In a
+ * check-in each field is an account's balance for the month, labelled with the account's name.
+ */
+export function clashFields(
+  edit: QueuedEdit,
+  hidden = false,
+  accountName: (id: string) => string | null = () => null,
+  asksOwed: (id: string) => boolean = () => false,
+): Array<ClashField> {
   if (edit.check?.reason !== "clash") {
     return [];
   }
+  const isCheckIn = edit.kind === "checkIn.save";
   return Object.entries(edit.check.theirs).map(([field, theirs]) => {
-    const money = MONEY_FIELDS.has(field);
+    const money = isCheckIn || MONEY_FIELDS.has(field);
+    // A debt the check-in asks for as what is owed, so both figures read as it does: positive.
+    const owed = isCheckIn && asksOwed(field);
+    const asAsked = (value: FieldValue | undefined) =>
+      owed && typeof value === "number" ? Math.abs(value) : value;
     const shown = (value: FieldValue | undefined) =>
-      money && hidden ? HIDE_AMOUNTS.mask : shownValue(field, value);
+      money && hidden
+        ? HIDE_AMOUNTS.mask
+        : shownValue(isCheckIn ? "balance" : field, asAsked(value));
+    const label = isCheckIn
+      ? (accountName(field) ?? EDIT_FIELD_LABELS.get("balance"))
+      : EDIT_FIELD_LABELS.get(field);
     return {
-      label: EDIT_FIELD_LABELS.get(field) ?? OFFLINE_EDITS.otherField,
+      label: label ?? OFFLINE_EDITS.otherField,
       mine: shown(edit.body[field]),
       theirs: shown(theirs),
       money,
@@ -147,8 +167,35 @@ export function clashFields(edit: QueuedEdit, hidden = false): Array<ClashField>
   });
 }
 
+/** An account's name as this phone has it, or null. */
+export function accountName(queryClient: QueryClient, id: string): string | null {
+  const row = queryClient
+    .getQueryData<ReadonlyArray<{ id?: string }>>(queryKeys.accounts())
+    ?.find((candidate) => candidate.id === id);
+  const name = fieldValues(row)?.name;
+  return typeof name === "string" && name.trim().length > 0 ? name.trim() : null;
+}
+
+/**
+ * Whether the check-in asks for this account's figure as what is owed (a positive amount), by the
+ * check-in's own rule (`buildCheckInSteps`): a debt or a mortgage. False when this phone has no type.
+ */
+export function accountAsksOwed(queryClient: QueryClient, id: string): boolean {
+  const row = queryClient
+    .getQueryData<ReadonlyArray<{ id?: string }>>(queryKeys.accounts())
+    ?.find((candidate) => candidate.id === id);
+  const type = fieldValues(row)?.type;
+  return typeof type === "string" && isLiabilityCategory(categorizeAccountType(type));
+}
+
 /** What a change is to: the row's name as this phone has it, else "this budget entry". */
 export function changeName(queryClient: QueryClient, edit: QueuedEdit): string {
+  if (edit.kind === "checkIn.save") {
+    const month = checkInMonthOf(edit.target);
+    return OFFLINE_EDITS.thisCheckIn(
+      month ? formatMonthYear(`${month}-01`, { month: "long" }) : null,
+    );
+  }
   if (edit.kind === "profile.update") {
     return OFFLINE_EDITS.thisProfile;
   }
@@ -182,6 +229,8 @@ export function changesToCheck(
   nameOf: (edit: QueuedEdit) => string,
   choose: (id: string, choice: "mine" | "theirs") => void,
   hidden = false,
+  nameOfAccount: (id: string) => string | null = () => null,
+  asksOwed: (id: string) => boolean = () => false,
 ): Array<ChangeToCheck> {
   const items: Array<ChangeToCheck> = [];
   for (const edit of edits) {
@@ -197,7 +246,7 @@ export function changesToCheck(
         items.push({
           id: edit.id,
           message: OFFLINE_EDITS.clash(what),
-          fields: clashFields(edit, hidden),
+          fields: clashFields(edit, hidden, nameOfAccount, asksOwed),
           actions: [
             { label: OFFLINE_EDITS.keepMine, onPress: mine },
             { label: OFFLINE_EDITS.keepTheirs, onPress: theirs },
@@ -257,6 +306,8 @@ export function useChangesToCheck(): Array<ChangeToCheck> {
             (edit) => changeName(queryClient, edit),
             (id, choice) => void outbox.resolve(id, choice),
             hidden,
+            (id) => accountName(queryClient, id),
+            (id) => accountAsksOwed(queryClient, id),
           )
         : [],
     [edits, outbox, queryClient, hidden],
