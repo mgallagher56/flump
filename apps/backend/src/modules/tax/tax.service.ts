@@ -6,7 +6,13 @@ import type {
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -23,6 +29,7 @@ import {
   claimReceiptKey,
   getReceiptObject,
   putReceiptObject,
+  ReceiptReservationLostError,
   reserveReceiptKey,
 } from "../../receipts/receipt-objects";
 import {
@@ -279,7 +286,8 @@ export class TaxService {
     }
     await assertReceiptAllowance(manager, userId, id, bytes.length);
 
-    const key = await reserveReceiptKey(manager);
+    const reservation = await reserveReceiptKey(manager);
+    const { key } = reservation;
     try {
       await putReceiptObject(this.receiptStore, key, id, bytes);
       const { record, replaced } = await manager.transaction(async (em) => {
@@ -290,7 +298,7 @@ export class TaxService {
           { key, size: bytes.length, mimeType, filename },
           upload.expected,
         );
-        await claimReceiptKey(em, key);
+        await claimReceiptKey(em, reservation);
         return saved;
       });
       if (replaced) {
@@ -300,6 +308,9 @@ export class TaxService {
     } catch (error) {
       await abandonReceiptKey(manager, key);
       this.receiptCleanup.kick();
+      if (error instanceof ReceiptReservationLostError) {
+        throw new ServiceUnavailableException("The receipt upload took too long. Try again.");
+      }
       throw error;
     }
   }

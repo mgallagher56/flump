@@ -232,6 +232,35 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(store.objects.size).toBe(objects);
       });
 
+      it.each([
+        ["deleted", `DELETE FROM "receipt_object_deletions"`],
+        [
+          "leased",
+          `UPDATE "receipt_object_deletions" SET "due_at" = now() + interval '10 minutes'`,
+        ],
+      ])(
+        "refuses to save a key whose queue entry the clean-up %s during the upload",
+        async (_, cleanupStep) => {
+          const id = await addRecord(USER);
+          // The clean-up takes the entry while the object is being written (a very slow upload).
+          const slow = new InMemoryReceiptObjectStore();
+          const put = slow.put.bind(slow);
+          slow.put = async (key, body) => {
+            await put(key, body);
+            await ds.query(cleanupStep);
+          };
+          store = slow;
+          await expect(service().uploadReceipt(USER, id, upload(PDF))).rejects.toMatchObject({
+            status: 503,
+          });
+          const [row] = await ds.query(
+            `SELECT "receipt_key", "receipt_size" FROM "tax_records" WHERE "id" = $1`,
+            [id],
+          );
+          expect(row).toEqual({ receipt_key: null, receipt_size: null });
+        },
+      );
+
       it("lets only one of two uploads at once take the last of the allowance", async () => {
         // Used: 250 MiB less 3 MiB. Two 2 MiB images: either fits alone, both do not (4 > 3 MiB).
         await addRecord(USER, { key: newReceiptKey(), size: 250 * MIB - 3 * MIB });
@@ -388,6 +417,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(store.objects.size).toBe(2);
         // The receipt route reads the moved receipt from the bucket.
         expect((await service().readReceipt(USER, plaintext)).bytes).toEqual(PDF);
+      });
+
+      it("leaves the row as it was when the clean-up took the move's queue entry meanwhile", async () => {
+        const id = await addRecord(USER, { data: pdfUrl });
+        const slow = new InMemoryReceiptObjectStore();
+        const put = slow.put.bind(slow);
+        slow.put = async (key, body) => {
+          await put(key, body);
+          await ds.query(`DELETE FROM "receipt_object_deletions"`);
+        };
+        await expect(moveLegacyReceipts(ds, slow)).rejects.toThrow(/no longer there to claim/);
+        const [row] = await ds.query(
+          `SELECT "receipt_key", "receipt_data" FROM "tax_records" WHERE "id" = $1`,
+          [id],
+        );
+        expect(row).toEqual({ receipt_key: null, receipt_data: pdfUrl });
       });
 
       it("reads a legacy value the way the receipt route did", () => {
