@@ -48,7 +48,7 @@ import {
   exportFileName,
   isAccountExportKey,
 } from "../privacy/account-export.service";
-import { newestPair, TermsAcceptanceService } from "./terms-acceptance.service";
+import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileService } from "./user-profile.service";
 import type { ProfileView, ResetFinancialDataResult } from "./user-profile.service";
 
@@ -287,9 +287,10 @@ export class UserProfileController {
   }
 
   /**
-   * Whether the caller must agree to the terms of use before using Flump, and the newest versions
-   * of the terms and the privacy notice to show (terms acceptance). Reachable without agreeing, as
-   * it is how the web and mobile apps learn what to show.
+   * Whether the caller must agree to the terms of use before using Flump, and the versions of the
+   * terms and the privacy notice to show (terms acceptance): those in force while they must agree,
+   * otherwise the newest. Reachable without agreeing, as it is how the web and mobile apps learn
+   * what to show.
    */
   @Get("user-profile/terms-acceptance")
   @AllowWithoutTerms("the acceptance screen reads what to show before the person has agreed")
@@ -299,12 +300,13 @@ export class UserProfileController {
   }
 
   /**
-   * Records that the caller agreed to the newest terms of use, with the newest privacy notice
-   * shown (information, not consent). The versions sent must be the newest: 409
-   * `terms_version_mismatch` otherwise, so a client showing older pages re-reads them rather than
-   * recording what it did not show. 200 either way it records (idempotent per pair; `recorded`
-   * says whether this call wrote the row). Default write rate limit, as for the other profile
-   * writes.
+   * Records that the caller agreed to the terms of use, with the privacy notice shown (information,
+   * not consent). The versions sent must be the pair in force or the pair GET answers for this
+   * caller now (an early agreement to newer terms once the terms in force are agreed), by the
+   * server's date: 409 `terms_version_mismatch` otherwise, so a client showing other pages re-reads
+   * them rather than recording what it did not show. 200 either way it records (idempotent per
+   * pair; `recorded` says whether this call wrote the row). Default write rate limit, as for the
+   * other profile writes.
    */
   @Post("user-profile/terms-acceptance")
   @AllowWithoutTerms("this is how a person who has not agreed records their agreement")
@@ -319,18 +321,17 @@ export class UserProfileController {
     if (!parsed.success) {
       throw new BadRequestException("Send the versions of the terms and privacy notice you read.");
     }
-    const newest = newestPair(this.termsAcceptance.pages);
-    if (
-      parsed.data.termsVersion !== newest.termsVersion ||
-      parsed.data.privacyNoticeVersion !== newest.privacyNoticeVersion
-    ) {
-      throw new ConflictException({
-        code: "terms_version_mismatch",
-        message: "The terms or privacy notice have changed. Reload to read the current versions.",
-      });
+    try {
+      return await this.termsAcceptance.accept(req.user.id, parsed.data);
+    } catch (error) {
+      if (error instanceof TermsVersionMismatchError) {
+        throw new ConflictException({
+          code: "terms_version_mismatch",
+          message: "The terms or privacy notice have changed. Reload to read the current versions.",
+        });
+      }
+      throw error;
     }
-    const { recorded } = await this.termsAcceptance.accept(req.user.id, newest);
-    return { ...newest, recorded };
   }
 
   @Patch("user-profile/checklist")

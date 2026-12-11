@@ -155,10 +155,10 @@ function refusalCode(json: unknown): string {
 }
 
 /**
- * Agrees to the newest terms of use (which covers the version in force) the way a person does through the web app's acceptance page
- * (apps/web/app/routes/terms-acceptance.tsx): read the newest versions, then record them. Until
- * then the AuthGuard answers 403 `terms_not_accepted` to every other route. Idempotent: nothing is
- * written once the newest versions are agreed.
+ * Agrees to the terms of use the way a person does through the web app's acceptance page
+ * (apps/web/app/routes/terms-acceptance.tsx): read the versions the status lists, then record
+ * them. Until then the AuthGuard answers 403 `terms_not_accepted` to every other route.
+ * Idempotent: nothing is written once the newest versions are agreed.
  */
 async function agreeToTerms(): Promise<void> {
   const status = await call("/user-profile/terms-acceptance");

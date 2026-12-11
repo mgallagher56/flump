@@ -24178,7 +24178,7 @@
                 }
               }
             },
-            "description": "`terms_version_mismatch`: the versions sent are not the newest. Read GET /user-profile/terms-acceptance and ask again."
+            "description": "`terms_version_mismatch`: the versions sent are neither the pair in force nor the pair GET /user-profile/terms-acceptance shows the caller now. Read it and ask again."
           },
           "413": {
             "content": {

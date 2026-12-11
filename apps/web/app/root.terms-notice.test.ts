@@ -72,4 +72,33 @@ describe("root loader: a coming terms change (terms acceptance)", () => {
     }
     expect(backendFetch).not.toHaveBeenCalled();
   });
+
+  // 11 December 2026, after agreeing to terms 0.1 with privacy notice 0.7 (in force that day):
+  // terms 0.2 is offered, applying from 25 December, and the privacy notice is not new to them.
+  const afterPrivacyChange = {
+    required: false,
+    agreed: false,
+    firstTime: false,
+    terms: { ...page("0.2", "2026-12-25", true), updated: "11 December 2026" },
+    privacyNotice: { ...page("0.7", "2026-12-11", false), path: "/privacy" },
+  };
+
+  it("names only the terms, with their date, once the new privacy notice is in force", async () => {
+    backendFetch.mockResolvedValue(afterPrivacyChange);
+    expect((await load("/")).termsUpcoming).toEqual({
+      terms: true,
+      privacyNotice: false,
+      effectiveFrom: "2026-12-25",
+    });
+  });
+
+  it("shows no notice while the person must agree (the acceptance page asks instead)", async () => {
+    backendFetch.mockResolvedValue({
+      ...afterPrivacyChange,
+      required: true,
+      terms: { ...page("0.1", "2026-11-25", false) },
+      privacyNotice: { ...page("0.7", "2026-12-11", true), path: "/privacy" },
+    });
+    expect((await load("/")).termsUpcoming).toBeNull();
+  });
 });

@@ -385,9 +385,9 @@ export const PrivacyPage: FC = () => (
       </p>
       <ul className={versionHistory()}>
         <li>
-          Version 0.7, 11 December 2026, applying from 25 December 2026: says an AI connection you
-          allow can propose changes for you to save, and how long we keep them. It also corrects
-          what the AI connection can read about your clients.
+          Version 0.7, 11 December 2026: says an AI connection you allow can propose changes for you
+          to save, and how long we keep them. It also corrects what the AI connection can read about
+          your clients.
         </li>
         <li>
           Version 0.6, 10 December 2026: says how the app on your phone handles your clients&apos;

@@ -5,8 +5,8 @@ against a backend on this machine, with a recorded baseline and a budget.
 
 ## What it does
 
-`load-smoke.ts` waits for `/health/ready`, agrees to the newest terms of use (which covers the version in
-force) for the dev user as the web app's acceptance page does (`GET` then `POST /user-profile/terms-acceptance`; the
+`load-smoke.ts` waits for `/health/ready`, agrees to the terms of use the status lists (the version in
+force, or the newest once that is agreed) for the dev user as the web app's acceptance page does (`GET` then `POST /user-profile/terms-acceptance`; the
 backend answers 403 `terms_not_accepted` to everything else until then), writes a small set of
 sample rows for the dev user if they are not there (6 accounts, 20 budget entries), makes one unrecorded pass, then for 45 seconds
 sends:
