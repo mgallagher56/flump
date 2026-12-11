@@ -408,3 +408,74 @@ export function decryptReceiptData(
     keyring: keyring ?? resolveReceiptKeyring(process.env),
   });
 }
+
+/**
+ * The binary receipt envelope (receipts in object storage): one format byte, the key version as a
+ * 16-bit big-endian number, the 12-byte IV, the 16-byte GCM tag, then the raw ciphertext. Same
+ * AES-256-GCM, the same receipt keyring and the same record id AAD as `encryptReceiptData`, but no
+ * hex or base64, so a stored receipt is its own size plus 31 bytes.
+ */
+const RECEIPT_BYTES_FORMAT = 0x01;
+const RECEIPT_BYTES_HEADER_LENGTH = 1 + 2 + IV_LENGTH + AUTH_TAG_LENGTH;
+const MAX_BINARY_KEY_VERSION = 0xff_ff;
+
+/** Bytes a binary receipt envelope adds to the plaintext. */
+export const RECEIPT_BYTES_OVERHEAD = RECEIPT_BYTES_HEADER_LENGTH;
+
+/** Encrypts a receipt file's bytes for object storage, bound to its tax record id. */
+export function encryptReceiptBytes(
+  plaintext: Uint8Array,
+  recordId: string,
+  keyring?: BankingKeyring,
+): Buffer {
+  const ring = keyring ?? resolveReceiptKeyring(process.env);
+  const version = ring.activeVersion;
+  if (version > MAX_BINARY_KEY_VERSION) {
+    throw new Error("Receipt key version is too large for the binary format.");
+  }
+  const key = keyForVersion(ring, version);
+  const iv = randomBytes(IV_LENGTH);
+  const cipher = createCipheriv(ALGORITHM, key, iv, { authTagLength: AUTH_TAG_LENGTH });
+  cipher.setAAD(Buffer.from(receiptAad(recordId), "utf8"));
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const header = Buffer.alloc(3);
+  header.writeUInt8(RECEIPT_BYTES_FORMAT, 0);
+  header.writeUInt16BE(version, 1);
+  return Buffer.concat([header, iv, cipher.getAuthTag(), ciphertext]);
+}
+
+/**
+ * Decrypts a binary receipt envelope, verifying the record id AAD. Throws on an unknown format, an
+ * unknown key version, a wrong key, another record's id or tampering. Errors never carry bytes.
+ */
+export function decryptReceiptBytes(
+  envelope: Uint8Array,
+  recordId: string,
+  keyring?: BankingKeyring,
+): Buffer {
+  const aad = receiptAad(recordId);
+  const blob = Buffer.from(envelope.buffer, envelope.byteOffset, envelope.byteLength);
+  if (blob.length < RECEIPT_BYTES_HEADER_LENGTH || blob.readUInt8(0) !== RECEIPT_BYTES_FORMAT) {
+    throw new Error("Receipt is not in the binary encrypted format.");
+  }
+  const version = blob.readUInt16BE(1);
+  const ring = keyring ?? resolveReceiptKeyring(process.env);
+  if (!ring.keys.has(version)) {
+    throw new Error(`Failed to decrypt receipt: key version ${version} is not configured.`);
+  }
+  const iv = blob.subarray(3, 3 + IV_LENGTH);
+  const tag = blob.subarray(3 + IV_LENGTH, RECEIPT_BYTES_HEADER_LENGTH);
+  try {
+    const decipher = createDecipheriv(ALGORITHM, keyForVersion(ring, version), iv, {
+      authTagLength: AUTH_TAG_LENGTH,
+    });
+    decipher.setAAD(Buffer.from(aad, "utf8"));
+    decipher.setAuthTag(tag);
+    return Buffer.concat([
+      decipher.update(blob.subarray(RECEIPT_BYTES_HEADER_LENGTH)),
+      decipher.final(),
+    ]);
+  } catch {
+    throw new Error("Failed to decrypt receipt: wrong key or corrupted data.");
+  }
+}

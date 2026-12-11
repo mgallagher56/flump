@@ -3,12 +3,15 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   bankingTokenNeedsReencrypt,
   decryptBankingToken,
+  decryptReceiptBytes,
   decryptReceiptData,
   encryptBankingToken,
+  encryptReceiptBytes,
   encryptReceiptData,
   encryptedTokenVersion,
   isEncryptedToken,
   keyringFromSecret,
+  RECEIPT_BYTES_OVERHEAD,
   receiptAad,
   resolveBankingKey,
   resolveBankingKeyring,
@@ -453,5 +456,58 @@ describe("encryptedTokenVersion", () => {
     expect(encryptedTokenVersion(`v1:${"a".repeat(24)}:${"b".repeat(32)}:`)).toBeNull();
     expect(encryptedTokenVersion("Joint current account")).toBeNull();
     expect(encryptedTokenVersion("")).toBeNull();
+  });
+});
+
+describe("binary receipt encryption (receipts in object storage)", () => {
+  const bytes = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x00, 0xff]);
+
+  it("round trips the bytes bound to the record id, with a 31-byte envelope", () => {
+    const sealed = encryptReceiptBytes(bytes, "rec-1", RING_A);
+    // 1 format byte + 2 key version bytes + 12 IV bytes + 16 tag bytes = 31.
+    expect(RECEIPT_BYTES_OVERHEAD).toBe(31);
+    expect(sealed.length).toBe(bytes.length + 31);
+    expect(sealed[0]).toBe(1);
+    expect(sealed.readUInt16BE(1)).toBe(1);
+    expect(sealed.includes(Buffer.from("%PDF-1.4"))).toBe(false);
+    expect(decryptReceiptBytes(sealed, "rec-1", RING_A)).toEqual(bytes);
+  });
+
+  it("writes the active key version and reads an older one from the keyring", () => {
+    const ring2 = resolveReceiptKeyring({
+      NODE_ENV: "production",
+      RECEIPT_ENCRYPTION_KEYS: `2:${KEY_B},1:${KEY_A}`,
+    });
+    const old = encryptReceiptBytes(bytes, "rec-1", RING_A);
+    const current = encryptReceiptBytes(bytes, "rec-1", ring2);
+    expect(current.readUInt16BE(1)).toBe(2);
+    expect(decryptReceiptBytes(old, "rec-1", ring2)).toEqual(bytes);
+    expect(decryptReceiptBytes(current, "rec-1", ring2)).toEqual(bytes);
+    expect(() => decryptReceiptBytes(current, "rec-1", RING_A)).toThrow(
+      /key version 2 is not configured/,
+    );
+  });
+
+  it("refuses another record's id, a wrong key, tampering and a non-envelope", () => {
+    const sealed = encryptReceiptBytes(bytes, "rec-1", RING_A);
+    expect(() => decryptReceiptBytes(sealed, "rec-2", RING_A)).toThrow(/wrong key or corrupted/);
+    expect(() => decryptReceiptBytes(sealed, "rec-1", RING_B)).toThrow(/wrong key or corrupted/);
+    const tampered = Buffer.from(sealed);
+    tampered[tampered.length - 1] = (tampered.at(-1) ?? 0) ^ 0x01;
+    expect(() => decryptReceiptBytes(tampered, "rec-1", RING_A)).toThrow(/wrong key or corrupted/);
+    const wrongFormat = Buffer.from(sealed);
+    wrongFormat[0] = 2;
+    expect(() => decryptReceiptBytes(wrongFormat, "rec-1", RING_A)).toThrow(/binary encrypted/);
+    expect(() => decryptReceiptBytes(sealed.subarray(0, 30), "rec-1", RING_A)).toThrow(
+      /binary encrypted/,
+    );
+    expect(() => encryptReceiptBytes(bytes, "", RING_A)).toThrow(/record id is required/);
+  });
+
+  it("reads an envelope that sits inside a larger buffer", () => {
+    const sealed = encryptReceiptBytes(bytes, "rec-1", RING_A);
+    const padded = Buffer.concat([Buffer.from([9, 9, 9]), sealed]);
+    const view = new Uint8Array(padded.buffer, padded.byteOffset + 3, sealed.length);
+    expect(decryptReceiptBytes(view, "rec-1", RING_A)).toEqual(bytes);
   });
 });
