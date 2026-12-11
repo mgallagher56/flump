@@ -11,6 +11,54 @@ export const RECEIPT_MIME_TYPES = [
   "image/webp",
   "application/pdf",
 ] as const;
+export type ReceiptMimeType = (typeof RECEIPT_MIME_TYPES)[number];
+
+const MIB = 1024 * 1024;
+
+/**
+ * The longest edge, in pixels, the web app shrinks a photo to before upload. About 2,000 px keeps
+ * a till receipt's smallest print sharp when zoomed and is about 4 megapixels.
+ */
+export const RECEIPT_IMAGE_MAX_EDGE_PX = 2000;
+
+/**
+ * Largest image receipt the backend stores (2 MiB). A 2,000 px JPEG at the web app's quality is
+ * usually 300 KB to 900 KB, so 2 MiB leaves room for a busy photo or a PNG screenshot that was
+ * already small, and still refuses an unshrunk 12 megapixel phone photo.
+ */
+export const RECEIPT_MAX_IMAGE_BYTES = 2 * MIB;
+
+/**
+ * Largest PDF receipt the backend stores (4 MiB). PDFs are not shrunk: a digital invoice is tens
+ * of KB, and a few scanned pages at 200 dpi fit well inside 4 MiB.
+ */
+export const RECEIPT_MAX_PDF_BYTES = 4 * MIB;
+
+/** The largest receipt of a type, in bytes. */
+export const receiptMaxBytes = (mime: ReceiptMimeType): number =>
+  mime === "application/pdf" ? RECEIPT_MAX_PDF_BYTES : RECEIPT_MAX_IMAGE_BYTES;
+
+/**
+ * Receipt space per person (250 MiB), across all their tax records. At a typical 500 KB a shrunk
+ * photo, that is about 500 receipts, many years of a landlord's or sole trader's costs.
+ */
+export const RECEIPT_ALLOWANCE_BYTES = 250 * MIB;
+
+/**
+ * `PUT tax-records/:id/receipt` sends the file's own name in this header, percent-encoded
+ * (`encodeURIComponent`), since a header value cannot hold every character a file name can.
+ */
+export const RECEIPT_FILENAME_HEADER = "X-Receipt-Filename";
+
+/** Error codes of a refused receipt upload (with `unsupported_media_type` for a refused type). */
+export const RECEIPT_ERROR_CODES = {
+  /** Over `receiptMaxBytes` for its type. */
+  tooLarge: "receipt_too_large",
+  /** Would take the person past `RECEIPT_ALLOWANCE_BYTES`. */
+  allowanceFull: "receipt_allowance_full",
+  /** A receipt sent inside the JSON body, which only `PUT tax-records/:id/receipt` takes now. */
+  uploadMoved: "receipt_upload_moved",
+} as const;
 
 /**
  * The legacy PAYE salary category. The saved profile salary is the one salary figure (slice 6),
@@ -149,7 +197,11 @@ const taxRecordFields = {
   notes: Notes.nullable(),
   receiptFilename: z.string().max(255).nullable(),
   receiptMimeType: z.enum(RECEIPT_MIME_TYPES).nullable(),
-  // Decoded size limits and magic-byte sniffing belong to E20 Q9 (receipt-validation.ts).
+  /**
+   * Only null is accepted: it removes the receipt. A file is sent as raw bytes to
+   * `PUT tax-records/:id/receipt`; a string here is refused with `receipt_upload_moved`. Kept a
+   * string in the schema so the request shape does not narrow under older clients.
+   */
   receiptData: z.string().nullable(),
   /**
    * The account the record describes (slice 7): a rental Property or its buy-to-let mortgage for

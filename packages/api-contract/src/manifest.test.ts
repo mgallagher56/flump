@@ -10,8 +10,8 @@ import {
 import { checkAgainst } from "./validate.js";
 
 describe("route manifest", () => {
-  it("has 99 routes (64 before the 15 invoicing, 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary, the 2 home pair routes and the workspace read (11 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
-    expect(allRoutes).toHaveLength(99);
+  it("has 100 routes (64 before the 15 invoicing, 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
+    expect(allRoutes).toHaveLength(100);
     expect(new Set(allRoutes.map((r) => r.id)).size).toBe(allRoutes.length);
     expect(new Set(allRoutes.map((r) => `${r.method} ${r.path}`)).size).toBe(allRoutes.length);
   });
@@ -33,7 +33,7 @@ describe("route manifest", () => {
 
   it("every body-carrying mutation declares a body schema (shrink-only exceptions)", () => {
     const bodyless = allRoutes
-      .filter((r) => ["POST", "PATCH", "PUT"].includes(r.method) && !r.body)
+      .filter((r) => ["POST", "PATCH", "PUT"].includes(r.method) && !r.body && !r.rawBody)
       .map((r) => r.id)
       .sort();
     expect(bodyless).toEqual([
@@ -41,6 +41,20 @@ describe("route manifest", () => {
       "mcp.post",
       "profile.sendPasswordReset",
       "session.signOut",
+    ]);
+  });
+
+  it("only the receipt upload takes raw bytes, never together with a JSON body schema", () => {
+    const raw = allRoutes.filter((r) => r.rawBody);
+    expect(raw.map((r) => r.id)).toEqual(["tax.uploadReceipt"]);
+    for (const route of raw) {
+      expect(route.body, route.id).toBeUndefined();
+    }
+    expect(raw[0]?.rawBody?.contentTypes).toEqual([
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "application/pdf",
     ]);
   });
 

@@ -72,6 +72,8 @@ import { SnapshotMonthParams, UpsertSnapshotRequest } from "./domains/snapshots.
 import {
   BulkCreateTaxRecordsRequest,
   CreateTaxRecordRequest,
+  RECEIPT_MAX_PDF_BYTES,
+  RECEIPT_MIME_TYPES,
   UpdateTaxRecordRequest,
 } from "./domains/tax.js";
 import { pageQuery } from "./pagination.js";
@@ -157,6 +159,11 @@ export interface RouteDefinition {
   readonly params?: z.ZodType;
   readonly query?: z.ZodType;
   readonly body?: z.ZodType;
+  /**
+   * A body of raw bytes instead of JSON (a receipt upload): the content types it takes and the
+   * largest size. Never set together with `body`.
+   */
+  readonly rawBody?: { readonly contentTypes: ReadonlyArray<string>; readonly maxBytes: number };
   /**
    * The 2xx JSON body after serialisation (dates as ISO strings, decimals as numbers). Strict
    * objects, so a field the backend starts returning is a violation until the contract lists it.
@@ -636,6 +643,18 @@ export const routes = {
       ownership: "user",
       params: IdParams,
       group: "tax",
+    }),
+    uploadReceipt: defineRoute({
+      id: "tax.uploadReceipt",
+      method: "PUT",
+      path: "tax-records/:id/receipt",
+      auth: "user",
+      ownership: "user",
+      params: IdParams,
+      rawBody: { contentTypes: RECEIPT_MIME_TYPES, maxBytes: RECEIPT_MAX_PDF_BYTES },
+      group: "tax",
+      response: TaxRecordResponse,
+      etag: "conditional",
     }),
     bulkCreate: defineRoute({
       id: "tax.bulkCreate",

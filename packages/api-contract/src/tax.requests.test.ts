@@ -4,6 +4,10 @@ import {
   broughtForwardRuleError,
   CreateTaxRecordRequest,
   FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY,
+  RECEIPT_ALLOWANCE_BYTES,
+  RECEIPT_MAX_IMAGE_BYTES,
+  RECEIPT_MAX_PDF_BYTES,
+  receiptMaxBytes,
   TAX_RECORD_CATEGORIES,
   TAX_RECORD_SOURCES,
   TaxRecordDto,
@@ -233,5 +237,21 @@ describe("accountId on a tax record (slice 7)", () => {
   it("is accepted alone on update, as a uuid or null to clear the link", () => {
     expect(UpdateTaxRecordRequest.safeParse({ accountId: ACCOUNT }).success).toBe(true);
     expect(UpdateTaxRecordRequest.safeParse({ accountId: null }).success).toBe(true);
+  });
+});
+
+describe("receipt caps", () => {
+  it("caps an image at 2 MiB, a PDF at 4 MiB and a person at 250 MiB", () => {
+    // 2 x 1,024 x 1,024 = 2,097,152; 4 x 1,048,576 = 4,194,304; 250 x 1,048,576 = 262,144,000.
+    expect(RECEIPT_MAX_IMAGE_BYTES).toBe(2_097_152);
+    expect(RECEIPT_MAX_PDF_BYTES).toBe(4_194_304);
+    expect(RECEIPT_ALLOWANCE_BYTES).toBe(262_144_000);
+  });
+
+  it("gives each type its own cap", () => {
+    expect(receiptMaxBytes("application/pdf")).toBe(4_194_304);
+    expect(receiptMaxBytes("image/jpeg")).toBe(2_097_152);
+    expect(receiptMaxBytes("image/png")).toBe(2_097_152);
+    expect(receiptMaxBytes("image/webp")).toBe(2_097_152);
   });
 });

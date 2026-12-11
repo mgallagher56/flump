@@ -31,6 +31,9 @@ export const ERROR_CODES = [
   "delete_confirmation_required",
   "business_details_confirmation_required",
   "import_conflict",
+  "receipt_too_large",
+  "receipt_allowance_full",
+  "receipt_upload_moved",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
