@@ -688,3 +688,11 @@ Raised by the E12 S10 device check (21,000 / 1,275 = 16.47 read "About 1 year 5 
 - **Storage unchanged.** `monthsOfCoverFor` keeps one decimal place; the MCP `emergencyRunwayMonths` number, every under-a-year text, the fixtures and the runway scoring do not change.
 - **Stage threshold.** `evaluateFinancialStage` (`health-score.ts`) compares the unrounded ratio with 3 months, so 2.95 no longer counts as 3; the returned `emergencyRunwayMonths` stays rounded.
 - **Supersedes:** the half-up whole months of the 18 November 2026 ruling (the years-and-months form itself stands).
+
+## D10 (2026-12-11): agents may propose the business details on invoices, with a warning
+
+Asked on 11 December 2026 at 7:22 with the card "Let agents change your business name, email, address and VAT number?", the owner answered "Yes, with a delete-style warning". The option said: "Agents can propose them, the rows start unticked, and you confirm a warning that every invoice, issued ones included, will print the new details."
+
+- **Decision.** An AI connection's change set may edit the invoicing settings' business name, email, address and VAT number, with the settings form's own rules (`AgentUpdateInvoicingSettingsRequest`, `packages/api-contract/src/domains/invoicing.ts`). On the review page such a row starts unticked with a note. Saving it ticked needs a warning confirmed in Flump, which says an AI connection proposed it and that every invoice, including ones already issued or sent, prints the new details, and shows the values now and after. The backend refuses the commit without that confirmation (`business_details_confirmation_required`).
+- **Added with it.** A staged business address or invoice note that looks like a sort code, account number or IBAN gets a note asking the user to check payment details. It is a note, never a block.
+- **Supersedes:** the refusal of those four fields in PR F (the security review of 11 December 2026). Detail: `docs/legal/dpia-mcp.md` v0.9.

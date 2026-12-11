@@ -364,6 +364,51 @@ export const PLAN_AND_PROFILE_CHANGE_ROWS: Array<ChangeRow> = [
   },
 ];
 
+/**
+ * An invoicing settings edit of the business details (owner decision, 11 December 2026): it needs
+ * the business details warning and starts unticked. The new address carries a sort code and an
+ * account number, so the review asks the user to check payment details. Example data only.
+ */
+export const BUSINESS_DETAILS_ROW: ChangeRow = {
+  ref: "s1",
+  kind: "invoicing_settings",
+  action: "edit",
+  status: "ready",
+  possibleDuplicate: false,
+  confirm: "business_details",
+  title: "Invoicing settings",
+  fields: [
+    { name: "businessName", before: "Studio Ltd", after: "North Studio Ltd", format: "text" },
+    {
+      name: "businessAddress",
+      before: "1 Mill Lane\nLeeds LS1 4AB",
+      after: "2 Canal Street\nLeeds LS1 4DL\nPay to sort code 12-34-56, account 12345678",
+      format: "text",
+    },
+    { name: "vatNumber", before: "GB123456789", after: null, format: "text" },
+    { name: "invoicePrefix", before: "INV-", after: "NS-", format: "text" },
+  ],
+};
+
+/** A draft invoice add whose notes give an IBAN: a payment details note, but no warning. */
+export const INVOICE_NOTES_WITH_IBAN: ChangeRow = {
+  ref: "i9",
+  kind: "invoice",
+  action: "add",
+  status: "ready",
+  possibleDuplicate: false,
+  title: "New draft: Acme Ltd",
+  fields: [
+    { name: "clientName", before: null, after: "Acme Ltd", format: "text" },
+    {
+      name: "notes",
+      before: null,
+      after: "Please pay to IBAN GB29 NWBK 6016 1331 9268 19",
+      format: "text",
+    },
+  ],
+};
+
 export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
   batchId: CHANGE_BATCH_ID,
   status: "staged",
@@ -376,6 +421,9 @@ export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
 });
 
 export const CHANGE_PREVIEW = changePreview(CHANGE_ROWS);
+
+/** The work log changes with a change to the business details after them. */
+export const BUSINESS_DETAILS_PREVIEW = changePreview([...CHANGE_ROWS, BUSINESS_DETAILS_ROW]);
 
 /** The same changes after the edit c3 and the delete c5 changed underneath the page. */
 export const CHANGE_PREVIEW_AFTER_CONFLICT = changePreview(

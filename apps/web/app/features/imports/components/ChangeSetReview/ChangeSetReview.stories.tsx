@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { BackendError } from "~/services/backend-error";
 import {
+  BUSINESS_DETAILS_PREVIEW,
   CHANGE_COMMITTED_BATCH,
   CHANGE_EXPIRED_BATCH,
   CHANGE_PREVIEW,
@@ -55,6 +56,26 @@ export const DeleteWarning: Story = {
     await userEvent.click(canvas.getByTestId("import-commit"));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Delete 2 work log entries?")).toBeDefined();
+    await expect(args.actions.commitChanges).not.toHaveBeenCalled();
+  },
+};
+
+/**
+ * The warning before a change to the business details is saved: every invoice, issued and sent
+ * ones included, prints the new details, and an AI connection proposed them.
+ */
+export const BusinessDetailsWarning: Story = {
+  tags: ["visual"],
+  args: { initialPreview: BUSINESS_DETAILS_PREVIEW },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId("change-tick-c5"));
+    await userEvent.click(canvas.getByTestId("change-tick-c6"));
+    await userEvent.click(canvas.getByTestId("change-tick-s1"));
+    await userEvent.click(canvas.getByTestId("import-commit"));
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("alertdialog", { name: "Change your business details?" });
+    await expect(within(dialog).getByText("North Studio Ltd")).toBeDefined();
     await expect(args.actions.commitChanges).not.toHaveBeenCalled();
   },
 };

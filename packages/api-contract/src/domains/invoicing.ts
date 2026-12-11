@@ -64,19 +64,25 @@ export const UpdateInvoicingSettingsRequest = z.strictObject({
 export type UpdateInvoicingSettingsRequest = z.infer<typeof UpdateInvoicingSettingsRequest>;
 
 /**
- * The invoicing settings an agent may propose changes to in a change set: the form's own schema
- * with the business name, email, address and VAT number refused. Those say who the user is on
- * every invoice, so only the user changes them for now (the owner decided on 11 Dec that an agent
- * may, with a warning; built in a later change).
- * A refused field fails on its own key (`invalid_fields` naming it), never as an unknown key.
- * To let agents change them, use UpdateInvoicingSettingsRequest in its place.
+ * The business details printed on every invoice, issued and sent ones included (the PDF reads
+ * the settings when it is made). An agent may propose a change to them, but a change set that
+ * changes any of them is saved only after the user confirms a warning in Flump
+ * (`confirmBusinessDetails` on CommitImportRequest; owner decision, 11 December 2026).
  */
-export const AgentUpdateInvoicingSettingsRequest = UpdateInvoicingSettingsRequest.extend({
-  businessName: z.never().optional(),
-  businessAddress: z.never().optional(),
-  businessEmail: z.never().optional(),
-  vatNumber: z.never().optional(),
-});
+export const INVOICING_BUSINESS_DETAIL_FIELDS = [
+  "businessName",
+  "businessEmail",
+  "businessAddress",
+  "vatNumber",
+] as const;
+
+/**
+ * The invoicing settings an agent may propose changes to in a change set: the form's own schema,
+ * with the form's own rules. The business name, email, address and VAT number were refused until
+ * the owner decided on 11 December 2026 that an agent may propose them, the rows starting unticked
+ * and the save needing a warning the user confirms (INVOICING_BUSINESS_DETAIL_FIELDS).
+ */
+export const AgentUpdateInvoicingSettingsRequest = UpdateInvoicingSettingsRequest;
 export type AgentUpdateInvoicingSettingsRequest = z.infer<
   typeof AgentUpdateInvoicingSettingsRequest
 >;

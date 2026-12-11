@@ -139,6 +139,33 @@ const stageInput = (changes: Array<{ ref: string; action: "add" | "edit" | "dele
   changes: changes.map((c) => ({ ...c, kind: "work_log" })),
 });
 
+/** An invoicing settings edit with these fields. */
+const settingsEdit = (ref: string, fields: StagedChange["fields"]): StagedChange => ({
+  ref,
+  kind: "invoicing_settings",
+  action: "edit",
+  targetId: OWNER_ID,
+  baseEtag: '"1"',
+  fields,
+});
+
+/** The change batch with two invoicing settings edits: business details, then numbering. */
+const withSettings = () =>
+  changeBatch({
+    payload: {
+      accounts: [],
+      balances: [],
+      chunkKeys: [],
+      mode: "changes",
+      changes: [
+        change("a", "add"),
+        change("d", "delete"),
+        settingsEdit("biz", { businessAddress: "1 Mill Lane" }),
+        settingsEdit("num", { invoicePrefix: "A-" }),
+      ],
+    },
+  });
+
 const many = (n: number) => Array.from({ length: n }, (_, i) => change(`c${i}`, "add"));
 
 const commit = (input: CommitImportInput, batch = changeBatch()) => {
@@ -410,6 +437,53 @@ describe("ImportsService.commit (change sets)", () => {
     expect(recordAuditEvent).not.toHaveBeenCalled();
   });
 
+  describe("business details confirmation (owner, 11 Dec)", () => {
+    it.each([
+      ["absent", {}],
+      ["false", { confirmBusinessDetails: false }],
+    ])(
+      "refuses a ticked business details edit with confirmBusinessDetails %s before any write",
+      async (_name, extra) => {
+        const { run, saved } = commit({ rows: ["a", "biz"], ...extra }, withSettings());
+        const error = await caught(run, BadRequestException);
+        expect(error.getResponse()).toMatchObject({
+          code: "business_details_confirmation_required",
+        });
+        // The refusal never echoes the staged text.
+        expect(JSON.stringify(error.getResponse())).not.toContain("Mill Lane");
+        expect(applyChanges).not.toHaveBeenCalled();
+        expect(saved).toHaveLength(0);
+        expect(recordAuditEvent).not.toHaveBeenCalled();
+      },
+    );
+
+    it("does not take the delete confirmation in its place", async () => {
+      const { run } = commit({ rows: ["biz", "d"], confirmDeletes: true }, withSettings());
+      const error = await caught(run, BadRequestException);
+      expect(error.getResponse()).toMatchObject({
+        code: "business_details_confirmation_required",
+      });
+      expect(applyChanges).not.toHaveBeenCalled();
+    });
+
+    it("saves a ticked business details edit with the confirmation", async () => {
+      const { run } = commit({ rows: ["biz"], confirmBusinessDetails: true }, withSettings());
+      await run;
+      expect(vi.mocked(applyChanges).mock.calls[0]?.[3]).toEqual([
+        settingsEdit("biz", { businessAddress: "1 Mill Lane" }),
+      ]);
+    });
+
+    it("needs no confirmation for a settings edit of the numbering alone, or one left unticked", async () => {
+      const { run } = commit({ rows: ["a", "num"] }, withSettings());
+      await run;
+      expect(vi.mocked(applyChanges).mock.calls[0]?.[3]).toEqual([
+        change("a", "add"),
+        settingsEdit("num", { invoicePrefix: "A-" }),
+      ]);
+    });
+  });
+
   it("needs no confirmation when no ticked change is a delete", async () => {
     const { run } = commit({ rows: ["a"] });
     await run;
@@ -474,6 +548,14 @@ describe("ImportsService.commit (change sets)", () => {
     await expect(run).rejects.toThrow(
       new BadRequestException("rows and confirmDeletes are for change sets"),
     );
+  });
+
+  it("refuses confirmBusinessDetails on an accounts and balances import", async () => {
+    const { run, saved } = commit({ confirmBusinessDetails: true }, importBatch());
+    await expect(run).rejects.toThrow(
+      new BadRequestException("confirmBusinessDetails is for change sets"),
+    );
+    expect(saved).toHaveLength(0);
   });
 });
 

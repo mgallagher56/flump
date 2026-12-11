@@ -252,6 +252,38 @@ describe("stage_changes", () => {
     ]);
   });
 
+  it("tells the agent it may propose the business details and the user confirms a warning", async () => {
+    h = await connectTestClient(emptyUser);
+    const { tools } = await h.client.listTools();
+    const tool = tools.find((t) => t.name === "stage_changes");
+    expect(tool?.description).toContain(
+      "A change to the business name, email, address or VAT number in the invoicing settings starts unticked, and the user must confirm a warning in Flump",
+    );
+    expect(tool?.description).not.toContain("An agent cannot change the business name");
+    const item = JSON.stringify(tool?.inputSchema.properties?.changes);
+    expect(item).toContain(
+      "invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber",
+    );
+  });
+
+  it("passes an edit of the business details through and never returns the staged text", async () => {
+    h = await connectTestClient(emptyUser);
+    const fields = {
+      businessName: "STAGED_TEXT_Studio",
+      businessAddress: `STAGED_TEXT_1 High Street. ${INJECTION}`,
+      businessEmail: "staged-text@example.invalid",
+      vatNumber: null,
+    };
+    const text = await h.callText("stage_changes", {
+      idempotencyKey: key(),
+      changes: [{ ref: "s1", kind: "invoicing_settings", action: "edit", fields }],
+    });
+    expect(text).not.toContain("STAGED_TEXT");
+    expect(text).not.toContain("example.invalid");
+    expect(text).not.toContain(INJECTION);
+    expect(h.imports.stagedChanges[0]?.input.changes[0]?.fields).toEqual(fields);
+  });
+
   it("refuses an invoicing settings add, delete or edit with an id at the schema", async () => {
     h = await connectTestClient(emptyUser);
     const settings = { ref: "s1", kind: "invoicing_settings", fields: { invoicePrefix: "X-" } };

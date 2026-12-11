@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { CHANGE_PREVIEW_AFTER_CONFLICT, CHANGE_ROWS } from "./fixtures";
 import {
+  BUSINESS_DETAILS_ROW,
+  CHANGE_PREVIEW_AFTER_CONFLICT,
+  CHANGE_ROWS,
+  INVOICE_NOTES_WITH_IBAN,
+} from "./fixtures";
+import {
+  businessDetailFields,
   changedSince,
   changePlan,
   changeSections,
@@ -9,6 +15,9 @@ import {
   formatReviewValue,
   initialChangeSelection,
   keepReadyTicks,
+  looksLikePaymentDetails,
+  stagesPaymentDetails,
+  tickedBusinessDetails,
   tickedDeletes,
   tickedRefs,
   toggleChange,
@@ -204,5 +213,84 @@ describe("formatReviewValue", () => {
     expect(formatReviewValue("", "text", "Not set")).toBe("Not set");
     expect(formatReviewValue(0, "money", "Not set")).toBe("£0.00");
     expect(formatReviewValue(true, "text", "Not set")).toBe("Yes");
+  });
+});
+
+describe("business details changes (owner decision, 11 December 2026)", () => {
+  const rows = [...CHANGE_ROWS, BUSINESS_DETAILS_ROW];
+
+  it("leaves a change to the business details unticked at the start", () => {
+    expect(initialChangeSelection(rows).has("s1")).toBe(false);
+    // The same row with no confirmation is ticked like any other ready change.
+    const plain = { ...BUSINESS_DETAILS_ROW, confirm: undefined };
+    expect(initialChangeSelection([plain]).has("s1")).toBe(true);
+  });
+
+  it("lists the ticked, ready business details changes only", () => {
+    expect(tickedBusinessDetails(rows, new Set(["c1"]))).toEqual([]);
+    expect(tickedBusinessDetails(rows, new Set(["c1", "s1"]))).toEqual([BUSINESS_DETAILS_ROW]);
+    const conflict = { ...BUSINESS_DETAILS_ROW, status: "conflict" as const };
+    expect(tickedBusinessDetails([conflict], new Set(["s1"]))).toEqual([]);
+  });
+
+  it("shows only the business detail fields in the warning", () => {
+    expect(businessDetailFields(BUSINESS_DETAILS_ROW).map((f) => f.name)).toEqual([
+      "businessName",
+      "businessAddress",
+      "vatNumber",
+    ]);
+  });
+});
+
+describe("payment details in staged text", () => {
+  it.each([
+    ["a sort code with dashes", "Sort 12-34-56 please"],
+    ["a sort code with spaces", "12 34 56"],
+    ["an 8 digit account number", "acc 12345678."],
+    ["an IBAN in groups", "GB29 NWBK 6016 1331 9268 19"],
+    ["an IBAN run together", "gb29nwbk60161331926819"],
+    ["the words sort code", "Our sortcode is below"],
+    ["the words account number", "Account number to follow"],
+  ])("flags %s", (_label, text) => {
+    expect(looksLikePaymentDetails(text)).toBe(true);
+  });
+
+  it.each([
+    ["an address", "2 Canal Street\nLeeds LS1 4DL"],
+    ["a phone number", "Call 0113 496 0000"],
+    ["7 digits", "1234567"],
+    ["9 digits", "123456789"],
+    ["a date", "Due 2026-12-11"],
+    ["a longer dashed run", "12-34-56-78"],
+    ["a VAT number", "GB123456789"],
+  ])("does not flag %s", (_label, text) => {
+    expect(looksLikePaymentDetails(text)).toBe(false);
+  });
+
+  it("reads a staged business address and an invoice note, never other kinds or a delete", () => {
+    expect(stagesPaymentDetails(BUSINESS_DETAILS_ROW)).toBe(true);
+    expect(stagesPaymentDetails(INVOICE_NOTES_WITH_IBAN)).toBe(true);
+    // Only the after value counts: payment details already saved are not the agent's text.
+    const before = {
+      ...BUSINESS_DETAILS_ROW,
+      fields: [
+        {
+          name: "businessAddress",
+          before: "sort code 12-34-56",
+          after: "Leeds",
+          format: "text" as const,
+        },
+      ],
+    };
+    expect(stagesPaymentDetails(before)).toBe(false);
+    expect(stagesPaymentDetails({ ...INVOICE_NOTES_WITH_IBAN, action: "delete" })).toBe(false);
+    const otherKind = { ...INVOICE_NOTES_WITH_IBAN, kind: "tax_record" };
+    expect(stagesPaymentDetails(otherKind)).toBe(false);
+    // The invoice's client name is not read, whatever it holds.
+    const clientName = {
+      ...INVOICE_NOTES_WITH_IBAN,
+      fields: [{ name: "clientName", before: null, after: "12345678", format: "text" as const }],
+    };
+    expect(stagesPaymentDetails(clientName)).toBe(false);
   });
 });

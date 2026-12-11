@@ -5,6 +5,7 @@ import {
   ACTION_HEADING,
   ACTION_PREFIX,
   AFTER_COLUMN,
+  BUSINESS_DETAILS_NOTE,
   CHANGED_BADGE,
   changeReason,
   duplicateNote,
@@ -13,13 +14,14 @@ import {
   reviewFieldLabel,
   kindLabel,
   NOW_COLUMN,
+  PAYMENT_DETAILS_NOTE,
   requiresNote,
   usedByNote,
   reviewValueLabel,
   UNTITLED,
   VALUE_COLUMN,
 } from "../../importCopy";
-import { changeSections, formatReviewValue, usedBy } from "../../importModel";
+import { changeSections, formatReviewValue, stagesPaymentDetails, usedBy } from "../../importModel";
 import type { ChangeAction, ChangeField, ChangeRow } from "../../importModel";
 import {
   fieldTable,
@@ -123,6 +125,8 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
                     const title = row.title.trim() === "" ? UNTITLED : row.title;
                     const notes = [
                       row.possibleDuplicate ? duplicateNote(row.kind) : null,
+                      row.confirm === "business_details" ? BUSINESS_DETAILS_NOTE : null,
+                      stagesPaymentDetails(row) ? PAYMENT_DETAILS_NOTE : null,
                       (row.requires ?? []).length > 0 ? requiresNote(row.kind) : null,
                       users.has(row.ref) ? usedByNote(users.get(row.ref) ?? []) : null,
                     ].filter((text) => text !== null);

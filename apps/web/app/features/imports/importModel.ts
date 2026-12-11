@@ -237,6 +237,12 @@ export interface ChangeRow {
    * log change): it is saved only with them. Absent from an older backend.
    */
   requires?: Array<string>;
+  /**
+   * Saving this change needs a warning the user confirms: `business_details` is an edit of the
+   * business name, email, address or VAT number, which every invoice prints. Starts unticked.
+   * Absent from an older backend.
+   */
+  confirm?: "business_details";
   title: string;
   fields: Array<ChangeField>;
 }
@@ -261,11 +267,18 @@ function withRequired(changes: ReadonlyArray<ChangeRow>, ticked: Set<string>): S
   return ticked;
 }
 
-/** The starting ticks: every ready change except a possible duplicate. */
+/**
+ * The starting ticks: every ready change except a possible duplicate and a change that needs a
+ * warning confirmed (the business details), which the user ticks themselves.
+ */
 export function initialChangeSelection(changes: ReadonlyArray<ChangeRow>): Set<string> {
   return withRequired(
     changes,
-    new Set(changes.flatMap((c) => (c.status === "ready" && !c.possibleDuplicate ? [c.ref] : []))),
+    new Set(
+      changes.flatMap((c) =>
+        c.status === "ready" && !c.possibleDuplicate && c.confirm === undefined ? [c.ref] : [],
+      ),
+    ),
   );
 }
 
@@ -312,6 +325,63 @@ export function tickedDeletes(
   ticked: ReadonlySet<string>,
 ): Array<ChangeRow> {
   return changes.filter((c) => c.action === "delete" && c.status === "ready" && ticked.has(c.ref));
+}
+
+/** Ticked, ready changes to the business details: the ones their warning lists. */
+export function tickedBusinessDetails(
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+): Array<ChangeRow> {
+  return changes.filter(
+    (c) => c.confirm === "business_details" && c.status === "ready" && ticked.has(c.ref),
+  );
+}
+
+/**
+ * The invoicing settings fields every invoice prints (the backend's
+ * INVOICING_BUSINESS_DETAIL_FIELDS): the business details warning shows these.
+ */
+const BUSINESS_DETAIL_FIELDS: ReadonlySet<string> = new Set([
+  "businessName",
+  "businessEmail",
+  "businessAddress",
+  "vatNumber",
+]);
+
+/** The business detail fields of a change, for the warning's before and after values. */
+export const businessDetailFields = (row: ChangeRow): Array<ChangeField> =>
+  row.fields.filter((f) => BUSINESS_DETAIL_FIELDS.has(f.name));
+
+/**
+ * Text that looks like bank payment details: a sort code (12-34-56, 12 34 56), an 8 digit account
+ * number, an IBAN (GB29 NWBK 6016 1331 9268 19), or the words for them. A staged business address
+ * or invoice note is free text an AI connection wrote, and payment details in it could send a
+ * client's money elsewhere, so the review page asks the user to check them. It never blocks.
+ */
+const PAYMENT_DETAIL_PATTERNS: ReadonlyArray<RegExp> = [
+  /(?<![\d-])\d{2}[- ]\d{2}[- ]\d{2}(?![\d-])/,
+  /(?<!\d)\d{8}(?!\d)/,
+  /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/i,
+  /\b(?:sort ?code|account (?:number|no)|iban|bic|swift)\b/i,
+];
+
+export const looksLikePaymentDetails = (text: string): boolean =>
+  PAYMENT_DETAIL_PATTERNS.some((pattern) => pattern.test(text));
+
+/** The staged free text fields the payment details check reads, by kind. */
+const PAYMENT_TEXT_FIELDS: ReadonlyMap<string, string> = new Map([
+  ["invoicing_settings", "businessAddress"],
+  ["invoice", "notes"],
+]);
+
+/** Whether an add or edit stages a business address or invoice note that looks like bank details. */
+export function stagesPaymentDetails(row: ChangeRow): boolean {
+  const name = PAYMENT_TEXT_FIELDS.get(row.kind);
+  if (name === undefined || row.action === "delete") {
+    return false;
+  }
+  const after = row.fields.find((f) => f.name === name)?.after;
+  return typeof after === "string" && looksLikePaymentDetails(after);
 }
 
 export interface ChangePlan {

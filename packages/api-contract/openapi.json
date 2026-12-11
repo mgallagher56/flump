@@ -10887,6 +10887,10 @@
                     },
                     "type": "object"
                   },
+                  "confirmBusinessDetails": {
+                    "const": true,
+                    "type": "boolean"
+                  },
                   "confirmDeletes": {
                     "const": true,
                     "type": "boolean"
@@ -11490,6 +11494,10 @@
                               "too_large_to_undo",
                               "account_not_countable"
                             ],
+                            "type": "string"
+                          },
+                          "confirm": {
+                            "enum": ["business_details"],
                             "type": "string"
                           },
                           "fields": {

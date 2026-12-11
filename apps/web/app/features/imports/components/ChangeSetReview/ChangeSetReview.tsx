@@ -47,6 +47,7 @@ import {
   daysLeft,
   initialChangeSelection,
   keepReadyTicks,
+  tickedBusinessDetails,
   tickedDeletes,
   tickedRefs,
   toggleChange,
@@ -54,7 +55,8 @@ import {
   untickedForRequired,
 } from "../../importModel";
 import type { ImportBatch, ImportPreview } from "../../importModel";
-import type { ImportActions } from "../../useImportActions";
+import type { CommitConfirmations, ImportActions } from "../../useImportActions";
+import { BusinessDetailsDialog } from "../BusinessDetailsDialog/BusinessDetailsDialog";
 import { ChangeReviewTable } from "../ChangeReviewTable/ChangeReviewTable";
 import { DeleteChangesDialog } from "../DeleteChangesDialog/DeleteChangesDialog";
 import { actionsRow, commitBar, commitSummary, statusLine } from "./ChangeSetReview.styles";
@@ -75,9 +77,11 @@ const isImportConflict = (error: unknown) =>
 
 /**
  * The review, commit and undo flow for a change set (adds, edits and deletes prepared by an AI
- * connection). Nothing is written until the user confirms, and any ticked delete goes through
- * the delete warning, whose confirm alone sends `confirmDeletes`. A commit refused because a
- * record changed writes nothing: the page checks the changes again and marks the ones that changed.
+ * connection). Nothing is written until the user confirms. A ticked change to the business
+ * details goes through the business details warning first, whose confirm alone sends
+ * `confirmBusinessDetails`; any ticked delete then goes through the delete warning, whose confirm
+ * alone sends `confirmDeletes`. A commit refused because a record changed writes nothing: the
+ * page checks the changes again and marks the ones that changed.
  */
 export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   batch: loadedBatch,
@@ -98,6 +102,10 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   const [committing, setCommitting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [businessOpen, setBusinessOpen] = useState(false);
+  const [businessError, setBusinessError] = useState<string | null>(null);
+  // The business details warning was confirmed on the way to the delete warning.
+  const [businessConfirmed, setBusinessConfirmed] = useState(false);
   const [undoOpen, setUndoOpen] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [undoError, setUndoError] = useState<string | null>(null);
@@ -130,21 +138,27 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   const changes = useMemo(() => preview?.changes ?? [], [preview]);
   const plan = useMemo(() => changePlan(changes, ticked), [changes, ticked]);
   const deletes = useMemo(() => tickedDeletes(changes, ticked), [changes, ticked]);
+  const business = useMemo(() => tickedBusinessDetails(changes, ticked), [changes, ticked]);
 
-  const commit = async (confirmDeletes: boolean) => {
+  const commit = async (confirm: CommitConfirmations) => {
     setCommitting(true);
     setError(null);
     setDeleteError(null);
+    setBusinessError(null);
     setNotice(null);
     try {
-      const done = await actions.commitChanges(tickedRefs(changes, ticked), confirmDeletes);
+      const done = await actions.commitChanges(tickedRefs(changes, ticked), confirm);
       movedByAction.current = true;
       setDeleteOpen(false);
+      setBusinessOpen(false);
       setBatch(done);
     } catch (error_) {
       if (!isImportConflict(error_)) {
-        if (confirmDeletes) {
+        // The error shows in the warning the user confirmed, which stays open.
+        if (confirm.deletes) {
           setDeleteError(CHANGES_COMMIT_ERROR);
+        } else if (confirm.businessDetails) {
+          setBusinessError(CHANGES_COMMIT_ERROR);
         } else {
           setError(CHANGES_COMMIT_ERROR);
         }
@@ -152,6 +166,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
       }
       // Nothing was written. Check every change again and show which ones changed.
       setDeleteOpen(false);
+      setBusinessOpen(false);
       try {
         const next = await actions.previewChanges();
         const nextChanges = next.changes ?? [];
@@ -183,13 +198,34 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
     }
   };
 
+  const openDeleteWarning = () => {
+    setDeleteError(null);
+    setDeleteOpen(true);
+  };
+
   const onSave = () => {
-    if (deletes.length > 0) {
-      setDeleteError(null);
-      setDeleteOpen(true);
+    setBusinessConfirmed(false);
+    if (business.length > 0) {
+      setBusinessError(null);
+      setBusinessOpen(true);
       return;
     }
-    void commit(false);
+    if (deletes.length > 0) {
+      openDeleteWarning();
+      return;
+    }
+    void commit({});
+  };
+
+  // The business details warning comes first; with deletes ticked too, their warning follows.
+  const onBusinessConfirm = async () => {
+    if (deletes.length > 0) {
+      setBusinessOpen(false);
+      setBusinessConfirmed(true);
+      openDeleteWarning();
+      return;
+    }
+    await commit({ businessDetails: true });
   };
 
   const onUndo = async () => {
@@ -351,14 +387,23 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
           onClick={onSave}
           type="button"
         >
-          {committing && !deleteOpen ? "Saving…" : changesCommitLabel(writes)}
+          {committing && !deleteOpen && !businessOpen ? "Saving…" : changesCommitLabel(writes)}
         </Button>
       </div>
+
+      <BusinessDetailsDialog
+        changes={business}
+        error={businessError}
+        onConfirm={onBusinessConfirm}
+        onOpenChange={setBusinessOpen}
+        open={businessOpen}
+        pending={committing}
+      />
 
       <DeleteChangesDialog
         deletes={deletes}
         error={deleteError}
-        onConfirm={() => commit(true)}
+        onConfirm={() => commit({ deletes: true, businessDetails: businessConfirmed })}
         onOpenChange={setDeleteOpen}
         open={deleteOpen}
         pending={committing}

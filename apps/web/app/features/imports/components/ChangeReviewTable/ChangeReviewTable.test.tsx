@@ -1,7 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { CHANGE_ROWS, INVOICE_ENTRY_SWAP } from "../../fixtures";
+import {
+  BUSINESS_DETAILS_ROW,
+  CHANGE_ROWS,
+  INVOICE_ENTRY_SWAP,
+  INVOICE_NOTES_WITH_IBAN,
+} from "../../fixtures";
 import { initialChangeSelection } from "../../importModel";
 import type { ChangeRow } from "../../importModel";
 import { ChangeReviewTable } from "./ChangeReviewTable";
@@ -49,6 +54,39 @@ describe("ChangeReviewTable", () => {
     expect(tick("c2").checked).toBe(false);
     expect(tick("c2").disabled).toBe(false);
     expect(within(screen.getByTestId("change-row-c2")).getByText(/already in Flump/)).toBeDefined();
+  });
+
+  it("leaves a change to the business details unticked, with a note about the warning", () => {
+    const rows = [...CHANGE_ROWS, BUSINESS_DETAILS_ROW];
+    renderTable(rows, initialChangeSelection(rows));
+    expect(tick("s1").checked).toBe(false);
+    expect(tick("s1").disabled).toBe(false);
+    const row = within(screen.getByTestId("change-row-s1"));
+    expect(
+      row.getByText(/This changes the business details on every invoice\. It is not ticked/),
+    ).toBeDefined();
+    // Its address carries a sort code and account number: the payment details note too.
+    expect(row.getByText(/looks like it has bank details in it/)).toBeDefined();
+    // Before and after values, as plain text.
+    expect(row.getByText("Studio Ltd")).toBeDefined();
+    expect(row.getByText("North Studio Ltd")).toBeDefined();
+  });
+
+  it("notes payment details in an invoice note, without the business details warning", () => {
+    renderTable([INVOICE_NOTES_WITH_IBAN], new Set(["i9"]));
+    const row = within(screen.getByTestId("change-row-i9"));
+    expect(row.getByText(/looks like it has bank details in it/)).toBeDefined();
+    expect(row.queryByText(/business details/)).toBeNull();
+    expect(tick("i9").checked).toBe(true);
+  });
+
+  it("gives no payment details note to text without them", () => {
+    const plain = {
+      ...BUSINESS_DETAILS_ROW,
+      fields: [{ name: "businessAddress", before: null, after: "Leeds", format: "text" as const }],
+    };
+    renderTable([plain], new Set());
+    expect(screen.queryByText(/bank details/)).toBeNull();
   });
 
   it("disables conflict and blocked changes with a plain reason", () => {

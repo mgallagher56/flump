@@ -11,6 +11,7 @@ import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
 import {
   changeRefusalOf,
+  confirmationOf,
   newChangeScope,
   STAGED_REF_PREFIX,
 } from "../../../changes/change-handler";
@@ -438,7 +439,10 @@ async function validateOne(
     return fieldsError(ref, handler.editSchema, parsed.error);
   }
   const fields = toJsonObject(parsed.data);
-  if (Object.keys(fields).length === 0 || isNoChange(fields, load.prior)) {
+  // An edit naming a field the agent cannot read (a business detail) is never refused as
+  // no_change: that answer would tell the agent its guess matches what is saved.
+  const unread = confirmationOf(handler, { action, fields }) !== null;
+  if (Object.keys(fields).length === 0 || (!unread && isNoChange(fields, load.prior))) {
     return { ref, code: "no_change" };
   }
   const expected = parseEtag(load.etag);
@@ -574,6 +578,7 @@ export async function previewChanges(
       ? await handler.reviewContext(m, userId, change, check.current, scope)
       : null;
     const projection = handler.project(change, check.current, context);
+    const confirm = confirmationOf(handler, change);
     out.push({
       ref: change.ref,
       kind: change.kind,
@@ -582,6 +587,7 @@ export async function previewChanges(
       ...(check.status !== "ready" && { code: check.code }),
       possibleDuplicate,
       requires: (handler.uses?.(change, changes) ?? []).filter((ref) => ready.has(ref)),
+      ...(confirm !== null && { confirm }),
       title: projection.title,
       fields: projection.fields,
     });

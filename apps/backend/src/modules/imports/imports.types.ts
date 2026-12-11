@@ -1,5 +1,6 @@
 import type {
   ChangeAction,
+  ChangeConfirmation,
   ChangeKind,
   ChangeValidationCode,
   ImportMode,
@@ -96,6 +97,11 @@ export interface CommitImportInput {
    * so the service's own check holds whatever the contract mode lets through.
    */
   confirmDeletes?: boolean;
+  /**
+   * Change sets: true only from the business details warning dialog, typed wider than the
+   * contract's literal for the same reason as confirmDeletes.
+   */
+  confirmBusinessDetails?: boolean;
 }
 
 interface ChangeCountsView {
@@ -139,6 +145,8 @@ export interface ChangePreview {
   possibleDuplicate: boolean;
   /** Ready rows of the set whose staged values this row's review uses: saved only with them. */
   requires: Array<string>;
+  /** Saving this row needs a warning the user confirms (see ChangeHandler.confirmFields). */
+  confirm?: ChangeConfirmation;
   title: string;
   fields: Array<{
     name: string;
