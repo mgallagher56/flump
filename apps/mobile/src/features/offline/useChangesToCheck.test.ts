@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { QueuedEdit } from "../../data/outbox";
 import { queryKeys } from "../../data/queryKeys";
 import { changeName, changesToCheck, clashFields, shownValue } from "./useChangesToCheck";
@@ -14,13 +15,17 @@ const edit = (over: Partial<QueuedEdit>): QueuedEdit => ({
 });
 
 describe("shownValue", () => {
-  it("shows money with pence, a share with its sign, yes or no, the frequency's name and none", () => {
+  it("shows money with pence, a share with its sign, a choice in its form's words, dates in en-GB and none", () => {
     expect(shownValue("amount", 40)).toBe("£40.00");
     // Numeric strings from older rows read the same as numbers.
     expect(shownValue("balance", "-1234.5")).toBe("-£1,234.50");
     expect(shownValue("interestRate", 4.5)).toBe("4.50%");
-    expect(shownValue("isEssential", true)).toBe(OFFLINE_EDITS.yes);
-    expect(shownValue("isEssential", false)).toBe(OFFLINE_EDITS.no);
+    expect(shownValue("isEssential", true)).toBe("Essential");
+    expect(shownValue("isEssential", false)).toBe("Flexible");
+    expect(shownValue("isIncome", true)).toBe("Money in");
+    expect(shownValue("isCurrent", false)).toBe("Off");
+    expect(shownValue("fixedRateEndDate", "2027-03-01")).toBe("1 Mar 2027");
+    expect(shownValue("ownership", "joint")).toBe("Joint");
     expect(shownValue("frequency", "annual")).toBe("Yearly");
     expect(shownValue("notes", null)).toBe(OFFLINE_EDITS.none);
     expect(shownValue("name", "Gym")).toBe("Gym");
@@ -35,7 +40,21 @@ describe("clashFields", () => {
         check: { reason: "clash", theirs: { amount: 38 }, version: "v2" },
       }),
     );
-    expect(fields).toEqual([{ label: "Amount", mine: "£40.00", theirs: "£38.00" }]);
+    expect(fields).toEqual([{ label: "Amount", mine: "£40.00", theirs: "£38.00", money: true }]);
+  });
+
+  it("draws money as the mask while amounts are hidden, and other fields as they are", () => {
+    const fields = clashFields(
+      edit({
+        body: { amount: 40, name: "Pool" },
+        check: { reason: "clash", theirs: { amount: 38, name: "Swim" }, version: null },
+      }),
+      true,
+    );
+    expect(fields.map((f) => [f.mine, f.theirs])).toEqual([
+      [HIDE_AMOUNTS.mask, HIDE_AMOUNTS.mask],
+      ["Pool", "Swim"],
+    ]);
   });
 
   it("is empty for any other check", () => {

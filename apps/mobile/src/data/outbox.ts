@@ -301,6 +301,12 @@ export interface Outbox {
   wipe(): Promise<void>;
   /** Sends with this client from now on (the session made a new one, or has none). */
   setApi(api: ApiClient | null): void;
+  /** Whether a change to the row `target` waits here: a later change must queue behind it. */
+  waitsFor(target: string): boolean;
+  /** Whether a run is sending this edit now. */
+  isSending(id: string): boolean;
+  /** Drops every edit to the row `target` (the row was deleted here, online). */
+  forget(target: string): Promise<void>;
 }
 
 /** The id a row added offline shows under until Flump gives it one. */
@@ -400,6 +406,10 @@ export function createOutbox(deps: {
   /** The file has been read this session: only then may it be written, or saved edits are lost. */
   let loaded = false;
   let running: Promise<void> | null = null;
+  /** A flush asked for while a run went on: run again once it ends. */
+  let again = false;
+  /** The edit a run is sending now: never folded into, so its answer cannot drop a change. */
+  let inFlight: string | null = null;
   let epoch = 0;
   let client = deps.api;
   const listeners = new Set<(next: OutboxState) => void>();
@@ -411,13 +421,16 @@ export function createOutbox(deps: {
     }
   }
 
-  async function save(edits: ReadonlyArray<QueuedEdit>): Promise<void> {
+  async function save(edits: ReadonlyArray<QueuedEdit>, startedAt: number): Promise<void> {
     if (!loaded) {
       throw new Error("The waiting edits have not been read yet");
     }
     const owner = await deps.owner();
     if (!owner) {
       throw new Error("No one to keep the edit for");
+    }
+    if (epoch !== startedAt) {
+      throw new Error("The waiting edits were cleared");
     }
     if (edits.length === 0) {
       await deps.store.wipe();
@@ -426,10 +439,34 @@ export function createOutbox(deps: {
     await deps.store.write(JSON.stringify({ format: OUTBOX_FORMAT, edits }), owner);
   }
 
-  /** Replaces the list on the phone, then in memory: a list that could not be kept is not used. */
-  async function commit(edits: ReadonlyArray<QueuedEdit>): Promise<void> {
-    await save(edits);
-    set({ edits });
+  /**
+   * Every change to the list, and the wipe, one at a time, in the order asked. Each is worked out
+   * from the list as it stands at its turn, never from a copy read before an await, so a send that
+   * lands while the person keeps another edit can never lose it.
+   */
+  let turn: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Changes the list on the phone, then in memory: a list that could not be kept is not used.
+   * Rejects when it could not be kept, or when the edits were cleared (sign-out) before its turn.
+   */
+  function commit(
+    change: (edits: ReadonlyArray<QueuedEdit>) => ReadonlyArray<QueuedEdit>,
+  ): Promise<void> {
+    const startedAt = epoch;
+    const step = turn.then(async () => {
+      if (epoch !== startedAt) {
+        throw new Error("The waiting edits were cleared");
+      }
+      const edits = change(state.edits);
+      await save(edits, startedAt);
+      if (epoch !== startedAt) {
+        throw new Error("The waiting edits were cleared");
+      }
+      set({ edits });
+    });
+    turn = step.catch(() => undefined);
+    return step;
   }
 
   function showEdit(edit: QueuedEdit) {
@@ -515,25 +552,26 @@ export function createOutbox(deps: {
   async function add(edit: Omit<QueuedEdit, "queuedAt">) {
     await load();
     const kept: QueuedEdit = { ...edit, queuedAt: deps.now() };
-    await commit([...state.edits, kept]);
+    await commit((edits) => [...edits, kept]);
     showEdit(kept);
   }
 
-  async function update(edit: Omit<QueuedEdit, "queuedAt" | "id">) {
-    await load();
-    const spec = deps.kinds[edit.kind];
-    const pendingAdd = state.edits.find(
-      (e) => e.target === edit.target && deps.kinds[e.kind].mode === "add" && !e.check,
-    );
+  /** The new list with `edit` kept, and the edit as it now stands (folded, merged or new). */
+  function withUpdate(
+    edits: ReadonlyArray<QueuedEdit>,
+    edit: Omit<QueuedEdit, "queuedAt" | "id">,
+    newEdit: QueuedEdit,
+  ): [ReadonlyArray<QueuedEdit>, QueuedEdit] {
+    // The edit a run is sending now is never changed: its answer would drop the change.
+    const open = (e: QueuedEdit) => e.target === edit.target && !e.check && e.id !== inFlight;
+    const pendingAdd = edits.find((e) => open(e) && deps.kinds[e.kind].mode === "add");
     if (pendingAdd && pendingAdd.sentAt === undefined) {
       // Never sent: the add itself carries the new values.
       const folded = { ...pendingAdd, body: { ...pendingAdd.body, ...edit.body } };
-      await commit(state.edits.map((e) => (e.id === pendingAdd.id ? folded : e)));
-      showEdit(folded);
-      return;
+      return [edits.map((e) => (e.id === pendingAdd.id ? folded : e)), folded];
     }
-    const waiting = state.edits.find(
-      (e) => e.kind === edit.kind && e.target === edit.target && !e.check && spec.mode === "update",
+    const waiting = edits.find(
+      (e) => open(e) && e.kind === edit.kind && deps.kinds[e.kind].mode === "update",
     );
     if (waiting) {
       // One change per row: later values win, each field keeps the value first replaced.
@@ -542,12 +580,20 @@ export function createOutbox(deps: {
         body: { ...waiting.body, ...edit.body },
         base: { ...edit.base, ...waiting.base },
       };
-      await commit(state.edits.map((e) => (e.id === waiting.id ? merged : e)));
-      showEdit(merged);
-      return;
+      return [edits.map((e) => (e.id === waiting.id ? merged : e)), merged];
     }
-    const kept: QueuedEdit = { ...edit, id: deps.newId(), queuedAt: deps.now() };
-    await commit([...state.edits, kept]);
+    return [[...edits, newEdit], newEdit];
+  }
+
+  async function update(edit: Omit<QueuedEdit, "queuedAt" | "id">) {
+    await load();
+    const newEdit: QueuedEdit = { ...edit, id: deps.newId(), queuedAt: deps.now() };
+    let kept = newEdit;
+    await commit((edits) => {
+      const [next, shown] = withUpdate(edits, edit, newEdit);
+      kept = shown;
+      return next;
+    });
     showEdit(kept);
   }
 
@@ -557,7 +603,7 @@ export function createOutbox(deps: {
     if (!edit) {
       return;
     }
-    await commit(withoutEdit(edit)).catch(() => undefined);
+    await commit((edits) => withoutEdit(edits, edit)).catch(() => undefined);
     await unshow(edit);
   }
 
@@ -565,9 +611,9 @@ export function createOutbox(deps: {
    * The list without `edit`; without an add, the later changes to the row it showed as go too,
    * since that row will never exist under that id.
    */
-  function withoutEdit(edit: QueuedEdit): Array<QueuedEdit> {
+  function withoutEdit(edits: ReadonlyArray<QueuedEdit>, edit: QueuedEdit): Array<QueuedEdit> {
     const isAdd = deps.kinds[edit.kind].mode === "add";
-    return state.edits.filter((e) => e.id !== edit.id && !(isAdd && e.target === edit.target));
+    return edits.filter((e) => e.id !== edit.id && !(isAdd && e.target === edit.target));
   }
 
   async function resolve(id: string, choice: "mine" | "theirs") {
@@ -607,8 +653,9 @@ export function createOutbox(deps: {
       next = choice === "theirs" ? null : edit;
     }
     const chosen = next;
-    const edits = chosen ? state.edits.map((e) => (e.id === id ? chosen : e)) : withoutEdit(edit);
-    await commit(edits).catch(() => undefined);
+    await commit((edits) =>
+      chosen ? edits.map((e) => (e.id === id ? chosen : e)) : withoutEdit(edits, edit),
+    ).catch(() => undefined);
     if (next === null || choice === "theirs") {
       await unshow(edit);
     }
@@ -617,10 +664,9 @@ export function createOutbox(deps: {
 
   /** Replaces one edit (by id) in memory and on the phone; a missing one stays missing. */
   async function replace(id: string, next: QueuedEdit | null) {
-    const edits = next
-      ? state.edits.map((e) => (e.id === id ? next : e))
-      : state.edits.filter((e) => e.id !== id);
-    await commit(edits).catch(() => undefined);
+    await commit((edits) =>
+      next ? edits.map((e) => (e.id === id ? next : e)) : edits.filter((e) => e.id !== id),
+    ).catch(() => undefined);
   }
 
   /**
@@ -632,8 +678,8 @@ export function createOutbox(deps: {
     if (id === null || !state.edits.some((e) => e.target === localId)) {
       return;
     }
-    await commit(
-      state.edits.map((e) => (e.target === localId ? { ...e, target: id, version } : e)),
+    await commit((edits) =>
+      edits.map((e) => (e.target === localId ? { ...e, target: id, version } : e)),
     ).catch(() => undefined);
   }
 
@@ -782,7 +828,15 @@ export function createOutbox(deps: {
           blocked.add(edit.target);
           continue;
         }
-        const reached = await sendOne(api, edit, startedAt);
+        inFlight = edit.id;
+        let reached: boolean;
+        try {
+          reached = await sendOne(api, edit, startedAt);
+        } finally {
+          if (epoch === startedAt) {
+            inFlight = null;
+          }
+        }
         if (!reached) {
           return;
         }
@@ -798,14 +852,25 @@ export function createOutbox(deps: {
   }
 
   function flush(): Promise<void> {
-    if (!running) {
-      running = run()
-        .catch(() => undefined)
-        .finally(() => {
-          running = null;
-        });
+    if (running) {
+      // A choice or a new edit while a run goes on is sent once that run ends.
+      again = true;
+      return running;
     }
-    return running;
+    const mine = run()
+      .catch(() => undefined)
+      .finally(() => {
+        // A wipe may have started another session's run since: only this run's own slot is freed.
+        if (running === mine) {
+          running = null;
+          if (again) {
+            again = false;
+            void flush();
+          }
+        }
+      });
+    running = mine;
+    return mine;
   }
 
   async function wipe() {
@@ -813,8 +878,13 @@ export function createOutbox(deps: {
     loading = null;
     loaded = false;
     running = null;
+    again = false;
+    inFlight = null;
     set({ edits: [], sending: false });
-    await deps.store.wipe().catch(() => false);
+    // After any save already under way, so nothing written before the wipe outlives it.
+    const step = turn.then(() => deps.store.wipe().catch(() => false));
+    turn = step;
+    await step;
   }
 
   return {
@@ -835,6 +905,16 @@ export function createOutbox(deps: {
     showIn,
     setApi(next) {
       client = next;
+    },
+    waitsFor: (target) => state.edits.some((e) => e.target === target),
+    isSending: (id) => inFlight === id,
+    async forget(target) {
+      const gone = state.edits.filter((e) => e.target === target && e.id !== inFlight);
+      if (gone.length === 0) {
+        return;
+      }
+      const ids = new Set(gone.map((e) => e.id));
+      await commit((edits) => edits.filter((e) => !ids.has(e.id))).catch(() => undefined);
     },
     wipe,
   };

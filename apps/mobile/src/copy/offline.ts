@@ -40,29 +40,37 @@ export const OFFLINE_EDITS = {
   clash: (what: string) => `${what} was also changed on another device. Choose which to keep.`,
   onThisPhone: "On this phone",
   savedElsewhere: "Saved on another device",
-  keepMine: "Keep this phone's",
-  keepTheirs: "Keep the saved one",
+  keepMine: "Keep the version on this phone",
+  keepTheirs: "Keep the version from the other device",
   gone: (what: string) => `${what} was deleted on another device, so this change cannot be sent.`,
   refused: (what: string) =>
     `Flump could not save this change to ${what}. Nothing has changed. Make the change again to fix it.`,
   maybeSaved: (what: string) =>
     `We cannot tell if ${what} was added before the connection dropped. Check the list, then choose.`,
-  addAgain: "It is not there, add it",
-  alreadyThere: "It is there already",
-  discard: "Discard this change",
-  /** Under the one change shown, when more wait behind it. */
-  moreToCheck: (count: number) =>
+  addAgain: "Add it again",
+  alreadyThere: "It is already there",
+  discard: "Remove this change",
+  /** Above the page: how many changes wait for the person's choice. */
+  toCheck: (count: number) =>
     count === 1
-      ? "1 more change to check after this one."
-      : `${count} more changes to check after this one.`,
+      ? "1 change made on this phone needs you to choose what happens to it."
+      : `${count} changes made on this phone need you to choose what happens to them.`,
+  checkThem: "Choose now",
+  closeCheck: "Close",
   /** What a change is to, when its row has no name on this phone. */
   thisEntry: "This budget entry",
   thisAccount: "This account",
   /** Any other field. */
   otherField: "Other details",
-  yes: "Yes",
-  no: "No",
   none: "None",
+  essential: "Essential",
+  flexible: "Flexible",
+  moneyIn: "Money in",
+  moneyOut: "Money out",
+  on: "On",
+  off: "Off",
+  sole: "Sole",
+  joint: "Joint",
   /** The sign-out confirmation, when edits wait. */
   signOutLoses: (count: number) =>
     count === 1
@@ -71,6 +79,15 @@ export const OFFLINE_EDITS = {
 } as const;
 
 /** The sign-out confirmation's words, led by what is lost when changes wait on this phone. */
+/**
+ * A row's short notes on one line, such as a linked source and "Not sent yet": the parts carry no
+ * full stop, so they are joined by " · ", which a reader speaks as a comma. Null when none.
+ */
+export function rowNotes(parts: ReadonlyArray<string | null | undefined>): string | null {
+  const shown = parts.filter((part): part is string => typeof part === "string" && part !== "");
+  return shown.length > 0 ? shown.join(" · ") : null;
+}
+
 export const signOutWithWaiting = (waiting: number, message: string): string =>
   waiting > 0 ? `${OFFLINE_EDITS.signOutLoses(waiting)} ${message}` : message;
 

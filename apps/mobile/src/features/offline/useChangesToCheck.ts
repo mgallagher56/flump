@@ -3,28 +3,42 @@
  * "Changes to check" box shows: what each is to, what happened, and the choices. A clash lists
  * only the fields changed to something else in both places, each with both values.
  */
-import { formatCurrency, formatPercent } from "@flump/format";
+import { formatCurrency, formatDate, formatPercent } from "@flump/format";
 import { QueryClientContext } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useContext, useMemo } from "react";
 import type { ChangeToCheck, ClashField } from "../../components/ChangesToCheck/ChangesToCheck";
 import { categoryLabel, FREQUENCY_OPTIONS } from "../../copy/budget";
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
+import { HIDE_AMOUNTS } from "../../copy/settings";
 import { fieldValues } from "../../data/outbox";
-import type { Outbox, QueuedEdit } from "../../data/outbox";
+import type { FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
 import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
+import { useHideAmountsChoice } from "../../theme/hideAmounts";
 
 const MONEY_FIELDS = new Set(["amount", "balance", "monthlyContribution", "creditLimit"]);
 const PERCENT_FIELDS = new Set(["interestRate", "sharePercent"]);
+const DATE_FIELDS = new Set(["promoZeroPercentUntil", "fixedRateEndDate"]);
 
-/** One saved value as the person reads it: £40.00, 4.5%, Yes, Monthly. */
-export function shownValue(field: string, value: unknown): string {
+/** A yes or no field in the words its form uses. */
+function shownChoice(field: string, value: boolean): string {
+  if (field === "isEssential") {
+    return value ? OFFLINE_EDITS.essential : OFFLINE_EDITS.flexible;
+  }
+  if (field === "isIncome") {
+    return value ? OFFLINE_EDITS.moneyIn : OFFLINE_EDITS.moneyOut;
+  }
+  return value ? OFFLINE_EDITS.on : OFFLINE_EDITS.off;
+}
+
+/** One saved value as the person reads it: £40.00, 4.50%, Essential, Monthly, 1 Mar 2027. */
+export function shownValue(field: string, value: FieldValue | undefined): string {
   if (value === null || value === undefined || value === "") {
     return OFFLINE_EDITS.none;
   }
   if (typeof value === "boolean") {
-    return value ? OFFLINE_EDITS.yes : OFFLINE_EDITS.no;
+    return shownChoice(field, value);
   }
   const number = typeof value === "number" ? value : Number(value);
   if (MONEY_FIELDS.has(field) && Number.isFinite(number)) {
@@ -33,25 +47,37 @@ export function shownValue(field: string, value: unknown): string {
   if (PERCENT_FIELDS.has(field) && Number.isFinite(number)) {
     return formatPercent(number, { fractionDigits: 2 });
   }
+  if (DATE_FIELDS.has(field)) {
+    return formatDate(String(value), { placeholder: String(value) });
+  }
   if (field === "frequency") {
     return FREQUENCY_OPTIONS.find((option) => option.value === value)?.label ?? String(value);
+  }
+  if (field === "ownership") {
+    return value === "joint" ? OFFLINE_EDITS.joint : OFFLINE_EDITS.sole;
   }
   if (field === "category" && typeof value === "string") {
     return categoryLabel(value);
   }
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  return String(value);
 }
 
-/** The fields of a clash, as both sides hold them. */
-export function clashFields(edit: QueuedEdit): Array<ClashField> {
+/** The fields of a clash, as both sides hold them; money is the mask while amounts are hidden. */
+export function clashFields(edit: QueuedEdit, hidden = false): Array<ClashField> {
   if (edit.check?.reason !== "clash") {
     return [];
   }
-  return Object.entries(edit.check.theirs).map(([field, theirs]) => ({
-    label: EDIT_FIELD_LABELS.get(field) ?? OFFLINE_EDITS.otherField,
-    mine: shownValue(field, edit.body[field]),
-    theirs: shownValue(field, theirs),
-  }));
+  return Object.entries(edit.check.theirs).map(([field, theirs]) => {
+    const money = MONEY_FIELDS.has(field);
+    const shown = (value: FieldValue | undefined) =>
+      money && hidden ? HIDE_AMOUNTS.mask : shownValue(field, value);
+    return {
+      label: EDIT_FIELD_LABELS.get(field) ?? OFFLINE_EDITS.otherField,
+      mine: shown(edit.body[field]),
+      theirs: shown(theirs),
+      money,
+    };
+  });
 }
 
 /** What a change is to: the row's name as this phone has it, else "This budget entry". */
@@ -73,6 +99,7 @@ export function changesToCheck(
   edits: ReadonlyArray<QueuedEdit>,
   nameOf: (edit: QueuedEdit) => string,
   choose: (id: string, choice: "mine" | "theirs") => void,
+  hidden = false,
 ): Array<ChangeToCheck> {
   const items: Array<ChangeToCheck> = [];
   for (const edit of edits) {
@@ -88,7 +115,7 @@ export function changesToCheck(
         items.push({
           id: edit.id,
           message: OFFLINE_EDITS.clash(what),
-          fields: clashFields(edit),
+          fields: clashFields(edit, hidden),
           actions: [
             { label: OFFLINE_EDITS.keepMine, onPress: mine },
             { label: OFFLINE_EDITS.keepTheirs, onPress: theirs },
@@ -130,6 +157,8 @@ export function useChangesToCheck(): Array<ChangeToCheck> {
   const { edits } = useOutboxState();
   // Read from context, not useQueryClient: outside a provider (a screen test) there is no outbox either.
   const queryClient = useContext(QueryClientContext);
+  // The person's Hide amounts choice: this box shows on every page, so it follows the choice.
+  const hidden = useHideAmountsChoice()?.on === true;
   const outbox: Outbox | undefined = context?.outbox;
   return useMemo(
     () =>
@@ -138,8 +167,9 @@ export function useChangesToCheck(): Array<ChangeToCheck> {
             edits,
             (edit) => changeName(queryClient, edit),
             (id, choice) => void outbox.resolve(id, choice),
+            hidden,
           )
         : [],
-    [edits, outbox, queryClient],
+    [edits, outbox, queryClient, hidden],
   );
 }

@@ -664,6 +664,126 @@ describe("dropping and forgetting", () => {
   });
 });
 
+describe("edits made while a run is sending (review, 11 December 2026)", () => {
+  const GYM = "11111111-1111-4111-8111-111111111111";
+
+  it("a change to the row being sent is kept and sent after, never dropped by the answer", async () => {
+    const gate: Gate = { release: ignore };
+    const { outbox, api, store } = setup({
+      [`PATCH /budget-entries/${GYM}`]: (body: unknown) =>
+        api.calls.filter((c) => c.method === "PATCH").length === 1
+          ? new Promise((resolve) => {
+              gate.release = resolve;
+            })
+          : gym({ ...fieldValues(body), updatedAt: V3 }),
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: GYM,
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    const run = outbox.flush();
+    while (api.calls.length === 0) {
+      await tick();
+    }
+    // The person changes the name while the amount is on its way.
+    await outbox.update({
+      kind: "budget.update",
+      target: GYM,
+      body: { name: "Pool" },
+      base: { name: "Gym" },
+      version: V1,
+    });
+    expect(outbox.getState().edits).toHaveLength(2);
+    gate.release(gym({ amount: 40, updatedAt: V2 }));
+    await run;
+    await outbox.flush();
+    const patches = api.calls.filter((c) => c.method === "PATCH").map((c) => c.body);
+    expect(patches).toEqual([{ amount: 40 }, { name: "Pool" }]);
+    expect(outbox.getState().edits).toEqual([]);
+    expect(store.text).toBeNull();
+  });
+
+  it("an add kept while another send lands is not lost, in memory or on the phone", async () => {
+    const gate: Gate = { release: ignore };
+    const { outbox, api, store } = setup({
+      "POST /budget-entries": () =>
+        new Promise((resolve) => {
+          gate.release = resolve;
+        }),
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    const run = outbox.flush();
+    while (api.calls.length === 0) {
+      await tick();
+    }
+    // The connection drops; the person adds another entry, kept here.
+    const second = outbox.add({
+      id: "k2",
+      kind: "budget.add",
+      target: "local-k2",
+      body: { ...NEW_ROW, name: "Cinema" },
+      idempotencyKey: "k2",
+    });
+    gate.release(gym({ id: "22222222-2222-4222-8222-222222222222" }));
+    await second;
+    // The run sends k2 too once k1 lands; held here, so it stays.
+    expect(outbox.getState().edits.map((e) => e.id)).toContain("k2");
+    expect(savedEdits(store)?.map((e) => e.id)).toContain("k2");
+    gate.release(gym({ id: "33333333-3333-4333-8333-333333333333", name: "Cinema" }));
+    await run;
+  });
+
+  it("a flush asked for while a run goes on runs again once it ends", async () => {
+    const gate: Gate = { release: ignore };
+    let posts = 0;
+    const { outbox } = setup({
+      "POST /budget-entries": () => {
+        posts += 1;
+        return posts === 1
+          ? new Promise((resolve) => {
+              gate.release = resolve;
+            })
+          : gym({ id: "33333333-3333-4333-8333-333333333333" });
+      },
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    const run = outbox.flush();
+    while (posts === 0) {
+      await tick();
+    }
+    // Added after the run read its list: only a second run sends it.
+    await outbox.add({
+      id: "k2",
+      kind: "budget.add",
+      target: "local-k2",
+      body: NEW_ROW,
+      idempotencyKey: "k2",
+    });
+    void outbox.flush();
+    gate.release(gym({ id: "22222222-2222-4222-8222-222222222222" }));
+    await run;
+    while (outbox.getState().edits.length > 0) {
+      await tick();
+    }
+    expect(posts).toBe(2);
+  });
+});
+
 describe("showIn", () => {
   it("shows every waiting edit for that read again after a fetch, and leaves other reads alone", async () => {
     const { outbox, queryClient } = setup();

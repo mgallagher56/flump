@@ -86,7 +86,10 @@ export function BudgetEditor({
                     row.amount === null
                       ? formatPounds(null)
                       : `${formatPounds(row.amount, fractionDigits)} ${perFrequency(row.frequency)}`;
-                  const words = [row.name, figure, row.note].filter(Boolean).join(", ");
+                  // A note's "·" is sight only; a screen reader hears commas.
+                  const words = [row.name, figure, row.note?.replaceAll(" · ", ", ")]
+                    .filter(Boolean)
+                    .join(", ");
                   return (
                     <Pressable
                       key={row.id}

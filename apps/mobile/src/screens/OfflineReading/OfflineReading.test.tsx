@@ -259,13 +259,17 @@ describe("OfflineReading with changes kept on this phone (11 December 2026)", ()
     );
   });
 
-  it("a clash shows above the page online too, by the row's name, and 'Keep the saved one' drops it", async () => {
+  it("a clash shows above the page online too, by the row's name, and keeping the other device's version drops it", async () => {
     const phone = await withEdits({}, [
       waitingEdit({ check: { reason: "clash", theirs: { amount: 38 }, version: null } }),
     ]);
-    expect(await screen.findByText(OFFLINE_EDITS.clash("Gym"))).toBeOnTheScreen();
+    expect(await screen.findByTestId("changes-to-check-count")).toHaveTextContent(
+      OFFLINE_EDITS.toCheck(1),
+    );
     // No notice online: the box stands alone above the screen.
     expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
+    await fireEvent.press(screen.getByTestId("changes-to-check-open"));
+    expect(screen.getByText(OFFLINE_EDITS.clash("Gym"))).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
         `Amount. ${OFFLINE_EDITS.onThisPhone}: £40.00. ${OFFLINE_EDITS.savedElsewhere}: £38.00.`,

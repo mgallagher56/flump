@@ -13,7 +13,7 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OFFLINE_EDITS } from "../../copy/offline";
+import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountRow as Row } from "../../features/accounts/accountsModel";
@@ -209,15 +209,11 @@ function Body({
       typeLine={typeLine(r)}
       tile={accountTypeTile(r.type)}
       balance={r.balance}
-      note={
-        [
-          r.belowZeroToCheck && !hidden ? ACCOUNTS.belowZeroToCheck : null,
-          // A change kept on this phone while offline (11 December 2026).
-          waiting.has(r.id) ? OFFLINE_EDITS.notSent : null,
-        ]
-          .filter(Boolean)
-          .join(". ") || null
-      }
+      note={rowNotes([
+        r.belowZeroToCheck && !hidden ? ACCOUNTS.belowZeroToCheck : null,
+        // A change kept on this phone while offline (11 December 2026).
+        waiting.has(r.id) ? OFFLINE_EDITS.notSent : null,
+      ])}
       testID={`account-row-${r.id}`}
       // Web's Accounts rows carry no chevron: the row opens the account page all the same.
       chevron={false}
