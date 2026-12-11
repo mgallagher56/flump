@@ -192,17 +192,25 @@ describe("versions in effect (terms acceptance)", () => {
 
   it("gives the current terms and privacy versions on and after their dates", () => {
     // Terms history, newest first: 0.2 from 25 December 2026 (published 11 December, 14 days'
-    // notice), 0.1 from 25 November. Privacy history: 0.7 from 11 December 2026, 0.6 from 10
-    // December, 0.5 from 2 December, 0.4 from 26 November; 0.3, 0.2, 0.1 from 25 November.
+    // notice), 0.1 from 25 November. Privacy history: 0.7 from 25 December 2026 (published 11
+    // December, the same day as terms 0.2), 0.6 from 10 December, 0.5 from 2 December, 0.4 from 26
+    // November; 0.3, 0.2, 0.1 from 25 November.
     const on11 = new Date("2026-12-11T12:00:00Z");
     expect(versionInEffect("terms", on11).version).toBe("0.1");
     expect(versionsAtLeastInEffect("terms", on11)).toEqual(["0.2", "0.1"]);
-    expect(versionInEffect("privacy", on11).version).toBe("0.7");
-    expect(versionsAtLeastInEffect("privacy", on11)).toEqual(["0.7"]);
-    // On 25 December, terms 0.2 comes into force and only 0.2 satisfies it.
+    // On 11 December, privacy 0.6 is still in force and 0.7 (still to come) also satisfies it.
+    expect(versionInEffect("privacy", on11).version).toBe("0.6");
+    expect(versionsAtLeastInEffect("privacy", on11)).toEqual(["0.7", "0.6"]);
+    // On 24 December, the day before, both are still to come.
+    const on24 = new Date("2026-12-24T12:00:00Z");
+    expect(versionInEffect("terms", on24).version).toBe("0.1");
+    expect(versionInEffect("privacy", on24).version).toBe("0.6");
+    // On 25 December, terms 0.2 and privacy 0.7 come into force together, and only they satisfy.
     const on25 = new Date("2026-12-25T12:00:00Z");
     expect(versionInEffect("terms", on25).version).toBe("0.2");
     expect(versionsAtLeastInEffect("terms", on25)).toEqual(["0.2"]);
+    expect(versionInEffect("privacy", on25).version).toBe("0.7");
+    expect(versionsAtLeastInEffect("privacy", on25)).toEqual(["0.7"]);
     // On 10 December, 0.6 was in force and 0.7 (still to come) also satisfies it.
     const now = new Date("2026-12-10T12:00:00Z");
     expect(versionInEffect("privacy", now).version).toBe("0.6");
@@ -221,10 +229,10 @@ describe("versions in effect (terms acceptance)", () => {
   });
 
   it("has nothing coming once every newest version is in effect", () => {
-    // The newest terms version (0.2) applies from 25 December 2026, the newest privacy notice
-    // (0.7) from 11 December. 00:30 GMT on 25 December is 25 December in London.
+    // The newest terms version (0.2) and the newest privacy notice (0.7) both apply from 25
+    // December 2026. 00:30 GMT on 25 December is 25 December in London.
     expect(hasUpcomingAcceptanceChange(new Date("2026-12-25T00:30:00Z"))).toBe(false);
-    // The day before, terms 0.2 was still to come.
+    // The day before, terms 0.2 and privacy 0.7 were still to come.
     expect(hasUpcomingAcceptanceChange(new Date("2026-12-24T12:00:00Z"))).toBe(true);
   });
 

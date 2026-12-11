@@ -164,8 +164,7 @@ export const PrivacyPage: FC = () => (
         <li>We do not use their details for anything else.</li>
         <li>
           The AI connection can read your invoices and work logs, but never your clients&apos; email
-          or postal addresses. It reads a client&apos;s name on an invoice only if you include
-          names.
+          or postal addresses. It reads a client&apos;s name only if you include names.
         </li>
         <li>
           If you let the AI connection propose changes, it can propose client details on a draft
@@ -264,8 +263,8 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>Changes an AI connection proposes:</strong> changes you do not save are cleared
-          within 7 days. A saved set of changes, with what it replaced, is kept for 30 days so that
-          you can undo it.
+          after 7 days. You can undo a saved set of changes for 30 days. The set, with what it
+          replaced, is removed 30 days after its last change.
         </li>
         <li>
           <strong>Copies kept so we can undo an update to Flump:</strong> up to 90 days.
@@ -386,9 +385,9 @@ export const PrivacyPage: FC = () => (
       </p>
       <ul className={versionHistory()}>
         <li>
-          Version 0.7, 11 December 2026: says an AI connection you allow can propose changes for you
-          to save, and how long we keep them. It also corrects what the AI connection can read about
-          your clients.
+          Version 0.7, 11 December 2026, applying from 25 December 2026: says an AI connection you
+          allow can propose changes for you to save, and how long we keep them. It also corrects
+          what the AI connection can read about your clients.
         </li>
         <li>
           Version 0.6, 10 December 2026: says how the app on your phone handles your clients&apos;

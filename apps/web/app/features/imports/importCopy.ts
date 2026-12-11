@@ -176,7 +176,7 @@ export const EXPIRED_BODY =
   "Imports wait 7 days for review and are then cleared. Nothing from this one was saved. Ask your assistant to prepare it again if you still want it.";
 
 export const LIST_DESCRIPTION =
-  "Balances and other changes prepared for you to review, for example by an AI assistant. Nothing is saved until you confirm. Anything not confirmed within 7 days is cleared.";
+  "Balances and other changes prepared for you to review, for example by an AI assistant. Nothing is saved until you review the changes and save them. Anything you do not save is cleared after 7 days.";
 export const LIST_EMPTY_TITLE = "No imports yet";
 export const LIST_EMPTY_BODY =
   "When an AI assistant you have connected prepares an import or proposes changes, they appear here for you to review.";

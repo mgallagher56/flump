@@ -94,6 +94,14 @@ function withVersion(fields: Omit<LegalPage, "version" | "updated">): LegalPage 
 }
 
 /**
+ * When privacy notice 0.7 and terms 0.2 (AI connections can propose changes) apply. One date for
+ * both: the terms gate records only the newest pair, so a privacy notice in force earlier would
+ * make everyone agree to the new terms on that earlier day, without the 14 days' notice the terms
+ * promise. The version lines on the privacy and terms pages state this date too.
+ */
+const AI_CHANGES_EFFECTIVE_FROM = "2026-12-25";
+
+/**
  * The legal pages (E19). Both apps' footers and the pages themselves read paths, names and version
  * lines from here, and the backend reads the terms and privacy versions people must agree to or be
  * shown (terms acceptance). Change a page's wording and add a version at the top of its `history`
@@ -106,7 +114,7 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Privacy",
     title: "Privacy notice",
     history: [
-      { version: "0.7", updated: "11 December 2026", effectiveFrom: "2026-12-11" },
+      { version: "0.7", updated: "11 December 2026", effectiveFrom: AI_CHANGES_EFFECTIVE_FROM },
       { version: "0.6", updated: "10 December 2026", effectiveFrom: "2026-12-10" },
       { version: "0.5", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
       { version: "0.4", updated: "26 November 2026", effectiveFrom: "2026-11-26" },
@@ -121,7 +129,7 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Terms",
     title: "Terms of use",
     history: [
-      { version: "0.2", updated: "11 December 2026", effectiveFrom: "2026-12-25" },
+      { version: "0.2", updated: "11 December 2026", effectiveFrom: AI_CHANGES_EFFECTIVE_FROM },
       { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
     ],
   }),

@@ -11,10 +11,13 @@ import type {
 } from "./terms-acceptance.service";
 
 // LEGAL_PAGES today (packages/business-details): terms 0.2 (from 2026-12-25), with 0.1 (from
-// 2026-11-25) before it; privacy notice 0.7 (from 2026-12-11), with 0.6 (from 2026-12-10), 0.5
-// (from 2026-12-02), 0.4 (from 2026-11-26) and 0.3, 0.2 and 0.1 (from 2026-11-25) before it. So on
-// 2026-12-25 the pair in force is terms 0.2 with privacy 0.7, and only those satisfy it.
+// 2026-11-25) before it; privacy notice 0.7 (also from 2026-12-25, published 2026-12-11), with 0.6
+// (from 2026-12-10), 0.5 (from 2026-12-02), 0.4 (from 2026-11-26) and 0.3, 0.2 and 0.1 (from
+// 2026-11-25) before it. So on 2026-12-25 the pair in force is terms 0.2 with privacy 0.7, and only
+// those satisfy it. Before that, terms 0.1 with privacy 0.6 is in force.
 const NOW = new Date("2026-12-25T12:00:00Z");
+/** The day terms 0.2 and privacy 0.7 were published, 14 days before they apply. */
+const PUBLISHED = new Date("2026-12-11T12:00:00Z");
 
 type Row = {
   userId: string;
@@ -176,6 +179,38 @@ describe("TermsAcceptanceService.status, agreed", () => {
       row("u1", "0.2", "0.7", "2026-12-11T09:00:00Z"),
     ]);
     expect((await service.status("u1", NOW)).privacyNotice.changed).toBe(false);
+  });
+});
+
+describe("TermsAcceptanceService on the day terms 0.2 and privacy 0.7 were published", () => {
+  it("does not require someone who agreed to terms 0.1 under privacy 0.6, and offers the change", async () => {
+    const { service } = serviceWith([row("u1", "0.1", "0.6", "2026-12-10T10:00:00Z")]);
+    expect(await service.hasAgreedToTermsInForce("u1", PUBLISHED)).toBe(true);
+    const status = await service.status("u1", PUBLISHED);
+    // Not required and not yet agreed: the web app shows the "change coming" notice on home.
+    expect(status).toMatchObject({ required: false, agreed: false, firstTime: false });
+    expect(status.terms).toMatchObject({
+      version: "0.2",
+      effectiveFrom: "2026-12-25",
+      changed: true,
+    });
+    expect(status.privacyNotice).toMatchObject({
+      version: "0.7",
+      effectiveFrom: "2026-12-25",
+      changed: true,
+    });
+  });
+
+  it("requires that same person to agree once both apply on 25 December", async () => {
+    const { service } = serviceWith([row("u1", "0.1", "0.6", "2026-12-10T10:00:00Z")]);
+    expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(false);
+    expect((await service.status("u1", NOW)).required).toBe(true);
+  });
+
+  it("still requires someone shown only an older privacy notice than 0.6", async () => {
+    // Privacy 0.6 (from 10 December) is in force on 11 December; 0.5 no longer satisfies it.
+    const { service } = serviceWith([row("u1", "0.1", "0.5")]);
+    expect(await service.hasAgreedToTermsInForce("u1", PUBLISHED)).toBe(false);
   });
 });
 

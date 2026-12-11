@@ -130,8 +130,8 @@ export const TermsPage: FC = () => (
           new business details need you to confirm a warning first.
         </li>
         <li>
-          You are responsible for the changes you save, so check each one first. We remain
-          responsible for saving them as Flump showed them to you.
+          You are responsible for the changes you save, so check each one first. This does not
+          change what we are responsible for in the section &quot;What we are responsible for&quot;.
         </li>
         <li>
           You can undo a saved set of changes for 30 days. Anything you have changed since stays as

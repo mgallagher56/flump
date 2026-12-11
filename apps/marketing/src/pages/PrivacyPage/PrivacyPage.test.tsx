@@ -1,4 +1,4 @@
-import { BUSINESS_DETAILS } from "@flump/business-details";
+import { BUSINESS_DETAILS, LEGAL_PAGES, pageIn } from "@flump/business-details";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
@@ -90,7 +90,7 @@ describe("PrivacyPage", () => {
     // staging connection can propose client details on a draft invoice.
     expect(clients.textContent).not.toContain("cannot read invoices or work logs");
     expect(clients.textContent).toContain(
-      "The AI connection can read your invoices and work logs, but never your clients' email or postal addresses. It reads a client's name on an invoice only if you include names.",
+      "The AI connection can read your invoices and work logs, but never your clients' email or postal addresses. It reads a client's name only if you include names.",
     );
     expect(clients.textContent).toContain(
       "it can propose client details on a draft invoice. Nothing is saved until you save it in Flump.",
@@ -145,7 +145,7 @@ describe("PrivacyPage", () => {
     // Privacy notice 0.7: staged changes are cleared at 7 days (IMPORT_EXPIRY_MS) and a saved set
     // keeps its undo data until the batch row goes 30 days on (import_batches retention).
     expect(kept).toContain(
-      "Changes an AI connection proposes: changes you do not save are cleared within 7 days. A saved set of changes, with what it replaced, is kept for 30 days so that you can undo it.",
+      "Changes an AI connection proposes: changes you do not save are cleared after 7 days. You can undo a saved set of changes for 30 days. The set, with what it replaced, is removed 30 days after its last change.",
     );
     expect(kept).toContain("undo an update to Flump: up to 90 days");
     expect(kept).toContain("do not use Flump for 24 months");
@@ -177,6 +177,20 @@ describe("PrivacyPage", () => {
         .getByRole("link", { name: "ico.org.uk/make-a-complaint" })
         .getAttribute("href"),
     ).toBe("https://ico.org.uk/make-a-complaint/");
+  });
+
+  it("dates version 0.7 from 25 December 2026, the day the registry applies it", () => {
+    renderPage();
+    const changes = screen.getByRole("region", { name: "Changes to this notice" });
+    const [newest] = within(changes).getAllByRole("listitem");
+    expect(newest?.textContent).toMatch(
+      /^Version 0\.7, 11 December 2026, applying from 25 December 2026: says an AI connection/,
+    );
+    // The line and LEGAL_PAGES must move together (terms 0.2 applies the same day).
+    expect(pageIn(LEGAL_PAGES, "privacy").history[0]).toMatchObject({
+      version: "0.7",
+      effectiveFrom: "2026-12-25",
+    });
   });
 
   it("puts no body and no financial data in any mailto link", () => {
