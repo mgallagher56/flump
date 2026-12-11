@@ -2,7 +2,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
 import { BUBBLE_PLACES, bubble, field, spot } from "./BubbleField.styles";
 
-export type BubbleLayout = "a" | "b" | "c";
+export type BubbleLayout = "a" | "b" | "c" | "d";
 
 /** Which orb colour sets the field uses: both (alternating, as on the home page) or one. */
 type BubbleSets = "both" | "skyTeal" | "violetRose";
@@ -28,8 +28,8 @@ type BubbleSpec = {
 };
 
 /**
- * Prototype 11's three hand-placed layouts (`Bubbles` in its round three kit): one large bubble
- * at an edge, a medium one and a small one. The large bubble may run past the screen's edge, as in
+ * Prototype 11's three hand-placed layouts (`Bubbles` in its round three kit), and d (owner, 11 Dec
+ * 2026, so neighbouring bands differ): one large bubble at an edge, a medium one and a small one. The large bubble may run past the screen's edge, as in
  * the prototype; the page shell clips sideways overflow, so the page never scrolls sideways.
  * Places are in `BubbleField.styles.ts` (`BUBBLE_PLACES`).
  */
@@ -47,6 +47,13 @@ export const BUBBLE_LAYOUTS: Record<BubbleLayout, ReadonlyArray<BubbleSpec>> = {
   c: [
     { size: 180, travel: 30 },
     { size: 80, travel: 80 },
+  ],
+  // Owner, 11 Dec 2026: three home bands in a row had layout a. d turns a round: the large bubble
+  // low on the right, the medium one high on the left, the small one high towards the right.
+  d: [
+    { size: 240, travel: 24 },
+    { size: 110, travel: 60 },
+    { size: 60, travel: 100 },
   ],
 };
 

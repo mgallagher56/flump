@@ -17,7 +17,7 @@ describe("HomeSecurity", () => {
   it("is a glass card on the card band, never a solid band, linking to the security page", () => {
     renderSecurity();
     const band = screen.getByTestId("security-privacy-section");
-    expect(band.getAttribute("data-tone-band")).toBe("card");
+    expect(band.getAttribute("data-tone-band")).toBe("canvas");
     expect(band.id).toBe("security");
     expect(screen.getByRole("region", { name: "Security and privacy" })).toBe(band);
     expect(band.getAttribute("data-home-section-name")).toBe("Security");

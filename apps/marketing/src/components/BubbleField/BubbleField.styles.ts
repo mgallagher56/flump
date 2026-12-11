@@ -204,4 +204,33 @@ export const BUBBLE_PLACES = {
       ...toLeft,
     }),
   ],
+  d: [
+    css({
+      width: "240px",
+      height: "240px",
+      right: "-100px",
+      bottom: "4%",
+      "--drift-from": "24px",
+      "--drift-to": "-24px",
+      ...toRight,
+    }),
+    css({
+      width: "110px",
+      height: "110px",
+      left: "3%",
+      top: "10%",
+      "--drift-from": "60px",
+      "--drift-to": "-60px",
+      ...toLeft,
+    }),
+    css({
+      width: "60px",
+      height: "60px",
+      right: "28%",
+      top: "6%",
+      "--drift-from": "100px",
+      "--drift-to": "-100px",
+      ...toRight,
+    }),
+  ],
 } as const;

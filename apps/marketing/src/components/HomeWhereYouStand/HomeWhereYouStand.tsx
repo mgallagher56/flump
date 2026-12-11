@@ -129,12 +129,12 @@ export const HomeWhereYouStand: FC = () => {
 
   return (
     <MarketingBand
-      bubbles="a"
+      bubbles="b"
       id="where-you-stand"
       stop="Try it"
       subtitle={WHERE_YOU_STAND_SUBTITLE}
       title={WHERE_YOU_STAND_TITLE}
-      tone="canvas"
+      tone="card"
     >
       <div ref={cardRef}>
         <Card padding="lg">
