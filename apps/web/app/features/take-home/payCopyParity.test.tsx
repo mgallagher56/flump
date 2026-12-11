@@ -58,6 +58,8 @@ const payChange = source("./components/PayChangeTool/PayChangeTool.tsx");
 const estimateNote = source("../../components/tax/TaxEstimateNote/TaxEstimateNote.tsx");
 const ageAndPay = source("../settings/components/AgeAndPaySection/AgeAndPaySection.tsx");
 const profileTab = source("../settings/components/ProfileSections/ProfileSections.tsx");
+// The option lists live in profileOptions, shared with the change review; the forms import them.
+const profileOptions = source("../settings/profileOptions.ts");
 const pensionDetails = source("../pension/components/PensionDetails/PensionDetails.tsx");
 const accountRate = source("../../../../mobile/src/copy/accountForms.ts");
 
@@ -190,15 +192,22 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     const p = m.PAY_DETAILS;
     expect(ageAndPay).toContain(`label="${p.salary}"`);
     expect(ageAndPay).toContain(`label="${p.employmentType}"`);
-    expectOptions(ageAndPay, m.EMPLOYMENT_TYPE_OPTIONS);
+    expect(ageAndPay).toContain('import { EMPLOYMENT_TYPE_OPTIONS } from "../../profileOptions";');
+    expect(ageAndPay).toContain("options={EMPLOYMENT_TYPE_OPTIONS}");
+    expectOptions(profileOptions, m.EMPLOYMENT_TYPE_OPTIONS);
     expect(ageAndPay).toContain("label={`Your pension contribution (${unitLabel})`}");
     expect(ageAndPay).toContain('"% of salary"');
     expect(p.pension).toBe("Your pension contribution (% of salary)");
     expect(profileTab).toContain(`label="${p.taxRegion}"`);
-    expectOptions(profileTab, m.TAX_REGION_OPTIONS);
+    expect(profileTab).toContain(
+      'import { STUDENT_LOAN_OPTIONS, TAX_REGION_OPTIONS } from "../../profileOptions";',
+    );
+    expect(profileTab).toContain("options={TAX_REGION_OPTIONS}");
+    expectOptions(profileOptions, m.TAX_REGION_OPTIONS);
     expect(profileTab).toContain(`label="${p.studentLoan}"`);
     expect(profileTab).toContain(`>${m.STUDENT_LOAN_NOT_SET}</option>`);
-    expectOptions(profileTab, m.STUDENT_LOAN_OPTIONS);
+    expect(profileTab).toContain("{STUDENT_LOAN_OPTIONS.map((option) => (");
+    expectOptions(profileOptions, m.STUDENT_LOAN_OPTIONS);
     expect(m.formatPlans(["PLAN_1", "POSTGRAD"])).toBe("Plan 1 and Postgraduate loan");
     expect(pensionDetails).toContain(`<dt>${p.method}</dt>`);
     expect(pensionDetails).toContain(`: "${p.methodSacrifice}"`);
