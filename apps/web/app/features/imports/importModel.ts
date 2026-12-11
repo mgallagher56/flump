@@ -355,10 +355,15 @@ export const businessDetailFields = (row: ChangeRow): Array<ChangeField> =>
 
 /**
  * Text as the payment details check reads it: compatibility forms folded (NFKC turns full-width
- * digits and letters into plain ones) and format characters (\p{Cf}: zero-width spaces, joiners,
- * direction marks) taken out, so hidden characters cannot split a number past the check.
+ * digits and letters into plain ones) and hidden characters taken out, so they cannot split a
+ * number past the check. The hidden set is the one the contract refuses in an agent's business
+ * detail (packages/api-contract, domains/invoicing.ts): format characters (\p{Cf}), line and
+ * paragraph separators (\p{Zl}, \p{Zp}), private use characters (\p{Co}) and the blank fillers
+ * U+115F, U+1160, U+3164, U+FFA0 and U+2800. Control characters stay: a line break or tab is a
+ * real separator between two numbers.
  */
-const foldForCheck = (text: string) => text.normalize("NFKC").replaceAll(/\p{Cf}/gu, "");
+const foldForCheck = (text: string) =>
+  text.normalize("NFKC").replaceAll(/[\p{Cf}\p{Zl}\p{Zp}\p{Co}ᅟᅠㅤﾠ⠀]/gu, "");
 
 /**
  * Text that looks like bank payment details: a sort code (12-34-56, 12.34.56, 12 34 56, or six
@@ -373,8 +378,6 @@ const PAYMENT_DETAIL_PATTERNS: ReadonlyArray<RegExp> = [
   /(?<!\d[-. ]?)\d{2}([-. ])\d{2}\1\d{2}(?![-. ]?\d)/,
   // Six digits written together after "sort" or "s/c".
   /(?:\bsort|(?<![a-z])s\/c)\b\D{0,20}(?<!\d)\d{6}(?!\d)/i,
-  // An account number: eight digits, together or as two fours.
-  /(?<!\d[-. ]?)\d{4} ?\d{4}(?![-. ]?\d)/,
   /\b(?:sort ?code|account (?:number|no)|iban|bic|swift code)\b/i,
   /(?<![a-z])a\/c(?![a-z])/i,
 ];
@@ -407,9 +410,28 @@ const hasIban = (text: string) =>
     return groups.some((_, i) => ibanCheckDigitsHold(groups.slice(0, i + 1).join("")));
   });
 
-export const looksLikePaymentDetails = (text: string): boolean => {
+/** An account number: eight digits, together or as two fours. */
+const ACCOUNT_NUMBER = /(?<!\d[-. ]?)\d{4} ?\d{4}(?![-. ]?\d)/;
+
+/**
+ * Words that name an 8 digit company registration number (Companies House numbers are 8 digits),
+ * so a bare 8 digits beside them is not read as an account number.
+ */
+const COMPANY_NUMBER_WORDS = /\b(?:company|reg)\b/i;
+
+/**
+ * True when the text looks like bank payment details. The bare 8 digit account number is not read
+ * in a VAT number (a VAT number such as DK12345678 has 8 digits) or beside the words for a company
+ * number; the sort code, IBAN and account words still count there.
+ */
+export const looksLikePaymentDetails = (text: string, field?: string): boolean => {
   const folded = foldForCheck(text);
-  return PAYMENT_DETAIL_PATTERNS.some((pattern) => pattern.test(folded)) || hasIban(folded);
+  const readAccountNumber = field !== "vatNumber" && !COMPANY_NUMBER_WORDS.test(folded);
+  return (
+    PAYMENT_DETAIL_PATTERNS.some((pattern) => pattern.test(folded)) ||
+    (readAccountNumber && ACCOUNT_NUMBER.test(folded)) ||
+    hasIban(folded)
+  );
 };
 
 /** The staged free text fields the payment details check reads, by kind. */
@@ -425,7 +447,9 @@ export function paymentDetailFields(row: ChangeRow): Array<string> {
     return [];
   }
   return row.fields.flatMap((f) =>
-    names.includes(f.name) && typeof f.after === "string" && looksLikePaymentDetails(f.after)
+    names.includes(f.name) &&
+    typeof f.after === "string" &&
+    looksLikePaymentDetails(f.after, f.name)
       ? [f.name]
       : [],
   );

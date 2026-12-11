@@ -59,31 +59,32 @@ export const BusinessDetailsDialog: FC<BusinessDetailsDialogProps> = ({
       <div className={body()}>
         <p className={line()}>{BUSINESS_DIALOG_LEAD}</p>
         <p className={line()}>{BUSINESS_DIALOG_CHECK}</p>
-        {changes.map((row) => (
-          <div className={fieldTable()} key={row.ref}>
-            {paymentDetailFields(row).length > 0 ? (
-              <p className={line()}>{paymentDetailsNote(paymentDetailFields(row))}</p>
-            ) : null}
-            <Table caption={BUSINESS_TABLE_CAPTION} stacked>
-              <THead>
-                <Tr>
-                  <Th text>{FIELD_COLUMN}</Th>
-                  <Th text>{NOW_COLUMN}</Th>
-                  <Th text>{AFTER_COLUMN}</Th>
-                </Tr>
-              </THead>
-              <TBody>
-                {businessDetailFields(row).map((f) => (
-                  <Tr key={f.name}>
-                    <Th scope="row">{reviewFieldLabel(row.kind, f.name)}</Th>
-                    <Td label={NOW_COLUMN}>{value(row.kind, f, "before")}</Td>
-                    <Td label={AFTER_COLUMN}>{value(row.kind, f, "after")}</Td>
+        {changes.map((row) => {
+          const payment = paymentDetailFields(row);
+          return (
+            <div className={fieldTable()} key={row.ref}>
+              {payment.length > 0 ? <p className={line()}>{paymentDetailsNote(payment)}</p> : null}
+              <Table caption={BUSINESS_TABLE_CAPTION} stacked>
+                <THead>
+                  <Tr>
+                    <Th text>{FIELD_COLUMN}</Th>
+                    <Th text>{NOW_COLUMN}</Th>
+                    <Th text>{AFTER_COLUMN}</Th>
                   </Tr>
-                ))}
-              </TBody>
-            </Table>
-          </div>
-        ))}
+                </THead>
+                <TBody>
+                  {businessDetailFields(row).map((f) => (
+                    <Tr key={f.name}>
+                      <Th scope="row">{reviewFieldLabel(row.kind, f.name)}</Th>
+                      <Td label={NOW_COLUMN}>{value(row.kind, f, "before")}</Td>
+                      <Td label={AFTER_COLUMN}>{value(row.kind, f, "after")}</Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
+            </div>
+          );
+        })}
         <p className={line()}>{BUSINESS_DIALOG_UNDO}</p>
       </div>
     }

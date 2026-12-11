@@ -101,6 +101,14 @@ describe("invoicing contract schemas (E37 S1)", () => {
     ["businessAddress", "2 Canal Street\u0085Leeds", "a C1 next line"],
     ["vatNumber", "GB123\u00AD456789", "a soft hyphen"],
     ["businessName", "\uFEFFStudio Ltd", "a byte order mark the trim would drop"],
+    ["businessAddress", "2 Canal Street\u2028Leeds", "a line separator"],
+    ["businessAddress", "2 Canal Street\u2029Leeds", "a paragraph separator"],
+    ["businessName", "Studio\uE000 Ltd", "a private use character"],
+    ["vatNumber", "GB123\u3164456789", "a Hangul filler"],
+    ["vatNumber", "GB123\uFFA0456789", "a half-width Hangul filler"],
+    ["businessName", "Studio\u115F Ltd", "a Hangul choseong filler"],
+    ["businessName", "Studio\u1160 Ltd", "a Hangul jungseong filler"],
+    ["businessEmail", "billing\u2800@north.example", "a blank Braille pattern"],
   ])("refuses an agent's %s holding %s on its key, never its value", (key, value) => {
     const parsed = AgentUpdateInvoicingSettingsRequest.safeParse({ [key]: value });
     expect(parsed.success).toBe(false);

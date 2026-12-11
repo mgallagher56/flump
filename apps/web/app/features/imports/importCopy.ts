@@ -672,7 +672,7 @@ export const UNDO_EXPIRED_LINE = "Changes can be undone for 30 days after they a
 export const CHANGES_UNDO_LABEL = "Undo changes";
 export const CHANGES_UNDO_TITLE = "Undo these changes?";
 export const CHANGES_UNDO_CONFIRM =
-  "Entries these changes edited or deleted go back to how they were, and entries they added are deleted. Any that have changed since stay as they are.";
+  "Entries these changes edited or deleted go back to how they were, and entries they added are deleted. Any that have changed since stay as they are. For business details, each detail you have changed since stays and the others go back.";
 
 export function changesUndoneSentence(r: {
   restored: number;
