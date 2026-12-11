@@ -13,15 +13,21 @@ import { SnapshotMonth } from "./snapshots.js";
 
 /**
  * Rows (accounts plus balances) one import batch may hold across all its chunks, and changes one
- * change set may hold, of any kind. Balance changes commit and undo in batches, a few statements a
- * run whatever its size (balance-batch-writes.ts), and account and savings goal changes are few
- * (one per account, at most 100 goals), so this is their bound too. Measured on local Postgres 16
- * only, not production: a change set of 5,000 balance changes with 41 account and goal changes
- * took 0.6 to 0.7 s to stage, 0.9 to 1.0 s to commit and 0.3 to 0.4 s to undo over three runs, in
- * about 330, 300 and 290 queries, the same at 100 balances; 2,500 balance adds interleaved with
- * 2,500 work log adds (which save one at a time) took 2.2 to 2.8 s to commit and to undo
- * (imports-changes-scale.integration.spec.ts). That keeps a commit's row locks on the accounts
- * under the 5 s the user's other writes and the bank sync wait for them (lock_timeout).
+ * change set may hold, of any kind. Balance changes and work log adds commit and undo in batches,
+ * a few statements a run whatever its size (balance-batch-writes.ts, work-log-writes.ts), and a
+ * commit or undo locks the balances' accounts only at its first balance write, after every other
+ * kind's writes it can go after (orderForCommit, orderForUndo). Measured on local Postgres 16
+ * only, not production (imports-changes-scale.integration.spec.ts, CHANGE_SET_BENCH=1, two or
+ * three runs): 5,000 balance changes with 41 account and goal changes committed in 0.8 to 1.0 s
+ * and undid in 0.3 to 0.4 s, in about 300 and 280 queries, the same at 100 balances; one balance
+ * add with 4,999 work log adds, the balance staged first or last, committed in 0.4 to 0.5 s with
+ * its account locked for 26 to 64 ms, and undid in under 0.1 s with it locked for under 5 ms.
+ * The worst case left is account changes, which still save one at a time: one balance add with
+ * 4,999 account edits took 22 to 28 s to commit and 16 s to undo. Its balance's account was
+ * locked for under 0.1 s of the commit but for the whole undo, since account changes undo after
+ * balances, and each edited account stays locked from its own write to the end either way. That
+ * is past the 5 s the user's other writes and the bank sync wait for an account's lock
+ * (lock_timeout), so they fail on those accounts while such a set commits or undoes.
  */
 export const MAX_IMPORT_ROWS = 5000;
 /** Accounts one import batch may hold across all its chunks. */

@@ -320,19 +320,21 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   ): Promise<void>;
   /**
    * Optional batch forms of applyAdd, applyEdit and applyDelete, for kinds a change set can hold
-   * thousands of (month-end balances). The commit hands every change of this kind and action at
-   * its commitOrder as one run, in the order staged (it saves them together, before the other
-   * kinds' changes of that order and action: see `orderForCommit` in changes.service-helpers.ts),
+   * thousands of (month-end balances, work log adds). The commit hands every change of this kind
+   * and action at its commitOrder as one run, in the order staged (it saves them together, before
+   * the other kinds' changes of that order and action, or after every kind at that order or later
+   * for a kind with lockForWrites: see `orderForCommit` in changes.service-helpers.ts),
    * and the hook returns, in the same order, exactly what the one-record write would have
    * returned for each, saved through the same domain rules, in a few statements, at `context.now`.
    * A change the one-record writes would have refused is refused with ChangeBatchRefusal: the
    * first such change in order, with the error its write would throw. Without a hook, the commit
    * calls the one-record write for each change.
    *
-   * Because the commit moves these changes ahead of other kinds' changes of the same order and
-   * action, a kind with a batch hook must neither read nor write, in any write or undo, a record
-   * or column that another kind at its commitOrder writes or reads (for balances: month-end values
-   * and the account's balance and version, which no other kind at order 0 touches).
+   * Because the commit moves these changes past other kinds' changes, a kind with a batch hook
+   * must neither read nor write, in any write or undo, a record or column that a kind it passes
+   * writes or reads (for balances: month-end values and the account's balance and version, which
+   * no kind at order 0 or later touches; for work log entries, which only invoices, at order 1,
+   * touch).
    */
   applyAdds?(
     em: EntityManager,
@@ -353,10 +355,15 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     context: BatchContext,
   ): Promise<Array<{ snapshot: Snap; moved?: ReadonlyArray<MovedRecord> }>>;
   /**
-   * Optional: takes, once and before anything is written, the row locks every write of this
-   * kind's changes (`changes`, the commit's ticked rows) or undo entries (`entries`) will take,
-   * in one fixed order (for balances, their accounts in id order, the order of the bank sync),
-   * so no later run of the commit or undo locks a lower id after a higher one.
+   * Optional: takes the row locks every write of this kind's changes (`changes`, the commit's
+   * ticked rows) or undo entries (`entries`) will take, all at once and in one fixed order (for
+   * balances, their accounts in id order, the order of the bank sync), so no later run of the
+   * commit or undo locks a lower id after a higher one. Called once, just before the first run of
+   * this kind, never at the start: the rows stay locked only from this kind's first write to the
+   * end of the transaction, while the other kinds' one-row writes run before it (a kind with this
+   * hook runs after every kind at its commitOrder or later, at commit and at undo: see
+   * `orderForCommit` and `orderForUndo` in changes.service-helpers.ts). So its writes and undos
+   * must neither read nor write what those kinds' writes and undos read or write.
    */
   lockForWrites?(
     em: EntityManager,
@@ -378,6 +385,11 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     userId: string,
     entries: ReadonlyArray<BatchRevert>,
   ): Promise<Array<RevertOutcome>>;
+  /**
+   * Optional: the actions revertBatch takes (default: all three). A run of this kind's entries
+   * holds only these; an entry of another action is undone one at a time, as without a hook.
+   */
+  revertsInBatch?: ReadonlyArray<ChangeAction>;
   /**
    * Optional: whether the domain write would refuse these parsed fields now, for a rule the schema
    * cannot see (one that reads other rows, or the merged record of an edit). Called at staging
@@ -493,6 +505,16 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * read the commit's own writes as a change made since.
    */
   settleUndo?(em: EntityManager, userId: string, entry: UndoEntry): Promise<UndoEntry>;
+  /**
+   * Optional batch form of settleUndo for kinds a change set can hold thousands of: every one of
+   * this kind's undo entries, in commit order, settled in a few queries exactly as settleUndo
+   * settles each, returned in the same order.
+   */
+  settleUndos?(
+    em: EntityManager,
+    userId: string,
+    entries: ReadonlyArray<UndoEntry>,
+  ): Promise<Array<UndoEntry>>;
   /**
    * Puts a deleted record back with its id and creation time; `kept` when the id exists again.
    * `moved`: other records the restore saved again (see MovedRecord), as an undo step reports them.

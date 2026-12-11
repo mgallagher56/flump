@@ -12,6 +12,7 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { ConflictException } from "@nestjs/common";
+import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
@@ -728,6 +729,25 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
       select: { id: true, updatedAt: true },
     });
     return row ? { ...entry, writtenEtag: etagFor(row.updatedAt) } : entry;
+  },
+
+  async settleUndos(em, userId, entries) {
+    // settleUndo for every entry in one read (the commit settles after its balances, which hold
+    // their accounts' locks: one query an account edit would keep them held longer).
+    const ids = entries.flatMap((entry) => (entry.action === "edit" ? [entry.targetId] : []));
+    const rows =
+      ids.length === 0
+        ? []
+        : await em.getRepository(Account).find({
+            where: { id: In(ids), userId },
+            select: { id: true, updatedAt: true },
+          });
+    const versions = new Map(rows.map((row) => [row.id, etagFor(row.updatedAt)]));
+    return entries.map((entry) => {
+      const version =
+        entry.action === "edit" ? versions.get(entry.targetId.toLowerCase()) : undefined;
+      return version === undefined ? entry : { ...entry, writtenEtag: version };
+    });
   },
 
   async applyDelete(em, userId, id, expected) {

@@ -126,6 +126,18 @@ const changeSet = (seeded: Seeded): Array<StagedRow> => {
   ];
 };
 
+/** Every seeded account a balance change of changeSet writes: all of them but Bystander. */
+const balanceAccounts = (seeded: Seeded) =>
+  [...seeded.accounts.keys()].filter((name) => name !== "Bystander").sort();
+
+/** An undo entry as the balance lock reads it: kind, action, target and snapshot. */
+const lockEntry = (
+  kind: UndoEntry["kind"],
+  action: UndoEntry["action"],
+  targetId: string,
+  snapshot: JsonValue,
+): UndoEntry => ({ ref: `${kind}-${action}`, kind, action, targetId, writtenEtag: null, snapshot });
+
 /**
  * Handlers whose first balance write (batched or one value) runs `act` first, in the commit's
  * transaction: another request's write landing after every check of the commit has passed.
@@ -855,6 +867,373 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // Every account is locked before the first balance batch (the adds) runs, those only
       // the edit and delete batches write (Second, Typed, Typed delete, Netzero delete) too.
       expect(held.sort()).toEqual([...seeded.accounts.keys()].sort());
+    });
+
+    /**
+     * The names of the accounts another connection cannot lock now, without waiting, to update
+     * them (as the bank sync and a balance save do). A row only referenced by a new row (a goal
+     * add's account, under the foreign key's KEY SHARE lock) can still be updated, so is free.
+     */
+    const heldAccounts = async (accounts: Map<string, string>): Promise<Array<string>> => {
+      const held: Array<string> = [];
+      for (const [name, id] of accounts) {
+        try {
+          await ds.query(`SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE NOWAIT`, [id]);
+        } catch (error_) {
+          if (LockNotAvailable.safeParse(error_).success) {
+            held.push(name);
+          }
+        }
+      }
+      return held.sort();
+    };
+
+    /**
+     * The change set with three work log adds staged after it, and an account no change names
+     * ("Bystander", added to `seeded.accounts`).
+     */
+    const mixedSet = async (userId: string, seeded: Seeded): Promise<Array<StagedRow>> => {
+      const [bystander] = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         VALUES ($1, 'Bystander', 'Saving', 10, 'GBP') RETURNING id`,
+        [userId],
+      );
+      seeded.accounts.set("Bystander", bystander.id);
+      return [
+        ...changeSet(seeded),
+        ...[0, 1, 2].map((i): StagedRow => ({
+          ref: `work-${i}`,
+          kind: "work_log",
+          action: "add",
+          fields: { date: "2026-01-05", description: `Work ${i}`, hoursWorked: 1, hourlyRate: 50 },
+        })),
+      ];
+    };
+
+    it("locks the balances' accounts from their first batch only, never while other kinds write", async () => {
+      const seeded = await seed(BATCHED_USER);
+      // The balances staged first: the commit still saves them last (orderForCommit).
+      const staged = await stage(BATCHED_USER, await mixedSet(BATCHED_USER, seeded));
+      const workLog = CHANGE_HANDLERS_FOR_TESTS.work_log;
+      const whileWorkLogs: Array<Array<string>> = [];
+      const atFirstBalance: Array<Array<string>> = [];
+      const probed = beforeFirstBalanceWrite(
+        {
+          ...CHANGE_HANDLERS_FOR_TESTS,
+          work_log: {
+            ...workLog,
+            async applyAdds(em, userId, adds, context) {
+              whileWorkLogs.push(await heldAccounts(seeded.accounts));
+              return must(workLog.applyAdds, "applyAdds")(em, userId, adds, context);
+            },
+          },
+        },
+        async () => {
+          atFirstBalance.push(await heldAccounts(seeded.accounts));
+        },
+      );
+      await inTransaction(BATCHED_USER, (m) => applyChanges(probed, m, BATCHED_USER, staged));
+      // While the work logs save, only Retype is held, by its own account edit (order -1, which
+      // runs first and locks the row it writes). No balance account is locked yet.
+      expect(whileWorkLogs).toEqual([["Retype"]]);
+      // From the first balance batch: every account a balance change writes, and no other.
+      expect(atFirstBalance).toEqual([balanceAccounts(seeded)]);
+    });
+
+    it("commits and undoes work log adds as one entry at a time does, keeping each changed since", async () => {
+      const {
+        applyAdds: _adds,
+        revertBatch: _revert,
+        revertsInBatch: _reverts,
+        settleUndos: _settle,
+        ...oneByOneWorkLog
+      } = CHANGE_HANDLERS_FOR_TESTS.work_log;
+      const results = [];
+      for (const [userId, handlers] of [
+        [BATCHED_USER, CHANGE_HANDLERS_FOR_TESTS],
+        [ONE_BY_ONE_USER, { ...CHANGE_HANDLERS_FOR_TESTS, work_log: oneByOneWorkLog }],
+      ] as const) {
+        const invoice = async (status: string) => {
+          const [row]: Array<{ id: string }> = await ds.query(
+            `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date, status)
+             VALUES ($1, 'INV-' || $2, 'Client', '2026-01-31', '2026-03-02', $2) RETURNING id`,
+            [userId, status],
+          );
+          return must(row, "invoice").id;
+        };
+        const [draft, voided] = [await invoice("draft"), await invoice("void")];
+        // Text the write trims, an empty note it stores as none, an amount from hours and rate.
+        const rows = Array.from({ length: 6 }, (_, i): StagedRow => ({
+          ref: `w${i}`,
+          kind: "work_log",
+          action: "add",
+          fields: {
+            date: `2026-01-0${i + 1}`,
+            description: `  Work ${i}  `,
+            hoursWorked: 1.25 + i,
+            hourlyRate: 47.5,
+            clientName: i % 2 === 0 ? "  Acme  " : null,
+            notes: "",
+          },
+        }));
+        const staged = await stage(userId, rows);
+        const undo = await inTransaction(userId, (m) => applyChanges(handlers, m, userId, staged));
+        const commitQueries = queries;
+        const entries = async () => {
+          const found: Array<{
+            date: string;
+            description: string;
+            hours: string;
+            rate: string;
+            amount: string;
+            client: string | null;
+            source: string;
+            notes: string | null;
+            invoiced: boolean;
+          }> = await ds.query(
+            `SELECT to_char(date, 'YYYY-MM-DD') AS date, description, hours_worked::text AS hours,
+                    hourly_rate::text AS rate, amount::text AS amount, client_name AS client,
+                    income_source AS source, notes, invoice_id IS NOT NULL AS invoiced
+               FROM work_log_entries WHERE user_id = $1 ORDER BY date`,
+            [userId],
+          );
+          return found;
+        };
+        const committed = await entries();
+        const ids: Array<{ id: string; date: string }> = await ds.query(
+          `SELECT id, to_char(date, 'YYYY-MM-DD') AS date FROM work_log_entries WHERE user_id = $1`,
+          [userId],
+        );
+        const idOn = (day: number) =>
+          must(
+            ids.find((r) => r.date === `2026-01-0${day}`),
+            "id",
+          ).id;
+        // Undo data: each add names its entry at the version the commit left it.
+        const versions: Array<{ id: string; updatedAt: Date }> = await ds.query(
+          `SELECT id, updated_at AS "updatedAt" FROM work_log_entries WHERE user_id = $1`,
+          [userId],
+        );
+        const current = new Map(versions.map((v) => [v.id, etagFor(v.updatedAt)]));
+        const undoShape = undo.map((e) => ({
+          ref: e.ref,
+          action: e.action,
+          snapshot: e.snapshot,
+          written: e.writtenEtag === current.get(e.targetId),
+        }));
+        // Since the commit: entry 2 saved again, entry 3 deleted, entry 4 put on a draft invoice
+        // (locked: kept), entry 5 on a void one (still removable). Entries 1 and 6 untouched.
+        await ds.query(
+          `UPDATE work_log_entries SET notes = 'later', updated_at = now() + interval '1 second'
+            WHERE id = $1`,
+          [idOn(2)],
+        );
+        await ds.query(`DELETE FROM work_log_entries WHERE id = $1`, [idOn(3)]);
+        await ds.query(`UPDATE work_log_entries SET invoice_id = $2 WHERE id = $1`, [
+          idOn(4),
+          draft,
+        ]);
+        await ds.query(`UPDATE work_log_entries SET invoice_id = $2 WHERE id = $1`, [
+          idOn(5),
+          voided,
+        ]);
+        warn.mockClear();
+        const counts = await inTransaction(userId, (m) => revertChanges(handlers, m, userId, undo));
+        results.push({
+          committed,
+          undoShape,
+          counts,
+          left: await entries(),
+          commitQueries,
+          undoQueries: queries,
+          warnings: warn.mock.calls.length,
+        });
+      }
+      const [batched, oneByOne] = results;
+      expect(batched?.committed).toEqual(oneByOne?.committed);
+      expect(batched?.undoShape).toEqual(oneByOne?.undoShape);
+      expect(batched?.counts).toEqual(oneByOne?.counts);
+      expect(batched?.left).toEqual(oneByOne?.left);
+      // Worked by hand: 1.25 h at 47.50 = 59.375, stored 59.38; the text trimmed, no note.
+      expect(must(batched, "batched").committed[0]).toEqual({
+        date: "2026-01-01",
+        description: "Work 0",
+        hours: "1.25",
+        rate: "47.50",
+        amount: "59.38",
+        client: "Acme",
+        source: "self-employed",
+        notes: null,
+        invoiced: false,
+      });
+      expect(batched?.undoShape.every((e) => e.written)).toBe(true);
+      // Removed: 1, 5 and 6; kept: 2 (saved since), 3 (deleted since), 4 (on a draft invoice).
+      expect(batched?.counts).toEqual({ restored: 0, removed: 3, kept: 3 });
+      expect(batched?.left.map((e: { date: string }) => e.date)).toEqual([
+        "2026-01-02",
+        "2026-01-04",
+      ]);
+      // The batch did it, in a few statements, without falling back to one entry at a time.
+      expect(batched?.warnings).toBe(0);
+      expect(must(batched, "batched").commitQueries).toBeLessThan(
+        must(oneByOne, "one by one").commitQueries,
+      );
+      expect(must(batched, "batched").undoQueries).toBeLessThan(
+        must(oneByOne, "one by one").undoQueries / 2,
+      );
+    });
+
+    it("settles account and work log undo entries in one read as one entry at a time does", async () => {
+      const seeded = await seed(BATCHED_USER);
+      const id = (name: string) => must(seeded.accounts.get(name), name);
+      const [inserted]: Array<{ id: string; updatedAt: Date }> = await ds.query(
+        `INSERT INTO work_log_entries (user_id, date, description, hours_worked, hourly_rate, amount)
+         VALUES ($1, '2026-01-05', 'Work', 1, 50, 50) RETURNING id, updated_at AS "updatedAt"`,
+        [BATCHED_USER],
+      );
+      const work = must(inserted, "work log entry");
+      const stale = etagFor(new Date("2020-01-01T00:00:00.000Z"));
+      const missing = "00000000-0000-4000-8000-000000000000";
+      const undoEntry = (
+        kind: UndoEntry["kind"],
+        action: UndoEntry["action"],
+        targetId: string,
+      ): UndoEntry => ({
+        ref: `${kind}-${action}-${targetId}`,
+        kind,
+        action,
+        targetId,
+        writtenEtag: stale,
+        snapshot: null,
+      });
+      const cases: Array<["account" | "work_log", Array<UndoEntry>, Array<boolean>]> = [
+        // An edit moved since takes the version now (Saver, named in upper case too); an add,
+        // a delete and a missing record keep theirs.
+        [
+          "account",
+          [
+            undoEntry("account", "edit", id("Saver")),
+            undoEntry("account", "edit", id("Second").toUpperCase()),
+            undoEntry("account", "add", id("Loan")),
+            undoEntry("account", "delete", id("Typed")),
+            undoEntry("account", "edit", missing),
+          ],
+          [true, true, false, false, false],
+        ],
+        // An add or edit moved since takes the version now; a delete and a missing entry keep theirs.
+        [
+          "work_log",
+          [
+            undoEntry("work_log", "add", work.id),
+            undoEntry("work_log", "edit", work.id.toUpperCase()),
+            undoEntry("work_log", "delete", work.id),
+            undoEntry("work_log", "add", missing),
+          ],
+          [true, true, false, false],
+        ],
+      ];
+      await inTransaction(BATCHED_USER, async (m) => {
+        for (const [kind, entries, expectedMoves] of cases) {
+          const handler = must(CHANGE_HANDLERS_FOR_TESTS[kind], kind);
+          const batched = await must(handler.settleUndos, "settleUndos")(m, BATCHED_USER, entries);
+          const oneByOne = [];
+          for (const entry of entries) {
+            oneByOne.push(await must(handler.settleUndo, "settleUndo")(m, BATCHED_USER, entry));
+          }
+          expect(batched).toEqual(oneByOne);
+          const moved = batched.map((entry) => entry.writtenEtag !== stale);
+          expect(moved).toEqual(expectedMoves);
+        }
+      });
+      expect(etagFor(work.updatedAt)).not.toBe(stale);
+    });
+
+    it("locks, for a commit's changes or an undo's entries, only the accounts balance writes touch", async () => {
+      const seeded = await seed(BATCHED_USER);
+      await mixedSet(BATCHED_USER, seeded);
+      const bystander = must(seeded.accounts.get("Bystander"), "Bystander");
+      const staged = await stage(BATCHED_USER, changeSet(seeded));
+      const pick = (ref: string) =>
+        must(
+          staged.find((change) => change.ref === ref),
+          ref,
+        );
+      const id = (name: string) => must(seeded.accounts.get(name), name);
+      const value = (key: string) => String(must(seeded.values.get(key), key).id);
+      const lockAndProbe = (
+        records: { changes: Array<StagedChange> } | { entries: Array<UndoEntry> },
+      ) =>
+        inTransaction(BATCHED_USER, async (m) => {
+          await must(balanceHandler.lockForWrites, "lockForWrites")(m, BATCHED_USER, records);
+          return heldAccounts(seeded.accounts);
+        });
+      // A commit: an add's account (Empty), an edit's target's account (Second, from its prior),
+      // and not a goal add's account, which names an account the same way (Bystander).
+      const changes: Array<StagedChange> = [
+        pick("empty-jan"),
+        pick("second-jan"),
+        {
+          ref: "goal",
+          kind: "savings_goal",
+          action: "add",
+          fields: { accountId: bystander, targetAmount: 1, targetDate: "2031-06-30" },
+        },
+      ];
+      expect(await lockAndProbe({ changes })).toEqual(["Empty", "Second"]);
+      // An undo: an add's value's account, read by the value's id (Netzero add); a delete's and an
+      // edit's snapshot account, in any case (Typed delete, Typed). Not an add whose id is not a
+      // value's, a snapshot that does not parse, nor any entry of another kind, even one whose
+      // target id or snapshot reads like a balance's (Saver, Bystander).
+      const entries: Array<UndoEntry> = [
+        lockEntry("balance", "add", value("Netzero add:2021-01"), null),
+        lockEntry("balance", "add", "not-a-value", null),
+        lockEntry("balance", "delete", "1", { accountId: id("Typed delete").toUpperCase() }),
+        lockEntry("balance", "edit", value("Typed:2020-01"), { accountId: id("Typed") }),
+        lockEntry("balance", "edit", value("Loan:2020-01"), { accountId: "not-an-account" }),
+        lockEntry("savings_goal", "add", value("Saver:2020-01"), null),
+        lockEntry("savings_goal", "edit", "goal", { accountId: bystander }),
+      ];
+      expect(await lockAndProbe({ entries })).toEqual(["Netzero add", "Typed", "Typed delete"]);
+    });
+
+    it("locks at undo every account the balance entries write before the first, and none before", async () => {
+      const seeded = await seed(BATCHED_USER);
+      const staged = await stage(BATCHED_USER, await mixedSet(BATCHED_USER, seeded));
+      const undo = await inTransaction(BATCHED_USER, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, BATCHED_USER, staged),
+      );
+      const { work_log: workLog, balance } = CHANGE_HANDLERS_FOR_TESTS;
+      const whileWorkLogs: Array<Array<string>> = [];
+      const atBalances: Array<Array<string>> = [];
+      const probed: ChangeHandlers = {
+        ...CHANGE_HANDLERS_FOR_TESTS,
+        work_log: {
+          ...workLog,
+          async revertBatch(em, userId, entries) {
+            whileWorkLogs.push(await heldAccounts(seeded.accounts));
+            return must(workLog.revertBatch, "revertBatch")(em, userId, entries);
+          },
+        },
+        balance: {
+          ...balance,
+          async revertBatch(em, userId, entries) {
+            atBalances.push(await heldAccounts(seeded.accounts));
+            return must(balance.revertBatch, "revertBatch")(em, userId, entries);
+          },
+        },
+      };
+      const counts = await inTransaction(BATCHED_USER, (m) =>
+        revertChanges(probed, m, BATCHED_USER, undo),
+      );
+      // 6 balance edits, 6 balance deletes and the account edit restored; 7 balance adds and 3
+      // work log adds removed.
+      expect(counts).toEqual({ restored: 13, removed: 10, kept: 0 });
+      // The work log adds undo first, with nothing locked (the account edit undoes last).
+      expect(whileWorkLogs).toEqual([[]]);
+      // The balances undo in one batch, every account their entries write locked before it:
+      // Empty and Netzero add only through their adds' values (read by id), Second, Typed,
+      // Typed delete and Netzero delete only through their edit and delete snapshots.
+      expect(atBalances).toEqual([balanceAccounts(seeded)]);
     });
 
     it("reports the account move of the first delete that moves a balance, as one value at a time", async () => {
