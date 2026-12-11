@@ -13,6 +13,15 @@ Status of what is implemented against what is planned. Design source: section 5 
 - The app URL is resolved once at boot from `VITE_APP_URL`, then `APP_URL`, then the environment (never the request `Host` header).
 - `/.well-known/security.txt` is served as `text/plain` only when the `SECURITY_CONTACT` env var is set on the marketing service (email, `mailto:` or https URL); otherwise it returns 404. `Expires` is computed per request (now + 1 year).
 
+### Marketing as a static site (`server/prerender.ts`, `server/staticSite.ts`)
+
+The same build also writes `apps/marketing/dist/static` for a Railway static website (runbook: `docs/runbooks/marketing-static-site.md`). The header list is one function, `securityHeaders` in `server/security.ts`, which the server sets per request and the build writes to the host's `_headers` file, so the two modes cannot drift.
+
+- `script-src` is `'self'` plus the `sha256-` hash of every inline script the build wrote (the app address script, the pre-paint theme script and the brand book's own scripts), worked out from the written files. No nonce and no `'unsafe-inline'`. Every other directive is the server's. `buildCsp` refuses a production policy with neither a nonce nor hashes.
+- A change to an inline script changes its hash on the next build. Values the scripts carry (`VITE_APP_URL`) are build-time in this mode.
+- `security.txt`: `Expires` is the build time plus one year, so a deploy at least once a year keeps it valid; without `SECURITY_CONTACT` the file in `public/.well-known` stands.
+- Not carried over: the per-IP page limit (static files read nothing per request; Railway's edge has its own limits) and `X-Powered-By` removal (no Express).
+
 ### Backend (Q4, separate task in the same PR)
 
 `helmet` configured for a JSON API (CSP `default-src 'none'`, HSTS, nosniff, `Referrer-Policy: no-referrer`), explicit body limits, CORS from `CORS_ALLOWED_ORIGINS`.
