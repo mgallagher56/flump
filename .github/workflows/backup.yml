@@ -66,6 +66,7 @@ jobs:
       # age comes from its pinned release, not apt: the ubuntu-26.04 image from 20261207 has no
       # Ubuntu archive in its apt sources, so `apt-get install age` cannot find it. v1.1.1 matches
       # the Debian bookworm package the cron image (scripts/ops/backup.Dockerfile) installs.
+      # Both age and age-keygen are installed: the roundtrip test needs both.
       - name: 🐘 Install Postgres 18 client and age
         env:
           AGE_VERSION: v1.1.1
@@ -80,7 +81,7 @@ jobs:
             "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-linux-amd64.tar.gz"
           echo "${AGE_SHA256}  $RUNNER_TEMP/age.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
-          sudo install -m 0755 "$RUNNER_TEMP/age/age" /usr/local/bin/age
+          sudo install -m 0755 "$RUNNER_TEMP/age/age" "$RUNNER_TEMP/age/age-keygen" /usr/local/bin/
 
       - name: 🔎 Tool versions
         run: |
@@ -88,6 +89,7 @@ jobs:
           pg_restore --version
           psql --version
           age --version
+          age-keygen --version
 
       - name: 💾 Backup, restore and compare
         run: bun test scripts/ops/backup-roundtrip.test.ts scripts/ops/backup-lib.test.ts
