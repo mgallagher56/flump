@@ -260,6 +260,9 @@ describe("change set copy", () => {
     expect(reviewValueLabel("account", "repaymentType", "interest-only")).toBe("Interest only");
     expect(reviewValueLabel("account", "accountSubtype", "cash_isa")).toBe("Cash ISA");
     expect(reviewValueLabel("account", "ownership", "sole")).toBe("Sole (yours only)");
+    // The account type as the account form and list name it, not the stored value.
+    expect(reviewValueLabel("account", "type", "Credit Card")).toBe("Credit card");
+    expect(reviewValueLabel("account", "type", "Saving")).toBe("Savings");
     expect(changesDescription(2, ["balance"])).toBe(
       "2 changes prepared for your balance history. Nothing is saved until you confirm.",
     );
@@ -273,8 +276,12 @@ describe("change set copy", () => {
     expect(changeReason({ status: "blocked", code: "bank_connected", kind: "account" })).toBe(
       "This account is connected to your bank, so it cannot be deleted here.",
     );
+    // An edit of what the bank sets (its type) is a conflict, not a blocked delete.
+    expect(changeReason({ status: "conflict", code: "bank_connected", kind: "account" })).toBe(
+      "This account is connected to your bank, which sets its type, so this change cannot be saved.",
+    );
     expect(changeReason({ status: "blocked", code: "bank_connected", kind: "balance" })).toBe(
-      "This balance comes from your bank, so it cannot be deleted here.",
+      "This account is connected to your bank, so its balances cannot be deleted here.",
     );
     expect(changeReason({ status: "conflict", code: "bank_month_locked", kind: "balance" })).toBe(
       "Past months on a bank-connected account come from your bank, so they cannot be changed here.",

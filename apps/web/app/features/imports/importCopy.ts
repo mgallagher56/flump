@@ -4,6 +4,7 @@ import {
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine";
+import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import {
   BUDGET_FREQUENCY_OPTIONS,
   ENTRY_OWNERSHIP_OPTIONS,
@@ -327,6 +328,7 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
   [
     "account",
     new Map([
+      ["type", fromRecord(TYPE_LABEL)],
       ["accountSubtype", fromRecord(ACCOUNT_SUBTYPE_LABEL)],
       ["studentLoanPlan", fromOptions(STUDENT_LOAN_PLAN_OPTIONS)],
       ["repaymentType", fromOptions(MORTGAGE_REPAYMENT_OPTIONS)],
@@ -414,7 +416,11 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     return "This account, or Flump overall, already has as many savings goals as it can hold.";
   }
   if (row.code === "bank_connected" && row.kind === "balance") {
-    return "This balance comes from your bank, so it cannot be deleted here.";
+    return "This account is connected to your bank, so its balances cannot be deleted here.";
+  }
+  if (row.code === "bank_connected" && row.kind === "account" && row.status === "conflict") {
+    // An edit of a field the bank sets: a delete is blocked, an edit is a conflict.
+    return "This account is connected to your bank, which sets its type, so this change cannot be saved.";
   }
   switch (row.code) {
     case "bank_connected":

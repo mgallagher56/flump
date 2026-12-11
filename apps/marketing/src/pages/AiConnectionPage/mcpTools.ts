@@ -40,7 +40,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "list_balances",
     kind: "read",
     description:
-      "The month-end balances you have recorded for your accounts over a range of months, and whether each came from you or your bank.",
+      "The month-end balances you have recorded for your accounts over a range of months, and how each was recorded.",
   },
   {
     name: "list_savings_goals",
