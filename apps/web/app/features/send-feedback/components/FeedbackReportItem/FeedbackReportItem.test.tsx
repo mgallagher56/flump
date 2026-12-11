@@ -64,9 +64,9 @@ const renderItem = (report: FeedbackReportDto = REPORT) =>
     </ul>,
   );
 
-/** Make GitHub issue while it is a disabled button (no summary yet). */
-const issueButton = () =>
-  screen.getByRole<HTMLButtonElement>("button", { name: /^Make GitHub issue/ });
+/** Make GitHub issue while it is an aria-disabled button (no summary yet). */
+const issueButton = () => screen.getByRole("button", { name: /^Make GitHub issue/ });
+const isOff = (button: HTMLElement) => button.getAttribute("aria-disabled") === "true";
 
 describe("<FeedbackReportItem />", () => {
   let submit: Mock<(...args: Array<unknown>) => void>;
@@ -182,9 +182,9 @@ describe("<FeedbackReportItem />", () => {
 
   it("shows the note as sent beside an empty public summary, labelled for reference", () => {
     renderItem();
-    expect(screen.getByText(/The budget page does not load/).getAttribute("aria-labelledby")).toBe(
-      `feedback-${REPORT.id}-note`,
-    );
+    expect(
+      screen.getByRole("region", { name: "Note as sent Bug note, 11 Dec 2026" }),
+    ).toBeDefined();
     expect(screen.getByText("Note as sent")).toBeDefined();
     const summary = screen.getByRole<HTMLTextAreaElement>("textbox", { name: /^Public summary/ });
     expect(summary.value).toBe("");
@@ -194,16 +194,26 @@ describe("<FeedbackReportItem />", () => {
 
   it("keeps Make GitHub issue off until a summary is written, and off again when it is cleared", () => {
     renderItem();
-    expect(issueButton().disabled).toBe(true);
+    expect(isOff(issueButton())).toBe(true);
     expect(screen.queryByRole("link", { name: /Make GitHub issue/ })).toBeNull();
+    // Still focusable and described by the hint, so keyboard users can reach it.
+    const off = issueButton();
+    expect(off.hasAttribute("disabled")).toBe(false);
+    expect(off.getAttribute("aria-describedby")).toBe(`feedback-${REPORT.id}-summary-hint`);
+    off.focus();
+    expect(document.activeElement).toBe(off);
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    fireEvent.click(off);
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
     const summary = screen.getByRole("textbox", { name: /^Public summary/ });
     // Spaces alone are not a summary.
     fireEvent.change(summary, { target: { value: "   " } });
-    expect(issueButton().disabled).toBe(true);
+    expect(isOff(issueButton())).toBe(true);
     fireEvent.change(summary, { target: { value: "Budget page fails to load" } });
     expect(screen.getByRole("link", { name: /Make GitHub issue/ })).toBeDefined();
     fireEvent.change(summary, { target: { value: "" } });
-    expect(issueButton().disabled).toBe(true);
+    expect(isOff(issueButton())).toBe(true);
   });
 
   it("builds the GitHub issue from the kind and summary only: never the sender or their words", () => {
@@ -222,11 +232,10 @@ describe("<FeedbackReportItem />", () => {
     // No identity.
     expect(href).not.toContain("sam");
     expect(href).not.toContain("example.com");
-    // None of the note's own text, raw or encoded.
+    // None of the note's own text.
     const decoded = decodeURIComponent(href.replaceAll("+", " "));
     for (const words of [REPORT.message, "The budget page does not load", "It spins."]) {
       expect(decoded).not.toContain(words);
-      expect(href).not.toContain(encodeURIComponent(words));
     }
   });
 

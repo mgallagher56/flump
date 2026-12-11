@@ -65,7 +65,11 @@ export const WithSummary: Story = {
     );
     const link = canvas.getByRole("link", { name: /Make GitHub issue/ });
     await expect(link).toHaveAttribute("target", "_blank");
-    await expect(link.getAttribute("href")).not.toContain("spinning");
+    const href = decodeURIComponent((link.getAttribute("href") ?? "").replaceAll("+", " "));
+    await expect(href).not.toContain("spinning");
+    await expect(href).not.toContain("sam.patel");
+    await expect(href).not.toContain("example.com");
+    await expect(href).not.toContain("The budget page does not load");
   },
 };
 
