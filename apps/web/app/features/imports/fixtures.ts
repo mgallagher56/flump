@@ -273,6 +273,58 @@ export const INVOICE_ENTRY_SWAP: ChangeRow = {
   ],
 };
 
+/**
+ * An account, month-end balance and savings goal change set, each with an edit, so three kinds
+ * each show their own Edit group. Example figures only.
+ */
+export const ACCOUNT_CHANGE_ROWS: Array<ChangeRow> = [
+  {
+    ref: "a1",
+    kind: "account",
+    action: "edit",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Easy access saver",
+    fields: [
+      { name: "type", before: "Current", after: "Saving", format: "text" },
+      { name: "interestRate", before: null, after: 4.25, format: "number" },
+    ],
+  },
+  {
+    ref: "b1",
+    kind: "balance",
+    action: "edit",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Current account",
+    fields: [
+      { name: "month", before: null, after: "November 2026", format: "text" },
+      { name: "bankBalance", before: 1820.4, after: 1795.4, format: "money" },
+    ],
+  },
+  {
+    ref: "b2",
+    kind: "balance",
+    action: "add",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Easy access saver",
+    fields: [
+      { name: "month", before: null, after: "November 2026", format: "text" },
+      { name: "value", before: null, after: 4350, format: "money" },
+    ],
+  },
+  {
+    ref: "g1",
+    kind: "savings_goal",
+    action: "edit",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Easy access saver",
+    fields: [{ name: "targetAmount", before: 5000, after: 6000, format: "money" }],
+  },
+];
+
 export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
   batchId: CHANGE_BATCH_ID,
   status: "staged",
