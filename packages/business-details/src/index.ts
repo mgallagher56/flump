@@ -121,6 +121,9 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Privacy",
     title: "Privacy notice",
     history: [
+      // 0.8 ("Send feedback" notes) applies the day it was written, as earlier notice versions
+      // did. If it deploys later, the date moves to the deploy day here and on the privacy page.
+      { version: "0.8", updated: "11 December 2026", effectiveFrom: "2026-12-11" },
       {
         version: "0.7",
         updated: "11 December 2026",

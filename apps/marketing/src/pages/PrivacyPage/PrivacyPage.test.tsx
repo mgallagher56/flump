@@ -65,12 +65,14 @@ describe("PrivacyPage", () => {
       "Server logs and error reports",
       "Invites",
       "Messages you send us",
+      "Notes you send from the app",
       "What we do not hold",
     ]);
-    // Eight groups of data, each with its own "Lawful basis:" sentence, and a second one in
+    // Nine groups of data, each with its own "Lawful basis:" sentence, and a second one in
     // "Security records" for the record of which terms were agreed to (privacy notice 0.2). The
-    // group for the questions after a check-in went with them (privacy notice 0.5).
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(9);
+    // group for the questions after a check-in went with them (privacy notice 0.5); "Send
+    // feedback" notes came in privacy notice 0.8.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(10);
     expect(what.textContent).not.toMatch(/questions after a check-in|feel worse|does people good/);
     expect(what.textContent).toContain(
       "Lawful basis: our legitimate interest in keeping a record of the agreement between us.",
@@ -122,6 +124,30 @@ describe("PrivacyPage", () => {
     );
   });
 
+  it("says what a Send feedback note holds, why, and that summaries never identify the sender", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    // Privacy notice 0.8: feedback_reports holds kind, message, source, app version and platform,
+    // linked to the user id; the owner's inbox shows the sender's sign-in email.
+    expect(what).toContain(
+      "We also keep the page or screen you sent it from, the app version and whether you used the web, iOS or Android app.",
+    );
+    expect(what).toContain(
+      "Nothing else is sent with it: no figures, screenshots or other details from the app.",
+    );
+    expect(what).toContain(
+      "We read notes with your sign-in email address so that we can reply to you.",
+    );
+    expect(what).toContain(
+      "Lawful basis: our legitimate interest in finding and fixing faults and improving Flump.",
+    );
+    expect(what).toContain(
+      "The summary never includes your name, your email address or anything else that identifies you.",
+    );
+    const rights = sectionText("Your rights");
+    expect(rights).toContain("invite records and notes you send from the app.");
+  });
+
   it("names each provider and its country, and says data leaves the UK", () => {
     renderPage();
     const sharing = sectionText("Who we share data with");
@@ -152,6 +178,11 @@ describe("PrivacyPage", () => {
     expect(kept).toContain(
       "Invite records: for as long as you are in the test phase, then 30 days.",
     );
+    // Privacy notice 0.8 (owner, 11 December 2026): kept until the owner deletes a note or the
+    // account is erased; a financial reset keeps it (USER_DATA_REGISTRY reset "keep").
+    expect(kept).toContain(
+      "Notes you send from the app: until we delete them or you delete your account. Deleting your financial data does not delete them.",
+    );
     expect(kept).toContain("Backups: any backup of the database is kept for a limited period.");
     expect(kept).not.toContain("35 days");
   });
@@ -179,16 +210,16 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("dates version 0.7 from 11 December 2026, the day the registry applies it", () => {
+  it("dates version 0.8 from 11 December 2026, the day the registry applies it", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to this notice" });
     const [newest] = within(changes).getAllByRole("listitem");
-    // It applies the day it was published (owner, 11 December 2026), so the line names no later
-    // date. Terms 0.2 still applies from 25 December, after the 14 days' notice the terms promise.
-    expect(newest?.textContent).toMatch(/^Version 0\.7, 11 December 2026: says an AI connection/);
+    // It applies the day it was written, as 0.7 did (owner, 11 December 2026), so the line names no
+    // later date. Terms 0.2 still applies from 25 December, after the 14 days' notice it promises.
+    expect(newest?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
     expect(newest?.textContent).not.toContain("applying from");
     expect(pageIn(LEGAL_PAGES, "privacy").history[0]).toMatchObject({
-      version: "0.7",
+      version: "0.8",
       effectiveFrom: "2026-12-11",
     });
   });

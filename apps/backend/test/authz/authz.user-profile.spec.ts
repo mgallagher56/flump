@@ -67,7 +67,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   const deletedLogins: Array<string> = [];
   const revokedSessions: Array<string> = [];
 
-  // The newest pair in LEGAL_PAGES (packages/business-details): terms 0.2 with privacy notice 0.7.
+  // The newest pair in LEGAL_PAGES (packages/business-details): terms 0.2 with privacy notice 0.8.
   // A person with no agreement is shown it, and the harness users were seeded with it.
   const NEWEST = newestPair();
   /** The pair GET /user-profile/terms-acceptance shows this caller now: the only one POST records. */
@@ -614,7 +614,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const after = await rows();
     expect(after.map((r) => [r.userId, r.termsVersionAgreed, r.privacyNoticeVersionShown])).toEqual(
       [
-        [USER_A, "0.2", "0.7"],
+        [USER_A, "0.2", "0.8"],
         [USER_B, NEWEST.termsVersion, NEWEST.privacyNoticeVersion],
       ],
     );
@@ -629,7 +629,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(a.status).toBe(200);
     expect(a.body).toMatchObject({ required: false, agreed: true, firstTime: false });
     expect(a.body.terms).toMatchObject({ version: "0.2", path: "/terms", changed: false });
-    expect(a.body.privacyNotice).toMatchObject({ version: "0.7", path: "/privacy" });
+    expect(a.body.privacyNotice).toMatchObject({ version: "0.8", path: "/privacy" });
 
     const c = await h.call(
       "get",
@@ -705,7 +705,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
       const token = await h.tokenFor(userId);
       const shown = await shownTo(token);
       // Terms 0.1 is never shown to a first-time person: the /terms page carries only the newest
-      // text. Until 25 December 2026 this is also the pair in force (terms 0.1, privacy 0.7).
+      // text. Until 25 December 2026 this is also the pair in force (terms 0.1, privacy 0.8).
       expect(shown.termsVersion).not.toBe("0.1");
       const unshown = { ...shown, termsVersion: "0.1" };
       const res = await h.call("post", "/user-profile/terms-acceptance", token, unshown);
@@ -719,7 +719,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   it("export and erasure cover the agreement record", async () => {
     const exported = await h.call("get", "/user-profile/export", h.tokens.a).buffer(true);
     expect(JSON.parse(exported.text).termsAcceptances).toEqual([
-      expect.objectContaining({ termsVersionAgreed: "0.2", privacyNoticeVersionShown: "0.7" }),
+      expect.objectContaining({ termsVersionAgreed: "0.2", privacyNoticeVersionShown: "0.8" }),
     ]);
     const deleted = await h.call("delete", "/user-profile", h.tokens.a, { confirmation: "DELETE" });
     expect(deleted.status).toBe(200);
