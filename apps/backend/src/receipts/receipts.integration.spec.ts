@@ -232,6 +232,26 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(store.objects.size).toBe(objects);
       });
 
+      it("PATCH receiptData null clears the receipt and queues its object for deletion now", async () => {
+        const key = newReceiptKey();
+        const id = await addRecord(USER, { key, size: PDF.length });
+        await store.put(key, encryptReceiptBytes(PDF, id));
+        const updated = await service().updateRecord(USER, id, { receiptData: null }, undefined);
+        expect(updated).toMatchObject({ receiptFilename: null, receiptMimeType: null });
+        const [row] = await ds.query(
+          `SELECT "receipt_key", "receipt_size", "receipt_filename" FROM "tax_records" WHERE "id" = $1`,
+          [id],
+        );
+        expect(row).toEqual({ receipt_key: null, receipt_size: null, receipt_filename: null });
+        const rows = await queue();
+        expect(rows.map((r) => r.object_key)).toEqual([key]);
+        expect(at0(rows).due_at.getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+        // One clean-up run deletes the object.
+        await new ReceiptCleanup(ds, store).drain();
+        expect(store.objects.has(key)).toBe(false);
+        expect(await queue()).toEqual([]);
+      });
+
       it.each([
         ["deleted", `DELETE FROM "receipt_object_deletions"`],
         [
