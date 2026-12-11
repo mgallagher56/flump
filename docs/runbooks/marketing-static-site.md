@@ -28,6 +28,7 @@ Known differences:
 
 - Addresses in another letter case (`/Pricing`) render the page on the server and answer 404 on the static site, unless Railway's rule matching ignores case. Every link on the site and in the sitemap is lower case.
 - `SITE_URL`, `ALLOW_INDEXING`, `FLUMP_LAUNCH`, `VITE_APP_URL` (or `APP_URL`) and `SECURITY_CONTACT` are read at build time. A change needs a redeploy, which is automatic when a variable changes.
+- Redirects: the server lowercases the path, collapses repeated slashes (`//mcp`), decodes escapes (`/%6Dcp`) and drops the query string before it looks up a 301. The static `_redirects` rules match the path literally, so `/MCP` or `//mcp` answers 404, and the host may append the query string to the target (`/mcp?x=1` to `/features/ai-connection?x=1`). The pages ignore the query string, so either target shows the same page.
 
 ## Page counts
 
@@ -48,6 +49,11 @@ The cookie page says Flump can count page views on its own server and that this 
    - `curl -sI https://<website-domain>/` shows `content-security-policy` with `sha256-` entries and no `nonce-`, `strict-transport-security`, and `x-robots-tag: noindex, nofollow` until launch.
    - `/pricing` and `/pricing/` answer 200, `/no-such-page` answers 404 with the not-found page.
    - `/mcp` answers 301 to `/features/ai-connection`, `/tools` answers 301 to the web app, `/brand-book` answers 301 to `/brand-book/`, which answers 200.
+   - `curl -sI` on `/mcp?x=1` answers 301 to `/features/ai-connection` (with or without `?x=1`), and `/MCP` answers 301 or 404 (see "Known differences"). Note which.
+   - `curl -sI` on `/no-such-page` answers 404 and still has `content-security-policy` and `x-robots-tag`.
+   - `curl -sI` on `/.well-known/security.txt` answers 200 with `content-type: text/plain`.
+   - `curl -sI` on `/healthz` and on `/favicon.ico` each show exactly one `content-type` line (`application/json` and `image/x-icon`).
+   - Images load on `/brand-book/` in a browser.
    - A file under `/assets/` has `cache-control: public, max-age=31536000, immutable`.
    - `MARKETING_URL=https://<website-domain> bash scripts/ops/smoke.sh production` passes its marketing lines.
    - The home page in a browser has no console errors.

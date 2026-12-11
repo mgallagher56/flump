@@ -52,4 +52,18 @@ describe("pageDocument", () => {
     const html = pageDocument(input({ appUrl: 'https://a.test/"x' }));
     expect(html).toContain(String.raw`window.__FLUMP_APP_URL__="https://a.test/\"x";`);
   });
+
+  it.each([
+    ["the static build", ""],
+    ["the server", ' nonce="n1"'],
+  ])("escapes < in the app address in %s, so </script> cannot close the script", (_, nonceAttr) => {
+    const html = pageDocument(
+      input({ appUrl: "https://a.test/</script><script>alert(1)//", nonceAttr }),
+    );
+    expect(html).toContain(
+      String.raw`window.__FLUMP_APP_URL__="https://a.test/\u003c/script>\u003cscript>alert(1)//";</script>`,
+    );
+    expect(html).not.toContain("<script>alert(1)");
+    expect(html.match(/<\/script>/g)).toHaveLength(2);
+  });
 });
