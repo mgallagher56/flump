@@ -20,6 +20,7 @@ import type { StageChangesInput } from "./imports.types";
 //   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/flump_scale_test \
 //     bunx vitest run src/modules/imports/imports-changes-scale.integration.spec.ts
 // With CHANGE_SET_BENCH=1 it also prints the figures at 100, 1,000 and 5,000 rows.
+const MIXED_ACCOUNTS_OWNER = "owner-mixed-accounts";
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const BENCH = process.env.CHANGE_SET_BENCH === "1";
 /** Twenty accounts: a change set of 5,000 balances needs 250 past months on each. */
@@ -726,7 +727,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       async () => {
         // The undo's worst case: account changes (commitOrder -1) undo one at a time, after the
         // balances (orderForUndo), so the balance's account stays locked while they run.
-        const userId = "owner-mixed-accounts";
+        const userId = MIXED_ACCOUNTS_OWNER;
         const [account] = await ds.query(
           `INSERT INTO accounts (user_id, name, type, balance, currency)
            VALUES ($1, 'Saver', 'Saving', 900, 'GBP') RETURNING id`,
