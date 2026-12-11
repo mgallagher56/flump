@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -14,6 +15,10 @@ import { validateBootEnv } from "../../src/config/boot-guards";
 import { applySecurity } from "../../src/config/security.config";
 import { McpService } from "../../src/modules/agent/mcp.service";
 import { requestContextMiddleware } from "../../src/observability/request-context.middleware";
+import {
+  InMemoryReceiptObjectStore,
+  RECEIPT_OBJECT_STORE,
+} from "../../src/receipts/receipt-object-store";
 import { RateLimitStore } from "../../src/security/rate-limit.store";
 import { assertSafeTestDatabase } from "../../src/testing/assertSafeTestDatabase";
 import { emptyEntityTables } from "../../src/testing/emptyTables";
@@ -82,11 +87,21 @@ export interface AuthzHarness {
    */
   tokenFor(userId: string): Promise<string>;
   call(method: HttpMethod, path: string, token?: string, body?: object): request.Test;
+  /** PUTs raw bytes (a receipt upload) with their type and, when given, a file name. */
+  upload(
+    path: string,
+    token: string | undefined,
+    bytes: Buffer,
+    contentType: string,
+    filename?: string,
+  ): request.Test;
   /**
    * A fresh signed token for any user id (a third person, say), signed in now. `extraClaims` adds
    * claims such as a WorkOS session id (`sid`).
    */
   signIn(userId: string, extraClaims?: { sid?: string }): Promise<string>;
+  /** The receipt objects the app wrote (in memory). */
+  receiptStore: InMemoryReceiptObjectStore;
   /** Per-user and per-IP limits (tokenMint 5/h, destructive 10/h) would otherwise 429 the matrix. */
   resetRateLimits(): Promise<void>;
   close(): Promise<void>;
@@ -165,9 +180,13 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
 
   const jwt = await createTestJwks();
   const verifier = new WorkOsJwtVerifier({ jwks: jwt.jwks, issuer: jwt.issuer });
+  // Receipt files go to memory: the bucket client needs the Bun runtime, and vitest runs on Node.
+  const receiptStore = new InMemoryReceiptObjectStore();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(TOKEN_VERIFIER)
     .useValue(verifier)
+    .overrideProvider(RECEIPT_OBJECT_STORE)
+    .useValue(receiptStore)
     .compile();
   // As main.ts: bodyParser off, then the real security setup (which mounts the /v1 alias).
   const app = moduleRef.createNestApplication({ bodyParser: false });
@@ -214,17 +233,29 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
     dev: DEV_BYPASS_TOKEN,
   };
 
+  const agent = () => request(app.getHttpServer());
   return {
     app,
     dataSource: app.get(DataSource),
     tokens,
+    receiptStore,
     tokenFor: (userId) => jwt.sign({ sub: userId, auth_time: Math.floor(Date.now() / 1000) }),
     call(method, path, token, body) {
-      let req = request(app.getHttpServer())[method](path);
+      let req = agent()[method](path);
       if (token) {
         req = req.set("Authorization", `Bearer ${token}`);
       }
       return body ? req.send(body) : req;
+    },
+    upload(path, token, bytes, contentType, filename) {
+      let req = agent().put(path).set("Content-Type", contentType);
+      if (token) {
+        req = req.set("Authorization", `Bearer ${token}`);
+      }
+      if (filename) {
+        req = req.set(RECEIPT_FILENAME_HEADER, encodeURIComponent(filename));
+      }
+      return req.send(bytes);
     },
     signIn: (userId, extraClaims = {}) =>
       jwt.sign({ ...extraClaims, sub: userId, auth_time: Math.floor(Date.now() / 1000) }),

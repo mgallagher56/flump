@@ -1,3 +1,4 @@
+import { RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
 import type {
   BulkCreateTaxRecordsRequest,
   CreateTaxRecordRequest,
@@ -15,6 +16,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -82,6 +84,32 @@ export class TaxController {
       length: bytes.length,
       disposition: `attachment; filename*=UTF-8''${encodedName}`,
     });
+  }
+
+  /**
+   * Stores the receipt file sent as the raw body (Content-Type its type, the file name in
+   * X-Receipt-Filename), replacing any the record had. Conditional on If-Match when sent.
+   */
+  @Put(":id/receipt")
+  @HttpCode(200)
+  @RateLimit("receiptWrite")
+  async uploadReceipt(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+    @Headers("content-type") contentType?: string,
+    @Headers(RECEIPT_FILENAME_HEADER.toLowerCase()) filenameHeader?: string,
+    @Headers("if-match") ifMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ): Promise<TaxRecordResponse> {
+    const saved = await this.taxService.uploadReceipt(req.user.id, id, {
+      body,
+      contentType,
+      filenameHeader,
+      expected: expectedVersion(ifMatch),
+    });
+    setEtag(res, saved.updatedAt);
+    return toResponse(saved);
   }
 
   @Post("bulk")

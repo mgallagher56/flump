@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { CreateAccountResponse } from "@flump/api-contract";
-import { decryptReceiptData } from "@flump/banking/server";
+import { decryptReceiptBytes } from "@flump/banking/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
@@ -26,13 +26,12 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
 /**
  * Tax controller IDOR matrix (E20-N23), real AppModule on real Postgres: A 2xx, B 404 identical
  * to a genuine not-found with the row unchanged, 401 without a valid token, write bodies probed
- * with A's { id, userId }, lists free of A's rows. Includes the receipt download (N15) and the
- * bulk endpoint's capPreviousRecordIds, which must never reach another user's records.
+ * with A's { id, userId }, lists free of A's rows. Includes the receipt upload and download (N15)
+ * and the bulk endpoint's capPreviousRecordIds, which must never reach another user's records.
  */
 const dbMode = resolveDbTestMode(process.env);
 
 const PDF_BYTES = Buffer.from("%PDF-1.4\nA private receipt\n");
-const RECEIPT_DATA = `data:application/pdf;base64,${PDF_BYTES.toString("base64")}`;
 
 const recordBody = (name: string, extra: object = {}) => ({
   type: "income",
@@ -81,27 +80,35 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
   beforeEach(async () => {
     await truncateAll(h.dataSource);
     await h.resetRateLimits();
-    const created = await h.call(
-      "post",
-      "/tax-records",
-      h.tokens.a,
-      recordBody("A salary", { receiptFilename: "a-payslip.pdf", receiptData: RECEIPT_DATA }),
-    );
+    const created = await h.call("post", "/tax-records", h.tokens.a, recordBody("A salary"));
     expect(created.status).toBe(201);
     recordId = created.body.id;
+    const stored = await h.upload(
+      `/tax-records/${recordId}/receipt`,
+      h.tokens.a,
+      PDF_BYTES,
+      "application/pdf",
+      "a-payslip.pdf",
+    );
+    expect(stored.status).toBe(200);
   });
 
-  /** A's row exactly as seeded, including the receipt bytes (select: false, so asked for). */
+  /** A's row exactly as seeded, with its receipt object (the key is select: false, so asked for). */
   const expectRecordUntouched = async () => {
-    const row = await records().findOne({ where: { id: recordId }, select: { receiptData: true } });
+    const row = await records().findOne({
+      where: { id: recordId },
+      select: { id: true, receiptKey: true, receiptSize: true },
+    });
     const full = await records().findOneBy({ id: recordId });
     expect(full?.userId).toBe(USER_A);
     expect(full?.name).toBe("A salary");
     expect(Number(full?.amount)).toBe(1000);
     expect(full?.endDate).toBeNull();
     expect(full?.receiptFilename).toBe("a-payslip.pdf");
-    expect(row?.receiptData).toMatch(/^v1:/);
-    expect(decryptReceiptData(row?.receiptData ?? "", recordId)).toBe(RECEIPT_DATA);
+    expect(full?.receiptMimeType).toBe("application/pdf");
+    expect(row?.receiptSize).toBe(PDF_BYTES.length);
+    const object = h.receiptStore.objects.get(row?.receiptKey ?? "");
+    expect(object && decryptReceiptBytes(object, recordId).equals(PDF_BYTES)).toBe(true);
   };
 
   const expectSameAsNotFound = async (method: "get" | "patch" | "delete", body?: object) => {
@@ -115,7 +122,7 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
   describe("authentication (every tax route)", () => {
     const routes: Array<{
       key: string;
-      method: "get" | "post" | "patch" | "delete";
+      method: "get" | "post" | "put" | "patch" | "delete";
       path: () => string;
       body?: () => object;
     }> = [
@@ -148,6 +155,11 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
         body: () => ({ name: "pwned" }),
       },
       { key: "DELETE /tax-records/:id", method: "delete", path: () => `/tax-records/${recordId}` },
+      {
+        key: "PUT /tax-records/:id/receipt",
+        method: "put",
+        path: () => `/tax-records/${recordId}/receipt`,
+      },
     ];
 
     it.each(routes.map((r) => [r.key, r] as const))(
@@ -206,6 +218,30 @@ describe.skipIf(dbMode === "skip")("authz: tax controller (real Postgres)", () =
     expect(asB.text).not.toContain(PDF_BYTES.toString("base64"));
     await expectRecordUntouched();
     ran("GET /tax-records/:id/receipt");
+  });
+
+  it("PUT /tax-records/:id/receipt: A replaces own receipt, B gets the not-found body", async () => {
+    const other = Buffer.from("%PDF-1.4\nB's file\n");
+    const put = (id: string, token: string) =>
+      h.upload(`/tax-records/${id}/receipt`, token, other, "application/pdf", "b.pdf");
+    const storedBefore = h.receiptStore.objects.size;
+    const asB = await put(recordId, h.tokens.b);
+    const missing = await put(MISSING_ID, h.tokens.b);
+    expect(asB.status).toBe(404);
+    expect(missing.status).toBe(404);
+    expect(sansRequestId(asB.body)).toEqual(sansRequestId(missing.body));
+    await expectRecordUntouched();
+    // B's refused uploads left no object behind.
+    expect(h.receiptStore.objects.size).toBe(storedBefore);
+
+    const own = await put(recordId, h.tokens.a);
+    expect(own.status).toBe(200);
+    expect(own.body).toMatchObject({ id: recordId, hasReceipt: true, receiptFilename: "b.pdf" });
+    const download = await h
+      .call("get", `/tax-records/${recordId}/receipt`, h.tokens.a)
+      .buffer(true);
+    expect(Buffer.from(download.body).equals(other)).toBe(true);
+    ran("PUT /tax-records/:id/receipt");
   });
 
   it("POST /tax-records: B's probe body is rejected and cannot touch A's row", async () => {

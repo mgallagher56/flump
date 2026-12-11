@@ -1,12 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
 import type {
   CreateTaxRecordRequest,
+  ReceiptMimeType,
   TaxRecordCap,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
-import { decryptReceiptData, encryptReceiptData, isEncryptedToken } from "@flump/banking/server";
-import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -15,13 +15,30 @@ import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
-import { sniffReceiptMime, validateReceipt } from "../../security/receipt-validation";
+import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
+import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
+import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import {
+  abandonReceiptKey,
+  claimReceiptKey,
+  getReceiptObject,
+  putReceiptObject,
+  reserveReceiptKey,
+} from "../../receipts/receipt-objects";
+import {
+  sniffReceiptMime,
+  validateReceipt,
+  validateReceiptFilename,
+  validateReceiptUpload,
+} from "../../security/receipt-validation";
+import {
+  assertReceiptAllowance,
   assertTaxAccountLinks,
   createTaxRecordWith,
   isIsoCalendarDate,
   pickTaxRecordFields,
   rethrowAccountLinkError,
+  saveTaxRecordReceiptIn,
   UUID_PATTERN,
   withAnnualEndDate,
   writeTaxRecordUpdate,
@@ -49,19 +66,22 @@ export interface ReceiptFile {
 /**
  * Maximum tax records (and capPreviousRecordIds items) accepted by one `POST tax-records/bulk`
  * request. A copied tax year or CSV import is a few dozen rows; 500 leaves ample headroom while
- * bounding the work done per request even though the route accepts an 8mb body. It is the
+ * bounding the work done per request. It is the
  * contract's own cap, re-checked here so it holds with CONTRACT_MODE=off.
  */
 export const MAX_BULK_TAX_RECORDS = CONTRACT_MAX_BULK_TAX_RECORDS;
 
-/** Tax record as returned to clients: never carries the receipt bytes. */
-export type TaxRecordResponse = Omit<TaxRecord, "receiptData"> & { hasReceipt: boolean };
+/** Tax record as returned to clients: never the receipt bytes, its object key or its size. */
+export type TaxRecordResponse = Omit<TaxRecord, "receiptData" | "receiptKey" | "receiptSize"> & {
+  hasReceipt: boolean;
+};
 
 export const toTaxRecordResponse = (record: TaxRecord): TaxRecordResponse => {
-  const { receiptData, ...rest } = record;
-  // receiptData is `select: false`, so reads carry the metadata only; writes carry the data.
+  const { receiptData, receiptKey, receiptSize: _size, ...rest } = record;
+  // The receipt columns are `select: false`, so reads carry the metadata only.
   const hasReceipt =
     (receiptData !== undefined && receiptData !== null) ||
+    (receiptKey !== undefined && receiptKey !== null) ||
     Boolean(rest.receiptFilename && rest.receiptMimeType);
   // An insert leaves unset nullable columns undefined on the saved entity (JSON would drop the
   // key), so they are normalised to null: create, bulk and reads all return the same shape.
@@ -76,6 +96,41 @@ export const toTaxRecordResponse = (record: TaxRecord): TaxRecordResponse => {
   };
 };
 
+/** The file name a receipt upload carries, else `receipt.<ext>` for its type. */
+const EXTENSION: Record<ReceiptMimeType, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+};
+
+/** The upload's file name from its percent-encoded header; 400 when it does not decode or fails. */
+const receiptFilenameFrom = (header: unknown, mime: ReceiptMimeType): string => {
+  if (header === undefined || header === null || header === "") {
+    return `receipt.${EXTENSION[mime]}`;
+  }
+  // A repeated header arrives as a list: refused like any other malformed name.
+  if (typeof header !== "string") {
+    throw new BadRequestException("Invalid receipt filename");
+  }
+  let name: string;
+  try {
+    name = decodeURIComponent(header);
+  } catch {
+    throw new BadRequestException("Invalid receipt filename");
+  }
+  validateReceiptFilename(name);
+  return name;
+};
+
+/** One receipt upload, as `PUT tax-records/:id/receipt` receives it. */
+export interface ReceiptUpload {
+  body: unknown;
+  contentType: unknown;
+  filenameHeader: unknown;
+  expected: Date | undefined;
+}
+
 export interface BulkTaxRecordsBody {
   records: Array<Partial<TaxRecord>>;
   capPreviousRecordIds?: Array<TaxRecordCap>;
@@ -83,13 +138,13 @@ export interface BulkTaxRecordsBody {
 
 @Injectable()
 export class TaxService {
-  private readonly logger = new Logger(TaxService.name);
-
   constructor(
     @InjectRepository(TaxRecord)
     private readonly taxRecordRepository: Repository<TaxRecord>,
     @InjectRepository(Account)
     private readonly accountRepository: TaxAccountReads,
+    @Inject(RECEIPT_OBJECT_STORE) private readonly receiptStore: ReceiptObjectStore,
+    private readonly receiptCleanup: ReceiptCleanup,
   ) {}
 
   /**
@@ -131,15 +186,7 @@ export class TaxService {
       }
     }
     const picked = Array.isArray(body?.records)
-      ? body.records.map((r) => {
-          const item = withAnnualEndDate({ ...pickTaxRecordFields(r), userId });
-          if (typeof item.receiptData === "string" && item.receiptData.length > 0) {
-            const id = item.id ?? randomUUID();
-            item.id = id;
-            item.receiptData = encryptReceiptData(item.receiptData, id);
-          }
-          return item;
-        })
+      ? body.records.map((r) => withAnnualEndDate({ ...pickTaxRecordFields(r), userId }))
       : [];
     if (caps.length === 0 && picked.length === 0) {
       return [];
@@ -179,71 +226,81 @@ export class TaxService {
   }
 
   /**
-   * The receipt bytes, scoped by `{ id, userId }`. Re-validates the stored data, so a legacy row
-   * that fails the N14 rules is a 404 rather than served content. A valid legacy plaintext receipt
-   * (one `EncryptTaxReceipts1795200000000` did not reach) is encrypted in place on this first read
-   * and then served.
+   * The receipt file, scoped by `{ id, userId }`. A receipt in object storage is decrypted for
+   * this record (another record's object never decrypts) and its type sniffed again. A receipt the
+   * move job has not reached yet is read from the legacy `receipt_data` column and re-validated.
+   * Anything that fails is a 404 rather than served content.
    */
   async readReceipt(userId: string, id: string): Promise<ReceiptFile> {
     const record = await this.taxRecordRepository.findOne({
       where: { id, userId },
-      select: { id: true, receiptFilename: true, receiptMimeType: true, receiptData: true },
+      select: {
+        id: true,
+        receiptFilename: true,
+        receiptMimeType: true,
+        receiptKey: true,
+        receiptData: true,
+      },
     });
     const notFound = new NotFoundException("Receipt not found");
+    if (record?.receiptKey) {
+      let bytes: Buffer | null;
+      try {
+        bytes = await getReceiptObject(this.receiptStore, record.receiptKey, record.id);
+      } catch {
+        throw notFound;
+      }
+      const type = bytes ? sniffReceiptMime(bytes) : null;
+      if (!bytes || !type) {
+        throw notFound;
+      }
+      return { bytes, type, filename: record.receiptFilename ?? null };
+    }
     if (!record?.receiptData) {
       throw notFound;
     }
-    const legacyPlaintext = !isEncryptedToken(record.receiptData);
-    let plaintextReceipt: string;
-    let mime: ReturnType<typeof validateReceipt>;
-    try {
-      plaintextReceipt = legacyPlaintext
-        ? record.receiptData
-        : decryptReceiptData(record.receiptData, record.id);
-      mime = validateReceipt({
-        receiptFilename: record.receiptFilename,
-        receiptMimeType: record.receiptMimeType,
-        receiptData: plaintextReceipt,
-      });
-    } catch {
-      throw notFound;
-    }
-    const bytes = Buffer.from(plaintextReceipt.slice(plaintextReceipt.indexOf(",") + 1), "base64");
-    const type = mime ?? sniffReceiptMime(bytes);
-    if (!type) {
-      throw notFound;
-    }
-    if (legacyPlaintext) {
-      await this.encryptLegacyReceipt(userId, record.id, plaintextReceipt);
-    }
-    return { bytes, type, filename: record.receiptFilename ?? null };
+    return legacyReceiptFile(record, notFound);
   }
 
   /**
-   * Writes back the encrypted form of a legacy plaintext receipt. Only a row still holding that
-   * exact plaintext is rewritten (a concurrent upload wins), and `updated_at` is kept so a read
-   * does not change the record's ETag. A failure is logged and the read still succeeds: the next
-   * read tries again.
+   * Stores an uploaded receipt (`PUT tax-records/:id/receipt`): checks type, size and name, then
+   * the record and the allowance (a quick refusal before any upload), encrypts the bytes for the
+   * record, writes them under a new opaque key and saves the key on the record. The key is queued
+   * for deletion before the write, and the save removes that entry in its own transaction, so an
+   * object whose save failed (or never ran) is deleted by the clean-up.
    */
-  private async encryptLegacyReceipt(userId: string, id: string, plaintext: string): Promise<void> {
+  async uploadReceipt(userId: string, id: string, upload: ReceiptUpload): Promise<TaxRecord> {
+    const bytes = Buffer.isBuffer(upload.body) ? upload.body : Buffer.alloc(0);
+    const mimeType = validateReceiptUpload(bytes, upload.contentType);
+    const filename = receiptFilenameFrom(upload.filenameHeader, mimeType);
+    const manager = this.taxRecordRepository.manager;
+    if (!(await this.taxRecordRepository.exists({ where: { id, userId } }))) {
+      throw new NotFoundException("Tax record not found");
+    }
+    await assertReceiptAllowance(manager, userId, id, bytes.length);
+
+    const key = await reserveReceiptKey(manager);
     try {
-      await this.taxRecordRepository
-        .createQueryBuilder()
-        .update()
-        .set({
-          receiptData: encryptReceiptData(plaintext, id),
-          updatedAt: () => '"updated_at"',
-        })
-        .where(`"id" = :id AND "user_id" = :userId AND "receipt_data" = :plaintext`, {
-          id,
+      await putReceiptObject(this.receiptStore, key, id, bytes);
+      const { record, replaced } = await manager.transaction(async (em) => {
+        const saved = await saveTaxRecordReceiptIn(
+          em,
           userId,
-          plaintext,
-        })
-        .execute();
+          id,
+          { key, size: bytes.length, mimeType, filename },
+          upload.expected,
+        );
+        await claimReceiptKey(em, key);
+        return saved;
+      });
+      if (replaced) {
+        this.receiptCleanup.kick();
+      }
+      return record;
     } catch (error) {
-      this.logger.warn(
-        `Could not encrypt a legacy plaintext receipt on read: ${error instanceof Error ? error.name : "unknown error"}`,
-      );
+      await abandonReceiptKey(manager, key);
+      this.receiptCleanup.kick();
+      throw error;
     }
   }
 
@@ -276,7 +333,9 @@ export class TaxService {
 
   async deleteRecord(userId: string, id: string): Promise<{ success: boolean }> {
     const record = await this.getRecord(userId, id);
+    // The trigger on tax_records queues the receipt's object in the same statement.
     await this.taxRecordRepository.remove(record);
+    this.receiptCleanup.kick();
     return { success: true };
   }
 
@@ -287,4 +346,33 @@ export class TaxService {
     }
     return manager.transaction((em) => work(em.getRepository(TaxRecord)));
   }
+}
+
+/**
+ * A receipt still in the legacy `receipt_data` column (encrypted text, or plaintext from before
+ * SEC-D), re-validated by the old data URL rules. The move job takes these to object storage.
+ */
+function legacyReceiptFile(
+  record: Pick<TaxRecord, "id" | "receiptFilename" | "receiptMimeType" | "receiptData">,
+  notFound: NotFoundException,
+): ReceiptFile {
+  const stored = record.receiptData ?? "";
+  let plaintext: string;
+  let mime: ReturnType<typeof validateReceipt>;
+  try {
+    plaintext = isEncryptedToken(stored) ? decryptReceiptData(stored, record.id) : stored;
+    mime = validateReceipt({
+      receiptFilename: record.receiptFilename,
+      receiptMimeType: record.receiptMimeType,
+      receiptData: plaintext,
+    });
+  } catch {
+    throw notFound;
+  }
+  const bytes = Buffer.from(plaintext.slice(plaintext.indexOf(",") + 1), "base64");
+  const type = mime ?? sniffReceiptMime(bytes);
+  if (!type) {
+    throw notFound;
+  }
+  return { bytes, type, filename: record.receiptFilename ?? null };
 }

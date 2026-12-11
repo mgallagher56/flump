@@ -361,10 +361,16 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       frequency: "one-off",
       date: "2025-06-01",
       notes: "A secret note",
-      receiptFilename: "a.pdf",
-      receiptData: `data:application/pdf;base64,${Buffer.from("%PDF-1.4\nsecret receipt").toString("base64")}`,
     });
     expect(taxRecord.status).toBe(201);
+    const stored = await h.upload(
+      `/tax-records/${taxRecord.body.id}/receipt`,
+      h.tokens.a,
+      Buffer.from("%PDF-1.4\nsecret receipt"),
+      "application/pdf",
+      "a.pdf",
+    );
+    expect(stored.status).toBe(200);
     const receipt = Buffer.from("%PDF-1.4\nsecret receipt").toString("base64");
 
     // Control: the owner reaches the data, so the absence below is meaningful.
@@ -525,10 +531,16 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         frequency: "one-off",
         date: "2025-06-01",
         notes: "A secret note",
-        receiptFilename: "a.pdf",
-        receiptData: `data:application/pdf;base64,${receipt}`,
       });
       expect(taxRecord.status).toBe(201);
+      const stored = await h.upload(
+        `/tax-records/${taxRecord.body.id}/receipt`,
+        h.tokens.a,
+        Buffer.from(receipt, "base64"),
+        "application/pdf",
+        "a.pdf",
+      );
+      expect(stored.status).toBe(200);
 
       const asA = await input(`Bearer ${patA.rawToken}`);
       expect(asA.status).toBe(200);

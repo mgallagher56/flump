@@ -1,13 +1,24 @@
-import { ETAG_HEADER, IDEMPOTENT_REPLAYED_HEADER, NEXT_CURSOR_HEADER } from "@flump/api-contract";
+import {
+  ETAG_HEADER,
+  IDEMPOTENT_REPLAYED_HEADER,
+  NEXT_CURSOR_HEADER,
+  RECEIPT_MAX_PDF_BYTES,
+  RECEIPT_MIME_TYPES,
+} from "@flump/api-contract";
 import type { INestApplication } from "@nestjs/common";
-import { json } from "express";
+import { json, raw } from "express";
 import helmet from "helmet";
 import { resolveCorsOrigins } from "./cors.config";
 import { v1AliasMiddleware } from "./v1-alias.middleware";
 
 export const DEFAULT_JSON_LIMIT = "1mb";
-/** Tax-record routes receive base64 receipts, so they get a larger body limit. */
-export const TAX_JSON_LIMIT = "8mb";
+/**
+ * A receipt upload (`PUT tax-records/:id/receipt`) is the file's own bytes, read only when the
+ * Content-Type is a receipt type, up to the largest per-type cap (a PDF). The route then holds
+ * each type to its own cap. Receipts no longer travel inside JSON, so every JSON body, the tax
+ * routes' included, has the default limit.
+ */
+export const RECEIPT_RAW_LIMIT = RECEIPT_MAX_PDF_BYTES;
 const TAX_ROUTE_PREFIX = "/tax-records";
 
 export function parseTrustProxyHops(raw: string | undefined): number | undefined {
@@ -96,6 +107,6 @@ export function applySecurity(
       xPoweredBy: false,
     }),
   );
-  app.use(TAX_ROUTE_PREFIX, json({ limit: TAX_JSON_LIMIT }));
+  app.use(TAX_ROUTE_PREFIX, raw({ type: [...RECEIPT_MIME_TYPES], limit: RECEIPT_RAW_LIMIT }));
   app.use(json({ limit: DEFAULT_JSON_LIMIT }));
 }

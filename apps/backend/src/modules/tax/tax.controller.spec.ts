@@ -4,7 +4,7 @@ import {
   TaxRecordDto,
 } from "@flump/api-contract";
 import type { TaxRecordCap } from "@flump/api-contract";
-import { decryptReceiptData, encryptReceiptData } from "@flump/banking/server";
+import { encryptReceiptBytes, encryptReceiptData } from "@flump/banking/server";
 import {
   BadRequestException,
   NotFoundException,
@@ -13,9 +13,12 @@ import {
 } from "@nestjs/common";
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 import type { Account } from "../../entities/account.entity";
+import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
+import { RATE_LIMIT_CLASS } from "../../security/rate-limit.decorator";
 import { fakeRepository } from "../../testing/fake-repository";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { at } from "../../testing/must";
+import { receiptStoreDeps } from "../../testing/receiptStoreDeps";
 import { withManager } from "../../testing/with-manager";
 import { MAX_BULK_TAX_RECORDS, TaxController } from "./tax.controller";
 import { TaxService } from "./tax.service";
@@ -26,7 +29,9 @@ import { TaxService } from "./tax.service";
  * spec).
  */
 const taxController = (taxRepo: unknown, _profileRepo?: unknown) =>
-  new TaxController(new TaxService(taxRepo as never, fakeRepository<Account>()));
+  new TaxController(
+    new TaxService(taxRepo as never, fakeRepository<Account>(), ...receiptStoreDeps()),
+  );
 
 const setup = () => {
   const victim = { id: "r-A", userId: "userA", name: "Rent", amount: 100, endDate: null };
@@ -473,9 +478,10 @@ describe("TaxController receipt validation (E20-N14)", () => {
     expect(repo.save).toHaveBeenCalledTimes(1);
   });
 
-  it("accepts a valid PDF receipt", async () => {
-    const { controller } = makeController();
+  it("refuses a receipt inside the JSON body on create and patch, writing nothing", async () => {
+    const { controller, repo } = makeController();
     const pdf = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 body").toString("base64")}`;
+    const moved = { response: { code: "receipt_upload_moved" } };
     await expect(
       controller.createTaxRecord(req, {
         ...base,
@@ -483,16 +489,15 @@ describe("TaxController receipt validation (E20-N14)", () => {
         receiptMimeType: "application/pdf",
         receiptData: pdf,
       }),
-    ).resolves.toBeDefined();
+    ).rejects.toMatchObject(moved);
+    await expect(controller.updateTaxRecord(req, "r1", { receiptData: pdf })).rejects.toMatchObject(
+      moved,
+    );
+    expect(repo.save).not.toHaveBeenCalled();
   });
 
-  it("normalises the MIME type and nulls receipt fields when data is cleared", async () => {
+  it("nulls every receipt field when the data is cleared", async () => {
     const { controller, repo } = makeController();
-    const pdf = `data:APPLICATION/PDF;base64,${Buffer.from("%PDF-1.4 body").toString("base64")}`;
-    await controller.createTaxRecord(req, { ...base, receiptData: pdf });
-    expect(repo.create).toHaveBeenLastCalledWith(
-      expect.objectContaining({ receiptMimeType: "application/pdf" }),
-    );
     await controller.createTaxRecord(req, {
       ...base,
       receiptData: null,
@@ -500,7 +505,13 @@ describe("TaxController receipt validation (E20-N14)", () => {
       receiptFilename: "a.pdf",
     });
     expect(repo.create).toHaveBeenLastCalledWith(
-      expect.objectContaining({ receiptData: null, receiptMimeType: null, receiptFilename: null }),
+      expect.objectContaining({
+        receiptData: null,
+        receiptKey: null,
+        receiptSize: null,
+        receiptMimeType: null,
+        receiptFilename: null,
+      }),
     );
   });
 
@@ -508,6 +519,7 @@ describe("TaxController receipt validation (E20-N14)", () => {
     const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
     const PNG_URL = `data:image/png;base64,${PNG_BYTES.toString("base64")}`;
     const ENCRYPTED_PNG_R_A = encryptReceiptData(PNG_URL, "r-A");
+    const OBJECT_KEY = `receipts/${"0f".repeat(16)}`;
     const withReceipt = {
       id: "r-A",
       userId: "userA",
@@ -538,27 +550,29 @@ describe("TaxController receipt validation (E20-N14)", () => {
       expect(detail).not.toHaveProperty("receiptData");
     });
 
-    it("create and patch responses omit receiptData and report hasReceipt", async () => {
+    it("create and patch responses omit the receipt columns and report hasReceipt", async () => {
       const repo = createInMemoryRepository([]);
       const controller = taxController(withManager(repo), {});
-      const created = await controller.createTaxRecord(userA, {
-        name: "x",
+      const created = await controller.createTaxRecord(userA, { name: "x" } as never);
+      expect(created.hasReceipt).toBe(false);
+      // As an upload leaves the row: key, size, type and name.
+      Object.assign(at(repo.rows, 0), {
+        receiptKey: OBJECT_KEY,
+        receiptSize: PNG_BYTES.length,
         receiptFilename: "a.png",
-        receiptData: PNG_URL,
-      } as never);
-      expect(created.hasReceipt).toBe(true);
-      expect(created).not.toHaveProperty("receiptData");
+        receiptMimeType: "image/png",
+      });
 
       const patched = await controller.updateTaxRecord(userA, created.id, { amount: 5 });
       expect(patched.hasReceipt).toBe(true);
-      expect(patched).not.toHaveProperty("receiptData");
-      const storedAfterPatch = at(repo.rows, 0).receiptData as string;
-      expect(storedAfterPatch).toMatch(/^v1:/);
-      expect(decryptReceiptData(storedAfterPatch, created.id)).toBe(PNG_URL);
+      for (const column of ["receiptData", "receiptKey", "receiptSize"]) {
+        expect(patched).not.toHaveProperty(column);
+      }
+      expect(at(repo.rows, 0).receiptKey).toBe(OBJECT_KEY);
 
       const cleared = await controller.updateTaxRecord(userA, created.id, { receiptData: null });
       expect(cleared.hasReceipt).toBe(false);
-      expect(at(repo.rows, 0).receiptData).toBeNull();
+      expect(at(repo.rows, 0)).toMatchObject({ receiptKey: null, receiptSize: null });
     });
 
     it("PATCH ignores a client-sent filename or MIME type without receiptData", async () => {
@@ -641,52 +655,89 @@ describe("TaxController receipt validation (E20-N14)", () => {
       await expect(controller.getReceipt(userA, "r-L")).rejects.toThrow(NotFoundException);
     });
 
-    it("encrypts receipt_data on create and round-trips through getReceipt, rejecting cross-record AAD swaps (SEC-D)", async () => {
-      const repo = createInMemoryRepository([]);
-      const controller = taxController(withManager(repo), {});
-
-      const created = await controller.createTaxRecord(userA, {
+    it("GET receipt decrypts an object for its own record only, and still serves legacy rows (SEC-D)", async () => {
+      const store = new InMemoryReceiptObjectStore();
+      await store.put(OBJECT_KEY, encryptReceiptBytes(PNG_BYTES, "r-O"));
+      const objectRow = {
+        id: "r-O",
+        userId: "userA",
         name: "Tools",
-        type: "expense",
-        source: "self-employed",
-        category: "office_costs",
-        amount: 42,
-        frequency: "one-off",
-        date: "2026-04-10",
-        receiptFilename: "tools.png",
-        receiptData: PNG_URL,
-      } as never);
-
-      const stored = at(repo.rows, 0);
-      expect(typeof stored.receiptData).toBe("string");
-      expect(stored.receiptData as string).toMatch(/^v1:/);
-      expect(stored.receiptData as string).not.toContain(PNG_BYTES.toString("base64"));
-
-      // Round-trip decryption via getReceipt
-      const file = await controller.getReceipt(userA, created.id);
-      expect(await read(file)).toEqual(PNG_BYTES);
-
-      // Cross-record AAD rejection: copying r-A's ciphertext onto r-B must fail decryption.
-      repo.rows.push({
-        id: "r-B",
-        userId: "userA",
-        name: "Swapped",
         receiptFilename: "tools.png",
         receiptMimeType: "image/png",
-        receiptData: stored.receiptData,
-      });
+        receiptKey: OBJECT_KEY,
+        receiptSize: PNG_BYTES.length,
+        receiptData: null,
+      };
+      const repo = createInMemoryRepository([
+        objectRow,
+        // Another record pointing at r-O's object: the record id AAD refuses it.
+        { ...objectRow, id: "r-B", name: "Swapped" },
+        // A legacy plaintext row the move job has not reached.
+        {
+          id: "r-plain",
+          userId: "userA",
+          name: "Legacy",
+          receiptFilename: "tools.png",
+          receiptMimeType: "image/png",
+          receiptData: PNG_URL,
+        },
+      ]);
+      const controller = new TaxController(
+        new TaxService(
+          withManager(repo) as never,
+          fakeRepository<Account>(),
+          ...receiptStoreDeps(store),
+        ),
+      );
+      expect(await read(await controller.getReceipt(userA, "r-O"))).toEqual(PNG_BYTES);
       await expect(controller.getReceipt(userA, "r-B")).rejects.toThrow(NotFoundException);
-
-      // Legacy plaintext receiptData is served (and encrypted in place, see tax.service.spec).
-      repo.rows.push({
-        id: "r-plain",
-        userId: "userA",
-        name: "Legacy",
-        receiptFilename: "tools.png",
-        receiptMimeType: "image/png",
-        receiptData: PNG_URL,
-      });
+      await expect(controller.getReceipt(userB, "r-O")).rejects.toThrow(NotFoundException);
       expect(await read(await controller.getReceipt(userA, "r-plain"))).toEqual(PNG_BYTES);
+    });
+
+    it("PUT receipt takes a UUID, its own rate class, and passes the headers and If-Match on", async () => {
+      const params = Reflect.getMetadata(
+        "__routeArguments__",
+        TaxController,
+        "uploadReceipt",
+      ) as Record<string, { data: string; pipes: Array<unknown> }>;
+      const idArg = Object.values(params).find((a) => a.data === "id");
+      expect(idArg?.pipes.some((p) => p instanceof ParseUUIDPipe)).toBe(true);
+      expect(Reflect.getMetadata(RATE_LIMIT_CLASS, TaxController.prototype.uploadReceipt)).toBe(
+        "receiptWrite",
+      );
+      const service = {
+        uploadReceipt: vi.fn().mockResolvedValue({
+          id: "r-A",
+          userId: "userA",
+          receiptFilename: "a.pdf",
+          receiptMimeType: "application/pdf",
+          receiptKey: OBJECT_KEY,
+          receiptSize: 9,
+          updatedAt: new Date("2026-12-01T10:00:00.000Z"),
+        }),
+      };
+      const controller = new TaxController(service as never);
+      const res = { setHeader: vi.fn() };
+      const body = Buffer.from("%PDF-1.4\n");
+      const answer = await controller.uploadReceipt(
+        userA,
+        "r-A",
+        body,
+        "application/pdf",
+        "a.pdf",
+        undefined,
+        res as never,
+      );
+      expect(service.uploadReceipt).toHaveBeenCalledWith("userA", "r-A", {
+        body,
+        contentType: "application/pdf",
+        filenameHeader: "a.pdf",
+        expected: undefined,
+      });
+      expect(answer).toMatchObject({ hasReceipt: true, receiptFilename: "a.pdf" });
+      expect(answer).not.toHaveProperty("receiptKey");
+      expect(res.setHeader).toHaveBeenCalledWith("ETag", expect.stringContaining("2026"));
     });
   });
 });
