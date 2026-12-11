@@ -6,6 +6,7 @@ import {
   UpdateBalanceChangeRequest,
   Uuid,
 } from "@flump/api-contract";
+import { ConflictException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
@@ -14,6 +15,7 @@ import type {
   ReviewField,
   ReviewValue,
 } from "../../changes/change-handler";
+import { withChangeRefusal } from "../../changes/change-handler";
 import { checkInMemory } from "../../changes/dry-run";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -31,7 +33,7 @@ import {
   updateBalanceIn,
 } from "./balance-writes";
 import type { StoredBalance } from "./balance-writes";
-import { monthKey } from "./london-date";
+import { londonYearMonth, monthKey } from "./london-date";
 
 /** account_details ids are int4: 1 to 2147483647, digits only. */
 const MAX_INT4 = 2_147_483_647;
@@ -78,6 +80,67 @@ const MONTH_NAMES = [
 function monthLabel(key: string): string {
   const [year = Number.NaN, month = Number.NaN] = key.split("-").map(Number);
   return `${MONTH_NAMES[month - 1] ?? ""} ${year}`;
+}
+
+/**
+ * The one place the bank month rule lives (owner decision pending; the recommended option is
+ * built, 11 Dec 2026). On a bank-connected account an agent may add or edit only the current
+ * month's balance, the month the account page's Update balance writes (`upsertCurrentMonthHistory`
+ * in `account-writes.ts`), on the London calendar. Past months come from the bank, as the check-in
+ * and History show them read-only. To allow every month in the History window, return false here.
+ * `now` is for tests: callers leave it out and read the clock.
+ */
+export function isBankMonthLocked(month: string, connected: boolean, now?: Date): boolean {
+  return connected && month !== monthKey(londonYearMonth(now));
+}
+
+/** Whether the bank month rule refuses a write to this account's month now (see above). */
+async function bankMonthRefused(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+  month: string,
+): Promise<boolean> {
+  // The current month is open whatever the connection, so it reads no row.
+  if (!isBankMonthLocked(month, true)) {
+    return false;
+  }
+  return isBankConnectedAccount(em, userId, accountId.toLowerCase());
+}
+
+/**
+ * The bank month rule again inside the write, under the account's row lock (taken first, as every
+ * snapshot write does): a bank connection made after the commit's check is seen here.
+ */
+async function assertBankMonthOpen(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+  month: string,
+): Promise<void> {
+  if (!isBankMonthLocked(month, true)) {
+    return;
+  }
+  const account = await em.getRepository(Account).findOne({
+    where: { id: accountId.toLowerCase(), userId },
+    select: { id: true, connectionId: true },
+    lock: { mode: "pessimistic_write" },
+  });
+  if (account && isBankMonthLocked(month, Boolean(account.connectionId))) {
+    throw withChangeRefusal(
+      new ConflictException({
+        code: "conflict",
+        message: "Past months on a bank-connected account come from the bank.",
+      }),
+      "bank_month_locked",
+    );
+  }
+}
+
+/** The month and account of a staged edit's target, from the prior staging read. */
+function editTarget(prior: JsonObject | undefined): { accountId: string; month: string } | null {
+  const parsed = PriorShape.safeParse(prior ?? {});
+  return parsed.success ? { accountId: parsed.data.accountId, month: parsed.data.month } : null;
 }
 
 /** The value's reviewable facts. The account id stays for staging's checks; it is never shown. */
@@ -193,7 +256,8 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       return null;
     }
     // Owner, 10 Dec 2026: a bank-connected account's balances come from the bank. An agent may
-    // propose an edit (the app's own manual override, E30 D7) but never a delete.
+    // propose an edit of the current month only (the app's own manual override, E30 D7; see
+    // isBankMonthLocked) but never a delete.
     const connected = await isBankConnectedAccount(em, userId, row.accountId);
     return {
       etag: etagFor(row.updatedAt),
@@ -205,7 +269,10 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   async checkFields(em, userId, change) {
     if (change.action === "edit") {
       // The month, the account and the date stay as stored; the schema checked the value.
-      return null;
+      const target = editTarget(change.prior);
+      return target && (await bankMonthRefused(em, userId, target.accountId, target.month))
+        ? { code: "bank_month_locked" }
+        : null;
     }
     const sent = Object.keys(change.fields);
     const { accountId, month, value } = change.fields;
@@ -223,6 +290,9 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
     if (!account) {
       return { field: "accountId" };
     }
+    if (await bankMonthRefused(em, userId, account.id, month)) {
+      return { code: "bank_month_locked", field: "month" };
+    }
     if (await findBalanceForMonth(em, userId, account.id, month)) {
       return { code: "month_recorded", field: "month" };
     }
@@ -230,6 +300,13 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   },
 
   async recheck(em, userId, change) {
+    if (change.action === "edit") {
+      // The account may have been connected to a bank since staging, or the month may have ended.
+      const target = editTarget(change.prior);
+      return target && (await bankMonthRefused(em, userId, target.accountId, target.month))
+        ? { code: "bank_month_locked" }
+        : null;
+    }
     if (change.action !== "add") {
       return null;
     }
@@ -241,6 +318,9 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
     const account = await em.getRepository(Account).exists({ where: { id: accountId, userId } });
     if (!account) {
       return { field: "accountId" };
+    }
+    if (await bankMonthRefused(em, userId, accountId, parsed.data.month)) {
+      return { code: "bank_month_locked", field: "month" };
     }
     // A value recorded for the month since staging (a check-in, a sync): the add would replace it.
     return (await findBalanceForMonth(em, userId, accountId, parsed.data.month))
@@ -255,6 +335,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
 
   async applyAdd(em, userId, fields) {
     // The balance the add may replace (it follows the newest month), for the undo to put back.
+    await assertBankMonthOpen(em, userId, fields.accountId, fields.month);
     const balanceBefore = await storedAccountBalance(em, userId, fields.accountId);
     const row = await addBalanceIn(em, userId, fields);
     return {
@@ -278,6 +359,11 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   },
 
   async applyEdit(em, userId, id, fields, expected) {
+    // Only an agent's edit comes here (an undo writes through putBackBalanceIn), so the rule holds.
+    const stored = await findBalance(em, userId, Number(id));
+    if (stored) {
+      await assertBankMonthOpen(em, userId, stored.accountId, monthKey(stored));
+    }
     const row = await updateBalanceIn(em, userId, Number(id), fields, expected);
     return { updatedAt: row.updatedAt };
   },

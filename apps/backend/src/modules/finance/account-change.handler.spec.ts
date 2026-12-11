@@ -2,7 +2,7 @@ import type { UpdateAccountChangeRequest } from "@flump/api-contract";
 import { DataSource } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
-import { balanceHandler } from "../snapshots/balance-change.handler";
+import { balanceHandler, isBankMonthLocked } from "../snapshots/balance-change.handler";
 import { accountHandler } from "./account-change.handler";
 import { savingsGoalHandler } from "./savings-goal-change.handler";
 
@@ -143,5 +143,33 @@ describe("balance and goal handlers", () => {
     expect(names("connected")).toContain("bankBalance");
     expect(names("manual")).not.toContain("bankBalance");
     expect(names("manual")).toContain("value");
+  });
+});
+
+describe("isBankMonthLocked: which months of a bank-connected account an agent may change", () => {
+  // 11 December 2026, midday in London.
+  const december = new Date("2026-12-11T12:00:00Z");
+
+  it("leaves the current month open, as the account page's Update balance writes it", () => {
+    expect(isBankMonthLocked("2026-12", true, december)).toBe(false);
+  });
+
+  it.each(["2026-11", "2026-01", "2000-01"])(
+    "locks %s, a past month, which comes from the bank",
+    (month) => {
+      expect(isBankMonthLocked(month, true, december)).toBe(true);
+    },
+  );
+
+  it("locks no month of an account with no bank connection", () => {
+    expect(isBankMonthLocked("2026-01", false, december)).toBe(false);
+    expect(isBankMonthLocked("2026-12", false, december)).toBe(false);
+  });
+
+  it("reads the current month on the London clock, not UTC", () => {
+    // 23:30 UTC on 31 March 2026 is 00:30 on 1 April in London (BST): April is current.
+    const londonApril = new Date("2026-03-31T23:30:00Z");
+    expect(isBankMonthLocked("2026-04", true, londonApril)).toBe(false);
+    expect(isBankMonthLocked("2026-03", true, londonApril)).toBe(true);
   });
 });

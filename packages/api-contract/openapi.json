@@ -9556,7 +9556,8 @@
                                 "has_mortgage",
                                 "home_pair_type",
                                 "month_recorded",
-                                "deleted_in_set"
+                                "deleted_in_set",
+                                "bank_month_locked"
                               ],
                               "type": "string"
                             },
@@ -10057,7 +10058,8 @@
                               "has_mortgage",
                               "home_pair_type",
                               "month_recorded",
-                              "deleted_in_set"
+                              "deleted_in_set",
+                              "bank_month_locked"
                             ],
                             "type": "string"
                           },
@@ -10487,7 +10489,8 @@
                               "has_mortgage",
                               "home_pair_type",
                               "month_recorded",
-                              "deleted_in_set"
+                              "deleted_in_set",
+                              "bank_month_locked"
                             ],
                             "type": "string"
                           },
@@ -10939,7 +10942,8 @@
                               "has_mortgage",
                               "home_pair_type",
                               "month_recorded",
-                              "deleted_in_set"
+                              "deleted_in_set",
+                              "bank_month_locked"
                             ],
                             "type": "string"
                           },
@@ -11468,7 +11472,8 @@
                               "has_mortgage",
                               "home_pair_type",
                               "month_recorded",
-                              "deleted_in_set"
+                              "deleted_in_set",
+                              "bank_month_locked"
                             ],
                             "type": "string"
                           },
@@ -11842,7 +11847,8 @@
                               "has_mortgage",
                               "home_pair_type",
                               "month_recorded",
-                              "deleted_in_set"
+                              "deleted_in_set",
+                              "bank_month_locked"
                             ],
                             "type": "string"
                           },
