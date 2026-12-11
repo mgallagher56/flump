@@ -30,7 +30,9 @@ const FIRST_SCREEN_ONLY = [/^6-pages-marketing-homepage--/];
 
 /** Two frames, so layout and any resize handlers have caught up with a viewport change. */
 const settle = (): Promise<void> =>
-  new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+  new Promise((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => done()));
+  });
 
 const VIEWPORT_UNIT = /\d(?:s|l|d)?v(?:h|w|min|max|b|i)\b/;
 const CUSTOM_PROPERTY = /var\(\s*(--[\w-]+)/g;
@@ -57,8 +59,8 @@ function styleRules(): Array<CSSStyleRule> {
       if (rule instanceof CSSStyleRule) {
         found.push(rule);
       }
-      if ("cssRules" in rule) {
-        visit((rule as CSSGroupingRule).cssRules);
+      if (rule instanceof CSSGroupingRule) {
+        visit(rule.cssRules);
       }
     }
   };
@@ -152,7 +154,8 @@ afterEach(async (context) => {
   // units (min-height 100vh, the home journey's stops) are first pinned to what they are at the
   // normal viewport, as a full-page shot keeps them, or the page would grow with the viewport.
   const { innerWidth: width, innerHeight: height } = window;
-  const storyId = (context.task.meta as { storyId?: string }).storyId ?? "";
+  const { meta } = context.task;
+  const storyId = "storyId" in meta && typeof meta.storyId === "string" ? meta.storyId : "";
   if (root instanceof HTMLElement && FIRST_SCREEN_ONLY.some((id) => id.test(storyId))) {
     window.scrollTo(0, 0);
     const { maxHeight, overflow } = root.style;
