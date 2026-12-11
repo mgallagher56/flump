@@ -85,7 +85,16 @@ describe("PrivacyPage", () => {
     const clients = screen.getByRole("region", { name: "Details about your clients" });
     expect(clients.textContent).toContain("email address and postal address");
     expect(clients.textContent).toContain("You decide what goes in");
-    expect(clients.textContent).toContain("The AI connection cannot read invoices or work logs.");
+    // Privacy notice 0.7: list_invoices and list_work_log read invoices and work logs, never a
+    // client's email or address, and a client name on an invoice only with names included; a
+    // staging connection can propose client details on a draft invoice.
+    expect(clients.textContent).not.toContain("cannot read invoices or work logs");
+    expect(clients.textContent).toContain(
+      "The AI connection can read your invoices and work logs, but never your clients' email or postal addresses. It reads a client's name on an invoice only if you include names.",
+    );
+    expect(clients.textContent).toContain(
+      "it can propose client details on a draft invoice. Nothing is saved until you save it in Flump.",
+    );
     expect(clients.textContent).toContain(
       "Issued and paid invoices cannot be deleted one at a time.",
     );
@@ -96,6 +105,20 @@ describe("PrivacyPage", () => {
     // and the PDF and CSV files it shares are deleted when the share menu closes.
     expect(clients.textContent).toContain(
       "In the app on your phone, your clients' details are shown but not kept on the phone. If you share an invoice as a PDF or export a CSV file, the app makes the file, passes it to your phone's share menu and deletes its own copy when the menu closes. Where the file goes after that is up to you.",
+    );
+  });
+
+  it("says an AI connection only proposes changes, and nothing is saved until the user saves it", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    expect(what).toContain("whether it may propose changes");
+    expect(what).toContain(
+      "When you save changes, we keep what they replaced so that you can undo them.",
+    );
+    const sharing = sectionText("Who we share data with");
+    expect(sharing).not.toContain("send figures for you to import");
+    expect(sharing).toContain(
+      "your AI app can also propose changes to your figures and records, including deletes. Nothing is saved until you tick the changes you want and save them in Flump.",
     );
   });
 
@@ -119,6 +142,11 @@ describe("PrivacyPage", () => {
     expect(kept).toContain("the record of sensitive actions: 13 months");
     expect(kept).toContain("Your record of permissions: until you delete your account.");
     expect(kept).toContain("removed 30 days after its last change");
+    // Privacy notice 0.7: staged changes are cleared at 7 days (IMPORT_EXPIRY_MS) and a saved set
+    // keeps its undo data until the batch row goes 30 days on (import_batches retention).
+    expect(kept).toContain(
+      "Changes an AI connection proposes: changes you do not save are cleared within 7 days. A saved set of changes, with what it replaced, is kept for 30 days so that you can undo it.",
+    );
     expect(kept).toContain("undo an update to Flump: up to 90 days");
     expect(kept).toContain("do not use Flump for 24 months");
     expect(kept).toContain(

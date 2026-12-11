@@ -91,6 +91,20 @@ describe("TermsPage", () => {
     );
   });
 
+  it("says an AI connection only proposes changes and the user is responsible for those they save", () => {
+    renderPage();
+    const ai = sectionText("The AI connection (preview)");
+    expect(ai).not.toContain("send figures for you to import");
+    expect(ai).toContain("It only proposes them and cannot save anything itself.");
+    expect(ai).toContain(
+      "Nothing is saved until you tick the changes you want and save them in Flump. Deletes and new business details need you to confirm a warning first.",
+    );
+    expect(ai).toContain(
+      "You are responsible for the changes you save, so check each one first. We remain responsible for saving them as Flump showed them to you.",
+    );
+    expect(ai).toContain("You can undo a saved set of changes for 30 days.");
+  });
+
   it("gives notice periods for ending an account and changing the terms", () => {
     renderPage();
     expect(sectionText("Ending your account")).toContain("at least 30 days before");

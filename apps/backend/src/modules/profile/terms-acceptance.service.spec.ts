@@ -10,11 +10,11 @@ import type {
   TermsAcceptanceRepo,
 } from "./terms-acceptance.service";
 
-// LEGAL_PAGES today (packages/business-details): terms 0.1 (from 2026-11-25); privacy notice 0.6
-// (from 2026-12-10), with 0.5 (from 2026-12-02), 0.4 (from 2026-11-26) and 0.3, 0.2 and 0.1 (from
-// 2026-11-25) before it. So on 2026-12-10 the pair in force is terms 0.1 with privacy 0.6, and only
-// privacy 0.6 satisfies the notice.
-const NOW = new Date("2026-12-10T12:00:00Z");
+// LEGAL_PAGES today (packages/business-details): terms 0.2 (from 2026-12-25), with 0.1 (from
+// 2026-11-25) before it; privacy notice 0.7 (from 2026-12-11), with 0.6 (from 2026-12-10), 0.5
+// (from 2026-12-02), 0.4 (from 2026-11-26) and 0.3, 0.2 and 0.1 (from 2026-11-25) before it. So on
+// 2026-12-25 the pair in force is terms 0.2 with privacy 0.7, and only those satisfy it.
+const NOW = new Date("2026-12-25T12:00:00Z");
 
 type Row = {
   userId: string;
@@ -70,13 +70,13 @@ const row = (userId: string, terms: string, privacy: string, at = "2026-11-25T10
 
 describe("TermsAcceptanceService.hasAgreedToTermsInForce", () => {
   it("is true for the pair in force and false with no row", async () => {
-    const { service } = serviceWith([row("u1", "0.1", "0.6")]);
+    const { service } = serviceWith([row("u1", "0.2", "0.7")]);
     expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(true);
     expect(await service.hasAgreedToTermsInForce("u2", NOW)).toBe(false);
   });
 
   it("does not count an agreement shown an older privacy notice than the one in force", async () => {
-    const { service } = serviceWith([row("u1", "0.1", "0.1")]);
+    const { service } = serviceWith([row("u1", "0.2", "0.1")]);
     expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(false);
   });
 
@@ -87,7 +87,7 @@ describe("TermsAcceptanceService.hasAgreedToTermsInForce", () => {
     expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(false);
     expect(count).toHaveBeenCalledTimes(2);
 
-    rows.push(row("u1", "0.1", "0.6"));
+    rows.push(row("u1", "0.2", "0.7"));
     expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(true);
     // Within the time limit: answered from the cache, even after the row is gone.
     rows.length = 0;
@@ -128,21 +128,21 @@ describe("TermsAcceptanceService.status", () => {
     const status = await service.status("u1", NOW);
     expect(status).toMatchObject({ required: true, agreed: false, firstTime: true });
     expect(status.terms).toEqual({
-      version: "0.1",
-      updated: "25 November 2026",
-      effectiveFrom: "2026-11-25",
+      version: "0.2",
+      updated: "11 December 2026",
+      effectiveFrom: "2026-12-25",
       path: "/terms",
       changed: false,
     });
     expect(status.privacyNotice).toMatchObject({
-      version: "0.6",
+      version: "0.7",
       path: "/privacy",
       changed: false,
     });
   });
 
   it("marks only the privacy notice changed for someone who agreed under privacy 0.1", async () => {
-    const { service } = serviceWith([row("u1", "0.1", "0.1")]);
+    const { service } = serviceWith([row("u1", "0.2", "0.1")]);
     const status = await service.status("u1", NOW);
     expect(status).toMatchObject({ required: true, agreed: false, firstTime: false });
     expect(status.terms.changed).toBe(false);
@@ -151,10 +151,10 @@ describe("TermsAcceptanceService.status", () => {
 
   it("reads the caller's latest agreement when there are several", async () => {
     const { service } = serviceWith([
-      row("u1", "0.1", "0.6", "2026-12-10T09:00:00Z"),
-      row("u1", "0.1", "0.1", "2026-11-20T10:00:00Z"),
+      row("u1", "0.2", "0.7", "2026-12-11T09:00:00Z"),
+      row("u1", "0.2", "0.1", "2026-11-20T10:00:00Z"),
       // Another user's rows never count for u1.
-      row("u2", "0.1", "0.1", "2026-12-10T11:00:00Z"),
+      row("u2", "0.2", "0.1", "2026-12-11T11:00:00Z"),
     ]);
     const status = await service.status("u1", NOW);
     expect(status).toMatchObject({ required: false, agreed: true, firstTime: false });
@@ -164,16 +164,16 @@ describe("TermsAcceptanceService.status", () => {
 
 describe("TermsAcceptanceService.status, agreed", () => {
   it("needs both the newest terms and the newest privacy notice", async () => {
-    // Terms 0.0 is not the newest (0.1), even with the newest privacy notice.
-    const { service } = serviceWith([row("u1", "0.0", "0.6")]);
+    // Terms 0.1 is not the newest (0.2), even with the newest privacy notice.
+    const { service } = serviceWith([row("u1", "0.1", "0.7")]);
     expect((await service.status("u1", NOW)).agreed).toBe(false);
   });
 
   it("orders by time when reading the latest agreement", async () => {
-    // Stored oldest first: only an ordered read finds the 0.6 row as the latest.
+    // Stored oldest first: only an ordered read finds the 0.7 row as the latest.
     const { service } = serviceWith([
-      row("u1", "0.1", "0.1", "2026-11-20T10:00:00Z"),
-      row("u1", "0.1", "0.6", "2026-12-10T09:00:00Z"),
+      row("u1", "0.2", "0.1", "2026-11-20T10:00:00Z"),
+      row("u1", "0.2", "0.7", "2026-12-11T09:00:00Z"),
     ]);
     expect((await service.status("u1", NOW)).privacyNotice.changed).toBe(false);
   });
@@ -186,8 +186,8 @@ describe("TermsAcceptanceService.accept", () => {
     expect(manager.transaction).toHaveBeenCalledTimes(1);
     expect(builder.values).toHaveBeenCalledWith({
       userId: "u1",
-      termsVersionAgreed: "0.1",
-      privacyNoticeVersionShown: "0.6",
+      termsVersionAgreed: "0.2",
+      privacyNoticeVersionShown: "0.7",
     });
     builder.execute.mockResolvedValueOnce({ raw: [] });
     await expect(service.accept("u1", newestPair())).resolves.toEqual({ recorded: false });

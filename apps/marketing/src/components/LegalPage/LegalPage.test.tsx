@@ -39,7 +39,7 @@ describe("LegalPage", () => {
   it("shows the page's title and its dated version line from the shared list", () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Terms of use" })).toBeDefined();
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.1, 25 November 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.2, 11 December 2026");
   });
 
   it("says who checked the page, and never claims a solicitor did", () => {

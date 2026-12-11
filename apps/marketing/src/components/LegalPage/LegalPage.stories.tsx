@@ -42,7 +42,7 @@ type Story = StoryObj<typeof Example>;
 const play: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("heading", { level: 1, name: "Terms of use" })).toBeInTheDocument();
-  await expect(canvas.getByTestId("legal-version")).toHaveTextContent("Version 0.1");
+  await expect(canvas.getByTestId("legal-version")).toHaveTextContent("Version 0.2");
   await expect(canvas.getByRole("navigation", { name: "Related pages" })).toBeInTheDocument();
 };
 

@@ -191,40 +191,51 @@ describe("versions in effect (terms acceptance)", () => {
   });
 
   it("gives the current terms and privacy versions on and after their dates", () => {
+    // Terms history, newest first: 0.2 from 25 December 2026 (published 11 December, 14 days'
+    // notice), 0.1 from 25 November. Privacy history: 0.7 from 11 December 2026, 0.6 from 10
+    // December, 0.5 from 2 December, 0.4 from 26 November; 0.3, 0.2, 0.1 from 25 November.
+    const on11 = new Date("2026-12-11T12:00:00Z");
+    expect(versionInEffect("terms", on11).version).toBe("0.1");
+    expect(versionsAtLeastInEffect("terms", on11)).toEqual(["0.2", "0.1"]);
+    expect(versionInEffect("privacy", on11).version).toBe("0.7");
+    expect(versionsAtLeastInEffect("privacy", on11)).toEqual(["0.7"]);
+    // On 25 December, terms 0.2 comes into force and only 0.2 satisfies it.
+    const on25 = new Date("2026-12-25T12:00:00Z");
+    expect(versionInEffect("terms", on25).version).toBe("0.2");
+    expect(versionsAtLeastInEffect("terms", on25)).toEqual(["0.2"]);
+    // On 10 December, 0.6 was in force and 0.7 (still to come) also satisfies it.
     const now = new Date("2026-12-10T12:00:00Z");
-    expect(versionInEffect("terms", now).version).toBe("0.1");
-    // Privacy history, newest first: 0.6 from 10 December 2026, 0.5 from 2 December, 0.4 from 26
-    // November; 0.3, 0.2, 0.1 from 25 November.
     expect(versionInEffect("privacy", now).version).toBe("0.6");
-    expect(versionsAtLeastInEffect("privacy", now)).toEqual(["0.6"]);
-    // On 2 December, 0.5 was in force and 0.6 (still to come) also satisfies it.
+    expect(versionsAtLeastInEffect("privacy", now)).toEqual(["0.7", "0.6"]);
+    // On 2 December, 0.5 was in force and 0.6 and 0.7 (still to come) also satisfy it.
     const on2 = new Date("2026-12-02T12:00:00Z");
     expect(versionInEffect("privacy", on2).version).toBe("0.5");
-    expect(versionsAtLeastInEffect("privacy", on2)).toEqual(["0.6", "0.5"]);
-    // On 26 November, 0.4 was in force and 0.5 and 0.6 (still to come) also satisfy it.
+    expect(versionsAtLeastInEffect("privacy", on2)).toEqual(["0.7", "0.6", "0.5"]);
+    // On 26 November, 0.4 was in force and 0.5 to 0.7 (still to come) also satisfy it.
     const on26 = new Date("2026-11-26T12:00:00Z");
     expect(versionInEffect("privacy", on26).version).toBe("0.4");
-    expect(versionsAtLeastInEffect("privacy", on26)).toEqual(["0.6", "0.5", "0.4"]);
+    expect(versionsAtLeastInEffect("privacy", on26)).toEqual(["0.7", "0.6", "0.5", "0.4"]);
     // On 25 November, 0.3 was in force and 0.4 (still to come) also satisfies it.
     const before = new Date("2026-11-25T12:00:00Z");
     expect(versionInEffect("privacy", before).version).toBe("0.3");
   });
 
   it("has nothing coming once every newest version is in effect", () => {
-    // The newest terms version applies from 25 November 2026, the newest privacy notice from 10
-    // December.
-    expect(hasUpcomingAcceptanceChange(new Date("2026-12-10T00:30:00Z"))).toBe(false);
-    // The day before, privacy notice 0.6 was still to come.
-    expect(hasUpcomingAcceptanceChange(new Date("2026-12-09T12:00:00Z"))).toBe(true);
+    // The newest terms version (0.2) applies from 25 December 2026, the newest privacy notice
+    // (0.7) from 11 December. 00:30 GMT on 25 December is 25 December in London.
+    expect(hasUpcomingAcceptanceChange(new Date("2026-12-25T00:30:00Z"))).toBe(false);
+    // The day before, terms 0.2 was still to come.
+    expect(hasUpcomingAcceptanceChange(new Date("2026-12-24T12:00:00Z"))).toBe(true);
   });
 
   it("uses the first version for a date before any version applied", () => {
     // The e2e suites freeze the clock at 14 November 2026, before the first versions (25 November).
     const early = new Date("2026-11-14T12:00:00Z");
     expect(versionInEffect("terms", early).version).toBe("0.1");
-    // The privacy notice's first version is 0.1; 0.2 to 0.6 satisfy it.
+    // The privacy notice's first version is 0.1; 0.2 to 0.7 satisfy it.
     expect(versionInEffect("privacy", early).version).toBe("0.1");
     expect(versionsAtLeastInEffect("privacy", early)).toEqual([
+      "0.7",
       "0.6",
       "0.5",
       "0.4",
