@@ -510,4 +510,35 @@ describe("binary receipt encryption (receipts in object storage)", () => {
     const view = new Uint8Array(padded.buffer, padded.byteOffset + 3, sealed.length);
     expect(decryptReceiptBytes(view, "rec-1", RING_A)).toEqual(bytes);
   });
+
+  it("is domain-separated from the text format and binds the header bytes", () => {
+    const iv = randomBytes(12);
+    const prefix = Buffer.from([1, 0, 1]);
+    const key = createHash("sha256").update(KEY_A).digest();
+    const seal = (aad: Buffer): Buffer => {
+      const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
+      cipher.setAAD(aad);
+      const ct = Buffer.concat([cipher.update(bytes), cipher.final()]);
+      return Buffer.concat([prefix, iv, cipher.getAuthTag(), ct]);
+    };
+    // A ciphertext sealed with the legacy text-format AAD must not open as a binary receipt.
+    const legacy = seal(Buffer.from(receiptAad("rec-1"), "utf8"));
+    expect(() => decryptReceiptBytes(legacy, "rec-1", RING_A)).toThrow(/wrong key or corrupted/);
+    // The documented AAD: "receipt-bytes:v1:<recordId>" followed by format, version and IV bytes.
+    const pinned = seal(Buffer.concat([Buffer.from("receipt-bytes:v1:rec-1", "utf8"), prefix, iv]));
+    expect(decryptReceiptBytes(pinned, "rec-1", RING_A)).toEqual(bytes);
+
+    // Editing the key version byte fails even when both versions hold the same secret.
+    const twin: BankingKeyring = {
+      activeVersion: 1,
+      keys: new Map([
+        [1, KEY_A],
+        [2, KEY_A],
+      ]),
+    };
+    const sealed = encryptReceiptBytes(bytes, "rec-1", twin);
+    const bumped = Buffer.from(sealed);
+    bumped.writeUInt16BE(2, 1);
+    expect(() => decryptReceiptBytes(bumped, "rec-1", twin)).toThrow(/wrong key or corrupted/);
+  });
 });
