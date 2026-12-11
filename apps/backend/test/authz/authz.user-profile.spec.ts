@@ -10,6 +10,7 @@ import { UserProfile } from "../../src/entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER } from "../../src/identity/identity.adapter";
 import type { WorkOSIdentityAdapter } from "../../src/identity/identity.adapter";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
+import { inForcePair } from "../../src/modules/profile/terms-acceptance.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
@@ -66,8 +67,11 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   const deletedLogins: Array<string> = [];
   const revokedSessions: Array<string> = [];
 
-  // The newest versions in LEGAL_PAGES (packages/business-details): terms 0.2, privacy notice 0.7.
-  const NEWEST = { termsVersion: "0.2", privacyNoticeVersion: "0.7" };
+  // The pair in force today in LEGAL_PAGES (packages/business-details), by the server's clock:
+  // what a person who has not agreed is shown and may record (terms 0.1 with privacy notice 0.7
+  // from 11 December 2026, terms 0.2 with 0.7 from 25 December). The harness users were seeded
+  // with the newest pair (terms 0.2, privacy notice 0.7).
+  const IN_FORCE = inForcePair(new Date());
 
   beforeAll(async () => {
     h = await bootAuthzHarness();
@@ -210,7 +214,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
         key: "POST /user-profile/terms-acceptance",
         method: "post",
         path: "/user-profile/terms-acceptance",
-        body: NEWEST,
+        body: IN_FORCE,
       },
     ];
 
@@ -579,20 +583,20 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expectProbeRejected(
       await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, {
         ...probeBody(profileAId),
-        ...NEWEST,
+        ...IN_FORCE,
       }),
     );
     expect(await rows()).toEqual(before);
 
-    const first = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, NEWEST);
+    const first = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, IN_FORCE);
     expect(first.status).toBe(200);
-    expect(first.body).toEqual({ ...NEWEST, recorded: true });
-    const again = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, NEWEST);
+    expect(first.body).toEqual({ ...IN_FORCE, recorded: true });
+    const again = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, IN_FORCE);
     expect(again.status).toBe(200);
-    expect(again.body).toEqual({ ...NEWEST, recorded: false });
+    expect(again.body).toEqual({ ...IN_FORCE, recorded: false });
 
     const stale = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, {
-      ...NEWEST,
+      ...IN_FORCE,
       privacyNoticeVersion: "0.1",
     });
     expect(stale.status).toBe(409);
@@ -602,7 +606,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(after.map((r) => [r.userId, r.termsVersionAgreed, r.privacyNoticeVersionShown])).toEqual(
       [
         [USER_A, "0.2", "0.7"],
-        [USER_B, "0.2", "0.7"],
+        [USER_B, IN_FORCE.termsVersion, IN_FORCE.privacyNoticeVersion],
       ],
     );
     // A's row is untouched by B's calls.
@@ -677,7 +681,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     it("can agree, and is then let through", async () => {
       const token = await fresh();
       expect((await h.call("get", "/budget-entries", token)).status).toBe(403);
-      const agreed = await h.call("post", "/user-profile/terms-acceptance", token, NEWEST);
+      const agreed = await h.call("post", "/user-profile/terms-acceptance", token, IN_FORCE);
       expect(agreed.status).toBe(200);
       expect((await h.call("get", "/budget-entries", token)).status).toBe(200);
     });

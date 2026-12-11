@@ -178,7 +178,7 @@ export function planProblem(plan: {
   return null;
 }
 
-/** The body of POST /user-profile/terms-acceptance: the newest versions the status lists. */
+/** The body of POST /user-profile/terms-acceptance: the versions the status lists. */
 export interface TermsAgreement {
   termsVersion: string;
   privacyNoticeVersion: string;
@@ -192,8 +192,8 @@ const isLegalVersion = (value: unknown): value is string =>
 /**
  * What the smoke's user must agree to before the backend serves it, read from the answer to
  * GET /user-profile/terms-acceptance (TermsStatusResponse in @flump/api-contract): null when the
- * newest versions are already agreed, otherwise those versions, as the web app's acceptance page
- * sends them. The AuthGuard answers 403 `terms_not_accepted` to every other call until then.
+ * newest versions are already agreed, otherwise the versions it lists (those in force while the
+ * user must agree), as the web app's acceptance page sends them. The AuthGuard answers 403 `terms_not_accepted` to every other call until then.
  * Throws when the answer is not a status this smoke can read.
  */
 export function termsAgreementFor(status: unknown): TermsAgreement | null {

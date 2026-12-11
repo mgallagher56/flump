@@ -5,7 +5,7 @@ import {
   versionInEffect,
   versionsAtLeastInEffect,
 } from "@flump/business-details";
-import type { AcceptanceDocument, LegalPage } from "@flump/business-details";
+import type { AcceptanceDocument, LegalPage, LegalPageVersion } from "@flump/business-details";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In } from "typeorm";
@@ -41,7 +41,7 @@ export interface LegalVersionPair {
   privacyNoticeVersion: string;
 }
 
-/** The newest version of each page: what the person is shown and what an agreement records. */
+/** The newest version of each page: what a person may agree to early, before it is in force. */
 export function newestPair(pages: ReadonlyArray<LegalPage> = LEGAL_PAGES): LegalVersionPair {
   return {
     termsVersion: pageIn(pages, "terms").version,
@@ -50,17 +50,50 @@ export function newestPair(pages: ReadonlyArray<LegalPage> = LEGAL_PAGES): Legal
 }
 
 /**
+ * The version of each page in force on this UK date: the terms a person must have agreed to and
+ * the privacy notice they must have been shown. Read from the server's clock, never the client's.
+ */
+export function inForcePair(
+  now: Date,
+  pages: ReadonlyArray<LegalPage> = LEGAL_PAGES,
+): LegalVersionPair {
+  return {
+    termsVersion: versionInEffect("terms", now, pages).version,
+    privacyNoticeVersion: versionInEffect("privacy", now, pages).version,
+  };
+}
+
+const samePair = (a: LegalVersionPair, b: LegalVersionPair): boolean =>
+  a.termsVersion === b.termsVersion && a.privacyNoticeVersion === b.privacyNoticeVersion;
+
+/**
+ * `accept` refuses the pair sent: it is not the one the acceptance screen shows this person now,
+ * so they may not have read it. The controller answers 409 `terms_version_mismatch`.
+ */
+export class TermsVersionMismatchError extends Error {
+  constructor() {
+    super("terms_version_mismatch");
+    this.name = "TermsVersionMismatchError";
+  }
+}
+
+/**
  * Terms acceptance: whether a person has agreed to the terms of use in force (with the privacy
  * notice in force shown), and recording that they have. Versions come from `LEGAL_PAGES`
  * (`@flump/business-details`), the one home of the legal pages' versions.
  *
- * An agreement to a version newer than the one in force counts (someone who agreed early is not
- * asked again when it comes into force). The AuthGuard calls `hasAgreedToTermsInForce` on every
- * authenticated request: one read by user id, served by the table's primary key. Only a positive
- * answer is cached, for 30 seconds, keyed by the user and the pair in force, so a version coming
- * into force (a new pair) is never answered from the cache, and a refusal is never cached. Erasure
- * is caught by the guard's erased-account check before this one, so a cached "agreed" cannot
- * outlive the account; the time limit covers a row removed by hand.
+ * The two pages change on their own dates: a new privacy notice applies when published, a new
+ * terms version 14 days later (the notice the terms promise). So a person who must agree is asked
+ * for the pair in force, never for terms not yet in force. Once they have agreed to that, a newer
+ * pair is offered early; an early agreement counts (someone who agreed early is not asked again
+ * when it comes into force).
+ *
+ * The AuthGuard calls `hasAgreedToTermsInForce` on every authenticated request: one read by user
+ * id, served by the table's primary key. Only a positive answer is cached, for 30 seconds, keyed by
+ * the user and the pair in force, so a version coming into force (a new pair) is never answered
+ * from the cache, and a refusal is never cached. Erasure is caught by the guard's erased-account
+ * check before this one, so a cached "agreed" cannot outlive the account; the time limit covers a
+ * row removed by hand.
  */
 @Injectable()
 export class TermsAcceptanceService implements TermsAcceptanceCheck {
@@ -75,9 +108,8 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
   ) {}
 
   async hasAgreedToTermsInForce(userId: string, now: Date = new Date()): Promise<boolean> {
-    const terms = versionInEffect("terms", now, this.pages).version;
-    const privacy = versionInEffect("privacy", now, this.pages).version;
-    const key = `${userId}\u0000${terms}\u0000${privacy}`;
+    const inForce = inForcePair(now, this.pages);
+    const key = `${userId}\u0000${inForce.termsVersion}\u0000${inForce.privacyNoticeVersion}`;
     const until = this.agreed.get(key);
     if (until !== undefined && until > now.getTime()) {
       return true;
@@ -104,53 +136,118 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
     return true;
   }
 
-  /** What GET /user-profile/terms-acceptance answers. */
-  async status(userId: string, now: Date = new Date()): Promise<TermsStatusResponse> {
+  /**
+   * What the acceptance screen shows this person now, and so the pair an agreement records.
+   * - Not required (they have agreed to the pair in force): the newest versions, which they may
+   *   agree to early.
+   * - Required: for each page, the newest version they have already agreed to (or been shown) that
+   *   satisfies the one in force, otherwise the one in force. Never terms not yet in force that
+   *   they have not agreed to: a new privacy notice applies at once, so they read it and carry on
+   *   under the terms they agreed to, and new terms wait for their date.
+   */
+  private async offer(
+    userId: string,
+    now: Date,
+  ): Promise<{
+    rows: Array<TermsAcceptance>;
+    required: boolean;
+    terms: LegalPageVersion;
+    privacy: LegalPageVersion;
+  }> {
     const rows = await this.repository.find({
       where: { userId },
       order: { acceptedAt: "DESC" },
     });
+    const required = !(await this.hasAgreedToTermsInForce(userId, now));
+    const shown = (key: AcceptanceDocument, recorded: ReadonlyArray<string>): LegalPageVersion => {
+      const history = pageIn(this.pages, key).history;
+      const satisfying = versionsAtLeastInEffect(key, now, this.pages);
+      const version = required
+        ? (satisfying.find((candidate) => recorded.includes(candidate)) ?? satisfying.at(-1))
+        : history[0]?.version;
+      const entry = history.find((candidate) => candidate.version === version);
+      if (!entry) {
+        throw new Error(`Legal page ${key} has no version`);
+      }
+      return entry;
+    };
+    return {
+      rows,
+      required,
+      terms: shown(
+        "terms",
+        rows.map((row) => row.termsVersionAgreed),
+      ),
+      privacy: shown(
+        "privacy",
+        rows.map((row) => row.privacyNoticeVersionShown),
+      ),
+    };
+  }
+
+  /**
+   * What GET /user-profile/terms-acceptance answers. `terms` and `privacyNotice` are the versions
+   * the acceptance screen shows and an agreement records (`offer`).
+   */
+  async status(userId: string, now: Date = new Date()): Promise<TermsStatusResponse> {
+    const { rows, required, terms, privacy } = await this.offer(userId, now);
     const newest = newestPair(this.pages);
     const latest = rows[0];
-    const required = !(await this.hasAgreedToTermsInForce(userId, now));
     const agreed = rows.some(
       (row) =>
         row.termsVersionAgreed === newest.termsVersion &&
         row.privacyNoticeVersionShown === newest.privacyNoticeVersion,
     );
-    const document = (key: AcceptanceDocument, last: string | undefined): LegalDocumentStatus => {
-      const page = pageIn(this.pages, key);
-      const [current] = page.history;
-      if (!current) {
-        throw new Error(`Legal page ${key} has no version`);
-      }
-      return {
-        version: current.version,
-        updated: current.updated,
-        effectiveFrom: current.effectiveFrom,
-        path: page.path,
-        changed: last !== undefined && last !== current.version,
-      };
-    };
+    const document = (
+      key: AcceptanceDocument,
+      shown: LegalPageVersion,
+      last: string | undefined,
+    ): LegalDocumentStatus => ({
+      version: shown.version,
+      updated: shown.updated,
+      effectiveFrom: shown.effectiveFrom,
+      path: pageIn(this.pages, key).path,
+      changed: last !== undefined && last !== shown.version,
+    });
     return {
       required,
       agreed,
       firstTime: rows.length === 0,
-      terms: document("terms", latest?.termsVersionAgreed),
-      privacyNotice: document("privacy", latest?.privacyNoticeVersionShown),
+      terms: document("terms", terms, latest?.termsVersionAgreed),
+      privacyNotice: document("privacy", privacy, latest?.privacyNoticeVersionShown),
     };
   }
 
   /**
-   * Records an agreement to the newest pair. The caller has checked that the versions sent are the
-   * newest. Idempotent: the primary key is the user and the pair, so a repeat (or a concurrent
-   * double submit) writes nothing. The insert runs in a transaction, inside the user-data write
-   * fence like every write of a signed-in request, so it cannot recreate a row during an erasure.
+   * Records an agreement to the pair sent, if it is the pair in force or the pair the acceptance
+   * screen shows this person now (`offer`), by the server's date. Anything else throws
+   * `TermsVersionMismatchError` and writes nothing: a version no longer or not yet offered, a mixed
+   * pair, or terms not yet in force from someone required to agree to the terms in force (they
+   * were shown those, so recording newer terms would record what they did not read).
+   *
+   * Idempotent: the primary key is the user and the pair, so a repeat (or a concurrent double
+   * submit) writes nothing. The insert runs in a transaction, inside the user-data write fence like
+   * every write of a signed-in request, so it cannot recreate a row during an erasure.
    */
   async accept(
     userId: string,
-    pair: { termsVersion: string; privacyNoticeVersion: string },
-  ): Promise<{ recorded: boolean }> {
+    sent: LegalVersionPair,
+    now: Date = new Date(),
+  ): Promise<LegalVersionPair & { recorded: boolean }> {
+    const inForce = inForcePair(now, this.pages);
+    let pair: LegalVersionPair | null = samePair(sent, inForce) ? inForce : null;
+    if (!pair) {
+      const offered = await this.offer(userId, now);
+      const shown = {
+        termsVersion: offered.terms.version,
+        privacyNoticeVersion: offered.privacy.version,
+      };
+      pair = samePair(sent, shown) ? shown : null;
+    }
+    if (!pair) {
+      throw new TermsVersionMismatchError();
+    }
+    const record = pair;
     // In a transaction, so the user-data write fence takes its lock first (it refuses a bare insert
     // into a user table during a signed-in request).
     const result = await this.repository.manager.transaction((manager) =>
@@ -160,13 +257,13 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
         .into(TermsAcceptance)
         .values({
           userId,
-          termsVersionAgreed: pair.termsVersion,
-          privacyNoticeVersionShown: pair.privacyNoticeVersion,
+          termsVersionAgreed: record.termsVersion,
+          privacyNoticeVersionShown: record.privacyNoticeVersion,
         })
         .orIgnore()
         .execute(),
     );
     const recorded = (result.raw as Array<unknown>).length > 0;
-    return { recorded };
+    return { ...record, recorded };
   }
 }

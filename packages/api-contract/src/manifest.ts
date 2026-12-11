@@ -941,7 +941,7 @@ export const routes = {
       group: "profile",
       response: TermsStatusResponse,
     }),
-    /** Records the caller's agreement to the newest terms, with the privacy notice shown. */
+    /** Records the caller's agreement to the terms shown, with the privacy notice shown. */
     acceptTerms: defineRoute({
       id: "profile.acceptTerms",
       method: "POST",

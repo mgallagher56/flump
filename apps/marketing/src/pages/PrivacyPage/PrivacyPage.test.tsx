@@ -179,17 +179,17 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("dates version 0.7 from 25 December 2026, the day the registry applies it", () => {
+  it("dates version 0.7 from 11 December 2026, the day the registry applies it", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to this notice" });
     const [newest] = within(changes).getAllByRole("listitem");
-    expect(newest?.textContent).toMatch(
-      /^Version 0\.7, 11 December 2026, applying from 25 December 2026: says an AI connection/,
-    );
-    // The line and LEGAL_PAGES must move together (terms 0.2 applies the same day).
+    // It applies the day it was published (owner, 11 December 2026), so the line names no later
+    // date. Terms 0.2 still applies from 25 December, after the 14 days' notice the terms promise.
+    expect(newest?.textContent).toMatch(/^Version 0\.7, 11 December 2026: says an AI connection/);
+    expect(newest?.textContent).not.toContain("applying from");
     expect(pageIn(LEGAL_PAGES, "privacy").history[0]).toMatchObject({
       version: "0.7",
-      effectiveFrom: "2026-12-25",
+      effectiveFrom: "2026-12-11",
     });
   });
 

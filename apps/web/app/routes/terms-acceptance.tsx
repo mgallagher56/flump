@@ -75,7 +75,7 @@ export const action = async (args: ActionFunctionArgs) => {
     if (isAccountErased(error)) {
       throw redirect(ACCOUNT_ERASED_PATH);
     }
-    // The versions shown are no longer the newest: the loader reloads the new ones.
+    // The versions shown are no longer the ones to agree to: the loader reloads the current ones.
     if (error instanceof BackendError && error.status === 409) {
       return failed("changed", 409);
     }

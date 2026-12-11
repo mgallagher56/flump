@@ -94,12 +94,19 @@ function withVersion(fields: Omit<LegalPage, "version" | "updated">): LegalPage 
 }
 
 /**
- * When privacy notice 0.7 and terms 0.2 (AI connections can propose changes) apply. One date for
- * both: the terms gate records only the newest pair, so a privacy notice in force earlier would
- * make everyone agree to the new terms on that earlier day, without the 14 days' notice the terms
- * promise. The version lines on the privacy and terms pages state this date too.
+ * When privacy notice 0.7 (AI connections can propose changes) applies: the day it was published,
+ * as earlier notice versions did (owner, 11 December 2026). The privacy notice is information, so
+ * it needs no notice period. The version line on the privacy page states this date too.
  */
-const AI_CHANGES_EFFECTIVE_FROM = "2026-12-25";
+const PRIVACY_AI_CHANGES_EFFECTIVE_FROM = "2026-12-11";
+
+/**
+ * When terms 0.2 (AI connections can propose changes) applies: 14 days after it was published, as
+ * the terms promise. Until then terms 0.1 stays in force and the terms acceptance gate asks people
+ * to agree only to the terms in force, offering 0.2 early. The terms page's version line states
+ * this date too.
+ */
+const TERMS_AI_CHANGES_EFFECTIVE_FROM = "2026-12-25";
 
 /**
  * The legal pages (E19). Both apps' footers and the pages themselves read paths, names and version
@@ -114,7 +121,11 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Privacy",
     title: "Privacy notice",
     history: [
-      { version: "0.7", updated: "11 December 2026", effectiveFrom: AI_CHANGES_EFFECTIVE_FROM },
+      {
+        version: "0.7",
+        updated: "11 December 2026",
+        effectiveFrom: PRIVACY_AI_CHANGES_EFFECTIVE_FROM,
+      },
       { version: "0.6", updated: "10 December 2026", effectiveFrom: "2026-12-10" },
       { version: "0.5", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
       { version: "0.4", updated: "26 November 2026", effectiveFrom: "2026-11-26" },
@@ -129,7 +140,11 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Terms",
     title: "Terms of use",
     history: [
-      { version: "0.2", updated: "11 December 2026", effectiveFrom: AI_CHANGES_EFFECTIVE_FROM },
+      {
+        version: "0.2",
+        updated: "11 December 2026",
+        effectiveFrom: TERMS_AI_CHANGES_EFFECTIVE_FROM,
+      },
       { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
     ],
   }),

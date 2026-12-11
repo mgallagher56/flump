@@ -149,6 +149,91 @@ describe("<TermsAcceptanceScreen />", () => {
     ).toBeTruthy();
   });
 
+  // 11 December 2026: privacy notice 0.7 applies at once, terms 0.2 only from 25 December. The
+  // backend lists the terms in force (0.1, unchanged for this person) while they must agree.
+  const privacyOnly: TermsStatus = {
+    required: true,
+    agreed: false,
+    firstTime: false,
+    terms: page("0.1", "/terms"),
+    privacyNotice: {
+      ...page("0.7", "/privacy", true),
+      updated: "11 December 2026",
+      effectiveFrom: "2026-12-11",
+    },
+  };
+
+  it("on a privacy notice change alone, asks to read it and carry on under the terms in force", async () => {
+    const { posted } = setup({ status: privacyOnly, next: "/app" });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Our privacy notice has changed" }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "privacy notice (opens in a new tab)" })
+        .getAttribute("href"),
+    ).toBe("https://flump.example/privacy");
+    expect(
+      screen.getByText(
+        "By selecting Continue, you carry on under the terms of use you agreed to before (version 0.1).",
+      ),
+    ).toBeTruthy();
+    // Nothing about agreeing to new terms, no date for a change, and no "Not now".
+    expect(screen.queryByText(/If you do not agree/)).toBeNull();
+    expect(screen.queryByText(/apply from/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Not now" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() =>
+      expect(posted).toEqual([{ termsVersion: "0.1", privacyNoticeVersion: "0.7", next: "/app" }]),
+    );
+  });
+
+  it("after that, offers terms 0.2 early with its date and a way to carry on", async () => {
+    const { posted } = setup({
+      status: {
+        required: false,
+        agreed: false,
+        firstTime: false,
+        terms: {
+          ...page("0.2", "/terms", true),
+          updated: "11 December 2026",
+          effectiveFrom: "2026-12-25",
+        },
+        privacyNotice: { ...privacyOnly.privacyNotice, changed: false },
+      },
+      next: "/app",
+    });
+    expect(await screen.findByRole("heading", { name: "Our terms have changed" })).toBeTruthy();
+    expect(
+      screen.getByText("These changes apply from 25 December 2026. You can carry on until then."),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Not now" }).getAttribute("href")).toBe("/app");
+    fireEvent.click(screen.getByRole("button", { name: "Agree and continue" }));
+    await waitFor(() =>
+      expect(posted).toEqual([{ termsVersion: "0.2", privacyNoticeVersion: "0.7", next: "/app" }]),
+    );
+  });
+
+  it("on 25 December, asks to agree to terms 0.2 with no way to put it off", async () => {
+    setup({
+      status: {
+        required: true,
+        agreed: false,
+        firstTime: false,
+        terms: {
+          ...page("0.2", "/terms", true),
+          updated: "11 December 2026",
+          effectiveFrom: "2026-12-25",
+        },
+        privacyNotice: { ...privacyOnly.privacyNotice, changed: false },
+      },
+    });
+    expect(await screen.findByRole("heading", { name: "Our terms have changed" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Agree and continue" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Not now" })).toBeNull();
+    expect(screen.getByText(/^If you do not agree, you cannot use Flump\./)).toBeTruthy();
+  });
+
   it("offers a coming change early, with a way to carry on and no data actions", async () => {
     setup({
       status: {

@@ -165,7 +165,14 @@ export const TermsAcceptanceScreen: FC<TermsAcceptanceScreenProps> = ({
                 By selecting Agree and continue, you agree to the{" "}
                 <LegalLink href={termsHref}>terms of use</LegalLink>.
               </p>
-            ) : null}
+            ) : (
+              // Only the privacy notice is new to them: the agreement recorded is to the terms they
+              // already agreed to, never to terms not yet in force.
+              <p className={copy()}>
+                By selecting Continue, you carry on under the terms of use you agreed to before
+                (version {status.terms.version}).
+              </p>
+            )}
             <div>
               <Button type="submit" variant="primary" pending={submitting}>
                 {ask === "agree" ? "Agree and continue" : "Continue"}

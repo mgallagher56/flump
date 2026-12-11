@@ -27,7 +27,7 @@ import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
 import { at } from "../../testing/must";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { AccountExportService } from "../privacy/account-export.service";
-import { TermsAcceptanceService } from "./terms-acceptance.service";
+import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileController } from "./user-profile.controller";
 import { UserProfileService } from "./user-profile.service";
 
@@ -592,40 +592,43 @@ describe("UserProfileController account deletion and export (BE-04)", () => {
 
 describe("UserProfileController terms acceptance", () => {
   const user = { id: "user-123" };
-  // The newest versions in LEGAL_PAGES (packages/business-details): terms 0.2, privacy notice 0.7.
-  const newest = { termsVersion: "0.2", privacyNoticeVersion: "0.7" };
+  // The pair in force on 11 December 2026 in LEGAL_PAGES (packages/business-details): terms 0.1,
+  // privacy notice 0.7. Which pairs are allowed is the service's decision (its spec covers it).
+  const pair = { termsVersion: "0.1", privacyNoticeVersion: "0.7" };
   const make = (terms: { accept?: unknown; status?: unknown } = {}) =>
     new UserProfileController({} as never, {} as never, {} as never, terms as never);
 
-  it("records the newest pair and reports whether this call wrote the row", async () => {
-    const accept = vi.fn().mockResolvedValue({ recorded: true });
-    await expect(make({ accept }).acceptTerms({ user }, newest)).resolves.toEqual({
-      ...newest,
+  it("records the pair through the service and answers what it recorded", async () => {
+    const accept = vi.fn().mockResolvedValue({ ...pair, recorded: true });
+    await expect(make({ accept }).acceptTerms({ user }, pair)).resolves.toEqual({
+      ...pair,
       recorded: true,
     });
-    expect(accept).toHaveBeenCalledWith("user-123", newest);
+    expect(accept).toHaveBeenCalledWith("user-123", pair);
   });
 
-  it.each([
-    ["an older terms version", { ...newest, termsVersion: "0.1" }],
-    ["an older privacy notice version", { ...newest, privacyNoticeVersion: "0.1" }],
-  ])("answers 409 terms_version_mismatch for %s, writing nothing", async (_label, body) => {
-    const accept = vi.fn();
+  it("answers 409 terms_version_mismatch when the service refuses the pair", async () => {
+    const accept = vi.fn().mockRejectedValue(new TermsVersionMismatchError());
     const thrown = await make({ accept })
-      .acceptTerms({ user }, body)
+      .acceptTerms({ user }, { ...pair, termsVersion: "0.2" })
       .catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(ConflictException);
     expect((thrown as ConflictException).getResponse()).toMatchObject({
       code: "terms_version_mismatch",
     });
-    expect(accept).not.toHaveBeenCalled();
+  });
+
+  it("passes any other failure on unchanged", async () => {
+    const failure = new Error("connection refused");
+    const accept = vi.fn().mockRejectedValue(failure);
+    await expect(make({ accept }).acceptTerms({ user }, pair)).rejects.toBe(failure);
   });
 
   it.each([
     ["no body", undefined],
     ["the retired single version", { version: "0.1" }],
-    ["free text", { ...newest, termsVersion: "I agree <b>" }],
-    ["an extra key", { ...newest, userId: "user-other" }],
+    ["free text", { ...pair, termsVersion: "I agree <b>" }],
+    ["an extra key", { ...pair, userId: "user-other" }],
   ])("refuses %s with a 400 even with contract enforcement off", async (_label, body) => {
     const accept = vi.fn();
     await expect(make({ accept }).acceptTerms({ user }, body as never)).rejects.toBeInstanceOf(
