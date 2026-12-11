@@ -1,6 +1,6 @@
 import type { UpdateAccountChangeRequest } from "@flump/api-contract";
 import { DataSource } from "typeorm";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
 import { balanceHandler, isBankMonthLocked } from "../snapshots/balance-change.handler";
 import { accountHandler } from "./account-change.handler";
@@ -239,5 +239,30 @@ describe("accountHandler.lockedAccounts: the accounts its writes and undos lock"
         ],
       }),
     ).toEqual([uuid(1), uuid(9), uuid(2), uuid(3), uuid(4)]);
+  });
+
+  it("names the mortgages linked to an account an edit's undo turns back from a property", async () => {
+    // A manager whose only query answers one mortgage linked to the account.
+    const linked = new DataSource({ type: "postgres" }).manager;
+    const query = vi.spyOn(linked, "query").mockResolvedValue([{ id: uuid(7) }]);
+    const edit = (n: number, snapshot: JsonObject) => ({
+      ref: `r${n}`,
+      kind: "account" as const,
+      action: "edit" as const,
+      targetId: uuid(n),
+      writtenEtag: null,
+      snapshot,
+    });
+    const ids = await accountHandler.lockedAccounts?.(linked, "u1", {
+      entries: [
+        // A change to a property, whose undo writes Saving back: its mortgages are read.
+        edit(1, { type: "Saving" }),
+        // An undo that makes the account a property again, or keeps its type, unlinks none.
+        edit(2, { type: "Property" }),
+        edit(3, { interestRate: 2 }),
+      ],
+    });
+    expect(query.mock.calls.map(([, parameters]) => parameters)).toEqual([["u1", [uuid(1)]]]);
+    expect(ids).toEqual([uuid(1), uuid(2), uuid(3), uuid(7)]);
   });
 });

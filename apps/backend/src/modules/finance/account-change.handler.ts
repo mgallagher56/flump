@@ -156,6 +156,12 @@ export type AccountSnapshot = z.infer<typeof AccountSnapshot>;
 /** The property a deleted mortgage's snapshot links to, read for the undo's account locks. */
 const LinkedProperty = z.object({ account: z.object({ linkedAccountId: Uuid.nullable() }) });
 
+/**
+ * An edit's undo snapshot that writes the type back to one other than a property: if the account
+ * is a property now, the undo unlinks every mortgage on it (updateAccountIn), locking those rows.
+ */
+const TypeBackFromProperty = z.object({ type: z.string().refine((type) => type !== "Property") });
+
 type Edit = z.infer<typeof UpdateAccountChangeRequest>;
 
 /**
@@ -498,17 +504,17 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
   editSchema: UpdateAccountChangeRequest,
   snapshotSchema: AccountSnapshot,
 
-  async lockedAccounts(_em, _userId, records) {
+  async lockedAccounts(em, userId, records) {
     // An edit or delete locks its own account (lockAccount, the delete's claim); an undo too, and a
     // delete's undo puts a mortgage back with a FOR SHARE lock on the property it linked to.
-    // Neither can lock any other account: an agent cannot change a property's or mortgage's type
-    // (home_pair_type), delete a property with a mortgage (has_mortgage), or set a link.
+    // A commit's edit locks no other account: an agent cannot change a property's or mortgage's
+    // type (home_pair_type), delete a property with a mortgage (has_mortgage), or set a link.
     if ("changes" in records) {
       return records.changes.flatMap((change) =>
         change.kind === "account" && change.targetId ? [change.targetId] : [],
       );
     }
-    return records.entries.flatMap((entry) => {
+    const accounts = records.entries.flatMap((entry) => {
       if (entry.kind !== "account") {
         return [];
       }
@@ -517,6 +523,27 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
       const property = linked?.success ? linked.data.account.linkedAccountId : null;
       return property ? [entry.targetId, property] : [entry.targetId];
     });
+    // An agent may change an account to a property, and the user may link a mortgage to it since:
+    // the undo of that change writes the type back, which unlinks the mortgage (updateAccountIn),
+    // so the mortgage is locked with the rest, not later out of id order. A mortgage linked after
+    // this read and before the lock is not named: its unlink may then lock it out of order, which
+    // at worst fails the undo as a deadlock, never writes out of turn.
+    const typedBack = records.entries.flatMap((entry) =>
+      entry.kind === "account" &&
+      entry.action === "edit" &&
+      Uuid.safeParse(entry.targetId).success &&
+      TypeBackFromProperty.safeParse(entry.snapshot).success
+        ? [entry.targetId.toLowerCase()]
+        : [],
+    );
+    if (typedBack.length === 0) {
+      return accounts;
+    }
+    const mortgages: Array<{ id: string }> = await em.query(
+      `SELECT "id" FROM "accounts" WHERE "user_id" = $1 AND "linked_account_id" = ANY($2::uuid[])`,
+      [userId, typedBack],
+    );
+    return [...accounts, ...mortgages.map((row) => row.id)];
   },
 
   async listIds(em, userId) {

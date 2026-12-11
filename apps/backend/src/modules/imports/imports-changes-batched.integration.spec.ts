@@ -1299,6 +1299,71 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(atBalances).toEqual([[...balanceAccounts(seeded), "Bystander"].sort()]);
     });
 
+    it("locks, before an undo turns an account back from a property, a mortgage linked to it since", async () => {
+      const accounts = new Map<string, string>();
+      for (const [name, type, balance] of [
+        ["Home", "Saving", 10],
+        ["Mortgage", "Mortgage", -1000],
+      ] as const) {
+        const [row] = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           VALUES ($1, $2, $3, $4, 'GBP') RETURNING id`,
+          [BATCHED_USER, name, type, balance],
+        );
+        accounts.set(name, row.id);
+      }
+      const home = must(accounts.get("Home"), "Home");
+      const mortgage = must(accounts.get("Mortgage"), "Mortgage");
+      // The agent may make an account a property (only a property's or mortgage's own type is
+      // kept), and the user links a mortgage to it after the commit.
+      const [version]: Array<{ updatedAt: Date }> = await ds.query(
+        `SELECT updated_at AS "updatedAt" FROM accounts WHERE id = $1`,
+        [home],
+      );
+      const staged = await stage(BATCHED_USER, [
+        {
+          ref: "to-property",
+          kind: "account",
+          action: "edit",
+          targetId: home,
+          version: etagFor(must(version, "version").updatedAt),
+          fields: { type: "Property" },
+        },
+      ]);
+      const undo = await inTransaction(BATCHED_USER, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, BATCHED_USER, staged),
+      );
+      await ds.query(`UPDATE accounts SET linked_account_id = $1 WHERE id = $2`, [home, mortgage]);
+      const { account } = CHANGE_HANDLERS_FOR_TESTS;
+      const atUndo: Array<Array<string>> = [];
+      const probed: ChangeHandlers = {
+        ...CHANGE_HANDLERS_FOR_TESTS,
+        account: {
+          ...account,
+          async undoEdit(em, userId, id, raw, expected) {
+            atUndo.push(await heldAccounts(accounts));
+            return account.undoEdit(em, userId, id, raw, expected);
+          },
+        },
+      };
+      const counts = await inTransaction(BATCHED_USER, (m) =>
+        revertChanges(probed, m, BATCHED_USER, undo),
+      );
+      expect(counts).toEqual({ restored: 1, removed: 0, kept: 0 });
+      // Before the undo writes: the mortgage its type change unlinks, with the account, in the
+      // one id-ordered lock, not later out of order inside the write.
+      expect(atUndo).toEqual([["Home", "Mortgage"]]);
+      const after: Array<{ name: string; type: string; linked: string | null }> = await ds.query(
+        `SELECT name, type, linked_account_id AS linked FROM accounts
+          WHERE user_id = $1 ORDER BY name`,
+        [BATCHED_USER],
+      );
+      expect(after).toEqual([
+        { name: "Home", type: "Saving", linked: null },
+        { name: "Mortgage", type: "Mortgage", linked: null },
+      ]);
+    });
+
     it("reports the account move of the first delete that moves a balance, as one value at a time", async () => {
       const results = [];
       for (const [userId, batched] of [
