@@ -2,6 +2,7 @@ import { Logger, ServiceUnavailableException } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryIdentityAdapter, WorkOSIdentityAdapter } from "../../identity/identity.adapter";
 import { at } from "../../testing/must";
+import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
 import { TOMBSTONE_KEY_ENV_VAR, tombstoneSubjectHash } from "./tombstone-key";
@@ -117,7 +118,12 @@ describe("AccountDeletionService", () => {
 
   /** The service over the fake data source, as one process sees it. */
   const onFake = (f: ReturnType<typeof fakeDataSource>) =>
-    new AccountDeletionService(f.ds as never, identity, new LoggingBankConsentRevoker());
+    new AccountDeletionService(
+      f.ds as never,
+      identity,
+      new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
+    );
 
   /** The service over a stand-in data source that only answers the tombstone read. */
   const overExists = (exists: () => Promise<boolean>) =>
@@ -125,13 +131,19 @@ describe("AccountDeletionService", () => {
       { getRepository: () => ({ exists }) } as never,
       identity,
       new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
     );
 
   it("deletes every registry table in order, then the login, and logs counts only", async () => {
     const f = fakeDataSource();
     const revoker = new LoggingBankConsentRevoker();
     const revoke = vi.spyOn(revoker, "revokeAll");
-    const service = new AccountDeletionService(f.ds as never, identity, revoker);
+    const service = new AccountDeletionService(
+      f.ds as never,
+      identity,
+      revoker,
+      countingReceiptCleanup(),
+    );
 
     await expect(service.deleteAccount("user_A")).resolves.toEqual({ status: "deleted" });
 
@@ -208,6 +220,7 @@ describe("AccountDeletionService", () => {
       f.ds as never,
       identity,
       new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
     );
     await service.deleteAccount("user_A");
     expect(f.deletes[0]).toBe("LOCK");
@@ -220,6 +233,7 @@ describe("AccountDeletionService", () => {
       f.ds as never,
       identity,
       new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
     );
     identity.deleteFailure = new Error("WorkOS unavailable");
     await expect(service.deleteAccount("user_A")).resolves.toEqual({
@@ -247,6 +261,7 @@ describe("AccountDeletionService", () => {
       f.ds as never,
       identity,
       new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
     );
     const error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const thrown = await service.deleteAccount("user_A").catch((error: unknown) => error);
@@ -270,6 +285,7 @@ describe("AccountDeletionService", () => {
       f.ds as never,
       identity,
       new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
     );
     await expect(service.isErased("user_A")).resolves.toBe(false);
     await service.deleteAccount("user_A");
@@ -360,7 +376,12 @@ describe("AccountDeletionService", () => {
     const f = fakeDataSource();
     const revoker = new LoggingBankConsentRevoker();
     vi.spyOn(revoker, "revokeAll").mockRejectedValue(new Error("provider down"));
-    const service = new AccountDeletionService(f.ds as never, identity, revoker);
+    const service = new AccountDeletionService(
+      f.ds as never,
+      identity,
+      revoker,
+      countingReceiptCleanup(),
+    );
     const warn = vi.mocked(Logger.prototype.warn);
     warn.mockClear();
 

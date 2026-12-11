@@ -15,6 +15,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
+import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import type { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { AccountIntakeService } from "../finance/account-intake.service";
@@ -87,7 +88,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         identity,
         ds,
         revoker,
-        new AccountDeletionService(ds, identity, revoker),
+        new AccountDeletionService(ds, identity, revoker, countingReceiptCleanup()),
       );
       // The provider registry and config are only used by bank sync, which load() never calls.
       const finance = new FinanceService(

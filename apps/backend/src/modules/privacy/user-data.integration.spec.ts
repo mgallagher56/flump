@@ -38,6 +38,8 @@ import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
+import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -78,6 +80,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
   let identity: InMemoryIdentityAdapter;
   let deletion: AccountDeletionService;
   let exporter: AccountExportService;
+  let receiptStore: InMemoryReceiptObjectStore;
+  let receiptCleanup: ReceiptCleanup;
   const savedNodeEnv = process.env.NODE_ENV;
 
   beforeAll(async () => {
@@ -108,8 +112,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
   beforeEach(async () => {
     await emptyEntityTables(ds);
     identity = new InMemoryIdentityAdapter();
-    deletion = new AccountDeletionService(ds, identity, new LoggingBankConsentRevoker());
-    exporter = new AccountExportService(ds);
+    receiptStore = new InMemoryReceiptObjectStore();
+    receiptCleanup = new ReceiptCleanup(ds, receiptStore);
+    deletion = new AccountDeletionService(
+      ds,
+      identity,
+      new LoggingBankConsentRevoker(),
+      receiptCleanup,
+    );
+    exporter = new AccountExportService(ds, receiptStore);
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   });
@@ -833,6 +844,83 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       "SELECT tax_record_id FROM invoice_tax_record_category_backfill",
     );
     expect(rows.map((r) => r.tax_record_id)).toEqual([recordB]);
+  });
+
+  /** Gives the user's first tax record a stored receipt object; answers its key. */
+  const storeReceiptFor = async (userId: string): Promise<string> => {
+    const record = at(await ds.getRepository(TaxRecord).findBy({ userId }), 0);
+    const key = newReceiptKey();
+    await receiptStore.put(key, Buffer.from(`receipt of ${userId}`));
+    await ds.query(
+      `UPDATE "tax_records" SET "receipt_key" = $2, "receipt_size" = 12,
+         "receipt_mime_type" = 'image/png', "receipt_filename" = 'r.png' WHERE "id" = $1`,
+      [record.id, key],
+    );
+    return key;
+  };
+  const queuedKeys = async (): Promise<Array<string>> =>
+    (
+      await ds.query<Array<{ object_key: string }>>(
+        `SELECT "object_key" FROM "receipt_object_deletions" ORDER BY "object_key"`,
+      )
+    ).map((r) => r.object_key);
+
+  it("erasure deletes the user's receipt objects from storage, and no other user's", async () => {
+    await seed(USER_A, "A");
+    await seed(USER_B, "B");
+    const keyA = await storeReceiptFor(USER_A);
+    const keyB = await storeReceiptFor(USER_B);
+    const runs = vi.spyOn(receiptCleanup, "run");
+
+    await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
+
+    // The erasure started a clean-up run after its commit; wait for it rather than run another.
+    expect(runs).toHaveBeenCalledTimes(1);
+    await runs.mock.results[0]?.value;
+    expect(receiptStore.objects.has(keyA)).toBe(false);
+    expect(receiptStore.objects.has(keyB)).toBe(true);
+    expect(await queuedKeys()).toEqual([]);
+  });
+
+  it("an erasure whose clean-up fails leaves the object queued, so a later run deletes it", async () => {
+    await seed(USER_A, "A");
+    const keyA = await storeReceiptFor(USER_A);
+    const failing = vi.spyOn(receiptStore, "delete").mockRejectedValue(new Error("bucket down"));
+    const runs = vi.spyOn(receiptCleanup, "run");
+
+    await expect(deletion.deleteAccount(USER_A)).resolves.toEqual({ status: "deleted" });
+    await runs.mock.results[0]?.value;
+    expect(receiptStore.objects.has(keyA)).toBe(true);
+    expect(await queuedKeys()).toEqual([keyA]);
+
+    failing.mockRestore();
+    // After the lease the failed run took has run out.
+    await receiptCleanup.drain(new Date(Date.now() + 11 * 60 * 1000));
+    expect(receiptStore.objects.has(keyA)).toBe(false);
+    expect(await queuedKeys()).toEqual([]);
+  });
+
+  it("a financial data reset queues the user's receipt objects and the clean-up deletes them, not B's", async () => {
+    await seed(USER_A, "A");
+    await seed(USER_B, "B");
+    const keyA = await storeReceiptFor(USER_A);
+    const keyB = await storeReceiptFor(USER_B);
+    const repo = <E extends object>(e: new () => E) => ds.getRepository(e);
+    await new UserProfileService(
+      repo(UserProfile),
+      repo(Account),
+      repo(AccountDetail),
+      repo(BankConnection),
+      identity,
+      ds,
+      new LoggingBankConsentRevoker(),
+      deletion,
+    ).resetFinancialData(USER_A);
+
+    expect(await queuedKeys()).toEqual([keyA]);
+    await expect(receiptCleanup.drain()).resolves.toEqual({ deleted: 1, failed: 0 });
+    expect(receiptStore.objects.has(keyA)).toBe(false);
+    expect(receiptStore.objects.has(keyB)).toBe(true);
   });
 
   it("also removes history and transactions keyed to the user's accounts under another user_id", async () => {

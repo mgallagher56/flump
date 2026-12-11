@@ -13,6 +13,7 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
+import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { leaveHousehold } from "./household-leave";
@@ -54,6 +55,7 @@ export class AccountDeletionService {
     private readonly dataSource: DataSource,
     @Inject(USER_IDENTITY_ADAPTER) private readonly identity: UserIdentityAdapter,
     @Inject(BANK_CONSENT_REVOKER) private readonly bankConsentRevoker: BankConsentRevoker,
+    private readonly receiptCleanup: ReceiptCleanup,
   ) {
     const { key, warning } = resolveTombstoneKey(process.env);
     this.key = key;
@@ -280,6 +282,10 @@ export class AccountDeletionService {
       (n, i) => n + (stragglers.linked[i] ?? 0),
     );
     this.rememberErased(userId);
+    // (b3) Receipt files. Deleting the tax_records rows in (b) queued each receipt object in
+    // receipt_object_deletions in the same transaction (a trigger), so the queue is as durable as
+    // the erasure itself. Start the clean-up now; anything it misses is retried on its schedule.
+    this.receiptCleanup.kick();
 
     // Audit (after commit): the tombstone id and row counts only. No user id: the account is gone,
     // and the scrubber passes this exact shape through (isAuditEventEntry).

@@ -1,8 +1,9 @@
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "@flump/api-contract";
-import { encryptReceiptData } from "@flump/banking/server";
+import { encryptReceiptBytes, encryptReceiptData } from "@flump/banking/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
 import { AuditEvent } from "../../entities/audit-event.entity";
+import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { writeName } from "../../security/name-cipher";
 import {
   AccountExportService,
@@ -58,8 +59,10 @@ function createMockDataSource(options: {
 }
 
 /** The service over a mock data source: the one cast, since the mock is not a full DataSource. */
-const exportService = (dataSource: ReturnType<typeof createMockDataSource>["dataSource"]) =>
-  new AccountExportService(dataSource as never);
+const exportService = (
+  dataSource: ReturnType<typeof createMockDataSource>["dataSource"],
+  receiptStore: InMemoryReceiptObjectStore = new InMemoryReceiptObjectStore(),
+) => new AccountExportService(dataSource as never, receiptStore);
 
 describe("AccountExportService CSV export (E19 portability)", () => {
   it("formats CSV filenames and validates section keys", () => {
@@ -221,6 +224,50 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
     // The mock rows are partial, so the strict export schema would refuse them: read the one field.
     const [first] = arrayField(JSON.parse(json.join("")), "taxRecords");
     expect(stringField(first, "receiptData")).toBe(plaintext);
+  });
+});
+
+describe("AccountExportService receipts in object storage", () => {
+  const RECORD_ID = "00000000-0000-4000-8000-0000000000ac";
+  const KEY = `receipts/${"5a".repeat(16)}`;
+  const PDF = Buffer.from("%PDF-1.7\nstored");
+  const row = () => ({
+    id: RECORD_ID,
+    name: "Receipt",
+    receiptFilename: "r.pdf",
+    receiptMimeType: "application/pdf",
+    receiptData: null,
+    receiptKey: KEY,
+    receiptSize: PDF.length,
+  });
+  const exportJson = async (store: InMemoryReceiptObjectStore) => {
+    const { dataSource } = createMockDataSource({ rowsByEntity: { TaxRecord: [row()] } });
+    const json: Array<string> = [];
+    await exportService(dataSource, store).writeExport("user-1", async (chunk) => {
+      json.push(chunk);
+    });
+    return { text: json.join(""), first: arrayField(JSON.parse(json.join("")), "taxRecords")[0] };
+  };
+
+  it("exports the file as the data URL it always was, never the key, size or ciphertext", async () => {
+    const store = new InMemoryReceiptObjectStore();
+    await store.put(KEY, encryptReceiptBytes(PDF, RECORD_ID));
+    const { text, first } = await exportJson(store);
+    expect(stringField(first, "receiptData")).toBe(
+      `data:application/pdf;base64,${PDF.toString("base64")}`,
+    );
+    expect(text).not.toContain(KEY);
+    expect(text).not.toContain("receiptKey");
+    expect(text).not.toContain("receiptSize");
+  });
+
+  it("exports null for a missing object or one sealed for another record, and still finishes", async () => {
+    const missing = await exportJson(new InMemoryReceiptObjectStore());
+    expect(missing.first).toMatchObject({ receiptData: null });
+    const swapped = new InMemoryReceiptObjectStore();
+    await swapped.put(KEY, encryptReceiptBytes(PDF, "another-record"));
+    const other = await exportJson(swapped);
+    expect(other.first).toMatchObject({ receiptData: null });
   });
 });
 
