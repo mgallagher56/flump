@@ -22,6 +22,7 @@ import type {
 } from "@flump/finance-engine/account-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -54,6 +55,8 @@ import { useAccountForm } from "../../features/accounts/useAccountForm";
 import type { AccountForm as Form } from "../../features/accounts/useAccountForm";
 import { useHomeForm } from "../../features/accounts/useHomeForm";
 import type { HomeForm, HomeFormMode } from "../../features/accounts/useHomeForm";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { createStyles } from "./AccountForm.styles";
 
 export interface AccountFormScreenProps extends Omit<
   AccountFormProps,
@@ -355,6 +358,8 @@ function Note({ children, testID }: { children: string; testID?: string }) {
 function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: string) => void }) {
   const { form: values, fieldSet, errors, links } = form;
   const editable = form.busy === null;
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const kindOptions = fieldSet.kind
     ? [{ value: "", label: ACCOUNT_FORM.notSet }, ...fieldSet.kind.options]
     : [];
@@ -368,156 +373,162 @@ function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: stri
   const headingOf = (id: AccountFormSectionId): string | undefined =>
     sections.find((section) => section.id === id)?.heading;
   return (
-    <>
-      <SectionHeader title={headingOf("about") ?? ""} testID="account-form-section-about" />
-      <FormField label={ACCOUNT_FORM.name} error={errors.name}>
-        <TextField
-          value={values.name}
-          onChangeText={(text) => form.set("name", text)}
-          accessibilityLabel={ACCOUNT_FORM.name}
-          editable={editable}
-          testID="account-form-name"
-        />
-      </FormField>
-      <FormField label={ACCOUNT_FORM.accountType}>
-        <SelectField
-          label={ACCOUNT_FORM.accountType}
-          options={form.typeOptions.map(form.editing ? typeOption : addTypeOption)}
-          value={values.type}
-          onChange={(type) =>
-            !form.editing && type === HOME_FORM_TYPE && onChooseHome
-              ? onChooseHome(values.name)
-              : form.setType(type)
-          }
-          editable={editable}
-          testID="account-form-type"
-        />
-      </FormField>
-      {form.typeFlipsSign ? (
-        <Note testID="account-form-type-flips-sign">{ACCOUNT_FORM.typeFlipsSign}</Note>
-      ) : null}
-      {fieldSet.kind ? (
-        <FormField label={fieldSet.kind.label}>
+    <View style={styles.sections}>
+      <View style={styles.section}>
+        <SectionHeader title={headingOf("about") ?? ""} testID="account-form-section-about" />
+        <FormField label={ACCOUNT_FORM.name} error={errors.name}>
+          <TextField
+            value={values.name}
+            onChangeText={(text) => form.set("name", text)}
+            accessibilityLabel={ACCOUNT_FORM.name}
+            editable={editable}
+            testID="account-form-name"
+          />
+        </FormField>
+        <FormField label={ACCOUNT_FORM.accountType}>
           <SelectField
-            label={fieldSet.kind.label}
-            options={kindOptions}
-            value={values.accountSubtype}
-            onChange={(v) => form.set("accountSubtype", v)}
+            label={ACCOUNT_FORM.accountType}
+            options={form.typeOptions.map(form.editing ? typeOption : addTypeOption)}
+            value={values.type}
+            onChange={(type) =>
+              !form.editing && type === HOME_FORM_TYPE && onChooseHome
+                ? onChooseHome(values.name)
+                : form.setType(type)
+            }
             editable={editable}
-            testID="account-form-kind"
+            testID="account-form-type"
           />
         </FormField>
-      ) : null}
-      {fieldSet.studentLoanPlan ? (
-        <FormField label={ACCOUNT_FORM.repaymentPlan} error={errors.studentLoanPlan}>
-          <SelectField
-            label={ACCOUNT_FORM.repaymentPlan}
-            options={PLAN_OPTIONS}
-            value={values.studentLoanPlan}
-            onChange={(v) => form.set("studentLoanPlan", v)}
-            editable={editable}
-            testID="account-form-plan"
-          />
-        </FormField>
-      ) : null}
-      <SectionHeader title={headingOf("amount") ?? ""} testID="account-form-section-amount" />
-      <FormField
-        label={balanceLabel}
-        hint={[fieldSet.balanceHint, form.wholeBalanceHint].filter(Boolean).join(" ") || undefined}
-        error={errors.balance}
-      >
-        <CurrencyInput
-          value={values.balance === "" ? null : Number(values.balance)}
-          onValueChange={(v, text) => form.setFigure("balance", v, text)}
-          // A balance can be below zero (an overdrawn current account); an amount owed cannot.
-          allowNegative={!form.owed}
-          accessibilityLabel={balanceLabel}
-          editable={editable}
-          testID="account-form-balance"
-        />
-      </FormField>
-      {fieldSet.interestRate ? (
-        <FormField label={fieldSet.interestRate.label} error={errors.interestRate}>
-          <PercentInput
-            value={values.interestRate === "" ? null : Number(values.interestRate)}
-            onValueChange={(v, text) => form.setFigure("interestRate", v, text)}
-            accessibilityLabel={fieldSet.interestRate.label}
-            editable={editable}
-            testID="account-form-rate"
-          />
-        </FormField>
-      ) : null}
-      {fieldSet.potStatus ? (
-        // Web's Pension dialog's "Pot status" (S12 ruling 2): a past pot takes no regular payment.
-        <OptionList
-          label={fieldSet.potStatus.legend}
-          options={fieldSet.potStatus.options}
-          value={values.isCurrent ? "current" : "past"}
-          onChange={(v) => form.setPotStatus(v === "current")}
-          busy={!editable}
-          testID="account-form-pot-status"
-        />
-      ) : null}
-      {fieldSet.potStatus ? (
-        <Note testID="account-form-pot-status-detail">
-          {fieldSet.potStatus.options.find(
-            (o) => o.value === (values.isCurrent ? "current" : "past"),
-          )?.description ?? ""}
-        </Note>
-      ) : null}
-      {fieldSet.monthlyContribution ? (
+        {form.typeFlipsSign ? (
+          <Note testID="account-form-type-flips-sign">{ACCOUNT_FORM.typeFlipsSign}</Note>
+        ) : null}
+        {fieldSet.kind ? (
+          <FormField label={fieldSet.kind.label}>
+            <SelectField
+              label={fieldSet.kind.label}
+              options={kindOptions}
+              value={values.accountSubtype}
+              onChange={(v) => form.set("accountSubtype", v)}
+              editable={editable}
+              testID="account-form-kind"
+            />
+          </FormField>
+        ) : null}
+        {fieldSet.studentLoanPlan ? (
+          <FormField label={ACCOUNT_FORM.repaymentPlan} error={errors.studentLoanPlan}>
+            <SelectField
+              label={ACCOUNT_FORM.repaymentPlan}
+              options={PLAN_OPTIONS}
+              value={values.studentLoanPlan}
+              onChange={(v) => form.set("studentLoanPlan", v)}
+              editable={editable}
+              testID="account-form-plan"
+            />
+          </FormField>
+        ) : null}
+      </View>
+      <View style={styles.section}>
+        <SectionHeader title={headingOf("amount") ?? ""} testID="account-form-section-amount" />
         <FormField
-          label={fieldSet.monthlyContribution.label}
-          hint={fieldSet.potStatus && !values.isCurrent ? ACCOUNT_FORM.pastPotMonthly : undefined}
-          error={errors.monthlyContribution}
+          label={balanceLabel}
+          hint={
+            [fieldSet.balanceHint, form.wholeBalanceHint].filter(Boolean).join(" ") || undefined
+          }
+          error={errors.balance}
         >
           <CurrencyInput
-            value={
-              values.monthlyContribution === "" || (fieldSet.potStatus && !values.isCurrent)
-                ? null
-                : Number(values.monthlyContribution)
-            }
-            onValueChange={(v, text) => form.setFigure("monthlyContribution", v, text)}
-            accessibilityLabel={fieldSet.monthlyContribution.label}
-            editable={editable && !(fieldSet.potStatus && !values.isCurrent)}
-            testID="account-form-monthly"
+            value={values.balance === "" ? null : Number(values.balance)}
+            onValueChange={(v, text) => form.setFigure("balance", v, text)}
+            // A balance can be below zero (an overdrawn current account); an amount owed cannot.
+            allowNegative={!form.owed}
+            accessibilityLabel={balanceLabel}
+            editable={editable}
+            testID="account-form-balance"
           />
         </FormField>
-      ) : null}
-      {fieldSet.creditFields ? (
-        <>
+        {fieldSet.interestRate ? (
+          <FormField label={fieldSet.interestRate.label} error={errors.interestRate}>
+            <PercentInput
+              value={values.interestRate === "" ? null : Number(values.interestRate)}
+              onValueChange={(v, text) => form.setFigure("interestRate", v, text)}
+              accessibilityLabel={fieldSet.interestRate.label}
+              editable={editable}
+              testID="account-form-rate"
+            />
+          </FormField>
+        ) : null}
+        {fieldSet.potStatus ? (
+          // Web's Pension dialog's "Pot status" (S12 ruling 2): a past pot takes no regular payment.
+          <OptionList
+            label={fieldSet.potStatus.legend}
+            options={fieldSet.potStatus.options}
+            value={values.isCurrent ? "current" : "past"}
+            onChange={(v) => form.setPotStatus(v === "current")}
+            busy={!editable}
+            testID="account-form-pot-status"
+          />
+        ) : null}
+        {fieldSet.potStatus ? (
+          <Note testID="account-form-pot-status-detail">
+            {fieldSet.potStatus.options.find(
+              (o) => o.value === (values.isCurrent ? "current" : "past"),
+            )?.description ?? ""}
+          </Note>
+        ) : null}
+        {fieldSet.monthlyContribution ? (
           <FormField
-            label={ACCOUNT_FORM.creditLimit}
-            hint={ACCOUNT_FORM.creditLimitHint}
-            error={errors.creditLimit}
+            label={fieldSet.monthlyContribution.label}
+            hint={fieldSet.potStatus && !values.isCurrent ? ACCOUNT_FORM.pastPotMonthly : undefined}
+            error={errors.monthlyContribution}
           >
             <CurrencyInput
-              value={values.creditLimit === "" ? null : Number(values.creditLimit)}
-              onValueChange={(v, text) => form.setFigure("creditLimit", v, text)}
-              accessibilityLabel={ACCOUNT_FORM.creditLimit}
-              accessibilityHint={ACCOUNT_FORM.creditLimitHint}
-              editable={editable}
-              testID="account-form-credit-limit"
+              value={
+                values.monthlyContribution === "" || (fieldSet.potStatus && !values.isCurrent)
+                  ? null
+                  : Number(values.monthlyContribution)
+              }
+              onValueChange={(v, text) => form.setFigure("monthlyContribution", v, text)}
+              accessibilityLabel={fieldSet.monthlyContribution.label}
+              editable={editable && !(fieldSet.potStatus && !values.isCurrent)}
+              testID="account-form-monthly"
             />
           </FormField>
-          <FormField
-            label={ACCOUNT_FORM.promoEnds}
-            hint={ACCOUNT_FORM.promoEndsHint}
-            error={errors.promoZeroPercentUntil}
-          >
-            <DateField
+        ) : null}
+        {fieldSet.creditFields ? (
+          <>
+            <FormField
+              label={ACCOUNT_FORM.creditLimit}
+              hint={ACCOUNT_FORM.creditLimitHint}
+              error={errors.creditLimit}
+            >
+              <CurrencyInput
+                value={values.creditLimit === "" ? null : Number(values.creditLimit)}
+                onValueChange={(v, text) => form.setFigure("creditLimit", v, text)}
+                accessibilityLabel={ACCOUNT_FORM.creditLimit}
+                accessibilityHint={ACCOUNT_FORM.creditLimitHint}
+                editable={editable}
+                testID="account-form-credit-limit"
+              />
+            </FormField>
+            <FormField
               label={ACCOUNT_FORM.promoEnds}
-              value={values.promoZeroPercentUntil}
-              onValueChange={(next) => form.setDate("promoZeroPercentUntil", next)}
-              clearable
-              editable={editable}
-              testID="account-form-promo"
-            />
-          </FormField>
-        </>
-      ) : null}
+              hint={ACCOUNT_FORM.promoEndsHint}
+              error={errors.promoZeroPercentUntil}
+            >
+              <DateField
+                label={ACCOUNT_FORM.promoEnds}
+                value={values.promoZeroPercentUntil}
+                onValueChange={(next) => form.setDate("promoZeroPercentUntil", next)}
+                clearable
+                editable={editable}
+                testID="account-form-promo"
+              />
+            </FormField>
+          </>
+        ) : null}
+      </View>
       {headingOf("overdraft") && fieldSet.overdraft ? (
-        <>
+        <View style={styles.section}>
           <SectionHeader
             title={headingOf("overdraft") ?? ""}
             testID="account-form-section-overdraft"
@@ -545,10 +556,10 @@ function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: stri
               testID="account-form-overdraft-rate"
             />
           </FormField>
-        </>
+        </View>
       ) : null}
       {headingOf("ownership") ? (
-        <>
+        <View style={styles.section}>
           <SectionHeader
             title={headingOf("ownership") ?? ""}
             testID="account-form-section-ownership"
@@ -584,10 +595,10 @@ function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: stri
           ) : form.becomesSole ? (
             <Note testID="account-form-becomes-sole">{ACCOUNT_FORM.becomesSole}</Note>
           ) : null}
-        </>
+        </View>
       ) : null}
       {headingOf("mortgageTerm") ? (
-        <>
+        <View style={styles.section}>
           <SectionHeader
             title={headingOf("mortgageTerm") ?? ""}
             testID="account-form-section-mortgageTerm"
@@ -630,10 +641,10 @@ function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: stri
               testID="account-form-fixed-rate"
             />
           </FormField>
-        </>
+        </View>
       ) : null}
       {headingOf("property") ? (
-        <>
+        <View style={styles.section}>
           <SectionHeader
             title={headingOf("property") ?? ""}
             testID="account-form-section-property"
@@ -675,9 +686,9 @@ function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: stri
               />
             </FormField>
           ) : null}
-        </>
+        </View>
       ) : null}
-    </>
+    </View>
   );
 }
 
@@ -805,6 +816,8 @@ function HomeFields({
 }) {
   const { form: values, errors, choices } = form;
   const editable = form.busy === null;
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const C = HOME_FORM_COPY;
   const sections = homeFormSections({ showsOwnership: form.showsOwnership });
   const headingOf = (id: HomeFormSectionId): string =>
@@ -878,85 +891,87 @@ function HomeFields({
     </>
   );
   return (
-    <>
-      <SectionHeader title={headingOf("about")} testID="home-form-section-about" />
-      <FormField label={C.name} error={errors.name}>
-        <TextField
-          value={values.name}
-          onChangeText={(text) => form.patch({ name: text })}
-          accessibilityLabel={C.name}
-          editable={editable}
-          testID="home-form-name"
-        />
-      </FormField>
-      {onChooseType ? (
-        <FormField label={ACCOUNT_FORM.accountType}>
-          <SelectField
-            label={ACCOUNT_FORM.accountType}
-            options={form.typeOptions.map(addTypeOption)}
-            value={HOME_FORM_TYPE}
-            onChange={(type) => {
-              if (type !== HOME_FORM_TYPE) {
-                onChooseType(type, values.name);
-              }
-            }}
+    <View style={styles.sections}>
+      <View style={styles.section}>
+        <SectionHeader title={headingOf("about")} testID="home-form-section-about" />
+        <FormField label={C.name} error={errors.name}>
+          <TextField
+            value={values.name}
+            onChangeText={(text) => form.patch({ name: text })}
+            accessibilityLabel={C.name}
             editable={editable}
-            testID="home-form-type"
+            testID="home-form-name"
           />
         </FormField>
-      ) : null}
-      <FormField label={C.kind}>
-        <SelectField
-          label={C.kind}
-          options={
-            values.kind === ""
-              ? [{ value: "", label: ACCOUNT_FORM.notSet }, ...KIND_OPTIONS]
-              : KIND_OPTIONS
-          }
-          value={values.kind}
-          onChange={(v) => form.patch({ kind: v })}
-          editable={editable}
-          testID="home-form-kind"
-        />
-      </FormField>
-
-      <SectionHeader title={headingOf("worth")} testID="home-form-section-worth" />
-      {linkSelect("property")}
-      <FormField
-        label={C.value}
-        hint={[
-          C.valueHint,
-          describeJointWholeValue(
-            {
-              type: "Property",
-              ownership: values.ownership,
-              sharePercent: values.ownership === "joint" ? values.sharePercent : null,
-            },
-            "value",
-          ),
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        error={errors.value}
-      >
-        <CurrencyInput
-          value={numberOrNull(values.value)}
-          onValueChange={(v, text) => form.setFigure("value", v, text)}
-          accessibilityLabel={C.value}
-          editable={editable}
-          testID="home-form-value"
-        />
-      </FormField>
-      {values.hasMortgage && values.kind !== "rental" ? (
-        <HomeEquityLine
-          homeValue={numberOrNull(values.value)}
-          mortgageBalance={homeEquityOwed(values.owed)}
-          testID="home-form-equity"
-        />
-      ) : null}
-
+        {onChooseType ? (
+          <FormField label={ACCOUNT_FORM.accountType}>
+            <SelectField
+              label={ACCOUNT_FORM.accountType}
+              options={form.typeOptions.map(addTypeOption)}
+              value={HOME_FORM_TYPE}
+              onChange={(type) => {
+                if (type !== HOME_FORM_TYPE) {
+                  onChooseType(type, values.name);
+                }
+              }}
+              editable={editable}
+              testID="home-form-type"
+            />
+          </FormField>
+        ) : null}
+        <FormField label={C.kind}>
+          <SelectField
+            label={C.kind}
+            options={
+              values.kind === ""
+                ? [{ value: "", label: ACCOUNT_FORM.notSet }, ...KIND_OPTIONS]
+                : KIND_OPTIONS
+            }
+            value={values.kind}
+            onChange={(v) => form.patch({ kind: v })}
+            editable={editable}
+            testID="home-form-kind"
+          />
+        </FormField>
+      </View>
+      <View style={styles.section}>
+        <SectionHeader title={headingOf("worth")} testID="home-form-section-worth" />
+        {linkSelect("property")}
+        <FormField
+          label={C.value}
+          hint={[
+            C.valueHint,
+            describeJointWholeValue(
+              {
+                type: "Property",
+                ownership: values.ownership,
+                sharePercent: values.ownership === "joint" ? values.sharePercent : null,
+              },
+              "value",
+            ),
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          error={errors.value}
+        >
+          <CurrencyInput
+            value={numberOrNull(values.value)}
+            onValueChange={(v, text) => form.setFigure("value", v, text)}
+            accessibilityLabel={C.value}
+            editable={editable}
+            testID="home-form-value"
+          />
+        </FormField>
+        {values.hasMortgage && values.kind !== "rental" ? (
+          <HomeEquityLine
+            homeValue={numberOrNull(values.value)}
+            mortgageBalance={homeEquityOwed(values.owed)}
+            testID="home-form-equity"
+          />
+        ) : null}
+      </View>
       {form.showsOwnership ? (
-        <>
+        <View style={styles.section}>
           <SectionHeader title={headingOf("ownership")} testID="home-form-section-ownership" />
           {values.splitOwnership ? (
             <>
@@ -972,126 +987,127 @@ function HomeFields({
           {values.hasMortgage && liabilityNotice ? (
             <Note testID="home-form-joint-notice">{liabilityNotice}</Note>
           ) : null}
-        </>
+        </View>
       ) : null}
-
-      <SectionHeader title={headingOf("mortgage")} testID="home-form-section-mortgage" />
-      {linkSelect("mortgage")}
-      {form.otherMortgagesNote ? (
-        <Note testID="home-form-other-mortgages">{form.otherMortgagesNote}</Note>
-      ) : null}
-      {form.savedMortgage ? null : (
-        <Switch
-          label={C.hasMortgage}
-          value={values.hasMortgage}
-          onValueChange={(next) => form.patch({ hasMortgage: next })}
-          busy={!editable}
-          testID="home-form-has-mortgage"
-        />
-      )}
-      {values.hasMortgage ? (
-        <>
-          <FormField label={C.mortgageName} error={errors.mortgageName}>
-            <TextField
-              value={values.mortgageName}
-              onChangeText={(text) => form.patch({ mortgageName: text })}
-              accessibilityLabel={C.mortgageName}
-              editable={editable}
-              testID="home-form-mortgage-name"
-            />
-          </FormField>
-          <FormField
-            label={C.owed}
-            hint={
-              describeJointWholeValue(
-                {
-                  type: "Mortgage",
-                  ownership: mortgageOwnership,
-                  sharePercent: mortgageOwnership === "joint" ? mortgageShare : null,
-                },
-                "amount owed",
-              ) ?? undefined
-            }
-            error={errors.owed}
-          >
-            <CurrencyInput
-              value={numberOrNull(values.owed)}
-              onValueChange={(v, text) => form.setFigure("owed", v, text)}
-              accessibilityLabel={C.owed}
-              editable={editable}
-              testID="home-form-owed"
-            />
-          </FormField>
-          {!form.savedMortgage && numberOrNull(values.value) === null ? (
-            <Note testID="home-form-no-value-note">{C.noValueNote}</Note>
-          ) : null}
-          <FormField label={C.rate} error={errors.interestRate}>
-            <PercentInput
-              value={numberOrNull(values.interestRate)}
-              onValueChange={(v, text) => form.setFigure("interestRate", v, text)}
-              accessibilityLabel={C.rate}
-              editable={editable}
-              testID="home-form-rate"
-            />
-          </FormField>
-          <FormField label={C.monthly} error={errors.monthlyPayment}>
-            <CurrencyInput
-              value={numberOrNull(values.monthlyPayment)}
-              onValueChange={(v, text) => form.setFigure("monthlyPayment", v, text)}
-              accessibilityLabel={C.monthly}
-              editable={editable}
-              testID="home-form-monthly"
-            />
-          </FormField>
-          <FormField label={C.repaid}>
-            <SelectField
-              label={C.repaid}
-              options={REPAID_OPTIONS}
-              value={values.repaymentType}
-              onChange={(v) => form.patch({ repaymentType: v })}
-              editable={editable}
-              testID="home-form-repaid"
-            />
-          </FormField>
-          <FormField label={C.yearsLeft} error={errors.termYears}>
-            <WholeNumberInput
-              value={numberOrNull(values.termYears)}
-              onValueChange={(v, text) => form.setFigure("termYears", v, text)}
-              accessibilityLabel={C.yearsLeft}
-              editable={editable}
-              testID="home-form-years"
-            />
-          </FormField>
-          <FormField label={C.months} error={errors.termExtraMonths}>
-            <WholeNumberInput
-              value={numberOrNull(values.termExtraMonths)}
-              onValueChange={(v, text) => form.setFigure("termExtraMonths", v, text)}
-              accessibilityLabel={C.months}
-              editable={editable}
-              testID="home-form-months"
-            />
-          </FormField>
-          <FormField label={C.fixedRateEnds} error={errors.fixedRateEndDate}>
-            <DateField
-              label={C.fixedRateEnds}
-              value={values.fixedRateEndDate}
-              onValueChange={form.setDate}
-              clearable
-              editable={editable}
-              testID="home-form-fixed-rate"
-            />
-          </FormField>
-        </>
-      ) : null}
-      {onDeleteMortgage ? (
-        <Button
-          label={C.deleteMortgage}
-          variant="dangerSubtle"
-          disabled={!editable}
-          testID="home-form-delete-mortgage"
-          onPress={onDeleteMortgage}
-        />
-      ) : null}
-    </>
+      <View style={styles.section}>
+        <SectionHeader title={headingOf("mortgage")} testID="home-form-section-mortgage" />
+        {linkSelect("mortgage")}
+        {form.otherMortgagesNote ? (
+          <Note testID="home-form-other-mortgages">{form.otherMortgagesNote}</Note>
+        ) : null}
+        {form.savedMortgage ? null : (
+          <Switch
+            label={C.hasMortgage}
+            value={values.hasMortgage}
+            onValueChange={(next) => form.patch({ hasMortgage: next })}
+            busy={!editable}
+            testID="home-form-has-mortgage"
+          />
+        )}
+        {values.hasMortgage ? (
+          <>
+            <FormField label={C.mortgageName} error={errors.mortgageName}>
+              <TextField
+                value={values.mortgageName}
+                onChangeText={(text) => form.patch({ mortgageName: text })}
+                accessibilityLabel={C.mortgageName}
+                editable={editable}
+                testID="home-form-mortgage-name"
+              />
+            </FormField>
+            <FormField
+              label={C.owed}
+              hint={
+                describeJointWholeValue(
+                  {
+                    type: "Mortgage",
+                    ownership: mortgageOwnership,
+                    sharePercent: mortgageOwnership === "joint" ? mortgageShare : null,
+                  },
+                  "amount owed",
+                ) ?? undefined
+              }
+              error={errors.owed}
+            >
+              <CurrencyInput
+                value={numberOrNull(values.owed)}
+                onValueChange={(v, text) => form.setFigure("owed", v, text)}
+                accessibilityLabel={C.owed}
+                editable={editable}
+                testID="home-form-owed"
+              />
+            </FormField>
+            {!form.savedMortgage && numberOrNull(values.value) === null ? (
+              <Note testID="home-form-no-value-note">{C.noValueNote}</Note>
+            ) : null}
+            <FormField label={C.rate} error={errors.interestRate}>
+              <PercentInput
+                value={numberOrNull(values.interestRate)}
+                onValueChange={(v, text) => form.setFigure("interestRate", v, text)}
+                accessibilityLabel={C.rate}
+                editable={editable}
+                testID="home-form-rate"
+              />
+            </FormField>
+            <FormField label={C.monthly} error={errors.monthlyPayment}>
+              <CurrencyInput
+                value={numberOrNull(values.monthlyPayment)}
+                onValueChange={(v, text) => form.setFigure("monthlyPayment", v, text)}
+                accessibilityLabel={C.monthly}
+                editable={editable}
+                testID="home-form-monthly"
+              />
+            </FormField>
+            <FormField label={C.repaid}>
+              <SelectField
+                label={C.repaid}
+                options={REPAID_OPTIONS}
+                value={values.repaymentType}
+                onChange={(v) => form.patch({ repaymentType: v })}
+                editable={editable}
+                testID="home-form-repaid"
+              />
+            </FormField>
+            <FormField label={C.yearsLeft} error={errors.termYears}>
+              <WholeNumberInput
+                value={numberOrNull(values.termYears)}
+                onValueChange={(v, text) => form.setFigure("termYears", v, text)}
+                accessibilityLabel={C.yearsLeft}
+                editable={editable}
+                testID="home-form-years"
+              />
+            </FormField>
+            <FormField label={C.months} error={errors.termExtraMonths}>
+              <WholeNumberInput
+                value={numberOrNull(values.termExtraMonths)}
+                onValueChange={(v, text) => form.setFigure("termExtraMonths", v, text)}
+                accessibilityLabel={C.months}
+                editable={editable}
+                testID="home-form-months"
+              />
+            </FormField>
+            <FormField label={C.fixedRateEnds} error={errors.fixedRateEndDate}>
+              <DateField
+                label={C.fixedRateEnds}
+                value={values.fixedRateEndDate}
+                onValueChange={form.setDate}
+                clearable
+                editable={editable}
+                testID="home-form-fixed-rate"
+              />
+            </FormField>
+          </>
+        ) : null}
+        {onDeleteMortgage ? (
+          <Button
+            label={C.deleteMortgage}
+            variant="dangerSubtle"
+            disabled={!editable}
+            testID="home-form-delete-mortgage"
+            onPress={onDeleteMortgage}
+          />
+        ) : null}
+      </View>
+    </View>
   );
 }

@@ -32,7 +32,7 @@ export interface DateFieldProps {
   value: string;
   /** Called on every change. */
   onValueChange: (next: DateFieldChange) => void;
-  /** Shows "Clear", which empties the boxes, for an optional date. */
+  /** Shows "Clear", which empties the boxes, for an optional date, while any box holds something. */
   clearable?: boolean;
   /** Defaults to true. */
   editable?: boolean;
@@ -80,6 +80,10 @@ export function isoFromParts(day: string, month: string, year: string): string |
   }
   return `${y}-${String(mn).padStart(2, "0")}-${String(dn).padStart(2, "0")}`;
 }
+
+/** True when all three boxes are empty. */
+const isBlank = (parts: Parts): boolean =>
+  !parts.day.trim() && !parts.month.trim() && !parts.year.trim();
 
 function partsFrom(value: string): Parts {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -135,8 +139,7 @@ export function DateField({
     setParts(next);
     const iso = isoFromParts(next.day, next.month, next.year);
     reported.current = iso ?? "";
-    const blank = !next.day.trim() && !next.month.trim() && !next.year.trim();
-    onValueChange({ iso, blank });
+    onValueChange({ iso, blank: isBlank(next) });
   };
 
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
@@ -186,7 +189,8 @@ export function DateField({
           </View>
         ))}
       </View>
-      {clearable ? (
+      {/* Only with something to clear, as web's DatePicker: on an empty date it is a dead link. */}
+      {clearable && !isBlank(parts) ? (
         <Button
           label={CLEAR}
           accessibilityLabel={`${CLEAR}, ${label}`}
