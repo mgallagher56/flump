@@ -114,20 +114,53 @@ export interface S3ClientOptions {
   virtualHostedStyle: boolean;
 }
 
-/** S3-compatible bucket (Railway Buckets) through Bun's S3 client. */
+/** How long one bucket call may take before it fails, so a hung endpoint holds nothing for long. */
+export const RECEIPT_STORE_CALL_TIMEOUT_MS = 20_000;
+
+/** A bucket call that did not answer within its time limit. */
+export class ReceiptStoreTimeoutError extends Error {
+  override readonly name = "ReceiptStoreTimeoutError";
+  constructor(operation: string, ms: number) {
+    super(`Receipt storage ${operation} did not finish within ${ms} ms`);
+  }
+}
+
+/** Settles with `work`, or rejects with ReceiptStoreTimeoutError after `ms`. */
+async function withTimeout<T>(work: Promise<T>, operation: string, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new ReceiptStoreTimeoutError(operation, ms)), ms);
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** S3-compatible bucket (Railway Buckets) through Bun's S3 client. Every call has a time limit. */
 export class S3ReceiptObjectStore implements ReceiptObjectStore {
-  constructor(private readonly client: S3ClientLike) {}
+  constructor(
+    private readonly client: S3ClientLike,
+    private readonly timeoutMs: number = RECEIPT_STORE_CALL_TIMEOUT_MS,
+  ) {}
 
   async put(key: string, body: Uint8Array): Promise<void> {
     assertKey(key);
     // Opaque ciphertext: no type the bucket or a browser could act on.
-    await this.client.write(key, body, { type: "application/octet-stream" });
+    await withTimeout(
+      this.client.write(key, body, { type: "application/octet-stream" }),
+      "write",
+      this.timeoutMs,
+    );
   }
 
   async get(key: string): Promise<Uint8Array | null> {
     assertKey(key);
     try {
-      return new Uint8Array(await this.client.file(key).arrayBuffer());
+      return new Uint8Array(
+        await withTimeout(this.client.file(key).arrayBuffer(), "read", this.timeoutMs),
+      );
     } catch (error) {
       if (isNodeError(error) && error.code === "NoSuchKey") {
         return null;
@@ -138,7 +171,7 @@ export class S3ReceiptObjectStore implements ReceiptObjectStore {
 
   async delete(key: string): Promise<void> {
     assertKey(key);
-    await this.client.delete(key);
+    await withTimeout(this.client.delete(key), "delete", this.timeoutMs);
   }
 }
 
