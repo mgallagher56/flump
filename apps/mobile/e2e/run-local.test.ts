@@ -111,10 +111,12 @@ describe("run-local.sh", () => {
     // A claim held by a live process (this test's own) on the only booted emulator.
     const claims = mkdtempSync(join(tmpdir(), "run-local-claims-"));
     mkdirSync(join(claims, "android-emulator-5554"));
-    const lstart = spawnSync("ps", ["-o", "lstart=", "-p", String(process.pid)], {
-      encoding: "utf8",
-    }).stdout.replaceAll(/\s+/g, " ");
-    writeFileSync(join(claims, "android-emulator-5554", "owner"), `${process.pid} ${lstart}\n`);
+    const owner = spawnSync(
+      "bash",
+      ["-c", `source "${join(__dirname, "run-claims.sh")}"; claims_identity ${process.pid}`],
+      { encoding: "utf8" },
+    ).stdout;
+    writeFileSync(join(claims, "android-emulator-5554", "owner"), owner);
     const { result, calls } = run(["light", "smoke"], "device", "sdk", {
       E2E_CLAIMS: claims,
     });

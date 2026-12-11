@@ -506,6 +506,11 @@ describe("where it listens", () => {
     expect(text).toContain(`export EXPO_PUBLIC_WORKOS_API_URL="${origin}"\n`);
     // No address with a fixed port, the old 8787 included: two runs would share it.
     expect(text.match(/http:\/\/[^\s:"]+:\d+/g) ?? []).toEqual([]);
+    // Every fixture address names the platform's host, or the runner's own loopback.
+    const loopback = "http://127.0.0.1:${FIXTURE_PORT}";
+    for (const url of text.match(/http:\/\/[^\s:"]+:\$\{FIXTURE_PORT\}/g) ?? []) {
+      expect([origin, loopback]).toContain(url);
+    }
   });
 });
 

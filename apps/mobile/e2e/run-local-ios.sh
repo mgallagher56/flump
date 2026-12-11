@@ -52,12 +52,17 @@ command -v xcrun > /dev/null 2>&1 || {
   echo "xcrun is not on PATH: install Xcode and its command line tools." >&2
   exit 1
 }
+# Booted simulators with the Flump development build installed: one without it cannot run the flows.
 booted=()
-while IFS= read -r udid; do booted+=("$udid"); done < <(
+while IFS= read -r udid; do
+  if [ -n "${IOS_UDID:-}" ] || xcrun simctl get_app_container "$udid" app.flump.mobile > /dev/null 2>&1; then
+    booted+=("$udid")
+  fi
+done < <(
   xcrun simctl list devices booted | sed -n 's/.*(\([0-9A-F-]\{36\}\)) (Booted).*/\1/p'
 )
 if [ "${#booted[@]}" = 0 ]; then
-  echo "No booted iPhone simulator: boot one in Xcode's Device Hub, then run this again." >&2
+  echo "No booted iPhone simulator with the Flump development build: boot one in Xcode's Device Hub and install the build, then run this again." >&2
   exit 1
 fi
 if [ -n "${IOS_UDID:-}" ] && [[ " ${booted[*]} " != *" ${IOS_UDID} "* ]]; then
@@ -68,16 +73,12 @@ fi
 # shellcheck source=apps/mobile/e2e/run-claims.sh
 source apps/mobile/e2e/run-claims.sh
 pids=()
-metro_port_open=""
+metro_pid=""
 cleanup() {
-  for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2> /dev/null || true; done
-  # Metro's children outlive the bunx that started them: stop whatever listens on this run's port.
-  if [ -n "$metro_port_open" ]; then
-    local on_port
-    on_port="$(lsof -nP -ti "tcp:${METRO_PORT}" -sTCP:LISTEN 2> /dev/null || true)"
-    # shellcheck disable=SC2086 # one process id per word
-    [ -z "$on_port" ] || kill $on_port 2> /dev/null || true
-  fi
+  # Metro's children outlive the bunx that started them: stop what this run's Metro started, while
+  # they can still be traced back to it, then the servers themselves.
+  if [ -n "$metro_pid" ]; then stop_own_listener "$METRO_PORT" "$metro_pid"; fi
+  for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done
   release_claims
 }
 trap cleanup EXIT
@@ -118,14 +119,20 @@ release_build "$root"
 
 # Metro keeps its cache in the system temporary folder and --clear empties it: each run gets its
 # own, so one run's start cannot empty the cache another Metro is reading.
+claims_ports_free
 bun apps/mobile/e2e/fixture-server/main.ts > "$out/logs/fixture-server.log" 2>&1 &
-pids+=("$!")
-metro_port_open=1
+fixture_pid="$!"
+pids+=("$fixture_pid")
 (cd apps/mobile && CI=1 TMPDIR="$out/tmp" exec bunx expo start --port "$METRO_PORT" --clear) > "$out/logs/metro.log" 2>&1 &
-pids+=("$!")
+metro_pid="$!"
+pids+=("$metro_pid")
 
 up=0
 for _ in $(seq 1 90); do
+  # Only this run's servers count: if either has exited, whatever answers on its port is not ours.
+  if ! kill -0 "$fixture_pid" 2> /dev/null || ! kill -0 "$metro_pid" 2> /dev/null; then
+    break
+  fi
   if curl -fsS "http://127.0.0.1:${FIXTURE_PORT}/v1/app/client-policy" > /dev/null 2>&1 \
     && curl -fsS "http://127.0.0.1:${METRO_PORT}/status" 2> /dev/null | grep -q packager-status:running; then
     up=1
@@ -140,5 +147,12 @@ fi
 
 status=0
 bash apps/mobile/e2e/run-ios-flows.sh "$out" "$themes" "$flow_set" || status=$?
+# React Native drops RCT_jsLocation when that Metro does not answer its status check within a few
+# seconds and falls back to localhost:8081, where a Metro started by hand (with real settings) may
+# be. A run whose own Metro served no iOS bundle did not test this checkout: fail it.
+if ! grep -q "iOS Bundled" "$out/logs/metro.log"; then
+  echo "This run's Metro served no iOS bundle: the app loaded from somewhere else (see ${out}/logs)." >&2
+  status=1
+fi
 echo "Screenshots, reports and logs: ${out}"
 exit "$status"

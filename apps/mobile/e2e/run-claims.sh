@@ -18,9 +18,15 @@ claims_made=()
 # The run that owns the claims: the runner's own shell, not a subshell such as $(claim_device).
 claims_owner="$$"
 
-# Who holds a claim, as "<pid> <start time>": a pid alone could be reused by a later process.
+# Who holds a claim, as "<pid> <start time>": a pid alone could be reused by a later process. The
+# time is read in one locale and time zone, so runs started from different shells agree on it.
 claims_identity() {
-  echo "$1 $(ps -o lstart= -p "$1" 2> /dev/null | tr -s ' ' || true)"
+  echo "$1 $(LC_ALL=C TZ=UTC0 ps -o lstart= -p "$1" 2> /dev/null | tr -s ' ' || true)"
+}
+
+# True when the folder $1 was last changed over a minute ago.
+claims_old() {
+  [ -n "$(find "$1" -maxdepth 0 -mmin +1 2> /dev/null)" ]
 }
 
 # Takes the claim named $1, or fails if a run that is still alive holds it.
@@ -31,22 +37,38 @@ claims_take() {
     claims_identity "$claims_owner" > "$dir/owner"
     return 0
   fi
-  local holder pid
-  holder="$(cat "$dir/owner" 2> /dev/null || true)"
-  pid="${holder%% *}"
-  # The folder is made before its owner file is written: an empty owner is a claim being made now.
-  if [ -z "$holder" ] || [ "$holder" = "$(claims_identity "$pid")" ]; then
+  # Taking over a claim whose holder has gone is done under a second lock, so two runs that both
+  # saw the same dead holder cannot both win it. A takeover lock left by a run killed inside this
+  # step is cleared after a minute.
+  if ! mkdir "$dir.takeover" 2> /dev/null; then
+    claims_old "$dir.takeover" && rm -rf "$dir.takeover"
     return 1
   fi
-  # The holder has gone. Taking over is a rename (one process wins it), then a fresh mkdir.
-  if mv "$dir" "$dir.stale.$claims_owner" 2> /dev/null; then
-    rm -rf "$dir.stale.$claims_owner"
+  local holder pid taken=1
+  holder="$(cat "$dir/owner" 2> /dev/null || true)"
+  pid="${holder%% *}"
+  if [ -z "$holder" ]; then
+    # The folder is made before its owner file is written: an empty owner is a claim being made
+    # now, unless it is over a minute old (its run was killed between the two).
+    claims_old "$dir" && taken=0
+  elif [ "$holder" != "$(claims_identity "$pid")" ]; then
+    taken=0
+  fi
+  if [ "$taken" = 0 ]; then
+    rm -rf "$dir"
     if mkdir "$dir" 2> /dev/null; then
       claims_identity "$claims_owner" > "$dir/owner"
-      return 0
+    else
+      taken=1
     fi
   fi
-  return 1
+  rm -rf "$dir.takeover"
+  return "$taken"
+}
+
+# True when this run holds the claim named $1.
+claims_mine() {
+  [ "$(cat "$claims_root/$1/owner" 2> /dev/null || true)" = "$(claims_identity "$claims_owner")" ]
 }
 
 claims_holder() {
@@ -122,7 +144,7 @@ claim_build() {
 release_build() {
   local name kept=()
   name="build-$(printf '%s' "$1" | cksum | cut -d ' ' -f 1)"
-  rm -rf "${claims_root:?}/${name}"
+  if claims_mine "$name"; then rm -rf "${claims_root:?}/${name}"; fi
   for claim in ${claims_made[@]+"${claims_made[@]}"}; do
     [ "$claim" = "$name" ] || kept+=("$claim")
   done
@@ -137,7 +159,35 @@ claims_record_device() {
 release_claims() {
   local claim
   for claim in ${claims_made[@]+"${claims_made[@]}"}; do
-    rm -rf "${claims_root:?}/${claim}"
+    if claims_mine "$claim"; then rm -rf "${claims_root:?}/${claim}"; fi
   done
   claims_made=()
+}
+
+# Fails if anything listens on the claimed ports: checked again just before the servers start,
+# since a Metro started by hand could have taken one while the run was building.
+claims_ports_free() {
+  local port
+  for port in "$METRO_PORT" "$FIXTURE_PORT"; do
+    if [ -n "$(lsof -nP -ti "tcp:${port}" -sTCP:LISTEN 2> /dev/null || true)" ]; then
+      echo "Port ${port} was taken while this run was building: run this again." >&2
+      return 1
+    fi
+  done
+}
+
+# Stops whatever listens on port $1 that was started by process $2 (Metro's children outlive the
+# bunx that started them), and nothing else: a listener that is not this run's is left alone.
+stop_own_listener() {
+  local port="$1" root="$2" pid ancestor
+  for pid in $(lsof -nP -ti "tcp:${port}" -sTCP:LISTEN 2> /dev/null || true); do
+    ancestor="$pid"
+    while [ -n "$ancestor" ] && [ "$ancestor" -gt 1 ]; do
+      if [ "$ancestor" = "$root" ]; then
+        kill "$pid" 2> /dev/null || true
+        break
+      fi
+      ancestor="$(ps -o ppid= -p "$ancestor" 2> /dev/null | tr -d ' ' || true)"
+    done
+  done
 }
