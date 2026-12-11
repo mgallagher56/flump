@@ -68,3 +68,6 @@ export const QUICK_ACTIONS_MENU = {
   choose: "Choose quick actions",
   close: "Close",
 } as const;
+
+/** The tablet sidebar (tablet plan, piece 2): its Add opens the plus's menu (`QUICK_ACTIONS_MENU`). */
+export const SIDEBAR = { add: "Add" } as const;

@@ -38,7 +38,7 @@ import {
 } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
-import { pageSide } from "../../theme/pageColumn";
+import { PageAreaWidthContext, pageSide } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
@@ -236,8 +236,10 @@ export function Screen({
   const theme = useTheme();
   // The page's own width, not the window's: a sheet on an iPad, or a page beside a sidebar, is
   // narrower than the window. Until the page has been laid out, a page takes the window's width
-  // (most pages fill it, so nothing moves) and a sheet the phone gutter.
+  // (most pages fill it, so nothing moves; beside the sidebar, the area right of it) and a sheet
+  // the phone gutter.
   const { width: windowWidth } = useWindowDimensions();
+  const areaWidth = useContext(PageAreaWidthContext) ?? windowWidth;
   const [laidOutWidth, setLaidOutWidth] = useState<number | null>(null);
   const onPageLayout = useCallback((event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.width;
@@ -247,7 +249,9 @@ export function Screen({
   const claimAround = useContext(KeyboardClaim);
   // The tab bar under a tab page. A sheet is its own window over the tab bar, so not below it.
   const tabBarAround = useContext(BottomTabBarHeightContext);
-  const tabBar = sheet || claimAround ? undefined : tabBarAround;
+  // Beside the tablet sidebar the tabs draw no bar and report 0: nothing under the page holds the
+  // bottom safe area, so the page pads it itself.
+  const tabBar = sheet || claimAround || !tabBarAround ? undefined : tabBarAround;
   // On a tab page the bar sits under the page and already holds the bottom safe area. A
   // SafeAreaView pads its provider's insets, not its own overlap, so a bottom edge here added that
   // inset again: a blank strip above the bar (phone look, PR 1195: Work log as a tab). A page that
@@ -270,7 +274,7 @@ export function Screen({
     (pageEdges.includes("right") ? (insets?.right ?? 0) : 0);
   const side = pageSide(
     theme,
-    Math.max(0, (laidOutWidth ?? (sheet ? 0 : windowWidth)) - paddedSides),
+    Math.max(0, (laidOutWidth ?? (sheet ? 0 : areaWidth)) - paddedSides),
   );
   const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   // Under a held header the page's top space is already above the header: the content starts

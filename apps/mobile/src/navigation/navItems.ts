@@ -291,6 +291,13 @@ export const MORE_FOOTER = [
   { key: "tools", label: "Calculators", icon: "calculator", webRoute: "/tools" },
 ] as const satisfies ReadonlyArray<MorePage>;
 
+/**
+ * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
+ * Web's drawer has no item for it, so it has no More row. Mortgage's "Mortgage estimates" and
+ * Savings' "See mortgage estimates" open it in the app; the tablet sidebar marks Mortgage there.
+ */
+export const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
+
 /** Every page the More list opens, in its order. */
 const MORE_PAGES: ReadonlyArray<MorePage> = [
   ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),

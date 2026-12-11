@@ -214,6 +214,9 @@ import { setupChecklistStates } from "../../components/SetupChecklist/SetupCheck
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import type { SheetModalProps } from "../../components/SheetModal/SheetModal";
 import { sheetModalStates } from "../../components/SheetModal/SheetModal.states";
+import { Sidebar } from "../../components/Sidebar/Sidebar";
+import type { SidebarProps } from "../../components/Sidebar/Sidebar";
+import { sidebarStates } from "../../components/Sidebar/Sidebar.states";
 import { SignedOutAccountPrompt } from "../../components/SignedOutAccountPrompt/SignedOutAccountPrompt";
 import { signedOutAccountPromptStates } from "../../components/SignedOutAccountPrompt/SignedOutAccountPrompt.states";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
@@ -400,6 +403,24 @@ function QuickActionsButtonPreview(props: QuickActionsButtonProps) {
   );
 }
 
+/** The sidebar runs the height of a tablet window; here it gets a tall panel of its own. */
+function SidebarPreview(props: SidebarProps) {
+  const theme = useTheme();
+  return createElement(
+    View,
+    {
+      style: {
+        alignSelf: "stretch",
+        height: theme.spacing["32"] * 6,
+        borderRadius: theme.radii.panel,
+        backgroundColor: theme.colors["surface.canvas"],
+        overflow: "hidden",
+      },
+    },
+    createElement(Sidebar, props),
+  );
+}
+
 /** Every component in `src/components`, with every named state from its `X.states.ts`. */
 export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("Text", Text, textStates),
@@ -430,6 +451,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("InfoTip", InfoTip, infoTipStates),
   entry("FigureWorking", FigureWorking, figureWorkingStates),
   entry("TabBar", TabBar, tabBarStates),
+  entry("Sidebar", SidebarPreview, sidebarStates),
   entry("AppHeader", AppHeader, appHeaderStates),
   entry("OrbGroup", OrbGroupPreview, orbGroupStates),
   entry("ListRow", ListRow, listRowStates),

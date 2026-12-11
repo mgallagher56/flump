@@ -1,11 +1,16 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { useContext } from "react";
 import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
 import { Text } from "../components/Text/Text";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { QuickActionsRoomContext } from "./pageActions";
 import { QuickActionsHost } from "./quickActionsHost";
 import { ShellContext } from "./shell";
 import type { Shell } from "./shell";
+import { SidebarMenuContext } from "./sidebarMenu";
+import type { SidebarMenu, SidebarMenuRegistry } from "./sidebarMenu";
+import { SidebarModeContext } from "./sidebarMode";
 
 jest.mock("./phoneTabs", () => ({
   usePhoneTabs: () => ({ profile: { data: undefined }, waiting: false }),
@@ -112,5 +117,80 @@ describe("QuickActionsHost", () => {
     await keyboard.emit(false);
     expect(shownPlus().props.accessibilityState).toMatchObject({ expanded: false });
     expect(pages()).toHaveProp("accessibilityElementsHidden", false);
+  });
+});
+
+/** The room the host gives the page below its content, as the page reads it. */
+function Room() {
+  return <Text testID="room">{String(useContext(QuickActionsRoomContext))}</Text>;
+}
+
+/** What the sidebar was last handed. */
+interface Held {
+  menu: SidebarMenu | null;
+}
+
+/** The host in sidebar mode or not, with a registry that keeps what it was last given. */
+function sidebarHost(offline: boolean, sidebar: boolean, held: Held) {
+  const registry: SidebarMenuRegistry = {
+    set: (_owner, menu) => {
+      held.menu = menu;
+    },
+    clear: () => {
+      held.menu = null;
+    },
+  };
+  return (
+    <ThemeProvider scheme="light">
+      <ShellContext.Provider value={shellWith(offline)}>
+        <SidebarModeContext.Provider value={sidebar}>
+          <SidebarMenuContext.Provider value={registry}>
+            <QuickActionsHost under={80}>
+              <Room />
+            </QuickActionsHost>
+          </SidebarMenuContext.Provider>
+        </SidebarModeContext.Provider>
+      </ShellContext.Provider>
+    </ThemeProvider>
+  );
+}
+
+describe("QuickActionsHost beside the tablet sidebar", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("draws no plus and leaves no room for one, and hands its menu to the sidebar", async () => {
+    fakeKeyboard();
+    const held: Held = { menu: null };
+    await render(sidebarHost(false, true, held));
+    expect(plus()).toBeNull();
+    expect(screen.getByTestId("room")).toHaveTextContent("0");
+    // No profile read: the default quick actions, and no page action.
+    expect(held.menu).toEqual({
+      pageActions: [],
+      quickActions: ["addExpense", "addAccount", "checkIn"],
+    });
+  });
+
+  it("on a phone hands nothing to the sidebar and keeps the plus and its room", async () => {
+    fakeKeyboard();
+    const held: Held = { menu: null };
+    await render(sidebarHost(false, false, held));
+    expect(plus()).not.toBeNull();
+    // The plus (56) and its gap (12).
+    expect(screen.getByTestId("room")).toHaveTextContent("68");
+    expect(held.menu).toBeNull();
+  });
+
+  it("offers no Add offline or while the keyboard is open, as the plus would be hidden", async () => {
+    const keyboard = fakeKeyboard();
+    const held: Held = { menu: null };
+    const view = await render(sidebarHost(false, true, held));
+    expect(held.menu).not.toBeNull();
+    await keyboard.emit(true);
+    expect(held.menu).toBeNull();
+    await keyboard.emit(false);
+    expect(held.menu).not.toBeNull();
+    await view.rerender(sidebarHost(true, true, held));
+    expect(held.menu).toBeNull();
   });
 });

@@ -1,0 +1,75 @@
+import { zIndex } from "@flump/tokens/native";
+import { StyleSheet } from "react-native";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+
+/**
+ * The sidebar's width, its left safe area aside (the approved mock-up, 11 December 2026): room for
+ * "Savings and pension" beside its stamp and chevron, and on an iPad mini in portrait (744) still
+ * leaves the page more than the 320 points a small phone has.
+ */
+export const SIDEBAR_WIDTH = 264;
+
+/** The quick actions menu beside the sidebar: as wide as it is on a large phone. */
+const SIDEBAR_MENU_WIDTH = 360;
+
+/** Each row's stamp: More's 24 point stamp, as web's drawer rows. */
+export const ROW_STAMP_SIZE = 24 as const;
+
+export const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    frame: { flex: 1 },
+    beside: { flex: 1, flexDirection: "row" },
+    pages: { flex: 1 },
+    sidebar: {
+      backgroundColor: theme.colors["surface.card"],
+      borderRightWidth: StyleSheet.hairlineWidth,
+      borderRightColor: theme.colors.border,
+    },
+    column: { width: SIDEBAR_WIDTH, flex: 1 },
+    list: {
+      flexGrow: 1,
+      gap: theme.spacing["1"],
+      paddingVertical: theme.spacing["5"],
+      paddingHorizontal: theme.spacing["3"],
+    },
+    brand: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing["3"],
+      paddingHorizontal: theme.spacing["3"],
+      paddingBottom: theme.spacing["3"],
+    },
+    add: { marginHorizontal: theme.spacing["1"], marginBottom: theme.spacing["3"] },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing["3"],
+      paddingHorizontal: theme.spacing["3"],
+      paddingVertical: theme.spacing["2"],
+      borderRadius: theme.radii.lg,
+    },
+    // A group's pages sit in under its heading, their stamps under its label.
+    rowInGroup: { paddingLeft: theme.spacing["3"] + theme.spacing["6"] },
+    rowPressed: { backgroundColor: theme.colors["surface.subtle"] },
+    rowCurrent: { backgroundColor: theme.colors["primary.subtle"] },
+    label: { flex: 1, color: theme.colors["text.secondary"] },
+    labelCurrent: { color: theme.colors.primary, fontWeight: "600" },
+    chevron: { transform: [{ rotate: "0deg" }] },
+    chevronOpen: { transform: [{ rotate: "90deg" }] },
+    spacer: { flexGrow: 1, minHeight: theme.spacing["4"] },
+    footer: {
+      gap: theme.spacing["1"],
+      paddingTop: theme.spacing["2"],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.border,
+    },
+    // The menu over everything, beside the sidebar's Add.
+    layer: { ...StyleSheet.absoluteFill, zIndex: zIndex.overlay },
+    scrim: { ...StyleSheet.absoluteFill, backgroundColor: theme.colors["surface.scrim"] },
+    menuArea: {
+      ...StyleSheet.absoluteFill,
+      alignItems: "flex-start",
+      justifyContent: "flex-start",
+    },
+    menuBox: { width: SIDEBAR_MENU_WIDTH, maxWidth: "100%", flexShrink: 1 },
+  });

@@ -1,0 +1,395 @@
+import type { QuickActionKey } from "@flump/api-contract";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentRef, ReactNode } from "react";
+import { AccessibilityInfo, BackHandler, findNodeHandle, ScrollView, View } from "react-native";
+import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
+import { SIGN_OUT } from "../../copy/auth";
+import { APP_NAME } from "../../copy/brand";
+import { SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
+import { SETTINGS } from "../../copy/settings";
+import { HOME_TAB_ITEM, MORE_FOOTER, MORE_GROUPS } from "../../navigation/navItems";
+import type { IconName, MorePage } from "../../navigation/navItems";
+import { groupHolding } from "../../navigation/pageSwitches";
+import type { MoreEntry } from "../../navigation/pageSwitches";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { FlumpLogo } from "../FlumpLogo/FlumpLogo";
+import { Icon } from "../Icon/Icon";
+import { IconTile } from "../IconTile/IconTile";
+import { Pressable } from "../Pressable/Pressable";
+import type { PressableRef } from "../Pressable/Pressable";
+import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
+import { Text } from "../Text/Text";
+import { createStyles, ROW_STAMP_SIZE, SIDEBAR_WIDTH } from "./Sidebar.styles";
+
+/** What the plus menu holds for the focused page, as the sidebar's Add shows it. */
+interface SidebarMenuContents {
+  readonly pageActions: ReadonlyArray<{
+    readonly id: string;
+    readonly label: string;
+    readonly onPress: () => void;
+  }>;
+  readonly quickActions: ReadonlyArray<QuickActionKey>;
+}
+
+export interface SidebarProps {
+  /**
+   * Whether the sidebar shows (a window at least 600 wide, not in a full-screen flow). Hidden, the
+   * pages fill the frame; they stay the same child either way, so nothing they hold is lost.
+   */
+  shown: boolean;
+  /** The pages beside it. */
+  children: ReactNode;
+  /** The switched-on pages in web's groups (`moreEntries` with nothing on a bar). */
+  entries: ReadonlyArray<MoreEntry>;
+  /** The current place's key (`sidebarCurrentKey`): "home", a page's key, "settings", "profile". */
+  currentKey: string | null;
+  /** Opens a place by its key: "home", a page's, a footer row's or "profile". */
+  onOpen: (key: string) => void;
+  /** The person's full name for the Profile row, or null/empty to show "Profile". */
+  profileName?: string | null;
+  onSendFeedback: () => void;
+  /** Asks first (SessionGate's confirmation). */
+  onSignOut: () => void;
+  /**
+   * The focused page's menu, or null where the plus would be hidden (offline, the keyboard open,
+   * the profile not read yet, a page with no plus): then there is no Add.
+   */
+  menu: SidebarMenuContents | null;
+  onQuickAction: (key: QuickActionKey) => void;
+  /** "Choose quick actions": Settings at the picker. */
+  onChooseQuickActions: () => void;
+  /** Starts with the menu open (the dev gallery). */
+  initiallyMenuOpen?: boolean;
+}
+
+/** Moves a screen reader's focus to `view`, or sends the focus event where there is no handle. */
+function focus(view: ComponentRef<typeof View> | null) {
+  if (!view) {
+    return;
+  }
+  const node = findNodeHandle(view);
+  if (node != null) {
+    AccessibilityInfo.setAccessibilityFocus(node);
+  } else {
+    AccessibilityInfo.sendAccessibilityEvent(view, "focus");
+  }
+}
+
+interface RowProps {
+  label: string;
+  icon: IconName;
+  current?: boolean;
+  inGroup?: boolean;
+  accessibilityLabel?: string;
+  accessibilityRole?: "link" | "button";
+  testID: string;
+  onPress: () => void;
+}
+
+/** One place in the sidebar: its stamp and name, 48 high at least (Pressable), the current one filled. */
+function Row({
+  label,
+  icon,
+  current = false,
+  inGroup = false,
+  accessibilityLabel,
+  accessibilityRole = "link",
+  testID,
+  onPress,
+}: RowProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <Pressable
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected: current }}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.row,
+        inGroup ? styles.rowInGroup : null,
+        current ? styles.rowCurrent : pressed ? styles.rowPressed : null,
+      ]}
+      onPress={() => {
+        if (!current) {
+          onPress();
+        }
+      }}
+    >
+      <IconTile
+        name={icon}
+        tone={current ? "neutral" : "teal"}
+        size={ROW_STAMP_SIZE}
+        testID={`${testID}-tile`}
+      />
+      <Text
+        textStyle="label.md"
+        wholeWords
+        style={[styles.label, current ? styles.labelCurrent : null]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * The tablet sidebar (tablet plan, piece 2, the approved mock-up of 11 December 2026), in place of
+ * the tab bar from 600 points wide: the Flump logo and name; Add, which opens the plus's menu for
+ * the page in view; Home; every page the person has switched on in web's groups and names (a group
+ * left with one page is one row, as in More); then Settings, Connect AI and Calculators, the
+ * person's Profile row, Send feedback and Sign out. Groups open and close; the one holding the
+ * current page starts open, and opens again when the current page moves into it. The current row
+ * is announced as selected and drawn in the primary subtle fill and primary ink. The list scrolls
+ * at large text. The menu opens beside the sidebar over a scrim, at once with no animation, with a
+ * screen reader's focus on its title; it closes with Close, a tap on the scrim, Android's back
+ * button or the iOS escape gesture, and focus then goes back to Add.
+ */
+export function Sidebar({
+  shown,
+  children,
+  entries,
+  currentKey,
+  onOpen,
+  profileName,
+  onSendFeedback,
+  onSignOut,
+  menu,
+  onQuickAction,
+  onChooseQuickActions,
+  initiallyMenuOpen = false,
+}: SidebarProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const insets = useContext(SafeAreaInsetsContext);
+  const trimmedName = profileName?.trim();
+
+  const currentGroup = groupHolding(entries, currentKey);
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(
+    () => new Set(currentGroup ? [currentGroup] : []),
+  );
+  // The group holding the current page opens when the current page moves into it.
+  const [openedFor, setOpenedFor] = useState(currentGroup);
+  if (openedFor !== currentGroup) {
+    setOpenedFor(currentGroup);
+    if (currentGroup && !openGroups.has(currentGroup)) {
+      setOpenGroups(new Set([...openGroups, currentGroup]));
+    }
+  }
+  const toggleGroup = (key: string) =>
+    setOpenGroups((now) => {
+      const next = new Set(now);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+
+  const [menuOpen, setMenuOpen] = useState(initiallyMenuOpen);
+  // The menu cannot outlive Add: set back as Add goes, so Add drawn again later starts closed.
+  const offered = shown && menu !== null;
+  if (!offered && menuOpen) {
+    setMenuOpen(false);
+  }
+  const open = offered && menuOpen;
+  const addRef = useRef<PressableRef>(null);
+  const titleRef = useRef<ComponentRef<typeof View>>(null);
+  const refocus = useRef(false);
+  const dismiss = useCallback(() => {
+    refocus.current = true;
+    setMenuOpen(false);
+  }, []);
+  const choose = (run: () => void) => {
+    refocus.current = false;
+    setMenuOpen(false);
+    run();
+  };
+  useEffect(() => {
+    if (open) {
+      focus(titleRef.current);
+      return;
+    }
+    if (refocus.current) {
+      refocus.current = false;
+      focus(addRef.current);
+    }
+  }, [open]);
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      dismiss();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [open, dismiss]);
+
+  const pageRow = (page: Pick<MorePage, "key" | "label" | "icon">, inGroup: boolean) => (
+    <Row
+      key={page.key}
+      label={page.label}
+      icon={page.icon}
+      current={page.key === currentKey}
+      inGroup={inGroup}
+      testID={`sidebar-row-${page.key}`}
+      onPress={() => onOpen(page.key)}
+    />
+  );
+
+  return (
+    <View style={styles.frame}>
+      <View
+        style={styles.beside}
+        // While the menu is open only it is read, so focus stays in it.
+        accessibilityElementsHidden={open}
+        importantForAccessibility={open ? "no-hide-descendants" : "auto"}
+        testID="sidebar-frame"
+      >
+        {shown ? (
+          <SafeAreaView edges={["top", "bottom", "left"]} style={styles.sidebar} testID="sidebar">
+            <View style={styles.column}>
+              <ScrollView contentContainerStyle={styles.list} testID="sidebar-list">
+                <View style={styles.brand}>
+                  <FlumpLogo size="sm" />
+                  <Text textStyle="heading.sm">{APP_NAME}</Text>
+                </View>
+                {offered ? (
+                  <Button
+                    ref={addRef}
+                    label={SIDEBAR.add}
+                    accessibilityState={{ expanded: open }}
+                    style={styles.add}
+                    testID="sidebar-add"
+                    onPress={() => (open ? dismiss() : setMenuOpen(true))}
+                  />
+                ) : null}
+                <Row
+                  label={HOME_TAB_ITEM.label}
+                  icon={HOME_TAB_ITEM.icon}
+                  current={currentKey === "home"}
+                  testID="sidebar-row-home"
+                  onPress={() => onOpen("home")}
+                />
+                {entries.map((entry) => {
+                  if (entry.kind === "row") {
+                    return (
+                      <Row
+                        key={entry.key}
+                        label={entry.label}
+                        icon={entry.icon}
+                        current={entry.pageKey === currentKey}
+                        testID={`sidebar-row-${entry.pageKey}`}
+                        onPress={() => onOpen(entry.pageKey)}
+                      />
+                    );
+                  }
+                  const groupOpen = openGroups.has(entry.key);
+                  const icon: IconName =
+                    MORE_GROUPS.find((group) => group.key === entry.key)?.icon ?? "folder";
+                  return (
+                    <View key={entry.key}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: groupOpen }}
+                        testID={`sidebar-group-${entry.key}`}
+                        style={({ pressed }) => [styles.row, pressed ? styles.rowPressed : null]}
+                        onPress={() => toggleGroup(entry.key)}
+                      >
+                        <IconTile name={icon} tone="teal" size={ROW_STAMP_SIZE} />
+                        <Text textStyle="label.md" wholeWords style={styles.label}>
+                          {entry.label}
+                        </Text>
+                        <View style={groupOpen ? styles.chevronOpen : styles.chevron}>
+                          <Icon name="chevron-right" color="secondary" />
+                        </View>
+                      </Pressable>
+                      {groupOpen ? entry.pages.map((page) => pageRow(page, true)) : null}
+                    </View>
+                  );
+                })}
+                <View style={styles.spacer} />
+                <View style={styles.footer}>
+                  {MORE_FOOTER.map((page) => pageRow(page, false))}
+                  <Row
+                    label={trimmedName || SETTINGS.profile}
+                    // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
+                    accessibilityLabel={
+                      trimmedName ? `${SETTINGS.profile}, ${trimmedName}` : undefined
+                    }
+                    icon="user-round"
+                    current={currentKey === "profile"}
+                    testID="sidebar-row-profile"
+                    onPress={() => onOpen("profile")}
+                  />
+                  <Row
+                    label={SEND_FEEDBACK}
+                    icon="inbox"
+                    testID="sidebar-send-feedback"
+                    onPress={onSendFeedback}
+                  />
+                  <Row
+                    label={SIGN_OUT}
+                    icon="log-out"
+                    accessibilityRole="button"
+                    testID="sidebar-sign-out"
+                    onPress={onSignOut}
+                  />
+                </View>
+              </ScrollView>
+            </View>
+          </SafeAreaView>
+        ) : null}
+        <View style={styles.pages}>{children}</View>
+      </View>
+      {open ? (
+        <View style={styles.layer} testID="sidebar-menu-layer">
+          <Pressable
+            accessible={false}
+            style={styles.scrim}
+            testID="sidebar-menu-scrim"
+            onPress={dismiss}
+          >
+            {null}
+          </Pressable>
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.menuArea,
+              {
+                paddingTop: (insets?.top ?? 0) + theme.spacing["5"],
+                paddingBottom: (insets?.bottom ?? 0) + theme.spacing["5"],
+                paddingLeft: (insets?.left ?? 0) + SIDEBAR_WIDTH + theme.spacing["3"],
+                paddingRight: (insets?.right ?? 0) + theme.spacing["3"],
+              },
+            ]}
+          >
+            <View
+              accessibilityViewIsModal
+              onAccessibilityEscape={dismiss}
+              style={styles.menuBox}
+              testID="sidebar-menu-area"
+            >
+              {menu ? (
+                <QuickActionsMenu
+                  pageActions={menu.pageActions}
+                  quickActions={menu.quickActions}
+                  titleRef={titleRef}
+                  onPageAction={(id) =>
+                    choose(() => menu.pageActions.find((action) => action.id === id)?.onPress())
+                  }
+                  onQuickAction={(key) => choose(() => onQuickAction(key))}
+                  onChoose={() => choose(onChooseQuickActions)}
+                  onClose={dismiss}
+                />
+              ) : null}
+            </View>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}

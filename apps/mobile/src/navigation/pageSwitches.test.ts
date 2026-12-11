@@ -1,5 +1,5 @@
 import { findMorePage } from "./navItems";
-import { isPageEnabled, moreEntries, withSelfAssessment } from "./pageSwitches";
+import { groupHolding, isPageEnabled, moreEntries, withSelfAssessment } from "./pageSwitches";
 
 // Web's own drawer is compared over every combination by apps/web's mobileNavParity.test.tsx; these
 // pin what only the app adds: the page a collapsed row opens, and the list Profile writes.
@@ -157,5 +157,21 @@ describe("pageSwitches", () => {
     const withTax = moreEntries(["accounts", "budget", "tax"], undefined, { selfEmployed: false });
     const pay = withTax.find((e) => e.key === "taxAndPay");
     expect(pay?.kind === "group" ? pay.pages.map((p) => p.key) : []).toEqual(["tax", "invoicing"]);
+  });
+});
+
+describe("groupHolding", () => {
+  // The default pages: Savings and pension, and Debt and borrowing, are groups; Pay is one row.
+  const entries = moreEntries(null, new Set());
+
+  it("names the group a page is in", () => {
+    expect(groupHolding(entries, "pension")).toBe("savingsAndPension");
+    expect(groupHolding(entries, "mortgage")).toBe("borrowing");
+  });
+
+  it("is null for a page that is a row of its own, or no page", () => {
+    expect(groupHolding(entries, "takeHome")).toBeNull();
+    expect(groupHolding(entries, "accounts")).toBeNull();
+    expect(groupHolding(entries, null)).toBeNull();
   });
 });

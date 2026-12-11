@@ -1,6 +1,6 @@
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { AppState } from "react-native";
+import { AppState, Dimensions } from "react-native";
 import type { AppStateStatus } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import HomeTab from "../../app/(app)/(tabs)/index";
@@ -113,6 +113,15 @@ async function timedLockThenUnlock() {
   expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
   await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
 }
+
+// A phone's window: Jest's own (750 wide) is a tablet's, which has the sidebar, not the tab bar
+// (tablet plan, piece 2; its routes are tested at the end of routes.test.tsx).
+beforeEach(() => {
+  jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+});
+afterEach(() => jest.restoreAllMocks());
 
 describe("app lock with the signed-in routes", () => {
   beforeEach(() => {

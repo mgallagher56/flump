@@ -2,7 +2,7 @@ import { selectPayPage } from "@flump/finance-engine/pay";
 import { userEvent } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { act, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
-import { Linking } from "react-native";
+import { DeviceEventEmitter, Dimensions, Linking } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import AccountsTab from "../../app/(app)/(tabs)/accounts";
 import BudgetTab from "../../app/(app)/(tabs)/budget";
@@ -256,6 +256,15 @@ const noRouterPage = () => {
 
 const ownPage = () =>
   expect(screen.getByText("The link may be old or mistyped.")).toBeOnTheScreen();
+
+// A phone's window: Jest's own (750 wide) is a tablet's, which has the sidebar, not the tab bar
+// (tablet plan, piece 2; its routes are tested at the end of this file).
+beforeEach(() => {
+  jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+});
+afterEach(() => jest.restoreAllMocks());
 
 describe("the signed-in routes", () => {
   beforeEach(() => {
@@ -1417,5 +1426,135 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
     await openApp("/", { status: "restoredOffline" });
     expect(screen.getByRole("header", { name: "We could not reach Flump" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
+  });
+});
+
+/** Sets the window's size and tells the app, as a turn or a Split View resize does. */
+function windowOf(width: number, height: number) {
+  const size = { width, height, scale: 2, fontScale: 1 };
+  jest.spyOn(Dimensions, "get").mockReturnValue(size);
+  DeviceEventEmitter.emit("didUpdateDimensions", { window: size, screen: size });
+}
+
+describe("the tablet sidebar (tablet plan, piece 2)", () => {
+  beforeEach(() => {
+    data = household();
+    jest.useRealTimers();
+    // An 11-inch iPad in landscape.
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 });
+  });
+
+  it("replaces the tab bar, the plus and the menu button, with Home current", async () => {
+    await openApp("/");
+    await screen.findByTestId("home");
+    expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+    expect(screen.queryByTestId("tab-bar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open More" })).toBeNull();
+    expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
+    expect(screen.getByTestId("sidebar-add")).toBeOnTheScreen();
+  });
+
+  it("opens a page that is not on the phone's bar as its tab, with its row current", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await userEvent.setup().press(screen.getByTestId("sidebar-group-savingsAndPension"));
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-savings"));
+    expect(router.getPathname()).toBe("/savings");
+    expect(appStack(router)).toEqual(["(tabs)"]);
+    expect(await screen.findByTestId("savings")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-savings")).toBeSelected();
+  });
+
+  it("flump://page/pension opens the Pension tab, its group open", async () => {
+    const { router } = await openApp("/page/pension");
+    await waitFor(() => expect(router.getPathname()).toBe("/pension"));
+    expect(appStack(router)).toEqual(["(tabs)"]);
+    expect(screen.getByTestId("sidebar-group-savingsAndPension")).toBeExpanded();
+    expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
+  });
+
+  it("from a page pushed over the tabs, a page row goes back to the tabs and selects it", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await act(async () => appRouter.push("/accounts/history"));
+    expect(appStack(router)).toEqual(["(tabs)", "accounts/history"]);
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-budget"));
+    expect(router.getPathname()).toBe("/budget");
+    expect(appStack(router)).toEqual(["(tabs)"]);
+  });
+
+  it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await act(async () => appRouter.push("/accounts/history"));
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-settings"));
+    expect(router.getPathname()).toBe("/settings");
+    expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
+    expect(screen.getByTestId("sidebar-row-settings")).toBeSelected();
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-profile"));
+    expect(router.getPathname()).toBe("/profile");
+    expect(appStack(router)).toEqual(["(tabs)", "profile"]);
+  });
+
+  it("Add opens the page's menu: on Accounts its Add account first, then the quick actions", async () => {
+    const { router } = await openApp("/accounts");
+    await screen.findByTestId("accounts-hero");
+    await userEvent.setup().press(screen.getByTestId("sidebar-add"));
+    expect(menuIds()).toEqual([
+      "quick-actions-page-add-account",
+      "quick-actions-item-addExpense",
+      "quick-actions-item-checkIn",
+    ]);
+    await userEvent.setup().press(screen.getByTestId("quick-actions-page-add-account"));
+    expect(router.getPathname()).toBe("/accounts/new");
+  });
+
+  it("Add follows the page in view: a stacked page's own action, none on Settings", async () => {
+    const h = household();
+    h.profile = { ...h.profile, enabledPages: ["accounts", "budget", "savings"] };
+    await openApp("/", { status: "signedIn" }, h);
+    await screen.findByTestId("home");
+    // Connect AI is stacked with its own host and no action of its own.
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-connectAi"));
+    await userEvent.setup().press(await screen.findByTestId("sidebar-add"));
+    expect(screen.queryByTestId("quick-actions-on-page")).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("quick-actions-close"));
+    // Settings has no plus on a phone, so no Add here.
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-settings"));
+    await waitFor(() => expect(screen.queryByTestId("sidebar-add")).toBeNull());
+  });
+
+  it("restored offline: no Add, as every action writes", async () => {
+    await openApp("/", { status: "restoredOffline" });
+    expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+  });
+
+  it("steps aside for the check-in, and comes back after it", async () => {
+    await openApp("/");
+    await screen.findByTestId("home");
+    await act(async () => appRouter.push("/check-in"));
+    expect(screen.getByText("Check-in stand-in")).toBeOnTheScreen();
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    await act(async () => appRouter.back());
+    expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+  });
+
+  it("narrower than 600 the tab bar comes back, and an open page off the bar is kept", async () => {
+    const { router } = await openApp("/savings");
+    await screen.findByTestId("savings");
+    expect(screen.queryByTestId("tab-bar")).toBeNull();
+    await act(async () => windowOf(599, 820));
+    await waitFor(() => expect(router.getPathname()).toBe("/page/savings"));
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+    // And back: wide again, the page returns to its tab in the one set of tabs.
+    await act(async () => windowOf(1180, 820));
+    await waitFor(() => expect(router.getPathname()).toBe("/savings"));
+    expect(appStack(router)).toEqual(["(tabs)"]);
+    expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
   });
 });

@@ -16,6 +16,9 @@ import {
   useOpenQuickAction,
 } from "./quickActions";
 import { useShell } from "./shell";
+import { useReportSidebarMenu } from "./sidebarMenu";
+import type { SidebarMenu } from "./sidebarMenu";
+import { useSidebarNav } from "./sidebarMode";
 
 const styles = StyleSheet.create({ page: { flex: 1 } });
 
@@ -43,7 +46,9 @@ export interface QuickActionsHostProps {
  * nor while the keyboard is open, where it could cover the field being typed in (WCAG 2.4.11).
  * While the menu is open the pages are hidden from screen readers, so focus stays in the menu. The
  * menu is open only while the plus is drawn: hiding the plus closes it, so a plus drawn again
- * later starts closed and the pages are read again.
+ * later starts closed and the pages are read again. With the tablet sidebar (`useSidebarNav`) there
+ * is no plus and no room below the page: while this host's screen is focused it hands the same
+ * menu to the sidebar's Add (`useReportSidebarMenu`), under the same rules.
  */
 export function QuickActionsHost({
   under,
@@ -57,7 +62,10 @@ export function QuickActionsHost({
   const openQuickAction = useOpenQuickAction();
   const keyboardShown = useKeyboardShown();
   const [menuOpen, setMenuOpen] = useState(false);
-  const shown = !shell.offline && !waiting && !keyboardShown;
+  const sidebar = useSidebarNav();
+  // Whether a plus would show here; with the sidebar, whether its Add is offered for this page.
+  const offered = !shell.offline && !waiting && !keyboardShown;
+  const shown = offered && !sidebar;
   // The open state cannot outlive the plus: set back as the plus goes, not when it comes back.
   if (!shown && menuOpen) {
     setMenuOpen(false);
@@ -67,6 +75,11 @@ export function QuickActionsHost({
     const repeated = new Set(actions.flatMap((action) => (action.sameAs ? [action.sameAs] : [])));
     return resolveMobileQuickActions(profile.data).filter((key) => !repeated.has(key));
   }, [actions, profile.data]);
+  const sidebarMenu = useMemo<SidebarMenu | null>(
+    () => (sidebar && offered ? { pageActions: actions, quickActions } : null),
+    [sidebar, offered, actions, quickActions],
+  );
+  useReportSidebarMenu(sidebarMenu);
   const room = shown ? quickActionsRoom(theme) + (pageReachesBottom ? under : 0) : 0;
   return (
     <PageActionsContext.Provider value={registry}>

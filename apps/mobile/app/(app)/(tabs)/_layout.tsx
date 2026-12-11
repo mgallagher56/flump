@@ -7,6 +7,7 @@ import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { ALL_TAB_ROUTES, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
+import { useSidebarNav } from "../../../src/navigation/sidebarMode";
 import { useTheme } from "../../../src/theme/ThemeProvider/ThemeProvider";
 
 const MORE_ROUTE = "more";
@@ -21,11 +22,14 @@ const MORE_ROUTE = "more";
  * send a page off the bar to `/page/<key>` (`useOnBarTab`). Until the profile says which tabs are
  * on the bar (`usePhoneTabs().waiting`) no bar is drawn, so the defaults never flash; a profile
  * that cannot be read draws the defaults. The quick actions plus (`QuickActionsHost`) floats above
- * the bar on every tab, at the bar's measured height.
+ * the bar on every tab, at the bar's measured height. With the tablet sidebar (`useSidebarNav`,
+ * from 600 points) there is no bar, no plus and no menu button: the sidebar beside the stack
+ * (`app/(app)/_layout.tsx`) does their work. Switching keeps the same tabs mounted.
  */
 export default function TabsLayout() {
   const theme = useTheme();
   const { items, waiting } = usePhoneTabs();
+  const sidebar = useSidebarNav();
   const [barHeight, setBarHeight] = useState(0);
 
   return (
@@ -33,19 +37,24 @@ export default function TabsLayout() {
       <Tabs
         screenOptions={({ navigation, route }) => ({
           sceneStyle: { backgroundColor: theme.colors["surface.canvas"] },
+          // With the sidebar the navigation sits to the left, outside the tabs: no bar is drawn
+          // and the pages are told of no bar below them (height 0).
+          tabBarPosition: sidebar ? "left" : "bottom",
           header: ({ options }) => (
             <AppHeader
               title={options.title ?? ""}
               orbArea={orbAreaFor(route.name)}
               routeKey={route.key}
               onOpenMenu={
-                route.name === MORE_ROUTE ? undefined : () => navigation.navigate(MORE_ROUTE)
+                sidebar || route.name === MORE_ROUTE
+                  ? undefined
+                  : () => navigation.navigate(MORE_ROUTE)
               }
             />
           ),
         })}
         tabBar={({ state, navigateToTab }) =>
-          waiting ? null : (
+          waiting || sidebar ? null : (
             <View
               onLayout={(event) => {
                 const next = event.nativeEvent.layout.height;
