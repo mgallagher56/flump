@@ -30,6 +30,11 @@ export const RATE_LIMIT_POLICIES = {
   dataExportSummary: [{ limit: 120, windowMs: HOUR }],
   /** Receipt downloads move up to 5 MB each, so they get a tighter read class. */
   receiptRead: [{ limit: 30, windowMs: MINUTE }],
+  /**
+   * Receipt uploads move up to 4 MB each into object storage: 120 an hour per user, enough to add
+   * a year's receipts in one sitting, while one person cannot fill the bucket's bandwidth.
+   */
+  receiptWrite: [{ limit: 120, windowMs: HOUR }],
   /** Account email lookups may reach WorkOS, so they get a tighter per-user read class. */
   accountEmail: [{ limit: 30, windowMs: MINUTE }],
   /**

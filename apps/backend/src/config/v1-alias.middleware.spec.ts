@@ -6,7 +6,8 @@ import { UNVERSIONED_SUNSET, v1AliasMiddleware } from "./v1-alias.middleware";
 const makeApp = () => {
   const app = express();
   app.use(v1AliasMiddleware);
-  app.use("/tax-records", express.json({ limit: "8mb" }));
+  // As applySecurity: the receipt bytes parser on the tax routes, mounted after the alias.
+  app.use("/tax-records", express.raw({ type: ["application/pdf"], limit: "1kb" }));
   app.use(express.json({ limit: "10b" }));
   app.use((req, res) =>
     res.json({
@@ -14,6 +15,7 @@ const makeApp = () => {
       original: req.originalUrl,
       query: req.query,
       bodyLen: JSON.stringify(req.body ?? {}).length,
+      rawLen: Buffer.isBuffer(req.body) ? req.body.length : null,
     }),
   );
   return app;
@@ -69,11 +71,18 @@ describe("v1AliasMiddleware", () => {
     });
   });
 
-  it("applies the tax-records body limit to /v1/tax-records", async () => {
-    const big = { receipt: "x".repeat(500) };
-    const v1 = await request(makeApp()).post("/v1/tax-records").send(big);
+  it("applies the tax-records receipt parser to /v1/tax-records", async () => {
+    const pdf = Buffer.from("%PDF-1.4 ".repeat(20));
+    const v1 = await request(makeApp())
+      .put("/v1/tax-records/abc/receipt")
+      .set("Content-Type", "application/pdf")
+      .send(pdf);
     expect(v1.status).toBe(200);
-    const other = await request(makeApp()).post("/v1/accounts").send(big);
-    expect(other.status).toBe(413);
+    expect(v1.body.rawLen).toBe(pdf.length);
+    const other = await request(makeApp())
+      .put("/v1/accounts/abc")
+      .set("Content-Type", "application/pdf")
+      .send(pdf);
+    expect(other.body.rawLen).toBeNull();
   });
 });

@@ -1,10 +1,17 @@
-import { decryptReceiptData, encryptReceiptData, isEncryptedToken } from "@flump/banking/server";
+import {
+  decryptReceiptBytes,
+  encryptReceiptBytes,
+  encryptReceiptData,
+} from "@flump/banking/server";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { Account } from "../../entities/account.entity";
+import { TaxRecord } from "../../entities/tax-record.entity";
+import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { accountRow } from "../../testing/account-row";
 import { fakeRepository } from "../../testing/fake-repository";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
+import { CountingReceiptCleanup, receiptStoreDeps } from "../../testing/receiptStoreDeps";
 import { annualRecordEndDate, MAX_BULK_TAX_RECORDS, TaxService } from "./tax.service";
 
 const base = {
@@ -42,7 +49,7 @@ describe("annualRecordEndDate (audit M1)", () => {
 describe("TaxService.createBulk (audit M3)", () => {
   it("writes caps and records through one transaction's repository", async () => {
     const { outside, inside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts());
+    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
 
     const created = await service.createBulk("u1", {
       records: [{ ...base, frequency: "annual", date: "2026-04-03" } as never],
@@ -58,7 +65,7 @@ describe("TaxService.createBulk (audit M3)", () => {
 
   it("refuses a salary record with a 400 even with the contract check off (slice 6)", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts());
+    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
     await expect(
       service.createBulk("u1", {
         records: [{ ...base, source: "paye", category: "paye_salary", date: "2026-05-01" }],
@@ -72,7 +79,7 @@ describe("TaxService.createBulk (audit M3)", () => {
 
   it("rejects a cap id that is not a uuid with a 400 before opening a transaction", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts());
+    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
     await expect(
       service.createBulk("u1", {
         records: [{ ...base, date: "2026-05-01" }],
@@ -84,7 +91,7 @@ describe("TaxService.createBulk (audit M3)", () => {
 
   it("validates everything before opening the transaction", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts());
+    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
 
     await expect(
       service.createBulk("u1", {
@@ -103,7 +110,7 @@ describe("TaxService.createBulk (audit M3)", () => {
   it("opens no transaction for an empty request", async () => {
     const { outside, transaction } = withManager();
     expect(
-      await new TaxService(outside as never, noAccounts()).createBulk("u1", {
+      await new TaxService(outside as never, noAccounts(), ...receiptStoreDeps()).createBulk("u1", {
         records: [],
       }),
     ).toEqual([]);
@@ -125,7 +132,7 @@ describe("TaxService.createBulk (audit M3)", () => {
     });
 
     await expect(
-      new TaxService(outside as never, noAccounts()).createBulk("u1", {
+      new TaxService(outside as never, noAccounts(), ...receiptStoreDeps()).createBulk("u1", {
         records: [{ ...base, frequency: "monthly", date: "2026-05-01" } as never],
         capPreviousRecordIds: [
           { id: "00000000-0000-4000-8000-000000000001", endDate: "2026-04-05" },
@@ -136,75 +143,276 @@ describe("TaxService.createBulk (audit M3)", () => {
   });
 });
 
-describe("TaxService.readReceipt (SEC-D, L4 legacy plaintext)", () => {
+describe("TaxService.readReceipt from the legacy column (before the move job)", () => {
   const RECORD_ID = "00000000-0000-4000-8000-0000000000aa";
   // A minimal PDF: the magic bytes are all the sniffer checks.
   const pdfDataUrl = `data:application/pdf;base64,${Buffer.from("%PDF-1.4\n").toString("base64")}`;
 
-  const repoWith = (receiptData: string) => {
-    const qb = {
-      update: vi.fn().mockReturnThis(),
-      set: vi.fn().mockReturnThis(),
-      where: vi.fn().mockReturnThis(),
-      execute: vi.fn().mockResolvedValue({ affected: 1 }),
-    };
+  const repoWith = (receiptData: string) => ({
+    findOne: vi.fn().mockResolvedValue({
+      id: RECORD_ID,
+      receiptFilename: "receipt.pdf",
+      receiptMimeType: "application/pdf",
+      receiptKey: null,
+      receiptData,
+    }),
+    createQueryBuilder: vi.fn(),
+  });
+
+  it("serves an encrypted legacy receipt and writes nothing back", async () => {
+    const repo = repoWith(encryptReceiptData(pdfDataUrl, RECORD_ID));
+    const service = new TaxService(repo as never, noAccounts(), ...receiptStoreDeps());
+    const file = await service.readReceipt("u1", RECORD_ID);
+    expect(file.type).toBe("application/pdf");
+    expect(file.bytes.toString("latin1")).toBe("%PDF-1.4\n");
+    expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it("serves a legacy plaintext receipt and writes nothing back (the move job encrypts it)", async () => {
+    const repo = repoWith(pdfDataUrl);
+    const service = new TaxService(repo as never, noAccounts(), ...receiptStoreDeps());
+    await expect(service.readReceipt("u1", RECORD_ID)).resolves.toMatchObject({
+      type: "application/pdf",
+      filename: "receipt.pdf",
+    });
+    expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it("is a 404 for legacy data that fails the receipt rules or another record's ciphertext", async () => {
+    const service = new TaxService(
+      repoWith("data:application/pdf;base64,AAAA") as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
+    await expect(service.readReceipt("u1", RECORD_ID)).rejects.toBeInstanceOf(NotFoundException);
+    const swapped = new TaxService(
+      repoWith(encryptReceiptData(pdfDataUrl, "another-record")) as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
+    await expect(swapped.readReceipt("u1", RECORD_ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe("TaxService.readReceipt from object storage", () => {
+  const RECORD_ID = "00000000-0000-4000-8000-0000000000aa";
+  const KEY = `receipts/${"ab".repeat(16)}`;
+  const PDF = Buffer.from("%PDF-1.7\nbody");
+
+  const serviceWith = async (sealed: Uint8Array | null, receiptFilename = "rent.pdf") => {
+    const store = new InMemoryReceiptObjectStore();
+    if (sealed) {
+      await store.put(KEY, sealed);
+    }
     const repo = {
       findOne: vi.fn().mockResolvedValue({
         id: RECORD_ID,
-        receiptFilename: "receipt.pdf",
+        receiptFilename,
         receiptMimeType: "application/pdf",
-        receiptData,
+        receiptKey: KEY,
+        receiptData: null,
       }),
-      createQueryBuilder: vi.fn().mockReturnValue(qb),
     };
-    return { repo, qb };
+    return {
+      repo,
+      service: new TaxService(repo as never, noAccounts(), ...receiptStoreDeps(store)),
+    };
   };
 
-  it("serves a legacy plaintext receipt and writes back its encrypted form, not a 404", async () => {
-    const { repo, qb } = repoWith(pdfDataUrl);
-    const service = new TaxService(repo as never, noAccounts());
-
+  it("decrypts the object for its record and sniffs its type", async () => {
+    const { service, repo } = await serviceWith(encryptReceiptBytes(PDF, RECORD_ID));
     const file = await service.readReceipt("u1", RECORD_ID);
-
-    expect(file.type).toBe("application/pdf");
-    expect(file.bytes.toString("latin1").startsWith("%PDF-")).toBe(true);
-    expect(qb.execute).toHaveBeenCalledTimes(1);
-    const written = qb.set.mock.calls[0]?.[0] as { receiptData: string; updatedAt: () => string };
-    expect(isEncryptedToken(written.receiptData)).toBe(true);
-    expect(decryptReceiptData(written.receiptData, RECORD_ID)).toBe(pdfDataUrl);
-    // A read is not an edit: the row's version (ETag) stays as it was.
-    expect(written.updatedAt()).toBe('"updated_at"');
-    // Only the row still holding that plaintext is rewritten (a concurrent upload wins).
-    expect(qb.where.mock.calls[0]?.[1]).toEqual({
-      id: RECORD_ID,
-      userId: "u1",
-      plaintext: pdfDataUrl,
-    });
+    expect(file).toEqual({ bytes: PDF, type: "application/pdf", filename: "rent.pdf" });
+    // Scoped to the caller, and the select:false key is asked for explicitly.
+    expect(repo.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: RECORD_ID, userId: "u1" },
+        select: expect.objectContaining({ receiptKey: true }),
+      }),
+    );
   });
 
-  it("still serves the receipt when the write-back fails", async () => {
-    const { repo, qb } = repoWith(pdfDataUrl);
-    qb.execute.mockRejectedValue(new Error("db down"));
-    const service = new TaxService(repo as never, noAccounts());
-    await expect(service.readReceipt("u1", RECORD_ID)).resolves.toMatchObject({
-      type: "application/pdf",
+  it("is a 404 for a missing object, another record's object or bytes of no allowed type", async () => {
+    await expect((await serviceWith(null)).service.readReceipt("u1", RECORD_ID)).rejects.toThrow(
+      NotFoundException,
+    );
+    const other = encryptReceiptBytes(PDF, "another-record");
+    await expect((await serviceWith(other)).service.readReceipt("u1", RECORD_ID)).rejects.toThrow(
+      NotFoundException,
+    );
+    const html = encryptReceiptBytes(Buffer.from("<html>"), RECORD_ID);
+    await expect((await serviceWith(html)).service.readReceipt("u1", RECORD_ID)).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+});
+
+/** One upload as the controller hands it over. */
+const upload = (body: unknown, contentType: string, filenameHeader?: string) => ({
+  body,
+  contentType,
+  filenameHeader,
+  expected: undefined,
+});
+
+describe("TaxService.uploadReceipt", () => {
+  const RECORD_ID = "00000000-0000-4000-8000-0000000000aa";
+  const PDF = Buffer.from("%PDF-1.7\nreceipt");
+  const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  /** A JPEG or PDF of exactly `n` bytes. */
+  const image = (n: number) => Buffer.concat([JPEG, Buffer.alloc(n - JPEG.length)]);
+  const pdf = (n: number) => Buffer.concat([PDF, Buffer.alloc(n - PDF.length)]);
+
+  /** A manager whose SQL is answered by hand: the allowance sum and the queue writes. */
+  const harness = (options: { exists?: boolean; used?: number; saveFails?: boolean } = {}) => {
+    const store = new InMemoryReceiptObjectStore();
+    const cleanup = new CountingReceiptCleanup();
+    const sql: Array<{ text: string; params: Array<unknown> }> = [];
+    const row: Partial<TaxRecord> = { id: RECORD_ID, userId: "u1", receiptKey: null };
+    const query = vi.fn(async (text: string, params: Array<unknown> = []) => {
+      sql.push({ text, params });
+      return text.includes("SUM(") ? [{ used: String(options.used ?? 0) }] : [];
     });
+    const records = {
+      findOne: vi.fn(async () => ({ ...row })),
+      update: vi.fn(async (_where: unknown, set: Partial<TaxRecord>) => {
+        if (options.saveFails) {
+          throw new Error("save failed");
+        }
+        Object.assign(row, set);
+      }),
+    };
+    const queue = { delete: vi.fn(async () => ({ affected: 1 })) };
+    const em = {
+      query,
+      getRepository: (entity: unknown) => (entity === TaxRecord ? records : queue),
+    };
+    const manager = {
+      query,
+      transaction: vi.fn(async <T>(work: (m: typeof em) => Promise<T>) => work(em)),
+    };
+    const repo = { manager, exists: vi.fn(async () => options.exists ?? true) };
+    const service = new TaxService(
+      repo as never,
+      noAccounts(),
+      ...receiptStoreDeps(store, cleanup),
+    );
+    const reservedKey = () =>
+      String(sql.find((q) => q.text.includes('INSERT INTO "receipt_object_deletions"'))?.params[0]);
+    return { service, store, cleanup, sql, row, queue, manager, reservedKey };
+  };
+  it("stores the file encrypted under a new opaque key and saves key, size, type and name", async () => {
+    const h = harness();
+    await h.service.uploadReceipt(
+      "u1",
+      RECORD_ID,
+      upload(PDF, "application/pdf", encodeURIComponent("Rent, May (1).pdf")),
+    );
+    const key = h.reservedKey();
+    expect(key).toMatch(/^receipts\/[0-9a-f]{32}$/);
+    expect(key).not.toContain("u1");
+    // What the save wrote on the row.
+    expect(h.row).toMatchObject({
+      receiptKey: key,
+      receiptSize: PDF.length,
+      receiptMimeType: "application/pdf",
+      receiptFilename: "Rent, May (1).pdf",
+      receiptData: null,
+    });
+    const sealed = h.store.objects.get(key);
+    expect(sealed?.length).toBe(PDF.length + 31);
+    expect(decryptReceiptBytes(sealed ?? new Uint8Array(), RECORD_ID)).toEqual(PDF);
+    // The save claims the key (its queue entry goes), in the same transaction.
+    expect(h.queue.delete).toHaveBeenCalledWith({ objectKey: key });
+    // The upload waits its turn behind the user's other uploads.
+    expect(h.sql.some((q) => q.text.includes("pg_advisory_xact_lock"))).toBe(true);
+    expect(h.cleanup.kicks).toBe(0);
   });
 
-  it("does not rewrite a receipt that is already encrypted", async () => {
-    const { repo, qb } = repoWith(encryptReceiptData(pdfDataUrl, RECORD_ID));
-    const service = new TaxService(repo as never, noAccounts());
-    await expect(service.readReceipt("u1", RECORD_ID)).resolves.toMatchObject({
-      type: "application/pdf",
-    });
-    expect(qb.execute).not.toHaveBeenCalled();
+  it("names a file sent without a name after its type", async () => {
+    const h = harness();
+    await h.service.uploadReceipt("u1", RECORD_ID, upload(JPEG, "image/jpeg"));
+    expect(h.row.receiptFilename).toBe("receipt.jpg");
   });
 
-  it("is a 404 for legacy plaintext that fails the receipt rules, and leaves it alone", async () => {
-    const { repo, qb } = repoWith("data:application/pdf;base64,AAAA");
-    const service = new TaxService(repo as never, noAccounts());
-    await expect(service.readReceipt("u1", RECORD_ID)).rejects.toBeInstanceOf(NotFoundException);
-    expect(qb.execute).not.toHaveBeenCalled();
+  it("refuses a wrong type, an empty file, bytes of another type and a bad name before any write", async () => {
+    const h = harness();
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "image/svg+xml")),
+    ).rejects.toMatchObject({ status: 415 });
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload({}, "application/pdf")),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(JPEG, "application/pdf")),
+    ).rejects.toMatchObject({ status: 415 });
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf", "a%2Fb.pdf")),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf", "%E0%A4%A")),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(h.sql).toEqual([]);
+    expect(h.store.objects.size).toBe(0);
+  });
+
+  it("holds an image to 2 MiB and a PDF to 4 MiB, on the edge", async () => {
+    // 2 MiB is 2,097,152 bytes; 4 MiB is 4,194,304.
+    const ok = harness();
+    await ok.service.uploadReceipt("u1", RECORD_ID, upload(image(2_097_152), "image/jpeg"));
+    expect(ok.row.receiptSize).toBe(2_097_152);
+    await ok.service.uploadReceipt("u1", RECORD_ID, upload(pdf(4_194_304), "application/pdf"));
+    expect(ok.row.receiptSize).toBe(4_194_304);
+    const big = harness();
+    await expect(
+      big.service.uploadReceipt("u1", RECORD_ID, upload(image(2_097_153), "image/jpeg")),
+    ).rejects.toMatchObject({ status: 413, response: { code: "receipt_too_large" } });
+    await expect(
+      big.service.uploadReceipt("u1", RECORD_ID, upload(pdf(4_194_305), "application/pdf")),
+    ).rejects.toMatchObject({ status: 413, response: { code: "receipt_too_large" } });
+    expect(big.store.objects.size).toBe(0);
+  });
+
+  it("refuses past the allowance before uploading, and allows a file that fills it exactly", async () => {
+    // 250 MiB is 262,144,000 bytes; the PDF is PDF.length bytes.
+    const full = harness({ used: 262_144_000 - PDF.length + 1 });
+    await expect(
+      full.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf")),
+    ).rejects.toMatchObject({ status: 409, response: { code: "receipt_allowance_full" } });
+    expect(full.store.objects.size).toBe(0);
+    // The record's own receipt is left out of the sum: it is the one being replaced.
+    const sum = full.sql.find((q) => q.text.includes("SUM("));
+    expect(sum?.params).toEqual(["u1", RECORD_ID]);
+    const exact = harness({ used: 262_144_000 - PDF.length });
+    await exact.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
+    expect(exact.row.receiptSize).toBe(PDF.length);
+  });
+
+  it("is a 404 for another user's record or a missing one, before any write", async () => {
+    const h = harness({ exists: false });
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf")),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(h.store.objects.size).toBe(0);
+  });
+
+  it("queues the object for deletion now and kicks the clean-up when the save fails", async () => {
+    const h = harness({ saveFails: true });
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf")),
+    ).rejects.toThrow("save failed");
+    const key = h.reservedKey();
+    const abandon = h.sql.find((q) => q.text.includes('SET "due_at" = now()'));
+    expect(abandon?.params).toEqual([key]);
+    expect(h.queue.delete).not.toHaveBeenCalled();
+    expect(h.cleanup.kicks).toBe(1);
+  });
+
+  it("kicks the clean-up when the upload replaced a receipt object", async () => {
+    const h = harness();
+    h.row.receiptKey = `receipts/${"cd".repeat(16)}`;
+    await h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
+    expect(h.cleanup.kicks).toBe(1);
   });
 });
 
@@ -220,7 +428,11 @@ describe("TaxService finance costs brought forward records", () => {
   };
 
   it("refuses one that is not a yearly rental expense, even with the contract check off", async () => {
-    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
+    const service = new TaxService(
+      createInMemoryRepository() as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
     await expect(
       service.createRecord("u1", { ...bf, frequency: "monthly" } as never),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -230,7 +442,11 @@ describe("TaxService finance costs brought forward records", () => {
   });
 
   it("checks an update on the merged record, not only the fields sent", async () => {
-    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
+    const service = new TaxService(
+      createInMemoryRepository() as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
     const created = await service.createRecord("u1", bf as never);
     // Each change alone looks harmless; on this record it would make it an income or monthly.
     await expect(
@@ -272,7 +488,11 @@ describe("TaxService known categories (one list per source, from the engine)", (
   };
 
   it("refuses an unknown category on create with a 400 on the category field, contract check off", async () => {
-    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
+    const service = new TaxService(
+      createInMemoryRepository() as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
     const response = await categoryIssue(
       service.createRecord("u1", { ...rent, category: "Rent" } as never),
     );
@@ -283,13 +503,17 @@ describe("TaxService known categories (one list per source, from the engine)", (
   });
 
   it("refuses a known category under the wrong source", async () => {
-    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
+    const service = new TaxService(
+      createInMemoryRepository() as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
     await categoryIssue(service.createRecord("u1", { ...rent, source: "savings" } as never));
   });
 
   it("refuses a bulk request with one unknown category before opening a transaction", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, noAccounts());
+    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
     await categoryIssue(
       service.createBulk("u1", { records: [rent, { ...rent, category: "Repairs" }] } as never),
     );
@@ -299,7 +523,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
   it("keeps a stored row with an unlisted category readable, editable and deletable", async () => {
     const repository = createInMemoryRepository();
     const service = await legacyRow(
-      new TaxService(repository as never, noAccounts()),
+      new TaxService(repository as never, noAccounts(), ...receiptStoreDeps()),
       repository as never,
     );
     await expect(service.getRecord("u1", "legacy-1")).resolves.toMatchObject({ category: "Rent" });
@@ -313,7 +537,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
   it("fails an edit of that row only on the category field while it stays unlisted", async () => {
     const repository = createInMemoryRepository();
     const service = await legacyRow(
-      new TaxService(repository as never, noAccounts()),
+      new TaxService(repository as never, noAccounts(), ...receiptStoreDeps()),
       repository as never,
     );
     // The edit form sends the whole record back, category included.
@@ -333,7 +557,11 @@ describe("TaxService known categories (one list per source, from the engine)", (
   });
 
   it("checks a source change against the stored category, on the merged record", async () => {
-    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
+    const service = new TaxService(
+      createInMemoryRepository() as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
     const created = await service.createRecord("u1", rent as never);
     const response = await categoryIssue(
       service.updateRecord("u1", created.id, { source: "savings" } as never, undefined),
@@ -344,7 +572,11 @@ describe("TaxService known categories (one list per source, from the engine)", (
 
 describe("TaxService stores the category trimmed (contract check off)", () => {
   it("saves a padded listed category without the spaces, so the engine counts it", async () => {
-    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
+    const service = new TaxService(
+      createInMemoryRepository() as never,
+      noAccounts(),
+      ...receiptStoreDeps(),
+    );
     const created = await service.createRecord("u1", {
       type: "expense",
       source: "rental",
@@ -404,7 +636,7 @@ describe("TaxService account links (slice 7)", () => {
 
   const setup = () => {
     const records = createInMemoryRepository();
-    const service = new TaxService(records as never, accounts());
+    const service = new TaxService(records as never, accounts(), ...receiptStoreDeps());
     return { records, service };
   };
 
@@ -491,7 +723,7 @@ describe("TaxService account links (slice 7)", () => {
     const records = createInMemoryRepository();
     const transaction = vi.fn();
     Object.assign(records, { manager: { transaction } });
-    const service = new TaxService(records as never, accounts());
+    const service = new TaxService(records as never, accounts(), ...receiptStoreDeps());
     await refusal(
       service.createBulk("u1", {
         records: [
@@ -549,7 +781,7 @@ describe("TaxService when the linked account goes between the check and the save
     const accounts = fakeRepository([
       accountRow({ id: ACCOUNT, userId: "u1", type: "Property", accountSubtype: "rental" }),
     ]);
-    const service = new TaxService(records as never, accounts);
+    const service = new TaxService(records as never, accounts, ...receiptStoreDeps());
     const error = await service
       .createRecord("u1", {
         type: "income",
@@ -569,7 +801,7 @@ describe("TaxService when the linked account goes between the check and the save
 });
 
 const service = (outside = createInMemoryRepository()) =>
-  new TaxService(outside as never, noAccounts());
+  new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
 
 describe("TaxService input checks before anything is written", () => {
   const CAP_ID = "00000000-0000-4000-8000-000000000001";
@@ -628,7 +860,11 @@ describe("TaxService input checks before anything is written", () => {
 
   it("refuses an account id that is not a uuid without looking it up", async () => {
     const accounts = noAccounts();
-    const tax = new TaxService(createInMemoryRepository() as never, accounts);
+    const tax = new TaxService(
+      createInMemoryRepository() as never,
+      accounts,
+      ...receiptStoreDeps(),
+    );
     await expect(
       tax.createRecord("u1", {
         type: "income",
@@ -644,8 +880,7 @@ describe("TaxService input checks before anything is written", () => {
   });
 });
 
-describe("TaxService stores receipts encrypted on every write path (SEC-D)", () => {
-  // A minimal PDF: the magic bytes are all the sniffer checks.
+describe("TaxService refuses a receipt inside the JSON body", () => {
   const pdfDataUrl = `data:application/pdf;base64,${Buffer.from("%PDF-1.4\n").toString("base64")}`;
   const withReceipt = {
     ...base,
@@ -654,67 +889,49 @@ describe("TaxService stores receipts encrypted on every write path (SEC-D)", () 
     receiptFilename: "receipt.pdf",
     receiptData: pdfDataUrl,
   };
+  const moved = { response: { code: "receipt_upload_moved" } };
 
-  it("encrypts a bulk record's receipt under the id the row is saved with", async () => {
-    const { outside, inside } = withManager();
-    const service = new TaxService(outside as never, noAccounts());
-
-    const [created] = await service.createBulk("u1", { records: [withReceipt as never] });
-
-    const row = inside.rows[0] as { id: string; receiptData: string };
-    expect(isEncryptedToken(row.receiptData)).toBe(true);
-    // The key is bound to the record id, so it must decrypt with the id the row carries.
-    expect(decryptReceiptData(row.receiptData, row.id)).toBe(pdfDataUrl);
-    expect(created).toMatchObject({ id: row.id, hasReceipt: true });
-    expect(created).not.toHaveProperty("receiptData");
+  it("on a bulk create, before opening the transaction", async () => {
+    const { outside, transaction } = withManager();
+    const service = new TaxService(outside as never, noAccounts(), ...receiptStoreDeps());
+    await expect(
+      service.createBulk("u1", { records: [withReceipt as never] }),
+    ).rejects.toMatchObject(moved);
+    expect(transaction).not.toHaveBeenCalled();
   });
 
-  it("encrypts a receipt added by an update under the record's id", async () => {
+  it("on a create and an update, writing nothing", async () => {
     const records = createInMemoryRepository([{ ...base, id: "rec-1", userId: "u1" }]);
-    const service = new TaxService(records as never, noAccounts());
-
-    await service.updateRecord(
-      "u1",
-      "rec-1",
-      { receiptFilename: "receipt.pdf", receiptData: pdfDataUrl },
-      undefined,
-    );
-
-    const row = records.rows[0] as { receiptData: string };
-    expect(isEncryptedToken(row.receiptData)).toBe(true);
-    expect(decryptReceiptData(row.receiptData, "rec-1")).toBe(pdfDataUrl);
+    const service = new TaxService(records as never, noAccounts(), ...receiptStoreDeps());
+    await expect(service.createRecord("u1", withReceipt as never)).rejects.toMatchObject(moved);
+    await expect(
+      service.updateRecord("u1", "rec-1", { receiptData: pdfDataUrl }, undefined),
+    ).rejects.toMatchObject(moved);
+    expect(records.rows).toHaveLength(1);
+    expect(records.rows[0]).not.toHaveProperty("receiptData");
   });
-});
 
-describe("TaxService legacy receipt write-back is scoped to the caller's row", () => {
-  it("rewrites only the row with that id, owned by that user, still holding that plaintext", async () => {
-    const RECORD_ID = "00000000-0000-4000-8000-0000000000aa";
-    const pdfDataUrl = `data:application/pdf;base64,${Buffer.from("%PDF-1.4\n").toString("base64")}`;
-    const qb = {
-      update: vi.fn().mockReturnThis(),
-      set: vi.fn().mockReturnThis(),
-      where: vi.fn().mockReturnThis(),
-      execute: vi.fn().mockResolvedValue({ affected: 1 }),
-    };
-    const repo = {
-      findOne: vi.fn().mockResolvedValue({
-        id: RECORD_ID,
-        receiptFilename: "receipt.pdf",
+  it("clears every receipt column when an update sends null", async () => {
+    const records = createInMemoryRepository([
+      {
+        ...base,
+        id: "rec-1",
+        userId: "u1",
+        receiptKey: `receipts/${"ab".repeat(16)}`,
+        receiptSize: 10,
+        receiptFilename: "a.pdf",
         receiptMimeType: "application/pdf",
-        receiptData: pdfDataUrl,
-      }),
-      createQueryBuilder: vi.fn().mockReturnValue(qb),
-    };
-    const service = new TaxService(repo as never, noAccounts());
-
-    await service.readReceipt("u1", RECORD_ID);
-
-    // The owner filter is the tenancy contract: the update names the user column and binds it.
-    const [clause, params] = qb.where.mock.calls[0] ?? [];
-    expect(clause).toContain('"id" = :id');
-    expect(clause).toContain('"user_id" = :userId');
-    expect(clause).toContain('"receipt_data" = :plaintext');
-    expect(params).toMatchObject({ id: RECORD_ID, userId: "u1" });
+      },
+    ]);
+    const service = new TaxService(records as never, noAccounts(), ...receiptStoreDeps());
+    await service.updateRecord("u1", "rec-1", { receiptData: null }, undefined);
+    expect(records.rows[0]).toMatchObject({
+      receiptKey: null,
+      receiptSize: null,
+      receiptFilename: null,
+      receiptMimeType: null,
+      receiptData: null,
+    });
   });
 });
 
@@ -736,7 +953,7 @@ describe("TaxService errors from a failed save", () => {
   const failedCreate = async (err: unknown) => {
     const records = createInMemoryRepository();
     vi.spyOn(records, "save").mockRejectedValue(err as never);
-    const service = new TaxService(records as never, rentalAccount());
+    const service = new TaxService(records as never, rentalAccount(), ...receiptStoreDeps());
     return service.createRecord("u1", rent as never).catch((error: unknown) => error);
   };
 
@@ -763,7 +980,7 @@ describe("TaxService errors from a failed save", () => {
         constraint: "FK_tax_records_account",
       }) as never,
     );
-    const service = new TaxService(records as never, rentalAccount());
+    const service = new TaxService(records as never, rentalAccount(), ...receiptStoreDeps());
     const error = await service
       .updateRecord("u1", "rec-1", { accountId: ACCOUNT }, undefined)
       .catch((error: unknown) => error);

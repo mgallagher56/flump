@@ -3,8 +3,8 @@ import {
   applySecurity,
   DEFAULT_JSON_LIMIT,
   parseTrustProxyHops,
+  RECEIPT_RAW_LIMIT,
   resolveTrustProxyHops,
-  TAX_JSON_LIMIT,
 } from "./security.config";
 
 describe("parseTrustProxyHops", () => {
@@ -66,7 +66,7 @@ describe("applySecurity", () => {
       }),
     );
     expect(app.set).toHaveBeenCalledWith("trust proxy", 1);
-    // v1 alias + helmet + tax json + default json
+    // v1 alias + helmet + receipt bytes on the tax routes + default json
     expect(app.use).toHaveBeenCalledTimes(4);
   });
 
@@ -110,6 +110,7 @@ describe("applySecurity", () => {
 
   it("exposes limits", () => {
     expect(DEFAULT_JSON_LIMIT).toBe("1mb");
-    expect(TAX_JSON_LIMIT).toBe("8mb");
+    // The largest receipt, a PDF: 4 x 1,024 x 1,024 bytes. No route takes a larger JSON body.
+    expect(RECEIPT_RAW_LIMIT).toBe(4_194_304);
   });
 });

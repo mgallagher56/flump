@@ -94,6 +94,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /tax-records": tax,
   "GET /tax-records/:id": tax,
   "GET /tax-records/:id/receipt": tax,
+  "PUT /tax-records/:id/receipt": tax,
   "POST /tax-records/bulk": tax,
   "POST /tax-records": tax,
   "PATCH /tax-records/:id": tax,

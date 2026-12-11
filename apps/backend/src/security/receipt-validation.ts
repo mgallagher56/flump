@@ -1,9 +1,18 @@
-import { RECEIPT_MIME_TYPES } from "@flump/api-contract";
-import { BadRequestException } from "@nestjs/common";
+import { RECEIPT_ERROR_CODES, RECEIPT_MIME_TYPES, receiptMaxBytes } from "@flump/api-contract";
+import type { ReceiptMimeType } from "@flump/api-contract";
+import {
+  BadRequestException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
+} from "@nestjs/common";
 
-export type ReceiptMimeType = (typeof RECEIPT_MIME_TYPES)[number];
+export type { ReceiptMimeType } from "@flump/api-contract";
 
-/** Decoded receipt size cap (5 MB). */
+/**
+ * Decoded size cap (5 MB) of a receipt stored the old way, as a data URL in
+ * tax_records.receipt_data. Applies to reading and moving those rows only; an upload is held to
+ * the per-type caps in the contract (validateReceiptUpload).
+ */
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 const RECEIPT_FILENAME_MAX = 255;
 
@@ -104,6 +113,38 @@ export const validateReceipt = (fields: {
   const bytes = Buffer.from(base64, "base64");
   if (sniffReceiptMime(bytes) !== declared) {
     throw new BadRequestException("Receipt content does not match its declared type");
+  }
+  return declared;
+};
+
+/**
+ * Checks an uploaded receipt (`PUT tax-records/:id/receipt`): the declared Content-Type must be an
+ * allowed one, the bytes must start like that type, and the size must be within the type's cap.
+ * Returns the checked type.
+ */
+export const validateReceiptUpload = (bytes: Buffer, contentType: unknown): ReceiptMimeType => {
+  const declared =
+    typeof contentType === "string" ? (contentType.split(";")[0]?.trim().toLowerCase() ?? "") : "";
+  if (!isAllowedMime(declared)) {
+    throw new UnsupportedMediaTypeException({
+      code: "unsupported_media_type",
+      message: "Use a PNG, JPEG, WebP or PDF file.",
+    });
+  }
+  if (bytes.length === 0) {
+    throw new BadRequestException("The receipt file is empty");
+  }
+  if (bytes.length > receiptMaxBytes(declared)) {
+    throw new PayloadTooLargeException({
+      code: RECEIPT_ERROR_CODES.tooLarge,
+      message: "This file is larger than receipts can be.",
+    });
+  }
+  if (sniffReceiptMime(bytes) !== declared) {
+    throw new UnsupportedMediaTypeException({
+      code: "unsupported_media_type",
+      message: "The file is not the type it says it is.",
+    });
   }
   return declared;
 };
