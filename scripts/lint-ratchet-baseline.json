@@ -596,7 +596,7 @@
     "apps/backend/src/modules/invoicing/invoicing.service.spec.ts": 9,
     "apps/backend/src/modules/privacy/account-deletion.service.spec.ts": 2,
     "apps/backend/src/modules/privacy/account-export.service.spec.ts": 2,
-    "apps/backend/src/modules/privacy/account-export.service.ts": 3,
+    "apps/backend/src/modules/privacy/account-export.service.ts": 1,
     "apps/backend/src/modules/profile/user-profile.controller.spec.ts": 1,
     "apps/backend/src/modules/profile/user-profile.service.spec.ts": 5,
     "apps/backend/src/modules/session/session.controller.spec.ts": 2,
