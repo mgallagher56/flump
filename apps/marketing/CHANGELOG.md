@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.49.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.48.1...flump/marketing-v1.49.0) (2026-12-11)
+
+
+### Features ✨
+
+* **agent:** let the agent stage the rest of the profile finance fields and plan exclusions ([2b4738e](https://github.com/mgallagher56/flump/commit/2b4738ec4c74d8ddda86efaa2bf289ac771be48d))
+* **backend,mcp:** agents can propose draft invoice and invoicing settings changes ([b082507](https://github.com/mgallagher56/flump/commit/b0825077560065c80085f97543cd223e49357ec8))
+* **backend,mcp:** agents can propose Self Assessment record and budget entry changes ([cec5790](https://github.com/mgallagher56/flump/commit/cec5790d30f2bd7967c052428acf4986011b2b96))
+
+
+### Bug Fixes 🪲
+
+* **agent:** close review gaps in the retirement plan and profile change sets ([6c6c6e9](https://github.com/mgallagher56/flump/commit/6c6c6e9deed4c9f672a4135207d9be1cb30dd8ed))
+* **backend,web,mcp:** invoice change-set review findings ([f9a71eb](https://github.com/mgallagher56/flump/commit/f9a71eb9f83c8ad846675d39e33193068db51c9c))
+* **legal:** privacy 0.7 applies today, terms 0.2 on 25 December ([4f42b24](https://github.com/mgallagher56/flump/commit/4f42b24266d53bc3a867733e83912add77070fb2))
+* **mcp,marketing:** list the two new tools on the AI connection page; plain test constant name ([3de8a98](https://github.com/mgallagher56/flump/commit/3de8a9802c17e1ece049cd1829fe31b0f4f78d8e))
+* **web:** account type labels in review, bank-connected copy; story baselines ([3e9c567](https://github.com/mgallagher56/flump/commit/3e9c56782e48d001c4ec49de3335873120bdc1e4))
+
+
+### Documentation 📙
+
+* **legal:** privacy 0.7 applies with terms 0.2 on 25 December ([10017b3](https://github.com/mgallagher56/flump/commit/10017b3136828470b22f2d510aa94142c8a8647c))
+* **legal:** privacy notice 0.6, client details in the phone app ([a8b19a3](https://github.com/mgallagher56/flump/commit/a8b19a3dd90c1b8ee0e1c644081b38503251ab4d))
+* **legal:** say AI connections can propose changes (privacy 0.7, terms 0.2) ([fdd3a14](https://github.com/mgallagher56/flump/commit/fdd3a14dcc49cd26ef8fa233d709663edcecdd24))
+* **mcp:** DPIA v0.8 and consent copy for retirement plan and profile changes ([1df3050](https://github.com/mgallagher56/flump/commit/1df3050d36518988180a274590b8b94902ccbee8))
+
+
+### Tests 🧪
+
+* **changes:** account, balance and goal change sets; review copy and docs ([e82e414](https://github.com/mgallagher56/flump/commit/e82e4148da2a23981d5e04c7877c7b2bde4c2ce0))
+
 ## [1.48.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.48.0...flump/marketing-v1.48.1) (2026-12-10)
 
 

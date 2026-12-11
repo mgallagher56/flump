@@ -1,5 +1,79 @@
 # Changelog
 
+## [1.53.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.52.1...flump/backend-v1.53.0) (2026-12-11)
+
+
+### Features ✨
+
+* **accounts:** an arranged overdraft is set on its current account ([c82287d](https://github.com/mgallagher56/flump/commit/c82287d637d127b3ab8b0d1f4422fd4766eb4d18))
+* **accounts:** convert saved Overdraft accounts to current accounts ([901daea](https://github.com/mgallagher56/flump/commit/901daeaed81bbb971b28e54278dc775c7dd0af84))
+* **accounts:** one "Home or property" form for a home and its mortgage ([b863742](https://github.com/mgallagher56/flump/commit/b863742e75b90d7e89be670a3c6ed85538888a31))
+* **agent:** let agents propose business details behind a warning ([93a4eec](https://github.com/mgallagher56/flump/commit/93a4eec58e2b4a226b8e2501c68391b321b869b2))
+* **agent:** let the agent stage the rest of the profile finance fields and plan exclusions ([2b4738e](https://github.com/mgallagher56/flump/commit/2b4738ec4c74d8ddda86efaa2bf289ac771be48d))
+* **backend,mcp:** agents can propose draft invoice and invoicing settings changes ([b082507](https://github.com/mgallagher56/flump/commit/b0825077560065c80085f97543cd223e49357ec8))
+* **backend,mcp:** agents can propose Self Assessment record and budget entry changes ([cec5790](https://github.com/mgallagher56/flump/commit/cec5790d30f2bd7967c052428acf4986011b2b96))
+* **backend:** agent change-set engine with the work log handler ([5fd30af](https://github.com/mgallagher56/flump/commit/5fd30affbb25974e847af9f62b788879f50fb240))
+* **backend:** agents can propose retirement plan and profile finance edits ([eaa779f](https://github.com/mgallagher56/flump/commit/eaa779fa2eeb088066f42e2fac0f77a47176786d))
+* **backend:** refuse a paid date before the issue date or after today in London ([c5d6632](https://github.com/mgallagher56/flump/commit/c5d6632ed3822db6f7a28b22f0fd15560d6b6a6c))
+* **changes:** account, balance and savings goal change sets ([5831ce4](https://github.com/mgallagher56/flump/commit/5831ce49c61174455e9d518799cbbbc44842ef71))
+* **changes:** agents change only the current month of a bank-connected account ([b16f66b](https://github.com/mgallagher56/flump/commit/b16f66be0a4ef31e4f6934f613ab816916c3ea55))
+* **imports:** an incoming Overdraft is staged as a current account below zero ([7ac6781](https://github.com/mgallagher56/flump/commit/7ac67817df2e495fa84ca92a25cd4dd8baa301a1))
+* **mcp:** get_profile_and_plan read and stage_changes for the two new kinds ([c07ccd7](https://github.com/mgallagher56/flump/commit/c07ccd7b8e4c473a6fd7c9b5494bd243f8864cd9))
+* **mcp:** stage_changes and list_work_log for review-first agent changes ([e31a536](https://github.com/mgallagher56/flump/commit/e31a536fd4bc72a1e01929cb842b85ab89ac40a6))
+* **profile:** save a quickActions choice on the user profile ([857f11e](https://github.com/mgallagher56/flump/commit/857f11eefcbe63db2c58d212d6e7e99849c63fd9))
+* **savings:** several goals per account, with progress, time to reach and savings after spending ([25060cf](https://github.com/mgallagher56/flump/commit/25060cfa52343dec2201f9e351b956f80ac55c4c))
+
+
+### Bug Fixes 🪲
+
+* **accounts:** a converted Overdraft keeps its 0% date through an edit that leaves the type ([68d1b30](https://github.com/mgallagher56/flump/commit/68d1b302509d520b5b271a203908e3b722538737))
+* **accounts:** a home delete refuses a named mortgage that is not on the property sent ([1bf7135](https://github.com/mgallagher56/flump/commit/1bf71351796647ed460a7aec6bf4fa9f89f861f1))
+* **accounts:** home form links only what the person links, and names every row it deletes ([a136700](https://github.com/mgallagher56/flump/commit/a136700addefae87a7e1ea02fe8e010d716552b3))
+* **accounts:** the home-pair save answers with the other mortgages it saved ([b3c15d6](https://github.com/mgallagher56/flump/commit/b3c15d6be008870c873509cd7889dc1b05eb9b4f))
+* **agent:** business details review fixes (undo by value, hidden characters, focus) ([3f1a7b4](https://github.com/mgallagher56/flump/commit/3f1a7b4c721301e7a6a17ed4d702954fbc154b7f))
+* **agent:** business details tidy-ups from review ([cb4b26d](https://github.com/mgallagher56/flump/commit/cb4b26d35be6881421698501974201ffe26b06c9))
+* **agent:** close review gaps in the retirement plan and profile change sets ([6c6c6e9](https://github.com/mgallagher56/flump/commit/6c6c6e9deed4c9f672a4135207d9be1cb30dd8ed))
+* **backend,web,mcp:** invoice change-set review findings ([f9a71eb](https://github.com/mgallagher56/flump/commit/f9a71eb9f83c8ad846675d39e33193068db51c9c))
+* **backend,web:** change-set review fixes for Self Assessment and budget kinds ([32a351d](https://github.com/mgallagher56/flump/commit/32a351d422f2ed557b8fd1935ae9428c6c28e481))
+* **backend,web:** invoice change-set second review findings ([c02eaa9](https://github.com/mgallagher56/flump/commit/c02eaa9b56674ec8a0ad0fa759a800c805523ee0))
+* **backend,web:** settings writes move the version; say why a draft was unticked ([f444759](https://github.com/mgallagher56/flump/commit/f44475954d6a62d396bfcf17a6860c80164df7e5))
+* **backend:** change-set undo keeps prior amounts, void-only relink, PAT authz cases ([aa4c1b9](https://github.com/mgallagher56/flump/commit/aa4c1b96347c6af2135816c7fe3bcb4ddb352bda))
+* **changes:** a balance edit's review shows its month on both sides; story baselines ([51bf14d](https://github.com/mgallagher56/flump/commit/51bf14de641b4f180d9027ce2f04e63ed7bfb477))
+* **changes:** a type change's undo leaves the months the change did not save, version and all ([0cb47cf](https://github.com/mgallagher56/flump/commit/0cb47cf301da198a54d345ce954ad00bdf5aaaa2))
+* **changes:** balance undo keeps a saved balance, fewer round trips, specific refusal codes, stopgap row cap ([dc0a0ea](https://github.com/mgallagher56/flump/commit/dc0a0ea92be72fe830556332e9a8ec190bf39b04))
+* **changes:** bank-owned account type, exact type-change undo, write-time balance undo ([23cd577](https://github.com/mgallagher56/flump/commit/23cd577b5f033a0ca2893b0b2cad7f49873f75e9))
+* **changes:** same-set account and balance changes commit together; undo restores balance, plan and goal cap ([30c1db9](https://github.com/mgallagher56/flump/commit/30c1db99c584159f737873f9ffa80b44ad245611))
+* **goals:** keep an index led by account_id after dropping the one-goal index ([a2c284f](https://github.com/mgallagher56/flump/commit/a2c284fc44ca6fa0b9e07ea6e242d64897884a06))
+* **imports:** refuse duplicate refs and match a staged overdraft only to a current account ([ff70565](https://github.com/mgallagher56/flump/commit/ff705651e2357f810b4b671658b3825f23e0d751))
+* **legal:** first-time users agree to the terms they can read ([8984b62](https://github.com/mgallagher56/flump/commit/8984b62b7a7237930b886146d8aa6feef7fb27f2))
+* **legal:** privacy 0.7 applies today, terms 0.2 on 25 December ([4f42b24](https://github.com/mgallagher56/flump/commit/4f42b24266d53bc3a867733e83912add77070fb2))
+* **mcp:** one short-id pass, bounded work log read, honest truncation; consent and DPIA rows ([6cdd7ab](https://github.com/mgallagher56/flump/commit/6cdd7ab0d6132919be79508c94e168650a39c0bd))
+* migration after main's newest, footer check measures to the plus ([b7fdabb](https://github.com/mgallagher56/flump/commit/b7fdabbeb5878dab8e69e2a0a929b0ba6e5dab96))
+* **migrations:** restage negates only refs whose every entry is Overdraft ([7cbb6f4](https://github.com/mgallagher56/flump/commit/7cbb6f46629a0de9ea186075150ec37011f2da91))
+* **savings:** review findings for goals ([4e8d7d2](https://github.com/mgallagher56/flump/commit/4e8d7d2e6e4ac2f547ffeccaac0dcd2317575e3b))
+* type the Debt page's overdrawn rows from the loader and clear the lint ratchet ([99f1f01](https://github.com/mgallagher56/flump/commit/99f1f010e5e9ee152d996a71962770fc4c68dee1))
+
+
+### Documentation 📙
+
+* **legal:** privacy 0.7 applies with terms 0.2 on 25 December ([10017b3](https://github.com/mgallagher56/flump/commit/10017b3136828470b22f2d510aa94142c8a8647c))
+* **legal:** privacy notice 0.6, client details in the phone app ([a8b19a3](https://github.com/mgallagher56/flump/commit/a8b19a3dd90c1b8ee0e1c644081b38503251ab4d))
+* **legal:** say AI connections can propose changes (privacy 0.7, terms 0.2) ([fdd3a14](https://github.com/mgallagher56/flump/commit/fdd3a14dcc49cd26ef8fa233d709663edcecdd24))
+
+
+### Refactor 🔥
+
+* **backend:** change handlers live in their domain modules ([81fde9d](https://github.com/mgallagher56/flump/commit/81fde9d5a96946b83685f70ee9335858a8e5b1aa))
+
+
+### Tests 🧪
+
+* **changes:** account, balance and goal change sets; review copy and docs ([e82e414](https://github.com/mgallagher56/flump/commit/e82e4148da2a23981d5e04c7877c7b2bde4c2ce0))
+* **imports:** the overdraft staging test passes the change handlers like its neighbours ([8320b73](https://github.com/mgallagher56/flump/commit/8320b7307f7ba81bc021f419ebbf33e6d983744e))
+* keep the new import, dialog and form tests inside the lint ratchet ([be674f1](https://github.com/mgallagher56/flump/commit/be674f1e827027d8c95b0de5f4cadb645b8bf5fa))
+* **snapshots:** a staged overdraft imports as a current account below zero in the sign rule spec ([c7ffdca](https://github.com/mgallagher56/flump/commit/c7ffdcaa50b1c98d0d99a373bfe12801f0e00d46))
+* **snapshots:** sort the current rows by their first figure ([da7b3a8](https://github.com/mgallagher56/flump/commit/da7b3a826b128dc0de49222d6365e4f55a7450ce))
+
 ## [1.52.1](https://github.com/mgallagher56/flump/compare/flump/backend-v1.52.0...flump/backend-v1.52.1) (2026-12-10)
 
 

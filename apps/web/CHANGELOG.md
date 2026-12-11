@@ -1,5 +1,127 @@
 # Changelog
 
+## [1.64.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.63.1...flump/web-v1.64.0) (2026-12-11)
+
+
+### Features ✨
+
+* **accounts:** an arranged overdraft is set on its current account ([c82287d](https://github.com/mgallagher56/flump/commit/c82287d637d127b3ab8b0d1f4422fd4766eb4d18))
+* **accounts:** convert saved Overdraft accounts to current accounts ([901daea](https://github.com/mgallagher56/flump/commit/901daeaed81bbb971b28e54278dc775c7dd0af84))
+* **accounts:** group the add and edit account form into titled sections ([8ac3259](https://github.com/mgallagher56/flump/commit/8ac325974cd0f8d755787192d139983c2cb8386c))
+* **accounts:** one "Home or property" form for a home and its mortgage ([b863742](https://github.com/mgallagher56/flump/commit/b863742e75b90d7e89be670a3c6ed85538888a31))
+* **agent:** let agents propose business details behind a warning ([93a4eec](https://github.com/mgallagher56/flump/commit/93a4eec58e2b4a226b8e2501c68391b321b869b2))
+* **agent:** let the agent stage the rest of the profile finance fields and plan exclusions ([2b4738e](https://github.com/mgallagher56/flump/commit/2b4738ec4c74d8ddda86efaa2bf289ac771be48d))
+* **backend,mcp:** agents can propose draft invoice and invoicing settings changes ([b082507](https://github.com/mgallagher56/flump/commit/b0825077560065c80085f97543cd223e49357ec8))
+* **backend,mcp:** agents can propose Self Assessment record and budget entry changes ([cec5790](https://github.com/mgallagher56/flump/commit/cec5790d30f2bd7967c052428acf4986011b2b96))
+* **changes:** agents change only the current month of a bank-connected account ([b16f66b](https://github.com/mgallagher56/flump/commit/b16f66be0a4ef31e4f6934f613ab816916c3ea55))
+* **debt:** list overdrawn current accounts read-only in Your debts ([0598b6a](https://github.com/mgallagher56/flump/commit/0598b6a5404b1767fd8de6531d62444847251913))
+* **home:** Log work row opens Work log and invoicing at its add form ([b8f3326](https://github.com/mgallagher56/flump/commit/b8f332608a9938d2ec05eeb359ad80d6566bbde5))
+* intro line on every Estimate a change section, web and mobile ([30eade6](https://github.com/mgallagher56/flump/commit/30eade6afbf30d15e7c037e012019a34718bb51b))
+* **mcp:** stage_changes and list_work_log for review-first agent changes ([e31a536](https://github.com/mgallagher56/flump/commit/e31a536fd4bc72a1e01929cb842b85ab89ac40a6))
+* **mobile:** collapsible sections (budget, retirement, mortgage estimates, account history, recorded returns) ([3ff019f](https://github.com/mgallagher56/flump/commit/3ff019f41efea35a4ff3af1b591ce0a4f0d008f7))
+* **mobile:** Mark as paid sheet with the paid date, web's words pinned ([f31d2e9](https://github.com/mgallagher56/flump/commit/f31d2e93ea1cb65d02cb85dad5c38e4b5a1e625e))
+* **mobile:** Share as PDF on each invoice with expo-print ([4216725](https://github.com/mgallagher56/flump/commit/4216725284d1ab5e053021952986a87bdd01f026))
+* **nav:** Work log as a pickable phone tab on web and mobile ([4d13c93](https://github.com/mgallagher56/flump/commit/4d13c93ced06ad11f5391063d9e0e1b7bc9c8082))
+* **pay:** one change your pay what-if, up or down to £50,000, with what changes each month ([64e92f4](https://github.com/mgallagher56/flump/commit/64e92f4113914003ded46268918ad310a7123247))
+* **profile:** save a quickActions choice on the user profile ([857f11e](https://github.com/mgallagher56/flump/commit/857f11eefcbe63db2c58d212d6e7e99849c63fd9))
+* **savings:** several goals per account, with progress, time to reach and savings after spending ([25060cf](https://github.com/mgallagher56/flump/commit/25060cfa52343dec2201f9e351b956f80ac55c4c))
+* **web,mobile:** one way back from sub-pages and the budget steps ([867307d](https://github.com/mgallagher56/flump/commit/867307dda8d4350f6828a5097380810860af830d))
+* **web:** brighter Self Assessment figures and records, collapsible allowance section ([6d43d78](https://github.com/mgallagher56/flump/commit/6d43d788b4886bc755641f90d83b0593bdf65037))
+* **web:** Mark as paid asks for the paid date in a dialog ([e2c70a5](https://github.com/mgallagher56/flump/commit/e2c70a5e5f63814acb3249d099599a77a973fca0))
+* **web:** phone quick actions button, its menu and the Settings picker ([71379f9](https://github.com/mgallagher56/flump/commit/71379f9c191e763d4821ceedcb8d9c9b47a379cf))
+* **web:** put each page's main action on the section it acts on ([0644a03](https://github.com/mgallagher56/flump/commit/0644a032ae8f1e511cc3bf66aba61f5e5692970f))
+* **web:** read any Home trend bar by pointer, tap or keyboard ([a7379ec](https://github.com/mgallagher56/flump/commit/a7379ec9897b822ea96205311feb96d8464bfce2))
+* **web:** review agent change sets with a delete warning ([1a51f25](https://github.com/mgallagher56/flump/commit/1a51f259b3614c3935a598b8ab134449b926a5db))
+* **web:** review copy for retirement plan and profile changes ([2b8e0a9](https://github.com/mgallagher56/flump/commit/2b8e0a99edd91e10d7e23c25b2596afe99d70c2c))
+
+
+### Bug Fixes 🪲
+
+* **accounts:** a type change keeps the overdraft rate on Overdraft to Current and re-derives the shown balance ([396c782](https://github.com/mgallagher56/flump/commit/396c782e73840c5a3d74c33873061ae6c2fb81ff))
+* **accounts:** an edit whose type change keeps the stored balance sends no balance ([ce9b8fc](https://github.com/mgallagher56/flump/commit/ce9b8fc942262227f6f06da1c2bbf442a2938642))
+* **accounts:** home form links only what the person links, and names every row it deletes ([a136700](https://github.com/mgallagher56/flump/commit/a136700addefae87a7e1ea02fe8e010d716552b3))
+* **agent:** business details review fixes (undo by value, hidden characters, focus) ([3f1a7b4](https://github.com/mgallagher56/flump/commit/3f1a7b4c721301e7a6a17ed4d702954fbc154b7f))
+* **agent:** business details tidy-ups from review ([cb4b26d](https://github.com/mgallagher56/flump/commit/cb4b26d35be6881421698501974201ffe26b06c9))
+* **agent:** close review gaps in the retirement plan and profile change sets ([6c6c6e9](https://github.com/mgallagher56/flump/commit/6c6c6e9deed4c9f672a4135207d9be1cb30dd8ed))
+* **backend,web,mcp:** invoice change-set review findings ([f9a71eb](https://github.com/mgallagher56/flump/commit/f9a71eb9f83c8ad846675d39e33193068db51c9c))
+* **backend,web:** change-set review fixes for Self Assessment and budget kinds ([32a351d](https://github.com/mgallagher56/flump/commit/32a351d422f2ed557b8fd1935ae9428c6c28e481))
+* **backend,web:** invoice change-set second review findings ([c02eaa9](https://github.com/mgallagher56/flump/commit/c02eaa9b56674ec8a0ad0fa759a800c805523ee0))
+* **backend,web:** settings writes move the version; say why a draft was unticked ([f444759](https://github.com/mgallagher56/flump/commit/f44475954d6a62d396bfcf17a6860c80164df7e5))
+* **changes:** a balance edit's review shows its month on both sides; story baselines ([51bf14d](https://github.com/mgallagher56/flump/commit/51bf14de641b4f180d9027ce2f04e63ed7bfb477))
+* **changes:** balance undo keeps a saved balance, fewer round trips, specific refusal codes, stopgap row cap ([dc0a0ea](https://github.com/mgallagher56/flump/commit/dc0a0ea92be72fe830556332e9a8ec190bf39b04))
+* Debt and Mortgage estimates intros per sign-off; mobile intro state ([8a1f6b2](https://github.com/mgallagher56/flump/commit/8a1f6b24fa1a7cf6414122352c331e8a443dc27f))
+* **debt:** count overdrawn current accounts inside the eight-row cap of Your debts ([9cbef3f](https://github.com/mgallagher56/flump/commit/9cbef3f823906ed9ad916759cdcff3a8d8ebc7e7))
+* **finance-engine:** a negative estimate reads −~£2,310, never ~-£2,310 ([5557c92](https://github.com/mgallagher56/flump/commit/5557c926d5010a3cc7aa5c38d253f05e8318e0a7))
+* **home:** Log work row keeps focus once, own quiet styles, offline phone ([b2c628b](https://github.com/mgallagher56/flump/commit/b2c628bca1a8d630335e6ad1c2867ee8a468fb3c))
+* **invoicing:** paid-date dialog review findings ([85261ef](https://github.com/mgallagher56/flump/commit/85261ef4d231c9c16e41c06a880f716ff5b64013))
+* **legal:** first-time users agree to the terms they can read ([8984b62](https://github.com/mgallagher56/flump/commit/8984b62b7a7237930b886146d8aa6feef7fb27f2))
+* **legal:** privacy 0.7 applies today, terms 0.2 on 25 December ([4f42b24](https://github.com/mgallagher56/flump/commit/4f42b24266d53bc3a867733e83912add77070fb2))
+* **mcp:** one short-id pass, bounded work log read, honest truncation; consent and DPIA rows ([6cdd7ab](https://github.com/mgallagher56/flump/commit/6cdd7ab0d6132919be79508c94e168650a39c0bd))
+* **mobile:** the plus hides with the keyboard and its menu closes as it hides ([2ab6b64](https://github.com/mgallagher56/flump/commit/2ab6b646fa3adea4750774b37d0b280c062fb181))
+* **nav:** show Work log and invoicing under Pay whenever Self Assessment is on ([ead2038](https://github.com/mgallagher56/flump/commit/ead2038c9ac69e32ff1f4a6b560c3266eb9b007a))
+* **pay:** review fixes for the change your pay what-if ([7f6aafb](https://github.com/mgallagher56/flump/commit/7f6aafb991c64ab3f4a5701b0fa37d41704d1f76))
+* **savings:** review findings for goals ([4e8d7d2](https://github.com/mgallagher56/flump/commit/4e8d7d2e6e4ac2f547ffeccaac0dcd2317575e3b))
+* **savings:** story checks the hand-worked savings after every goal ([4c41e9c](https://github.com/mgallagher56/flump/commit/4c41e9c195982c0d853b88dbe338372c52c82809))
+* type the Debt page's overdrawn rows from the loader and clear the lint ratchet ([99f1f01](https://github.com/mgallagher56/flump/commit/99f1f010e5e9ee152d996a71962770fc4c68dee1))
+* **ui:** even spacing under drawers and between hero and figure cards ([3c34ae7](https://github.com/mgallagher56/flump/commit/3c34ae758d9205ac6bb212907ce40cf8a5949f86))
+* **ui:** make the light grain as visible as the dark grain ([6948e2d](https://github.com/mgallagher56/flump/commit/6948e2da320cad0dbfbb6f6ca298cdeaab967f20))
+* **ui:** round, inset row hover on cards with a translucent surface.hover ([ddb1476](https://github.com/mgallagher56/flump/commit/ddb1476ef347b2ac2cff1e2571da5da7abb340cd))
+* **ui:** the row link draws its own focus ring on its row-wide ::after ([fcb6d80](https://github.com/mgallagher56/flump/commit/fcb6d8052ebd0bf521d6680f8bc807a3a218bdb5))
+* **visual:** meet lint laws in story shot setup ([5c78895](https://github.com/mgallagher56/flump/commit/5c788958d097ed7076569e82dc8e1d16856e0197))
+* **web,mobile:** lock a budget entry's add form while it saves ([59cea4a](https://github.com/mgallagher56/flump/commit/59cea4aabe24489ba59aa1810e093d6816124958))
+* **web,mobile:** what-if summaries say "Starting from", like the open basis line ([c02306f](https://github.com/mgallagher56/flump/commit/c02306f914015e4c0a1e1de21b686c5acd95e842))
+* **web,ui:** roomier figure cards, section headings and Home history link ([50e8bfa](https://github.com/mgallagher56/flump/commit/50e8bfa78873ff206d5f5e94e1296da4190e10ca))
+* **web,ui:** spacing faults from the second spacing pass, fixed at their source ([ab28463](https://github.com/mgallagher56/flump/commit/ab28463c626619f16f47c893ff35c7fe5cccd5d9))
+* **web:** a followed add or check-in link opens its flow while the page is open ([27597f7](https://github.com/mgallagher56/flump/commit/27597f7759b9ba1a7165d4b6a21589707b9b2b2e))
+* **web:** account type labels in review, bank-connected copy; story baselines ([3e9c567](https://github.com/mgallagher56/flump/commit/3e9c56782e48d001c4ec49de3335873120bdc1e4))
+* **web:** Add an expense opens everyday expenses, as on the app ([cd065bd](https://github.com/mgallagher56/flump/commit/cd065bdcf8075bfeb020ec6cb63344cf88cd1aa2))
+* **web:** allowance section keeps its rule line closed and stays open on a missing estimate ([8fcbb0c](https://github.com/mgallagher56/flump/commit/8fcbb0c61b24f4fa6d21c7fce7441009dae6805a))
+* **web:** budget setup keeps one card height and even spacing; Essential is a switch that says what it means ([3c32558](https://github.com/mgallagher56/flump/commit/3c32558b6d7a052770709ee01c3c90e8a8fc9382))
+* **web:** change-set review copy, back link and one notice ([d962892](https://github.com/mgallagher56/flump/commit/d962892b5286f063d981fafc1c41cf603137e674))
+* **web:** entries offer a saved figure only once the person chooses to replace one ([d40cae5](https://github.com/mgallagher56/flump/commit/d40cae5c86a4270ce7b6a86cb052167fbc757ad6))
+* **web:** leave dialog fits its three choices on one line; one control named Stay ([98f42c9](https://github.com/mgallagher56/flump/commit/98f42c944b823cb12b22427456cd1d72b6f0084a))
+* **web:** leaving the budget steps from a menu link survives the save's revalidation ([a0f9ce0](https://github.com/mgallagher56/flump/commit/a0f9ce0ff95b4ed59308f7faefcfc56b32b86a66))
+* **web:** one-argument payment details checks ([9f43123](https://github.com/mgallagher56/flump/commit/9f43123df8a6abc33dae0bbaf00ab68f09d28559))
+* **web:** review fixes for the locked add form ([019bc6e](https://github.com/mgallagher56/flump/commit/019bc6edf9f70cedc7378aef17a2722dfe8b81ec))
+* **web:** review groups are plain blocks, not landmarks, so two kinds' Changed groups don't clash ([d27c934](https://github.com/mgallagher56/flump/commit/d27c93400abca42a37e1663b7eee8487d57fc4da))
+* **web:** savings and other what-if sliders reach realistic figures, with fine steps for small amounts ([4e59cf5](https://github.com/mgallagher56/flump/commit/4e59cf508e9094b9cbf2a1d6ae57bea2b07ecc3e))
+* **web:** the empty Accounts check-in takes the default net worth basis ([3dc2805](https://github.com/mgallagher56/flump/commit/3dc2805ae7cae49ea46badd414c49d38c526db4e))
+* **web:** the wizard's scroll box draws its focus ring on the card, clear of the faded edges ([3887323](https://github.com/mgallagher56/flump/commit/388732332901797e58b202aaa4c7c109a856cda4))
+* **web:** wider trend bar hit areas and a hoverable readout ([04fc0de](https://github.com/mgallagher56/flump/commit/04fc0dec6d80f3e548789ff95d1b89cb3aabeba1))
+
+
+### Documentation 📙
+
+* **legal:** privacy 0.7 applies with terms 0.2 on 25 December ([10017b3](https://github.com/mgallagher56/flump/commit/10017b3136828470b22f2d510aa94142c8a8647c))
+* **legal:** say AI connections can propose changes (privacy 0.7, terms 0.2) ([fdd3a14](https://github.com/mgallagher56/flump/commit/fdd3a14dcc49cd26ef8fa233d709663edcecdd24))
+
+
+### Refactor 🔥
+
+* **quick-actions:** one placeQuickAction in the contract, the same words on both ([e5dd8f8](https://github.com/mgallagher56/flump/commit/e5dd8f86a50353d1b0f35b4cd267ea79444822f6))
+
+
+### Tests 🧪
+
+* **changes:** account, balance and goal change sets; review copy and docs ([e82e414](https://github.com/mgallagher56/flump/commit/e82e4148da2a23981d5e04c7877c7b2bde4c2ce0))
+* keep the new import, dialog and form tests inside the lint ratchet ([be674f1](https://github.com/mgallagher56/flump/commit/be674f1e827027d8c95b0de5f4cadb645b8bf5fa))
+* **nav:** cover Work log and invoicing for employed people with Self Assessment on ([07581d8](https://github.com/mgallagher56/flump/commit/07581d864e57089b69fe9c84aecb02641426adb3))
+* **pay:** Take-home page story opens the change your pay tool, not the removed tabs ([4cbb8a2](https://github.com/mgallagher56/flump/commit/4cbb8a2c94f47ab0ec054497843497652d3f9357))
+* **stories:** set banded what-if sliders through their value box ([fe1c241](https://github.com/mgallagher56/flump/commit/fe1c2418333589bb5e886397ac5a2a4541041485))
+* **ui:** pin the row link's ring offset and class ([63d7e8e](https://github.com/mgallagher56/flump/commit/63d7e8e05484c4359ca183784db061cb49a4ae82))
+* **visual:** full-height story shots, stale baseline check, story screenshots in CI ([573acf1](https://github.com/mgallagher56/flump/commit/573acf18a493c3e1d792bb698d4e7bf47f4b13fe))
+* **web:** change-set review baselines after the back link move ([9e22f61](https://github.com/mgallagher56/flump/commit/9e22f61785625e229d805444892925f941b7e47f))
+* **web:** dialog snapshots for the overdraft section, regenerated on current main ([28a7148](https://github.com/mgallagher56/flump/commit/28a71481584aa027abbc32a141001acb175d91eb))
+* **web:** pay parity reads profile options from profileOptions ([62164f8](https://github.com/mgallagher56/flump/commit/62164f824398404d245ab1f086c53553cbb7e16c))
+* **web:** review table story with account, balance and goal edits; DPIA 11.2.4 matches the fixes ([dd77d22](https://github.com/mgallagher56/flump/commit/dd77d22178ff828283fd888955f28dd8b747e7f7))
+* **web:** the take-home offer resets on leaving the editor; focus moves to the first offer ([6217fa7](https://github.com/mgallagher56/flump/commit/6217fa764d5745d8d77e8a94fae82e455add4dd9))
+
+
+### Miscellaneous 🙃
+
+* drop a stale slider comment, note banded keyboard steps ([a37d177](https://github.com/mgallagher56/flump/commit/a37d1770e71535a2445b57fe4a5d3d16046fa152))
+* **web:** delete the stale apps/web docker-compose.yml ([8f914a1](https://github.com/mgallagher56/flump/commit/8f914a1ec10a9fcfde1868fab4b451e546833fe3))
+
 ## [1.63.1](https://github.com/mgallagher56/flump/compare/flump/web-v1.63.0...flump/web-v1.63.1) (2026-12-10)
 
 
