@@ -527,7 +527,8 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
     // the undo of that change writes the type back, which unlinks the mortgage (updateAccountIn),
     // so the mortgage is locked with the rest, not later out of id order. A mortgage linked after
     // this read and before the lock is not named: its unlink may then lock it out of order, which
-    // at worst fails the undo as a deadlock, never writes out of turn.
+    // at worst fails the undo, or the other write it meets, as a deadlock; the one that fails is
+    // rolled back whole, so nothing is written out of turn.
     const typedBack = records.entries.flatMap((entry) =>
       entry.kind === "account" &&
       entry.action === "edit" &&
