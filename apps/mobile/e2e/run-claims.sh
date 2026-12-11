@@ -41,7 +41,10 @@ claims_take() {
   # saw the same dead holder cannot both win it. A takeover lock left by a run killed inside this
   # step is cleared after a minute.
   if ! mkdir "$dir.takeover" 2> /dev/null; then
-    claims_old "$dir.takeover" && rm -rf "$dir.takeover"
+    # Renamed first, so the lock removed is the old one this run looked at, never a fresh one.
+    if claims_old "$dir.takeover" && mv "$dir.takeover" "$dir.takeover.old.$claims_owner" 2> /dev/null; then
+      rm -rf "$dir.takeover.old.$claims_owner"
+    fi
     return 1
   fi
   local holder pid taken=1

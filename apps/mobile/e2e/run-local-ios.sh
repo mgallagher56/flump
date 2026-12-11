@@ -55,7 +55,7 @@ command -v xcrun > /dev/null 2>&1 || {
 # Booted simulators with the Flump development build installed: one without it cannot run the flows.
 booted=()
 while IFS= read -r udid; do
-  if [ -n "${IOS_UDID:-}" ] || xcrun simctl get_app_container "$udid" app.flump.mobile > /dev/null 2>&1; then
+  if [ -n "${IOS_UDID:-}" ] || xcrun simctl get_app_container "$udid" app.flump.mobile < /dev/null > /dev/null 2>&1; then
     booted+=("$udid")
   fi
 done < <(
