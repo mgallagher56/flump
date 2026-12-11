@@ -1,0 +1,17 @@
+id: feedback-inbox
+app: web
+route: /app/feedback
+title: Feedback
+auth: admin
+purpose: Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, open a prefilled GitHub issue (kind and message only) and delete a note.
+route_file: apps/web/app/routes/app.feedback.tsx
+
+sections:
+  - id: header
+    component: apps/web/app/routes/app.feedback.tsx
+
+  - id: inbox
+    component: apps/web/app/features/send-feedback/components/FeedbackInbox/FeedbackInbox.tsx
+
+  - id: report
+    component: apps/web/app/features/send-feedback/components/FeedbackReportItem/FeedbackReportItem.tsx

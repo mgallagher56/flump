@@ -396,6 +396,9 @@ export function contractBody(method: string, path: string) {
   if (p === "/beta/admin/members") {
     return { members: [] };
   }
+  if (p === "/beta/admin/feedback" && m === "GET") {
+    return { reports: [] };
+  }
   if (p === "/beta/invites/redeem") {
     return { status: "joined" };
   }

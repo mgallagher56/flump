@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import { SUPPORT_EMAIL } from "~/utils/support";
 import AvatarMenu from "./AvatarMenu";
 
 vi.mock("react-router", () => ({
@@ -17,6 +16,24 @@ vi.mock("react-router", () => ({
   ),
 }));
 vi.mock("../UserAvatar", () => ({ default: () => <span>avatar</span> }));
+vi.mock("~/features/send-feedback/lazySendFeedbackDialog", () => ({
+  LazySendFeedbackDialog: ({
+    open,
+    onClose,
+    returnFocusTo,
+  }: {
+    open: boolean;
+    onClose: () => void;
+    returnFocusTo: () => HTMLElement | null;
+  }) =>
+    open ? (
+      <dialog data-focus-target={returnFocusTo()?.id} open>
+        <button type="button" onClick={onClose}>
+          close dialog
+        </button>
+      </dialog>
+    ) : null,
+}));
 const hydration = vi.hoisted(() => ({ hydrated: true }));
 vi.mock("~/hooks/useHydrated", () => ({ useHydrated: () => hydration.hydrated }));
 
@@ -41,12 +58,28 @@ describe("<AvatarMenu />", () => {
       ["settings", "/app/settings"],
       ["connectAi", "/app/settings"],
       ["calculators", "/tools"],
-      ["sendFeedback", `mailto:${SUPPORT_EMAIL}`],
     ]);
     expect(links[2]?.getAttribute("href")).toBe("/app/settings?tab=connect-ai");
-    const logout = screen.getAllByRole("menuitem").find((el) => el.tagName === "BUTTON");
+    const buttons = screen.getAllByRole("menuitem").filter((el) => el.tagName === "BUTTON");
+    expect(buttons.map((b) => b.textContent)).toEqual(["sendFeedback", "logOut"]);
+    const logout = buttons.at(-1);
     expect(logout?.closest("form")?.getAttribute("action")).toBe("/logout");
     expect(screen.getByTestId("avatar-menu-trigger").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("opens the Send feedback dialog (no mailto) and closes the menu, focus returning to the trigger", () => {
+    customRender(<AvatarMenu user={{ id: "1" }} />);
+    open();
+    const feedback = screen.getByRole("menuitem", { name: "sendFeedback" });
+    expect(feedback.tagName).toBe("BUTTON");
+    expect(feedback.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(feedback);
+    expect(screen.queryByRole("menu")).toBeNull();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("data-focus-target")).toBe("avatar-menu-trigger");
+    fireEvent.click(screen.getByRole("button", { name: "close dialog" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("focuses the first item on open and moves with the arrow keys", () => {

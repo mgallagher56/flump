@@ -24,6 +24,10 @@ const FEEDBACK_FEATURES_DIR = path.resolve(
   __dirname,
   "../../../../apps/web/app/features/feedback/components",
 );
+const SEND_FEEDBACK_FEATURES_DIR = path.resolve(
+  __dirname,
+  "../../../../apps/web/app/features/send-feedback/components",
+);
 const MORTGAGE_FEATURES_DIR = path.resolve(
   __dirname,
   "../../../../apps/web/app/features/mortgage/components",
@@ -359,6 +363,14 @@ describe("Architecture & Design System Laws", () => {
         for (const comp of feedbackComponents) {
           verifyColocatedStructure(FEEDBACK_FEATURES_DIR, comp);
         }
+      }
+    });
+
+    it("enforces colocated structure for features/send-feedback components", () => {
+      const sendFeedbackComponents = getSubdirectories(SEND_FEEDBACK_FEATURES_DIR);
+      expect(sendFeedbackComponents.length).toBeGreaterThanOrEqual(4);
+      for (const comp of sendFeedbackComponents) {
+        verifyColocatedStructure(SEND_FEEDBACK_FEATURES_DIR, comp);
       }
     });
 

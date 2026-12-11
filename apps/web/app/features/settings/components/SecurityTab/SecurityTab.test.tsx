@@ -81,7 +81,7 @@ describe("<SecurityTab />", () => {
     expect(screen.queryByTestId("settings-imports-link")).toBeNull();
   });
 
-  it("links a beta admin to the invites page, and shows nothing of it to anyone else", () => {
+  it("links a beta admin to the invites page and the feedback inbox, and shows neither to anyone else", () => {
     const { unmount } = render(
       <MemoryRouter>
         <SecurityTab email="sam@example.com" isBetaAdmin />
@@ -90,9 +90,13 @@ describe("<SecurityTab />", () => {
     expect(screen.getByRole("link", { name: "Manage invites" }).getAttribute("href")).toBe(
       "/app/invites",
     );
+    expect(screen.getByRole("link", { name: "Open feedback inbox" }).getAttribute("href")).toBe(
+      "/app/feedback",
+    );
     unmount();
     render(<SecurityTab email="sam@example.com" />);
     expect(screen.queryByRole("link", { name: "Manage invites" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open feedback inbox" })).toBeNull();
     expect(screen.queryByText("Invites")).toBeNull();
   });
 });

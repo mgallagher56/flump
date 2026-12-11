@@ -1,21 +1,20 @@
 import { shortCompanyLine } from "@flump/business-details";
 import { HomeLogo, SiteFooter } from "@repo/ui";
 import type { SiteFooterLink, SiteFooterRenderLink } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
+import { Suspense, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
 import { renderFooterLogoLink } from "~/components/navigation/renderHomeLogoLink";
+import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
-import { APP_VERSION, feedbackMailto } from "~/utils/support";
-import { appFooterSpacing } from "./AppFooter.styles";
+import { appFooterFeedbackButton, appFooterSpacing } from "./AppFooter.styles";
 
 /** "© 2026 Flump Finance Ltd": on the line from 1024px, where it fits after the links. */
 export const appFooterLine = shortCompanyLine;
 
-const renderLink: SiteFooterRenderLink = (link, className, children) => (
-  <RouterLink className={className} to={link.href}>
-    {children}
-  </RouterLink>
-);
+/** The footer entry that opens the "Send feedback" dialog rather than going anywhere. */
+const FEEDBACK_LINK_KEY = "feedback";
 
 /**
  * The footer's links, as many as fit on one line at each width (owner ruling: the links stay on
@@ -30,12 +29,8 @@ export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
   { key: "data", label: "Data and export", href: "/app/settings?tab=data", show: "fromMd" },
   { key: "tools-short", label: "Calculators", href: "/tools", show: "belowMd" },
   { key: "tools", label: "All calculators", href: "/tools", show: "fromMd" },
-  {
-    key: "feedback",
-    label: "Send feedback",
-    href: feedbackMailto("app", APP_VERSION),
-    external: true,
-  },
+  // Drawn as a button by the footer below: it opens the "Send feedback" dialog.
+  { key: FEEDBACK_LINK_KEY, label: "Send feedback", href: "#send-feedback" },
 ];
 
 /** Privacy and Terms, on the marketing site, from 1024px (seven links do not fit at 768px). */
@@ -63,16 +58,45 @@ export const appFooterLegalLinks = (marketingOrigin: string): Array<SiteFooterLi
  */
 export const AppFooter: FC = () => {
   const marketingOrigin = useMarketingOrigin();
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const feedbackButton = useRef<HTMLButtonElement | null>(null);
+  const renderLink: SiteFooterRenderLink = (link, className, children) =>
+    link.key === FEEDBACK_LINK_KEY ? (
+      <button
+        aria-haspopup="dialog"
+        className={cx(className, appFooterFeedbackButton())}
+        ref={feedbackButton}
+        type="button"
+        onClick={() => setFeedbackOpen(true)}
+      >
+        {children}
+      </button>
+    ) : (
+      <RouterLink className={className} to={link.href}>
+        {children}
+      </RouterLink>
+    );
   return (
-    <SiteFooter
-      bottom={appFooterLine(new Date().getFullYear())}
-      bottomFrom="lg"
-      className={appFooterSpacing()}
-      links={[...APP_FOOTER_LINKS, ...appFooterLegalLinks(marketingOrigin)]}
-      linksLabel="Footer"
-      logo={<HomeLogo renderLink={renderFooterLogoLink} />}
-      renderLink={renderLink}
-      variant="compact"
-    />
+    <>
+      <SiteFooter
+        bottom={appFooterLine(new Date().getFullYear())}
+        bottomFrom="lg"
+        className={appFooterSpacing()}
+        links={[...APP_FOOTER_LINKS, ...appFooterLegalLinks(marketingOrigin)]}
+        linksLabel="Footer"
+        logo={<HomeLogo renderLink={renderFooterLogoLink} />}
+        renderLink={renderLink}
+        variant="compact"
+      />
+      {feedbackOpen ? (
+        <Suspense fallback={null}>
+          <LazySendFeedbackDialog
+            open
+            returnFocusTo={() => feedbackButton.current}
+            onClose={() => setFeedbackOpen(false)}
+          />
+        </Suspense>
+      ) : null}
+    </>
   );
 };

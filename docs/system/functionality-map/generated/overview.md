@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 75 | Sections: 506 | Excluded routes: 23
+Mapped pages: 76 | Sections: 509 | Excluded routes: 24
 
 ## web
 
@@ -101,6 +101,17 @@ Mapped pages: 75 | Sections: 506 | Excluded routes: 23
 | `debt-help`           | `packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx`                                | -                                                                                                                                                 | -                                                         |
 | `empty-state`         | `apps/web/app/containers/debt/DebtContainer.tsx`                                        | `account-type`, `account-balance`                                                                                                                 | -                                                         |
 | `debt-dialog`         | `apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.tsx`                 | `account-name`, `account-type`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | -                                                         |
+
+### feedback-inbox: Feedback
+
+- Route: `/app/feedback` (auth: `admin`, file: `apps/web/app/routes/app.feedback.tsx`)
+- Purpose: Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, open a prefilled GitHub issue (kind and message only) and delete a note.
+
+| Section  | Component                                                                                  | Facts read | Figures |
+| -------- | ------------------------------------------------------------------------------------------ | ---------- | ------- |
+| `header` | `apps/web/app/routes/app.feedback.tsx`                                                     | -          | -       |
+| `inbox`  | `apps/web/app/features/send-feedback/components/FeedbackInbox/FeedbackInbox.tsx`           | -          | -       |
+| `report` | `apps/web/app/features/send-feedback/components/FeedbackReportItem/FeedbackReportItem.tsx` | -          | -       |
 
 ### history: Net worth history
 
@@ -361,7 +372,7 @@ Mapped pages: 75 | Sections: 506 | Excluded routes: 23
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
-- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites (admins only), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites and the feedback inbox (admins only), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 
 | Section                   | Component                                                                                    | Facts read                                                      | Figures                   |
 | ------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------- |

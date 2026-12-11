@@ -25,6 +25,8 @@ excluded_routes:
     reason: Pure 301 redirect route sending old /app/forecast links to /app/savings#forecast.
   - route_file: apps/web/app/routes/app.onboarding.mortgage-with-property.ts
     reason: Onboarding resource action endpoint creating a linked mortgage and property.
+  - route_file: apps/web/app/routes/app.send-feedback.ts
+    reason: Resource action endpoint for the Send feedback dialog (avatar menu and footer); posts one note to the API with the session's token. No UI.
   - route_file: apps/web/app/routes/app.tax._index.tsx
     reason: Pure 301 redirect route sending old /app/tax links to /app/self-assessment.
   - route_file: apps/web/app/routes/app.tax.receipts.$id.tsx

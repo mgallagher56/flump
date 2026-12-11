@@ -1,7 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { SUPPORT_EMAIL } from "~/utils/support";
 import { APP_FOOTER_LINKS, AppFooter, appFooterLegalLinks, appFooterLine } from "./AppFooter";
 
 vi.mock("react-router", () => ({
@@ -11,6 +10,17 @@ vi.mock("react-router", () => ({
       {children}
     </a>
   ),
+}));
+
+vi.mock("~/features/send-feedback/lazySendFeedbackDialog", () => ({
+  LazySendFeedbackDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <dialog open>
+        <button type="button" onClick={onClose}>
+          close dialog
+        </button>
+      </dialog>
+    ) : null,
 }));
 
 const at = (show: string) =>
@@ -30,13 +40,25 @@ describe("AppFooter", () => {
       "/app/settings?tab=data",
       "/tools",
       "/tools",
-      `mailto:${SUPPORT_EMAIL}`,
       "https://flump.example/privacy",
       "https://flump.example/terms",
     ]);
     expect(screen.getByText(appFooterLine(new Date().getFullYear()))).toBeDefined();
     // No brand heading, blurb or link columns: that was the tall footer.
     expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  it("Send feedback is a button that opens the feedback dialog, not a mailto link", () => {
+    render(<AppFooter />);
+    const nav = screen.getByRole("navigation", { name: "Footer" });
+    expect(within(nav).queryByRole("link", { name: "Send feedback" })).toBeNull();
+    const button = within(nav).getByRole("button", { name: "Send feedback" });
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "close dialog" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("phones keep Settings, Calculators and Send feedback; the rest show from 768px", () => {
