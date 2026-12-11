@@ -125,6 +125,26 @@ describe("TermsAcceptanceService.hasAgreedToTermsInForce", () => {
     expect(count).toHaveBeenCalledTimes(10_002);
   });
 
+  it("termsLookup gives the satisfying versions until rememberAgreed, then a cached yes for that pair only", () => {
+    const { service, count } = serviceWith([]);
+    // On 25 December only terms 0.2 with privacy 0.7 satisfy the pair in force (see the top).
+    expect(service.termsLookup("u1", NOW)).toEqual({
+      termsVersions: ["0.2"],
+      privacyNoticeVersions: ["0.7"],
+    });
+    // On 11 December terms 0.1 is in force and 0.2 (agreed early) satisfies it too.
+    expect(service.termsLookup("u1", PUBLISHED)).toEqual({
+      termsVersions: ["0.2", "0.1"],
+      privacyNoticeVersions: ["0.7"],
+    });
+    service.rememberAgreed("u1", PUBLISHED);
+    expect(service.termsLookup("u1", PUBLISHED)).toEqual({ agreed: true });
+    // A new pair in force is never answered from the cache, nor another user.
+    expect(service.termsLookup("u1", NOW)).not.toEqual({ agreed: true });
+    expect(service.termsLookup("u2", PUBLISHED)).not.toEqual({ agreed: true });
+    expect(count).not.toHaveBeenCalled();
+  });
+
   it("propagates a failed read, so the guard can fail closed", async () => {
     const { service, count } = serviceWith([]);
     count.mockRejectedValueOnce(new Error("connection refused"));

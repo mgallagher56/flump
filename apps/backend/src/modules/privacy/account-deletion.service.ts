@@ -4,7 +4,6 @@ import { DataSource, In, LessThan } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { allowAuditDelete } from "../../audit/audit-delete-guard";
 import { recordAuditEvent } from "../../audit/audit-events";
-import type { ErasedAccountCheck } from "../../auth/erased-account";
 import { safeErrorSummary } from "../../common/log-safe";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -46,7 +45,7 @@ const accountDeletionUnavailable = () =>
  * hash and retries only the WorkOS step.
  */
 @Injectable()
-export class AccountDeletionService implements ErasedAccountCheck {
+export class AccountDeletionService {
   private readonly logger = new Logger(AccountDeletionService.name);
   private readonly key: string | null;
   private readonly erasedCache = new Set<string>();
@@ -65,28 +64,47 @@ export class AccountDeletionService implements ErasedAccountCheck {
   }
 
   /**
-   * True when a tombstone exists for this user (the account was erased). Runs on every
-   * authenticated request (AuthGuard), so positive answers are cached in process: a tombstone is
-   * never removed while it could matter (24 months). Negative answers are never cached, so a
-   * deletion takes effect on the very next request.
+   * The erased-account question answered without a read where it can be: false when no tombstone
+   * key is configured (nothing can be looked up), true when this process has already seen the
+   * tombstone. Otherwise the keyed subject hash to look up, for a caller that folds the lookup
+   * into a statement of its own (the AuthGate) and reports a find with `rememberErased`.
    */
-  async isErased(userId: string, manager?: EntityManager): Promise<boolean> {
+  erasedLookup(userId: string): { erased: boolean } | { subjectHash: string } {
     if (!this.key || !userId) {
-      return false;
+      return { erased: false };
     }
     if (this.erasedCache.has(userId)) {
-      return true;
+      return { erased: true };
+    }
+    return { subjectHash: tombstoneSubjectHash(this.key, userId) };
+  }
+
+  /**
+   * Caches a positive answer: a tombstone is never removed while it could matter (24 months).
+   * Negative answers are never cached, so a deletion takes effect on the very next request.
+   */
+  rememberErased(userId: string): void {
+    if (this.erasedCache.size >= ERASED_CACHE_MAX) {
+      this.erasedCache.clear();
+    }
+    this.erasedCache.add(userId);
+  }
+
+  /**
+   * True when a tombstone exists for this user (the account was erased). Positive answers are
+   * cached in process (`rememberErased`), negative ones never. The AuthGuard asks the same
+   * question through the AuthGate, in the one statement it runs per request.
+   */
+  async isErased(userId: string, manager?: EntityManager): Promise<boolean> {
+    const lookup = this.erasedLookup(userId);
+    if ("erased" in lookup) {
+      return lookup.erased;
     }
     const found = await (manager ?? this.dataSource)
       .getRepository(AccountDeletionTombstone)
-      .exists({
-        where: { subjectHash: tombstoneSubjectHash(this.key, userId) },
-      });
+      .exists({ where: { subjectHash: lookup.subjectHash } });
     if (found) {
-      if (this.erasedCache.size >= ERASED_CACHE_MAX) {
-        this.erasedCache.clear();
-      }
-      this.erasedCache.add(userId);
+      this.rememberErased(userId);
     }
     return found;
   }
@@ -98,25 +116,20 @@ export class AccountDeletionService implements ErasedAccountCheck {
    * would miss it, so any other level is refused (run read-only work withoutWriteFence).
    */
   async isErasedForWrite(userId: string, manager: EntityManager): Promise<boolean> {
-    if (!this.key || !userId) {
-      return false;
-    }
-    if (this.erasedCache.has(userId)) {
-      return true;
+    const lookup = this.erasedLookup(userId);
+    if ("erased" in lookup) {
+      return lookup.erased;
     }
     const [row] = await manager.query<Array<{ isolation: string; erased: boolean }>>(
       `SELECT current_setting('transaction_isolation') AS "isolation",
               EXISTS (SELECT 1 FROM "account_deletion_tombstones" WHERE "subject_hash" = $1) AS "erased"`,
-      [tombstoneSubjectHash(this.key, userId)],
+      [lookup.subjectHash],
     );
     if (row?.isolation !== "read committed") {
       throw new Error("The user-data write fence needs READ COMMITTED");
     }
     if (row.erased) {
-      if (this.erasedCache.size >= ERASED_CACHE_MAX) {
-        this.erasedCache.clear();
-      }
-      this.erasedCache.add(userId);
+      this.rememberErased(userId);
     }
     return row.erased === true;
   }
@@ -266,7 +279,7 @@ export class AccountDeletionService implements ErasedAccountCheck {
     const [betaMembers = 0, betaInvitesUnlinked = 0] = linked.map(
       (n, i) => n + (stragglers.linked[i] ?? 0),
     );
-    this.erasedCache.add(userId);
+    this.rememberErased(userId);
 
     // Audit (after commit): the tombstone id and row counts only. No user id: the account is gone,
     // and the scrubber passes this exact shape through (isAuditEventEntry).

@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
-import { TERMS_ACCEPTANCE_CHECK } from "../../auth/terms-acceptance";
+import { AUTH_GATE } from "../../auth/auth-gate";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
@@ -15,6 +15,7 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { IdentityModule } from "../../identity/identity.module";
 import { BankingModule } from "../banking/banking.module";
 import { PrivacyModule } from "../privacy/privacy.module";
+import { AuthGateService } from "./auth-gate.service";
 import { TermsAcceptanceService } from "./terms-acceptance.service";
 import { UserProfileController } from "./user-profile.controller";
 import { UserProfileService } from "./user-profile.service";
@@ -43,9 +44,12 @@ import { UserProfileService } from "./user-profile.service";
   providers: [
     UserProfileService,
     TermsAcceptanceService,
-    // The AuthGuard's terms check (terms acceptance), resolved lazily from the whole app.
-    { provide: TERMS_ACCEPTANCE_CHECK, useExisting: TermsAcceptanceService },
+    // The AuthGate: the erased-account, beta membership and terms questions of every signed-in
+    // request (the AuthGuard, resolved lazily from the whole app) and of every AI connection token
+    // (McpTokenService), in one database round trip.
+    AuthGateService,
+    { provide: AUTH_GATE, useExisting: AuthGateService },
   ],
-  exports: [UserProfileService, TermsAcceptanceService, TERMS_ACCEPTANCE_CHECK],
+  exports: [UserProfileService, TermsAcceptanceService, AUTH_GATE],
 })
 export class ProfileModule {}

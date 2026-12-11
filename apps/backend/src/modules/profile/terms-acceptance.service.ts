@@ -10,7 +10,6 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In } from "typeorm";
 import type { InsertResult, QueryDeepPartialEntity, Repository } from "typeorm";
-import type { TermsAcceptanceCheck } from "../../auth/terms-acceptance";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 
 /** At most this many positive results are cached per process; the oldest go first. */
@@ -89,15 +88,16 @@ export class TermsVersionMismatchError extends Error {
  * shown the newest pair, the text the legal pages carry. An early agreement counts: someone who
  * agreed early is not asked again when it comes into force.
  *
- * The AuthGuard calls `hasAgreedToTermsInForce` on every authenticated request: one read by user
- * id, served by the table's primary key. Only a positive answer is cached, for 30 seconds, keyed by
- * the user and the pair in force, so a version coming into force (a new pair) is never answered
- * from the cache, and a refusal is never cached. Erasure is caught by the guard's erased-account
+ * The AuthGuard asks whether a person has agreed on every authenticated request, through the
+ * AuthGate (`termsLookup`, one clause of its single statement, served by the table's primary key).
+ * Only a positive answer is cached, for 30 seconds, keyed by the user and the pair in force, so a
+ * version coming into force (a new pair) is never answered from the cache, and a refusal is never
+ * cached. Erasure is caught by the guard's erased-account
  * check before this one, so a cached "agreed" cannot outlive the account; the time limit covers a
  * row removed by hand.
  */
 @Injectable()
-export class TermsAcceptanceService implements TermsAcceptanceCheck {
+export class TermsAcceptanceService {
   /** Positive results only, keyed by user and the pair in force, with when each stops counting. */
   private readonly agreed = new Map<string, number>();
   /** The legal pages and their versions. A test may set another list (a version coming up). */
@@ -108,32 +108,62 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
     private readonly repository: TermsAcceptanceRepo,
   ) {}
 
-  async hasAgreedToTermsInForce(userId: string, now: Date = new Date()): Promise<boolean> {
+  /** The cache key: the user and the pair in force, so a new pair is never answered from it. */
+  private agreedKey(userId: string, now: Date): string {
     const inForce = inForcePair(now, this.pages);
-    const key = `${userId}\u0000${inForce.termsVersion}\u0000${inForce.privacyNoticeVersion}`;
+    return `${userId}\u0000${inForce.termsVersion}\u0000${inForce.privacyNoticeVersion}`;
+  }
+
+  /**
+   * The terms question answered without a read where it can be: agreed when a positive answer for
+   * the pair in force is still cached. Otherwise the versions of each page that satisfy the ones in
+   * force (an early agreement counts), for a caller that folds the read into a statement of its own
+   * (the AuthGate) and reports an agreement with `rememberAgreed`.
+   */
+  termsLookup(
+    userId: string,
+    now: Date,
+  ): { agreed: true } | { termsVersions: Array<string>; privacyNoticeVersions: Array<string> } {
+    const key = this.agreedKey(userId, now);
     const until = this.agreed.get(key);
     if (until !== undefined && until > now.getTime()) {
-      return true;
+      return { agreed: true };
     }
     this.agreed.delete(key);
-    // Throws on a failed read; the guard turns that into 503.
-    const count = await this.repository.count({
-      where: {
-        userId,
-        termsVersionAgreed: In(versionsAtLeastInEffect("terms", now, this.pages)),
-        privacyNoticeVersionShown: In(versionsAtLeastInEffect("privacy", now, this.pages)),
-      },
-    });
-    if (count === 0) {
-      return false;
-    }
+    return {
+      termsVersions: versionsAtLeastInEffect("terms", now, this.pages),
+      privacyNoticeVersions: versionsAtLeastInEffect("privacy", now, this.pages),
+    };
+  }
+
+  /** Caches a positive answer for 30 seconds; a refusal is never cached. */
+  rememberAgreed(userId: string, now: Date): void {
     if (this.agreed.size >= CACHE_LIMIT) {
       const oldest = this.agreed.keys().next().value;
       if (oldest !== undefined) {
         this.agreed.delete(oldest);
       }
     }
-    this.agreed.set(key, now.getTime() + AGREED_CACHE_MS);
+    this.agreed.set(this.agreedKey(userId, now), now.getTime() + AGREED_CACHE_MS);
+  }
+
+  async hasAgreedToTermsInForce(userId: string, now: Date = new Date()): Promise<boolean> {
+    const lookup = this.termsLookup(userId, now);
+    if ("agreed" in lookup) {
+      return true;
+    }
+    // Throws on a failed read.
+    const count = await this.repository.count({
+      where: {
+        userId,
+        termsVersionAgreed: In(lookup.termsVersions),
+        privacyNoticeVersionShown: In(lookup.privacyNoticeVersions),
+      },
+    });
+    if (count === 0) {
+      return false;
+    }
+    this.rememberAgreed(userId, now);
     return true;
   }
 

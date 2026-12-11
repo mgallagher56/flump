@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { HttpException, Logger } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, IsNull } from "typeorm";
 import type { DataSourceOptions } from "typeorm";
 import {
   afterAll,
@@ -22,7 +22,6 @@ import { discoverMigrations } from "../testing/discoverMigrations";
 import { emptyEntityTables } from "../testing/emptyTables";
 import { must } from "../testing/must";
 import { BetaInvitesService } from "./beta-invites.service";
-import { BetaMembershipService } from "./beta-membership.service";
 import { BetaPeopleService } from "./beta-people.service";
 
 // Invite links on real Postgres: the single-use claim under a race, and every redeem outcome.
@@ -39,7 +38,11 @@ const user = (id: string) => ({ id });
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real Postgres)", () => {
   let ds: DataSource;
-  let membership: BetaMembershipService;
+  /** An active membership: the row the AuthGate's member clause reads. */
+  const membership = {
+    isActiveMember: (userId: string) =>
+      ds.getRepository(BetaMember).exists({ where: { userId, removedAt: IsNull() } }),
+  };
   let invites: BetaInvitesService;
   const savedEnv = { ...process.env };
 
@@ -74,7 +77,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
     for (const name of ["BETA_ALLOWED_EMAILS", "BETA_ALLOWED_USER_IDS", "BETA_OPEN"]) {
       delete process.env[name];
     }
-    membership = new BetaMembershipService(ds.getRepository(BetaMember));
     invites = new BetaInvitesService(ds);
   });
 

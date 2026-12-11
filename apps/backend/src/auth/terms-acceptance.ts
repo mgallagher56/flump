@@ -1,15 +1,4 @@
-import { ForbiddenException, ServiceUnavailableException, SetMetadata } from "@nestjs/common";
-
-/**
- * Port the AuthGuard uses to refuse callers who have not agreed to the terms of use in force (terms
- * acceptance). Provided by the profile module (TermsAcceptanceService), so the auth layer does not
- * depend on the database. A read that fails must throw: the guard answers 503, never a pass.
- */
-export interface TermsAcceptanceCheck {
-  hasAgreedToTermsInForce(userId: string, now?: Date): Promise<boolean>;
-}
-
-export const TERMS_ACCEPTANCE_CHECK = "TERMS_ACCEPTANCE_CHECK";
+import { ForbiddenException, SetMetadata } from "@nestjs/common";
 
 export const ALLOW_WITHOUT_TERMS = "flump:allow-without-terms";
 
@@ -28,11 +17,4 @@ export const termsNotAcceptedException = () =>
     statusCode: 403,
     error: "terms_not_accepted",
     message: "Agree to the terms of use in Flump to carry on.",
-  });
-
-/** The terms check could not be made (database down, or the check is not wired): fail closed. */
-export const termsCheckUnavailableException = () =>
-  new ServiceUnavailableException({
-    code: "service_unavailable",
-    message: "The service is busy. Please try again shortly.",
   });

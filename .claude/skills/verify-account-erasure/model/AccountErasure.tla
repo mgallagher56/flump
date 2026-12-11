@@ -139,7 +139,9 @@ EraseFinish ==
 -----------------------------------------------------------------------------
 \* In-flight request: AuthGuard, then the handler's write.
 
-\* AuthGuard: isErased(request.user.id) refuses once the tombstone has committed.
+\* AuthGuard: the AuthGate's erased answer (one statement that also reads the
+\* beta membership and the terms; any failure of it is a 503) refuses once the
+\* tombstone has committed.
 RequestGuard(r) ==
     /\ rPc[r] = "start"
     /\ rPc' = [rPc EXCEPT ![r] = IF tombstone THEN "refused" ELSE "passed"]

@@ -1088,7 +1088,7 @@
     "scripts/run-expo-doctor.ts": 1
   },
   "typescript/no-unsafe-argument": {
-    "apps/backend/src/auth/auth.guard.ts": 3,
+    "apps/backend/src/auth/auth.guard.ts": 2,
     "apps/backend/src/auth/mcp-access.ts": 1,
     "apps/backend/src/modules/banking/bank-connections.access.ts": 1,
     "apps/backend/src/modules/imports/imports-access.guard.ts": 1,
@@ -1291,7 +1291,7 @@
     "scripts/ops/alert-rules.test.ts": 2
   },
   "typescript/no-unsafe-member-access": {
-    "apps/backend/src/auth/auth.guard.ts": 5,
+    "apps/backend/src/auth/auth.guard.ts": 4,
     "apps/backend/src/auth/mcp-access.ts": 1,
     "apps/backend/src/config/security.config.ts": 2,
     "apps/backend/src/instrument.ts": 1,
@@ -1409,7 +1409,7 @@
     "apps/backend/src/audit/audit-events.ts": 1,
     "apps/backend/src/audit/last-active.interceptor.spec.ts": 2,
     "apps/backend/src/auth/auth.config.spec.ts": 1,
-    "apps/backend/src/auth/auth.guard.spec.ts": 6,
+    "apps/backend/src/auth/auth.guard.spec.ts": 5,
     "apps/backend/src/auth/auth.module.ts": 1,
     "apps/backend/src/auth/mcp-access.spec.ts": 1,
     "apps/backend/src/auth/recent-login.spec.ts": 1,
@@ -2120,7 +2120,6 @@
   },
   "unicorn/consistent-function-scoping": {
     ".claude/skills/verify-flump/scripts/lib.ts": 1,
-    "apps/backend/src/auth/auth.guard.spec.ts": 1,
     "apps/backend/src/migrations/migrations.integration.spec.ts": 33,
     "apps/backend/src/modules/agent/agent-data.service.spec.ts": 2,
     "apps/backend/src/modules/banking/bank-connection-sync.integration.spec.ts": 3,

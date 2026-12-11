@@ -1,6 +1,5 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
-import { BetaModule } from "../../beta/beta.module";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
@@ -47,9 +46,9 @@ import { McpService } from "./mcp.service";
     ]),
     FinanceModule,
     ImportsModule,
+    // Also the AuthGate: an AI token works only while its owner is in the beta and has agreed to
+    // the terms in force, both read in one statement.
     ProfileModule,
-    // The beta membership lookup: AI tokens and the Retirement tools follow the invite-only beta.
-    BetaModule,
     // RateLimitStore and SHARED_RATE_LIMIT_STORE for the import adapter and the MCP limiters.
     SecurityModule,
   ],
