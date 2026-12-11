@@ -309,7 +309,7 @@ describe("ImportsService", () => {
       });
       batchRef.current = batch;
       const { ds } = managerWith(() => []);
-      await new ImportsService(ds).stage(
+      await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stage(
         OWNER_ID,
         {
           batchId: BATCH_ID,
