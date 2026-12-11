@@ -232,11 +232,24 @@ export function Screen({
 }: ScreenProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const overlayEdges = useMemo(() => edges.filter((edge) => edge !== "top"), [edges]);
+  // A sheet's Screen inside this one handles the keyboard itself while it is shown.
+  const claimAround = useContext(KeyboardClaim);
+  // The tab bar under a tab page. A sheet is its own window over the tab bar, so not below it.
+  const tabBarAround = useContext(BottomTabBarHeightContext);
+  const tabBar = sheet || claimAround ? undefined : tabBarAround;
+  // On a tab page the bar sits under the page and already holds the bottom safe area. A
+  // SafeAreaView pads its provider's insets, not its own overlap, so a bottom edge here added that
+  // inset again: a blank strip above the bar (phone look, PR 1195: Work log as a tab). A page that
+  // is both a tab and a pushed page (`useOnBarTab`) passes its edges once; the bar decides.
+  const withBar = useMemo(
+    () => (tabBar === undefined ? edges : edges.filter((edge) => edge !== "bottom")),
+    [tabBar, edges],
+  );
+  const overlayEdges = useMemo(() => withBar.filter((edge) => edge !== "top"), [withBar]);
   const statusBarTop = sheet && Platform.OS === "android" && edges.includes("top");
   const pageEdges = useMemo(
-    () => (statusBarTop ? overlayEdges : edges),
-    [statusBarTop, overlayEdges, edges],
+    () => (statusBarTop ? overlayEdges : withBar),
+    [statusBarTop, overlayEdges, withBar],
   );
   // Under a held header the page's top space is already above the header: the content starts
   // the same gap below the header's rule as the header ends above it, not the page's top again.
@@ -309,8 +322,6 @@ export function Screen({
     [scrollRef],
   );
   const inset = useKeyboardInset();
-  // A sheet's Screen inside this one handles the keyboard itself while it is shown.
-  const claimAround = useContext(KeyboardClaim);
   useEffect(() => claimAround?.(), [claimAround]);
   const [claims, setClaims] = useState(0);
   const claim = useCallback(() => {
@@ -320,9 +331,6 @@ export function Screen({
   // What already sits under this page's content and so under the keyboard too: the tab bar
   // (its height includes the bottom safe area) on a tab page, or the bottom safe area this page
   // pads. Only the rest of the keyboard covers the content.
-  // A sheet is its own window over the tab bar, so the tab bar is not below it.
-  const tabBarAround = useContext(BottomTabBarHeightContext);
-  const tabBar = sheet || claimAround ? undefined : tabBarAround;
   const insets = useContext(SafeAreaInsetsContext);
   const bottomInset = insets?.bottom ?? 0;
   // Android tells the keyboard's height above the system bars (React Native's root view reports the

@@ -184,6 +184,10 @@ const stickyPage = (pinned: boolean) => (
   </ThemeProvider>
 );
 
+/** The bottom edge the native SafeAreaView is given: "additive" pads the inset, "off" leaves it. */
+const expectBottomEdge = (value: "additive" | "off", id = "s") =>
+  expect(screen.getByTestId(id)).toHaveProp("edges", expect.objectContaining({ bottom: value }));
+
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
     await render(
@@ -614,6 +618,57 @@ describe("Screen", () => {
       await openKeyboard(listeners);
       // 20 + 336 = 356.
       expect(bottomPadding()).toBe(356);
+    });
+  });
+
+  describe("the bottom safe area is padded once (phone look, PR 1195: Work log as a tab)", () => {
+    const INSETS = { top: 47, right: 0, bottom: 34, left: 0 };
+    const draw = (page: ReactNode, tabBar?: number) =>
+      render(
+        <SafeAreaInsetsContext.Provider value={INSETS}>
+          <BottomTabBarHeightContext.Provider value={tabBar}>
+            <ThemeProvider scheme="light">{page}</ThemeProvider>
+          </BottomTabBarHeightContext.Provider>
+        </SafeAreaInsetsContext.Provider>,
+      );
+    // The native view takes each edge as "additive" (padded) or "off".
+    it("a page that is also a pushed page, shown as a tab: the bar holds the bottom, so no bottom edge", async () => {
+      await draw(
+        <Screen testID="s" edges={["right", "bottom", "left"]}>
+          <Text>Work log</Text>
+        </Screen>,
+        98,
+      );
+      expectBottomEdge("off");
+    });
+
+    it("the same page pushed, with no bar under it: it pads the bottom safe area itself", async () => {
+      await draw(
+        <Screen testID="s" edges={["right", "bottom", "left"]}>
+          <Text>Work log</Text>
+        </Screen>,
+      );
+      expectBottomEdge("additive");
+    });
+
+    it("its overlay under a tab bar pads no bottom either", async () => {
+      await draw(
+        <Screen testID="s" edges={["right", "bottom", "left"]} overlay={<Text>Notice</Text>}>
+          <Text>Work log</Text>
+        </Screen>,
+        98,
+      );
+      expectBottomEdge("off", "s-overlay");
+    });
+
+    it("a sheet inside a tab page is its own window, so it keeps its bottom edge", async () => {
+      await draw(
+        <Screen testID="s" sheet edges={["right", "bottom", "left"]}>
+          <Text>Sheet</Text>
+        </Screen>,
+        98,
+      );
+      expectBottomEdge("additive");
     });
   });
 
