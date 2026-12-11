@@ -251,11 +251,12 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
   },
 
   async settleUndo(em, userId, entry) {
-    // A new or edited draft in the same commit links the entry after this edit, which saves it
-    // again, so the version the edit wrote is gone by the end of the commit and the undo would
-    // keep the edit as changed since. Nothing outside the commit can write the entry while it
-    // runs (the per-user lock), so the version at its end is the one the undo checks. A delete
-    // has no version to settle.
+    // Defensive: a new or edited draft in the same commit links the entry after this edit and
+    // saves it again, but versions do not move within one transaction (now() is fixed for it), so
+    // that save writes the same updated_at as the edit. Were the version at the end of the commit
+    // ever another, the undo would keep the edit as changed since; nothing outside the commit can
+    // write the entry while it runs (the per-user lock), so the version at its end is the one the
+    // undo checks. A delete has no version to settle.
     if (entry.action === "delete") {
       return entry;
     }

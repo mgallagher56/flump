@@ -214,9 +214,10 @@ function createInMemoryHarness() {
               whereParams = params;
               return {
                 execute: async () => {
-                  const row = store.find(
-                    (r) => r.id === whereParams.id && r.userId === whereParams.userId,
-                  );
+                  // Every key claimVersion was given (id and userId, or userId alone for the
+                  // one settings row per user), as its WHERE does.
+                  const { expectedVersion: _version, ...keys } = whereParams;
+                  const row = store.find((r) => matchesWhere(r, keys));
                   if (!row) {
                     return { affected: 0 };
                   }
@@ -232,8 +233,7 @@ function createInMemoryHarness() {
         };
       },
       where: (_sql: string, params: Record<string, unknown>) => ({
-        getCount: async () =>
-          store.filter((r) => r.id === params.id && r.userId === params.userId).length,
+        getCount: async () => store.filter((r) => matchesWhere(r, params)).length,
       }),
     });
 

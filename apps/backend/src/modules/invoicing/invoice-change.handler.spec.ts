@@ -413,12 +413,41 @@ describe("invoicingSettingsHandler", () => {
     };
 
     it("takes the version at the end of the commit and the floor a draft of the commit left", async () => {
+      // The edit wrote 10; a draft of the commit took INV-0010 and left 11.
       const { manager } = em(settingsRow({ updatedAt: moved, nextInvoiceSequence: 11 }));
-      expect(await settle(manager, undo({ nextInvoiceSequence: 3 }))).toEqual({
-        ...undo({ nextInvoiceSequence: 3 }),
+      expect(await settle(manager, undo({ nextInvoiceSequence: 3, editedSequence: 10 }))).toEqual({
+        ...undo({}),
         writtenEtag: etagFor(moved),
         snapshot: { nextInvoiceSequence: 3, sequenceFloor: 11, floorPrefix: "INV-" },
       });
+    });
+
+    it("sets the floor from the next number a draft left, though the version did not move", async () => {
+      // now() is fixed within the commit, so the draft's save keeps the edit's version.
+      const { manager } = em(settingsRow({ updatedAt: written, nextInvoiceSequence: 11 }));
+      expect(await settle(manager, undo({ nextInvoiceSequence: 3, editedSequence: 10 }))).toEqual({
+        ...undo({}),
+        snapshot: { nextInvoiceSequence: 3, sequenceFloor: 11, floorPrefix: "INV-" },
+      });
+    });
+
+    it("sets no floor when the next number is still the one the edit wrote", async () => {
+      const { manager } = em(settingsRow({ updatedAt: written, nextInvoiceSequence: 10 }));
+      expect(await settle(manager, undo({ nextInvoiceSequence: 3, editedSequence: 10 }))).toEqual({
+        ...undo({}),
+        snapshot: { nextInvoiceSequence: 3 },
+      });
+    });
+
+    it("keeps the edited next number for settleUndo only when the edit sets one", () => {
+      const prior = { invoicePrefix: "INV-", nextInvoiceSequence: 3, defaultPaymentTermsDays: 30 };
+      expect(invoicingSettingsHandler.editSnapshot(prior, { nextInvoiceSequence: 10 })).toEqual({
+        nextInvoiceSequence: 3,
+        editedSequence: 10,
+      });
+      expect(invoicingSettingsHandler.editSnapshot(prior, { defaultPaymentTermsDays: 14 })).toEqual(
+        { defaultPaymentTermsDays: 30 },
+      );
     });
 
     it.each([

@@ -1,5 +1,5 @@
 import { Checkbox, StatusBadge, Table, TBody, Td, THead, Th, Tr, VisuallyHidden } from "@repo/ui";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import type { FC } from "react";
 import {
   ACTION_HEADING,
@@ -14,11 +14,12 @@ import {
   NOT_SET,
   NOW_COLUMN,
   requiresNote,
+  usedByNote,
   reviewValueLabel,
   UNTITLED,
   VALUE_COLUMN,
 } from "../../importCopy";
-import { changeSections, formatReviewValue } from "../../importModel";
+import { changeSections, formatReviewValue, usedBy } from "../../importModel";
 import type { ChangeAction, ChangeField, ChangeRow } from "../../importModel";
 import {
   fieldTable,
@@ -98,6 +99,7 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
   disabled = false,
 }) => {
   const baseId = useId().replaceAll(":", "");
+  const users = useMemo(() => usedBy(changes), [changes]);
   return (
     <div className={root()} data-testid="change-review" id="change-review">
       {changeSections(changes).map((section) => {
@@ -123,6 +125,7 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
                     const notes = [
                       row.possibleDuplicate ? duplicateNote(row.kind) : null,
                       (row.requires ?? []).length > 0 ? requiresNote(row.kind) : null,
+                      users.has(row.ref) ? usedByNote(users.get(row.ref) ?? []) : null,
                     ].filter((text) => text !== null);
                     const note = ready
                       ? notes.length > 0

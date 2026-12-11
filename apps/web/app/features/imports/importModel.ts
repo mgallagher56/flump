@@ -386,6 +386,36 @@ export function keepReadyTicks(
   return withRequired(changes, new Set(tickedRefs(changes, ticked)));
 }
 
+/**
+ * After a refused commit and a fresh preview: the changes that were sent, are still ready, and
+ * are no longer ticked because a change their figures use now is not (the backend's
+ * `requires_change` refusal). The page says so rather than unticking them without a word.
+ */
+export function untickedForRequired(
+  changes: ReadonlyArray<ChangeRow>,
+  sent: ReadonlySet<string>,
+  kept: ReadonlySet<string>,
+): Array<ChangeRow> {
+  return changes.filter(
+    (c) =>
+      c.status === "ready" && sent.has(c.ref) && !kept.has(c.ref) && (c.requires ?? []).length > 0,
+  );
+}
+
+/** For each change that other ready changes use (`requires`), the kinds of the changes using it. */
+export function usedBy(changes: ReadonlyArray<ChangeRow>): Map<string, Array<string>> {
+  const users = new Map<string, Array<string>>();
+  for (const c of changes) {
+    if (c.status !== "ready") {
+      continue;
+    }
+    for (const ref of c.requires ?? []) {
+      users.set(ref, [...(users.get(ref) ?? []), c.kind]);
+    }
+  }
+  return users;
+}
+
 /** A change set can be undone for 30 days from its commit (owner ruling, 10 December 2026). */
 const CHANGE_UNDO_DAYS = 30;
 

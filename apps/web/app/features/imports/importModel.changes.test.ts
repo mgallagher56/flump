@@ -13,6 +13,8 @@ import {
   tickedRefs,
   toggleChange,
   undoDeadline,
+  untickedForRequired,
+  usedBy,
 } from "./importModel";
 import type { ChangeRow } from "./importModel";
 
@@ -123,6 +125,24 @@ describe("change set selection", () => {
       expect([...initialChangeSelection(rows)].sort()).toEqual(["inv", "other", "wl"]);
       expect([...initialChangeSelection(duplicateEdit)]).toEqual([]);
       expect([...keepReadyTicks(rows, new Set(["inv", "other"]))]).toEqual(["other"]);
+    });
+
+    it("finds the sent drafts a fresh preview unticked for a change they use", () => {
+      const plain = row("plain", { kind: "invoice", action: "add" });
+      const conflict = row("gone", { kind: "invoice", status: "conflict", requires: ["wl"] });
+      const all = [...rows, plain, conflict];
+      const sent = new Set(["inv", "other", "plain", "gone"]);
+      // inv is still ready but its work log change was not sent, so keepReadyTicks drops it.
+      const kept = keepReadyTicks(all, sent);
+      expect(untickedForRequired(all, sent, kept).map((c) => c.ref)).toEqual(["inv"]);
+      // Not sent: nothing to say. Still ticked: nothing to say.
+      expect(untickedForRequired(all, new Set(["other"]), kept)).toEqual([]);
+      expect(untickedForRequired(all, sent, new Set(["inv"]))).toEqual([]);
+    });
+
+    it("maps each change used by a ready change to the kinds that use it", () => {
+      const blocked = row("b", { kind: "budget_entry", status: "conflict", requires: ["other"] });
+      expect([...usedBy([...rows, blocked])]).toEqual([["wl", ["invoice"]]]);
     });
   });
 

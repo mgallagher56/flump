@@ -1,6 +1,10 @@
 import "reflect-metadata";
 import { etagFor } from "@flump/api-contract";
-import { BadRequestException, ConflictException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  PreconditionFailedException,
+} from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { STAGED_REF_PREFIX } from "../../changes/change-handler";
@@ -841,6 +845,59 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           fields.map((field, i) => ({ ref: `f${i}`, code: "invalid_fields", field })),
         );
         expect((await settings())?.updatedAt).toEqual(before.updatedAt);
+      });
+
+      it("moves the version on a settings form save, so a second save with the same If-Match gets 412", async () => {
+        await seed();
+        const read = await invoicing.getSettings(OWNER_ID);
+        const ifMatch = must(read.updatedAt);
+        const first = await invoicing.updateSettings(
+          OWNER_ID,
+          { defaultPaymentTermsDays: 14 },
+          ifMatch,
+        );
+        expect(must(first.updatedAt).getTime()).not.toBe(ifMatch.getTime());
+        expect((await settings())?.updatedAt).toEqual(first.updatedAt);
+        // A second tab still holding the first version.
+        const second = await caught(
+          invoicing.updateSettings(OWNER_ID, { defaultPaymentTermsDays: 60 }, ifMatch),
+          PreconditionFailedException,
+        );
+        expect(second.getStatus()).toBe(412);
+        expect((await invoicing.getSettings(OWNER_ID)).settings.defaultPaymentTermsDays).toBe(14);
+      });
+
+      it("keeps a form edit of the settings made after an agent's commit when the change set is undone", async () => {
+        const now = new Date();
+        await seed();
+        const before = must(await settings());
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-then-form",
+            changes: [
+              {
+                ...edit("set", { defaultPaymentTermsDays: 14 }),
+                version: etagFor(before.updatedAt),
+              },
+            ],
+          },
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["set"] }, now);
+        const committed = await invoicing.getSettings(OWNER_ID);
+        expect(committed.settings.defaultPaymentTermsDays).toBe(14);
+        // The user's own save from the form, at the version the commit left.
+        await invoicing.updateSettings(
+          OWNER_ID,
+          { defaultPaymentTermsDays: 21 },
+          must(committed.updatedAt),
+        );
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect((await invoicing.getSettings(OWNER_ID)).settings.defaultPaymentTermsDays).toBe(21);
       });
     });
 

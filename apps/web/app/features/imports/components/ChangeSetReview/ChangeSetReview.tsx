@@ -31,10 +31,10 @@ import {
   changesExpiryLine,
   changesSavedSentence,
   changesUndoneSentence,
-  conflictNotice,
   formatCount,
   formatDate,
   invalidChangesLine,
+  refusedCommitNotice,
   STATUS_LABEL,
   STATUS_TONE,
   UNDO_EXPIRED_LINE,
@@ -51,6 +51,7 @@ import {
   tickedRefs,
   toggleChange,
   undoDeadline,
+  untickedForRequired,
 } from "../../importModel";
 import type { ImportBatch, ImportPreview } from "../../importModel";
 import type { ImportActions } from "../../useImportActions";
@@ -155,11 +156,21 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         const next = await actions.previewChanges();
         const nextChanges = next.changes ?? [];
         const moved = changedSince(changes, nextChanges);
+        const sent = new Set(tickedRefs(changes, ticked));
+        const kept = keepReadyTicks(nextChanges, ticked);
+        // A draft sent without a change its figures now use (requires_change) is no longer
+        // ticked: say so, never untick it without a word.
+        const unticked = untickedForRequired(nextChanges, sent, kept);
         setPreview(next);
-        setTicked((prev) => keepReadyTicks(nextChanges, prev));
+        setTicked(kept);
         setChanged(moved);
-        if (moved.size > 0) {
-          setNotice(conflictNotice(moved.size));
+        if (moved.size > 0 || unticked.length > 0) {
+          setNotice(
+            refusedCommitNotice(
+              moved.size,
+              unticked.map((c) => c.kind),
+            ),
+          );
           setNoticeKey((key) => key + 1);
         } else {
           setError(CHANGES_COMMIT_ERROR);

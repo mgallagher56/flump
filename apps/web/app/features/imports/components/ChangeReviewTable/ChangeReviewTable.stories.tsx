@@ -70,3 +70,22 @@ export const InvoiceEntrySwap: Story = {
     await expect(canvas.getByText(/3 February 2026: Build the API/)).toBeDefined();
   },
 };
+
+/** A draft whose totals use a work log change in the list: both rows say how they go together. */
+export const DraftUsesWorkLogChange: Story = {
+  args: {
+    changes: [{ ...INVOICE_ENTRY_SWAP, requires: ["c3"] }, ...CHANGE_ROWS],
+    ticked: new Set(["i3", "c3"]),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      within(canvas.getByTestId("change-row-c3")).getByText(
+        "A draft invoice in this list uses this change, so unticking it also unticks the draft.",
+      ),
+    ).toBeDefined();
+    await expect(
+      within(canvas.getByTestId("change-row-i3")).getByText(/saved only with that change/),
+    ).toBeDefined();
+  },
+};
