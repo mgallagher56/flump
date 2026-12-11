@@ -22,6 +22,7 @@ import { useCallback, useMemo } from "react";
 import { useApi } from "./ApiProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { writeAnswer } from "./writeAnswer";
 
 /** A goal as the app reads it: its id and account are required, the rest may be absent. */
 const AppGoalFields = AccountGoalDto.partial().required({ id: true, accountId: true });
@@ -155,7 +156,7 @@ export function useAccountGoalWrites(): AccountGoalWrites {
   const queryClient = useQueryClient();
   const setRows = useCallback(
     (change: (rows: Array<AppGoal>) => Array<AppGoal>) =>
-      queryClient.setQueryData<Array<AppGoal>>(key, (rows) => change(rows ?? [])),
+      writeAnswer<Array<AppGoal>>(queryClient, key, (rows) => change(rows ?? [])),
     [queryClient],
   );
   const reread = useCallback(
@@ -174,7 +175,7 @@ export function useAccountGoalWrites(): AccountGoalWrites {
         });
         const created = asGoal(answer.goal);
         // A retry of an add that landed answers with the same goal: it replaces, never doubles.
-        setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
+        await setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
         return { status: "saved" } as const;
       } catch (error) {
         // A POST that lost its answer may still have landed: read the list again so it shows if
@@ -198,12 +199,12 @@ export function useAccountGoalWrites(): AccountGoalWrites {
           ...(ifMatch && { ifMatch }),
         });
         const saved = asGoal(answer.goal);
-        setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
+        await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
         return { status: "saved" } as const;
       } catch (error) {
         if (error instanceof BackendError && error.status === 404) {
           // Removed somewhere else: it leaves the list, and the sheet says so.
-          setRows((rows) => rows.filter((row) => row.id !== id));
+          await setRows((rows) => rows.filter((row) => row.id !== id));
           return { status: "gone" } as const;
         }
         const result = failure(error);
@@ -229,7 +230,7 @@ export function useAccountGoalWrites(): AccountGoalWrites {
           return failure(error);
         }
       }
-      setRows((rows) => rows.filter((row) => row.id !== id));
+      await setRows((rows) => rows.filter((row) => row.id !== id));
       return { status: "saved" } as const;
     },
     [api, setRows],

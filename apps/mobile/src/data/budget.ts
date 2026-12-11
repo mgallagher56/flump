@@ -24,6 +24,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
 import { queryKeys } from "./queryKeys";
+import { writeAnswer } from "./writeAnswer";
 
 /**
  * A budget row: its category, amount, frequency and whether it is income are needed, since the
@@ -209,14 +210,14 @@ export function useBudgetWrites(): BudgetWrites {
   const queryClient = useQueryClient();
   const setRows = useCallback(
     (change: (rows: BudgetEntries) => BudgetEntries) =>
-      queryClient.setQueryData<BudgetEntries>(key, (rows) => change(rows ?? [])),
+      writeAnswer<BudgetEntries>(queryClient, key, (rows) => change(rows ?? [])),
     [queryClient],
   );
   const add = useCallback(
     async (entry: NewBudgetEntry, idempotencyKey: string): Promise<BudgetWriteResult> => {
       try {
         const created = await createBudgetEntry(api, entry, idempotencyKey);
-        setRows((rows) => [...rows, created]);
+        await setRows((rows) => [...rows, created]);
         return "saved";
       } catch {
         return "failed";
@@ -229,7 +230,7 @@ export function useBudgetWrites(): BudgetWrites {
       const current = queryClient.getQueryData<BudgetEntries>(key)?.find((row) => row.id === id);
       try {
         const saved = await updateBudgetEntry(api, id, change, current?.updatedAt);
-        setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
+        await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
         return "saved";
       } catch (error) {
         if (!isConflict(error)) {
@@ -249,7 +250,7 @@ export function useBudgetWrites(): BudgetWrites {
         // The row stays: the server still has it.
         return "failed";
       }
-      setRows((rows) => rows.filter((row) => row.id !== id));
+      await setRows((rows) => rows.filter((row) => row.id !== id));
       return "saved";
     },
     [api, setRows],

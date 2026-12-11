@@ -36,6 +36,7 @@ import { AppAccountList } from "./checkIn";
 import { patchProfile } from "./profile";
 import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { writeAnswer } from "./writeAnswer";
 
 function need(api: ApiClient | null): ApiClient {
   if (!api) {
@@ -119,8 +120,8 @@ const keyFor = (memory: FinishMemory, name: string, make: () => string): string 
   return created;
 };
 
-function writeProfile(queryClient: QueryClient, saved: AppProfile): void {
-  queryClient.setQueryData<AppProfile | null>(queryKeys.userProfile(), (previous) => ({
+function writeProfile(queryClient: QueryClient, saved: AppProfile): Promise<void> {
+  return writeAnswer<AppProfile | null>(queryClient, queryKeys.userProfile(), (previous) => ({
     ...(previous ?? {}),
     ...saved,
   }));
@@ -204,7 +205,7 @@ export async function finishOnboarding(
       current?.updatedAt,
     );
     profileSaved = true;
-    writeProfile(queryClient, saved);
+    await writeProfile(queryClient, saved);
 
     const client = need(api);
     const [accounts, entries] = await Promise.all([
@@ -250,7 +251,7 @@ export async function finishOnboarding(
 
     // Only now is setup finished: a failed job leaves the flag false, so the person stays here.
     const completed = await patchProfile(api, { onboardingCompleted: true }, saved.updatedAt);
-    writeProfile(queryClient, completed);
+    await writeProfile(queryClient, completed);
     return { status: "saved" };
   } catch (error) {
     await refreshOnConflict(queryClient, error);
@@ -267,7 +268,7 @@ export async function saveOnboardingDraft(
   try {
     const current = queryClient.getQueryData<AppProfile | null>(queryKeys.userProfile());
     const saved = await patchProfile(api, asUpdate(draft), current?.updatedAt);
-    writeProfile(queryClient, saved);
+    await writeProfile(queryClient, saved);
     return "saved";
   } catch (error) {
     await refreshOnConflict(queryClient, error);
