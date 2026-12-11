@@ -51,6 +51,12 @@ export interface ConfirmDialogProps {
    * A dialog with `requireText` behaves as `"bulk"`.
    */
   scope: "single" | "bulk";
+  /**
+   * The control focus returns to when the dialog closes and its opener is gone or was never
+   * focused (for example a dialog opened from another dialog that has closed), instead of the
+   * page body. As on `Dialog` and `Sheet`.
+   */
+  returnFocusTo?: () => HTMLElement | null;
 }
 
 /** After opening, Enter or Space on Confirm waits this long, so a quick double press on the
@@ -87,12 +93,13 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   requireText,
   id = "confirm-dialog",
   scope,
+  returnFocusTo,
 }) => {
   const bulk = scope === "bulk" || requireText !== undefined;
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const focusReturn = useDialogFocusReturn();
+  const focusReturn = useDialogFocusReturn(returnFocusTo);
   const [typed, setTyped] = useState("");
   const inputId = useId();
   // Whether Enter is down anywhere on the page right now, so a press that opened the dialog is

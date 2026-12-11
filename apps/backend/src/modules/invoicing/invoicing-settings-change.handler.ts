@@ -29,17 +29,49 @@ import {
 
 type Edit = z.infer<typeof UpdateInvoicingSettingsRequest>;
 
+/** A business detail as stored: raw text, never through the form's rules, so an older value still undoes exactly. */
+const StoredText = z.string().nullable().optional();
+
+/** The values an edit wrote, as toPrior reads them back from the row, by field. */
+const WrittenValues = z
+  .strictObject({
+    defaultHourlyRate: z.number().nullable(),
+    businessName: z.string().nullable(),
+    businessEmail: z.string().nullable(),
+    businessAddress: z.string().nullable(),
+    vatNumber: z.string().nullable(),
+    invoicePrefix: z.string(),
+    nextInvoiceSequence: z.number(),
+    defaultPaymentTermsDays: z.number(),
+  })
+  .partial();
+type WrittenValues = z.infer<typeof WrittenValues>;
+
 /**
- * An edit's undo data: the prior values of the edited fields (through the form's own schema), and,
- * when new drafts in the same commit took numbers after the edit, the next number they left and
- * the prefix they took it under (see settleUndo). `editedSequence` is the next number the edit
- * itself wrote: editSnapshot keeps it for settleUndo, which takes it out again.
+ * An edit's undo data: the prior values of the edited fields (the business details as stored, the
+ * rest through the form's own schema); `written`, the values the edit wrote, which the undo compares
+ * field by field (an entry saved before undo by value has none); and, when new drafts in the same
+ * commit took numbers after the edit, the next number they left and the prefix they took it under
+ * (see settleUndo). `editedSequence` is the next number the edit itself wrote: editSnapshot keeps
+ * it for settleUndo, which takes it out again.
  */
 const SettingsUndoSnapshot = UpdateInvoicingSettingsRequest.extend({
+  businessName: StoredText,
+  businessEmail: StoredText,
+  businessAddress: StoredText,
+  vatNumber: StoredText,
+  written: WrittenValues.optional(),
   sequenceFloor: z.number().int().min(1).optional(),
   floorPrefix: z.string().min(1).max(20).optional(),
   editedSequence: z.number().int().min(1).optional(),
 });
+type SettingsPrior = Omit<
+  z.infer<typeof SettingsUndoSnapshot>,
+  "written" | "sequenceFloor" | "floorPrefix" | "editedSequence"
+>;
+
+/** The numbering: an undo puts the prefix and the next number back together, or neither. */
+const NUMBERING_FIELDS: ReadonlySet<string> = new Set(["invoicePrefix", "nextInvoiceSequence"]);
 
 /** The lowest next number an undo may put back under a prefix: numbers below it were handed out. */
 interface SequenceFloor {
@@ -63,10 +95,10 @@ const FIELD_FORMATS: ReadonlyArray<[keyof Edit & string, ReviewField["format"]]>
 const NoSnapshot = z.never();
 
 /**
- * The settings as staging keeps them for review and undo: every field of the form. The business
- * name, email, address and VAT number are the user's own free text; they go into the staged change
- * set (blanked at commit and expiry) and an edit's undo data (30 days), and only the review page
- * shows them. No MCP output carries them.
+ * The settings as staging reads them for review and undo: every field of the form. The business
+ * name, email, address and VAT number are the user's own free text. A staged edit keeps one in its
+ * prior values (blanked at commit and expiry) and its undo data (30 days) only when it changes it
+ * (unreadFields), and only the review page shows them. No MCP output carries them.
  */
 const toPrior = (row: InvoicingSettings | null): JsonObject => ({
   defaultHourlyRate: row?.defaultHourlyRate == null ? null : Number(row.defaultHourlyRate),
@@ -118,9 +150,35 @@ async function wouldRepeat(
 }
 
 /**
- * Writes the fields at `expected` only, with the numbering rule. The settings row is locked first
- * (invoice creation locks it too), so no invoice can take a number between the check and the
- * write. ABSENT_VERSION writes only while the user still has no settings row.
+ * The fields with the floor applied: an undo never puts the next number back below one a draft of
+ * the same commit took under the prefix the settings will have. That draft's number is never
+ * handed out again, even once the undo has removed the draft.
+ */
+function withFloor<T extends { invoicePrefix?: string; nextInvoiceSequence?: number }>(
+  requested: T,
+  current: InvoicingSettings | null,
+  floor?: SequenceFloor,
+): T {
+  const prefixAfter =
+    requested.invoicePrefix?.trim() ?? current?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX;
+  return floor &&
+    requested.nextInvoiceSequence !== undefined &&
+    prefixAfter === floor.prefix &&
+    requested.nextInvoiceSequence < floor.sequence
+    ? { ...requested, nextInvoiceSequence: floor.sequence }
+    : requested;
+}
+
+/** The settings row, locked: invoice creation locks it too, so no number is taken meanwhile. */
+const lockedRow = (em: EntityManager, userId: string) =>
+  em
+    .getRepository(InvoicingSettings)
+    .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
+
+/**
+ * Writes the fields at `expected` only, with the numbering rule. The settings row is locked first,
+ * so no invoice can take a number between the check and the write. ABSENT_VERSION writes only
+ * while the user still has no settings row.
  */
 async function writeAt(
   em: EntityManager,
@@ -129,29 +187,79 @@ async function writeAt(
   expected: Date,
   floor?: SequenceFloor,
 ): Promise<InvoicingSettings> {
-  const current = await em
-    .getRepository(InvoicingSettings)
-    .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
+  const current = await lockedRow(em, userId);
   const absent = expected.getTime() === ABSENT_VERSION.getTime();
   if (absent && current) {
     throw preconditionFailed();
   }
-  // An undo never puts the next number back below one a draft of the same commit took under the
-  // prefix the settings will have: that draft's number is never handed out again, even once the
-  // undo has removed the draft.
-  const prefixAfter =
-    requested.invoicePrefix?.trim() ?? current?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX;
-  const fields =
-    floor &&
-    requested.nextInvoiceSequence !== undefined &&
-    prefixAfter === floor.prefix &&
-    requested.nextInvoiceSequence < floor.sequence
-      ? { ...requested, nextInvoiceSequence: floor.sequence }
-      : requested;
+  const fields = withFloor(requested, current, floor);
   if (await wouldRepeat(em, userId, current, fields)) {
     throw numberingRefusal();
   }
   return updateSettingsIn(em, userId, fields, absent ? undefined : expected);
+}
+
+/**
+ * An edit's undo, field by field (security review M1): a field goes back to its prior value while
+ * it still holds the value the edit wrote, whatever else has saved the row since (a new invoice
+ * moves the settings on to take its number). A field the user has changed since keeps their value.
+ * The prefix and next number go back together or not at all, with the floor and the numbering
+ * rule (409 keeps them). The business details go back as stored, never through the form's rules.
+ * Nothing left to put back: 412, so the undo keeps the settings as they are.
+ */
+async function undoByValue(
+  em: EntityManager,
+  userId: string,
+  prior: SettingsPrior,
+  written: WrittenValues,
+  floor?: SequenceFloor,
+): Promise<InvoicingSettings> {
+  const row = await lockedRow(em, userId);
+  if (!row) {
+    throw preconditionFailed();
+  }
+  const now = toPrior(row);
+  const wrote = new Map(Object.entries(written));
+  const edited = [...wrote.keys()].filter((name) => Object.hasOwn(prior, name));
+  const unchanged = (name: string) => now[name] === wrote.get(name);
+  const numberingKept = edited.some((name) => NUMBERING_FIELDS.has(name) && !unchanged(name));
+  const back = new Set(
+    edited.filter((name) => unchanged(name) && !(numberingKept && NUMBERING_FIELDS.has(name))),
+  );
+  if (back.size === 0) {
+    throw preconditionFailed();
+  }
+  const numbering = withFloor(
+    {
+      ...(back.has("invoicePrefix") && { invoicePrefix: prior.invoicePrefix }),
+      ...(back.has("nextInvoiceSequence") && { nextInvoiceSequence: prior.nextInvoiceSequence }),
+    },
+    row,
+    floor,
+  );
+  if (await wouldRepeat(em, userId, row, numbering)) {
+    throw numberingRefusal();
+  }
+  if (numbering.invoicePrefix !== undefined) {
+    row.invoicePrefix = numbering.invoicePrefix.trim();
+  }
+  if (numbering.nextInvoiceSequence !== undefined) {
+    row.nextInvoiceSequence = numbering.nextInvoiceSequence;
+  }
+  if (back.has("defaultHourlyRate") && prior.defaultHourlyRate !== undefined) {
+    row.defaultHourlyRate = prior.defaultHourlyRate;
+  }
+  if (back.has("defaultPaymentTermsDays") && prior.defaultPaymentTermsDays !== undefined) {
+    row.defaultPaymentTermsDays = prior.defaultPaymentTermsDays;
+  }
+  for (const name of INVOICING_BUSINESS_DETAIL_FIELDS) {
+    if (back.has(name)) {
+      row[name] = prior[name] ?? null;
+    }
+  }
+  const repo = em.getRepository(InvoicingSettings);
+  await repo.save(row);
+  return repo.findOneOrFail({ where: { userId } });
 }
 
 export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
@@ -165,6 +273,9 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
   // issued ones included: the row starts unticked and is saved only with the user's confirmation
   // of a warning (owner decision, 11 December 2026).
   confirmFields: { fields: INVOICING_BUSINESS_DETAIL_FIELDS, confirm: "business_details" },
+  // No MCP tool returns the business details, so staging never answers no_change to a guess, and
+  // a staged edit keeps them in its prior values only when it changes them.
+  unreadFields: INVOICING_BUSINESS_DETAIL_FIELDS,
   actions: ["edit"],
   addSchema: null,
   // The form's own schema and rules, the business details included (owner decision, 11 Dec).
@@ -208,13 +319,23 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
 
   async applyEdit(em, userId, _id, fields, expected) {
     const saved = await writeAt(em, userId, fields, expected);
-    return { updatedAt: saved.updatedAt };
+    // The values the edit wrote, as stored (text trimmed, empty text as null): the undo compares
+    // each field with them.
+    const stored = toPrior(saved);
+    const written: JsonObject = {};
+    for (const key of Object.keys(fields)) {
+      written[key] = stored[key] ?? null;
+    }
+    return { updatedAt: saved.updatedAt, undo: { written } };
   },
 
-  editSnapshot(prior, edited) {
+  editSnapshot(prior, edited, applied) {
     const snapshot: JsonObject = {};
     for (const key of Object.keys(edited)) {
       snapshot[key] = prior[key] ?? null;
+    }
+    if (applied?.written !== undefined) {
+      snapshot.written = applied.written;
     }
     if (edited.nextInvoiceSequence !== undefined) {
       snapshot.editedSequence = edited.nextInvoiceSequence;
@@ -238,9 +359,13 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
     if (!row || !parsed.success) {
       return entry;
     }
-    const { editedSequence, ...snapshot } = parsed.data;
+    const { editedSequence, written: wrote, ...snapshot } = parsed.data;
     const movedOn =
       editedSequence !== undefined && Number(row.nextInvoiceSequence) !== editedSequence;
+    // The commit's own drafts moved the next number on: the undo compares with the number they
+    // left, not the one the edit wrote, so it still puts the numbering back (with the floor).
+    const compared =
+      wrote && movedOn ? { ...wrote, nextInvoiceSequence: Number(row.nextInvoiceSequence) } : wrote;
     // Defensive: nothing outside the commit can write the row while it runs (the per-user lock),
     // and versions do not move within one transaction, so the version at its end is the one the
     // edit wrote. Were it ever not, the undo checks the end-of-commit version.
@@ -254,6 +379,7 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
       writtenEtag,
       snapshot: {
         ...snapshot,
+        ...(compared && { written: compared }),
         // Only an edited next number is put back, so only then does the floor apply.
         ...(movedOn && {
           sequenceFloor: Number(row.nextInvoiceSequence),
@@ -264,14 +390,19 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
   },
 
   async undoEdit(em, userId, _id, raw, expected) {
-    // The prior values, through the form's schema and the same numbering rule: settings put back
-    // never hand out a number an invoice has taken since (409: kept as they are now), nor one a
-    // draft of the same commit took.
-    const { sequenceFloor, floorPrefix, ...fields } = SettingsUndoSnapshot.parse(raw);
+    // The prior values with the same numbering rule: settings put back never hand out a number an
+    // invoice has taken since (409: kept as they are now), nor one a draft of the same commit took.
+    const { sequenceFloor, floorPrefix, written, ...fields } = SettingsUndoSnapshot.parse(raw);
     const floor =
       sequenceFloor !== undefined && floorPrefix !== undefined
         ? { sequence: sequenceFloor, prefix: floorPrefix }
         : undefined;
+    if (written !== undefined) {
+      const saved = await undoByValue(em, userId, fields, written, floor);
+      return { updatedAt: saved.updatedAt };
+    }
+    // An undo entry saved before undo by value: the whole edit goes back only at the version the
+    // commit left, as it was undone then.
     const saved = await writeAt(em, userId, fields, expected, floor);
     return { updatedAt: saved.updatedAt };
   },

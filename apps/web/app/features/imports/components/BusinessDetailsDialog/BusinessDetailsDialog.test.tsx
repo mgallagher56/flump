@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { BUSINESS_DETAILS_ROW } from "../../fixtures";
+import type { ChangeRow } from "../../importModel";
 import { BusinessDetailsDialog } from "./BusinessDetailsDialog";
 
 const must = <T,>(value: T | undefined): T => {
@@ -11,12 +12,12 @@ const must = <T,>(value: T | undefined): T => {
   return value;
 };
 
-const renderDialog = (error: string | null = null) => {
+const renderDialog = (error: string | null = null, row: ChangeRow = BUSINESS_DETAILS_ROW) => {
   const onConfirm = vi.fn();
   const onOpenChange = vi.fn();
   render(
     <BusinessDetailsDialog
-      changes={[BUSINESS_DETAILS_ROW]}
+      changes={[row]}
       error={error}
       onConfirm={onConfirm}
       onOpenChange={onOpenChange}
@@ -35,11 +36,44 @@ describe("BusinessDetailsDialog", () => {
         "An AI connection proposed new business details. Once saved, every invoice, including ones already issued or sent, prints the new business name, email, address or VAT number.",
       ),
     ).toBeDefined();
-    expect(within(dialog).getByText(/undo the whole change for 30 days/)).toBeDefined();
+    // Its own undo line: undo puts the details back but cannot recall a printed invoice.
+    expect(
+      within(dialog).getByText(
+        "You can undo this for 30 days. Undo cannot recall invoices already printed or sent.",
+      ),
+    ).toBeDefined();
+    expect(within(dialog).queryByText(/undo the whole change/)).toBeNull();
+  });
+
+  it("repeats the payment details note when a staged value looks like bank details", () => {
+    renderDialog();
+    expect(
+      within(screen.getByRole("alertdialog")).getByText(
+        "The business address looks like it has bank details in it. Check any payment details carefully before you save.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("gives no payment details note when no staged value looks like bank details", () => {
+    renderDialog(null, {
+      ...BUSINESS_DETAILS_ROW,
+      fields: [
+        { name: "businessName", before: "Studio Ltd", after: "North Studio Ltd", format: "text" },
+      ],
+    });
+    expect(screen.queryByText(/bank details/)).toBeNull();
   });
 
   it("shows each business detail now and after, and leaves out the other settings", () => {
-    renderDialog();
+    // Staging refuses business details sent with another setting; the dialog still shows only
+    // the business details of a row from an older backend that mixed them.
+    renderDialog(null, {
+      ...BUSINESS_DETAILS_ROW,
+      fields: [
+        ...BUSINESS_DETAILS_ROW.fields,
+        { name: "invoicePrefix", before: "INV-", after: "NS-", format: "text" },
+      ],
+    });
     const table = within(screen.getByRole("table", { name: "Business details, now and after" }));
     const rows = table.getAllByRole("row").slice(1);
     expect(rows.map((r) => within(r).getByRole("rowheader").textContent)).toEqual([

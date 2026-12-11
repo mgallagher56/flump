@@ -9560,7 +9560,8 @@
                                 "bank_month_locked",
                                 "retyped_in_set",
                                 "too_large_to_undo",
-                                "account_not_countable"
+                                "account_not_countable",
+                                "separate_change"
                               ],
                               "type": "string"
                             },
@@ -10065,7 +10066,8 @@
                               "bank_month_locked",
                               "retyped_in_set",
                               "too_large_to_undo",
-                              "account_not_countable"
+                              "account_not_countable",
+                              "separate_change"
                             ],
                             "type": "string"
                           },
@@ -10499,7 +10501,8 @@
                               "bank_month_locked",
                               "retyped_in_set",
                               "too_large_to_undo",
-                              "account_not_countable"
+                              "account_not_countable",
+                              "separate_change"
                             ],
                             "type": "string"
                           },
@@ -10959,7 +10962,8 @@
                               "bank_month_locked",
                               "retyped_in_set",
                               "too_large_to_undo",
-                              "account_not_countable"
+                              "account_not_countable",
+                              "separate_change"
                             ],
                             "type": "string"
                           },
@@ -11492,13 +11496,22 @@
                               "bank_month_locked",
                               "retyped_in_set",
                               "too_large_to_undo",
-                              "account_not_countable"
+                              "account_not_countable",
+                              "separate_change"
                             ],
                             "type": "string"
                           },
                           "confirm": {
-                            "enum": ["business_details"],
-                            "type": "string"
+                            "anyOf": [
+                              {
+                                "enum": ["business_details"],
+                                "type": "string"
+                              },
+                              {
+                                "maxLength": 64,
+                                "type": "string"
+                              }
+                            ]
                           },
                           "fields": {
                             "items": {
@@ -11876,7 +11889,8 @@
                               "bank_month_locked",
                               "retyped_in_set",
                               "too_large_to_undo",
-                              "account_not_countable"
+                              "account_not_countable",
+                              "separate_change"
                             ],
                             "type": "string"
                           },

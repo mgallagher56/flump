@@ -9,6 +9,7 @@ import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { STAGED_REF_PREFIX } from "../../changes/change-handler";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
+import type { ImportBatch, JsonObject } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
@@ -193,6 +194,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         vatNumber: read.vatNumber,
       };
     };
+    /** The prior values the first staged change of a batch keeps. */
+    const priorOf = async (batchId: string): Promise<JsonObject> => {
+      const [row]: Array<{ payload: ImportBatch["payload"] }> = await ds.query(
+        `SELECT payload FROM import_batches WHERE id = $1`,
+        [batchId],
+      );
+      return must(row, "batch").payload.changes?.[0]?.prior ?? {};
+    };
     const batchStatus = async (id: string) => {
       const [row]: Array<{ status: string }> = await ds.query(
         `SELECT status FROM import_batches WHERE id = $1`,
@@ -373,6 +382,56 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         { ref: "d", code: "locked" },
         { ref: "v", code: "locked" },
       ]);
+    });
+
+    it("never answers no_change to a draft's client email, address or notes, which no tool returns", async () => {
+      const now = new Date();
+      const { kept } = await seed();
+      await invoicing.updateInvoice(OWNER_ID, kept.id, {
+        clientEmail: "ap@kept.example",
+        clientAddress: "4 Wharf Street, Leeds",
+        notes: "Thanks",
+      });
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "invoice-unread-guess",
+          changes: [
+            // The same values as saved: answering no_change would confirm the guesses.
+            {
+              ref: "guess",
+              kind: "invoice",
+              action: "edit",
+              targetId: kept.id,
+              fields: {
+                clientEmail: "ap@kept.example",
+                clientAddress: "4 Wharf Street, Leeds",
+                notes: "Thanks",
+              },
+            },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      // The client name, which list_invoices returns, still answers no_change.
+      const named = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "invoice-read-same",
+          changes: [
+            {
+              ref: "same",
+              kind: "invoice",
+              action: "edit",
+              targetId: kept.id,
+              fields: { clientName: "Kept Ltd" },
+            },
+          ],
+        },
+        now,
+      );
+      expect(named.changeErrors).toEqual([{ ref: "same", code: "no_change" }]);
     });
 
     it("blocks at review and refuses at commit a draft issued after staging, writing nothing", async () => {
@@ -961,7 +1020,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           });
         });
 
-        it("keeps a form edit of the business details made after the commit when undone", async () => {
+        it("keeps a business detail the user changed after the commit, and puts back the others", async () => {
           const now = new Date();
           const { staged } = await stageDetails("biz-then-form", now);
           await svc.commit(
@@ -977,14 +1036,225 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             must(committed.updatedAt),
           );
 
+          // Undo by value (security review M1): the name the user typed since stays; the email,
+          // address and VAT number still hold what the commit wrote, so they go back.
           const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
-          expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+          expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
           expect(await details()).toEqual({
             businessName: "Typed in Flump",
-            businessEmail: "billing@north.example",
-            businessAddress: "2 Canal Street, Leeds",
-            vatNumber: null,
+            businessEmail: null,
+            businessAddress: "1 Mill Lane, Leeds",
+            vatNumber: "GB123456789",
           });
+        });
+
+        it("keeps the settings when the user has changed every detail the commit wrote", async () => {
+          const now = new Date();
+          const { staged } = await stageDetails("biz-all-retyped", now);
+          await svc.commit(
+            OWNER_ID,
+            staged.batchId,
+            { rows: ["biz"], confirmBusinessDetails: true },
+            now,
+          );
+          const retyped = {
+            businessName: "Mine Ltd",
+            businessEmail: "me@mine.example",
+            businessAddress: "3 Dock Street, Leeds",
+            vatNumber: "GB999999973",
+          };
+          await invoicing.updateSettings(OWNER_ID, retyped);
+          const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+          expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+          expect(await details()).toEqual(retyped);
+        });
+
+        it("still puts the details back when a new invoice has saved the settings since", async () => {
+          const now = new Date();
+          const { staged } = await stageDetails("biz-then-invoice", now);
+          await svc.commit(
+            OWNER_ID,
+            staged.batchId,
+            { rows: ["biz"], confirmBusinessDetails: true },
+            now,
+          );
+          const committed = must(await settings());
+          // A new draft takes INV-0003 and moves the settings on (a new version, next number 4).
+          const w5 = await entry(OWNER_ID, 2, 30);
+          expect((await draft(OWNER_ID, [w5])).invoiceNumber).toBe("INV-0003");
+          const moved = must(await settings());
+          expect(moved.updatedAt.getTime()).not.toBe(committed.updatedAt.getTime());
+
+          const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+          expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+          expect(await details()).toEqual({
+            businessName: "Studio Ltd",
+            businessEmail: null,
+            businessAddress: "1 Mill Lane, Leeds",
+            vatNumber: "GB123456789",
+          });
+          // The numbering was never part of the edit: the invoice's number stays taken.
+          expect(await settings()).toMatchObject({ prefix: "INV-", next: 4 });
+        });
+
+        it("undoes an entry saved before undo by value only at the version the commit left", async () => {
+          const now = new Date();
+          const { staged } = await stageDetails("biz-legacy-entry", now);
+          await svc.commit(
+            OWNER_ID,
+            staged.batchId,
+            { rows: ["biz"], confirmBusinessDetails: true },
+            now,
+          );
+          // As an entry from before this change: no values written to compare with.
+          await ds.query(
+            `UPDATE import_batches
+             SET revert_data = jsonb_set(revert_data, '{changes,0,snapshot}',
+                                         (revert_data #> '{changes,0,snapshot}') - 'written')
+             WHERE id = $1`,
+            [staged.batchId],
+          );
+          const w5 = await entry(OWNER_ID, 2, 30);
+          await draft(OWNER_ID, [w5]);
+          const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+          expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+          expect((await details()).businessName).toBe("North Studio Ltd");
+        });
+
+        it("puts back a stored detail exactly, even one outside today's form rules", async () => {
+          const now = new Date();
+          await seed();
+          // A name saved before the form's 200 character limit, with spaces the form would trim.
+          const legacy = ` ${"L".repeat(240)} `;
+          await invoicing.updateSettings(OWNER_ID, { businessName: "Studio Ltd" });
+          await ds.query(`UPDATE invoicing_settings SET business_name = $2 WHERE user_id = $1`, [
+            OWNER_ID,
+            legacy,
+          ]);
+          const staged = await svc.stageChanges(
+            OWNER_ID,
+            {
+              idempotencyKey: "biz-legacy",
+              changes: [
+                {
+                  ref: "biz",
+                  kind: "invoicing_settings",
+                  action: "edit",
+                  fields: { businessName: "North Studio Ltd" },
+                },
+              ],
+            },
+            now,
+          );
+          expect(staged.changeErrors).toEqual([]);
+          await svc.commit(
+            OWNER_ID,
+            staged.batchId,
+            { rows: ["biz"], confirmBusinessDetails: true },
+            now,
+          );
+          const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+          expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+          expect((await details()).businessName).toBe(legacy);
+        });
+
+        it("refuses business details sent with another setting, by key, as separate_change", async () => {
+          const now = new Date();
+          await seed();
+          const staged = await svc.stageChanges(
+            OWNER_ID,
+            {
+              idempotencyKey: "biz-mixed",
+              changes: [
+                {
+                  ref: "mixed",
+                  kind: "invoicing_settings",
+                  action: "edit",
+                  fields: { defaultPaymentTermsDays: 14, vatNumber: "STAGED_TEXT" },
+                },
+              ],
+            },
+            now,
+          );
+          expect(staged.changeErrors).toEqual([
+            { ref: "mixed", code: "separate_change", field: "vatNumber" },
+          ]);
+          expect(JSON.stringify(staged)).not.toContain("STAGED_TEXT");
+        });
+
+        it("refuses a business detail with a hidden character, by key, never its value", async () => {
+          const now = new Date();
+          await seed();
+          const staged = await svc.stageChanges(
+            OWNER_ID,
+            {
+              idempotencyKey: "biz-hidden",
+              changes: [
+                {
+                  ref: "hidden",
+                  kind: "invoicing_settings",
+                  action: "edit",
+                  fields: { businessName: "STAGED\u202ETEXT" },
+                },
+              ],
+            },
+            now,
+          );
+          expect(staged.changeErrors).toEqual([
+            { ref: "hidden", code: "invalid_fields", field: "businessName" },
+          ]);
+          expect(JSON.stringify(staged)).not.toContain("STAGED");
+        });
+
+        it("keeps a business detail in the staged prior values only when the edit changes it", async () => {
+          const now = new Date();
+          await seed();
+          await invoicing.updateSettings(OWNER_ID, {
+            businessName: "Studio Ltd",
+            businessAddress: "1 Mill Lane, Leeds",
+          });
+          const staged = await svc.stageChanges(
+            OWNER_ID,
+            {
+              idempotencyKey: "biz-prior",
+              changes: [
+                edit("terms", { defaultPaymentTermsDays: 14 }),
+                {
+                  ref: "name",
+                  kind: "invoicing_settings",
+                  action: "edit",
+                  fields: { businessName: "North Studio Ltd" },
+                },
+              ],
+            },
+            now,
+          );
+          // The second edit of the same settings is a duplicate target; stage it on its own.
+          expect(staged.changeErrors).toEqual([{ ref: "name", code: "duplicate_target" }]);
+          const named = await svc.stageChanges(
+            OWNER_ID,
+            {
+              idempotencyKey: "biz-prior-2",
+              changes: [
+                {
+                  ref: "name",
+                  kind: "invoicing_settings",
+                  action: "edit",
+                  fields: { businessName: "North Studio Ltd" },
+                },
+              ],
+            },
+            now,
+          );
+          const terms = await priorOf(staged.batchId);
+          expect(terms).toMatchObject({ defaultPaymentTermsDays: 30, invoicePrefix: "INV-" });
+          for (const name of ["businessName", "businessEmail", "businessAddress", "vatNumber"]) {
+            expect(Object.hasOwn(terms, name)).toBe(false);
+          }
+          const name = await priorOf(named.batchId);
+          expect(name.businessName).toBe("Studio Ltd");
+          expect(Object.hasOwn(name, "businessAddress")).toBe(false);
+          expect(Object.hasOwn(name, "vatNumber")).toBe(false);
         });
 
         it("never answers no_change to a business detail, so a guess is not confirmed", async () => {

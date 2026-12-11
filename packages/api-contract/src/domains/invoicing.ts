@@ -77,12 +77,48 @@ export const INVOICING_BUSINESS_DETAIL_FIELDS = [
 ] as const;
 
 /**
+ * Format characters (\p{Cf}: zero-width spaces and joiners, bidirectional overrides) and control
+ * characters. In a business detail they can hide or reorder text, so the warning would show one
+ * thing and the invoice print another. The address may keep line breaks (\n, \r), as the form's
+ * text area takes them.
+ */
+const HIDDEN_CHARACTER = /[\p{Cf}\p{Cc}]/u;
+
+/** True when the text holds a format or control character, line breaks aside when allowed. */
+function hasHiddenCharacter(text: string, lineBreaks: boolean): boolean {
+  for (const ch of text) {
+    if (HIDDEN_CHARACTER.test(ch) && !(lineBreaks && (ch === "\n" || ch === "\r"))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The form's rule for a business detail, refusing hidden characters first (on the raw text). */
+const agentText = <T extends z.ZodType<string, string>>(rule: T, lineBreaks = false) =>
+  z
+    .string()
+    .refine(
+      (text) => !hasHiddenCharacter(text, lineBreaks),
+      "must not contain control or format characters",
+    )
+    .pipe(rule)
+    .nullable()
+    .optional();
+
+/**
  * The invoicing settings an agent may propose changes to in a change set: the form's own schema,
  * with the form's own rules. The business name, email, address and VAT number were refused until
  * the owner decided on 11 December 2026 that an agent may propose them, the rows starting unticked
- * and the save needing a warning the user confirms (INVOICING_BUSINESS_DETAIL_FIELDS).
+ * and the save needing a warning the user confirms (INVOICING_BUSINESS_DETAIL_FIELDS). An agent's
+ * business detail is also refused, on its own key, when it holds a control or format character.
  */
-export const AgentUpdateInvoicingSettingsRequest = UpdateInvoicingSettingsRequest;
+export const AgentUpdateInvoicingSettingsRequest = UpdateInvoicingSettingsRequest.extend({
+  businessName: agentText(TrimmedName200),
+  businessAddress: agentText(TrimmedAddress500, true),
+  businessEmail: agentText(TrimmedEmail),
+  vatNumber: agentText(TrimmedVatNumber),
+});
 export type AgentUpdateInvoicingSettingsRequest = z.infer<
   typeof AgentUpdateInvoicingSettingsRequest
 >;

@@ -474,6 +474,29 @@ describe("ImportsService.commit (change sets)", () => {
       ]);
     });
 
+    it("refuses a confirmation it has no commit flag for, whatever flags are sent", async () => {
+      // A confirmation added to the contract without its flag: the commit fails closed.
+      const confirmFields = { fields: ["businessAddress"], confirm: "business_details" as const };
+      // Set at run time, as a value the type does not know yet.
+      Reflect.set(confirmFields, "confirm", "something_newer");
+      const handlers = {
+        ...CHANGE_HANDLERS_FOR_TESTS,
+        invoicing_settings: { ...CHANGE_HANDLERS_FOR_TESTS.invoicing_settings, confirmFields },
+      };
+      batchRef.current = withSettings();
+      const ctx = managerWith();
+      const run = new ImportsService(ctx.ds, handlers).commit(
+        OWNER_ID,
+        BATCH_ID,
+        { rows: ["biz"], confirmBusinessDetails: true, confirmDeletes: true },
+        NOW,
+      );
+      const error = await caught(run, BadRequestException);
+      expect(error.getResponse()).toMatchObject({ code: "validation_failed" });
+      expect(applyChanges).not.toHaveBeenCalled();
+      expect(ctx.saved).toHaveLength(0);
+    });
+
     it("needs no confirmation for a settings edit of the numbering alone, or one left unticked", async () => {
       const { run } = commit({ rows: ["a", "num"] }, withSettings());
       await run;

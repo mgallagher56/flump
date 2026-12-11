@@ -617,11 +617,31 @@ export const DELETE_CONFIRM_LABEL = "Delete and save";
 
 /** The note on a change to the business details (owner decision, 11 December 2026). */
 export const BUSINESS_DETAILS_NOTE =
-  "This changes the business details on every invoice. It is not ticked, so it is skipped unless you tick it. You confirm a warning before it is saved.";
+  "This changes the business details on every invoice. It starts unticked, so it is saved only if you tick it. You confirm a warning before it is saved.";
 
-/** The note on a staged business address or invoice note that looks like bank details. */
-export const PAYMENT_DETAILS_NOTE =
-  "This text looks like it has bank details in it. Check any payment details carefully before you save it.";
+/** The staged text fields the payment details check reads, as a sentence names them. */
+const PAYMENT_FIELD_PHRASE: ReadonlyMap<string, string> = new Map([
+  ["businessName", "business name"],
+  ["businessEmail", "business email"],
+  ["businessAddress", "business address"],
+  ["vatNumber", "VAT number"],
+  ["notes", "invoice note"],
+]);
+
+/**
+ * The note on staged business details or an invoice note that look like bank details, naming the
+ * fields. Advice only: it never blocks a save.
+ */
+export function paymentDetailsNote(names: ReadonlyArray<string>): string {
+  const phrases = names.map((name) => PAYMENT_FIELD_PHRASE.get(name) ?? fieldLabel(name));
+  const list =
+    phrases.length > 1
+      ? `${phrases.slice(0, -1).join(", ")} and ${phrases.at(-1) ?? ""}`
+      : (phrases[0] ?? "text");
+  return phrases.length > 1
+    ? `The ${list} look like they have bank details in them. Check any payment details carefully before you save.`
+    : `The ${list} looks like it has bank details in it. Check any payment details carefully before you save.`;
+}
 
 export const BUSINESS_DIALOG_TITLE = "Change your business details?";
 
@@ -633,6 +653,10 @@ export const BUSINESS_DIALOG_CHECK = "Check each value before you save:";
 export const BUSINESS_TABLE_CAPTION = "Business details, now and after";
 
 export const BUSINESS_CONFIRM_LABEL = "Change and save";
+
+/** The business details warning's undo line: undo puts the details back, not printed copies. */
+export const BUSINESS_DIALOG_UNDO =
+  "You can undo this for 30 days. Undo cannot recall invoices already printed or sent.";
 
 export const CHANGES_SAVED_TITLE = "Changes saved";
 export const CHANGES_UNDONE_TITLE = "Changes undone";

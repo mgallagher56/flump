@@ -212,13 +212,20 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * Optional: fields whose edit needs the user to confirm a warning in Flump before it is saved
    * (the invoicing settings' business details, which every invoice prints), and the confirmation
    * it needs. Such a row starts unticked at review, and the commit refuses it ticked without the
-   * matching confirm flag, before anything is written. The fields are also ones an agent cannot
-   * read, so staging never refuses an edit of them as `no_change` (that would confirm a guess).
+   * matching confirm flag, before anything is written. An edit naming one of them names no other
+   * field (`separate_change`), so the warning holds back nothing else.
    */
   confirmFields?: {
     readonly fields: ReadonlyArray<string>;
     readonly confirm: ChangeConfirmation;
   };
+  /**
+   * Optional: fields no MCP tool returns, so an agent cannot read them (the business details, an
+   * invoice's client email, client address and notes). Staging never refuses an edit naming one
+   * as `no_change`, since that answer would tell the agent its guess matches what is saved, and a
+   * staged edit keeps one in its prior values only when it edits it.
+   */
+  unreadFields?: ReadonlyArray<string>;
   actions: ReadonlyArray<ChangeAction>;
   addSchema: z.ZodType<Add> | null;
   editSchema: z.ZodType<Edit> | null;
@@ -378,6 +385,29 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     current: JsonObject | null,
     context?: JsonObject | null,
   ): ReviewProjection;
+}
+
+/** Whether an edit's fields name any of the handler's unread fields (see ChangeHandler.unreadFields). */
+export function namesUnreadField(
+  handler: Pick<ChangeHandler, "unreadFields">,
+  fields: JsonObject,
+): boolean {
+  return (handler.unreadFields ?? []).some((name) => Object.hasOwn(fields, name));
+}
+
+/**
+ * The prior values a staged edit keeps: the unread fields only when the edit names them (see
+ * ChangeHandler.unreadFields), so a change set holds no more of the user's text than it changes.
+ */
+export function priorForEdit(
+  handler: Pick<ChangeHandler, "unreadFields">,
+  prior: JsonObject,
+  fields: JsonObject,
+): JsonObject {
+  const unread = handler.unreadFields ?? [];
+  return Object.fromEntries(
+    Object.entries(prior).filter(([name]) => !unread.includes(name) || Object.hasOwn(fields, name)),
+  );
 }
 
 /**

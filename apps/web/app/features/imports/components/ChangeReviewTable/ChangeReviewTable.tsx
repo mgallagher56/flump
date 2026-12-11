@@ -14,20 +14,21 @@ import {
   reviewFieldLabel,
   kindLabel,
   NOW_COLUMN,
-  PAYMENT_DETAILS_NOTE,
+  paymentDetailsNote,
   requiresNote,
   usedByNote,
   reviewValueLabel,
   UNTITLED,
   VALUE_COLUMN,
 } from "../../importCopy";
-import { changeSections, formatReviewValue, stagesPaymentDetails, usedBy } from "../../importModel";
+import { changeSections, formatReviewValue, paymentDetailFields, usedBy } from "../../importModel";
 import type { ChangeAction, ChangeField, ChangeRow } from "../../importModel";
 import {
   fieldTable,
   groupHeading,
   kindHeading,
   kindSection,
+  noteLine,
   root,
   rowHead,
   rowItem,
@@ -123,17 +124,24 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
                   {group.rows.map((row) => {
                     const ready = row.status === "ready";
                     const title = row.title.trim() === "" ? UNTITLED : row.title;
+                    const payment = paymentDetailFields(row);
                     const notes = [
                       row.possibleDuplicate ? duplicateNote(row.kind) : null,
                       row.confirm === "business_details" ? BUSINESS_DETAILS_NOTE : null,
-                      stagesPaymentDetails(row) ? PAYMENT_DETAILS_NOTE : null,
+                      payment.length > 0 ? paymentDetailsNote(payment) : null,
                       (row.requires ?? []).length > 0 ? requiresNote(row.kind) : null,
                       users.has(row.ref) ? usedByNote(users.get(row.ref) ?? []) : null,
                     ].filter((text) => text !== null);
+                    // Each note on its own line, so two notes never read as one paragraph.
                     const note = ready
-                      ? notes.length > 0
-                        ? notes.join(" ")
-                        : undefined
+                      ? notes.length > 1
+                        ? notes.map((text) => (
+                            // The trailing space keeps the notes apart in the read-out hint.
+                            <span className={noteLine()} key={text}>
+                              {`${text} `}
+                            </span>
+                          ))
+                        : notes[0]
                       : changeReason(row);
                     return (
                       <li

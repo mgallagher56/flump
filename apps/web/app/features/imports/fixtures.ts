@@ -386,7 +386,6 @@ export const BUSINESS_DETAILS_ROW: ChangeRow = {
       format: "text",
     },
     { name: "vatNumber", before: "GB123456789", after: null, format: "text" },
-    { name: "invoicePrefix", before: "INV-", after: "NS-", format: "text" },
   ],
 };
 

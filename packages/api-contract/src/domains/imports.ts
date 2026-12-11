@@ -202,6 +202,12 @@ export const CHANGE_VALIDATION_CODES = [
    * towards retirement, so there is nothing to leave out.
    */
   "account_not_countable",
+  /**
+   * An edit of the invoicing settings that changes the business details together with another
+   * setting: the business details go in an edit of their own, which starts unticked at review,
+   * so the other settings are not held back with them.
+   */
+  "separate_change",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;
@@ -377,9 +383,11 @@ const ChangePreviewRow = z.strictObject({
   requires: z.array(ImportRef).default([]),
   /**
    * Present when saving this row needs a warning the user confirms (see CHANGE_CONFIRMATIONS):
-   * the row starts unticked, and the commit needs the matching confirm flag.
+   * the row starts unticked, and the commit needs the matching confirm flag. Any other text is
+   * read too, so a confirmation a newer backend adds never fails the whole review: a client
+   * keeps such a row unticked, and the backend refuses it ticked without its flag.
    */
-  confirm: ChangeConfirmation.optional(),
+  confirm: z.union([ChangeConfirmation, z.string().max(64)]).optional(),
   title: z.string(),
   fields: z.array(
     z.strictObject({

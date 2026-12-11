@@ -62,11 +62,19 @@ describe("ChangeReviewTable", () => {
     expect(tick("s1").checked).toBe(false);
     expect(tick("s1").disabled).toBe(false);
     const row = within(screen.getByTestId("change-row-s1"));
+    // The note stays true once ticked: it is saved only if ticked, after a warning.
     expect(
-      row.getByText(/This changes the business details on every invoice\. It is not ticked/),
+      row.getByText(
+        "This changes the business details on every invoice. It starts unticked, so it is saved only if you tick it. You confirm a warning before it is saved.",
+      ),
     ).toBeDefined();
-    // Its address carries a sort code and account number: the payment details note too.
-    expect(row.getByText(/looks like it has bank details in it/)).toBeDefined();
+    // Its address carries a sort code and account number: the payment details note too, on its
+    // own line and naming the field.
+    expect(
+      row.getByText(
+        "The business address looks like it has bank details in it. Check any payment details carefully before you save.",
+      ).tagName,
+    ).toBe("SPAN");
     // Before and after values, as plain text.
     expect(row.getByText("Studio Ltd")).toBeDefined();
     expect(row.getByText("North Studio Ltd")).toBeDefined();
@@ -75,7 +83,11 @@ describe("ChangeReviewTable", () => {
   it("notes payment details in an invoice note, without the business details warning", () => {
     renderTable([INVOICE_NOTES_WITH_IBAN], new Set(["i9"]));
     const row = within(screen.getByTestId("change-row-i9"));
-    expect(row.getByText(/looks like it has bank details in it/)).toBeDefined();
+    expect(
+      row.getByText(
+        "The invoice note looks like it has bank details in it. Check any payment details carefully before you save.",
+      ),
+    ).toBeDefined();
     expect(row.queryByText(/business details/)).toBeNull();
     expect(tick("i9").checked).toBe(true);
   });
