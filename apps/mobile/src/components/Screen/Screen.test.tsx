@@ -31,6 +31,17 @@ const view = () => {
 
 const scroller = () => rootChildren()[0];
 
+/** Lays the page out at a width, as the phone does on first draw, a turn or a window resize. */
+const layOut = async (width: number) =>
+  act(async () => {
+    await fireEvent(screen.getByTestId("s"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 1000 } },
+    });
+  });
+
+/** The room either side of the page's content. */
+const side = () => Number(flat(rootChildren()[0]?.props.contentContainerStyle).paddingHorizontal);
+
 /** The keyboard's show and hide listeners, as the screens add them: each event reaches them all. */
 const keyboardListeners = () => {
   const listeners = new Map<string, (e: unknown) => void>();
@@ -231,6 +242,52 @@ describe("Screen", () => {
     expect(flat(still?.props.style)).toMatchObject({
       paddingHorizontal: 16,
       justifyContent: "center",
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 1)", () => {
+    it("keeps one column of at most 720 in the middle of a wide page, with the canvas either side", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Screen testID="s">
+            <Text>Wide</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      await layOut(1376);
+      expect(side()).toBe(328);
+      expect(1376 - 2 * side()).toBe(720);
+    });
+
+    it("follows the page's own width, not the window's: a narrow Split View window, or a page sheet", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Screen testID="s" sheet>
+            <Text>Sheet</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      // A sheet starts on the phone gutter until it has been laid out.
+      expect(side()).toBe(spacing["page.gutter.sm"]);
+      await layOut(768);
+      expect(side()).toBe(spacing["page.gutter.md"]);
+      await layOut(375);
+      expect(side()).toBe(spacing["page.gutter.sm"]);
+    });
+
+    it("a pinned header's canvas still runs the page's full width", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Screen testID="s" stickyHeader={<Text>Held</Text>} stickyHeaderPinned>
+            <Text>Rows</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      await layOut(1180);
+      expect(flat(screen.getByTestId("s-sticky-header").props.style)).toMatchObject({
+        marginHorizontal: -side(),
+        paddingHorizontal: side(),
+      });
     });
   });
 

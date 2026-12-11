@@ -26,7 +26,11 @@ class FlumpDeviceModule : Module() {
   // nothing: the app falls back to updating on the next resume, as before. Recheck on RN upgrades.
   private val configurationCallbacks = object : ComponentCallbacks2 {
     override fun onConfigurationChanged(newConfig: Configuration) {
-      UiThreadUtil.runOnUiThread { refreshDeviceInfo() }
+      UiThreadUtil.runOnUiThread {
+        refreshDeviceInfo()
+        // A foldable opened or closed with the app in front: phone or tablet orientation again.
+        appContext.currentActivity?.let { TabletOrientation.apply(it) }
+      }
     }
 
     @Deprecated("Deprecated in Java")

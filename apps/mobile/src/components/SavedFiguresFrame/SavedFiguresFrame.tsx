@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SAVED_FIGURES } from "../../copy/offline";
+import { useWindowPageSide } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";
@@ -49,7 +50,9 @@ export function SavedFiguresFrame({
   children,
 }: SavedFiguresFrameProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  // Above the page, lined up with the page's column.
+  const side = useWindowPageSide(theme);
+  const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   // A clock a little behind the server's never says "in 2 minutes".
   const when = savedAt === null ? null : formatRelativeTime(Math.min(savedAt, now), now);
   // One paragraph, read out as written: two Text nodes were joined by the screen reader as

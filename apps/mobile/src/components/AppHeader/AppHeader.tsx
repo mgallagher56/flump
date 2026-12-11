@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
+import { useWindowPageSide } from "../../theme/pageColumn";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
@@ -66,8 +67,10 @@ export function AppHeader({
   const motion = useMotionPreference();
   // The orbs draw nothing under Reduce transparency or Increase contrast: nothing to pause then.
   const plainSurfaces = usePlainSurfaces();
-  const styles = useMemo(() => createStyles(theme), [theme]);
   const { width, height } = useWindowDimensions();
+  // The title lines up with the page's column under it: the gutter on a phone, centred on a tablet.
+  const side = useWindowPageSide(theme);
+  const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   const textScale = useTextScale();
   // A header measured too tall for this title, text size and window keeps its title out until one
   // of them changes (without the title it is shorter, so measuring again would bring it back).
@@ -99,7 +102,7 @@ export function AppHeader({
       setTooTallFor(fitKey);
     }
   };
-  const titleWidth = width - 2 * theme.spacing["page.gutter.sm"];
+  const titleWidth = width - 2 * side;
   // The orbs sit beside the header's title: none while the title scrolls with the page (or there
   // is none), and so no Pause motion either.
   const orbs =

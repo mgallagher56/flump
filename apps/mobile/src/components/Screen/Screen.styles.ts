@@ -4,7 +4,11 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 export const stickySlotStyle = { zIndex: zIndex.sticky } as const;
 
-export const createStyles = (theme: Theme) =>
+/**
+ * `side` is the room either side of the content: the phone gutter, or more on a tablet so one
+ * column sits in the middle (`pageSide`, theme/pageColumn.ts).
+ */
+export const createStyles = (theme: Theme, side: number = theme.spacing["page.gutter.sm"]) =>
   StyleSheet.create({
     screen: {
       flex: 1,
@@ -12,7 +16,7 @@ export const createStyles = (theme: Theme) =>
     },
     content: {
       flexGrow: 1,
-      paddingHorizontal: theme.spacing["page.gutter.sm"],
+      paddingHorizontal: side,
       paddingVertical: theme.spacing["page.top.sm"],
       gap: theme.spacing["density.gap"],
     },
@@ -20,8 +24,8 @@ export const createStyles = (theme: Theme) =>
     underHeader: { paddingTop: theme.spacing["density.gap"] },
     /** The same box pinned or not, so nothing below it moves when pinning flips. */
     stickyHeader: {
-      marginHorizontal: -theme.spacing["page.gutter.sm"],
-      paddingHorizontal: theme.spacing["page.gutter.sm"],
+      marginHorizontal: -side,
+      paddingHorizontal: side,
     },
     /** The pinned header's canvas and rule, taking no room: over the gap below it to the next item. */
     stickyBackdrop: {
@@ -37,7 +41,7 @@ export const createStyles = (theme: Theme) =>
     /** With no title above, the backdrop also covers the page's top space. */
     stickyBackdropTop: { top: -theme.spacing["page.top.sm"] },
     header: {
-      paddingHorizontal: theme.spacing["page.gutter.sm"],
+      paddingHorizontal: side,
       paddingTop: theme.spacing["page.top.sm"],
       paddingBottom: theme.spacing["density.gap"],
       borderBottomWidth: 1,
@@ -48,7 +52,7 @@ export const createStyles = (theme: Theme) =>
       left: 0,
       right: 0,
       bottom: 0,
-      paddingHorizontal: theme.spacing["page.gutter.sm"],
+      paddingHorizontal: side,
       paddingBottom: theme.spacing["4"],
       zIndex: zIndex.toast,
     },

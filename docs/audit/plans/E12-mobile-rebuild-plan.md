@@ -1924,7 +1924,7 @@ Adopted in `DECISIONS.md` round 2 (reversible defaults) or round 3, updated wher
 | D9 | Account deletion | At once and for good after a typed phrase; built on the backend |
 | D10, D11 | Certificate pinning, over-the-air updates | No pinning; updates on the preview channel only |
 | D13 | How e2e signs in | Fixture server with a WorkOS stand-in |
-| D14 | Tablets | Phone, portrait, first |
+| D14 | Tablets | Phone, portrait, first. Superseded 11 December 2026: one universal app with tablet layouts (owner pick); phones stay portrait, tablets turn; piece 1 centres one column on tablets |
 | D15 | Currencies | UK and pounds only, as web |
 | D16 | AGENTS.md native file set | Adopted in principle; wording approved in S1b (10.3) |
 | D17 | Signed-out wealth check | Not ported |
