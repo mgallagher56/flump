@@ -978,20 +978,21 @@ describe("tax action, receipts (raw bytes to the receipt route)", () => {
       "We saved the record but not the receipt. Edit the record to add the receipt again.",
     ],
   ])(
-    "a %i %s upload says the record saved and why the receipt did not",
-    async (status, code, error) => {
-      const fetchMock = vi
-        .fn()
-        .mockImplementationOnce(contractFetch(200))
-        .mockImplementationOnce(async () =>
-          jsonResponse({ statusCode: status, code, message: "server text" }, status),
-        );
+    "a %i %s upload says the record saved, with its id, and why the receipt did not",
+    async (status, code, receiptError) => {
+      const fetchMock = vi.fn();
       globalThis.fetch = fetchMock;
-      const res = await taxAction(
-        postMultipart({ intent: "update-transaction", id: "t1", name: "Rent" }, PDF()),
-      );
-      expect(res.data).toEqual({ success: false, error });
-      expect(res.init.status).toBe(status);
+      for (const intent of ["update-transaction", "create-transaction"]) {
+        fetchMock
+          .mockImplementationOnce(contractFetch(intent === "create-transaction" ? 201 : 200))
+          .mockImplementationOnce(async () =>
+            jsonResponse({ statusCode: status, code, message: "server text" }, status),
+          );
+        const res = await taxAction(postMultipart({ intent, id: "t1", name: "Rent" }, PDF()));
+        // The record saved: a success the editor closes on, with the receipt's failure beside it.
+        expect(res.data).toEqual({ success: true, savedId: taxRecordFixture.id, receiptError });
+        expect(res.init?.status ?? 200).toBe(200);
+      }
     },
   );
 });

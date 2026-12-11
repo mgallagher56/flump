@@ -442,6 +442,12 @@ const SelfAssessmentPage: FC<{
         </p>
       ) : null}
 
+      {editor.receiptNotice && !editor.isRecordDialogOpen ? (
+        <p className={errorText()} role="alert">
+          {editor.receiptNotice}
+        </p>
+      ) : null}
+
       {initialRecords.length === 0 ? (
         // Nothing added in any year: the page's one empty state and its one button (P54), not a
         // "Not set" bill card.
