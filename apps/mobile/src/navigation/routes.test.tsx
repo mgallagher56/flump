@@ -1254,17 +1254,26 @@ describe("the signed-in routes", () => {
       expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
     });
 
-    it("a tab taken off the bar while open moves to /page/<key> when it is next seen", async () => {
+    it("a tab taken off the bar while open stays in view, and moves to /page/<key> when it is next seen", async () => {
       const h = household();
       h.profile.phoneTabs = ["debt", "pension", "mortgage"];
       const { router } = await openApp("/debt", { status: "signedIn" }, h);
       await screen.findByTestId("tab-debt");
+      const heading = screen.getByRole("header", { name: "Cards and loans" });
       await act(async () => {
         current.queryClient.setQueryData(queryKeys.userProfile(), {
           ...h.profile,
           phoneTabs: null,
         });
       });
+      // The default tabs are back on the bar; the page in view is not pulled from under the person.
+      await waitFor(() => expect(screen.queryByTestId("tab-debt")).toBeNull());
+      expect(router.getPathname()).toBe("/debt");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+      expect(screen.getByRole("header", { name: "Cards and loans" })).toBe(heading);
+      // Left, then seen again, it opens stacked over Home.
+      await userEvent.setup().press(tab("Home"));
+      await act(async () => appRouter.navigate("/debt"));
       await waitFor(() => expect(router.getPathname()).toBe("/page/debt"));
       expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
     });
@@ -1543,18 +1552,87 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
   });
 
-  it("narrower than 600 the tab bar comes back, and an open page off the bar is kept", async () => {
+  it("narrower than 600 the tab bar comes back, and an open page off the bar stays mounted where it is", async () => {
     const { router } = await openApp("/savings");
-    await screen.findByTestId("savings");
+    const page = await screen.findByTestId("savings");
     expect(screen.queryByTestId("tab-bar")).toBeNull();
     await act(async () => windowOf(599, 820));
-    await waitFor(() => expect(router.getPathname()).toBe("/page/savings"));
+    await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
     expect(screen.queryByTestId("sidebar")).toBeNull();
-    expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
-    // And back: wide again, the page returns to its tab in the one set of tabs.
-    await act(async () => windowOf(1180, 820));
-    await waitFor(() => expect(router.getPathname()).toBe("/savings"));
+    // Not sent to Home and pushed again: the same page, on its tab, with no tab selected.
+    expect(router.getPathname()).toBe("/savings");
     expect(appStack(router)).toEqual(["(tabs)"]);
+    expect(screen.getByTestId("savings")).toBe(page);
+    expect(tab("Home").props.accessibilityState).toMatchObject({ selected: false });
+    // And back: wide again, still the same page, its row current.
+    await act(async () => windowOf(1180, 820));
+    await waitFor(() => expect(screen.getByTestId("sidebar")).toBeOnTheScreen());
+    expect(router.getPathname()).toBe("/savings");
+    expect(appStack(router)).toEqual(["(tabs)"]);
+    expect(screen.getByTestId("savings")).toBe(page);
+    expect(screen.getByTestId("sidebar-row-savings")).toBeSelected();
+  });
+
+  it("once narrowed, arriving fresh at a page off the phone's bar still opens it stacked", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await act(async () => windowOf(599, 820));
+    await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
+    await act(async () => appRouter.navigate("/savings"));
+    await waitFor(() => expect(router.getPathname()).toBe("/page/savings"));
+    expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+  });
+
+  it("a page kept on narrowing is let go once left: arriving there again opens it stacked", async () => {
+    const { router } = await openApp("/savings");
+    await screen.findByTestId("savings");
+    await act(async () => windowOf(599, 820));
+    await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
+    await userEvent.setup().press(tab("Home"));
+    expect(router.getPathname()).toBe("/");
+    await act(async () => appRouter.navigate("/savings"));
+    await waitFor(() => expect(router.getPathname()).toBe("/page/savings"));
+    expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+  });
+
+  it("on a page under a row, that row opens its own page; on its own page it does nothing", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await act(async () => appRouter.push("/accounts/history"));
+    expect(screen.getByTestId("sidebar-row-accounts")).toBeSelected();
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-accounts"));
+    expect(router.getPathname()).toBe("/accounts");
+    expect(appStack(router)).toEqual(["(tabs)"]);
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-accounts"));
+    expect(router.getPathname()).toBe("/accounts");
+    expect(appStack(router)).toEqual(["(tabs)"]);
+    // Settings, from one of its pages.
+    await act(async () => appRouter.push("/settings/security"));
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-settings"));
+    expect(router.getPathname()).toBe("/settings");
+    expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
+  });
+
+  it("More is not shown beside the sidebar: a link to it opens Home", async () => {
+    const { router } = await openApp("/more");
+    await waitFor(() => expect(router.getPathname()).toBe("/"));
+    expect(await screen.findByTestId("home")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
+  });
+
+  it("More open as the window widens gives way to Home beside the sidebar", async () => {
+    windowOf(599, 820);
+    const { router } = await openApp("/more");
+    expect(await screen.findByTestId("more-groups")).toBeOnTheScreen();
+    await act(async () => windowOf(1180, 820));
+    await waitFor(() => expect(router.getPathname()).toBe("/"));
     expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
+    // Narrow again, the bar's More still opens More.
+    await act(async () => windowOf(599, 820));
+    await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
+    await userEvent.setup().press(tab("More"));
+    expect(router.getPathname()).toBe("/more");
+    expect(await screen.findByTestId("more-groups")).toBeOnTheScreen();
   });
 });

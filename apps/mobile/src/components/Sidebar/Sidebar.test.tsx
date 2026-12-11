@@ -117,6 +117,50 @@ describe("Sidebar", () => {
     expect(onOpen.mock.calls).toEqual([["home"], ["tax"], ["savings"], ["connectAi"], ["profile"]]);
   });
 
+  it("on a page under the current row (Accounts' history), a tap on that row opens it", async () => {
+    const { onOpen } = await sidebar({ ...sidebarStates.defaultPages, currentAtRoot: false });
+    const current = screen.getByTestId("sidebar-row-accounts");
+    // Still the current place, but not its own page.
+    expect(current).toBeSelected();
+    await userEvent.setup().press(current);
+    expect(onOpen.mock.calls).toEqual([["accounts"]]);
+  });
+
+  it("on its own page, a tap on the current row (in a group or the foot) does nothing", async () => {
+    const pension = await sidebar(sidebarStates.everyPage);
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-pension"));
+    expect(pension.onOpen).not.toHaveBeenCalled();
+    const settings = await sidebar(sidebarStates.noAdd);
+    // The screen now holds the second render only.
+    const row = screen.getByTestId("sidebar-row-settings");
+    expect(row).toBeSelected();
+    await userEvent.setup().press(row);
+    expect(settings.onOpen).not.toHaveBeenCalled();
+  });
+
+  it("closed over the current page, a group heading is marked and announced in its place", async () => {
+    await sidebar(sidebarStates.everyPage);
+    const group = screen.getByTestId("sidebar-group-savingsAndPension");
+    const borrowing = screen.getByTestId("sidebar-group-borrowing");
+    // Open, the row itself is marked, not the heading.
+    expect(group).not.toBeSelected();
+    expect(group).not.toHaveStyle({ backgroundColor: light.colors["primary.subtle"] });
+    await userEvent.setup().press(group);
+    expect(group).not.toBeExpanded();
+    expect(group).toBeSelected();
+    expect(group).toHaveStyle({ backgroundColor: light.colors["primary.subtle"] });
+    expect(screen.getByText("Savings and pension")).toHaveStyle({ color: light.colors.primary });
+    // A closed group without the current page is not.
+    expect(borrowing).not.toBeSelected();
+    expect(screen.getByText("Debt and borrowing")).toHaveStyle({
+      color: light.colors["text.secondary"],
+    });
+    // Opened again, the mark moves back to the row.
+    await userEvent.setup().press(group);
+    expect(group).not.toBeSelected();
+    expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
+  });
+
   it("names the Profile row with the person's name, or Profile with none saved", async () => {
     await sidebar(sidebarStates.defaultPages);
     const row = screen.getByTestId("sidebar-row-profile");

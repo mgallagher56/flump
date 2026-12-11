@@ -24,6 +24,7 @@ export const sidebarStates = {
   defaultPages: {
     entries: moreEntries(null, NO_BAR),
     currentKey: "accounts",
+    currentAtRoot: true,
     profileName: "Sam Taylor",
     menu,
     ...base,
@@ -36,6 +37,7 @@ export const sidebarStates = {
       { selfEmployed: true },
     ),
     currentKey: "pension",
+    currentAtRoot: true,
     profileName: "Sam Taylor",
     menu,
     ...base,
@@ -44,6 +46,7 @@ export const sidebarStates = {
   noAdd: {
     entries: moreEntries(null, NO_BAR),
     currentKey: "settings",
+    currentAtRoot: true,
     profileName: null,
     menu: null,
     ...base,
@@ -52,6 +55,7 @@ export const sidebarStates = {
   menuOpen: {
     entries: moreEntries(null, NO_BAR),
     currentKey: "accounts",
+    currentAtRoot: true,
     profileName: "Sam Taylor",
     menu,
     initiallyMenuOpen: true,

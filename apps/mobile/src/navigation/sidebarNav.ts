@@ -12,33 +12,51 @@ const SIDEBAR_PROFILE_KEY = "profile";
 /** Pages that open stacked over another page, marked in the sidebar as the page they belong to. */
 const BELONGS_TO = new Map([[MORTGAGE_ESTIMATES_KEY, "mortgage"]]);
 
+/** Where the current path sits in the sidebar: its row, and whether it is that row's own page. */
+export interface SidebarPlace {
+  /** The row's key: "home", a page's key, "settings", "tools", "profile". */
+  readonly key: string;
+  /**
+   * Whether the path is the row's own page (`/savings`, `/settings`, `/page/tools`), not a page
+   * under it (`/accounts/history`, `/settings/security`, `/calculators/<slug>`) or one that belongs
+   * to it (`/page/mortgage-estimates`). Only there does a tap on the current row do nothing.
+   */
+  readonly atRoot: boolean;
+}
+
 /**
  * The sidebar row the current path belongs to (tablet plan, piece 2), or null where none does
  * (More, the check-in): `/` is Home, a tab route (or a page under it, `/accounts/history`) its
  * page, `/page/<key>` that key, `/settings…` Settings, `/calculators…` Calculators (`tools`, as
  * More names it), `/self-assessment…` Self Assessment and `/profile` Profile.
  */
-export function sidebarCurrentKey(pathname: string): string | null {
+export function sidebarPlace(pathname: string): SidebarPlace | null {
   const parts = pathname.split("/").filter((part) => part !== "");
   const [first, second] = parts;
   if (first === undefined) {
-    return SIDEBAR_HOME_KEY;
+    return { key: SIDEBAR_HOME_KEY, atRoot: true };
   }
   const tabKey = tabKeyForPath(pathname);
   if (tabKey) {
-    return tabKey;
+    return { key: tabKey, atRoot: parts.length === 1 };
   }
   switch (first) {
-    case "page":
-      return second === undefined ? null : (BELONGS_TO.get(second) ?? second);
+    case "page": {
+      if (second === undefined) {
+        return null;
+      }
+      const owner = BELONGS_TO.get(second);
+      return owner ? { key: owner, atRoot: false } : { key: second, atRoot: parts.length === 2 };
+    }
     case "settings":
-      return "settings";
+      return { key: "settings", atRoot: parts.length === 1 };
+    // Calculators' own page is `/page/tools`; every `/calculators/<slug>` is a tool under it.
     case "calculators":
-      return "tools";
+      return { key: "tools", atRoot: false };
     case "self-assessment":
-      return "tax";
+      return { key: "tax", atRoot: false };
     case SIDEBAR_PROFILE_KEY:
-      return SIDEBAR_PROFILE_KEY;
+      return { key: SIDEBAR_PROFILE_KEY, atRoot: parts.length === 1 };
     default:
       return null;
   }

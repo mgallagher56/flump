@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
 import type { Metrics } from "react-native-safe-area-context";
 import { Sidebar } from "../components/Sidebar/Sidebar";
-import { SIDEBAR_WIDTH } from "../components/Sidebar/Sidebar.styles";
+import { SIDEBAR_BORDER_WIDTH, SIDEBAR_WIDTH } from "../components/Sidebar/Sidebar.styles";
 import { profileEmploymentType, profileFullName } from "../data/profile";
 import { PageAreaWidthContext } from "../theme/pageColumn";
 import { moreEntries } from "./pageSwitches";
@@ -16,7 +16,7 @@ import { useShell } from "./shell";
 import { SidebarMenuContext, useSidebarMenuRegistry } from "./sidebarMenu";
 import type { SidebarMenu } from "./sidebarMenu";
 import { SidebarModeContext, useSidebarWidth } from "./sidebarMode";
-import { isSidebarHiddenOn, sidebarCurrentKey, useOpenFromSidebar } from "./sidebarNav";
+import { isSidebarHiddenOn, sidebarPlace, useOpenFromSidebar } from "./sidebarNav";
 
 const styles = StyleSheet.create({ area: { flex: 1 } });
 
@@ -49,11 +49,13 @@ function SidebarNav({
     () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed })),
     [waiting, enabledPages, selfEmployed],
   );
+  const place = sidebarPlace(pathname);
   return (
     <Sidebar
       shown={shown}
       entries={entries}
-      currentKey={sidebarCurrentKey(pathname)}
+      currentKey={place?.key ?? null}
+      currentAtRoot={place?.atRoot ?? false}
       onOpen={openFromSidebar}
       profileName={profileFullName(data)}
       // The in-app Send feedback form, as More opens it; the note's source is `mobile.sidebar`.
@@ -87,7 +89,8 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
   const { menu, registry } = useSidebarMenuRegistry();
   const window = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? ZERO;
-  const areaLeft = shown ? insets.left + SIDEBAR_WIDTH : 0;
+  // The pages start past the sidebar, its left safe area and the hairline at its edge.
+  const areaLeft = shown ? insets.left + SIDEBAR_WIDTH + SIDEBAR_BORDER_WIDTH : 0;
   const areaWidth = Math.max(0, window.width - areaLeft);
   // Only the first frame's: the provider measures its own place on the screen after that.
   const [initialMetrics] = useState<Metrics>(() => ({
@@ -95,6 +98,9 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
     frame: { x: areaLeft, y: 0, width: areaWidth, height: window.height },
   }));
   return (
+    // The window is wide enough for the sidebar (`wide`), whether or not it shows: during the
+    // check-in and onboarding it is hidden, but those are stacked screens with no plus, no menu
+    // button and no tab bar of their own, so pages reading sidebar mode there change nothing.
     <SidebarModeContext.Provider value={wide}>
       <SidebarMenuContext.Provider value={registry}>
         <SidebarNav shown={shown} menu={menu} pathname={pathname}>
