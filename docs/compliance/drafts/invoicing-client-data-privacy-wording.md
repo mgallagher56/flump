@@ -18,7 +18,7 @@ Checked in the code on 22 November 2026:
 - **How it is stored.** As plain text in the database, like the other columns in those tables. There is no extra encryption on these columns.
 - **Export.** All four columns are in the user's data export (`apps/backend/src/modules/privacy/user-data-registry.ts`, the `invoices` and `workLogEntries` entries).
 - **Erasure.** Deleting the account deletes the rows in both tables (`deleteOnErasure: true`). "Reset all financial data" clears both tables too.
-- **Sharing.** Flump does not send invoices or emails to clients. The AI connection tools do not read invoices or work log entries. Client details are not used for marketing or analytics.
+- **Sharing.** Flump does not send invoices or emails to clients. The AI connection tools do not read invoices or work log entries. Client details are not used for marketing or analytics. **Out of date since 11 December 2026:** the AI connection now reads invoices and the work log (`list_invoices`, `list_work_log`). It gets client names on invoices only with full read access, which no connection has today, and never client email, client address or work log client names. A connection the user lets propose changes can propose client details on a draft invoice or work log entry; nothing is saved until the user saves it in Flump. See `docs/legal/dpia-mcp.md` sections 2.2 and 11.
 - **Retention.** No separate retention period is set. The details stay until the user deletes the invoice or entry, resets their financial data or deletes their account.
 
 ## Proposed privacy notice wording
