@@ -64,7 +64,7 @@ const receiptUploadError = (error: unknown): string => {
     return "We saved the record but not the receipt, because the file is too large. Try a smaller file.";
   }
   if (code === RECEIPT_ERROR_CODES.allowanceFull) {
-    return "We saved the record but not the receipt, because your receipt space is full. Remove a receipt you no longer need, then try again.";
+    return "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.";
   }
   if (code === unreadable) {
     return "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.";
