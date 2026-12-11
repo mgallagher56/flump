@@ -1,6 +1,5 @@
-import { BUSINESS_DETAILS } from "@flump/business-details";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Alert, Dimensions, Linking, StyleSheet } from "react-native";
+import { Dimensions, Linking, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -25,12 +24,14 @@ async function more(
   const onOpenPage = jest.fn();
   const onOpenProfile = jest.fn();
   const onSignOut = jest.fn();
+  const onSendFeedback = jest.fn();
   await render(
     <ThemeProvider scheme="light">
       <More
         onOpenPage={onOpenPage}
         onOpenProfile={onOpenProfile}
         onSignOut={onSignOut}
+        onSendFeedback={onSendFeedback}
         profileName={profileName}
         enabledPages={enabledPages}
         barPageKeys={barPageKeys}
@@ -38,35 +39,22 @@ async function more(
       />
     </ThemeProvider>,
   );
-  return { onOpenPage, onOpenProfile, onSignOut };
+  return { onOpenPage, onOpenProfile, onSignOut, onSendFeedback };
 }
 
 describe("More", () => {
   beforeEach(() => jest.useRealTimers());
 
-  it("Send feedback opens web's feedback email, and the build's version shows under Sign out", async () => {
+  it("Send feedback opens the in-app form, and the build's version shows under Sign out", async () => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await more();
+    const { onSendFeedback } = await more();
     await userEvent.setup().press(screen.getByRole("link", { name: "Send feedback" }));
-    // Jest runs as iOS with app.config.ts's version "0.0.0".
-    expect(openURL).toHaveBeenCalledWith(
-      `mailto:${BUSINESS_DETAILS.supportEmail.value}?subject=Flump%20feedback%20%5Bapp-ios%5D%20%5B0.0.0%5D`,
-    );
+    expect(onSendFeedback).toHaveBeenCalledTimes(1);
+    // No email is opened any more (spec 11 Dec 2026).
+    expect(openURL).not.toHaveBeenCalled();
+    // Jest runs with app.config.ts's version "0.0.0".
     expect(screen.getByTestId("more-version")).toHaveTextContent("Version 0.0.0");
     openURL.mockRestore();
-  });
-
-  it("with no email app, Send feedback says so and gives the address", async () => {
-    const openURL = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no handler"));
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    await more();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Send feedback" }));
-    expect(alert).toHaveBeenCalledWith(
-      "Send feedback",
-      `This phone has no email app set up. You can write to ${BUSINESS_DETAILS.supportEmail.value} from any email account.`,
-    );
-    openURL.mockRestore();
-    alert.mockRestore();
   });
 
   it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {

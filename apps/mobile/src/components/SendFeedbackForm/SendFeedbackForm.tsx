@@ -1,0 +1,158 @@
+import { FEEDBACK_MESSAGE_MAX } from "@flump/api-contract";
+import type { FeedbackKind } from "@flump/api-contract";
+import { useMemo, useState } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "../../copy/feedback";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { FormField } from "../FormField/FormField";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { OptionList } from "../OptionList/OptionList";
+import { Text } from "../Text/Text";
+import { TextField } from "../TextField/TextField";
+import { createStyles } from "./SendFeedbackForm.styles";
+
+export type SendFeedbackStatus = "editing" | "sending" | "sent" | "failed";
+
+export interface SendFeedbackValues {
+  kind: FeedbackKind;
+  /** Trimmed. */
+  message: string;
+}
+
+export interface SendFeedbackFormProps {
+  status: SendFeedbackStatus;
+  /** Why the last send failed, shown above the buttons while `status` is `failed`. */
+  error?: string | null;
+  /** No connection: what was typed stays, Send is off, and a note says why. */
+  offline?: boolean;
+  /** What the form opens with (the dev gallery and the tests). */
+  initialKind?: FeedbackKind | null;
+  initialMessage?: string;
+  onSubmit: (values: SendFeedbackValues) => void;
+  onClose: () => void;
+  /** Defaults to "send-feedback-form". */
+  testID?: string;
+}
+
+/**
+ * Web's "Send feedback" form on a phone (spec 11 Dec 2026, Phone): what it is about (bug, problem
+ * or idea, as a radio list), the message (1 to 4,000 characters, several lines) with the spec's
+ * note to leave out account numbers and amounts, and web's small print. It sends nothing itself.
+ * A failed send keeps what was typed, as the form stays mounted; a sent note replaces the form
+ * with the confirmation, read out, and Close.
+ */
+export function SendFeedbackForm({
+  status,
+  error = null,
+  offline = false,
+  initialKind = null,
+  initialMessage = "",
+  onSubmit,
+  onClose,
+  testID = "send-feedback-form",
+}: SendFeedbackFormProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [kind, setKind] = useState<FeedbackKind | null>(initialKind);
+  const [message, setMessage] = useState(initialMessage);
+  const [tried, setTried] = useState(false);
+  const sending = status === "sending";
+
+  if (status === "sent") {
+    return (
+      <View style={styles.base} testID={`${testID}-sent`}>
+        <InlineAlert tone="info" message={FEEDBACK.sent} testID={`${testID}-sent-text`} />
+        <View style={styles.actions}>
+          <Button label={FEEDBACK.close} testID={`${testID}-close`} onPress={onClose} />
+        </View>
+      </View>
+    );
+  }
+
+  const trimmed = message.trim();
+  const kindProblem = kind === null ? FEEDBACK.kindRequired : null;
+  const messageProblem = trimmed === "" ? FEEDBACK.messageRequired : null;
+
+  const submit = () => {
+    if (sending || offline) {
+      return;
+    }
+    setTried(true);
+    const first = kindProblem ?? messageProblem;
+    if (first !== null || kind === null) {
+      // The field errors appear under each field; the first is read out at once.
+      if (first) {
+        AccessibilityInfo.announceForAccessibility(first);
+      }
+      return;
+    }
+    onSubmit({ kind, message: trimmed });
+  };
+
+  return (
+    <View style={styles.base} testID={testID}>
+      <Text>{FEEDBACK.intro}</Text>
+      {offline ? (
+        <InlineAlert tone="info" message={FEEDBACK.offlineNote} testID={`${testID}-offline`} />
+      ) : null}
+      <View style={styles.field}>
+        <OptionList
+          label={FEEDBACK.kindLabel}
+          options={FEEDBACK_KIND_OPTIONS}
+          value={kind}
+          onChange={setKind}
+          busy={sending}
+          testID={`${testID}-kind`}
+        />
+        {tried && kindProblem ? (
+          <Text
+            textStyle="body.sm"
+            color="danger"
+            accessibilityLiveRegion="polite"
+            testID={`${testID}-kind-error`}
+          >
+            {kindProblem}
+          </Text>
+        ) : null}
+      </View>
+      <FormField
+        label={FEEDBACK.messageLabel}
+        hint={FEEDBACK.privacyHint}
+        error={tried ? messageProblem : null}
+      >
+        <TextField
+          value={message}
+          onChangeText={setMessage}
+          accessibilityLabel={FEEDBACK.messageLabel}
+          multiline
+          maxLength={FEEDBACK_MESSAGE_MAX}
+          editable={!sending}
+          testID={`${testID}-message`}
+        />
+      </FormField>
+      <Text textStyle="body.sm" color="secondary">
+        {FEEDBACK.smallPrint}
+      </Text>
+      {status === "failed" ? (
+        <InlineAlert message={error ?? FEEDBACK.failed} testID={`${testID}-error`} />
+      ) : null}
+      <View style={styles.actions}>
+        <Button
+          label={FEEDBACK.cancel}
+          variant="ghost"
+          disabled={sending}
+          testID={`${testID}-cancel`}
+          onPress={onClose}
+        />
+        <Button
+          label={sending ? FEEDBACK.sending : FEEDBACK.send}
+          pending={sending}
+          disabled={offline}
+          testID={`${testID}-send`}
+          onPress={submit}
+        />
+      </View>
+    </View>
+  );
+}

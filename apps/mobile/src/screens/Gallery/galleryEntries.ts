@@ -207,6 +207,8 @@ import { sectionHeaderStates } from "../../components/SectionHeader/SectionHeade
 import { SelectField } from "../../components/SelectField/SelectField";
 import type { SelectFieldProps } from "../../components/SelectField/SelectField";
 import { selectFieldStates } from "../../components/SelectField/SelectField.states";
+import { SendFeedbackForm } from "../../components/SendFeedbackForm/SendFeedbackForm";
+import { sendFeedbackFormStates } from "../../components/SendFeedbackForm/SendFeedbackForm.states";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { setupChecklistStates } from "../../components/SetupChecklist/SetupChecklist.states";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
@@ -506,6 +508,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SignedOutAccountPrompt", SignedOutAccountPrompt, signedOutAccountPromptStates),
   entry("McpTokenBanner", McpTokenBanner, mcpTokenBannerStates),
   entry("McpTokenForm", McpTokenForm, mcpTokenFormStates),
+  entry("SendFeedbackForm", SendFeedbackForm, sendFeedbackFormStates),
   entry("McpTokenList", McpTokenList, mcpTokenListStates),
   entry("McpSetupSteps", McpSetupSteps, mcpSetupStepsStates),
   entry("ProgressRing", ProgressRing, progressRingStates),

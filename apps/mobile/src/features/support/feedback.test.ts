@@ -1,15 +1,38 @@
-import { BUSINESS_DETAILS } from "@flump/business-details";
-import { feedbackMailto } from "./feedback";
+import { CreateFeedbackRequest } from "@flump/api-contract";
+import { FALLBACK_FEEDBACK_SOURCE, feedbackPlatform, feedbackSource } from "./feedback";
 
-describe("feedbackMailto", () => {
-  it("writes to the support address with web's subject shape, the platform and the version", () => {
-    // "Flump feedback [app-ios] [1.2.3]" encoded: spaces as %20, brackets as %5B and %5D.
-    expect(feedbackMailto("1.2.3", "ios")).toBe(
-      `mailto:${BUSINESS_DETAILS.supportEmail.value}?subject=Flump%20feedback%20%5Bapp-ios%5D%20%5B1.2.3%5D`,
-    );
+describe("feedbackSource", () => {
+  it("names the screen under mobile.", () => {
+    expect(feedbackSource("more")).toBe("mobile.more");
   });
 
-  it("names Android when sent from Android", () => {
-    expect(feedbackMailto("0.0.0", "android")).toContain("%5Bapp-android%5D");
+  it("drops characters the contract refuses, and trailing dots", () => {
+    expect(feedbackSource("acc/ounts?id=1 2.")).toBe("mobile.accountsid12");
+  });
+
+  it("with no screen name, sends plain mobile", () => {
+    expect(feedbackSource(undefined)).toBe(FALLBACK_FEEDBACK_SOURCE);
+    expect(feedbackSource("")).toBe("mobile");
+  });
+
+  it("keeps the key within 64 characters, so the contract takes it", () => {
+    const key = feedbackSource("x".repeat(100));
+    // "mobile." is 7 characters, then 57 x's: 64 in all.
+    expect(key).toBe(`mobile.${"x".repeat(57)}`);
+    const parsed = CreateFeedbackRequest.safeParse({
+      kind: "idea",
+      message: "Hello",
+      source: key,
+      appVersion: "1.0.0",
+      platform: "ios",
+    });
+    expect(parsed.success).toBe(true);
+  });
+});
+
+describe("feedbackPlatform", () => {
+  it("is ios on iOS and android on Android", () => {
+    expect(feedbackPlatform("ios")).toBe("ios");
+    expect(feedbackPlatform("android")).toBe("android");
   });
 });

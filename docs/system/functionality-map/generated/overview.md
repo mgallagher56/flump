@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 76 | Sections: 509 | Excluded routes: 24
+Mapped pages: 77 | Sections: 510 | Excluded routes: 24
 
 ## web
 
@@ -791,7 +791,7 @@ Mapped pages: 76 | Sections: 509 | Excluded routes: 24
 ### mobile-more: More
 
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
-- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs). Accounts, Budget and Pay appear here whenever replaced by other tabs. Pay's group adds Work log and invoicing for anyone whose main work is self-employed or who has Self Assessment on. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted. Development builds add the device check, gallery and sign-in check links. It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
+- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs). Accounts, Budget and Pay appear here whenever replaced by other tabs. Pay's group adds Work log and invoicing for anyone whose main work is self-employed or who has Self Assessment on. Then come Settings, Connect AI and Calculators as tiles, Send feedback, which opens the in-app form at /feedback (it no longer opens an email), and Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted. Development builds add the device check, gallery and sign-in check links. It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
 
 | Section | Component                               | Facts read                                                                      | Figures |
 | ------- | --------------------------------------- | ------------------------------------------------------------------------------- | ------- |
@@ -978,6 +978,15 @@ Mapped pages: 76 | Sections: 509 | Excluded routes: 24
 | `records-section` | `apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx` | `tax-records`                                                                    | -       |
 | `record-sheet`    | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx`            | `tax-records`                                                                    | -       |
 | `not-found`       | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                 | -                                                                                | -       |
+
+### mobile-send-feedback: Send feedback
+
+- Route: `/feedback` (auth: `required`, file: `apps/mobile/app/(app)/feedback.tsx`)
+- Purpose: Web's Send feedback form on a phone (spec 11 Dec 2026, Phone), opened from More's Send feedback row. Asks what it is about (something is not working, something is hard to use, or an idea) and the message (1 to 4,000 characters), with the note to leave out account numbers and amounts unless they help. Sends POST /feedback with the source mobile.<screen> (mobile.more from More), the app version and ios or android, one Idempotency-Key per draft. Shows Sending, then the confirmation with Close. A failed send says why and keeps the words. Offline nothing is sent or queued; it says so and keeps the words.
+
+| Section | Component                                                          | Facts read | Figures |
+| ------- | ------------------------------------------------------------------ | ---------- | ------- |
+| `form`  | `apps/mobile/src/components/SendFeedbackForm/SendFeedbackForm.tsx` | -          | -       |
 
 ### mobile-settings: Settings
 

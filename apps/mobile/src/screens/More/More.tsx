@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Alert, Linking, View } from "react-native";
+import { View } from "react-native";
 import { Card } from "../../components/Card/Card";
 import { IconTile } from "../../components/IconTile/IconTile";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -7,15 +7,9 @@ import { Pressable } from "../../components/Pressable/Pressable";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { SIGN_OUT } from "../../copy/auth";
-import {
-  appVersionLine,
-  MORE_SETTINGS_HEADING,
-  noMailApp,
-  SEND_FEEDBACK,
-} from "../../copy/navigation";
+import { appVersionLine, MORE_SETTINGS_HEADING, SEND_FEEDBACK } from "../../copy/navigation";
 import { SETTINGS } from "../../copy/settings";
 import { appVersion } from "../../device/appVersion";
-import { feedbackMailto, SUPPORT_EMAIL } from "../../features/support/feedback";
 import { MORE_FOOTER } from "../../navigation/navItems";
 import { moreEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -30,6 +24,8 @@ export interface MoreProps {
   onOpenProfile: () => void;
   /** Asks first (SessionGate's confirmation). */
   onSignOut: () => void;
+  /** Opens the Send feedback form (`/feedback`). */
+  onSendFeedback: () => void;
   /** The person's full name for the Profile row, or null/empty to show "Profile". */
   profileName?: string | null;
   /**
@@ -52,14 +48,15 @@ const ROW_STAMP = { tone: "teal", size: 24 } as const;
  * on (`pageSwitches.ts`, E12 S9) as labelled sections on one card, in web's groups and order (with
  * a single-page group shown as its own row with no heading); Settings, Connect AI and Calculators as
  * a compact set of tiles, two columns while two fit; Send feedback (web's avatar menu and footer
- * have it) and Sign out apart at the foot, then the build's version. Every row icon is
- * a stamp. In a development build the device check, gallery and sign-in check links sit at the foot
- * (moved from Home in S5); `DevLinks` is stripped from a production export.
+ * have it; it opens the in-app form) and Sign out apart at the foot, then the build's version.
+ * Every row icon is a stamp. In a development build the device check, gallery and sign-in check
+ * links sit at the foot (moved from Home in S5); `DevLinks` is stripped from a production export.
  */
 export function More({
   onOpenPage,
   onOpenProfile,
   onSignOut,
+  onSendFeedback,
   profileName,
   enabledPages,
   barPageKeys,
@@ -172,12 +169,7 @@ export function More({
               tile={{ name: "inbox", ...ROW_STAMP }}
               accessibilityRole="link"
               testID="more-send-feedback"
-              onPress={() => {
-                // No mail app (some phones, simulators): say so, with the address to write to.
-                Linking.openURL(feedbackMailto(version)).catch(() =>
-                  Alert.alert(SEND_FEEDBACK, noMailApp(SUPPORT_EMAIL)),
-                );
-              }}
+              onPress={onSendFeedback}
             />
             <ListRow
               label={SIGN_OUT}

@@ -9,6 +9,7 @@ import {
   AccountGoalRequest,
   CreateAccountRequest,
   CreateBudgetEntryRequest,
+  CreateFeedbackRequest,
   CreateInvoiceRequest,
   CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
@@ -84,6 +85,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /invoices/:id/void": VoidInvoiceRequest,
   "POST /invoices/:id/sync-to-tax": SyncInvoiceToTaxRequest,
   "POST /mcp-tokens": CreateMcpTokenRequest,
+  "POST /feedback": CreateFeedbackRequest,
   "POST /accounts/:id/goals": AccountGoalRequest,
   "PATCH /account-goals/:id": AccountGoalRequest,
 };

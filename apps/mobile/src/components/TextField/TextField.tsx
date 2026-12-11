@@ -21,6 +21,10 @@ export interface TextFieldProps {
   inputMode?: TextInputProps["inputMode"];
   /** Defaults to true. */
   editable?: boolean;
+  /** Several lines that grow with the text (a message), starting three lines high. */
+  multiline?: boolean;
+  /** The most characters the field takes. */
+  maxLength?: number;
   /** The input's test id; its box is `<testID>-box`. */
   testID?: string;
 }
@@ -39,6 +43,8 @@ export function TextField({
   keyboardType,
   inputMode,
   editable = true,
+  multiline = false,
+  maxLength,
   testID,
 }: TextFieldProps) {
   const theme = useTheme();
@@ -51,7 +57,12 @@ export function TextField({
   const preview = theme.textScale !== 1;
   return (
     <View
-      style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
+      style={[
+        styles.box,
+        multiline ? styles.multilineBox : null,
+        focused ? styles.focused : null,
+        editable ? null : styles.disabled,
+      ]}
       testID={testID ? `${testID}-box` : undefined}
     >
       <TextInput
@@ -72,8 +83,10 @@ export function TextField({
         accessibilityLabel={spokenName}
         accessibilityState={{ disabled: !editable }}
         editable={editable}
+        multiline={multiline}
+        maxLength={maxLength}
         {...(preview ? { allowFontScaling: false } : {})}
-        style={styles.input}
+        style={[styles.input, multiline ? styles.multilineInput : null]}
         testID={testID}
       />
     </View>

@@ -31,6 +31,7 @@ export default function MoreTab() {
       onOpenPage={openPage}
       onOpenProfile={() => router.push("/profile")}
       onSignOut={shell.signOut}
+      onSendFeedback={() => router.push("/feedback?from=more")}
       profileName={profileName}
       enabledPages={profile.data?.enabledPages}
       barPageKeys={activeKeys}
