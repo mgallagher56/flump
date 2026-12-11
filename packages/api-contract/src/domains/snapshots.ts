@@ -78,3 +78,19 @@ export type SnapshotCheckInsResponse = z.infer<typeof SnapshotCheckInsResponse>;
 // Parsed request types (z.output: what a handler receives in enforce mode).
 export type UpsertSnapshotRequest = z.infer<typeof UpsertSnapshotRequest>;
 export type SnapshotMonthParams = z.infer<typeof SnapshotMonthParams>;
+
+/**
+ * `stage_changes` add of a `balance`: one month-end value of one of the user's accounts, for a
+ * month with no value yet (an edit changes a recorded one). Signed like an account balance;
+ * liabilities are stored negative whatever sign is sent, as on `PUT /snapshots/:month`.
+ */
+export const CreateBalanceChangeRequest = z.strictObject({
+  accountId: Uuid,
+  month: SnapshotMonth,
+  value: Money,
+});
+export type CreateBalanceChangeRequest = z.infer<typeof CreateBalanceChangeRequest>;
+
+/** `stage_changes` edit of a `balance`: the month's value. The month and account stay. */
+export const UpdateBalanceChangeRequest = z.strictObject({ value: Money });
+export type UpdateBalanceChangeRequest = z.infer<typeof UpdateBalanceChangeRequest>;

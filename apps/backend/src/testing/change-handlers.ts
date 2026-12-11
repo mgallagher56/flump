@@ -1,8 +1,11 @@
 import type { ChangeHandlers } from "../changes/change-registry";
 import { budgetEntryHandler } from "../modules/budget/budget-entry-change.handler";
+import { accountHandler } from "../modules/finance/account-change.handler";
+import { savingsGoalHandler } from "../modules/finance/savings-goal-change.handler";
 import { invoiceHandler } from "../modules/invoicing/invoice-change.handler";
 import { invoicingSettingsHandler } from "../modules/invoicing/invoicing-settings-change.handler";
 import { workLogHandler } from "../modules/invoicing/work-log-change.handler";
+import { balanceHandler } from "../modules/snapshots/balance-change.handler";
 import { taxRecordHandler } from "../modules/tax/tax-record-change.handler";
 
 /** The real change handlers, as app.module.ts maps them, for specs that build ImportsService. */
@@ -12,4 +15,7 @@ export const CHANGE_HANDLERS_FOR_TESTS: ChangeHandlers = {
   budget_entry: budgetEntryHandler,
   invoice: invoiceHandler,
   invoicing_settings: invoicingSettingsHandler,
+  account: accountHandler,
+  balance: balanceHandler,
+  savings_goal: savingsGoalHandler,
 };

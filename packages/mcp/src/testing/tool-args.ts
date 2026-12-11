@@ -7,6 +7,8 @@ export const MINIMAL_TOOL_ARGS: Readonly<Record<string, Record<string, unknown>>
   get_balance_history: { from: "2026-01", to: "2026-10" },
   get_data_coverage: {},
   list_accounts: {},
+  list_balances: { fromMonth: "2026-01", toMonth: "2026-10" },
+  list_savings_goals: {},
   get_budget_summary: {},
   list_budget_entries: {},
   get_debt_overview: {},

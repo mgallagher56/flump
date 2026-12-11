@@ -521,3 +521,38 @@ export type UpdateAccountRequest = z.infer<typeof UpdateAccountRequest>;
 export type CreateMortgageWithPropertyRequest = z.infer<typeof CreateMortgageWithPropertyRequest>;
 export type SaveHomePairRequest = z.infer<typeof SaveHomePairRequest>;
 export type DeleteHomePairRequest = z.infer<typeof DeleteHomePairRequest>;
+
+/**
+ * `stage_changes` edit of an `account` (agent change sets PR G): UpdateAccountRequest narrowed to
+ * the account's financial details. Never the name (an encrypted name column, and the user's own
+ * words), the balance (a month's balance is the `balance` kind), the link to a property (the home
+ * form's job), the currency, or any bank connection field.
+ */
+export const UpdateAccountChangeRequest = UpdateAccountRequest.pick({
+  type: true,
+  accountSubtype: true,
+  interestRate: true,
+  monthlyContribution: true,
+  creditLimit: true,
+  promoZeroPercentUntil: true,
+  studentLoanPlan: true,
+  ownership: true,
+  sharePercent: true,
+  termMonths: true,
+  fixedRateEndDate: true,
+  repaymentType: true,
+});
+export type UpdateAccountChangeRequest = z.infer<typeof UpdateAccountChangeRequest>;
+
+/**
+ * `stage_changes` add of a `savings_goal` on one of the user's accounts: AccountGoalRequest without
+ * the label (an encrypted name column, so never staged as plain text), with the account's id.
+ */
+export const CreateSavingsGoalChangeRequest = AccountGoalRequest.omit({ label: true }).extend({
+  accountId: Uuid,
+});
+export type CreateSavingsGoalChangeRequest = z.infer<typeof CreateSavingsGoalChangeRequest>;
+
+/** `stage_changes` edit of a `savings_goal`: AccountGoalRequest without the label. */
+export const UpdateSavingsGoalChangeRequest = AccountGoalRequest.omit({ label: true });
+export type UpdateSavingsGoalChangeRequest = z.infer<typeof UpdateSavingsGoalChangeRequest>;

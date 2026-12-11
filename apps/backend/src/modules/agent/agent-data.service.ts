@@ -9,8 +9,10 @@ import {
 import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
 import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
 import {
+  MAX_BALANCE_ROWS,
   MAX_BUDGET_ENTRY_ROWS,
   MAX_INVOICE_ROWS,
+  MAX_SAVINGS_GOAL_ROWS,
   MAX_WORK_LOG_ROWS,
   monthLabel,
   parseMonth,
@@ -18,10 +20,12 @@ import {
 import type {
   AccountCoverage,
   AccountSnapshotRow,
+  McpBalancePage,
   McpFinancialData,
   McpBudgetEntryPage,
   McpInvoice,
   McpInvoicePage,
+  McpSavingsGoal,
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogPage,
@@ -34,6 +38,7 @@ import type { FindOptionsSelect, FindOptionsWhere, Repository } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { Invoice } from "../../entities/invoice.entity";
@@ -72,6 +77,30 @@ const ACCOUNT_COLUMNS = {
   promoZeroPercentUntil: true,
   createdAt: true,
 } as const satisfies FindOptionsSelect<Account>;
+
+/** Savings goal columns list_savings_goals needs. */
+const SAVINGS_GOAL_COLUMNS = {
+  id: true,
+  accountId: true,
+  targetAmount: true,
+  targetDate: true,
+  label: true,
+  updatedAt: true,
+} as const satisfies FindOptionsSelect<AccountGoal>;
+
+/** The savings goals the service reads. */
+type AccountGoalReads = Pick<Repository<AccountGoal>, "find">;
+
+const RawBalanceRow = z.object({
+  id: z.union([z.number(), z.string()]),
+  accountId: z.string(),
+  year: z.union([z.number(), z.string()]),
+  month: z.union([z.number(), z.string()]),
+  value: z.union([z.number(), z.string()]),
+  source: z.string(),
+  updatedAt: z.union([z.date(), z.string()]),
+  total: z.union([z.number(), z.string()]),
+});
 
 /** TAX_RECORD_COLUMNS minus notes, for the query builder. Never a receipt column. */
 const MCP_TAX_RECORD_SELECT = [
@@ -240,6 +269,8 @@ export class AgentDataService implements McpUserDataProvider {
     private readonly invoiceRepository: InvoiceReads,
     @InjectRepository(InvoicingSettings)
     private readonly invoicingSettingsRepository: InvoicingSettingsReads,
+    @InjectRepository(AccountGoal)
+    private readonly accountGoalRepository: AccountGoalReads,
   ) {}
 
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
@@ -269,6 +300,72 @@ export class AgentDataService implements McpUserDataProvider {
       // web reads them (system audit leftovers, items 3 and 6).
       repaymentType: a.repaymentType ?? null,
       promoZeroPercentUntil: a.promoZeroPercentUntil ?? null,
+    }));
+  }
+
+  async getBalances(
+    userId: string,
+    range: MonthRange & { accountIds?: ReadonlyArray<string>; limit: number },
+  ): Promise<McpBalancePage> {
+    const from = parseMonth(range.from);
+    const to = parseMonth(range.to);
+    if (from === null || to === null || from > to) {
+      return { balances: [], total: 0 };
+    }
+    const params: Array<unknown> = [userId, from, to];
+    let accounts = "";
+    if (range.accountIds) {
+      const ids = [...new Set(range.accountIds.filter((id) => UUID_PATTERN.test(id)))].map((id) =>
+        id.toLowerCase(),
+      );
+      if (ids.length === 0) {
+        return { balances: [], total: 0 };
+      }
+      params.push(ids);
+      accounts = ' AND d."account_id" = ANY($5::uuid[])';
+    }
+    params.splice(3, 0, Math.min(Math.max(Math.trunc(range.limit) || 1, 1), MAX_BALANCE_ROWS));
+    // Bounded in SQL, with a count of every match (same user filter) so the total stays honest.
+    const rows = parseRows(
+      "agent.balances",
+      RawBalanceRow,
+      await this.accountDetailRepository.query(
+        `SELECT d."id", d."account_id" AS "accountId", d."year", d."month", d."value", d."source",
+                d."updated_at" AS "updatedAt", COUNT(*) OVER () AS "total"
+           ${ownedDetails(`${accounts} AND ${MONTH_INDEX} BETWEEN $2 AND $3`)}
+          ORDER BY d."year", d."month", d."account_id"
+          LIMIT $4`,
+        params,
+      ),
+    );
+    return {
+      balances: rows.map((r) => ({
+        id: String(r.id),
+        accountId: String(r.accountId),
+        year: Number(r.year),
+        month: Number(r.month),
+        value: Number(r.value),
+        source: r.source,
+        updatedAt: new Date(r.updatedAt).toISOString(),
+      })),
+      total: rows.length === 0 ? 0 : Number(rows[0]?.total),
+    };
+  }
+
+  async getSavingsGoals(userId: string): Promise<Array<McpSavingsGoal>> {
+    const goals = await this.accountGoalRepository.find({
+      where: { userId },
+      select: SAVINGS_GOAL_COLUMNS,
+      order: { createdAt: "ASC", id: "ASC" },
+      take: MAX_SAVINGS_GOAL_ROWS,
+    });
+    return goals.map((g) => ({
+      id: g.id,
+      accountId: g.accountId,
+      targetAmount: g.targetAmount == null ? null : Number(g.targetAmount),
+      targetDate: g.targetDate ?? null,
+      label: g.label ?? null,
+      updatedAt: g.updatedAt.toISOString(),
     }));
   }
 

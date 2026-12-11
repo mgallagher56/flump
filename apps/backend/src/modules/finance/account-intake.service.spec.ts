@@ -7,8 +7,9 @@ import type { Account } from "../../entities/account.entity";
 import type { BankConnection } from "../../entities/bank-connection.entity";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { at } from "../../testing/must";
-import { AccountIntakeService, newAccountFields } from "./account-intake.service";
-import type { UpdateAccountDto } from "./account-intake.service";
+import { AccountIntakeService } from "./account-intake.service";
+import { newAccountFields } from "./account-writes";
+import type { UpdateAccountDto } from "./account-writes";
 
 /** Builds the service over test doubles, which stand in for the TypeORM repositories. */
 const intakeOver = (

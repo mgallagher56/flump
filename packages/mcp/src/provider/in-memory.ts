@@ -8,15 +8,23 @@ import type { BuildContextPackInput, PictureRowSource, TaxRecord } from "@flump/
 import type {
   AccountCoverage,
   AccountSnapshotRow,
+  McpBalance,
   McpBudgetEntry,
   McpFinancialData,
   McpInvoice,
+  McpSavingsGoal,
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogEntry,
   MonthRange,
 } from "../types.js";
-import { MAX_BUDGET_ENTRY_ROWS, MAX_INVOICE_ROWS, MAX_WORK_LOG_ROWS } from "../types.js";
+import {
+  MAX_BALANCE_ROWS,
+  MAX_BUDGET_ENTRY_ROWS,
+  MAX_INVOICE_ROWS,
+  MAX_SAVINGS_GOAL_ROWS,
+  MAX_WORK_LOG_ROWS,
+} from "../types.js";
 
 /** Month index (year * 12 + month - 1); "YYYY-MM" strings compare the same way. */
 export const monthIndex = (year: number, month: number): number => year * 12 + (month - 1);
@@ -44,6 +52,7 @@ export type InMemoryDataSet = BuildContextPackInput & {
   workLogEntries?: ReadonlyArray<McpWorkLogEntry>;
   invoices?: ReadonlyArray<McpInvoice>;
   invoicingSettingsUpdatedAt?: string | null;
+  savingsGoals?: ReadonlyArray<McpSavingsGoal>;
 };
 
 /**
@@ -229,6 +238,47 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         total: matches.length,
         settingsUpdatedAt: data.invoicingSettingsUpdatedAt ?? null,
       };
+    },
+    async getBalances(userId, { from, to, accountIds, limit }) {
+      const lo = parseMonth(from);
+      const hi = parseMonth(to);
+      if (lo === null || hi === null || lo > hi) {
+        return { balances: [], total: 0 };
+      }
+      const wanted = accountIds ? new Set(accountIds) : null;
+      const matches: Array<McpBalance> = ((await load(userId)).accountDetails ?? [])
+        .flatMap((d) => {
+          const accountId = String(d.accountId ?? d.account_id ?? "");
+          const index = monthIndex(Number(d.year), Number(d.month));
+          if (index < lo || index > hi || (wanted && !wanted.has(accountId))) {
+            return [];
+          }
+          return [
+            {
+              id: String(d.id ?? ""),
+              accountId,
+              year: Number(d.year),
+              month: Number(d.month),
+              value: Number(d.value),
+              source: typeof d.source === "string" ? d.source : "manual",
+              updatedAt: typeof d.updatedAt === "string" ? d.updatedAt : FIXTURE_UPDATED_AT,
+            },
+          ];
+        })
+        .sort(
+          (a, b) =>
+            monthIndex(a.year, a.month) - monthIndex(b.year, b.month) ||
+            a.accountId.localeCompare(b.accountId),
+        );
+      return {
+        balances: matches.slice(0, Math.min(limit, MAX_BALANCE_ROWS)),
+        total: matches.length,
+      };
+    },
+    async getSavingsGoals(userId) {
+      return ((await load(userId)).savingsGoals ?? [])
+        .slice(0, MAX_SAVINGS_GOAL_ROWS)
+        .map((g) => ({ ...g }));
     },
   };
 }

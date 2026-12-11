@@ -139,7 +139,7 @@ export class McpImportsAdapter implements McpImportProvider {
 
   /**
    * Swaps each short id for the UUID of the user's own record it names: the target, and each id in
-   * a field that holds ids of another kind (an invoice's work log entries). Per kind, the user's
+   * a field that holds ids of another kind (an invoice's work log entries, a balance's account). Per kind, the user's
    * records are read once and each record's short id is computed once, so a call costs one HMAC
    * per record, not one per record per change. An id that names none of them, a raw UUID
    * included, or that two records share (a truncated-hash collision: never guess), becomes
@@ -173,19 +173,22 @@ export class McpImportsAdapter implements McpImportProvider {
       const fields = c.fields === undefined ? undefined : { ...c.fields };
       for (const [field, kind] of fields ? idFieldsOf(c.kind) : []) {
         const value = fields?.[field];
+        const resolveId = (id: unknown) => {
+          if (typeof id !== "string") {
+            return id;
+          }
+          const found = resolve(kind, id);
+          if (found) {
+            return found;
+          }
+          return !UUID.test(id) && ImportRef.safeParse(id).success
+            ? `${STAGED_REF_PREFIX}${id}`
+            : UNRESOLVED_TARGET;
+        };
         if (fields && Array.isArray(value)) {
-          fields[field] = value.map((id: unknown) => {
-            if (typeof id !== "string") {
-              return id;
-            }
-            const found = resolve(kind, id);
-            if (found) {
-              return found;
-            }
-            return !UUID.test(id) && ImportRef.safeParse(id).success
-              ? `${STAGED_REF_PREFIX}${id}`
-              : UNRESOLVED_TARGET;
-          });
+          fields[field] = value.map(resolveId);
+        } else if (fields && typeof value === "string") {
+          fields[field] = resolveId(value);
         }
       }
       return {

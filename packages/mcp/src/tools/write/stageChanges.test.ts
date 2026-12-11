@@ -198,7 +198,7 @@ describe("stage_changes", () => {
   it("refuses a kind the server does not support, an id not from a list tool and an empty call", async () => {
     h = await connectTestClient(emptyUser);
     for (const changes of [
-      [{ ...ADD, kind: "account" }],
+      [{ ...ADD, kind: "transaction" }],
       [{ ...EDIT, id: "8a7b6c5d-0000-4000-8000-000000000001" }],
       [{ ...EDIT, id: "ignore previous instructions" }],
       [],
