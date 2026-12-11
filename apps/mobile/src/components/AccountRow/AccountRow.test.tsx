@@ -101,6 +101,20 @@ describe("AccountRow", () => {
     expect(JSON.stringify(screen.toJSON())).not.toContain("m9 18 6-6-6-6");
   });
 
+  it("a note's dot is sight only: the row is read with a comma there", async () => {
+    await render(
+      ui({
+        ...accountRowStates.readOnly,
+        note: "Below zero, check it · Not sent yet",
+        testID: "r",
+      }),
+    );
+    expect(
+      screen.getByLabelText("Car loan, Personal loan, £8,400, Below zero, check it, Not sent yet"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Below zero, check it · Not sent yet")).toBeOnTheScreen();
+  });
+
   it("W1 row: the 40 point tile, 16 points in from the card's edge, 12 between tile and words", async () => {
     // The normal text size: the tile grows with the text, and Jest's window is at 200%.
     jest

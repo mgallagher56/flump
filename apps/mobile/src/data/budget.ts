@@ -23,7 +23,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
-import { fieldValues, localRowId, valuesReplaced } from "./outbox";
+import { fieldValues, isLocalRow, localRowId, valuesReplaced } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 import { writeAnswer } from "./writeAnswer";
@@ -250,16 +250,23 @@ export function useBudgetWrites(): BudgetWrites {
   const update = useCallback(
     async (id: string, change: BudgetEntryUpdate): Promise<BudgetWriteResult> => {
       const current = queryClient.getQueryData<BudgetEntries>(key)?.find((row) => row.id === id);
-      if (later) {
+      // A row added offline and not yet given its id, or one with a change still waiting, takes
+      // this change in turn behind it, online too: never sent under a local id, never overtaking.
+      const queue =
+        later ?? (outbox && (isLocalRow(id) || outbox.outbox.waitsFor(id)) ? outbox.outbox : null);
+      if (queue) {
         try {
           const body = UpdateBudgetEntryRequest.parse(change);
-          await later.update({
+          await queue.update({
             kind: "budget.update",
             target: id,
             body,
             base: valuesReplaced(fieldValues(current), body),
             version: current?.updatedAt ?? null,
           });
+          if (!later) {
+            void queue.flush();
+          }
           return "saved";
         } catch {
           return "failed";
@@ -277,19 +284,28 @@ export function useBudgetWrites(): BudgetWrites {
         return "conflict";
       }
     },
-    [api, later, queryClient, setRows],
+    [api, later, outbox, queryClient, setRows],
   );
   const remove = useCallback(
     async (id: string): Promise<BudgetWriteResult> => {
       const waitingAdd = outbox?.outbox
         .getState()
         .edits.find((edit) => edit.kind === "budget.add" && edit.target === id);
-      if (waitingAdd && waitingAdd.sentAt === undefined) {
-        // Never sent: dropping it is the whole delete, online or not.
+      if (waitingAdd) {
+        const neverSaved =
+          waitingAdd.sentAt === undefined ||
+          waitingAdd.check?.reason === "refused" ||
+          waitingAdd.check?.reason === "gone";
+        if (!neverSaved || outbox?.outbox.isSending(waitingAdd.id)) {
+          // It may be with Flump already, under an id this phone does not know yet: deleting it
+          // waits until its answer is in (or the person has said whether it was added).
+          return "failed";
+        }
+        // Never saved: dropping it is the whole delete, online or not.
         await outbox?.outbox.discard(waitingAdd.id);
         return "saved";
       }
-      if (later) {
+      if (later || isLocalRow(id)) {
         return "failed";
       }
       try {
@@ -298,6 +314,8 @@ export function useBudgetWrites(): BudgetWrites {
         // The row stays: the server still has it.
         return "failed";
       }
+      // A change to it still waiting has nothing left to change.
+      await outbox?.outbox.forget(id);
       await setRows((rows) => rows.filter((row) => row.id !== id));
       return "saved";
     },

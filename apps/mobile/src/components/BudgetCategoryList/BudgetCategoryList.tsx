@@ -205,7 +205,10 @@ function EntryLine({
   return (
     <View
       accessible
-      accessibilityLabel={[entry.name, figure, entry.source].filter(Boolean).join(", ")}
+      // A source's "·" is sight only; a screen reader hears commas.
+      accessibilityLabel={[entry.name, figure, entry.source?.replaceAll(" · ", ", ")]
+        .filter(Boolean)
+        .join(", ")}
       style={styles.entry}
       testID={`${testID}-entry-${entry.id}`}
     >

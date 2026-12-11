@@ -73,8 +73,13 @@ export function AccountRow({
   const spokenBalance = masked
     ? HIDE_AMOUNTS.spoken
     : formatWholePounds(figure).replace(/^-/, "minus ");
-  // The type line's "·" is sight only; a screen reader hears commas.
-  const spoken = [name, typeLine?.replaceAll(" · ", ", "), showBalance ? spokenBalance : null, note]
+  // The type line's and the note's "·" is sight only; a screen reader hears commas.
+  const spoken = [
+    name,
+    typeLine?.replaceAll(" · ", ", "),
+    showBalance ? spokenBalance : null,
+    note?.replaceAll(" · ", ", "),
+  ]
     .filter(Boolean)
     .join(", ");
   const balanceFigure = (

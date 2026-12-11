@@ -25,7 +25,10 @@ export interface SavedFiguresFrameProps {
    * keeps some changes to send later (11 December 2026), that some are kept and how many wait.
    */
   changesNote?: string;
-  /** Shown above the screen online and offline: the changes kept here that need the person. */
+  /**
+   * The changes kept here that need the person: inside the notice's box offline (one notice on the
+   * page), in their own place above the screen online.
+   */
   checks?: ReactNode;
   /** The screen showing the saved figures. */
   children?: ReactNode;
@@ -72,9 +75,10 @@ export function SavedFiguresFrame({
               onPress={onTryAgain}
             />
           </View>
+          {checks}
         </View>
       )}
-      {checks}
+      {message === null ? checks : null}
       <View style={styles.body}>{children}</View>
     </View>
   );

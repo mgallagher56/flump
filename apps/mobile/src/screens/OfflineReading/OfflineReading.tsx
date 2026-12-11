@@ -116,7 +116,9 @@ export function OfflineReading({
       checking={shell.checking ?? false}
       onTryAgain={shell.tryAgainQuietly ?? shell.retry}
       changesNote={changesNote}
-      checks={checks.length > 0 ? <ChangesToCheck items={checks} /> : null}
+      checks={
+        checks.length > 0 ? <ChangesToCheck items={checks} framed={savedAt === null} /> : null
+      }
     >
       {children}
     </SavedFiguresFrame>

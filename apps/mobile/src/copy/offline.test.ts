@@ -1,4 +1,4 @@
-import { OFFLINE_EDITS, signOutWithWaiting } from "./offline";
+import { OFFLINE_EDITS, rowNotes, signOutWithWaiting } from "./offline";
 
 describe("offline edits copy", () => {
   it("the sign-out confirmation leads with the changes it deletes, and is unchanged with none", () => {
@@ -18,7 +18,19 @@ describe("offline edits copy", () => {
     expect(OFFLINE_EDITS.waiting(2)).toBe(
       "2 changes are not sent yet. They are sent when you reconnect.",
     );
-    expect(OFFLINE_EDITS.moreToCheck(1)).toBe("1 more change to check after this one.");
-    expect(OFFLINE_EDITS.moreToCheck(2)).toBe("2 more changes to check after this one.");
+    expect(OFFLINE_EDITS.toCheck(1)).toBe(
+      "1 change made on this phone needs you to choose what happens to it.",
+    );
+    expect(OFFLINE_EDITS.toCheck(2)).toBe(
+      "2 changes made on this phone need you to choose what happens to them.",
+    );
+  });
+
+  it("a row's notes share one line split by a dot, and there is no line with none", () => {
+    expect(rowNotes(["Linked to your pay", null, OFFLINE_EDITS.notSent])).toBe(
+      "Linked to your pay · Not sent yet",
+    );
+    expect(rowNotes([undefined, OFFLINE_EDITS.notSent])).toBe("Not sent yet");
+    expect(rowNotes([null, undefined, ""])).toBeNull();
   });
 });

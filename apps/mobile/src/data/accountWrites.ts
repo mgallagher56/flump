@@ -265,14 +265,26 @@ export function useAccountWrites(): AccountWrites {
       create: (body, key) => settle(() => postAccount(api, body, key), queryClient),
       createMortgageWithProperty: (body, key) =>
         settle(() => postMortgageWithProperty(api, body, key), queryClient),
-      update: (id, body, updatedAt) =>
-        later
-          ? updateLater(later, queryClient, id, body, updatedAt)
-          : settle(() => patchAccount(api, id, body, updatedAt), queryClient),
+      update: async (id, body, updatedAt) => {
+        if (later) {
+          return updateLater(later, queryClient, id, body, updatedAt);
+        }
+        if (outbox?.outbox.waitsFor(id)) {
+          // A change made offline still waits for this account: this one goes in turn behind it.
+          const result = await updateLater(outbox.outbox, queryClient, id, body, updatedAt);
+          void outbox.outbox.flush();
+          return result;
+        }
+        return settle(() => patchAccount(api, id, body, updatedAt), queryClient);
+      },
       remove: (id) =>
         settle(() => deleteAccountById(api, id), queryClient, {
           awaitRefresh: false,
-          landed: () => dropAccount(queryClient, id),
+          landed: () => {
+            dropAccount(queryClient, id);
+            // A change to it still waiting has nothing left to change.
+            void outbox?.outbox.forget(id);
+          },
         }),
       saveHomePair: (body, key) => settle(() => postHomePair(api, body, key), queryClient),
       removeHomePair: (body, ids) =>
@@ -285,6 +297,6 @@ export function useAccountWrites(): AccountWrites {
           },
         }),
     }),
-    [api, later, queryClient],
+    [api, later, outbox, queryClient],
   );
 }

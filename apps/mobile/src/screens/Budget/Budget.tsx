@@ -62,7 +62,7 @@ import {
 } from "../../copy/budget";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
-import { OFFLINE_EDITS } from "../../copy/offline";
+import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useBudgetEntriesQuery, useBudgetWrites } from "../../data/budget";
 import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
@@ -1062,6 +1062,5 @@ function Runway({ page }: { page: BudgetPageState }) {
 
 /** A row's note with "Not sent yet" after it while a change to it is kept on this phone. */
 function withNotSent(note: string | undefined | null, waiting: boolean): string | undefined {
-  const parts = [note ?? undefined, waiting ? OFFLINE_EDITS.notSent : undefined].filter(Boolean);
-  return parts.length > 0 ? parts.join(". ") : undefined;
+  return rowNotes([note, waiting ? OFFLINE_EDITS.notSent : null]) ?? undefined;
 }
