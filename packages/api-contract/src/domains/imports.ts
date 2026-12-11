@@ -303,6 +303,12 @@ const ChangePreviewRow = z.strictObject({
   code: ChangeValidationCode.optional(),
   /** An add that matches a record the user already has (same date, hours, rate and text). */
   possibleDuplicate: z.boolean(),
+  /**
+   * The refs of other ready rows of the set whose staged values this row's figures use (a draft
+   * invoice's totals from a work log edit of an entry it names). The commit refuses this row
+   * ticked without them (`requires_change` in `import_conflict`). An older backend sends none.
+   */
+  requires: z.array(ImportRef).default([]),
   title: z.string(),
   fields: z.array(
     z.strictObject({

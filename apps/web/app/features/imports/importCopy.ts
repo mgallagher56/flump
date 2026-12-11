@@ -317,6 +317,12 @@ const DUPLICATE_MATCH = new Map([
 export const duplicateNote = (kind: string) =>
   `${DUPLICATE_MATCH.get(kind) ?? "A matching record is already in Flump."} This one is not ticked, so it is skipped unless you tick it.`;
 
+/** The note on a change whose figures use other changes in the list (`requires`). */
+export const requiresNote = (kind: string) =>
+  kind === "invoice"
+    ? "These totals use a work log change in this list, so this draft is saved only with that change."
+    : "This change uses another change in this list, so it is saved only with that change.";
+
 /** Why a conflict or blocked change cannot be saved, in plain words. */
 export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: string }): string {
   if (row.code === "locked" && row.kind === "invoice") {
@@ -335,7 +341,7 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     case "has_receipt":
       return "This record has a receipt attached, so it cannot be deleted here.";
     case "entry_linked":
-      return "A work log entry on this invoice is now on another invoice, so it cannot be saved.";
+      return "A work log entry on this invoice is now on another invoice, so this change cannot be saved.";
     case "no_change":
       return "This change matches what is already saved.";
     case "kind_not_available":

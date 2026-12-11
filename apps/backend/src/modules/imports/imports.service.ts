@@ -946,7 +946,7 @@ export class ImportsService {
       });
     }
 
-    const undo = await applyChanges(this.handlers, m, userId, ticked);
+    const undo = await applyChanges(this.handlers, m, userId, ticked, changes);
 
     batch.status = "committed";
     batch.committedAt = now;

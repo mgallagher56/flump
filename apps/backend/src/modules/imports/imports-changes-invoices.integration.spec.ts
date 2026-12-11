@@ -49,6 +49,9 @@ const edit = (
   fields,
 });
 
+const subtotalOf = (preview: Awaited<ReturnType<ImportsService["preview"]>>) =>
+  preview.changes[0]?.fields.find((field) => field.name === "subtotal")?.after;
+
 interface InvoiceRow {
   id: string;
   invoiceNumber: string;
@@ -841,6 +844,69 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
+    const hoursOf = async (id: string) =>
+      Number(must(await ds.getRepository(WorkLogEntry).findOneBy({ id })).hoursWorked);
+
+    /** Stages a new draft over W1 and W2 and a work log edit of W1 to 8 hours. */
+    const stageDraftAndEdit = async (key: string) => {
+      const now = new Date();
+      const seeded = await seed();
+      const w1Row = must(await ds.getRepository(WorkLogEntry).findOneBy({ id: seeded.w1 }));
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: key,
+          changes: [
+            add("inv", [seeded.w1, seeded.w2]),
+            {
+              ref: "wl",
+              kind: "work_log",
+              action: "edit",
+              targetId: seeded.w1,
+              version: etagFor(w1Row.updatedAt),
+              fields: { hoursWorked: 8 },
+            },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      return { ...seeded, staged, now };
+    };
+
+    /** Stages and commits a work log edit of W1 (7.5h to 8h) and a new draft naming W1. */
+    const commitEditAndDraft = async (key: string, withSettings: boolean) => {
+      const now = new Date();
+      const seeded = await seed();
+      const w1Row = must(await ds.getRepository(WorkLogEntry).findOneBy({ id: seeded.w1 }));
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: key,
+          changes: [
+            add("inv", [seeded.w1]),
+            {
+              ref: "wl",
+              kind: "work_log",
+              action: "edit",
+              targetId: seeded.w1,
+              version: etagFor(w1Row.updatedAt),
+              fields: { hoursWorked: 8 },
+            },
+            ...(withSettings ? [edit("set", { defaultPaymentTermsDays: 14 })] : []),
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      const rows = withSettings ? ["inv", "wl", "set"] : ["inv", "wl"];
+      await svc.commit(OWNER_ID, staged.batchId, { rows }, now);
+      const added = must(await ds.getRepository(Invoice).findOneBy({ invoiceNumber: "INV-0003" }));
+      // By hand: 8h x £45 = £360.00 saved on W1, and the draft's total from it.
+      expect(must(await invoice(added.id)).total).toBe(360);
+      return { ...seeded, staged, added, now };
+    };
+
     describe("work log entries across rows of one change set", () => {
       it("saves a work log edit before the draft that takes the entry, with totals from the edited amount", async () => {
         const now = new Date();
@@ -887,6 +953,109 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         expect(must(await invoice(added.id))).toMatchObject({ subtotal: 450.25, total: 450.25 });
         expect([await linkOf(w1), await linkOf(w2)]).toEqual([added.id, added.id]);
+      });
+
+      it("refuses a draft saved without the ready work log edit its review totals used, writing nothing", async () => {
+        const { w1, w2, staged, now } = await stageDraftAndEdit("draft-without-edit");
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        // The review names the edit the draft's totals use: 8h x £45 = £360.00 + £90.25 = £450.25.
+        expect(preview.changes.map((c) => [c.ref, c.status, c.requires])).toEqual([
+          ["inv", "ready", ["wl"]],
+          ["wl", "ready", []],
+        ]);
+        expect(subtotalOf(preview)).toBe(450.25);
+        const before = must(await settings());
+        const error = await caught(
+          svc.commit(OWNER_ID, staged.batchId, { rows: ["inv"] }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          code: "import_conflict",
+          conflicts: [{ ref: "inv", code: "requires_change" }],
+        });
+        expect(must(await settings()).next).toBe(before.next);
+        expect([await linkOf(w1), await linkOf(w2)]).toEqual([null, null]);
+        // The edit alone may still be saved.
+        const committed = await svc.commit(OWNER_ID, staged.batchId, { rows: ["wl"] }, now);
+        expect(committed.counts.changes).toMatchObject({ saved: 1 });
+        expect(await hoursOf(w1)).toBe(8);
+      });
+
+      it("shows and saves a draft's totals from the saved amounts when the work log edit it names cannot be saved", async () => {
+        const { w1, staged, now } = await stageDraftAndEdit("draft-edit-stale");
+        // W1 changed after staging (to 7h), so the staged edit is a conflict.
+        const w1Row = must(await ds.getRepository(WorkLogEntry).findOneBy({ id: w1 }));
+        await invoicing.updateWorkLog(OWNER_ID, w1, { hoursWorked: 7 }, w1Row.updatedAt);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((c) => [c.ref, c.status, c.code, c.requires])).toEqual([
+          ["inv", "ready", undefined, []],
+          ["wl", "conflict", "stale_target", []],
+        ]);
+        // By hand from what is saved: 7h x £45 = £315.00, plus W2 £90.25 = £405.25.
+        expect(subtotalOf(preview)).toBe(405.25);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["inv"] }, now);
+        const added = must(
+          await ds.getRepository(Invoice).findOneBy({ invoiceNumber: "INV-0003" }),
+        );
+        expect(must(await invoice(added.id)).subtotal).toBe(405.25);
+      });
+
+      it("undoes a work log edit and a new draft naming its entry: the draft goes and the hours come back", async () => {
+        const { w1, staged, added, now } = await commitEditAndDraft("undo-edit-and-draft", false);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 1, kept: 0 });
+        expect(await invoice(added.id)).toBeUndefined();
+        expect(await linkOf(w1)).toBeNull();
+        // Back to 7.5h x £45 = £337.50, as before the commit.
+        expect(await hoursOf(w1)).toBe(7.5);
+        expect(
+          Number(must(await ds.getRepository(WorkLogEntry).findOneBy({ id: w1 })).amount),
+        ).toBe(337.5);
+      });
+
+      it("undoes a work log edit, a new draft naming its entry and a settings edit of one commit", async () => {
+        const { w1, staged, added, now } = await commitEditAndDraft("undo-edit-draft-set", true);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 2, removed: 1, kept: 0 });
+        expect(await invoice(added.id)).toBeUndefined();
+        expect(await linkOf(w1)).toBeNull();
+        expect(await hoursOf(w1)).toBe(7.5);
+        expect((await invoicing.getSettings(OWNER_ID)).settings.defaultPaymentTermsDays).toBe(30);
+      });
+
+      it("keeps a work log edit on undo when the entry was changed outside the commit after the save", async () => {
+        const { w1, staged, added, now } = await commitEditAndDraft("undo-edit-outside", false);
+        // Another write to W1 after the save (the entry is on the draft, so the form refuses it;
+        // this stands for any write the commit did not make).
+        await ds.query(
+          `UPDATE work_log_entries SET notes = 'Changed elsewhere', updated_at = now() + interval '1 second' WHERE id = $1`,
+          [w1],
+        );
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        // The draft goes (it is as the commit left it); the work log edit is kept, since W1 changed.
+        expect(reverted.revert).toEqual({ restored: 0, removed: 1, kept: 1 });
+        expect(await invoice(added.id)).toBeUndefined();
+        expect(await linkOf(w1)).toBeNull();
+        expect(await hoursOf(w1)).toBe(8);
+        expect(must(await ds.getRepository(WorkLogEntry).findOneBy({ id: w1 })).notes).toBe(
+          "Changed elsewhere",
+        );
+      });
+
+      it("keeps a work log edit on undo when the user took the entry off the draft and edited it", async () => {
+        const { w1, w2, staged, added, now } = await commitEditAndDraft("undo-edit-form", false);
+        const current = must(await ds.getRepository(Invoice).findOneBy({ id: added.id }));
+        await invoicing.updateInvoice(
+          OWNER_ID,
+          added.id,
+          { workLogEntryIds: [w2] },
+          current.updatedAt,
+        );
+        const w1Row = must(await ds.getRepository(WorkLogEntry).findOneBy({ id: w1 }));
+        await invoicing.updateWorkLog(OWNER_ID, w1, { hoursWorked: 9 }, w1Row.updatedAt);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 2 });
+        expect(await hoursOf(w1)).toBe(9);
       });
 
       it("refuses two drafts that name one entry, and a draft naming an entry the set deletes", async () => {

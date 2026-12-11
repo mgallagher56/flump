@@ -177,11 +177,31 @@ describe("ChangeReviewTable", () => {
     const item = within(screen.getByTestId("change-row-i4"));
     expect(
       item.getByText(
-        "A work log entry on this invoice is now on another invoice, so it cannot be saved.",
+        "A work log entry on this invoice is now on another invoice, so this change cannot be saved.",
       ),
     ).toBeDefined();
     expect(item.queryByText(/no longer a draft/)).toBeNull();
     expect(screen.getByTestId<HTMLInputElement>("change-tick-i4").disabled).toBe(true);
+  });
+
+  it("notes on a draft that its totals use a work log change in the list", () => {
+    const row: ChangeRow = {
+      ref: "i5",
+      kind: "invoice",
+      action: "add",
+      status: "ready",
+      title: "Acme Ltd",
+      possibleDuplicate: false,
+      requires: ["w1"],
+      fields: [],
+    };
+    renderTable([row, { ...row, ref: "i6", requires: [] }], new Set(["i5"]));
+    expect(
+      within(screen.getByTestId("change-row-i5")).getByText(
+        "These totals use a work log change in this list, so this draft is saved only with that change.",
+      ),
+    ).toBeDefined();
+    expect(within(screen.getByTestId("change-row-i6")).queryByText(/saved only with/)).toBeNull();
   });
 
   it("says a blocked invoice is no longer a draft", () => {

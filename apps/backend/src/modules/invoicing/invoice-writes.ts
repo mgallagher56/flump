@@ -130,9 +130,30 @@ export async function ensureSettingsRow(em: EntityManager, userId: string): Prom
     .execute();
 }
 
+/** A work log entry a write saved again (to link or unlink it), with its version before and after. */
+export interface EntryMove {
+  id: string;
+  from: Date;
+  to: Date;
+}
+
 export interface InvoiceWrite {
   invoice: Invoice;
   entries: Array<WorkLogEntry>;
+  /** The entries this write linked or unlinked. */
+  moved: Array<EntryMove>;
+}
+
+/** Saves an entry and notes the move from the version it had to the one saved. */
+async function saveEntry(
+  workLogRepo: Repository<WorkLogEntry>,
+  entry: WorkLogEntry,
+  moved: Array<EntryMove>,
+): Promise<WorkLogEntry> {
+  const from = entry.updatedAt;
+  const saved = await workLogRepo.save(entry);
+  moved.push({ id: saved.id, from, to: saved.updatedAt });
+  return saved;
 }
 
 export async function createInvoiceIn(
@@ -211,12 +232,13 @@ export async function createInvoiceIn(
   );
 
   const updatedEntries: Array<WorkLogEntry> = [];
+  const moved: Array<EntryMove> = [];
   for (const entry of entries) {
     entry.invoiceId = createdInvoice.id;
-    updatedEntries.push(await workLogRepo.save(entry));
+    updatedEntries.push(await saveEntry(workLogRepo, entry, moved));
   }
 
-  return { invoice: createdInvoice, entries: updatedEntries };
+  return { invoice: createdInvoice, entries: updatedEntries, moved };
 }
 
 export async function updateInvoiceIn(
@@ -249,6 +271,7 @@ export async function updateInvoiceIn(
   }
 
   let entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
+  const moved: Array<EntryMove> = [];
 
   if (input.workLogEntryIds !== undefined) {
     const uniqueEntryIds = [...new Set(input.workLogEntryIds)];
@@ -281,14 +304,14 @@ export async function updateInvoiceIn(
     for (const oldEntry of entries) {
       if (!requestedIdSet.has(oldEntry.id)) {
         oldEntry.invoiceId = null;
-        await workLogRepo.save(oldEntry);
+        await saveEntry(workLogRepo, oldEntry, moved);
       }
     }
     const nextEntries: Array<WorkLogEntry> = [];
     for (const reqEntry of requestedEntries) {
       if (reqEntry.invoiceId !== invoice.id) {
         reqEntry.invoiceId = invoice.id;
-        nextEntries.push(await workLogRepo.save(reqEntry));
+        nextEntries.push(await saveEntry(workLogRepo, reqEntry, moved));
       } else {
         nextEntries.push(reqEntry);
       }
@@ -326,7 +349,7 @@ export async function updateInvoiceIn(
   invoice.total = totals.total;
 
   const saved = await invoiceRepo.save(invoice);
-  return { invoice: saved, entries };
+  return { invoice: saved, entries, moved };
 }
 
 /**
@@ -340,7 +363,7 @@ export async function deleteInvoiceIn(
   userId: string,
   id: string,
   expected?: Date,
-): Promise<{ invoice: Invoice; entryIds: Array<string> }> {
+): Promise<{ invoice: Invoice; entryIds: Array<string>; moved: Array<EntryMove> }> {
   const workLogRepo = em.getRepository(WorkLogEntry);
   const invoiceRepo = em.getRepository(Invoice);
 
@@ -371,13 +394,14 @@ export async function deleteInvoiceIn(
     userId,
     linked.map((entry) => entry.id),
   );
+  const moved: Array<EntryMove> = [];
   for (const entry of entries) {
     entry.invoiceId = null;
-    await workLogRepo.save(entry);
+    await saveEntry(workLogRepo, entry, moved);
   }
 
   await invoiceRepo.delete({ id, userId });
-  return { invoice, entryIds: entries.map((entry) => entry.id) };
+  return { invoice, entryIds: entries.map((entry) => entry.id), moved };
 }
 
 export async function updateSettingsIn(

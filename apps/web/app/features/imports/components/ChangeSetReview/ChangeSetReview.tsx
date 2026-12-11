@@ -49,6 +49,7 @@ import {
   keepReadyTicks,
   tickedDeletes,
   tickedRefs,
+  toggleChange,
   undoDeadline,
 } from "../../importModel";
 import type { ImportBatch, ImportPreview } from "../../importModel";
@@ -313,17 +314,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         changed={changed}
         changes={changes}
         disabled={committing}
-        onToggle={(ref, checked) =>
-          setTicked((prev) => {
-            const next = new Set(prev);
-            if (checked) {
-              next.add(ref);
-            } else {
-              next.delete(ref);
-            }
-            return next;
-          })
-        }
+        onToggle={(ref, checked) => setTicked((prev) => toggleChange(changes, prev, ref, checked))}
         ticked={ticked}
       />
 

@@ -137,6 +137,8 @@ export interface ChangePreview {
   status: "ready" | "conflict" | "blocked";
   code?: ChangeValidationCode;
   possibleDuplicate: boolean;
+  /** Ready rows of the set whose staged values this row's review uses: saved only with them. */
+  requires: Array<string>;
   title: string;
   fields: Array<{
     name: string;

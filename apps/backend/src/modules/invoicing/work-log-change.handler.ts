@@ -250,6 +250,24 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
     return { snapshot: toSnapshot(deleted) };
   },
 
+  async settleUndo(em, userId, entry) {
+    // A new or edited draft in the same commit links the entry after this edit, which saves it
+    // again, so the version the edit wrote is gone by the end of the commit and the undo would
+    // keep the edit as changed since. Nothing outside the commit can write the entry while it
+    // runs (the per-user lock), so the version at its end is the one the undo checks. A delete
+    // has no version to settle.
+    if (entry.action === "delete") {
+      return entry;
+    }
+    const row = await em
+      .getRepository(WorkLogEntry)
+      .findOne({ where: { id: entry.targetId, userId }, select: { id: true, updatedAt: true } });
+    if (!row || etagFor(row.updatedAt) === entry.writtenEtag) {
+      return entry;
+    }
+    return { ...entry, writtenEtag: etagFor(row.updatedAt) };
+  },
+
   async restore(em, userId, raw) {
     const snapshot = WorkLogSnapshot.parse(raw);
     const repo = em.getRepository(WorkLogEntry);

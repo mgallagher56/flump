@@ -11487,6 +11487,14 @@
                             "pattern": "^[A-Za-z0-9_.-]{1,64}$",
                             "type": "string"
                           },
+                          "requires": {
+                            "default": [],
+                            "items": {
+                              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "status": {
                             "enum": ["ready", "conflict", "blocked"],
                             "type": "string"
@@ -11501,6 +11509,7 @@
                           "action",
                           "status",
                           "possibleDuplicate",
+                          "requires",
                           "title",
                           "fields"
                         ],

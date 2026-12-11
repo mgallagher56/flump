@@ -8,10 +8,12 @@ import {
   CHANGE_EXPIRED_BATCH,
   CHANGE_PREVIEW,
   CHANGE_PREVIEW_AFTER_CONFLICT,
+  CHANGE_ROWS,
   CHANGE_REVERTED_BATCH,
   CHANGE_STAGED_BATCH,
   changePreview,
   COMMITTED_BATCH,
+  INVOICE_ENTRY_SWAP,
   PREVIEW,
   REVERTED_BATCH,
 } from "../../fixtures";
@@ -151,6 +153,21 @@ describe("ChangeSetReview", () => {
       "your records are as they were",
     );
     expect(actions.previewChanges).not.toHaveBeenCalled();
+  });
+
+  it("ticks and unticks a draft together with the work log change its totals use", async () => {
+    const user = userEvent.setup();
+    const draft = { ...INVOICE_ENTRY_SWAP, ref: "i1", requires: ["c3"] };
+    const actions = renderPage({ initialPreview: changePreview([draft, ...CHANGE_ROWS]) });
+    expect([tick("i1").checked, tick("c3").checked]).toEqual([true, true]);
+    await user.click(tick("c3"));
+    expect([tick("i1").checked, tick("c3").checked]).toEqual([false, false]);
+    await user.click(tick("i1"));
+    expect([tick("i1").checked, tick("c3").checked]).toEqual([true, true]);
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    await user.click(screen.getByTestId("import-commit"));
+    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], false);
   });
 
   it("disables saving when nothing is ticked", async () => {
