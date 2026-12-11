@@ -5,6 +5,7 @@ import { buildCsp } from "./security";
 import {
   headersFile,
   inlineScriptHashes,
+  scriptHash,
   pageOutputFile,
   redirectsFile,
   uniqueHashes,
@@ -42,6 +43,11 @@ describe("inlineScriptHashes", () => {
       `<SCRIPT SRC="/a.js"></SCRIPT>`,
     ].join("");
     expect(inlineScriptHashes(html)).toEqual([HELLO]);
+  });
+
+  it("finds scripts in any tag case and with any end tag form, as the browser does", () => {
+    const html = "<SCRIPT>alert('Hello, world.');</script\t\n bar><Script>x()</SCRIPT >";
+    expect(inlineScriptHashes(html)).toEqual([HELLO, scriptHash("x()")]);
   });
 
   it("changes when one character of the script changes", () => {

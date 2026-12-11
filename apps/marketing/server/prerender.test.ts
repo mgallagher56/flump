@@ -188,13 +188,14 @@ describe("prerender", () => {
     expect(new Set(cspScriptHashes(read(dist, "_headers")))).toEqual(parsed);
   });
 
-  it("fails the build when an inline script has no hash in the CSP", async () => {
-    // The hash pattern reads `data-src=` as a src and skips the script; the parser does not.
+  it("lists a script whose attributes only look like a src, as the browser runs it", async () => {
+    // `data-src=` is not a src: the browser runs the script inline, so the CSP must list its hash.
     const brandBook = BRAND_BOOK.replace("<script>", '<script data-src="x">');
     const dist = fixtureDist(brandBook);
     dists.push(dist);
-    await expect(prerender({}, NOW, { dist })).rejects.toThrow(
-      /brand-book\/index\.html has inline scripts the CSP does not list/,
-    );
+    await prerender({}, NOW, { dist });
+    const hashes = parsedInlineScripts(brandBook).map(scriptHash);
+    expect(hashes).toHaveLength(1);
+    expect(cspScriptHashes(read(dist, "_headers"))).toContain(hashes[0]);
   });
 });

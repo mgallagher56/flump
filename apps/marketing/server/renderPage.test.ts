@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
+import { parsedInlineScripts } from "./parsedScripts";
 import { pageDocument } from "./renderPage";
 import type { PageDocumentInput } from "./renderPage";
 import { THEME_MARKER } from "./security";
@@ -43,7 +44,7 @@ describe("pageDocument", () => {
 
   it("leaves the inline scripts bare for the static build, whose CSP lists their hashes", () => {
     const html = pageDocument(input());
-    expect(html.match(/<script>/g)).toHaveLength(2);
+    expect(parsedInlineScripts(html)).toHaveLength(2);
     expect(html).not.toContain("nonce");
     expect(html).not.toContain(THEME_MARKER);
   });
