@@ -363,6 +363,61 @@ jobs:
         if: matrix.build-smoke
         run: bunx turbo run build-storybook:test --filter=@flump/web
 
+  # Story screenshots (owner, 11 Dec 2026): every story tagged `visual`, light and dark, compared
+  # with its baseline in apps/e2e/visual/__stories__, in the same pinned Playwright image as the
+  # local `bun run test:visual:docker -- --stories` (the script itself runs here). It also fails on
+  # a baseline no story takes any more. Before this, the suite only ran locally, so UI changes
+  # merged with stale baselines. To fix a red run: `bun run test:visual:docker:update -- --stories`,
+  # look at every changed picture, commit. A PR that touches nothing a story can render skips it.
+  story-screenshots:
+    name: 🖼️ Story screenshots
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A push to main always runs. On a PR, diff first, so a git error fails the job.
+      - name: 🔎 Did anything a story renders change?
+        id: changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -eo pipefail
+          if [ -z "$BASE_REF" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # --no-renames: a moved file lists its old path too.
+          changed=$(git diff --name-only --no-renames "origin/$BASE_REF...HEAD")
+          if printf '%s\n' "$changed" |
+            grep -Eq '^(apps/web/|apps/marketing/|packages/|apps/e2e/visual/|scripts/visual-docker\.sh$|bun\.lock$|package\.json$|turbo\.json$|\.github/workflows/ci-pipeline\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 🖼️ Compare story screenshots
+        if: steps.changed.outputs.run == 'true'
+        run: bash scripts/visual-docker.sh --stories
+
+      - name: 📎 Upload story diffs
+        if: failure() && steps.changed.outputs.run == 'true'
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: story-screenshot-diffs
+          path: apps/e2e/test-results-stories
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Playwright smoke suite (apps/e2e): the built backend, web and marketing apps against a real
   # Postgres, signed in through the test-only cookie session (E2E_DEV_SESSION, development
   # builds only; see apps/e2e/README.md). Playwright starts the three servers itself.

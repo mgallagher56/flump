@@ -1,7 +1,7 @@
 /// <reference types="vite-plus/test" />
 /// <reference types="vite-plus/client" />
 
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +56,20 @@ function storyShotPath(
     process.env.VITE_SB_THEME || "light",
     `${area}--${stem}--${shot}${data.ext}`,
   );
+}
+
+/**
+ * The baseline path for a story shot. When scripts/visual-docker.sh sets STORY_SHOT_MANIFEST, each
+ * path is also listed there, so the script can find baselines no story takes any more (a removed
+ * or renamed story leaves its picture behind otherwise).
+ */
+function storyBaselinePath(data: Parameters<typeof storyShotPath>[1]): string {
+  const path = storyShotPath("apps/e2e/visual/__stories__", data);
+  const manifest = process.env.STORY_SHOT_MANIFEST;
+  if (manifest) {
+    appendFileSync(manifest, `${relative(repoRoot, path)}\n`);
+  }
+  return path;
 }
 
 const marketingRequire = createRequire(`${import.meta.dirname}/../marketing/package.json`);
@@ -255,8 +269,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
                 toMatchScreenshot: {
                   comparatorName: "pixelmatch",
                   comparatorOptions: { threshold: 0.015, allowedMismatchedPixels: 100 },
-                  resolveScreenshotPath: (data) =>
-                    storyShotPath("apps/e2e/visual/__stories__", data),
+                  resolveScreenshotPath: storyBaselinePath,
                   // Diffs and actual shots, copied out by scripts/visual-docker.sh.
                   resolveDiffPath: (data) => storyShotPath("apps/e2e/test-results-stories", data),
                 },
