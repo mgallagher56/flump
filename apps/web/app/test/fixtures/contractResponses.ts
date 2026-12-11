@@ -317,6 +317,9 @@ export function contractBody(method: string, path: string): unknown {
     }
     return /^\/bank-connections\//.test(p) ? { success: true, consentRevoked: false } : success;
   }
+  if (p === "/workspace") {
+    return workspaceFixture;
+  }
   if (p === "/accounts") {
     return m === "GET" ? [accountWithDetailsFixture] : accountFixture;
   }
