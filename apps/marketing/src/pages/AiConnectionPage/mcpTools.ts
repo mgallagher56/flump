@@ -37,6 +37,18 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
       "Lists your saved accounts with a generic label, category and balance. Mortgages show the remaining term and fixed-rate end date when you have recorded them.",
   },
   {
+    name: "list_balances",
+    kind: "read",
+    description:
+      "The month-end balances you have recorded for your accounts over a range of months, and whether each came from you or your bank.",
+  },
+  {
+    name: "list_savings_goals",
+    kind: "read",
+    description:
+      "Your savings goals: the account, target amount and target date. What a goal is for is sent only with full read access.",
+  },
+  {
     name: "get_budget_summary",
     kind: "read",
     description:
@@ -118,7 +130,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "stage_changes",
     kind: "stage",
     description:
-      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries and draft invoices, and changes to your invoicing settings, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot issue, send, mark paid or void an invoice.",
+      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries, draft invoices, month-end balances and savings goals, changes to your accounts and invoicing settings, and deleting accounts, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot rename an account, delete a bank-connected account, or issue, send, mark paid or void an invoice.",
   },
   {
     name: "get_import_status",

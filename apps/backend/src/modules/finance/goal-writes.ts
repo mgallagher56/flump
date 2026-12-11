@@ -47,11 +47,7 @@ const emptyGoal = (): BadRequestException =>
   });
 
 /** A new goal's fields; a goal with nothing set is refused (400 `goal_empty`). */
-export function newGoalFields(input: AccountGoalRequest): {
-  targetAmount: number | null;
-  targetDate: string | null;
-  label: string | null;
-} {
+export function newGoalFields(input: AccountGoalRequest) {
   const fields = {
     targetAmount: input.targetAmount ?? null,
     targetDate: input.targetDate ?? null,

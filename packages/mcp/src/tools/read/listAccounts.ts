@@ -48,7 +48,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The stored row's version for stage_changes, or undefined when it has no valid timestamp. */
 function versionOf(raw: RawAccount | undefined): string | undefined {
-  const at = raw?.updatedAt;
+  const at: unknown = raw?.updatedAt;
   if (!(at instanceof Date) && typeof at !== "string") {
     return undefined;
   }

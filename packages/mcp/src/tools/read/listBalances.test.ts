@@ -5,6 +5,7 @@ import type { InMemoryDataSet } from "../../provider/in-memory.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import type { ToolArguments } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 import { listAccountsResult } from "./listAccounts.js";
 import { listBalancesResult } from "./listBalances.js";
@@ -62,7 +63,7 @@ const data: InMemoryDataSet = {
 const call = async <R extends Parameters<typeof callResult>[0]>(
   schema: R,
   name: string,
-  args: Record<string, unknown>,
+  args: ToolArguments,
   token: VerifiedToken = TEST_TOKEN,
 ) => {
   const h = await connectTestClient(data, { token });

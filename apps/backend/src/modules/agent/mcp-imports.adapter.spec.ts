@@ -295,6 +295,13 @@ const edit = (id: string): McpStagedChange => ({
   version: '"2026-01-12T09:30:00.000Z"',
   fields: { hoursWorked: 4 },
 });
+/** A staged balance add on the account `accountId` names. */
+const balance = (ref: string, accountId: string): McpStagedChange => ({
+  ref,
+  kind: "balance",
+  action: "add",
+  fields: { accountId, month: "2026-03", value: 10 },
+});
 const changes = (
   rows: Array<McpStagedChange>,
   idempotencyKey = "chg-0001-abcdef",
@@ -408,6 +415,30 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     expect(JSON.stringify(sent).match(new RegExp(MINE, "g"))).toHaveLength(1);
     // The agent's own input is not changed in place.
     expect(invoice.fields?.workLogEntryIds).toContain("wl-new");
+  });
+
+  it("resolves a balance's or goal's single accountId over the user's own accounts only", async () => {
+    const { adapter, imports } = make();
+    imports.changeIdFields.mockImplementation((kind: string) =>
+      kind === "balance" || kind === "savings_goal" ? { accountId: "account" } : {},
+    );
+    imports.changeTargets.mockResolvedValue({ shortIdKind: "acc", ids: [{ id: MINE }] });
+    const own = shortId(shortIdKey(STAGER), "acc", MINE);
+    const theirs = shortId(shortIdKey(OTHER_TOKEN), "acc", MINE);
+    await adapter.stageChanges(
+      STAGER,
+      changes([balance("b1", own), balance("b2", theirs), balance("b3", MINE)]),
+    );
+    expect(imports.changeTargets).toHaveBeenCalledWith("user_a", "account");
+    const sent: unknown = imports.stageChanges.mock.calls[0]?.[1];
+    // Own short id: the UUID. Another token's short id and a raw UUID: never the real id.
+    expect(sent).toMatchObject({
+      changes: [
+        { fields: { accountId: MINE } },
+        { fields: { accountId: `ref:${theirs}` } },
+        { fields: { accountId: "unresolved" } },
+      ],
+    });
   });
 
   it("hashes each of the user's records once per call, however many changes name them", async () => {

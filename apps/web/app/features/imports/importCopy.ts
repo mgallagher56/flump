@@ -1,4 +1,10 @@
 import {
+  ACCOUNT_SUBTYPE_LABEL,
+  MORTGAGE_REPAYMENT_OPTIONS,
+  OWNERSHIP_OPTIONS,
+  STUDENT_LOAN_PLAN_OPTIONS,
+} from "@flump/finance-engine";
+import {
   BUDGET_FREQUENCY_OPTIONS,
   ENTRY_OWNERSHIP_OPTIONS,
   LINK_KIND_LABEL,
@@ -187,6 +193,9 @@ const KIND_LABEL = new Map([
   ["budget_entry", "Budget"],
   ["invoice", "Draft invoices"],
   ["invoicing_settings", "Invoicing settings"],
+  ["account", "Accounts"],
+  ["balance", "Month-end balances"],
+  ["savings_goal", "Savings goals"],
 ]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
@@ -196,6 +205,9 @@ const KIND_NOUN = new Map([
   ["tax_record", { one: "Self Assessment record", other: "Self Assessment records" }],
   ["budget_entry", { one: "budget entry", other: "budget entries" }],
   ["invoice", { one: "draft invoice", other: "draft invoices" }],
+  ["account", { one: "account", other: "accounts" }],
+  ["balance", { one: "month-end balance", other: "month-end balances" }],
+  ["savings_goal", { one: "savings goal", other: "savings goals" }],
 ]);
 const RECORD_NOUN = { one: "record", other: "records" };
 
@@ -254,8 +266,34 @@ const FIELD_LABEL = new Map([
   ["invoicePrefix", "Invoice prefix"],
   ["nextInvoiceSequence", "Next invoice number"],
   ["defaultPaymentTermsDays", "Default payment terms (days)"],
+  // Accounts, month-end balances and savings goals, as the account form and History page say.
+  ["accountSubtype", "Kind"],
+  ["interestRate", "Interest rate (%)"],
+  ["monthlyContribution", "Monthly contribution"],
+  ["creditLimit", "Credit limit"],
+  ["promoZeroPercentUntil", "0% interest period ends"],
+  ["studentLoanPlan", "Repayment plan"],
+  ["termMonths", "Term left (months)"],
+  ["fixedRateEndDate", "Fixed rate ends"],
+  ["repaymentType", "How it is repaid"],
+  ["balance", "Balance"],
+  ["historyMonths", "Months of balance history"],
+  ["goalCount", "Savings goals"],
+  ["month", "Month"],
+  ["value", "Month-end balance"],
+  ["bankBalance", "Month-end balance (from your bank)"],
+  ["targetAmount", "Target amount"],
+  ["targetDate", "Target date"],
 ]);
+
+/** A field whose label depends on the kind of record: an account's type is its account type. */
+const KIND_FIELD_LABEL = new Map([["account", new Map([["type", "Account type"]])]]);
+
 export const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
+
+/** A field's label in one kind's review table: the kind's own label, else the shared one. */
+export const reviewFieldLabel = (kind: string, name: string) =>
+  KIND_FIELD_LABEL.get(kind)?.get(name) ?? fieldLabel(name);
 
 const fromOptions = (options: ReadonlyArray<{ value: string; label: string }>) => {
   const labels = new Map(options.map((o) => [o.value, o.label]));
@@ -286,6 +324,15 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
       ["linkKind", fromRecord(LINK_KIND_LABEL)],
     ]),
   ],
+  [
+    "account",
+    new Map([
+      ["accountSubtype", fromRecord(ACCOUNT_SUBTYPE_LABEL)],
+      ["studentLoanPlan", fromOptions(STUDENT_LOAN_PLAN_OPTIONS)],
+      ["repaymentType", fromOptions(MORTGAGE_REPAYMENT_OPTIONS)],
+      ["ownership", fromOptions(OWNERSHIP_OPTIONS)],
+    ]),
+  ],
 ]);
 
 /**
@@ -311,6 +358,7 @@ const DUPLICATE_MATCH = new Map([
   ],
   ["budget_entry", "An entry with the same name in the same category is already in your budget."],
   ["invoice", "A draft invoice for the same client with the same issue date is already in Flump."],
+  ["savings_goal", "A goal with the same target amount and date is already on this account."],
 ]);
 
 /** The note on an add that matches a record the user already has, by what each kind compares. */
@@ -362,7 +410,23 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   if (row.code === "locked" && row.kind === "invoicing_settings") {
     return "These invoice number settings would give a number an invoice already has.";
   }
+  if (row.code === "locked" && row.kind === "savings_goal") {
+    return "This account, or Flump overall, already has as many savings goals as it can hold.";
+  }
+  if (row.code === "bank_connected" && row.kind === "balance") {
+    return "This balance comes from your bank, so it cannot be deleted here.";
+  }
   switch (row.code) {
+    case "bank_connected":
+      return "This account is connected to your bank, so it cannot be deleted here.";
+    case "has_mortgage":
+      return "A mortgage is linked to this property. Delete the mortgage first.";
+    case "home_pair_type":
+      return "A property or mortgage keeps its account type, so this change cannot be saved.";
+    case "month_recorded":
+      return "This month already has a balance. Edit that balance instead.";
+    case "deleted_in_set":
+      return "Another change in this list deletes the account this change is on.";
     case "stale_target":
       return "This entry has changed since the change was prepared, so it cannot be saved.";
     case "target_not_found":
@@ -395,6 +459,9 @@ const KIND_PLACE = new Map([
   ["budget_entry", "your budget"],
   ["invoice", "your invoices"],
   ["invoicing_settings", "your invoicing settings"],
+  ["account", "your accounts"],
+  ["balance", "your balance history"],
+  ["savings_goal", "your savings goals"],
 ]);
 
 export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {
@@ -444,6 +511,10 @@ export const deleteDialogLead = (n: number) =>
   `This deletes ${n === 1 ? "this entry" : "these entries"} from Flump:`;
 
 export const DELETE_DIALOG_UNDO = "You can undo the whole change for 30 days after you save it.";
+
+/** Added to the delete warning when it deletes an account. */
+export const deleteDialogAccountsLine = (n: number) =>
+  `Deleting ${n === 1 ? "an account also deletes its" : "accounts also deletes their"} balance history and savings goals. Undo brings them back.`;
 
 export const andMore = (n: number) => `and ${formatCount(n)} more`;
 

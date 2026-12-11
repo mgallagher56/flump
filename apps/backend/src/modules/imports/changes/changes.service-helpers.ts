@@ -369,7 +369,7 @@ async function validateOne(
   }
   // Not a UUID, missing, or another user's: the same answer, so ids cannot be probed.
   const targetId = handler.singleton ? userId : (row.targetId ?? "").toLowerCase();
-  const isTargetId = handler.isTargetId ?? ((id: string) => UUID.test(id));
+  const isTargetId = (id: string) => handler.isTargetId?.(id) ?? UUID.test(id);
   const load =
     handler.singleton || isTargetId(targetId)
       ? await handler.loadForStage(m, userId, targetId)
