@@ -16,7 +16,7 @@ import {
 } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FC, FormEvent } from "react";
-import { isAcceptableReceiptFile, RECEIPT_ACCEPT } from "~/containers/tax/receipt-file";
+import { prepareReceiptFile, RECEIPT_ACCEPT, RECEIPT_HINT } from "~/containers/tax/receipt-file";
 import { oneOf, optionValue } from "~/utils/optionValue";
 import { linkableAccountsFor, linkFits } from "../../linkedAccounts";
 import type { TaxAccount } from "../../linkedAccounts";
@@ -57,8 +57,11 @@ export interface TaxRecordDraft {
   notes: string;
   receiptFilename: string | null;
   receiptMimeType: string | null;
-  /** Data URL of a newly chosen file only; stored receipts are fetched from the receipt route. */
-  receiptData: string | null;
+  /**
+   * A newly chosen file only, ready to upload (an image already made smaller); stored receipts
+   * are fetched from the receipt route.
+   */
+  receiptFile: File | null;
   /** The user removed a stored receipt. */
   receiptCleared: boolean;
   /** The account the record describes (slice 7), or null when not linked. */
@@ -138,6 +141,9 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const [draft, setDraft] = useState<TaxRecordDraft>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [lastInitial, setLastInitial] = useState(initial);
+  // A chosen image is being made smaller: saving waits for it.
+  const [preparingReceipt, setPreparingReceipt] = useState(false);
+  const busy = pending || preparingReceipt;
   // Set by "Add and start another": when the next blank record arrives, Name takes the focus.
   const focusNameNext = useRef(false);
 
@@ -167,28 +173,30 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const linkable = linkableAccountsFor(draft.source, accounts);
   const linkedAccountId = linkFits(draft.source, draft.accountId, accounts) ? draft.accountId : "";
 
-  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) {
       return;
     }
-    if (!isAcceptableReceiptFile(file)) {
-      e.target.value = "";
-      setErrors((x) => ({ ...x, receipt: "Use a PNG, JPEG, WebP or PDF file up to 5 MB." }));
+    setErrors((x) => ({ ...x, receipt: undefined }));
+    setPreparingReceipt(true);
+    const prepared = await prepareReceiptFile(file);
+    setPreparingReceipt(false);
+    if (prepared.kind === "refused") {
+      const { error } = prepared;
+      input.value = "";
+      setErrors((x) => ({ ...x, receipt: error }));
       return;
     }
-    setErrors((x) => ({ ...x, receipt: undefined }));
-    const reader = new FileReader();
-    reader.onloadend = () =>
-      setDraft((d) => ({
-        ...d,
-        receiptFilename: file.name,
-        receiptMimeType: file.type,
-        // readAsDataURL gives a string; null when the read failed.
-        receiptData: typeof reader.result === "string" ? reader.result : null,
-        receiptCleared: false,
-      }));
-    reader.readAsDataURL(file);
+    const { file: ready } = prepared;
+    setDraft((d) => ({
+      ...d,
+      receiptFilename: ready.name,
+      receiptMimeType: ready.type,
+      receiptFile: ready,
+      receiptCleared: false,
+    }));
   };
 
   const clearReceipt = () =>
@@ -196,7 +204,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       ...d,
       receiptFilename: null,
       receiptMimeType: null,
-      receiptData: null,
+      receiptFile: null,
       receiptCleared: true,
     }));
 
@@ -215,7 +223,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (pending) {
+    if (busy) {
       return;
     }
     focusNameNext.current = false;
@@ -226,7 +234,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   };
 
   const saveAndAddAnother = () => {
-    if (pending) {
+    if (busy) {
       return;
     }
     const ready = checked();
@@ -426,7 +434,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
           <span className={receiptLabel()} id="tax-receipt-label">
             Receipt (optional)
           </span>
-          <p className={receiptHint()}>An image or PDF up to 5 MB.</p>
+          <p className={receiptHint()}>{RECEIPT_HINT}</p>
           {draft.receiptFilename ? (
             <div className={receiptChosen()}>
               <span className={receiptName()}>
@@ -446,7 +454,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                   accept={RECEIPT_ACCEPT}
                   aria-describedby="tax-receipt-label"
                   type="file"
-                  onChange={onFile}
+                  onChange={(e) => void onFile(e)}
                 />
               </label>
               <label className={uploadLabel()}>
@@ -457,11 +465,14 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                   aria-describedby="tax-receipt-label"
                   capture="environment"
                   type="file"
-                  onChange={onFile}
+                  onChange={(e) => void onFile(e)}
                 />
               </label>
             </div>
           )}
+          {preparingReceipt ? (
+            <output className={receiptHint()}>Getting the file ready.</output>
+          ) : null}
           {errors.receipt ? (
             <p className={receiptHint()} role="alert">
               {errors.receipt}
@@ -517,11 +528,11 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
             Cancel
           </Button>
           {mode === "add" && onSaveAndAddAnother ? (
-            <Button type="button" variant="secondary" onClick={saveAndAddAnother} pending={pending}>
+            <Button type="button" variant="secondary" onClick={saveAndAddAnother} pending={busy}>
               Add and start another
             </Button>
           ) : null}
-          <Button type="submit" variant="primary" pending={pending}>
+          <Button type="submit" variant="primary" pending={busy}>
             {mode === "edit" ? "Save changes" : "Add record"}
           </Button>
         </div>

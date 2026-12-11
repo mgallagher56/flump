@@ -77,6 +77,33 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
     );
   });
 
+  it("sends a chosen receipt as a file part of a multipart form", async () => {
+    render(<Page />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
+    await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
+    const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
+    await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf);
+    await within(dialog).findByText("invoice.pdf");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+
+    const [sent, options] = fetcherState.submit.mock.calls[0] ?? [];
+    expect(options).toEqual({ method: "POST", encType: "multipart/form-data" });
+    if (!(sent instanceof FormData)) {
+      throw new Error("expected the form to be sent as FormData");
+    }
+    expect(sent.get("intent")).toBe("create-transaction");
+    expect(sent.get("name")).toBe("Design work");
+    const file = sent.get("receiptFile");
+    if (!(file instanceof File)) {
+      throw new Error("expected a receiptFile part");
+    }
+    expect([file.name, file.type, file.size]).toEqual(["invoice.pdf", "application/pdf", 8]);
+    // The name and type go with the file part only, never as fields of their own.
+    expect(sent.has("receiptFilename")).toBe(false);
+  });
+
   it("closes the dialog after Add record, as before", async () => {
     const { rerender } = render(<Page />);
     await userEvent.click(screen.getByRole("button", { name: "Open" }));

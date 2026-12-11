@@ -28,7 +28,7 @@ const emptyTaxRecordDraft = (
   notes: "",
   receiptFilename: null,
   receiptMimeType: null,
-  receiptData: null,
+  receiptFile: null,
   receiptCleared: false,
   accountId: null,
 });
@@ -45,7 +45,7 @@ const draftFromTaxRecord = (record: TaxRecord): TaxRecordDraft => ({
   notes: record.notes || "",
   receiptFilename: record.receiptFilename,
   receiptMimeType: record.receiptMimeType,
-  receiptData: null,
+  receiptFile: null,
   receiptCleared: false,
   accountId: record.accountId ?? null,
 });
@@ -162,21 +162,28 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
       frequency: values.frequency,
       endDate: values.endDate || undefined,
       notes: values.notes || undefined,
-      receiptFilename: values.receiptFilename || undefined,
-      receiptMimeType: values.receiptMimeType || undefined,
-      receiptData: values.receiptData || undefined,
       // An omitted receipt keeps the stored one; clearing must be said explicitly.
-      receiptClear: values.receiptCleared && !values.receiptData ? "1" : undefined,
+      receiptClear: values.receiptCleared && !values.receiptFile ? "1" : undefined,
       // Empty clears the link; the action sends null.
       accountId: values.accountId ?? "",
     };
     // fetcher.submit turns an undefined value into the text "undefined", which the backend
     // rejects (an end date of "undefined"), so absent fields are left out of the form data.
-    const formData = Object.fromEntries(
+    const fields = Object.fromEntries(
       Object.entries(payload).filter((entry): entry is [string, string] => entry[1] !== undefined),
     );
     saveOutcome.begin();
-    void fetcher.submit(formData, { method: "POST" });
+    if (!values.receiptFile) {
+      void fetcher.submit(fields, { method: "POST" });
+      return;
+    }
+    // A new receipt goes as a file part (the action sends its bytes on), so the form is multipart.
+    const formData = new FormData();
+    for (const [name, value] of Object.entries(fields)) {
+      formData.append(name, value);
+    }
+    formData.append("receiptFile", values.receiptFile, values.receiptFile.name);
+    void fetcher.submit(formData, { method: "POST", encType: "multipart/form-data" });
   };
 
   const save = (values: TaxRecordDraft) => {
