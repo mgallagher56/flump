@@ -425,7 +425,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
      * adds over twenty other accounts or with one balance add and work log adds: commits and
      * undoes them, and reports how long the first balance's account stayed locked each time.
      * Account changes (commitOrder -1) save and undo one at a time, so they set the change set's
-     * worst case, and the bound MAX_ACCOUNT_CHANGES.
+     * worst case, and the bound MAX_ACCOUNT_CHANGES (the costly ones: runHistory).
      */
     const runAccounts = async (
       accounts: number,
@@ -512,15 +512,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     it.runIf(BENCH).each([
       [100, "edit", "balance"],
-      [200, "edit", "balance"],
       [250, "edit", "balance"],
       [100, "delete", "balance"],
-      [200, "delete", "balance"],
       [250, "delete", "balance"],
-      [250, "edit", "work_log"],
-      [500, "edit", "work_log"],
-      [250, "delete", "work_log"],
-      [500, "delete", "work_log"],
+      [100, "edit", "work_log"],
+      [100, "delete", "work_log"],
     ] as const)(
       "measures %i account %ss with %s adds to 5,000",
       async (accounts, action, filler) => {
@@ -529,6 +525,165 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           `CHANGE_SET_BENCH accounts (${accounts} ${action}s, ${filler} adds): ` +
             `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
             `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms\n`,
+        );
+      },
+    );
+
+    /**
+     * The costly account changes: `accounts` type changes (Saving to Loan, so every month of the
+     * history is re-signed) or deletes (each taking its history and links with it), of accounts
+     * with `months` month-end balances each, filled to 5,000 changes with balance adds over twenty
+     * other accounts. A delete's account also has a budget line (one at most) and `links` Self
+     * Assessment records naming it, and the first hundred have a goal each (MAX_GOALS_PER_USER).
+     * Stages, commits and undoes them, and reports how long the first balance's account stayed
+     * locked each time and the size of the undo entries the commit stores.
+     */
+    const runHistory = async (
+      accounts: number,
+      action: "type" | "delete",
+      months: number,
+      links: number,
+    ) => {
+      const userId = `owner-history-${action}-${accounts}-${months}`;
+      const savers: Array<{ id: string }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         SELECT $1, 'Saver ' || n, 'Saving', 900, 'GBP' FROM generate_series(1, $2::int) AS n
+         RETURNING id`,
+        [userId, ACCOUNTS],
+      );
+      const others: Array<{ id: string; updatedAt: Date }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         SELECT $1, 'Other ' || n, 'Saving', 500, 'GBP' FROM generate_series(1, $2::int) AS n
+         RETURNING id, updated_at AS "updatedAt"`,
+        [userId, accounts],
+      );
+      const ids = others.map((other) => other.id);
+      // Months from January 1990 on, all positive: a type change to Loan re-signs every one.
+      await ds.query(
+        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+         SELECT a.id, $1::varchar, 1990 + n / 12, 1 + n % 12, 500,
+                make_date(1990 + n / 12, 1 + n % 12, 1), 'manual'
+           FROM unnest($2::uuid[]) AS a(id) CROSS JOIN generate_series(0, $3::int - 1) AS n`,
+        [userId, ids, months],
+      );
+      if (action === "delete") {
+        await ds.query(
+          `INSERT INTO account_goals (user_id, account_id, target_amount, target_date)
+           SELECT $1, a.id, 1000, '2030-01-31' FROM unnest($2::uuid[]) AS a(id)`,
+          [userId, ids.slice(0, 100)],
+        );
+        // One budget line an account at most (UQ_budget_entries_link_account).
+        await ds.query(
+          `INSERT INTO budget_entries (user_id, category, name, amount, link_kind, link_account_id)
+           SELECT $1, 'savings', 'To saver', 0, 'savings', a.id FROM unnest($2::uuid[]) AS a(id)`,
+          [userId, ids],
+        );
+        await ds.query(
+          `INSERT INTO tax_records (user_id, type, source, category, name, amount, date, account_id)
+           SELECT $1, 'income', 'savings', 'interest', 'Interest ' || n, 1, '2026-01-01', a.id
+             FROM unnest($2::uuid[]) AS a(id) CROSS JOIN generate_series(1, $3::int) AS n`,
+          [userId, ids, links],
+        );
+      }
+      const balances = 5000 - accounts;
+      const input: Array<StagedRow> = [
+        // Balance i goes to saver i % 20, in month i / 20 from January 2000 on.
+        ...Array.from({ length: balances }, (_, i): StagedRow => {
+          const month = Math.floor(i / savers.length);
+          const year = 2000 + Math.floor(month / 12);
+          return {
+            ref: `b${i}`,
+            kind: "balance",
+            action: "add",
+            fields: {
+              accountId: must(savers[i % savers.length], "saver").id,
+              month: `${year}-${String((month % 12) + 1).padStart(2, "0")}`,
+              value: 700,
+            },
+          };
+        }),
+        ...others.map((other, i): StagedRow =>
+          action === "type"
+            ? {
+                ref: `acc${i}`,
+                kind: "account",
+                action: "edit",
+                targetId: other.id,
+                version: etagFor(other.updatedAt),
+                fields: { type: "Loan" },
+              }
+            : {
+                ref: `acc${i}`,
+                kind: "account",
+                action: "delete",
+                targetId: other.id,
+                version: etagFor(other.updatedAt),
+              },
+        ),
+      ];
+      const staging = await measure(userId, async (m) => {
+        const { accepted, errors } = await validateChanges(
+          CHANGE_HANDLERS_FOR_TESTS,
+          m,
+          userId,
+          [],
+          input,
+        );
+        expect(errors).toEqual([]);
+        return accepted;
+      });
+      const probed = must(savers[0], "saver").id;
+      const commit = await measureHeld(userId, probed, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
+      );
+      const [resigned]: Array<{ negative: number }> = await ds.query(
+        `SELECT count(*)::int AS negative FROM account_details
+          WHERE user_id = $1 AND account_id = ANY($2::uuid[]) AND value < 0`,
+        [userId, ids],
+      );
+      expect(must(resigned, "count").negative).toBe(action === "type" ? accounts * months : 0);
+      const undoBytes = Buffer.byteLength(JSON.stringify(commit.result));
+      const undo = await measureHeld(userId, probed, (m) =>
+        revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+      );
+      expect(undo.result).toEqual({ restored: accounts, removed: balances, kept: 0 });
+      const [restored]: Array<{ details: number; positive: number }> = await ds.query(
+        `SELECT count(*)::int AS details, count(*) FILTER (WHERE value > 0)::int AS positive
+           FROM account_details WHERE user_id = $1 AND account_id = ANY($2::uuid[])`,
+        [userId, ids],
+      );
+      expect(restored).toEqual({ details: accounts * months, positive: accounts * months });
+      return { staging, commit, undo, undoBytes };
+    };
+
+    it.runIf(BENCH).each([
+      [50, "type", 120, 0],
+      [100, "type", 120, 0],
+      [150, "type", 120, 0],
+      [250, "type", 120, 0],
+      [100, "type", 600, 0],
+      [100, "type", 6000, 0],
+      [50, "delete", 120, 2],
+      [100, "delete", 120, 2],
+      [150, "delete", 120, 2],
+      [250, "delete", 120, 2],
+      [100, "delete", 600, 10],
+      [100, "delete", 6000, 10],
+    ] as const)(
+      "measures %i account %s changes with %i months each, %i links, and balance adds to 5,000",
+      async (accounts, action, months, links) => {
+        const { staging, commit, undo, undoBytes } = await runHistory(
+          accounts,
+          action,
+          months,
+          links,
+        );
+        process.stderr.write(
+          `CHANGE_SET_BENCH history (${accounts} ${action}, ${months} months, ${links} links): ` +
+            `stage ${staging.queries} queries ${staging.ms} ms; ` +
+            `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
+            `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms; ` +
+            `undo entries ${Math.round(undoBytes / 1024)} KiB\n`,
         );
       },
     );

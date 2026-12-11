@@ -323,7 +323,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * thousands of (month-end balances, work log adds). The commit hands every change of this kind
    * and action at its commitOrder as one run, in the order staged (it saves them together, before
    * the other kinds' changes of that order and action, or after every kind at that order or later
-   * for a kind with lockForWrites: see `orderForCommit` in changes.service-helpers.ts),
+   * for a kind with locksLate: see `orderForCommit` in changes.service-helpers.ts),
    * and the hook returns, in the same order, exactly what the one-record write would have
    * returned for each, saved through the same domain rules, in a few statements, at `context.now`.
    * A change the one-record writes would have refused is refused with ChangeBatchRefusal: the
@@ -355,21 +355,30 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     context: BatchContext,
   ): Promise<Array<{ snapshot: Snap; moved?: ReadonlyArray<MovedRecord> }>>;
   /**
-   * Optional: takes the row locks every write of this kind's changes (`changes`, the commit's
-   * ticked rows) or undo entries (`entries`) will take, all at once and in one fixed order (for
-   * balances, their accounts in id order, the order of the bank sync), so no later run of the
-   * commit or undo locks a lower id after a higher one. Called once, just before the first run of
-   * this kind, never at the start: the rows stay locked only from this kind's first write to the
-   * end of the transaction, while the other kinds' one-row writes run before it (a kind with this
-   * hook runs after every kind at its commitOrder or later, at commit and at undo: see
-   * `orderForCommit` and `orderForUndo` in changes.service-helpers.ts). So its writes and undos
-   * must neither read nor write what those kinds' writes and undos read or write.
+   * Optional: the user's accounts that the writes of this kind's changes (`changes`, the commit's
+   * ticked rows) or the undos of its entries (`entries`) will lock (FOR UPDATE or FOR SHARE): a
+   * balance's account, an edited or deleted account, the property a restored mortgage links to.
+   * Reads only. The commit and the undo lock the accounts of every kind with this hook together,
+   * once, in id order (the order of the bank sync), just before the first run of any such kind
+   * (LocksForWrites in changes.service-helpers.ts), so no later write locks a lower id after a
+   * higher one, whichever order the agent staged them in. Until then no account is locked: the
+   * runs of other kinds before it hold none.
    */
-  lockForWrites?(
+  lockedAccounts?(
     em: EntityManager,
     userId: string,
     records: { changes: ReadonlyArray<StagedChange> } | { entries: ReadonlyArray<UndoEntry> },
-  ): Promise<void>;
+  ): Promise<ReadonlyArray<string>>;
+  /**
+   * Optional: true for a kind whose changes take their locks as late as they can (balances, whose
+   * accounts the bank sync and the user's own writes wait on). Its changes go after every kind at
+   * its commitOrder or later, at commit and at undo (`orderForCommit` and `orderForUndo` in
+   * changes.service-helpers.ts), so when the set holds no change of a kind at a lower order that
+   * locks accounts (account edits and deletes, at -1), its accounts stay unlocked while the other
+   * kinds' one-row writes run. So its writes and undos must neither read nor write what those
+   * kinds' writes and undos read or write.
+   */
+  locksLate?: boolean;
   /**
    * Optional batch form of an undo: a run of consecutive undo entries of this kind, in undo order
    * (last change first), each undone exactly as undoAdd, undoEdit or restore would undo it one

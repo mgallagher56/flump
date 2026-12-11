@@ -20,11 +20,16 @@ export const MAX_IMPORT_ROWS = 5000;
 /**
  * Account edits and deletes (kind "account", at most one per account) in one change set. They save
  * and undo one at a time, and each edited account stays locked to the end of the transaction, so
- * they get their own bound under MAX_IMPORT_ROWS. Measured locally with the rest of the 5,000 as
- * balance or work log adds (CHANGE_SET_BENCH=1, imports-changes-scale.integration.spec.ts), 250
- * commit in at most about 2.2 s and undo in under 1 s, well inside the 5 s lock_timeout.
+ * they get their own bound under MAX_IMPORT_ROWS, checked at staging and again at commit (a set
+ * staged under an older bound can still be open). Set by the costly ones, measured on local
+ * Postgres 16 only (CHANGE_SET_BENCH=1, imports-changes-scale.integration.spec.ts), with the rest
+ * of the 5,000 as balance adds: on accounts with 120 months of history each, 100 type changes (each
+ * re-signs every month) committed in 1.7 to 2.0 s and undid in 1.3 to 1.6 s, 100 deletes in 1.2
+ * to 1.7 s and 0.9 to 1.2 s, and 150 type changes took up to 2.9 s. Longer histories take longer:
+ * at 600 months 100 type changes took up to 4.6 s, near the 5 s lock_timeout, and at the 6,000 a
+ * delete's undo keeps (ACCOUNT_UNDO_LIMITS) 23 to 32 s. Production is unmeasured.
  */
-export const MAX_ACCOUNT_CHANGES = 250;
+export const MAX_ACCOUNT_CHANGES = 100;
 /** The refusal of more account changes, in the "At most N" form the MCP adapter maps to LIMIT_EXCEEDED. */
 export const ACCOUNT_CHANGES_CAP = `At most ${MAX_ACCOUNT_CHANGES} account edits and deletes per import`;
 export const MAX_IMPORT_ACCOUNTS = 200;

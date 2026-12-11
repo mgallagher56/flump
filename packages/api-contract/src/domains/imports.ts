@@ -28,10 +28,17 @@ import { SnapshotMonth } from "./snapshots.js";
  * balances, and each edited account stays locked from its own write to the end either way. That
  * is past the 5 s the user's other writes and the bank sync wait for an account's lock
  * (lock_timeout), so they fail on those accounts while such a set commits or undoes. So account
- * edits and deletes have a lower bound of their own, 250 a change set (MAX_ACCOUNT_CHANGES in
- * apps/backend/src/modules/imports/imports.types.ts), refused at staging. Each costs 15 to 18
- * queries and 5 to 8 ms to commit; 250 of them with the rest of the 5,000 as balance or work log
- * adds committed in 1.3 to 2.2 s and undid in 0.2 to 1.2 s, and 500 took 2.1 to 4.1 s to commit.
+ * edits and deletes have a lower bound of their own, 100 a change set (MAX_ACCOUNT_CHANGES in
+ * apps/backend/src/modules/imports/imports.types.ts), refused at staging and again at commit.
+ * The costly ones set it: a type change re-signs every month of the account's history, and a
+ * delete keeps all of it for the undo. With ten years of months on each account (120) and the
+ * rest of the 5,000 as balance adds, 100 type changes committed in 1.7 to 2.0 s and undid in 1.3
+ * to 1.6 s, and 100 deletes in 1.2 to 1.7 s and 0.9 to 1.2 s; 150 type changes took 2.0 to 2.9 s
+ * to commit. 100 cheap edits (an interest rate) committed in 0.8 to 1.1 s. Heavier histories pass
+ * that: with 50 years of months (600), 100 type changes took 3.3 to 4.6 s to commit and 3.4 to
+ * 4.4 s to undo; at the most a delete's undo keeps (6,000 months an account, ACCOUNT_UNDO_LIMITS),
+ * 100 type changes took 23 to 26 s to commit and 29 to 32 s to undo, and 100 deletes 7 to 8 s
+ * and 22 to 30 s, every account locked throughout. Production has not been measured.
  */
 export const MAX_IMPORT_ROWS = 5000;
 /** Accounts one import batch may hold across all its chunks. */

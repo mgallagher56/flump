@@ -21,9 +21,19 @@ export function storedBalance(accountType: string | null | undefined, value: num
 
 /** The two repository calls the re-sign needs (a TypeORM repository or the in-memory double). */
 interface HistoryRepository {
-  find(options: { where: { accountId: string } }): Promise<Array<{ value: number | string }>>;
-  save(rows: Array<{ value: number | string }>): Promise<unknown>;
+  find(options: {
+    where: { accountId: string };
+  }): Promise<Array<{ id: number; value: number | string }>>;
+  query(sql: string, parameters: Array<unknown>): Promise<unknown>;
 }
+
+/**
+ * Writes the re-signed values back in one statement, with a new version each, as a save of each
+ * row would (its UpdateDateColumn): an account of 6,000 months is one UPDATE, not 6,000.
+ */
+const WRITE_RESIGNED_SQL = `UPDATE "account_details" d SET "value" = t.v, "updated_at" = now()
+  FROM unnest($2::int[], $3::numeric[]) AS t(id, v)
+ WHERE d."id" = t.id AND d."account_id" = $1`;
 
 /**
  * True when a type change turns a debt into an asset whose amounts go positive (CH-4). The rule
@@ -61,11 +71,14 @@ export async function resignHistoryForType(
   }
   const rows = (await details.find({ where: { accountId } })) ?? [];
   const changed = rows.filter((r) => (toLiability ? Number(r.value) > 0 : Number(r.value) < 0));
-  for (const r of changed) {
-    r.value = toLiability ? storedBalance(newType, Number(r.value)) : -Number(r.value);
-  }
   if (changed.length > 0) {
-    await details.save(changed);
+    await details.query(WRITE_RESIGNED_SQL, [
+      accountId,
+      changed.map((r) => r.id),
+      changed.map((r) =>
+        toLiability ? storedBalance(newType, Number(r.value)) : -Number(r.value),
+      ),
+    ]);
   }
   return changed.length;
 }

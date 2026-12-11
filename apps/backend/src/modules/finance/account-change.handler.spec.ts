@@ -189,3 +189,55 @@ describe("isBankMonthLocked: which months of a bank-connected account an agent m
     expect(isBankMonthLocked("2026-03", true, londonApril)).toBe(true);
   });
 });
+
+/** The accounts the account handler says its writes or undos of `records` lock. */
+const locked = (
+  records: Parameters<NonNullable<typeof accountHandler.lockedAccounts>>[2],
+): Promise<ReadonlyArray<string>> =>
+  accountHandler.lockedAccounts?.(noDatabase, "u1", records) ?? Promise.resolve([]);
+
+/** A staged change of `kind` and `action` on the record `uuid(n)`. */
+const stagedOn = (
+  kind: StagedChange["kind"],
+  action: StagedChange["action"],
+  n: number,
+): StagedChange => ({ ref: `r${n}`, kind, action, targetId: uuid(n) });
+
+describe("accountHandler.lockedAccounts: the accounts its writes and undos lock", () => {
+  it("names each account change's target, and no other kind's", async () => {
+    expect(
+      await locked({
+        changes: [
+          stagedOn("account", "edit", 3),
+          stagedOn("account", "delete", 1),
+          stagedOn("savings_goal", "edit", 2),
+          { ref: "add", kind: "balance", action: "add", fields: { accountId: uuid(4) } },
+        ],
+      }),
+    ).toEqual([uuid(3), uuid(1)]);
+  });
+
+  it("names each account entry's target, and a deleted mortgage's property", async () => {
+    const entry = (action: "edit" | "delete", n: number, snapshot: JsonObject) => ({
+      ref: `r${n}`,
+      kind: "account" as const,
+      action,
+      targetId: uuid(n),
+      writtenEtag: null,
+      snapshot,
+    });
+    expect(
+      await locked({
+        entries: [
+          entry("delete", 1, { account: { linkedAccountId: uuid(9) } }),
+          entry("delete", 2, { account: { linkedAccountId: null } }),
+          // An edit's snapshot holds prior fields, never a link to lock.
+          entry("edit", 3, { account: { linkedAccountId: uuid(8) } }),
+          // A snapshot that does not parse names only its target.
+          entry("delete", 4, { account: { linkedAccountId: "not-a-uuid" } }),
+          { ...entry("edit", 5, {}), kind: "savings_goal" as const },
+        ],
+      }),
+    ).toEqual([uuid(1), uuid(9), uuid(2), uuid(3), uuid(4)]);
+  });
+});
