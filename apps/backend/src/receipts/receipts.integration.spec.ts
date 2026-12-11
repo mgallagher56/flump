@@ -25,8 +25,8 @@ import { UNCLAIMED_RECEIPT_GRACE_MS } from "./receipt-objects";
 // Receipts in object storage on real Postgres: the deletion trigger, uploads and the allowance,
 // the clean-up and the legacy move job. Drops the public schema, so a throwaway database only.
 
-const USER = "user_receipts_A";
-const OTHER = "user_receipts_B";
+const ME = "user_receipts_A";
+const SOMEONE_ELSE = "user_receipts_B";
 const PDF = Buffer.from("%PDF-1.7\nreceipt body");
 const MIB = 1024 * 1024;
 
@@ -123,8 +123,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     describe("the deletion trigger", () => {
       it("queues the key when a row with one is deleted, due now, and nothing for a row without", async () => {
         const key = newReceiptKey();
-        const withKey = await addRecord(USER, { key, size: 10 });
-        const without = await addRecord(USER);
+        const withKey = await addRecord(ME, { key, size: 10 });
+        const without = await addRecord(ME);
         const before = new Date(Date.now() - 1000);
         await ds.query(`DELETE FROM "tax_records" WHERE "id" = ANY($1)`, [[withKey, without]]);
         const rows = await queue();
@@ -135,7 +135,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("queues the old key when the key changes or is cleared, never the new one", async () => {
         const [k1, k2] = [newReceiptKey(), newReceiptKey()];
-        const id = await addRecord(USER, { key: k1, size: 10 });
+        const id = await addRecord(ME, { key: k1, size: 10 });
         await ds.query(`UPDATE "tax_records" SET "receipt_key" = $1 WHERE "id" = $2`, [k2, id]);
         expect((await queue()).map((r) => r.object_key)).toEqual([k1]);
         await ds.query(
@@ -149,7 +149,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("queues nothing when the delete rolls back", async () => {
-        const id = await addRecord(USER, { key: newReceiptKey(), size: 10 });
+        const id = await addRecord(ME, { key: newReceiptKey(), size: 10 });
         await ds
           .transaction(async (em) => {
             await em.query(`DELETE FROM "tax_records" WHERE "id" = $1`, [id]);
@@ -166,21 +166,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           `INSERT INTO "receipt_object_deletions" ("object_key", "due_at") VALUES ($1, $2)`,
           [key, later],
         );
-        const id = await addRecord(USER, { key, size: 10 });
+        const id = await addRecord(ME, { key, size: 10 });
         await ds.query(`DELETE FROM "tax_records" WHERE "id" = $1`, [id]);
         const [row] = await queue();
         expect(row?.due_at.getTime()).toBeLessThan(later.getTime() - 60_000);
       });
 
       it("refuses a key that is not an opaque receipt key, and a key without a size", async () => {
-        await expect(addRecord(USER, { key: `receipts/${USER}/r.pdf`, size: 10 })).rejects.toThrow(
+        await expect(addRecord(ME, { key: `receipts/${ME}/r.pdf`, size: 10 })).rejects.toThrow(
           /CHK_tax_records_receipt_key/,
         );
         await expect(
           ds.query(
             `INSERT INTO "tax_records" ("user_id", "type", "source", "category", "name", "amount", "date", "receipt_key")
            VALUES ($1, 'expense', 'self-employed', 'office_costs', 'x', 1, '2026-05-01', $2)`,
-            [USER, newReceiptKey()],
+            [ME, newReceiptKey()],
           ),
         ).rejects.toThrow(/CHK_tax_records_receipt_size/);
       });
@@ -188,8 +188,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("uploads", () => {
       it("stores the object, saves key and size, claims the key and clears the legacy column", async () => {
-        const id = await addRecord(USER, { data: "legacy" });
-        const saved = await service().uploadReceipt(USER, id, upload(PDF));
+        const id = await addRecord(ME, { data: "legacy" });
+        const saved = await service().uploadReceipt(ME, id, upload(PDF));
         const [row] = await ds.query(
           `SELECT "receipt_key", "receipt_size", "receipt_data", "receipt_filename" FROM "tax_records" WHERE "id" = $1`,
           [id],
@@ -211,22 +211,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           PDF,
         );
         expect(await queue()).toEqual([]);
-        const file = await service().readReceipt(USER, id);
+        const file = await service().readReceipt(ME, id);
         expect(file.bytes).toEqual(PDF);
       });
 
       it("queues the replaced object, and another user's record is a 404 with nothing stored", async () => {
-        const id = await addRecord(USER);
+        const id = await addRecord(ME);
         const tax = service();
-        await tax.uploadReceipt(USER, id, upload(PDF));
+        await tax.uploadReceipt(ME, id, upload(PDF));
         const [{ receipt_key: first }] = await ds.query(
           `SELECT "receipt_key" FROM "tax_records" WHERE "id" = $1`,
           [id],
         );
-        await tax.uploadReceipt(USER, id, upload(PDF));
+        await tax.uploadReceipt(ME, id, upload(PDF));
         expect((await queue()).map((r) => r.object_key)).toEqual([first]);
         const objects = store.objects.size;
-        await expect(tax.uploadReceipt(OTHER, id, upload(PDF))).rejects.toMatchObject({
+        await expect(tax.uploadReceipt(SOMEONE_ELSE, id, upload(PDF))).rejects.toMatchObject({
           status: 404,
         });
         expect(store.objects.size).toBe(objects);
@@ -234,9 +234,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("PATCH receiptData null clears the receipt and queues its object for deletion now", async () => {
         const key = newReceiptKey();
-        const id = await addRecord(USER, { key, size: PDF.length });
+        const id = await addRecord(ME, { key, size: PDF.length });
         await store.put(key, encryptReceiptBytes(PDF, id));
-        const updated = await service().updateRecord(USER, id, { receiptData: null }, undefined);
+        const updated = await service().updateRecord(ME, id, { receiptData: null }, undefined);
         expect(updated).toMatchObject({ receiptFilename: null, receiptMimeType: null });
         const [row] = await ds.query(
           `SELECT "receipt_key", "receipt_size", "receipt_filename" FROM "tax_records" WHERE "id" = $1`,
@@ -261,7 +261,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ])(
         "refuses to save a key whose queue entry the clean-up %s during the upload",
         async (_, cleanupStep) => {
-          const id = await addRecord(USER);
+          const id = await addRecord(ME);
           // The clean-up takes the entry while the object is being written (a very slow upload).
           const slow = new InMemoryReceiptObjectStore();
           const put = slow.put.bind(slow);
@@ -270,7 +270,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             await ds.query(cleanupStep);
           };
           store = slow;
-          await expect(service().uploadReceipt(USER, id, upload(PDF))).rejects.toMatchObject({
+          await expect(service().uploadReceipt(ME, id, upload(PDF))).rejects.toMatchObject({
             status: 503,
           });
           const [row] = await ds.query(
@@ -283,13 +283,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("lets only one of two uploads at once take the last of the allowance", async () => {
         // Used: 250 MiB less 3 MiB. Two 2 MiB images: either fits alone, both do not (4 > 3 MiB).
-        await addRecord(USER, { key: newReceiptKey(), size: 250 * MIB - 3 * MIB });
-        const [a, b] = [await addRecord(USER), await addRecord(USER)];
+        await addRecord(ME, { key: newReceiptKey(), size: 250 * MIB - 3 * MIB });
+        const [a, b] = [await addRecord(ME), await addRecord(ME)];
         const image = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(2 * MIB - 3)]);
         const tax = service();
         const results = await Promise.allSettled([
-          tax.uploadReceipt(USER, a, upload(image, "image/jpeg")),
-          tax.uploadReceipt(USER, b, upload(image, "image/jpeg")),
+          tax.uploadReceipt(ME, a, upload(image, "image/jpeg")),
+          tax.uploadReceipt(ME, b, upload(image, "image/jpeg")),
         ]);
         expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
         const refused = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
@@ -310,8 +310,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         expect([...store.objects.keys()]).toEqual(saved.map((r) => r.receipt_key));
         // Another user's allowance is their own.
-        const theirs = await addRecord(OTHER);
-        await tax.uploadReceipt(OTHER, theirs, upload(image, "image/jpeg"));
+        const theirs = await addRecord(SOMEONE_ELSE);
+        await tax.uploadReceipt(SOMEONE_ELSE, theirs, upload(image, "image/jpeg"));
         const [{ receipt_size: theirSize }] = await ds.query(
           `SELECT "receipt_size" FROM "tax_records" WHERE "id" = $1`,
           [theirs],
@@ -382,13 +382,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const pdfUrl = `data:application/pdf;base64,${PDF.toString("base64")}`;
 
       it("moves encrypted and plaintext rows, keeps updated_at, skips unreadable ones, and is safe to repeat", async () => {
-        const encrypted = await addRecord(USER);
+        const encrypted = await addRecord(ME);
         await ds.query(
           `UPDATE "tax_records" SET "receipt_data" = $1, "receipt_filename" = NULL, "receipt_mime_type" = 'application/pdf' WHERE "id" = $2`,
           [encryptReceiptData(pdfUrl, encrypted), encrypted],
         );
-        const plaintext = await addRecord(USER, { data: pdfUrl });
-        const unreadable = await addRecord(USER, {
+        const plaintext = await addRecord(ME, { data: pdfUrl });
+        const unreadable = await addRecord(ME, {
           data: encryptReceiptData(pdfUrl, "another-record"),
         });
         const [{ updated_at: before }] = await ds.query(
@@ -436,11 +436,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(again).toMatchObject({ moved: 0, unreadable: [unreadable] });
         expect(store.objects.size).toBe(2);
         // The receipt route reads the moved receipt from the bucket.
-        expect((await service().readReceipt(USER, plaintext)).bytes).toEqual(PDF);
+        expect((await service().readReceipt(ME, plaintext)).bytes).toEqual(PDF);
       });
 
       it("leaves the row as it was when the clean-up took the move's queue entry meanwhile", async () => {
-        const id = await addRecord(USER, { data: pdfUrl });
+        const id = await addRecord(ME, { data: pdfUrl });
         const slow = new InMemoryReceiptObjectStore();
         const put = slow.put.bind(slow);
         slow.put = async (key, body) => {
@@ -476,14 +476,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("an object written for one record never reads back for another", async () => {
-      const id = await addRecord(USER);
+      const id = await addRecord(ME);
       const key = newReceiptKey();
       await store.put(key, encryptReceiptBytes(PDF, "someone-else"));
       await ds.query(
         `UPDATE "tax_records" SET "receipt_key" = $1, "receipt_size" = 5 WHERE "id" = $2`,
         [key, id],
       );
-      await expect(service().readReceipt(USER, id)).rejects.toMatchObject({ status: 404 });
+      await expect(service().readReceipt(ME, id)).rejects.toMatchObject({ status: 404 });
     });
   },
 );
