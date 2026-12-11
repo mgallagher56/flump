@@ -28,7 +28,7 @@ export interface StageLoad {
    * A rule refuses a delete of it now, though an edit may go ahead (for example a Self Assessment
    * record with a receipt attached, which an agent may not delete).
    */
-  refusesDelete?: "has_receipt" | "bank_connected" | "has_mortgage";
+  refusesDelete?: "has_receipt" | "bank_connected" | "has_mortgage" | "too_large_to_undo";
 }
 
 /** The refusal codes a domain write can name itself (see withChangeRefusal). */
@@ -37,7 +37,8 @@ export type DomainRefusalCode =
   | "bank_connected"
   | "has_mortgage"
   | "month_recorded"
-  | "bank_month_locked";
+  | "bank_month_locked"
+  | "too_large_to_undo";
 
 /** The errors marked by withChangeRefusal, with their codes. */
 const changeRefusals = new WeakMap<Error, DomainRefusalCode>();
@@ -64,7 +65,13 @@ export function changeRefusalOf(error: unknown): DomainRefusalCode | null {
  */
 export interface FieldsRefusal {
   field?: string;
-  code?: "stale_target" | "locked" | "home_pair_type" | "no_change" | DomainRefusalCode;
+  code?:
+    | "stale_target"
+    | "locked"
+    | "home_pair_type"
+    | "no_change"
+    | "retyped_in_set"
+    | DomainRefusalCode;
 }
 
 /**
@@ -81,12 +88,26 @@ export interface ChangeScope {
    * is ready. Empty at commit, where every ticked row is checked before anything is written.
    */
   readonly ready: ReadonlySet<string>;
+  /**
+   * One object per staging, review or commit call, shared by every scope that call builds
+   * (staging builds one scope per row for checkSet). A handler keys reads of rows the call does
+   * not write on it (an account's type and bank connection, read once for all its balances).
+   */
+  readonly call: ChangeCall;
 }
+
+/** The identity of one staging, review or commit call (see ChangeScope.call). */
+export interface ChangeCall {
+  readonly id: symbol;
+}
+
+const newChangeCall = (): ChangeCall => ({ id: Symbol("change-call") });
 
 export const newChangeScope = (
   changes: ReadonlyArray<StagedChange>,
   ready: ReadonlySet<string> = new Set(),
-): ChangeScope => ({ changes, ready });
+  call: ChangeCall = newChangeCall(),
+): ChangeScope => ({ changes, ready, call });
 
 /**
  * A record a write saved again besides its own target (removing a draft unlinks its work log
@@ -174,8 +195,16 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   snapshotSchema: z.ZodType<Snap>;
   /** The ids of the user's records of this kind (for resolving the agent's short ids). */
   listIds(em: EntityManager, userId: string): Promise<Array<{ id: string }>>;
-  /** The user's record as it is now, or null when it does not exist or is another user's. */
-  loadForStage(em: EntityManager, userId: string, targetId: string): Promise<StageLoad | null>;
+  /**
+   * The user's record as it is now, or null when it does not exist or is another user's. `scope`
+   * (staging, review and commit checks, before anything is written) keys reads shared by rows.
+   */
+  loadForStage(
+    em: EntityManager,
+    userId: string,
+    targetId: string,
+    scope?: ChangeScope,
+  ): Promise<StageLoad | null>;
   /**
    * Optional: whether the domain write would refuse these parsed fields now, for a rule the schema
    * cannot see (one that reads other rows, or the merged record of an edit). Called at staging
@@ -189,6 +218,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     change:
       | { action: "add"; fields: Add }
       | { action: "edit"; targetId: string; fields: Edit; expected: Date; prior: JsonObject },
+    scope?: ChangeScope,
   ): Promise<FieldsRefusal | null>;
   /**
    * Optional: a rule staging checked that can stop holding after it, because it reads other rows

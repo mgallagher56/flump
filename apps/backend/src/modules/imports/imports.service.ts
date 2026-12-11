@@ -1,3 +1,4 @@
+import { MAX_ACCOUNT_KIND_CHANGES } from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
 import {
   BadRequestException,
@@ -92,6 +93,9 @@ const StampedRow = z.object({
   value: z.string(),
 });
 const AccountTypeRow = z.object({ id: z.string(), type: z.string() });
+
+/** The kinds MAX_ACCOUNT_KIND_CHANGES counts. */
+const ACCOUNT_KINDS: ReadonlySet<string> = new Set(["account", "balance", "savings_goal"]);
 
 export * from "./imports.types";
 
@@ -322,6 +326,15 @@ export class ImportsService {
       const all = [...existing, ...accepted];
       if (all.length > MAX_IMPORT_ROWS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
+      }
+      // A stopgap (see MAX_ACCOUNT_KIND_CHANGES): a commit or undo of more of these rows would
+      // hold the user's lock past the time other writes wait for it.
+      if (
+        all.filter((change) => ACCOUNT_KINDS.has(change.kind)).length > MAX_ACCOUNT_KIND_CHANGES
+      ) {
+        throw new BadRequestException(
+          `At most ${MAX_ACCOUNT_KIND_CHANGES} account, balance and savings goal changes per change set`,
+        );
       }
 
       const payload: ImportPayload = {

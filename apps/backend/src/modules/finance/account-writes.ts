@@ -676,7 +676,48 @@ const TaxLinkRow = z.object({ id: z.string(), source: z.string() });
  * account comes from the bank, and a property with a mortgage linked to it is deleted only with
  * every mortgage named, from the home form (owner, 10 Dec 2026: "Two rows, one form").
  */
-export type AccountDeleteRefusal = "bank_connected" | "has_mortgage";
+export type AccountDeleteRefusal = "bank_connected" | "has_mortgage" | "too_large_to_undo";
+
+/**
+ * The most of each thing an account delete's undo keeps (the change-set snapshot's limits): an
+ * account with more is not deleted by an agent, since its undo could not put it all back.
+ */
+export const ACCOUNT_UNDO_LIMITS = {
+  details: 6000,
+  goals: 100,
+  budgetLinks: 100,
+  taxLinks: 1000,
+} as const;
+
+const UndoCountsRow = z.object({
+  details: z.number(),
+  goals: z.number(),
+  budgetLinks: z.number(),
+  taxLinks: z.number(),
+});
+
+/** Whether the account has more than an undo keeps of anything a delete takes with it. */
+async function exceedsUndoLimits(em: EntityManager, userId: string, id: string): Promise<boolean> {
+  const [counts] = parseRows(
+    "accounts.undo-counts",
+    UndoCountsRow,
+    await em.query(
+      `SELECT
+         (SELECT count(*) FROM "account_details" WHERE "account_id" = $1 AND "user_id" = $2)::int AS "details",
+         (SELECT count(*) FROM "account_goals" WHERE "account_id" = $1 AND "user_id" = $2)::int AS "goals",
+         (SELECT count(*) FROM "budget_entries" WHERE "link_account_id" = $1 AND "user_id" = $2)::int AS "budgetLinks",
+         (SELECT count(*) FROM "tax_records" WHERE "account_id" = $1 AND "user_id" = $2)::int AS "taxLinks"`,
+      [id, userId],
+    ),
+  );
+  return (
+    counts !== undefined &&
+    (counts.details > ACCOUNT_UNDO_LIMITS.details ||
+      counts.goals > ACCOUNT_UNDO_LIMITS.goals ||
+      counts.budgetLinks > ACCOUNT_UNDO_LIMITS.budgetLinks ||
+      counts.taxLinks > ACCOUNT_UNDO_LIMITS.taxLinks)
+  );
+}
 
 /** The refusal of an agent's delete of this account now, or null when it may go ahead. */
 export async function accountDeleteRefusal(
@@ -695,12 +736,19 @@ export async function accountDeleteRefusal(
       return "has_mortgage";
     }
   }
+  // Checked at staging, review and commit, and again under the delete's lock, so the user hears
+  // why before they save rather than only from a refused commit.
+  if (await exceedsUndoLimits(em, userId, account.id)) {
+    return "too_large_to_undo";
+  }
   return null;
 }
 
 const DELETE_REFUSAL_MESSAGE: Record<AccountDeleteRefusal, string> = {
   bank_connected: "This account is connected to a bank and cannot be deleted here.",
   has_mortgage: "A mortgage is linked to this property. Delete the mortgage first.",
+  too_large_to_undo:
+    "This account has more history and links than a delete that can be undone keeps.",
 };
 
 /**

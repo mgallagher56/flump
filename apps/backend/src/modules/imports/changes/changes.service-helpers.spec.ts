@@ -334,13 +334,20 @@ describe("validateChanges", () => {
     ]);
     expect(out.accepted.map((c) => c.ref)).toEqual(["b"]);
     // An edit is checked at the version read at staging.
-    expect(fake.checkFields).toHaveBeenNthCalledWith(2, m, OWNER, {
-      action: "edit",
-      targetId: uuid(1),
-      fields: { hours: 5 },
-      expected: T1,
-      prior: { label: "Design work", hours: 3, note: null },
-    });
+    expect(fake.checkFields).toHaveBeenNthCalledWith(
+      2,
+      m,
+      OWNER,
+      {
+        action: "edit",
+        targetId: uuid(1),
+        fields: { hours: 5 },
+        expected: T1,
+        prior: { label: "Design work", hours: 3, note: null },
+      },
+      // The staging call's scope, whose reads the rows share (ChangeScope.call).
+      expect.objectContaining({ changes: [], call: expect.any(Object) }),
+    );
   });
 
   it("passes on the row code a domain refusal gives (a 412 or a 409 in the dry run)", async () => {
@@ -864,7 +871,12 @@ describe("singletons, id fields and commit order (change-set spec PR F)", () => 
         prior: { label: "Old" },
       },
     ]);
-    expect(fake.loadForStage).toHaveBeenCalledWith(m, OWNER, OWNER);
+    expect(fake.loadForStage).toHaveBeenCalledWith(
+      m,
+      OWNER,
+      OWNER,
+      expect.objectContaining({ call: expect.any(Object) }),
+    );
     // A second edit of the one record is a duplicate target, in this call or a later one.
     const again = await validateMixed(
       [{ ref: "t", kind: "invoicing_settings", action: "edit", fields: { label: "Other" } }],

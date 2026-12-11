@@ -19,20 +19,26 @@ import type { EntityManager } from "typeorm";
  * a concurrent write of a newer month either commits before that read (and is seen) or waits for
  * this transaction and then sets the balance itself, so the balance never lands on an older
  * month. Returns nothing.
+ *
+ * `options.locked`: the caller already holds every listed account's row lock in this transaction
+ * (a change-set write locks its account first), so the lock is not taken again.
  */
 export async function syncBalancesToNewestRecord(
   manager: Pick<EntityManager, "query">,
   userId: string,
   accountIds: ReadonlyArray<string>,
+  options: { locked?: boolean } = {},
 ): Promise<void> {
   const ids = [...new Set(accountIds)];
   if (ids.length === 0) {
     return;
   }
-  await manager.query(
-    `SELECT "id" FROM "accounts" WHERE "user_id" = $1 AND "id" = ANY($2::uuid[]) ORDER BY "id" FOR UPDATE`,
-    [userId, ids],
-  );
+  if (options.locked !== true) {
+    await manager.query(
+      `SELECT "id" FROM "accounts" WHERE "user_id" = $1 AND "id" = ANY($2::uuid[]) ORDER BY "id" FOR UPDATE`,
+      [userId, ids],
+    );
+  }
   await manager.query(
     `UPDATE "accounts" a
         SET "balance" = d."value", "updated_at" = now()

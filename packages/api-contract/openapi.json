@@ -9557,7 +9557,9 @@
                                 "home_pair_type",
                                 "month_recorded",
                                 "deleted_in_set",
-                                "bank_month_locked"
+                                "bank_month_locked",
+                                "retyped_in_set",
+                                "too_large_to_undo"
                               ],
                               "type": "string"
                             },
@@ -10059,7 +10061,9 @@
                               "home_pair_type",
                               "month_recorded",
                               "deleted_in_set",
-                              "bank_month_locked"
+                              "bank_month_locked",
+                              "retyped_in_set",
+                              "too_large_to_undo"
                             ],
                             "type": "string"
                           },
@@ -10490,7 +10494,9 @@
                               "home_pair_type",
                               "month_recorded",
                               "deleted_in_set",
-                              "bank_month_locked"
+                              "bank_month_locked",
+                              "retyped_in_set",
+                              "too_large_to_undo"
                             ],
                             "type": "string"
                           },
@@ -10943,7 +10949,9 @@
                               "home_pair_type",
                               "month_recorded",
                               "deleted_in_set",
-                              "bank_month_locked"
+                              "bank_month_locked",
+                              "retyped_in_set",
+                              "too_large_to_undo"
                             ],
                             "type": "string"
                           },
@@ -11473,7 +11481,9 @@
                               "home_pair_type",
                               "month_recorded",
                               "deleted_in_set",
-                              "bank_month_locked"
+                              "bank_month_locked",
+                              "retyped_in_set",
+                              "too_large_to_undo"
                             ],
                             "type": "string"
                           },
@@ -11848,7 +11858,9 @@
                               "home_pair_type",
                               "month_recorded",
                               "deleted_in_set",
-                              "bank_month_locked"
+                              "bank_month_locked",
+                              "retyped_in_set",
+                              "too_large_to_undo"
                             ],
                             "type": "string"
                           },

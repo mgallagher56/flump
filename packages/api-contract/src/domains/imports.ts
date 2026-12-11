@@ -13,6 +13,15 @@ import { SnapshotMonth } from "./snapshots.js";
 
 /** Rows (accounts plus balances) one import batch may hold across all its chunks. */
 export const MAX_IMPORT_ROWS = 5000;
+/**
+ * The most account, balance and savings goal changes one change set holds (a stopgap, owner
+ * review pending). Each saves through the form's own one-record write, a few round trips a row,
+ * and the commit and its undo hold the user's lock throughout: past this many, a commit on local
+ * Postgres runs beyond the pool's 5 s lock_timeout that other writes of the user wait for. The
+ * follow-up is batched writes (per-account bulk claims via unnest, a batch apply call), which
+ * would lift it.
+ */
+export const MAX_ACCOUNT_KIND_CHANGES = 1500;
 /** Accounts one import batch may hold across all its chunks. */
 export const MAX_IMPORT_ACCOUNTS = 200;
 
@@ -157,6 +166,16 @@ export const CHANGE_VALIDATION_CODES = [
    * the current month, as the app does (owner decision pending, recommended option built).
    */
   "bank_month_locked",
+  /**
+   * A savings goal add on an account another change in the same change set makes a type that
+   * takes no savings goals.
+   */
+  "retyped_in_set",
+  /**
+   * An account delete whose undo could not put everything back: the account has more history,
+   * goals or links than an undo keeps. The delete is refused rather than made permanent.
+   */
+  "too_large_to_undo",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;

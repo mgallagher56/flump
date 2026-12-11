@@ -1,4 +1,4 @@
-import { SNAPSHOT_WRITE_SOURCES } from "@flump/api-contract";
+import { ACCOUNT_DETAIL_SOURCES, SNAPSHOT_WRITE_SOURCES } from "@flump/api-contract";
 import type { SnapshotWriteSource } from "@flump/api-contract";
 import { calculateCheckInBalance } from "@flump/finance-engine";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
@@ -7,7 +7,7 @@ import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { withChangeRefusal } from "../../changes/change-handler";
 import { parseRows } from "../../common/parse-rows";
-import { claimVersion, preconditionFailed } from "../../contract/etag";
+import { preconditionFailed } from "../../contract/etag";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { syncBalancesToNewestRecord } from "./balance-rule";
@@ -90,9 +90,25 @@ async function upsertMonthIn(
   monthParam: string,
   input: UpsertSnapshotInput,
   now: Date = new Date(),
-  options: { expected?: ReadonlyArray<Date> } = {},
+  options: MonthWriteOptions = {},
 ): Promise<UpsertSnapshotResult> {
   return writeMonthIn(manager, userId, checkMonthWrite(monthParam, input, now), options);
+}
+
+/** An account a write reads: its type for the sign rule, and what a calculated value needs. */
+export type MonthWriteAccount = Pick<
+  Account,
+  "id" | "type" | "balance" | "interestRate" | "monthlyContribution"
+>;
+
+interface MonthWriteOptions {
+  /** The `If-Match` list (BE-16). */
+  expected?: ReadonlyArray<Date>;
+  /**
+   * The caller locked these accounts (FOR UPDATE, the user's own) in this transaction and read
+   * them: they are not read or locked again. Each row's account must be among them (else 404).
+   */
+  locked?: ReadonlyArray<MonthWriteAccount>;
 }
 
 /** A month's values checked against every rule that reads no row (see `checkMonthWrite`). */
@@ -192,7 +208,7 @@ export async function writeMonthIn(
   manager: EntityManager,
   userId: string,
   checked: CheckedMonthWrite,
-  options: { expected?: ReadonlyArray<Date> } = {},
+  options: MonthWriteOptions = {},
 ): Promise<UpsertSnapshotResult> {
   const { input, now, target, current, rows } = checked;
   // Authorisation inside the transaction (no gap in which an account can be deleted). Only
@@ -200,18 +216,20 @@ export async function writeMonthIn(
   const types = new Map<string, string>();
   if (rows.length > 0) {
     const ids = rows.map((r) => r.accountId);
-    const owned = ids.every((id) => UUID.test(id))
-      ? await manager.find(Account, {
-          where: { id: In(ids), userId },
-          select: {
-            id: true,
-            type: true,
-            balance: true,
-            interestRate: true,
-            monthlyContribution: true,
-          },
-        })
-      : [];
+    const owned = options.locked
+      ? options.locked.filter((a) => ids.includes(a.id))
+      : ids.every((id) => UUID.test(id))
+        ? await manager.find(Account, {
+            where: { id: In(ids), userId },
+            select: {
+              id: true,
+              type: true,
+              balance: true,
+              interestRate: true,
+              monthlyContribution: true,
+            },
+          })
+        : [];
     if (owned.length !== ids.length) {
       throw new NotFoundException("Account not found");
     }
@@ -231,7 +249,13 @@ export async function writeMonthIn(
     manager,
     userId,
     rows.map((r) => ({ ...r, year: target.year, month: target.month })),
-    { source: "manual", importBatchId: null, current, updatedAt: now },
+    {
+      source: "manual",
+      importBatchId: null,
+      current,
+      updatedAt: now,
+      accountsLocked: options.locked !== undefined,
+    },
   );
   if (input.complete === true) {
     // Finishes the month's check-in, whether or not a started row exists.
@@ -415,12 +439,31 @@ export interface StoredBalance {
   importBatchId: string | null;
 }
 
-const toStored = (row: AccountDetail): StoredBalance => ({
+/** A stored value as a claim of its version read it, with the version the claim wrote. */
+interface ClaimedBalance extends StoredBalance {
+  updatedAt: Date;
+}
+
+const ClaimedRow = z.object({
+  id: z.number(),
+  account_id: z.string(),
+  year: z.number(),
+  month: z.number(),
+  value: z.string(),
+  as_of_date: z.string(),
+  source: z.enum(ACCOUNT_DETAIL_SOURCES),
+  import_batch_id: z.string().nullable(),
+  updated_at: z.date(),
+});
+const VersionRow = z.object({ updated_at: z.date() });
+const TakenRow = z.object({ taken: z.boolean() });
+
+const toStored = (row: StoredBalance): StoredBalance => ({
   id: row.id,
   accountId: row.accountId,
   year: row.year,
   month: row.month,
-  value: Number(row.value),
+  value: row.value,
   asOfDate: row.asOfDate,
   source: row.source,
   importBatchId: row.importBatchId,
@@ -442,26 +485,49 @@ const monthRecorded = () =>
     "month_recorded",
   );
 
-/** Claims `expected` on the user's value: 404 when it is not theirs, 412 when it changed. */
+/** The 404 or 412 for a claim of the user's value `id` that matched no row. */
+async function claimMiss(em: EntityManager, userId: string, id: number): Promise<never> {
+  const exists = await em.getRepository(AccountDetail).exists({ where: { id, userId } });
+  throw exists ? preconditionFailed() : balanceNotFound();
+}
+
+/**
+ * Claims `expected` on the user's value and reads it as stored, in one statement: 404 when it is
+ * not theirs, 412 when it changed (the same answers as `claimVersion`).
+ */
 async function claimBalance(
   em: EntityManager,
   userId: string,
   id: number,
   expected: Date,
-): Promise<AccountDetail> {
-  const repo = em.getRepository(AccountDetail);
-  const claim = await claimVersion(repo, { id: String(id), user_id: userId }, expected);
-  if (claim === "missing") {
-    throw balanceNotFound();
-  }
-  if (claim === "stale") {
-    throw preconditionFailed();
-  }
-  const row = await repo.findOne({ where: { id, userId } });
+): Promise<ClaimedBalance> {
+  const [row] = parseRows(
+    "snapshots.claim-balance",
+    ClaimedRow,
+    await em.query(
+      `UPDATE "account_details" SET "updated_at" = now()
+        WHERE "id" = $1 AND "user_id" = $2
+          AND date_trunc('milliseconds', "updated_at") = CAST($3 AS timestamptz)
+        RETURNING "id", "account_id", "year", "month", "value"::text AS "value",
+                  to_char("as_of_date", 'YYYY-MM-DD') AS "as_of_date", "source",
+                  "import_batch_id", "updated_at"`,
+      [id, userId, expected.toISOString()],
+    ),
+  );
   if (!row) {
-    throw balanceNotFound();
+    return claimMiss(em, userId, id);
   }
-  return row;
+  return {
+    id: row.id,
+    accountId: row.account_id,
+    year: row.year,
+    month: row.month,
+    value: Number(row.value),
+    asOfDate: row.as_of_date,
+    source: row.source,
+    importBatchId: row.import_batch_id,
+    updatedAt: row.updated_at,
+  };
 }
 
 /** The user's value with this id, or null (another user's id is null too). */
@@ -490,22 +556,28 @@ export async function findBalanceForMonth(
  * Adds one value for a month of one of the user's accounts that has none yet, through
  * `upsertMonthIn` (the History page's write: the month window, the value rules, the sign rule and
  * the account's balance following its newest month). A month with a value already is a 409.
+ * `locked`: the account as the caller locked and read it in this transaction (see
+ * MonthWriteOptions); without it, the account is locked here.
  */
 export async function addBalanceIn(
   em: EntityManager,
   userId: string,
   input: { accountId: string; month: string; value: number },
   now: Date = new Date(),
+  locked?: MonthWriteAccount,
 ): Promise<AccountDetail> {
   const accountId = input.accountId.toLowerCase();
   // Lock order: the account first, then its month row, as every snapshot write does.
-  const account = UUID.test(accountId)
-    ? await em.getRepository(Account).findOne({
-        where: { id: accountId, userId },
-        select: { id: true },
-        lock: { mode: "pessimistic_write" },
-      })
-    : null;
+  const account =
+    locked?.id === accountId
+      ? locked
+      : UUID.test(accountId)
+        ? await em.getRepository(Account).findOne({
+            where: { id: accountId, userId },
+            select: { id: true },
+            lock: { mode: "pessimistic_write" },
+          })
+        : null;
   if (!account) {
     throw new NotFoundException("Account not found");
   }
@@ -520,6 +592,7 @@ export async function addBalanceIn(
       values: [{ accountId, value: input.value }],
     },
     now,
+    locked?.id === accountId ? { locked: [locked] } : {},
   );
   const row = await findBalanceForMonth(em, userId, accountId, input.month);
   if (!row) {
@@ -532,7 +605,9 @@ export async function addBalanceIn(
  * Changes one of the user's values at `expected` only (claimed before the row is read), through
  * `upsertMonthIn` with the row's own account, month and date, so it is stored as a typed value
  * (`manual`) by the same rules. On a bank-connected account that is the app's manual override,
- * which the sync then leaves alone for that month (E30 D7).
+ * which the sync then leaves alone for that month (E30 D7). Returns the value as the claim found
+ * it (before the write) and the version the write gave it. `locked`: as for `addBalanceIn`; the
+ * caller locked the row's account.
  */
 export async function updateBalanceIn(
   em: EntityManager,
@@ -541,7 +616,8 @@ export async function updateBalanceIn(
   input: { value: number },
   expected: Date,
   now: Date = new Date(),
-): Promise<AccountDetail> {
+  locked?: MonthWriteAccount,
+): Promise<{ stored: StoredBalance; updatedAt: Date }> {
   const row = await claimBalance(em, userId, id, expected);
   await upsertMonthIn(
     em,
@@ -549,77 +625,65 @@ export async function updateBalanceIn(
     keyOf(row),
     { values: [{ accountId: row.accountId, value: input.value, asOfDate: row.asOfDate }] },
     now,
+    locked ? { locked: [locked] } : {},
   );
-  const saved = await findBalance(em, userId, id);
-  if (!saved) {
-    throw balanceNotFound();
-  }
-  return saved;
-}
-
-/** True when the account is connected to a bank (its balances come from the bank). */
-export async function isBankConnectedAccount(
-  em: EntityManager,
-  userId: string,
-  accountId: string,
-): Promise<boolean> {
-  const account = await em.getRepository(Account).findOne({
-    where: { id: accountId, userId },
-    select: { id: true, connectionId: true },
-  });
-  return Boolean(account?.connectionId);
+  // The write stores `now` as the row's version (writeSnapshotRows' updatedAt).
+  return { stored: toStored(row), updatedAt: now };
 }
 
 /**
  * Deletes one of the user's values at `expected` only (claimed before the row is read); the
  * account's balance then follows its newest remaining month (decision 8 option A). Returns the
- * value as it was.
+ * value as it was. `options.locked`: the caller holds the value's account row lock.
  */
 export async function deleteBalanceIn(
   em: EntityManager,
   userId: string,
   id: number,
   expected: Date,
+  options: { locked?: boolean } = {},
 ): Promise<StoredBalance> {
   const row = await claimBalance(em, userId, id, expected);
   await em.getRepository(AccountDetail).delete({ id, userId });
-  await syncBalancesToNewestRecord(em, userId, [row.accountId]);
+  await syncBalancesToNewestRecord(em, userId, [row.accountId], options);
   return toStored(row);
 }
 
-const BalanceText = z.object({ balance: z.string() });
-
 /**
- * The account's balance as stored (numeric text, to the penny), or null when the account is not
- * the user's. An add of a month-end value keeps it for its undo (`removeAddedBalanceIn`).
+ * Puts back the account balance a change-set write replaced (a balance saved since the newest
+ * record, ruling (b), is not that month's value, so following the newest month loses it). The
+ * write moved the balance from `before` to `after`: while it still holds `after` (`locked`, the
+ * account as the undo locked it before writing), nothing moved it since, and `before` goes back.
+ * A balance moved since is the user's, and stays. So does a `before` the account's type now
+ * refuses (a positive balance on an account that has become a loan): the accounts CHECK would
+ * fail the undo, and the balance follows the newest month instead. Call it after the undo's own
+ * write, in the same transaction, with the account still locked.
  */
-export async function storedAccountBalance(
+export async function restoreBalanceBefore(
   em: EntityManager,
   userId: string,
-  accountId: string,
-): Promise<string | null> {
-  if (!UUID.test(accountId)) {
-    return null;
+  locked: Pick<Account, "id" | "type"> & { balance: string },
+  before: string,
+  after: string,
+): Promise<void> {
+  const value = Number(before);
+  if (Number(locked.balance) !== Number(after) || storedBalance(locked.type, value) !== value) {
+    return;
   }
-  const [row] = parseRows(
-    "snapshots.account-balance",
-    BalanceText,
-    await em.query(
-      `SELECT "balance"::text AS "balance" FROM "accounts" WHERE "id" = $1 AND "user_id" = $2`,
-      [accountId.toLowerCase(), userId],
-    ),
+  await em.query(
+    `UPDATE "accounts" SET "balance" = $3::numeric, "updated_at" = now()
+      WHERE "id" = $1 AND "user_id" = $2 AND "balance" IS DISTINCT FROM $3::numeric`,
+    [locked.id, userId, before],
   );
-  return row?.balance ?? null;
 }
 
 /**
  * The undo of an add: deletes the value at `expected` only, as `deleteBalanceIn` does, and the
- * account's balance follows its newest remaining month. The add moved the balance from
- * `balanceBefore` to `balanceAfter`: while the balance still holds `balanceAfter` (nothing moved
- * it since), it goes back to `balanceBefore`, whatever month is left (a balance saved since the
- * newest record, ruling (b), is not that month's value). A balance the user saved since is
- * theirs, and stays. An undo entry with no `balanceAfter` (kept before it was recorded) goes back
- * only when no month is left and the balance still holds the added value. Returns the value as
+ * account's balance follows its newest remaining month, then goes back to `balanceBefore` by
+ * `restoreBalanceBefore`. `locked`: the value's account, locked and read by the caller before
+ * anything is written (null when the value is not the user's: the claim answers with the 404). An
+ * undo entry with no `balanceAfter` (kept before it was recorded) goes back only when no month is
+ * left and the balance still holds the added value, and the type takes it. Returns the value as
  * it was.
  */
 export async function removeAddedBalanceIn(
@@ -628,28 +692,19 @@ export async function removeAddedBalanceIn(
   id: number,
   expected: Date,
   undo: { balanceBefore: string; balanceAfter?: string } | null,
+  locked: (Pick<Account, "id" | "type"> & { balance: string }) | null,
 ): Promise<StoredBalance> {
-  const balanceNow =
-    undo?.balanceAfter === undefined
-      ? null
-      : await storedAccountBalance(
-          em,
-          userId,
-          (await findBalance(em, userId, id))?.accountId ?? "",
-        );
-  const removed = await deleteBalanceIn(em, userId, id, expected);
-  if (undo === null) {
+  const removed = await deleteBalanceIn(em, userId, id, expected, { locked: locked !== null });
+  if (undo === null || locked === null) {
     return removed;
   }
   const { balanceBefore, balanceAfter } = undo;
   if (balanceAfter !== undefined) {
-    if (balanceNow !== null && Number(balanceNow) === Number(balanceAfter)) {
-      await em.query(
-        `UPDATE "accounts" SET "balance" = $3::numeric, "updated_at" = now()
-          WHERE "id" = $1 AND "user_id" = $2 AND "balance" IS DISTINCT FROM $3::numeric`,
-        [removed.accountId, userId, balanceBefore],
-      );
-    }
+    await restoreBalanceBefore(em, userId, locked, balanceBefore, balanceAfter);
+    return removed;
+  }
+  const before = Number(balanceBefore);
+  if (storedBalance(locked.type, before) !== before) {
     return removed;
   }
   const left = await em
@@ -670,53 +725,92 @@ export async function removeAddedBalanceIn(
  * Puts a value back exactly as it was stored (value, date, source and the import batch that wrote
  * it, while that batch still exists), for an undo, and moves the account's balance to its newest
  * month. With `expected`, it overwrites the user's row with this id at that version only (412
- * otherwise); without, it inserts the row with its id, and is `kept` when the id or the month is
- * taken again or the account is no longer the user's.
+ * otherwise, 404 when not theirs), claim and write in one statement; without, it inserts the row
+ * with its id, and is `kept` when the id or the month is taken again or the account is no longer
+ * the user's. `options.locked`: the caller locked the value's account (the user's) already.
+ * Returns the version written.
  */
 export async function putBackBalanceIn(
   em: EntityManager,
   userId: string,
   stored: StoredBalance,
   expected?: Date,
-): Promise<"restored" | "kept"> {
+  options: { locked?: boolean } = {},
+): Promise<{ outcome: "restored"; updatedAt: Date } | { outcome: "kept" }> {
   const batch = `(SELECT b."id" FROM "import_batches" b WHERE b."id" = $6::uuid AND b."user_id" = $2::varchar)`;
+  let written: { updated_at: Date } | undefined;
   if (expected) {
-    await claimBalance(em, userId, stored.id, expected);
-    await em.query(
-      `UPDATE "account_details" SET "value" = $3, "as_of_date" = $4, "source" = $5,
-         "import_batch_id" = ${batch}, "updated_at" = now()
-       WHERE "id" = $1 AND "user_id" = $2`,
-      [stored.id, userId, stored.value, stored.asOfDate, stored.source, stored.importBatchId],
+    [written] = parseRows(
+      "snapshots.put-back-balance",
+      VersionRow,
+      await em.query(
+        `UPDATE "account_details" SET "value" = $3, "as_of_date" = $4, "source" = $5,
+           "import_batch_id" = ${batch}, "updated_at" = now()
+         WHERE "id" = $1 AND "user_id" = $2
+           AND date_trunc('milliseconds', "updated_at") = CAST($7 AS timestamptz)
+         RETURNING "updated_at"`,
+        [
+          stored.id,
+          userId,
+          stored.value,
+          stored.asOfDate,
+          stored.source,
+          stored.importBatchId,
+          expected.toISOString(),
+        ],
+      ),
     );
-  } else {
-    const account = await em.getRepository(Account).findOne({
-      where: { id: stored.accountId, userId },
-      select: { id: true },
-      lock: { mode: "pessimistic_write" },
-    });
-    const taken =
-      (await em.getRepository(AccountDetail).exists({ where: { id: stored.id } })) ||
-      (await findBalanceForMonth(em, userId, stored.accountId, keyOf(stored))) !== null;
-    if (!account || taken) {
-      return "kept";
+    if (!written) {
+      return claimMiss(em, userId, stored.id);
     }
-    await em.query(
-      `INSERT INTO "account_details" ("id", "account_id", "user_id", "year", "month", "value",
-         "as_of_date", "source", "import_batch_id", "updated_at")
-       VALUES ($1, $7, $2, $8, $9, $3, $4, $5, ${batch}, now())`,
-      [
-        stored.id,
-        userId,
-        stored.value,
-        stored.asOfDate,
-        stored.source,
-        stored.importBatchId,
-        stored.accountId,
-        stored.year,
-        stored.month,
-      ],
+  } else {
+    const account =
+      options.locked === true ||
+      (await em.getRepository(Account).findOne({
+        where: { id: stored.accountId, userId },
+        select: { id: true },
+        lock: { mode: "pessimistic_write" },
+      })) !== null;
+    const [taken] = parseRows(
+      "snapshots.put-back-taken",
+      TakenRow,
+      await em.query(
+        `SELECT EXISTS (SELECT 1 FROM "account_details" WHERE "id" = $1)
+             OR EXISTS (SELECT 1 FROM "account_details"
+                         WHERE "account_id" = $2 AND "user_id" = $3 AND "year" = $4 AND "month" = $5)
+             AS "taken"`,
+        [stored.id, stored.accountId, userId, stored.year, stored.month],
+      ),
+    );
+    if (!account || taken?.taken !== false) {
+      return { outcome: "kept" };
+    }
+    [written] = parseRows(
+      "snapshots.put-back-balance-insert",
+      VersionRow,
+      await em.query(
+        `INSERT INTO "account_details" ("id", "account_id", "user_id", "year", "month", "value",
+           "as_of_date", "source", "import_batch_id", "updated_at")
+         VALUES ($1, $7, $2, $8, $9, $3, $4, $5, ${batch}, now())
+         RETURNING "updated_at"`,
+        [
+          stored.id,
+          userId,
+          stored.value,
+          stored.asOfDate,
+          stored.source,
+          stored.importBatchId,
+          stored.accountId,
+          stored.year,
+          stored.month,
+        ],
+      ),
     );
   }
-  await syncBalancesToNewestRecord(em, userId, [stored.accountId]);
-  return "restored";
+  if (!written) {
+    // An INSERT ... RETURNING always returns its row.
+    throw new Error("The put-back wrote no row");
+  }
+  await syncBalancesToNewestRecord(em, userId, [stored.accountId], options);
+  return { outcome: "restored", updatedAt: written.updated_at };
 }

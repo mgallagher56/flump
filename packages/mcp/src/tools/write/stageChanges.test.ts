@@ -1,3 +1,4 @@
+import { MAX_ACCOUNT_KIND_CHANGES } from "@flump/api-contract";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
@@ -133,6 +134,23 @@ describe("stage_changes", () => {
     });
     expect(mixed.isError).toBe(true);
     expect(h.imports.stagedChanges).toEqual([]);
+  });
+
+  it("tells the agent a bank-connected account cannot be deleted or change type", async () => {
+    h = await connectTestClient(emptyUser);
+    const { tools } = await h.client.listTools();
+    const stage = tools.find((t) => t.name === "stage_changes");
+    const list = tools.find((t) => t.name === "list_accounts");
+    expect(stage?.description).toContain(
+      "a bank-connected account cannot be deleted or change type",
+    );
+    expect(list?.description).toContain(
+      "bankConnected accounts cannot be deleted or change type by an agent",
+    );
+    // The stopgap cap on account-kind rows, in the words the server's refusal uses.
+    expect(stage?.description).toContain(
+      `at most ${MAX_ACCOUNT_KIND_CHANGES.toLocaleString("en-GB")} are account, balance and savings_goal changes`,
+    );
   });
 
   it("tells the agent that edit and delete need id and version", async () => {
