@@ -18,7 +18,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 - **Typed-in accounts**: Current, Saving, Investment, Pension, Property, Mortgage, Loan, Credit Card, Overdraft, Student Loan and Owed, in GBP. Joint accounts keep the person's share (shown with Partner mode in Settings), and an account can have a goal.
 - **Monthly check-in**: a short walk-through that records each account's month-end balance, on the check-in day the person picks.
-- **Bank connections (not offered)**: code for connecting Monzo, Starling and Trading 212 by personal access token sits behind `BANK_CONNECTIONS_ENABLED` and an allowlist of user ids, off in production for everyone else. Connecting by OAuth is not available. No marketing page or feature list offers it, and the security page says Flump does not connect to your bank.
+- **Bank connections (not offered)**: code for connecting Monzo, Starling and Trading 212 by personal access token sits behind `BANK_CONNECTIONS_ENABLED` and an allowlist of user ids, off in production for everyone else. Connecting by OAuth is not available. No marketing page or feature list offers it, and the security page says Flump does not currently connect to your bank.
 
 ### 1.3 Budget
 
@@ -54,7 +54,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 - **Marketing site** (`apps/marketing`): home, a features index and five area pages, the AI connection page, an interactive preview over sample households, pricing, security, contact and the legal pages. Sign-up is by invite link.
 - **Calculators**: eight public UK calculators at `/tools` on the web app and in the mobile app, signed out or in. The marketing site embeds three of them in short form on its Pay and Debt and borrowing pages.
-- **AI connection (MCP, preview)**: an authenticated MCP endpoint at `/mcp` on the backend, built from `packages/mcp`, with personal access tokens and the scopes `mcp:read:anonymized`, `mcp:read:full`, `mcp:simulate` and opt-in `write:stage`. Staged imports and proposed changes (adds, edits and deletes the user saves) are reviewed at `/app/imports`. It is switched on one account at a time during testing.
+- **AI connection (MCP, preview)**: an authenticated MCP endpoint at `/mcp` on the backend, built from `packages/mcp`, with personal access tokens and the scopes `mcp:read:anonymized`, `mcp:read:full`, `mcp:simulate` and opt-in `write:stage` ("Let this connection propose changes for you to review", off by default, on web and phone). It has 22 tools: 15 read tools (among them `list_work_log`, `list_invoices`, `list_budget_entries`, `list_tax_records`, `list_balances`, `list_savings_goals` and `get_profile_and_plan`), 4 calculate tools and 3 staging tools (`stage_import`, `stage_changes`, `get_import_status`). `stage_changes` proposes adds, edits and deletes of ten kinds (work log entries, Self Assessment records, budget entries, draft invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details). Nothing is saved until the user ticks and saves the rows at `/app/imports/:id`; deletes and business details changes need a warning confirmed, a saved set can be undone for 30 days (keeping later changes) and an unsaved one expires after 7 days. It is switched on one account at a time during testing.
 
 ### 1.9 Mobile app
 
