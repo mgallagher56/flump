@@ -25,7 +25,7 @@ describe("HomeMobileApp", () => {
     expect(band.textContent).toContain("Android and iOS");
   });
 
-  it("shows the greyed store badges, Join the waitlist and a link to the mobile app page", () => {
+  it("shows the store badges, Join the waitlist and a link to the mobile app page", () => {
     renderBand();
     const band = screen.getByTestId("home-mobile-app");
     expect(within(band).getByRole("list", { name: "App stores" })).toBeDefined();
@@ -36,9 +36,11 @@ describe("HomeMobileApp", () => {
     ]);
   });
 
-  it("shows the finished Home sample inside a phone outline", () => {
-    const { container } = renderBand();
-    const frame = container.querySelector("[data-phone-frame]");
-    expect(frame?.querySelector('[data-sample="picture"]')).not.toBeNull();
+  it("shows the app's real Home screen in a phone, with example figures said in its caption", () => {
+    renderBand();
+    const band = screen.getByTestId("home-mobile-app");
+    const figure = within(band).getByRole("figure");
+    expect(figure.querySelector("[data-phone-frame] img")).not.toBeNull();
+    expect(within(figure).getByText("Shown with example figures.")).toBeDefined();
   });
 });

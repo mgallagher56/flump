@@ -552,7 +552,7 @@ Mapped pages: 75 | Sections: 502 | Excluded routes: 23
 ### mobile-app: Flump mobile app for Android and iOS | Flump
 
 - Route: `/mobile-app` (auth: `public`, file: `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`)
-- Purpose: Show that the Flump app is coming to Android and iOS, with greyed App Store and Google Play badges marked coming soon and Join the waitlist (to the web app's sign-in page, which has the waitlist), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside the Home sample in a phone outline, and close by saying the website works in a phone's browser until then, with a link to the interactive preview.
+- Purpose: Show that the Flump app is coming to Android and iOS, with the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores", the stores' trademark credit and Join the waitlist (to the web app's sign-in page, which has the waitlist), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside the app's real Home screen (a Pixel 8 capture with example figures, light or dark with the page) in a drawn Android phone, and close by saying the website works in a phone's browser until then, with a link to the interactive preview.
 
 | Section        | Component                                                   | Facts read | Figures |
 | -------------- | ----------------------------------------------------------- | ---------- | ------- |

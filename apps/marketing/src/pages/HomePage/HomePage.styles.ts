@@ -74,14 +74,15 @@ export const mainContent = cva({
       "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 262px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
     },
-    // The mobile app (9 Dec 2026): stacked below 48rem, the phone beside the words from there.
-    // Measured on the production build in CI's Chromium (the visual runner image): 1011.0px at 390,
-    // 550 to 562 from 768 to 1000, 563.4 to 591.9 from 1024 to 1439 (590 between), 591.9 at 1440.
+    // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
+    // phone beside the words from there. Measured on the production build in CI's Chromium (the
+    // Playwright image of apps/e2e/visual/visual.Dockerfile): 1234.0px at 390, 780.6 to 792.6 from
+    // 768 to 1000, 794.0 to 818.9 from 1024 to 1439 (809.4 at 1280), 819.0 at 1440.
     "& > :nth-child(7)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1011px" },
-      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 556px" },
-      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 590px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 592px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1234px" },
+      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 787px" },
+      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 809px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 819px" },
     },
     "& > :nth-child(8)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1412px" },

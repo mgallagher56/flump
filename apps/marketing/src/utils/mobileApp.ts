@@ -1,9 +1,9 @@
 /**
  * The Flump mobile app on the marketing site (feature review, owner, 9 Dec 2026): a page of its own
  * and a band on the home page, showing the app is on Android and iOS. The app is not in the stores
- * yet, so the store badges are greyed and say "Coming soon", with "Join the waitlist" beside them
- * (owner, 9 Dec 2026). The badges become links at store release. Pure data (no React), so the
- * Express server can read the path.
+ * yet: the stores' own badges show as pictures, not links, with "Coming soon to both stores" and
+ * "Join the waitlist" (owner, 9 and 11 Dec 2026). The badges become links at store release. Pure
+ * data (no React), so the Express server can read the path.
  *
  * Every fact is a thing the app does today (functionality map, `pages/mobile`). Nothing here
  * promises a feature that is not built.
@@ -15,8 +15,11 @@ export const MOBILE_APP = {
   menuDescription: "Android and iOS, coming soon",
   h1: "Flump on your phone",
   lead: "The Flump app for Android and iOS, with the same five areas and the same saved figures as the website.",
-  /** The line beside the greyed badges until the app is in the stores. */
+  /** The line under the badges until the app is in the stores. */
   availability: "Coming soon to both stores.",
+  /** The credit both stores ask for wherever their badges show (Apple and Google guidelines). */
+  trademarks:
+    "Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries and regions. App Store is a service mark of Apple Inc. Google Play and the Google Play logo are trademarks of Google LLC.",
   facts: [
     {
       id: "same-figures",

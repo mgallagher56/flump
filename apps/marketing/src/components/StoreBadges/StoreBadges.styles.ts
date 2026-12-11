@@ -7,9 +7,13 @@ export const badgeRow = css({
   display: "flex",
   flexWrap: "wrap",
   alignItems: "center",
-  gap: "3",
+  gap: "4",
 });
 
+/**
+ * The two badges side by side. Their 12px gap is at least a quarter of the badges' height (44 or
+ * 48px), the clear space both stores ask for round their badges.
+ */
 export const badgeList = css({
   listStyle: "none",
   margin: 0,
@@ -19,26 +23,26 @@ export const badgeList = css({
   gap: "3",
 });
 
+export const badge = css({ display: "flex" });
+
 /**
- * A store badge's shape (a rounded, outlined tile with a small line over the store's name), greyed:
- * muted text on the sunken surface with a dashed edge, so it reads as not there yet.
+ * Both badges at 48px tall, 44px on a phone so they sit side by side (Apple's onscreen minimum is 40px, Google's 28px), keeping each one's
+ * own shape. The artwork carries its own black and grey edge, so it reads on light and dark alike.
  */
-export const badge = css({
-  display: "grid",
-  minWidth: "9.5rem",
-  py: "2",
-  px: "4",
-  borderRadius: "12px",
-  borderWidth: "1px",
-  borderStyle: "dashed",
-  borderColor: "border.strong",
-  backgroundColor: "surface.sunken",
-  color: "text.secondary",
-  lineHeight: "tight",
+export const badgeImage = css({
+  display: "block",
+  height: { base: "44px", md: "48px" },
+  width: "auto",
 });
 
-export const badgeLead = css({ textStyle: "body.sm", fontSize: "xs" });
-
-export const badgeName = css({ textStyle: "body.lg", fontWeight: "semibold", fontSize: "lg" });
-
 export const availability = css({ margin: 0, textStyle: "body.sm", color: "text.secondary" });
+
+/** The stores' trademark credit: small and quiet, under the line that says when. */
+export const trademarks = css({
+  margin: 0,
+  maxWidth: "36rem",
+  textStyle: "body.sm",
+  fontSize: "xs",
+  lineHeight: "normal",
+  color: "text.muted",
+});

@@ -3,6 +3,7 @@ import { densityRadii, densitySizes, densitySpacing, pageSpacing } from "./layou
 
 export * from "./breakpoints.js";
 export * from "./colorScheme.js";
+export * from "./device.js";
 export * from "./elevation.js";
 export * from "./gradients.js";
 export * from "./layout.js";

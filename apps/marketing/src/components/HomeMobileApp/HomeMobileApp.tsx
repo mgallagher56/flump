@@ -5,9 +5,8 @@ import { Link } from "react-router-dom";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MOBILE_APP } from "../../utils/mobileApp";
-import { JourneySample } from "../JourneySample/JourneySample";
+import { AppPhone } from "../AppPhone/AppPhone";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
-import { PhoneFrame } from "../PhoneFrame/PhoneFrame";
 import { StoreBadges } from "../StoreBadges/StoreBadges";
 import {
   mobileBody,
@@ -60,9 +59,7 @@ export const HomeMobileApp: FC = () => {
               </p>
             </div>
             <div className={mobilePhone} data-arrive-item="">
-              <PhoneFrame>
-                <JourneySample stop="picture" />
-              </PhoneFrame>
+              <AppPhone />
             </div>
           </div>
         </Card>

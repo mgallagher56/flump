@@ -10,8 +10,10 @@ import {
   densitySizes,
   densitySpacing,
   fontSizes,
+  marketingDeviceColors,
   marketingDurations,
   marketingEasings,
+  marketingPhoneShadow,
   motionKeyframes,
   pageSpacing,
   semanticTokens,
@@ -72,10 +74,29 @@ describe("F2 marketing calm scale wiring (STYLE-GUIDE 11, UX-GUIDELINES M2)", ()
     expect(tokens.easings.marketing).toBe(marketingEasings);
   });
 
+  it("the marketing preset adds the phone's colours and shadow, and the shared preset does not", () => {
+    const semantic = flumpMarketingPreset.theme.extend.semanticTokens;
+    // Each carries the dark value for JavaScript off too (D30), as the shared tokens do.
+    expect(semantic.colors.device.rim.value).toMatchObject({
+      ...marketingDeviceColors.rim.value,
+      _systemDark: marketingDeviceColors.rim.value._dark,
+    });
+    expect(semantic.shadows.phone.value).toMatchObject({
+      ...marketingPhoneShadow.value,
+      _systemDark: marketingPhoneShadow.value._dark,
+    });
+    expect(semanticTokens.colors).not.toHaveProperty("device");
+    expect(semanticTokens.shadows).not.toHaveProperty("phone");
+  });
+
   it("the shared preset carries no calm scale, so the web app never gets it", () => {
     expect(extend.tokens.durations).not.toHaveProperty("marketing");
     expect(extend.tokens.easings).not.toHaveProperty("marketing");
-    expect(config("apps/web")).not.toContain("flumpMarketingPreset");
+    // Only Storybook, which renders the marketing stories too, adds the marketing preset.
+    expect(config("apps/web")).toMatch(
+      /\.\.\.\(process\.env\.STORYBOOK === "true" \? \[flumpMarketingPreset\] : \[\]\)/,
+    );
+    expect(config("apps/web").match(/flumpMarketingPreset/g)).toHaveLength(2);
   });
 
   it("apps/marketing uses the marketing preset", () => {
