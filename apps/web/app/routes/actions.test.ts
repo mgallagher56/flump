@@ -965,7 +965,7 @@ describe("tax action, receipts (raw bytes to the receipt route)", () => {
     [
       409,
       "receipt_allowance_full",
-      "We saved the record but not the receipt, because your receipt space is full. Remove a receipt you no longer need, then try again.",
+      "We saved the record but not the receipt, because this file would take you past your receipt space. Remove a receipt you no longer need, then try again.",
     ],
     [
       415,
