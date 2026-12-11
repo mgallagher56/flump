@@ -1,6 +1,5 @@
 import { decryptReceiptBytes, encryptReceiptBytes } from "@flump/banking/server";
 import type { EntityManager } from "typeorm";
-import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { newReceiptKey } from "./receipt-object-store";
 import type { ReceiptObjectStore } from "./receipt-object-store";
 
@@ -13,23 +12,61 @@ export const UNCLAIMED_RECEIPT_GRACE_MS = 60 * 60 * 1000;
 
 type Queryable = Pick<EntityManager, "query">;
 
+/** A key queued for deletion at `dueAt` unless its upload claims it first. */
+export interface ReceiptReservation {
+  key: string;
+  dueAt: Date;
+}
+
+/**
+ * The upload's queue entry was gone or changed when it came to claim it: the clean-up leased it
+ * (and may have deleted the object already) or the upload was abandoned. The save must not happen.
+ */
+export class ReceiptReservationLostError extends Error {
+  override readonly name = "ReceiptReservationLostError";
+  constructor() {
+    super("The receipt upload's reservation was no longer there to claim");
+  }
+}
+
 /**
  * Picks a new object key and queues it for deletion an hour from now, in its own statement
  * (committed before the object exists). The transaction that saves the key on its record removes
  * the entry (`claimReceiptKey`); if that never happens, the clean-up deletes the object.
  */
-export async function reserveReceiptKey(db: Queryable, now: Date = new Date()): Promise<string> {
-  const key = newReceiptKey();
+export async function reserveReceiptKey(
+  db: Queryable,
+  now: Date = new Date(),
+): Promise<ReceiptReservation> {
+  const reservation = {
+    key: newReceiptKey(),
+    dueAt: new Date(now.getTime() + UNCLAIMED_RECEIPT_GRACE_MS),
+  };
   await db.query(
     `INSERT INTO "receipt_object_deletions" ("object_key", "due_at") VALUES ($1, $2)`,
-    [key, new Date(now.getTime() + UNCLAIMED_RECEIPT_GRACE_MS)],
+    [reservation.key, reservation.dueAt],
   );
-  return key;
+  return reservation;
 }
 
-/** Inside the transaction that saves `key` on its record: the object is kept. */
-export async function claimReceiptKey(manager: EntityManager, key: string): Promise<void> {
-  await manager.getRepository(ReceiptObjectDeletion).delete({ objectKey: key });
+/**
+ * Inside the transaction that saves the key on its record: removes the queue entry, so the object
+ * is kept. Only the entry exactly as reserved counts: one the clean-up has leased (a new `due_at`)
+ * or that is gone may already have lost its object, so this throws ReceiptReservationLostError and
+ * the caller's transaction rolls back.
+ */
+export async function claimReceiptKey(
+  manager: Queryable,
+  reservation: ReceiptReservation,
+): Promise<void> {
+  const [, claimed]: [unknown, number] = await manager.query(
+    `DELETE FROM "receipt_object_deletions" WHERE "object_key" = $1 AND "due_at" = $2
+     RETURNING "object_key"`,
+    [reservation.key, reservation.dueAt],
+  );
+  if (claimed !== 1) {
+    throw new ReceiptReservationLostError();
+  }
 }
 
 /** An upload that will not save its key: its object is due for deletion now. Never throws. */

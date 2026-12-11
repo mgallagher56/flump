@@ -3,7 +3,12 @@ import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import type { DataSource } from "typeorm";
 import { sniffReceiptMime, validateReceipt } from "../security/receipt-validation";
 import type { ReceiptObjectStore } from "./receipt-object-store";
-import { abandonReceiptKey, putReceiptObject, reserveReceiptKey } from "./receipt-objects";
+import {
+  abandonReceiptKey,
+  claimReceiptKey,
+  putReceiptObject,
+  reserveReceiptKey,
+} from "./receipt-objects";
 
 /** Rows read per page. A legacy row holds up to about 13.5 MB of text (5 MB, base64, then hex). */
 const MOVE_BATCH = 10;
@@ -65,7 +70,8 @@ export function legacyReceiptBytes(
  * in one statement saves the key, size, type and name and clears the column, only while the row
  * still holds exactly the data that was read. `updated_at` is left alone: the record did not
  * change for its owner. Safe to run again: a moved row no longer matches, and a key whose save did
- * not happen is queued for deletion (reserveReceiptKey). No allowance applies: these are receipts
+ * not happen is queued for deletion (reserveReceiptKey). A save whose queue entry the clean-up
+ * took meanwhile rolls back and stops the run (claimReceiptKey). No allowance applies: these are receipts
  * people already have.
  */
 export async function moveLegacyReceipts(
@@ -101,7 +107,8 @@ export async function moveLegacyReceipts(
         report.bytesMoved += file.bytes.length;
         continue;
       }
-      const key = await reserveReceiptKey(db);
+      const reservation = await reserveReceiptKey(db);
+      const { key } = reservation;
       try {
         await putReceiptObject(store, key, row.id, file.bytes);
         const saved = await db.transaction(async (em) => {
@@ -120,7 +127,8 @@ export async function moveLegacyReceipts(
             ],
           );
           if (affected === 1) {
-            await em.query(`DELETE FROM "receipt_object_deletions" WHERE "object_key" = $1`, [key]);
+            // Throws when the clean-up took the entry meanwhile: the save rolls back.
+            await claimReceiptKey(em, reservation);
           }
           return affected === 1;
         });

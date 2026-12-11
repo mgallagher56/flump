@@ -3,7 +3,11 @@ import {
   encryptReceiptBytes,
   encryptReceiptData,
 } from "@flump/banking/server";
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -264,13 +268,19 @@ describe("TaxService.uploadReceipt", () => {
   const pdf = (n: number) => Buffer.concat([PDF, Buffer.alloc(n - PDF.length)]);
 
   /** A manager whose SQL is answered by hand: the allowance sum and the queue writes. */
-  const harness = (options: { exists?: boolean; used?: number; saveFails?: boolean } = {}) => {
+  const harness = (
+    options: { exists?: boolean; used?: number; saveFails?: boolean; claimLost?: boolean } = {},
+  ) => {
     const store = new InMemoryReceiptObjectStore();
     const cleanup = new CountingReceiptCleanup();
     const sql: Array<{ text: string; params: Array<unknown> }> = [];
     const row: Partial<TaxRecord> = { id: RECORD_ID, userId: "u1", receiptKey: null };
     const query = vi.fn(async (text: string, params: Array<unknown> = []) => {
       sql.push({ text, params });
+      if (text.includes('DELETE FROM "receipt_object_deletions"')) {
+        // pg answers DELETE ... RETURNING through TypeORM as [rows, affected].
+        return options.claimLost ? [[], 0] : [[{ object_key: params[0] }], 1];
+      }
       return text.includes("SUM(") ? [{ used: String(options.used ?? 0) }] : [];
     });
     const records = {
@@ -282,10 +292,12 @@ describe("TaxService.uploadReceipt", () => {
         Object.assign(row, set);
       }),
     };
-    const queue = { delete: vi.fn(async () => ({ affected: 1 })) };
     const em = {
       query,
-      getRepository: (entity: unknown) => (entity === TaxRecord ? records : queue),
+      getRepository: (entity: unknown) => {
+        expect(entity).toBe(TaxRecord);
+        return records;
+      },
     };
     const manager = {
       query,
@@ -297,9 +309,12 @@ describe("TaxService.uploadReceipt", () => {
       noAccounts(),
       ...receiptStoreDeps(store, cleanup),
     );
-    const reservedKey = () =>
-      String(sql.find((q) => q.text.includes('INSERT INTO "receipt_object_deletions"'))?.params[0]);
-    return { service, store, cleanup, sql, row, queue, manager, reservedKey };
+    const reservation = () =>
+      sql.find((q) => q.text.includes('INSERT INTO "receipt_object_deletions"'))?.params ?? [];
+    const reservedKey = () => String(reservation()[0]);
+    const claims = () =>
+      sql.filter((q) => q.text.includes('DELETE FROM "receipt_object_deletions"'));
+    return { service, store, cleanup, sql, row, manager, reservation, reservedKey, claims };
   };
   it("stores the file encrypted under a new opaque key and saves key, size, type and name", async () => {
     const h = harness();
@@ -322,8 +337,9 @@ describe("TaxService.uploadReceipt", () => {
     const sealed = h.store.objects.get(key);
     expect(sealed?.length).toBe(PDF.length + 31);
     expect(decryptReceiptBytes(sealed ?? new Uint8Array(), RECORD_ID)).toEqual(PDF);
-    // The save claims the key (its queue entry goes), in the same transaction.
-    expect(h.queue.delete).toHaveBeenCalledWith({ objectKey: key });
+    // The save claims the key (its queue entry, exactly as reserved, goes) in the same transaction.
+    expect(h.claims().map((q) => q.params)).toEqual([h.reservation()]);
+    expect(h.claims()[0]?.text).toMatch(/"due_at" = \$2\s+RETURNING/);
     // The upload waits its turn behind the user's other uploads.
     expect(h.sql.some((q) => q.text.includes("pg_advisory_xact_lock"))).toBe(true);
     expect(h.cleanup.kicks).toBe(0);
@@ -404,7 +420,17 @@ describe("TaxService.uploadReceipt", () => {
     const key = h.reservedKey();
     const abandon = h.sql.find((q) => q.text.includes('SET "due_at" = now()'));
     expect(abandon?.params).toEqual([key]);
-    expect(h.queue.delete).not.toHaveBeenCalled();
+    expect(h.claims()).toEqual([]);
+    expect(h.cleanup.kicks).toBe(1);
+  });
+
+  it("answers 503 and abandons the upload when its queue entry is gone at the claim", async () => {
+    const h = harness({ claimLost: true });
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf")),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    const abandon = h.sql.find((q) => q.text.includes('SET "due_at" = now()'));
+    expect(abandon?.params).toEqual([h.reservedKey()]);
     expect(h.cleanup.kicks).toBe(1);
   });
 
