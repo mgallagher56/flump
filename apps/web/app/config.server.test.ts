@@ -92,5 +92,51 @@ describe("loadApiConfig", () => {
         loadApiConfig({ VITE_API_URL: PUBLIC, BACKEND_INTERNAL_URL: "ftp://backend.internal" }),
       ).toThrow(/BACKEND_INTERNAL_URL must be a valid http or https URL/);
     });
+
+    it("allows plain http in production only on Railway's private network or loopback", () => {
+      for (const internal of [
+        INTERNAL,
+        "http://localhost:4000",
+        "http://127.0.0.1:4000",
+        "http://[::1]:4000",
+        "https://api-internal.example.test",
+      ]) {
+        expect(
+          loadApiConfig({
+            NODE_ENV: "production",
+            VITE_API_URL: PUBLIC,
+            BACKEND_INTERNAL_URL: internal,
+          }).apiBaseUrl,
+        ).toBe(internal);
+      }
+    });
+
+    it("throws in production, naming only the variable, for plain http to any other host", () => {
+      for (const internal of [
+        "http://api.example.test",
+        "http://backend.railway.internal.example.test",
+        "http://10.0.0.5:8080",
+      ]) {
+        let message = "";
+        try {
+          loadApiConfig({
+            NODE_ENV: "production",
+            VITE_API_URL: PUBLIC,
+            BACKEND_INTERNAL_URL: internal,
+          });
+        } catch (error) {
+          message = error instanceof Error ? error.message : String(error);
+        }
+        expect(message).toMatch(/^BACKEND_INTERNAL_URL must use https in production/);
+        expect(message).not.toContain(new URL(internal).hostname);
+      }
+    });
+
+    it("allows plain http to any host outside production", () => {
+      expect(
+        loadApiConfig({ VITE_API_URL: PUBLIC, BACKEND_INTERNAL_URL: "http://api.example.test" })
+          .apiBaseUrl,
+      ).toBe("http://api.example.test");
+    });
   });
 });

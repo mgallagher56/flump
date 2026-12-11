@@ -111,6 +111,26 @@ const fetchedUrls = () => vi.mocked(globalThis.fetch).mock.calls.map(([url]) => 
 const readProfile = () =>
   backendFetch("/user-profile", { accessToken: "test_token_123", schema: UserProfileResponse });
 
+/** Stubs the backend so the PATCH waits until the returned release answers it. */
+const holdWrites = () => {
+  const held = Promise.withResolvers<Response>();
+  globalThis.fetch = vi
+    .fn()
+    .mockImplementation((url: string, init?: RequestInit) =>
+      init?.method === "PATCH" ? held.promise : routeBackend(url),
+    );
+  return held.resolve;
+};
+
+const patchProfile = () =>
+  backendFetch("/user-profile", {
+    accessToken: "test_token_123",
+    method: "PATCH",
+    body: {},
+    schema: null,
+    allowEmpty: true,
+  });
+
 describe("backend-client.server", () => {
   const originalFetch = globalThis.fetch;
 
@@ -377,6 +397,31 @@ describe("backend-client.server", () => {
           schema: null,
           allowEmpty: true,
         });
+        await readProfile();
+      });
+      expect(profileCalls()).toHaveLength(2);
+    });
+
+    it("does not keep a read started while a write was in flight", async () => {
+      const release = holdWrites();
+      await runWithRequestId("req-write-inflight", async () => {
+        const write = patchProfile();
+        // Read during the write: it may see the old state.
+        await readProfile();
+        release(new Response(null, { status: 204 }));
+        await write;
+        await readProfile();
+      });
+      expect(profileCalls()).toHaveLength(2);
+    });
+
+    it("does not keep a read started while a write was in flight, when the write fails", async () => {
+      const release = holdWrites();
+      await runWithRequestId("req-write-inflight-fail", async () => {
+        const write = patchProfile();
+        await readProfile();
+        release(jsonResponse({ message: "bad" }, 400));
+        await expect(write).rejects.toMatchObject({ name: "BackendError" });
         await readProfile();
       });
       expect(profileCalls()).toHaveLength(2);

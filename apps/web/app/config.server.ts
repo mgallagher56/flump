@@ -30,11 +30,22 @@ function baseUrl(name: string, raw: string): string {
   return raw.replace(/\/+$/, "");
 }
 
+/** Hosts where plain http stays off the public internet: Railway's private network and loopback. */
+function isPrivateHttpHost(hostname: string): boolean {
+  return (
+    hostname.endsWith(".railway.internal") ||
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]"
+  );
+}
+
 /**
  * - VITE_API_URL is trimmed; when set it must be an http or https URL. Unset: an error in
  *   production, otherwise the local backend default.
- * - BACKEND_INTERNAL_URL is optional and server-only, validated the same way (plain http is
- *   allowed: Railway's private network has no TLS).
+ * - BACKEND_INTERNAL_URL is optional and server-only, validated the same way. In production it
+ *   may be plain http only for a `*.railway.internal` host (Railway's private network has no TLS)
+ *   or loopback; any other host must be https, since the call carries the user's bearer token.
  * - Trailing slashes are stripped.
  */
 export function loadApiConfig(env: Record<string, string | undefined>): ApiConfig {
@@ -48,8 +59,17 @@ export function loadApiConfig(env: Record<string, string | undefined>): ApiConfi
     publicApiBaseUrl = DEV_API_BASE_URL;
   }
   const internal = env.BACKEND_INTERNAL_URL?.trim();
+  const internalBaseUrl = internal ? baseUrl("BACKEND_INTERNAL_URL", internal) : undefined;
+  if (internalBaseUrl && env.NODE_ENV === "production") {
+    const url = new URL(internalBaseUrl);
+    if (url.protocol === "http:" && !isPrivateHttpHost(url.hostname)) {
+      throw new Error(
+        "BACKEND_INTERNAL_URL must use https in production unless its host ends with .railway.internal or is loopback",
+      );
+    }
+  }
   return {
-    apiBaseUrl: internal ? baseUrl("BACKEND_INTERNAL_URL", internal) : publicApiBaseUrl,
+    apiBaseUrl: internalBaseUrl ?? publicApiBaseUrl,
     publicApiBaseUrl,
   };
 }
