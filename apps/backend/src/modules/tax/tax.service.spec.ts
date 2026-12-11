@@ -219,6 +219,7 @@ describe("TaxService.readReceipt from object storage", () => {
     };
     return {
       repo,
+      store,
       service: new TaxService(repo as never, noAccounts(), ...receiptStoreDeps(store)),
     };
   };
@@ -247,6 +248,16 @@ describe("TaxService.readReceipt from object storage", () => {
     const html = encryptReceiptBytes(Buffer.from("<html>"), RECORD_ID);
     await expect((await serviceWith(html)).service.readReceipt("u1", RECORD_ID)).rejects.toThrow(
       NotFoundException,
+    );
+  });
+
+  it("is a 503, not a 404, when the bucket fails or times out", async () => {
+    const { service, store } = await serviceWith(encryptReceiptBytes(PDF, RECORD_ID));
+    store.get = async () => {
+      throw new Error("bucket down");
+    };
+    await expect(service.readReceipt("u1", RECORD_ID)).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
     );
   });
 });

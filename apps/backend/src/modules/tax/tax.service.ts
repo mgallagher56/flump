@@ -5,7 +5,7 @@ import type {
   TaxRecordCap,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
-import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
+import { decryptReceiptBytes, decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import {
   BadRequestException,
   Inject,
@@ -27,7 +27,6 @@ import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import {
   abandonReceiptKey,
   claimReceiptKey,
-  getReceiptObject,
   putReceiptObject,
   ReceiptReservationLostError,
   reserveReceiptKey,
@@ -236,7 +235,8 @@ export class TaxService {
    * The receipt file, scoped by `{ id, userId }`. A receipt in object storage is decrypted for
    * this record (another record's object never decrypts) and its type sniffed again. A receipt the
    * move job has not reached yet is read from the legacy `receipt_data` column and re-validated.
-   * Anything that fails is a 404 rather than served content.
+   * A missing object or one that fails those checks is a 404 rather than served content; a bucket
+   * that fails or times out is a 503.
    */
   async readReceipt(userId: string, id: string): Promise<ReceiptFile> {
     const record = await this.taxRecordRepository.findOne({
@@ -251,14 +251,24 @@ export class TaxService {
     });
     const notFound = new NotFoundException("Receipt not found");
     if (record?.receiptKey) {
-      let bytes: Buffer | null;
+      let sealed: Uint8Array | null;
       try {
-        bytes = await getReceiptObject(this.receiptStore, record.receiptKey, record.id);
+        sealed = await this.receiptStore.get(record.receiptKey);
+      } catch {
+        // The bucket failed or timed out: the receipt may well be there, so not a 404.
+        throw new ServiceUnavailableException("Receipts cannot be read just now. Try again.");
+      }
+      if (!sealed) {
+        throw notFound;
+      }
+      let bytes: Buffer;
+      try {
+        bytes = decryptReceiptBytes(sealed, record.id);
       } catch {
         throw notFound;
       }
-      const type = bytes ? sniffReceiptMime(bytes) : null;
-      if (!bytes || !type) {
+      const type = sniffReceiptMime(bytes);
+      if (!type) {
         throw notFound;
       }
       return { bytes, type, filename: record.receiptFilename ?? null };
