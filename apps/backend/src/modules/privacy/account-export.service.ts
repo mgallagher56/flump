@@ -38,7 +38,7 @@ const EXPORT_IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
  * about 334 MiB as base64: 10 minutes needs about 0.6 MB/s from the client, and with the database
  * part it stays under Railway's 15-minute request limit.
  */
-export const EXPORT_RECEIPTS_DEADLINE_MS = 10 * 60_000;
+const EXPORT_RECEIPTS_DEADLINE_MS = 10 * 60_000;
 
 export class ExportDeadlineError extends Error {
   constructor() {
@@ -78,12 +78,15 @@ const EXPORT_KEYS: ReadonlyArray<AccountExportKey> = [
   "taxRecords",
 ];
 
+/** One row as the export writes it: column name to value, already shaped by `exportRow`. */
+type ExportRow = Record<string, unknown>;
+
 /**
  * A tax record whose receipt file is in object storage: its row is read in the snapshot, its file
  * fetched and written after the read transaction ends, so a slow bucket never holds a connection.
  */
 interface PendingReceiptRow {
-  row: Record<string, unknown>;
+  row: ExportRow;
   key: string;
   recordId: string;
 }
@@ -328,7 +331,7 @@ export class AccountExportService {
     table: UserDataTable,
     userId: string,
     pending: Array<PendingReceiptRow>,
-    onRow: (row: Record<string, unknown>) => Promise<void>,
+    onRow: (row: ExportRow) => Promise<void>,
   ): Promise<void> {
     const { orderBy, batchSize, shape } = table.export;
     const repo = manager.getRepository(table.entity);
@@ -340,7 +343,7 @@ export class AccountExportService {
       select.receiptKey = true;
     }
     // A row with a stored object waits in `pending` for its file; every other row goes now.
-    const emit = async (row: Record<string, unknown>) => {
+    const emit = async (row: ExportRow) => {
       const shaped = exportRow(table, row);
       const { receiptKey: key, id: recordId } = row;
       if (table.key === "taxRecords" && typeof key === "string" && typeof recordId === "string") {
@@ -376,7 +379,7 @@ export class AccountExportService {
    */
   private async forEachPendingReceipt(
     pending: ReadonlyArray<PendingReceiptRow>,
-    onRow: (row: Record<string, unknown>) => Promise<void>,
+    onRow: (row: ExportRow) => Promise<void>,
   ): Promise<void> {
     for (const { row, key, recordId } of pending) {
       await onRow({ ...row, receiptData: await this.storedReceiptData(key, recordId) });
@@ -511,7 +514,7 @@ function storedExportColumns(table: UserDataTable): Array<string> {
  * as the accounts and goals sections read them, so neither the JSON nor the CSV ever carries the
  * ciphertext envelope.
  */
-function exportRow(table: UserDataTable, row: Record<string, unknown>): Record<string, unknown> {
+function exportRow(table: UserDataTable, row: ExportRow): ExportRow {
   const derived = table.export.derived ?? {};
   return Object.fromEntries(
     table.export.columns.map((c) => {

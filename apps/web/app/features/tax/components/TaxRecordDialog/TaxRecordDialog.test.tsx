@@ -9,7 +9,7 @@ import type { TaxRecordDraft } from "./TaxRecordDialog";
 
 // Lets a test hold a file "being prepared" and settle it when it chooses; the real one otherwise.
 const prep = vi.hoisted(() => ({
-  hold: null as null | ((file: File) => Promise<unknown>),
+  hold: null as null | ((file: File) => Promise<PreparedReceipt>),
 }));
 vi.mock("~/containers/tax/receipt-file", async () => {
   const actual = await vi.importActual<typeof import("~/containers/tax/receipt-file")>(
@@ -21,6 +21,14 @@ vi.mock("~/containers/tax/receipt-file", async () => {
       prep.hold ? prep.hold(file) : actual.prepareReceiptFile(file),
   };
 });
+
+const pdfNamed = (name: string) =>
+  new File([new Uint8Array(16)], name, { type: "application/pdf" });
+
+/** Back to the real prepareReceiptFile. */
+const release = () => {
+  prep.hold = null;
+};
 
 /** Holds every prepared file until the test settles it, by name. */
 const holdPreparedFiles = () => {
@@ -238,13 +246,6 @@ describe("TaxRecordDialog", () => {
   });
 
   describe("receipt picks, announcements and focus", () => {
-    const pdfNamed = (name: string) =>
-      new File([new Uint8Array(16)], name, { type: "application/pdf" });
-
-    const release = () => {
-      prep.hold = null;
-    };
-
     it("keeps only the latest of two overlapping picks, and locks both inputs while preparing", async () => {
       const settle = holdPreparedFiles();
       try {

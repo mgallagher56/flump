@@ -131,6 +131,12 @@ describe("S3ReceiptObjectStore", () => {
   });
 });
 
+/** A bucket call that never answers. */
+const hang = <T>(): Promise<T> =>
+  new Promise<T>(() => {
+    // Never settles.
+  });
+
 describe("S3ReceiptObjectStore time limits", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -138,7 +144,6 @@ describe("S3ReceiptObjectStore time limits", () => {
 
   it("fails a write, a read or a delete that hangs past the limit, and not before", async () => {
     vi.useFakeTimers();
-    const hang = <T>(): Promise<T> => new Promise<T>(() => undefined);
     const hung: S3ClientLike = {
       write: () => hang<number>(),
       file: () => ({ arrayBuffer: () => hang<ArrayBuffer>() }),
@@ -159,7 +164,7 @@ describe("S3ReceiptObjectStore time limits", () => {
     expect(await Promise.race([calls[0], Promise.resolve(pending)])).toBe(pending);
     await vi.advanceTimersByTimeAsync(1);
     const results = await Promise.all(calls);
-    expect(results.map((r) => (r as Error).message)).toEqual([
+    expect(results.map((r) => (r instanceof Error ? r.message : String(r)))).toEqual([
       "Receipt storage write did not finish within 20000 ms",
       "Receipt storage read did not finish within 20000 ms",
       "Receipt storage delete did not finish within 20000 ms",

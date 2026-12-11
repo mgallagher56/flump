@@ -227,6 +227,9 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
   });
 });
 
+/** The i-th opaque receipt key. */
+const keyOf = (i: number) => `receipts/${i.toString(16).padStart(32, "0")}`;
+
 describe("AccountExportService receipts in object storage", () => {
   const RECORD_ID = "00000000-0000-4000-8000-0000000000ac";
   const KEY = `receipts/${"5a".repeat(16)}`;
@@ -295,7 +298,6 @@ describe("AccountExportService receipts in object storage", () => {
       { length: COUNT },
       (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
     );
-    const keyOf = (i: number) => `receipts/${i.toString(16).padStart(32, "0")}`;
     const rows = ids.map((id, i) => ({ ...row(), id, receiptKey: keyOf(i) }));
 
     const setUp = async () => {
