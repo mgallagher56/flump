@@ -9,6 +9,9 @@
 # <themes> is "light", "dark" or "light dark"; <flow-set> is "full" (every flow), "smoke"
 # (engine-check and sign-in) or flow names joined by commas, such as "budget,debt".
 #
+# METRO_PORT and FIXTURE_PORT are the run's Metro and fixture server on this computer
+# (run-local-ios.sh claims them; 8081 and 8787 when unset).
+#
 # Flake policy: no retries. A failed flow fails the run; screenshots and Maestro's logs are in
 # <output-dir> to read why.
 set -euo pipefail
@@ -65,14 +68,28 @@ if ! xcrun simctl get_app_container "$udid" "$app_id" > /dev/null 2>&1; then
   exit 1
 fi
 
-# The simulator's appearance is put back as it was when the run ends, even after a failure.
+metro_port="${METRO_PORT:-8081}"
+fixture_port="${FIXTURE_PORT:-8787}"
+
+# React Native's debug build asks for its JavaScript at localhost:8081 unless the RCT_jsLocation
+# default names another address. Every simulator shares the Mac's network, so without it every
+# simulator would reach the one Metro on port 8081. It is set in the simulator's global domain, not
+# the app's: each flow's clearState empties the app's own preferences. The simulator's appearance
+# and this default are put back as they were when the run ends, even after a failure.
 saved_appearance="$(xcrun simctl ui "$udid" appearance)"
-restore_appearance() {
+saved_js_location="$(xcrun simctl spawn "$udid" defaults read -g RCT_jsLocation 2> /dev/null || true)"
+restore_simulator() {
   case "$saved_appearance" in
     light | dark) xcrun simctl ui "$udid" appearance "$saved_appearance" || true ;;
   esac
+  if [ -n "$saved_js_location" ]; then
+    xcrun simctl spawn "$udid" defaults write -g RCT_jsLocation "$saved_js_location" || true
+  else
+    xcrun simctl spawn "$udid" defaults delete -g RCT_jsLocation 2> /dev/null || true
+  fi
 }
-trap restore_appearance EXIT
+trap restore_simulator EXIT
+xcrun simctl spawn "$udid" defaults write -g RCT_jsLocation "localhost:${metro_port}"
 
 mkdir -p "$out"
 failed=0
@@ -101,7 +118,7 @@ for theme in $themes; do
     # takeScreenshot writes to the working directory.
     if ! (cd "$out/$theme" && maestro --device "$udid" test \
       --format junit --output "$out/$theme/${name}.xml" \
-      --test-output-dir "$out/$theme" -e THEME="$theme" "$flow"); then
+      --test-output-dir "$out/$theme" -e THEME="$theme" -e FIXTURE_PORT="$fixture_port" "$flow"); then
       echo "Flow ${name} failed in ${theme}" >&2
       failed=1
     fi

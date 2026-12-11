@@ -1,6 +1,8 @@
 // Changes the fixture server's scenario mid-flow without a reset (E12 S2a), for example to reject
 // refreshes after a sign-in. SCENARIO is a JSON patch.
-const res = http.post("http://127.0.0.1:8787/__fixture/scenario", {
+// FIXTURE_PORT is the run's fixture server (the runners pass it with -e); 8787 by hand.
+const fixtureOrigin = `http://127.0.0.1:${typeof FIXTURE_PORT === "undefined" ? "8787" : FIXTURE_PORT}`;
+const res = http.post(`${fixtureOrigin}/__fixture/scenario`, {
   headers: { "Content-Type": "application/json" },
   body: SCENARIO,
 });

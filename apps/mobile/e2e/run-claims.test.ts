@@ -1,0 +1,111 @@
+/**
+ * @jest-environment node
+ */
+/**
+ * run-claims.sh, which lets several local flow runs share this computer: a device or port slot one
+ * live run holds is never handed to another, a claim left by a run that has gone is taken over, and
+ * a run lets go of everything it claimed.
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const claimsScript = join(__dirname, "run-claims.sh");
+
+/** Runs `body` in a bash that has sourced run-claims.sh with its claims under `claims`. */
+function bash(claims: string, body: string) {
+  return spawnSync("bash", ["-c", `set -euo pipefail\nsource "${claimsScript}"\n${body}`], {
+    encoding: "utf8",
+    env: { ...process.env, E2E_CLAIMS: claims },
+  });
+}
+
+/** A claim held by this test's own process, which stays alive while the test runs. */
+function holdLive(claims: string, name: string) {
+  mkdirSync(join(claims, name), { recursive: true });
+  const lstart = spawnSync("ps", ["-o", "lstart=", "-p", String(process.pid)], {
+    encoding: "utf8",
+  }).stdout.replaceAll(/\s+/g, " ");
+  writeFileSync(join(claims, name, "owner"), `${process.pid} ${lstart}\n`);
+}
+
+describe("run-claims.sh", () => {
+  it("claims the first booted device no live run holds, and lets go on release", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    holdLive(claims, "android-emulator-5554");
+    const result = bash(
+      claims,
+      `id="$(claim_device android "" emulator-5554 emulator-5556)"
+claims_record_device android "$id"
+echo "$id"
+[ -d "$claims_root/android-emulator-5556" ] && echo held
+release_claims
+[ -d "$claims_root/android-emulator-5556" ] || echo released`,
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim().split("\n")).toEqual(["emulator-5556", "held", "released"]);
+    // The other run's claim is untouched.
+    expect(existsSync(join(claims, "android-emulator-5554", "owner"))).toBe(true);
+  });
+
+  it("refuses a named device a live run holds, and when every booted device is held", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    holdLive(claims, "ios-AAAA");
+    const named = bash(claims, `claim_device ios AAAA AAAA`);
+    expect(named.status).toBe(1);
+    expect(named.stderr).toContain(`AAAA is in use by another flow run (process ${process.pid})`);
+    const all = bash(claims, `claim_device ios "" AAAA`);
+    expect(all.status).toBe(1);
+    expect(all.stderr).toContain("Every booted ios device is in use by another flow run");
+  });
+
+  it("takes over a claim whose run has gone", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    // A process that has exited: its id no longer names it (or names a different process).
+    const gone = spawnSync("bash", ["-c", "echo $$"], {
+      encoding: "utf8",
+    }).stdout.trim();
+    mkdirSync(join(claims, "android-emulator-5554"));
+    writeFileSync(
+      join(claims, "android-emulator-5554", "owner"),
+      `${gone} Thu Jan 1 00:00:00 1970\n`,
+    );
+    const result = bash(claims, `claim_device android emulator-5554 emulator-5554`);
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe("emulator-5554");
+  });
+
+  it("gives two runs at once different devices and different ports", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    // Two shells claim together; each holds its claims until the other has made its own.
+    const one = `id="$(claim_device android "" emulator-5554 emulator-5556)"; claims_record_device android "$id"
+claim_ports; echo "$id $METRO_PORT $FIXTURE_PORT"; sleep 1`;
+    const both = spawnSync(
+      "bash",
+      [
+        "-c",
+        `source "${claimsScript}"
+bash -c 'source "${claimsScript}"; ${one.replaceAll("'", String.raw`'\''`)}' > "$1/a" &
+bash -c 'source "${claimsScript}"; ${one.replaceAll("'", String.raw`'\''`)}' > "$1/b" &
+wait; cat "$1/a" "$1/b"`,
+        "_",
+        claims,
+      ],
+      {
+        encoding: "utf8",
+        env: { ...process.env, E2E_CLAIMS: join(claims, "store") },
+      },
+    );
+    const lines = both.stdout.trim().split("\n");
+    expect(lines).toHaveLength(2);
+    const [a = [], b = []] = lines.map((line) => line.split(" "));
+    for (const i of [0, 1, 2]) {
+      expect(a[i]).not.toBe(b[i]);
+    }
+    for (const [, metro, fixture] of [a, b]) {
+      expect(Number(metro)).toBeGreaterThanOrEqual(8082);
+      expect(Number(fixture)).toBeGreaterThanOrEqual(8788);
+    }
+  });
+});

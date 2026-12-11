@@ -27,7 +27,10 @@ describe("run-ios-flows.sh", () => {
   });
 
   it("sets each theme's appearance before its flows and puts the simulator's back at the end", () => {
-    const { result, calls, appearance } = runIos({ themes: "light", flowSet: "smoke" });
+    const { result, calls, appearance } = runIos({
+      themes: "light",
+      flowSet: "smoke",
+    });
     expect(result.status).toBe(0);
     const set = calls.indexOf(`xcrun simctl ui ${BOOTED} appearance light`);
     expect(set).toBeGreaterThan(-1);
@@ -36,7 +39,10 @@ describe("run-ios-flows.sh", () => {
   });
 
   it("fails before any flow when the appearance does not switch, and puts it back", () => {
-    const { result, calls, appearance } = runIos({ themes: "light", appearanceStuck: "light" });
+    const { result, calls, appearance } = runIos({
+      themes: "light",
+      appearanceStuck: "light",
+    });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Appearance did not switch to light");
     expect(flowCalls(calls)).toEqual([]);
@@ -46,7 +52,10 @@ describe("run-ios-flows.sh", () => {
   });
 
   it("targets IOS_UDID when set, otherwise the first booted simulator", () => {
-    const named = runIos({ flowSet: "smoke", iosUdid: "AAAAAAAA-0000-0000-0000-000000000001" });
+    const named = runIos({
+      flowSet: "smoke",
+      iosUdid: "AAAAAAAA-0000-0000-0000-000000000001",
+    });
     expect(flowCalls(named.calls)[0]).toBe(
       "maestro --device AAAAAAAA-0000-0000-0000-000000000001 engine-check light",
     );
@@ -60,6 +69,23 @@ describe("run-ios-flows.sh", () => {
     expect(flowCalls(first.calls)[0]).toBe(
       "maestro --device BBBBBBBB-0000-0000-0000-000000000002 engine-check light",
     );
+  });
+
+  it("points the simulator at the run's Metro and fixture ports, and puts its setting back", () => {
+    const given = runIos({
+      flowSet: "smoke",
+      metroPort: "8083",
+      fixturePort: "8789",
+    });
+    expect(given.result.status).toBe(0);
+    expect(given.seen).toEqual(["localhost:8083 8789", "localhost:8083 8789"]);
+    // No setting before the run: none after it, even when a flow fails.
+    expect(given.jsLocation).toBeUndefined();
+    expect(runIos({ flowSet: "smoke", failFlow: "sign-in" }).jsLocation).toBeUndefined();
+    // A setting of the user's own is put back, and the ports default to 8081 and 8787.
+    const own = runIos({ flowSet: "smoke", jsLocation: "192.168.1.5:8081" });
+    expect(own.seen).toEqual(["localhost:8081 8787", "localhost:8081 8787"]);
+    expect(own.jsLocation).toBe("192.168.1.5:8081");
   });
 
   it("stops with a clear message when no simulator is booted or the app is not installed", () => {

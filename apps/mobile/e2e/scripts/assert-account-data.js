@@ -5,7 +5,9 @@
 // flow; TAX_WRITES the number of tax record writes saved (S13); RETIREMENT_PLAN_WRITES the
 // number of retirement plan saves applied (S21); INVOICING_WRITES the number of work log, invoice
 // and invoicing settings writes applied (S23). Any may be left out.
-const res = http.get("http://127.0.0.1:8787/__fixture/stats");
+// FIXTURE_PORT is the run's fixture server (the runners pass it with -e); 8787 by hand.
+const fixtureOrigin = `http://127.0.0.1:${typeof FIXTURE_PORT === "undefined" ? "8787" : FIXTURE_PORT}`;
+const res = http.get(`${fixtureOrigin}/__fixture/stats`);
 if (res.status !== 200) {
   throw new Error(`Fixture stats failed: ${res.status}`);
 }

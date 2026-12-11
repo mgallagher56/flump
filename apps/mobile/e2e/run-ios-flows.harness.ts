@@ -24,12 +24,21 @@ export function runIos(
     appearanceStuck?: string;
     failFlow?: string;
     skipShot?: string;
+    /** The simulator's RCT_jsLocation before the run. */
+    jsLocation?: string;
+    metroPort?: string;
+    fixturePort?: string;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "ios-flows-"));
   const log = join(dir, "calls.log");
   const appearance = join(dir, "appearance");
   writeFileSync(appearance, "dark");
+  // The simulator's global RCT_jsLocation default: none unless the test gives one.
+  const jsLocation = join(dir, "js-location");
+  if (opts.jsLocation !== undefined) {
+    writeFileSync(jsLocation, opts.jsLocation);
+  }
   const booted = (opts.booted ?? [`    iPhone 18 Pro (${BOOTED}) (Booted) `])
     .map((line) => `printf '%s\\n' '${line}'`)
     .join("; ");
@@ -45,29 +54,56 @@ case "$1 $3" in
     if [ -n "$4" ]; then
       ${opts.appearanceStuck ? `[ "$4" = "${opts.appearanceStuck}" ] || true` : `echo "$4" > "${appearance}"`}
     else cat "${appearance}"; fi ;;
+  "spawn defaults")
+    case "$4 $5 $6" in
+      "read -g RCT_jsLocation") cat "${jsLocation}" 2> /dev/null || exit 1 ;;
+      "write -g RCT_jsLocation") echo "$7" > "${jsLocation}" ;;
+      "delete -g RCT_jsLocation") rm "${jsLocation}" 2> /dev/null || exit 1 ;;
+      *) exit 1 ;;
+    esac ;;
   *) exit 1 ;;
 esac
 `;
+  // What each flow saw: the simulator's RCT_jsLocation and the fixture port Maestro was given.
+  const seen = join(dir, "seen.log");
   const maestro = `#!/usr/bin/env bash
 for arg in "$@"; do [[ $arg == THEME=* ]] && theme=\${arg#THEME=}; done
+port=; for arg in "$@"; do [[ $arg == FIXTURE_PORT=* ]] && port=\${arg#FIXTURE_PORT=}; done
+echo "$(cat "${jsLocation}" 2> /dev/null) $port" >> "${seen}"
 flow=\${@: -1}; flow=\${flow##*/}; flow=\${flow%.yaml}
 echo "maestro $1 $2 $flow $theme" >> "${log}"
 for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
 ${opts.failFlow ? `[ "$flow" = "${opts.failFlow}" ] && exit 1` : ""}
 exit 0
 `;
-  const bin = isolatedPath(dir, { fakes: { xcrun, maestro }, tools: ["find", "sed"] });
+  const bin = isolatedPath(dir, {
+    fakes: { xcrun, maestro },
+    tools: ["find", "sed"],
+  });
   const env: NodeJS.ProcessEnv = { ...process.env, PATH: bin };
   delete env.IOS_UDID;
+  delete env.METRO_PORT;
+  delete env.FIXTURE_PORT;
+  if (opts.metroPort !== undefined) {
+    env.METRO_PORT = opts.metroPort;
+  }
+  if (opts.fixturePort !== undefined) {
+    env.FIXTURE_PORT = opts.fixturePort;
+  }
   if (opts.iosUdid !== undefined) {
     env.IOS_UDID = opts.iosUdid;
   }
   const args = [join(dir, "out"), opts.themes ?? "light", opts.flowSet ?? "full"];
-  const result = spawnSync(join(bin, "bash"), [script, ...args], { encoding: "utf8", env });
+  const result = spawnSync(join(bin, "bash"), [script, ...args], {
+    encoding: "utf8",
+    env,
+  });
   const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
   return {
     result,
     calls,
     appearance: readFileSync(appearance, "utf8").trim(),
+    seen: existsSync(seen) ? readFileSync(seen, "utf8").trim().split("\n") : [],
+    jsLocation: existsSync(jsLocation) ? readFileSync(jsLocation, "utf8").trim() : undefined,
   };
 }

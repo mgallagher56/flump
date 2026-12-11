@@ -963,9 +963,10 @@ describe("mobile e2e sign-in config (E12 S2a)", () => {
     const values = [...runner.matchAll(/^\s*export (EXPO_PUBLIC_\w+)=(\S+)\s*$/gm)].map(
       ([, name, value]) => `${name}=${value}`,
     );
+    // The fixture server's address on the port each run claims (run-claims.sh), not a fixed 8787.
     expect(values).toEqual([
-      "EXPO_PUBLIC_API_URL=http://10.0.2.2:8787",
-      "EXPO_PUBLIC_WORKOS_API_URL=http://10.0.2.2:8787",
+      'EXPO_PUBLIC_API_URL="http://10.0.2.2:${FIXTURE_PORT}"',
+      'EXPO_PUBLIC_WORKOS_API_URL="http://10.0.2.2:${FIXTURE_PORT}"',
       "EXPO_PUBLIC_WORKOS_CLIENT_ID=client_e2e_fixture",
       "EXPO_PUBLIC_MARKETING_URL=https://flump.example",
       // Required in release builds since E12 S6 (coordinator, 27 November 2026): a placeholder.
