@@ -7,6 +7,7 @@ import {
   MOBILE_WIDTH_STEPS,
   PAGE_COLUMN_MAX,
   pageGutter,
+  PageAreaWidthContext,
   pageSide,
   useWindowPageSides,
 } from "./pageColumn";
@@ -92,5 +93,25 @@ describe("useWindowPageSides", () => {
     expect(sides.left).toBe(84 + sides.side);
     expect(sides.right).toBe(sides.side);
     expect(1376 - sides.left - sides.right).toBe(PAGE_COLUMN_MAX);
+  });
+});
+
+/** The pages' area beside a 264 point sidebar in a 1180 point window. */
+function BesideSidebar({ children }: { children: ReactNode }) {
+  return <PageAreaWidthContext.Provider value={916}>{children}</PageAreaWidthContext.Provider>;
+}
+
+describe("useWindowPageSides beside the tablet sidebar", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("centres the column in the area the pages fill, not the window", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 });
+    const { result } = await renderHook(() => useWindowPageSides(theme), {
+      wrapper: BesideSidebar,
+    });
+    // 1180 less the 264 sidebar is 916: (916 - 720) / 2 = 98 either side, past the 40 gutter.
+    expect(result.current).toEqual({ side: 98, left: 98, right: 98 });
   });
 });

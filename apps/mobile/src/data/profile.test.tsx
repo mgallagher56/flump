@@ -10,6 +10,7 @@ import {
   parseOnboardingProfile,
   patchChecklist,
   patchProfile,
+  profileFullName,
   useChecklistMutations,
   useProfile,
   useSaveProfile,
@@ -402,5 +403,18 @@ describe("useSaveProfile with changes kept on the phone (11 December 2026)", () 
       { annualSalary: 42_000 },
       { checkInDay: 4 },
     ]);
+  });
+});
+
+describe("profileFullName", () => {
+  it("joins the first and last names, trimmed", () => {
+    expect(profileFullName({ firstName: " Sam ", lastName: "Taylor " })).toBe("Sam Taylor");
+    expect(profileFullName({ firstName: "Sam", lastName: null })).toBe("Sam");
+    expect(profileFullName({ firstName: "", lastName: "Taylor" })).toBe("Taylor");
+  });
+
+  it("is null with no name saved, or no profile", () => {
+    expect(profileFullName({ firstName: "  ", lastName: null })).toBeNull();
+    expect(profileFullName(undefined)).toBeNull();
   });
 });

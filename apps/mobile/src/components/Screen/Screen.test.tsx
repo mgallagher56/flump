@@ -735,6 +735,16 @@ describe("Screen", () => {
       expectBottomEdge("additive");
     });
 
+    it("a tab beside the tablet sidebar, whose tabs report no bar: it pads the bottom itself", async () => {
+      await draw(
+        <Screen testID="s" edges={["right", "bottom", "left"]}>
+          <Text>Work log</Text>
+        </Screen>,
+        0,
+      );
+      expectBottomEdge("additive");
+    });
+
     it("its overlay under a tab bar pads no bottom either", async () => {
       await draw(
         <Screen testID="s" edges={["right", "bottom", "left"]} overlay={<Text>Notice</Text>}>

@@ -4,7 +4,7 @@ import type { Href } from "expo-router";
 import { useCallback, useContext, useMemo } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
-import { findMorePage } from "../../../src/navigation/navItems";
+import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "../../../src/navigation/navItems";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
@@ -12,7 +12,6 @@ import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
 import {
   DebtSectionPage,
   InvoicingReading,
-  MORTGAGE_ESTIMATES_KEY,
   MortgageSectionPage,
   openTool,
   PensionSectionPage,

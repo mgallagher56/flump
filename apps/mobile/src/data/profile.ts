@@ -65,6 +65,22 @@ export function profileEmploymentType(profile: unknown): string | null {
 }
 
 /**
+ * The person's name as More's and the sidebar's Profile rows show it: first and last name, trimmed,
+ * or null when neither is set.
+ */
+export function profileFullName(
+  profile:
+    | { readonly firstName?: string | null; readonly lastName?: string | null }
+    | null
+    | undefined,
+): string | null {
+  const parts = [profile?.firstName?.trim(), profile?.lastName?.trim()].filter(
+    (part): part is string => Boolean(part),
+  );
+  return parts.length > 0 ? parts.join(" ") : null;
+}
+
+/**
  * The Onboarding screen's facts (E12 S15): the saved profile fields onboarding hydrates from
  * when a person returns with "Save and exit" or opens setup again before finishing, each optional,
  * other fields ignored. Kept apart from `AppProfile` so a value only onboarding reads never stops

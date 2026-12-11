@@ -1,0 +1,250 @@
+import { light } from "@flump/tokens/native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { BackHandler } from "react-native";
+import { stringProp } from "../../testing/hostTree";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
+import { Sidebar } from "./Sidebar";
+import type { SidebarProps } from "./Sidebar";
+import { sidebarStates } from "./Sidebar.states";
+
+async function sidebar(props: SidebarProps) {
+  const handlers = {
+    onOpen: jest.fn(),
+    onSendFeedback: jest.fn(),
+    onSignOut: jest.fn(),
+    onQuickAction: jest.fn(),
+    onChooseQuickActions: jest.fn(),
+  };
+  const view = await render(
+    <ThemeProvider scheme="light">
+      <Sidebar {...props} {...handlers} />
+    </ThemeProvider>,
+  );
+  return { ...handlers, view };
+}
+
+/** The ids of the rows and group headings, top to bottom (stamps left out). */
+const rowIds = () =>
+  screen
+    .getAllByTestId(/^sidebar-(row|group)-[A-Za-z]+$/)
+    .map((node) => stringProp(node, "testID"));
+
+/** The sidebar and pages together, found even while hidden from screen readers. */
+const frame = () => screen.getByTestId("sidebar-frame", { includeHiddenElements: true });
+
+describe("Sidebar", () => {
+  beforeEach(() => jest.useRealTimers());
+  afterEach(() => jest.restoreAllMocks());
+
+  it("lists Home, the default pages in web's groups, then the footer, with Pay one row", async () => {
+    await sidebar(sidebarStates.defaultPages);
+    expect(screen.getByText("Flump")).toBeOnTheScreen();
+    // Accounts is current: no group holds it, so both groups start closed.
+    expect(rowIds()).toEqual([
+      "sidebar-row-home",
+      "sidebar-row-accounts",
+      "sidebar-row-budget",
+      "sidebar-row-takeHome",
+      "sidebar-group-savingsAndPension",
+      "sidebar-group-borrowing",
+      "sidebar-row-settings",
+      "sidebar-row-connectAi",
+      "sidebar-row-tools",
+      "sidebar-row-profile",
+    ]);
+    expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Pay");
+    expect(screen.getByTestId("sidebar-group-borrowing")).toHaveTextContent("Debt and borrowing");
+  });
+
+  it("marks the current row as selected, in the primary subtle fill and primary ink", async () => {
+    await sidebar(sidebarStates.defaultPages);
+    const current = screen.getByTestId("sidebar-row-accounts");
+    expect(current).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-budget")).not.toBeSelected();
+    expect(current).toHaveStyle({ backgroundColor: light.colors["primary.subtle"] });
+    expect(screen.getByText("Accounts")).toHaveStyle({ color: light.colors.primary });
+    expect(screen.getByText("Budget")).toHaveStyle({ color: light.colors["text.secondary"] });
+  });
+
+  it("keeps every row and group heading over 44 points tall: Pressable's 48 point target", async () => {
+    await sidebar(sidebarStates.everyPage);
+    for (const id of ["sidebar-row-home", "sidebar-group-taxAndPay", "sidebar-row-pension"]) {
+      expect(screen.getByTestId(id)).toHaveStyle({ minHeight: 48 });
+    }
+  });
+
+  it("starts with the group holding the current page open, and opens and closes groups", async () => {
+    await sidebar(sidebarStates.everyPage);
+    const group = screen.getByTestId("sidebar-group-savingsAndPension");
+    expect(group).toBeExpanded();
+    expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
+    const borrowing = screen.getByTestId("sidebar-group-borrowing");
+    expect(borrowing).not.toBeExpanded();
+    expect(screen.queryByTestId("sidebar-row-debt")).toBeNull();
+
+    await userEvent.setup().press(borrowing);
+    expect(borrowing).toBeExpanded();
+    expect(screen.getByTestId("sidebar-row-debt")).toHaveTextContent("Cards and loans");
+    await userEvent.setup().press(group);
+    expect(group).not.toBeExpanded();
+    expect(screen.queryByTestId("sidebar-row-pension")).toBeNull();
+  });
+
+  it("opens the group the current page moves into", async () => {
+    const { view } = await sidebar(sidebarStates.defaultPages);
+    expect(screen.getByTestId("sidebar-group-borrowing")).not.toBeExpanded();
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <Sidebar {...sidebarStates.defaultPages} currentKey="mortgage" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("sidebar-group-borrowing")).toBeExpanded();
+    expect(screen.getByTestId("sidebar-row-mortgage")).toBeSelected();
+  });
+
+  it("opens each row by its key, and does nothing for the current one", async () => {
+    const { onOpen } = await sidebar(sidebarStates.everyPage);
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("sidebar-row-home"));
+    // Pay is a group here (Self Assessment and Work log are on): open it first.
+    await user.press(screen.getByTestId("sidebar-group-taxAndPay"));
+    await user.press(screen.getByTestId("sidebar-row-tax"));
+    await user.press(screen.getByTestId("sidebar-row-savings"));
+    await user.press(screen.getByTestId("sidebar-row-pension"));
+    await user.press(screen.getByTestId("sidebar-row-connectAi"));
+    await user.press(screen.getByTestId("sidebar-row-profile"));
+    expect(onOpen.mock.calls).toEqual([["home"], ["tax"], ["savings"], ["connectAi"], ["profile"]]);
+  });
+
+  it("names the Profile row with the person's name, or Profile with none saved", async () => {
+    await sidebar(sidebarStates.defaultPages);
+    const row = screen.getByTestId("sidebar-row-profile");
+    expect(row).toHaveTextContent("Sam Taylor");
+    expect(row).toHaveProp("accessibilityLabel", "Profile, Sam Taylor");
+    await sidebar(sidebarStates.noAdd);
+    expect(screen.getAllByTestId("sidebar-row-profile").at(-1)).toHaveTextContent("Profile");
+  });
+
+  it("sends feedback and signs out from the foot", async () => {
+    const { onSendFeedback, onSignOut } = await sidebar(sidebarStates.defaultPages);
+    await userEvent.setup().press(screen.getByTestId("sidebar-send-feedback"));
+    await userEvent.setup().press(screen.getByRole("button", { name: "Sign out" }));
+    expect(onSendFeedback).toHaveBeenCalledTimes(1);
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no Add where the plus would be hidden", async () => {
+    await sidebar(sidebarStates.noAdd);
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+  });
+
+  it("Add opens the page's menu: its own action first, then the quick actions", async () => {
+    const pageAction = jest.fn();
+    const props: SidebarProps = {
+      ...sidebarStates.defaultPages,
+      menu: {
+        pageActions: [{ id: "add-account", label: "Add account", onPress: pageAction }],
+        quickActions: ["addExpense", "checkIn"],
+      },
+    };
+    const { onQuickAction, onChooseQuickActions } = await sidebar(props);
+    const add = screen.getByRole("button", { name: "Add" });
+    expect(add.props.accessibilityState).toMatchObject({ expanded: false });
+    const user = userEvent.setup();
+
+    await user.press(add);
+    // Hidden from screen readers with the rest while the menu is open, but it says so.
+    expect(
+      screen.getByTestId("sidebar-add", { includeHiddenElements: true }).props.accessibilityState,
+    ).toMatchObject({ expanded: true });
+    expect(screen.getByTestId("quick-actions-page-add-account")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("quick-actions-page-add-account"));
+    expect(pageAction).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+
+    await user.press(add);
+    await user.press(screen.getByTestId("quick-actions-item-checkIn"));
+    expect(onQuickAction).toHaveBeenCalledWith("checkIn");
+
+    await user.press(add);
+    await user.press(screen.getByTestId("quick-actions-choose"));
+    expect(onChooseQuickActions).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the menu with Close or the scrim, running nothing", async () => {
+    const { onQuickAction } = await sidebar({
+      ...sidebarStates.defaultPages,
+      initiallyMenuOpen: true,
+    });
+    const user = userEvent.setup();
+    expect(screen.getByTestId("quick-actions-menu")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("quick-actions-close"));
+    expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+    await user.press(screen.getByTestId("sidebar-add"));
+    await user.press(screen.getByTestId("sidebar-menu-scrim"));
+    expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+    expect(onQuickAction).not.toHaveBeenCalled();
+  });
+
+  it("an open menu does not outlive Add: Add back later starts closed", async () => {
+    const { view } = await sidebar({ ...sidebarStates.defaultPages, initiallyMenuOpen: true });
+    const again = (menu: SidebarProps["menu"]) =>
+      view.rerender(
+        <ThemeProvider scheme="light">
+          <Sidebar {...sidebarStates.defaultPages} initiallyMenuOpen menu={menu} />
+        </ThemeProvider>,
+      );
+    await again(null);
+    expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+    await again(sidebarStates.defaultPages.menu);
+    expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+    expect(screen.getByTestId("sidebar-add").props.accessibilityState).toMatchObject({
+      expanded: false,
+    });
+  });
+
+  it("hidden, draws only the pages, and no Add; shown again, the same pages stay", async () => {
+    const page = <Text>The page</Text>;
+    const { view } = await sidebar({ ...sidebarStates.defaultPages, shown: false, children: page });
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+    expect(screen.getByText("The page")).toBeOnTheScreen();
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <Sidebar {...sidebarStates.defaultPages}>{page}</Sidebar>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+    expect(screen.getByText("The page")).toBeOnTheScreen();
+  });
+
+  it("while the menu is open, the sidebar and pages are hidden from screen readers", async () => {
+    await sidebar(sidebarStates.defaultPages);
+    expect(frame()).toHaveProp("accessibilityElementsHidden", false);
+    await userEvent.setup().press(screen.getByTestId("sidebar-add"));
+    expect(frame()).toHaveProp("accessibilityElementsHidden", true);
+    expect(frame()).toHaveProp("importantForAccessibility", "no-hide-descendants");
+  });
+
+  it("Android's back button closes the menu and goes no further", async () => {
+    const handlers: Array<Parameters<typeof BackHandler.addEventListener>[1]> = [];
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
+      handlers.push(handler);
+      return {
+        remove: () => {
+          handlers.splice(handlers.indexOf(handler), 1);
+        },
+      };
+    });
+    await sidebar(sidebarStates.menuOpen);
+    expect(screen.getByTestId("quick-actions-menu")).toBeOnTheScreen();
+    let handled: boolean | null | undefined;
+    await act(async () => {
+      handled = handlers.at(-1)?.({ type: "hardwareBackPress", timeStamp: 0 });
+    });
+    expect(handled).toBe(true);
+    expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+    expect(handlers).toHaveLength(0);
+  });
+});

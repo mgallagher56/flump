@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { createContext, useContext } from "react";
 import { useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import type { Theme } from "./ThemeProvider/ThemeProvider";
@@ -50,12 +50,21 @@ export interface WindowPageSides {
 }
 
 /**
- * Where a page's column sits across the whole window, for something drawn above the page (a
- * header, a notice) so it lines up with the column of the page under it. A page pads the left and
- * right safe areas, so the column is centred in what is left between them.
+ * The width of the box the signed-in pages fill when it is narrower than the window: beside the
+ * tablet sidebar (piece 2), which the signed-in layout provides with the safe areas of that box
+ * (no left inset: the sidebar holds it). Null where the pages fill the window.
+ */
+export const PageAreaWidthContext = createContext<number | null>(null);
+
+/**
+ * Where a page's column sits across the box the pages fill (the window, or beside the sidebar the
+ * area right of it), for something drawn above the page (a header, a notice) so it lines up with
+ * the column of the page under it. A page pads the left and right safe areas, so the column is
+ * centred in what is left between them.
  */
 export function useWindowPageSides(theme: Pick<Theme, "spacing">): WindowPageSides {
-  const { width } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const width = useContext(PageAreaWidthContext) ?? window.width;
   // Read from the context (null outside a provider, as in some tests) rather than the hook, which throws.
   const insets = useContext(SafeAreaInsetsContext);
   const insetLeft = insets?.left ?? 0;

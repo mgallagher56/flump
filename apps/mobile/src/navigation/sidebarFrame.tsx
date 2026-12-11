@@ -1,0 +1,110 @@
+import { router, usePathname } from "expo-router";
+import { useContext, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { StyleSheet, useWindowDimensions } from "react-native";
+import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
+import type { Metrics } from "react-native-safe-area-context";
+import { Sidebar } from "../components/Sidebar/Sidebar";
+import { SIDEBAR_WIDTH } from "../components/Sidebar/Sidebar.styles";
+import { profileEmploymentType, profileFullName } from "../data/profile";
+import { PageAreaWidthContext } from "../theme/pageColumn";
+import { moreEntries } from "./pageSwitches";
+import type { MoreEntry } from "./pageSwitches";
+import { usePhoneTabs } from "./phoneTabs";
+import { openQuickActionsSettings, useOpenQuickAction } from "./quickActions";
+import { useShell } from "./shell";
+import { SidebarMenuContext, useSidebarMenuRegistry } from "./sidebarMenu";
+import type { SidebarMenu } from "./sidebarMenu";
+import { SidebarModeContext, useSidebarWidth } from "./sidebarMode";
+import { isSidebarHiddenOn, sidebarCurrentKey, useOpenFromSidebar } from "./sidebarNav";
+
+const styles = StyleSheet.create({ area: { flex: 1 } });
+
+/** The sidebar lists every switched-on page: nothing is on a bar. */
+const NO_BAR: ReadonlySet<string> = new Set();
+const NONE: ReadonlyArray<MoreEntry> = [];
+const ZERO = { top: 0, right: 0, bottom: 0, left: 0 } as const;
+
+/** The sidebar with the person's pages and More's handlers, beside the pages. */
+function SidebarNav({
+  shown,
+  menu,
+  pathname,
+  children,
+}: {
+  shown: boolean;
+  menu: SidebarMenu | null;
+  pathname: string;
+  children: ReactNode;
+}) {
+  const shell = useShell();
+  const { profile, waiting } = usePhoneTabs();
+  const openFromSidebar = useOpenFromSidebar();
+  const openQuickAction = useOpenQuickAction();
+  const data = profile.data;
+  const selfEmployed = profileEmploymentType(data) === "self-employed";
+  const enabledPages = data?.enabledPages;
+  // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
+  const entries = useMemo(
+    () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed })),
+    [waiting, enabledPages, selfEmployed],
+  );
+  return (
+    <Sidebar
+      shown={shown}
+      entries={entries}
+      currentKey={sidebarCurrentKey(pathname)}
+      onOpen={openFromSidebar}
+      profileName={profileFullName(data)}
+      // The in-app Send feedback form, as More opens it; the note's source is `mobile.sidebar`.
+      onSendFeedback={() => router.push("/feedback?from=sidebar")}
+      onSignOut={shell.signOut}
+      menu={menu}
+      onQuickAction={openQuickAction}
+      onChooseQuickActions={openQuickActionsSettings}
+    >
+      {children}
+    </Sidebar>
+  );
+}
+
+/**
+ * The signed-in app's frame (tablet plan, piece 2). On a window at least 600 points wide less its
+ * side safe areas (`useSidebarWidth`) the sidebar sits to the left of the pages, and stays while
+ * pages are pushed; the full-screen flows (onboarding, the check-in) hide it. Narrower, the pages
+ * fill the window and the tabs draw their bar, as on a phone. The pages are always the same child
+ * here, so a turn or a Split View resize switches between the two with the current page kept.
+ *
+ * The pages sit in their own safe area provider: beside the sidebar the window's left safe area is
+ * the sidebar's, so a page must not pad it again, and `PageAreaWidthContext` gives headers and
+ * notices the width the pages fill. The focused page's quick actions menu reaches the sidebar's Add
+ * through `SidebarMenuContext`.
+ */
+export function SidebarFrame({ children }: { children: ReactNode }) {
+  const wide = useSidebarWidth();
+  const pathname = usePathname();
+  const shown = wide && !isSidebarHiddenOn(pathname);
+  const { menu, registry } = useSidebarMenuRegistry();
+  const window = useWindowDimensions();
+  const insets = useContext(SafeAreaInsetsContext) ?? ZERO;
+  const areaLeft = shown ? insets.left + SIDEBAR_WIDTH : 0;
+  const areaWidth = Math.max(0, window.width - areaLeft);
+  // Only the first frame's: the provider measures its own place on the screen after that.
+  const [initialMetrics] = useState<Metrics>(() => ({
+    insets: { ...insets, left: shown ? 0 : insets.left },
+    frame: { x: areaLeft, y: 0, width: areaWidth, height: window.height },
+  }));
+  return (
+    <SidebarModeContext.Provider value={wide}>
+      <SidebarMenuContext.Provider value={registry}>
+        <SidebarNav shown={shown} menu={menu} pathname={pathname}>
+          <SafeAreaProvider initialMetrics={initialMetrics} style={styles.area}>
+            <PageAreaWidthContext.Provider value={shown ? areaWidth : null}>
+              {children}
+            </PageAreaWidthContext.Provider>
+          </SafeAreaProvider>
+        </SidebarNav>
+      </SidebarMenuContext.Provider>
+    </SidebarModeContext.Provider>
+  );
+}

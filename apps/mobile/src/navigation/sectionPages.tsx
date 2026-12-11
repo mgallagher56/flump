@@ -12,18 +12,12 @@ import { Pension } from "../screens/Pension/Pension";
 import { Retirement } from "../screens/Retirement/Retirement";
 import { Savings } from "../screens/Savings/Savings";
 import { SelfAssessment } from "../screens/SelfAssessment/SelfAssessment";
+import { MORTGAGE_ESTIMATES_KEY } from "./navItems";
 import { useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
 import { tabPathFor, usePhoneTabs } from "./phoneTabs";
 import { ADD_ACCOUNT_TYPE, openAddAccount } from "./quickActions";
 import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
-
-/**
- * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
- * Web's drawer has no item for it, so it has no More row. Mortgage's "Mortgage estimates" and
- * Savings' "See mortgage estimates" open it in the app.
- */
-export const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
 
 /** One calculator in the app (E12 S14). */
 export const openTool = (slug: string) =>

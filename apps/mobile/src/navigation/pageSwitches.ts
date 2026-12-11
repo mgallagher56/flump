@@ -156,6 +156,20 @@ export function moreEntries(
   return entries;
 }
 
+/** The group holding a page, by the group's key: in the tablet sidebar, the one that starts open. */
+export function groupHolding(
+  entries: ReadonlyArray<MoreEntry>,
+  pageKey: string | null,
+): string | null {
+  if (pageKey === null) {
+    return null;
+  }
+  const group = entries.find(
+    (entry) => entry.kind === "group" && entry.pages.some((page) => page.key === pageKey),
+  );
+  return group?.key ?? null;
+}
+
 /**
  * A stored page list with Self Assessment switched on or off, as web's Profile writes it. Unlike
  * web, an empty or missing list starts from the default set, so switching Self Assessment on never

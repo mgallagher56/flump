@@ -1,6 +1,7 @@
 import { DEFAULT_PHONE_TABS } from "@flump/api-contract";
 import { TABS } from "./navItems";
 import {
+  enabledPhoneTabKeys,
   isAlwaysTabRoute,
   isPhoneTabEnabled,
   phoneTabLabel,
@@ -8,6 +9,7 @@ import {
   placePhoneTab,
   resolveMobilePhoneTabs,
   tabItemsFor,
+  tabKeyForPath,
   tabPathFor,
 } from "./phoneTabs";
 
@@ -139,5 +141,48 @@ describe("phoneTabs", () => {
     expect(isAlwaysTabRoute("budget")).toBe(true);
     expect(isAlwaysTabRoute("debt")).toBe(false);
     expect(isAlwaysTabRoute("settings")).toBe(false);
+  });
+});
+
+describe("tabKeyForPath", () => {
+  it.each([
+    ["/accounts", "accounts"],
+    ["/accounts/history", "accounts"],
+    ["/pay", "takeHome"],
+    ["/invoicing", "invoicing"],
+    ["/mortgage", "mortgage"],
+  ])("%s is on the %s tab", (path, key) => {
+    expect(tabKeyForPath(path)).toBe(key);
+  });
+
+  it.each(["/", "/more", "/page/debt", "/settings", "/payments"])(
+    "%s is on no page's tab",
+    (path) => {
+      expect(tabKeyForPath(path)).toBeUndefined();
+    },
+  );
+});
+
+describe("enabledPhoneTabKeys", () => {
+  it("with nothing stored: the default pages and Pay, with no Self Assessment or Work log", () => {
+    expect(enabledPhoneTabKeys(null)).toEqual([
+      "accounts",
+      "budget",
+      "takeHome",
+      "savings",
+      "pension",
+      "retirement",
+      "debt",
+      "mortgage",
+    ]);
+  });
+
+  it("follows the switched-on pages and self-employed work", () => {
+    expect(
+      enabledPhoneTabKeys({ enabledPages: ["budget", "tax"], employmentType: "employed" }),
+    ).toEqual(["budget", "takeHome", "tax", "invoicing"]);
+    expect(
+      enabledPhoneTabKeys({ enabledPages: ["accounts"], employmentType: "self-employed" }),
+    ).toEqual(["accounts", "takeHome", "invoicing"]);
   });
 });

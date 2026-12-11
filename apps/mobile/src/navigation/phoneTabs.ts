@@ -14,6 +14,7 @@ import type { TabItem } from "./navItems";
 import { isPageEnabled, isSelfEmployedWorkVisible } from "./pageSwitches";
 import type { MoreNavFacts } from "./pageSwitches";
 import { useShell } from "./shell";
+import { useSidebarNav } from "./sidebarMode";
 
 const TAB_ITEMS_BY_KEY: Readonly<Record<PhoneTabKey, TabItem>> = PHONE_TAB_ITEMS;
 
@@ -37,6 +38,12 @@ const TAB_PATH_FOR_KEY: Readonly<Record<PhoneTabKey, Href>> = {
   mortgage: "/mortgage",
   invoicing: "/invoicing",
 };
+
+/** The phone tab key whose tab route a path is on (`/budget`, `/accounts/history`), if any. */
+export function tabKeyForPath(pathname: string): PhoneTabKey | undefined {
+  const first = `/${pathname.split("/").find((part) => part !== "") ?? ""}`;
+  return PHONE_TAB_KEYS.find((key) => TAB_PATH_FOR_KEY[key] === first);
+}
 
 /**
  * Pages whose tab route is their only home, on the bar or not: `/accounts`, `/budget?setup=common`
@@ -110,6 +117,23 @@ export function resolveMobilePhoneTabs(
 }
 
 /**
+ * Every phone tab key this person has switched on, in the fixed order: the pages the sidebar lists,
+ * each of which opens as its tab there.
+ */
+export function enabledPhoneTabKeys(
+  profile:
+    | {
+        readonly enabledPages?: ReadonlyArray<string> | null;
+        readonly employmentType?: unknown;
+      }
+    | null
+    | undefined,
+): Array<PhoneTabKey> {
+  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed" };
+  return PHONE_TAB_KEYS.filter((key) => isPhoneTabEnabled(profile?.enabledPages, key, facts));
+}
+
+/**
  * The five tab bar items (Home, the three middle tabs, More). Returns `TABS` itself for the
  * default three so the bar keeps its item reference and skips re-measuring.
  */
@@ -149,6 +173,8 @@ export function placePhoneTab(
 
 /**
  * The signed-in phone bar's resolved middle tabs, tab bar items, active key set and profile query.
+ * `activeKeys` are the pages that open as their tab: the bar's three, or with the sidebar
+ * (`useSidebarNav`) every phone tab page the person has switched on.
  * Offline, `useProfile({ enabled: false })` reads the sealed profile restored into the query cache.
  * `waiting` is true until the tabs are known: online while the profile's first attempt is loading
  * (a failed attempt falls back to the defaults at once, not after its retries, which can take about
@@ -170,6 +196,12 @@ export function usePhoneTabs() {
     [first, second, third],
   );
   const items = useMemo(() => tabItemsFor(middleKeys), [middleKeys]);
-  const activeKeys = useMemo<ReadonlySet<PhoneTabKey>>(() => new Set(middleKeys), [middleKeys]);
+  // With the sidebar there is no bar: every switched-on page opens as its tab, never stacked.
+  const sidebar = useSidebarNav();
+  const enabledKey = sidebar ? enabledPhoneTabKeys(profile.data).join(",") : "";
+  const activeKeys = useMemo<ReadonlySet<PhoneTabKey>>(
+    () => new Set(sidebar ? enabledKey.split(",").filter(isPhoneTabKey) : middleKeys),
+    [sidebar, enabledKey, middleKeys],
+  );
   return { middleKeys, items, activeKeys, profile, waiting };
 }
