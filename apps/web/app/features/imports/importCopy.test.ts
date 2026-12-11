@@ -74,7 +74,9 @@ describe("change set copy", () => {
     expect(kindLabel("work_log")).toBe("Work log");
     expect(kindLabel("tax_record")).toBe("Self Assessment records");
     expect(kindLabel("budget_entry")).toBe("Budget");
-    expect(kindLabel("invoice")).toBe("Other records");
+    expect(kindLabel("invoice")).toBe("Draft invoices");
+    expect(kindLabel("invoicing_settings")).toBe("Invoicing settings");
+    expect(kindLabel("account")).toBe("Other records");
     expect(
       ["name", "source", "frequency", "endDate", "isEssential", "sharePercent", "linkKind"].map(
         fieldLabel,
@@ -87,6 +89,55 @@ describe("change set copy", () => {
       "Essential spending",
       "Your share (%)",
       "Linked to",
+    ]);
+  });
+
+  it("names draft invoice and invoicing settings fields as their forms do", () => {
+    expect(
+      [
+        "clientName",
+        "clientEmail",
+        "clientAddress",
+        "issueDate",
+        "dueDate",
+        "vatRatePct",
+        "lineCount",
+        "subtotal",
+        "vatAmount",
+        "total",
+      ].map(fieldLabel),
+    ).toEqual([
+      "Client name",
+      "Client email",
+      "Client address",
+      "Issue date",
+      "Due date",
+      "VAT rate (%)",
+      "Work log entries",
+      "Subtotal",
+      "VAT",
+      "Total",
+    ]);
+    expect(
+      [
+        "defaultHourlyRate",
+        "businessName",
+        "businessEmail",
+        "businessAddress",
+        "vatNumber",
+        "invoicePrefix",
+        "nextInvoiceSequence",
+        "defaultPaymentTermsDays",
+      ].map(fieldLabel),
+    ).toEqual([
+      "Default hourly rate",
+      "Business name",
+      "Business email",
+      "Business address",
+      "VAT number",
+      "Invoice prefix",
+      "Next invoice number",
+      "Default payment terms (days)",
     ]);
   });
 
@@ -119,6 +170,9 @@ describe("change set copy", () => {
     expect(duplicateNote("tax_record")).toContain("same date, type, category, amount and name");
     expect(duplicateNote("budget_entry")).toContain("same name in the same category");
     expect(duplicateNote("invoice")).toBe(
+      "A draft invoice for the same client with the same issue date is already in Flump. This one is not ticked, so it is skipped unless you tick it.",
+    );
+    expect(duplicateNote("account")).toBe(
       "A matching record is already in Flump. This one is not ticked, so it is skipped unless you tick it.",
     );
   });
@@ -131,6 +185,8 @@ describe("change set copy", () => {
     expect(deleteDialogTitle(2, ["tax_record"])).toBe("Delete 2 Self Assessment records?");
     expect(deleteDialogTitle(1, ["budget_entry"])).toBe("Delete 1 budget entry?");
     expect(deleteDialogTitle(3, ["budget_entry"])).toBe("Delete 3 budget entries?");
+    expect(deleteDialogTitle(1, ["invoice"])).toBe("Delete 1 draft invoice?");
+    expect(deleteDialogTitle(2, ["invoice"])).toBe("Delete 2 draft invoices?");
     expect(deleteDialogLead(1)).toBe("This deletes this entry from Flump:");
     expect(deleteDialogLead(2)).toBe("This deletes these entries from Flump:");
   });
@@ -152,6 +208,12 @@ describe("change set copy", () => {
       "changed since the change was prepared",
     );
     expect(changeReason({ status: "blocked", code: "locked" })).toContain("on an invoice");
+    expect(changeReason({ status: "blocked", code: "locked", kind: "work_log" })).toContain(
+      "on an invoice",
+    );
+    expect(changeReason({ status: "blocked", code: "locked", kind: "invoice" })).toBe(
+      "This invoice is no longer a draft, so it cannot be changed here.",
+    );
     expect(changeReason({ status: "conflict" })).toBe("This change cannot be saved.");
     expect(changeReason({ status: "blocked", code: "has_receipt" })).toBe(
       "This record has a receipt attached, so it cannot be deleted here.",
@@ -177,6 +239,12 @@ describe("change set copy", () => {
     );
     expect(changesDescription(1, ["budget_entry"])).toBe(
       "1 change prepared for your budget. Nothing is saved until you confirm.",
+    );
+    expect(changesDescription(2, ["invoice"])).toBe(
+      "2 changes prepared for your invoices. Nothing is saved until you confirm.",
+    );
+    expect(changesDescription(1, ["invoicing_settings"])).toBe(
+      "1 change prepared for your invoicing settings. Nothing is saved until you confirm.",
     );
     expect(changesDescription(3, ["work_log", "budget_entry"])).toBe(
       "3 changes prepared for your records. Nothing is saved until you confirm.",

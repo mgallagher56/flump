@@ -948,8 +948,10 @@ flowchart LR
   f_rental_share_for_tax -.-> s_mobile_self_assessment
   f_invoicing_settings(["Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)"])
   s_invoicing --> f_invoicing_settings
+  s_imports --> f_invoicing_settings
   f_invoicing_settings -.-> s_invoicing
   f_invoicing_settings -.-> s_export
+  f_invoicing_settings -.-> s_mcp_read
   f_work_log_entries(["Self-employed billable work log entries"])
   s_invoicing --> f_work_log_entries
   s_imports --> f_work_log_entries
@@ -960,6 +962,7 @@ flowchart LR
   s_imports --> f_invoices
   f_invoices -.-> s_invoicing
   f_invoices -.-> s_export
+  f_invoices -.-> s_mcp_read
   g_estimated_tax{{"Estimated Self Assessment tax"}}
   f_tax_records ==> g_estimated_tax
   f_salary(["Salary (yearly pay before tax)"])

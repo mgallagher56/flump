@@ -86,7 +86,13 @@ const fake = {
 } satisfies ChangeHandler;
 
 /** The handler map the helpers are given: the fake stands in for every kind (it is work_log). */
-const handlers: ChangeHandlers = { work_log: fake, tax_record: fake, budget_entry: fake };
+const handlers: ChangeHandlers = {
+  work_log: fake,
+  tax_record: fake,
+  budget_entry: fake,
+  invoice: fake,
+  invoicing_settings: fake,
+};
 
 /** A manager whose `transaction` runs the work on itself, as a savepoint would. */
 const transaction = vi.fn(async <R>(work: (em: EntityManager) => Promise<R>): Promise<R> =>
@@ -237,7 +243,7 @@ describe("validateChanges", () => {
     ],
     [
       "kind_not_available for a kind with no handler",
-      { ref: "r", kind: "invoice", action: "add", fields: {} },
+      { ref: "r", kind: "account", action: "add", fields: {} },
       { code: "kind_not_available" },
     ],
     [
@@ -431,6 +437,7 @@ describe("previewChanges", () => {
     expect(fake.project).toHaveBeenCalledWith(
       expect.objectContaining({ ref: "b" }),
       live.get(uuid(1))?.prior,
+      null,
     );
   });
 
@@ -605,5 +612,133 @@ describe("revertChanges", () => {
     await expect(
       revertChanges(handlers, m, OWNER, [entry({ ref: "a", action: "add" })]),
     ).rejects.toBe(boom);
+  });
+});
+
+describe("singletons, id fields and commit order (change-set spec PR F)", () => {
+  const IdAddSchema = z.strictObject({ label: z.string().min(1), ids: z.array(z.uuid()).min(1) });
+  const IdEditSchema = z.strictObject({ ids: z.array(z.uuid()).min(1).optional() });
+  const singleton = {
+    ...fake,
+    kind: "invoicing_settings",
+    shortIdKind: null,
+    singleton: true,
+    commitOrder: -1,
+    actions: ["edit"],
+  } satisfies ChangeHandler;
+  const withIds = {
+    ...fake,
+    kind: "invoice",
+    idFields: { ids: "work_log" },
+    addSchema: IdAddSchema,
+    editSchema: IdEditSchema,
+    reviewContext: vi.fn(async () => ({ total: 12.5 })),
+  } satisfies ChangeHandler;
+  const mixed: ChangeHandlers = { ...handlers, invoicing_settings: singleton, invoice: withIds };
+  const validateMixed = (rows: Array<Row>, existing: Array<StagedChange> = []) =>
+    validateChanges(mixed, m, OWNER, existing, rows);
+
+  it("targets a singleton at the user, and refuses an id the agent sends for one", async () => {
+    live.set(OWNER, { etag: ETAG_T1, prior: { label: "Old" } });
+    const out = await validateMixed([
+      { ref: "s", kind: "invoicing_settings", action: "edit", fields: { label: "New" } },
+      {
+        ref: "x",
+        kind: "invoicing_settings",
+        action: "edit",
+        targetId: uuid(1),
+        fields: { label: "New" },
+      },
+    ]);
+    expect(out.errors).toEqual([{ ref: "x", code: "unknown_field" }]);
+    expect(out.accepted).toEqual([
+      {
+        ref: "s",
+        kind: "invoicing_settings",
+        action: "edit",
+        targetId: OWNER,
+        baseEtag: ETAG_T1,
+        fields: { label: "New" },
+        prior: { label: "Old" },
+      },
+    ]);
+    expect(fake.loadForStage).toHaveBeenCalledWith(m, OWNER, OWNER);
+    // A second edit of the one record is a duplicate target, in this call or a later one.
+    const again = await validateMixed(
+      [{ ref: "t", kind: "invoicing_settings", action: "edit", fields: { label: "Other" } }],
+      out.accepted,
+    );
+    expect(again.errors).toEqual([{ ref: "t", code: "duplicate_target" }]);
+  });
+
+  it("refuses an id field that names a work log add staged in the change set, by its ref", async () => {
+    const out = await validateMixed(
+      [
+        { ref: "inv", kind: "invoice", action: "add", fields: { label: "x", ids: ["ref:wl-1"] } },
+        { ref: "wl-1", kind: "work_log", action: "add", fields: { label: "y", hours: 1 } },
+        { ref: "inv2", kind: "invoice", action: "add", fields: { label: "x", ids: ["ref:old"] } },
+        // A ref of an invoice add is not a work log: the schema refuses it as any non-id.
+        { ref: "inv3", kind: "invoice", action: "add", fields: { label: "x", ids: ["ref:inv"] } },
+      ],
+      [{ ref: "old", kind: "work_log", action: "add", fields: { label: "z", hours: 2 } }],
+    );
+    expect(out.errors).toEqual([
+      { ref: "inv", code: "references_staged_add", field: "ids" },
+      { ref: "inv2", code: "references_staged_add", field: "ids" },
+      { ref: "inv3", code: "invalid_fields", field: "ids" },
+    ]);
+  });
+
+  it("reads a list of ids in any order as the set it names (no_change)", async () => {
+    live.set(uuid(7), { etag: ETAG_T1, prior: { ids: [uuid(1), uuid(2)] } });
+    const out = await validateMixed([
+      {
+        ref: "same",
+        kind: "invoice",
+        action: "edit",
+        targetId: uuid(7),
+        fields: { ids: [uuid(2), uuid(1), uuid(2)] },
+      },
+    ]);
+    expect(out.errors).toEqual([{ ref: "same", code: "no_change" }]);
+    const changed = await validateMixed([
+      { ref: "c", kind: "invoice", action: "edit", targetId: uuid(7), fields: { ids: [uuid(2)] } },
+    ]);
+    expect(changed.errors).toEqual([]);
+  });
+
+  it("passes the review context to project for adds and edits, never for a delete", async () => {
+    live.set(uuid(7), { etag: ETAG_T1, prior: { ids: [uuid(1)] } });
+    await previewChanges(mixed, m, OWNER, [
+      { ref: "a", kind: "invoice", action: "add", fields: { label: "x", ids: [uuid(1)] } },
+      { ref: "d", kind: "invoice", action: "delete", targetId: uuid(7), baseEtag: ETAG_T1 },
+    ]);
+    expect(withIds.reviewContext).toHaveBeenCalledTimes(1);
+    expect(fake.project).toHaveBeenNthCalledWith(1, expect.objectContaining({ ref: "a" }), null, {
+      total: 12.5,
+    });
+    expect(fake.project).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ ref: "d" }),
+      { ids: [uuid(1)] },
+      null,
+    );
+  });
+
+  it("applies a lower commit order first, then adds, edits and deletes", async () => {
+    live.set(OWNER, { etag: ETAG_T1, prior: { label: "Old" } });
+    await applyChanges(mixed, m, OWNER, [
+      { ref: "a", kind: "invoice", action: "add", fields: { label: "x", ids: [uuid(1)] } },
+      {
+        ref: "s",
+        kind: "invoicing_settings",
+        action: "edit",
+        targetId: OWNER,
+        baseEtag: ETAG_T1,
+        fields: { label: "New" },
+        prior: { label: "Old" },
+      },
+    ]);
+    expect(calls).toEqual([`edit:${OWNER}`, "add"]);
   });
 });

@@ -4,6 +4,13 @@ import type { EntityManager } from "typeorm";
 import type { z } from "zod";
 import type { JsonObject, JsonValue, StagedChange } from "../entities/import-batch.entity";
 
+/**
+ * Marks an id in an id field (see `ChangeHandler.idFields`) that the MCP adapter could not resolve
+ * but that matches a ref, so staging can tell a record staged as an add in the same change set
+ * from an id that names nothing. It is never a UUID, so the kind's schema refuses it either way.
+ */
+export const STAGED_REF_PREFIX = "ref:";
+
 /** What staging and review read about a change's target. */
 export interface StageLoad {
   /** etagFor(updatedAt) of the target as it is now. */
@@ -57,6 +64,25 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * resolves over `listIds`; null for a kind with no list tool (or a singleton) yet.
    */
   shortIdKind: ShortIdKind | null;
+  /**
+   * True for a kind the user has at most one of (invoicing settings): an edit names no target,
+   * and staging targets the user's own record, keyed by the user's id. Only `edit` applies.
+   */
+  singleton?: true;
+  /**
+   * Where the commit applies this kind's changes among the others: lower first, then adds, edits
+   * and deletes. Default 0. Invoicing settings go first, because a new draft invoice takes its
+   * number from them (and saving one moves the settings on, which an edit staged against the
+   * earlier version would read as a conflict).
+   */
+  commitOrder?: number;
+  /**
+   * Fields that hold ids of the user's records of another kind (an invoice's work log entries),
+   * as lists. The MCP adapter resolves the agent's short ids in them over the user's own records;
+   * an id that names a record staged as an add in the same change set is refused
+   * (`references_staged_add`), since it has no id until the commit.
+   */
+  idFields?: Readonly<Record<string, ChangeKind>>;
   actions: ReadonlyArray<ChangeAction>;
   addSchema: z.ZodType<Add> | null;
   editSchema: z.ZodType<Edit> | null;
@@ -119,6 +145,21 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   ): Promise<{ snapshot: Snap }>;
   /** Puts a deleted record back with its id and creation time; `kept` when the id exists again. */
   restore(em: EntityManager, userId: string, snapshot: Snap): Promise<"restored" | "kept">;
+  /**
+   * Optional: figures the review page shows that the staged fields alone cannot give (an invoice's
+   * totals from the work log entries it names). Reads the user's own records only; never writes.
+   * Called for adds and edits when the review page is built, and passed to `project`.
+   */
+  reviewContext?(
+    em: EntityManager,
+    userId: string,
+    change: StagedChange,
+    current: JsonObject | null,
+  ): Promise<JsonObject | null>;
   /** The review page's view of a change; a delete's title comes from the live record. */
-  project(change: StagedChange, current: JsonObject | null): ReviewProjection;
+  project(
+    change: StagedChange,
+    current: JsonObject | null,
+    context?: JsonObject | null,
+  ): ReviewProjection;
 }

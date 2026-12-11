@@ -48,6 +48,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tool names 1`] = `
   "get_tax_year_position",
   "list_accounts",
   "list_budget_entries",
+  "list_invoices",
   "list_tax_records",
   "list_work_log",
   "project_net_worth",
@@ -3174,6 +3175,283 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
+    "description": "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. Client names appear only with full read access; client email and address never do.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+        "status": {
+          "description": "Only invoices with this status, such as draft",
+          "enum": [
+            "draft",
+            "issued",
+            "paid",
+            "void",
+          ],
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "list_invoices",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "const": "GBP",
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "rowCount": {
+              "type": "number",
+            },
+            "rows": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "clientName": {
+                    "type": "string",
+                  },
+                  "dueDate": {
+                    "type": "string",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "invoiceNumber": {
+                    "type": "string",
+                  },
+                  "issueDate": {
+                    "type": "string",
+                  },
+                  "lineCount": {
+                    "type": "number",
+                  },
+                  "paidDate": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "status": {
+                    "enum": [
+                      "draft",
+                      "issued",
+                      "paid",
+                      "void",
+                    ],
+                    "type": "string",
+                  },
+                  "subtotalGbp": {
+                    "type": "number",
+                  },
+                  "totalGbp": {
+                    "type": "number",
+                  },
+                  "vatAmountGbp": {
+                    "type": "number",
+                  },
+                  "vatRatePct": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "version": {
+                    "type": "string",
+                  },
+                  "workLogIds": {
+                    "items": {
+                      "type": "string",
+                    },
+                    "type": "array",
+                  },
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "invoiceNumber",
+                  "status",
+                  "issueDate",
+                  "dueDate",
+                  "paidDate",
+                  "lineCount",
+                  "subtotalGbp",
+                  "vatRatePct",
+                  "vatAmountGbp",
+                  "totalGbp",
+                  "workLogIds",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "rowsTruncated": {
+              "type": "boolean",
+            },
+            "settingsVersion": {
+              "type": [
+                "string",
+                "null",
+              ],
+            },
+          },
+          "required": [
+            "rows",
+            "rowCount",
+            "rowsTruncated",
+            "settingsVersion",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Invoices",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
     "description": "Reads the user's saved retirement plan and estimates yearly retirement income in today's prices, before and after income tax, from counted accounts, saved housing details and the State Pension details the user gave, beside the user's own target. Returns income from the retirement age and, separately, from State Pension age. Never proposes a target or fills in an age: while the birth year, retirement age or plan-to age is missing, figures are null and missing lists what to ask. Inputs replace saved values for this answer only. Includes the monthly counted-pots history.",
     "execution": {
       "taskSupport": "forbidden",
@@ -5982,6 +6260,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "kind_not_available",
                       "fields_on_delete",
                       "has_receipt",
+                      "references_staged_add",
                     ],
                     "type": "string",
                   },
@@ -6238,7 +6517,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": false,
     },
-    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries); an edit or delete must carry both the record's id and its version, and an add carries neither. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -6264,14 +6543,14 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               },
               "fields": {
                 "additionalProperties": {},
-                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. Leave out for a delete",
+                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays. Leave out for a delete",
                 "propertyNames": {
                   "type": "string",
                 },
                 "type": "object",
               },
               "id": {
-                "description": "Required for edit and delete: the record's id from a list tool; leave out for an add",
+                "description": "Required for edit and delete: the record's id from a list tool; leave out for an add and for invoicing_settings",
                 "pattern": "^[a-z]{2,8}_[0-9a-f]{6,32}$",
                 "type": "string",
               },
@@ -6281,6 +6560,8 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                   "work_log",
                   "tax_record",
                   "budget_entry",
+                  "invoice",
+                  "invoicing_settings",
                 ],
                 "type": "string",
               },
@@ -6440,6 +6721,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "kind_not_available",
                       "fields_on_delete",
                       "has_receipt",
+                      "references_staged_add",
                     ],
                     "type": "string",
                   },
@@ -6837,6 +7119,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "kind_not_available",
                       "fields_on_delete",
                       "has_receipt",
+                      "references_staged_add",
                     ],
                     "type": "string",
                   },
@@ -7101,6 +7384,7 @@ exports[`per-tool output size (E17-N1) > calls every registered tool and pins th
   "get_tax_year_position": 2500,
   "list_accounts": 1000,
   "list_budget_entries": 500,
+  "list_invoices": 500,
   "list_tax_records": 1000,
   "list_work_log": 500,
   "project_net_worth": 2000,

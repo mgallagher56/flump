@@ -1,0 +1,727 @@
+import "reflect-metadata";
+import { etagFor } from "@flump/api-contract";
+import { BadRequestException, ConflictException } from "@nestjs/common";
+import { DataSource } from "typeorm";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { STAGED_REF_PREFIX } from "../../changes/change-handler";
+import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
+import { Invoice } from "../../entities/invoice.entity";
+import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { caught } from "../../testing/caught";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
+import { resolveDbTestMode } from "../../testing/dbTestMode";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import { must } from "../../testing/must";
+import { InvoicingService } from "../invoicing/invoicing.service";
+import { ImportsService } from "./imports.service";
+
+// Agent change sets PR F: staging, review, commit and undo of draft invoice and invoicing
+// settings changes against real Postgres, through the same invoicing writes as the form. This
+// suite DROPs the public schema:
+//   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:55432/flump_e3_test \
+//     bunx vitest run src/modules/imports/imports-changes-invoices.integration.spec.ts
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const OWNER_ID = "owner-invoice-changes";
+const OTHER_ID = "other-invoice-changes";
+
+/** A draft invoice add over these work log ids. */
+const add = (ref: string, workLogEntryIds: Array<string>) => ({
+  ref,
+  kind: "invoice",
+  action: "add" as const,
+  fields: { workLogEntryIds, clientName: "Acme Ltd", issueDate: "2026-02-01" },
+});
+
+/** An invoicing settings edit (no target: the user's own settings). */
+const edit = (
+  ref: string,
+  fields: { nextInvoiceSequence?: number; invoicePrefix?: string; businessName?: string },
+) => ({
+  ref,
+  kind: "invoicing_settings",
+  action: "edit" as const,
+  fields,
+});
+
+interface InvoiceRow {
+  id: string;
+  invoiceNumber: string;
+  status: string;
+  clientName: string;
+  dueDate: string;
+  vatRatePct: number | null;
+  subtotal: number;
+  vatAmount: number;
+  total: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+describe.skipIf(resolveDbTestMode(process.env) === "skip")(
+  "agent change sets over draft invoices and invoicing settings (real Postgres)",
+  { timeout: 60_000 },
+  () => {
+    let ds: DataSource;
+    let svc: ImportsService;
+    let invoicing: InvoicingService;
+
+    beforeEach(async () => {
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
+      const options = typeOrmOptionsFromEnv({
+        NODE_ENV: "test",
+        DATABASE_URL: TEST_DATABASE_URL,
+      });
+      if (options.type !== "postgres") {
+        throw new Error("the test database is Postgres");
+      }
+      ds = new DataSource({
+        ...options,
+        type: "postgres",
+        migrations: await discoverMigrations(),
+        synchronize: false,
+        migrationsRun: false,
+      });
+      await ds.initialize();
+      await ds.query("DROP SCHEMA public CASCADE");
+      await ds.query("CREATE SCHEMA public");
+      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await ds.runMigrations();
+      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+      invoicing = new InvoicingService(
+        ds.getRepository(InvoicingSettings),
+        ds.getRepository(WorkLogEntry),
+        ds.getRepository(Invoice),
+      );
+    });
+
+    afterEach(async () => {
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
+    });
+
+    const invoice = async (id: string): Promise<InvoiceRow | undefined> => {
+      const rows: Array<InvoiceRow> = await ds.query(
+        `SELECT id, invoice_number AS "invoiceNumber", status, client_name AS "clientName",
+                due_date::text AS "dueDate", vat_rate_pct::float AS "vatRatePct",
+                subtotal::float AS subtotal, vat_amount::float AS "vatAmount", total::float AS total,
+                created_at AS "createdAt", updated_at AS "updatedAt"
+         FROM invoices WHERE id = $1`,
+        [id],
+      );
+      return rows[0];
+    };
+
+    const linkOf = async (workLogId: string): Promise<string | null> => {
+      const [row]: Array<{ invoice_id: string | null }> = await ds.query(
+        `SELECT invoice_id FROM work_log_entries WHERE id = $1`,
+        [workLogId],
+      );
+      return must(row, "work log entry").invoice_id;
+    };
+
+    const settings = async (userId = OWNER_ID) => {
+      const [row]: Array<{ prefix: string; next: number; updatedAt: Date }> = await ds.query(
+        `SELECT invoice_prefix AS prefix, next_invoice_sequence AS next, updated_at AS "updatedAt"
+         FROM invoicing_settings WHERE user_id = $1`,
+        [userId],
+      );
+      return row;
+    };
+
+    const numbersOf = async (userId = OWNER_ID): Promise<Array<string>> => {
+      const rows: Array<{ n: string }> = await ds.query(
+        `SELECT invoice_number AS n FROM invoices WHERE user_id = $1 ORDER BY invoice_number`,
+        [userId],
+      );
+      return rows.map((r) => r.n);
+    };
+
+    const entry = async (userId: string, hoursWorked: number, hourlyRate: number) =>
+      (
+        await invoicing.createWorkLog(userId, {
+          date: "2026-01-20",
+          description: `Work ${hoursWorked}h`,
+          hoursWorked,
+          hourlyRate,
+        })
+      ).entry.id;
+
+    const draft = async (userId: string, workLogEntryIds: Array<string>, clientName = "Client") =>
+      (
+        await invoicing.createInvoice(userId, {
+          workLogEntryIds,
+          clientName,
+          issueDate: "2026-01-31",
+        })
+      ).invoice;
+
+    /**
+     * Four entries and two drafts: INV-0001 holds W3 (3h x £40 = £120.00), INV-0002 holds W4.
+     * W1 (7.5h x £45 = £337.50) and W2 (2.5h x £36.10 = £90.25) are free. Next number: 3.
+     */
+    const seed = async () => {
+      const w1 = await entry(OWNER_ID, 7.5, 45);
+      const w2 = await entry(OWNER_ID, 2.5, 36.1);
+      const w3 = await entry(OWNER_ID, 3, 40);
+      const w4 = await entry(OWNER_ID, 1, 50);
+      const kept = await draft(OWNER_ID, [w3], "Kept Ltd");
+      const doomed = await draft(OWNER_ID, [w4], "Doomed Ltd");
+      return { w1, w2, w3, w4, kept, doomed };
+    };
+
+    const stageMixed = async (now: Date) => {
+      const seeded = await seed();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "invoice-changes-mixed",
+          changes: [
+            {
+              ref: "add-1",
+              kind: "invoice",
+              action: "add",
+              fields: {
+                workLogEntryIds: [seeded.w1, seeded.w2],
+                clientName: "Acme Ltd",
+                issueDate: "2026-02-01",
+                vatRatePct: 20,
+              },
+            },
+            {
+              ref: "edit-1",
+              kind: "invoice",
+              action: "edit",
+              targetId: seeded.kept.id,
+              version: etagFor(seeded.kept.updatedAt),
+              fields: { vatRatePct: 20 },
+            },
+            { ref: "del-1", kind: "invoice", action: "delete", targetId: seeded.doomed.id },
+          ],
+        },
+        now,
+      );
+      return { ...seeded, staged };
+    };
+
+    const commitAll = (batchId: string, now: Date) =>
+      svc.commit(
+        OWNER_ID,
+        batchId,
+        { rows: ["add-1", "edit-1", "del-1"], confirmDeletes: true },
+        now,
+      );
+
+    it("previews, then commits an add, an edit and a delete of drafts through the form's writes", async () => {
+      const now = new Date();
+      const { w1, w2, w4, kept, doomed, staged } = await stageMixed(now);
+      expect(staged.changeErrors).toEqual([]);
+      // Staging only reads: the next invoice number has not moved.
+      expect((await settings())?.next).toBe(3);
+
+      const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+      expect(preview.changes.map((c) => [c.ref, c.status, c.title])).toEqual([
+        ["add-1", "ready", "Acme Ltd"],
+        ["edit-1", "ready", "INV-0001: Kept Ltd"],
+        ["del-1", "ready", "INV-0002: Doomed Ltd"],
+      ]);
+      // By hand: subtotal £337.50 + £90.25 = £427.75; VAT 20% of £427.75 = £85.55;
+      // total £427.75 + £85.55 = £513.30. No due date was sent: 1 Feb 2026 + 30 days of payment
+      // terms = 3 March 2026 (February 2026 has 28 days).
+      expect(preview.changes[0]?.fields).toEqual([
+        { name: "clientName", before: null, after: "Acme Ltd", format: "text" },
+        { name: "issueDate", before: null, after: "2026-02-01", format: "date" },
+        { name: "dueDate", before: null, after: "2026-03-03", format: "date" },
+        { name: "vatRatePct", before: null, after: 20, format: "number" },
+        { name: "lineCount", before: null, after: 2, format: "number" },
+        { name: "subtotal", before: null, after: 427.75, format: "money" },
+        { name: "vatAmount", before: null, after: 85.55, format: "money" },
+        { name: "total", before: null, after: 513.3, format: "money" },
+      ]);
+      // By hand: INV-0001 holds £120.00; VAT 20% = £24.00; total £144.00.
+      expect(preview.changes[1]?.fields).toEqual([
+        { name: "vatRatePct", before: null, after: 20, format: "number" },
+        { name: "subtotal", before: 120, after: 120, format: "money" },
+        { name: "vatAmount", before: 0, after: 24, format: "money" },
+        { name: "total", before: 120, after: 144, format: "money" },
+      ]);
+      // Review only reads too.
+      expect((await settings())?.next).toBe(3);
+
+      const committed = await commitAll(staged.batchId, now);
+      expect(committed.counts.changes).toMatchObject({ saved: 3, skipped: 0 });
+
+      // The new draft takes the next number, as the form's draft does, and moves the sequence on.
+      expect(await numbersOf()).toEqual(["INV-0001", "INV-0003"]);
+      expect((await settings())?.next).toBe(4);
+      const added = must(
+        (await ds.getRepository(Invoice).findOneBy({ invoiceNumber: "INV-0003" }))?.id,
+      );
+      expect(must(await invoice(added))).toMatchObject({
+        status: "draft",
+        clientName: "Acme Ltd",
+        dueDate: "2026-03-03",
+        subtotal: 427.75,
+        vatAmount: 85.55,
+        total: 513.3,
+      });
+      expect([await linkOf(w1), await linkOf(w2)]).toEqual([added, added]);
+      expect(must(await invoice(kept.id))).toMatchObject({
+        vatRatePct: 20,
+        vatAmount: 24,
+        total: 144,
+      });
+      expect(await invoice(doomed.id)).toBeUndefined();
+      expect(await linkOf(w4)).toBeNull();
+    });
+
+    it("refuses at staging any change to an invoice that is not a draft", async () => {
+      const now = new Date();
+      const { kept, doomed } = await seed();
+      await invoicing.issueInvoice(OWNER_ID, kept.id);
+      await invoicing.voidInvoice(OWNER_ID, doomed.id);
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "invoice-changes-locked",
+          changes: [
+            {
+              ref: "e",
+              kind: "invoice",
+              action: "edit",
+              targetId: kept.id,
+              fields: { notes: "x" },
+            },
+            { ref: "d", kind: "invoice", action: "delete", targetId: kept.id },
+            { ref: "v", kind: "invoice", action: "delete", targetId: doomed.id },
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([
+        { ref: "e", code: "locked" },
+        { ref: "d", code: "locked" },
+        { ref: "v", code: "locked" },
+      ]);
+    });
+
+    it("blocks at review and refuses at commit a draft issued after staging, writing nothing", async () => {
+      const now = new Date();
+      const { kept, staged } = await stageMixed(now);
+      // Issued at the same version, so only the draft rule can catch it.
+      await ds.query(`UPDATE invoices SET status = 'issued', updated_at = $2 WHERE id = $1`, [
+        kept.id,
+        kept.updatedAt,
+      ]);
+      const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+      expect(preview.changes.find((c) => c.ref === "edit-1")).toMatchObject({
+        status: "blocked",
+        code: "locked",
+      });
+      const error = await caught(commitAll(staged.batchId, now), ConflictException);
+      expect(error.getResponse()).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "edit-1", code: "locked" }],
+      });
+      expect(await numbersOf()).toEqual(["INV-0001", "INV-0002"]);
+      expect((await settings())?.next).toBe(3);
+    });
+
+    it("writes nothing when a ticked draft changed after staging (409 import_conflict)", async () => {
+      const now = new Date();
+      const { doomed, staged } = await stageMixed(now);
+      await invoicing.updateInvoice(OWNER_ID, doomed.id, { notes: "Edited in Flump" });
+      const error = await caught(commitAll(staged.batchId, now), ConflictException);
+      expect(error.getResponse()).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "del-1", code: "stale_target" }],
+      });
+      expect(await numbersOf()).toEqual(["INV-0001", "INV-0002"]);
+      expect((await settings())?.next).toBe(3);
+    });
+
+    it("writes nothing when a ticked delete is not confirmed", async () => {
+      const now = new Date();
+      const { staged } = await stageMixed(now);
+      const error = await caught(
+        svc.commit(OWNER_ID, staged.batchId, { rows: ["add-1", "del-1"] }, now),
+        BadRequestException,
+      );
+      expect(error.getResponse()).toMatchObject({ code: "delete_confirmation_required" });
+      expect(await numbersOf()).toEqual(["INV-0001", "INV-0002"]);
+      expect((await settings())?.next).toBe(3);
+    });
+
+    it("undoes each action: the new draft goes without giving its number back, the deleted one returns with its number and free entries", async () => {
+      const now = new Date();
+      const { w1, w4, kept, doomed, staged } = await stageMixed(now);
+      await commitAll(staged.batchId, now);
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 2, removed: 1, kept: 0 });
+      // INV-0003 is gone and its number is not handed out again: the sequence stays at 4.
+      expect(await numbersOf()).toEqual(["INV-0001", "INV-0002"]);
+      expect((await settings())?.next).toBe(4);
+      expect(await linkOf(w1)).toBeNull();
+      expect(must(await invoice(kept.id))).toMatchObject({
+        vatRatePct: null,
+        vatAmount: 0,
+        total: 120,
+      });
+      const restored = must(await invoice(doomed.id));
+      expect(restored).toMatchObject({ invoiceNumber: "INV-0002", status: "draft", total: 50 });
+      expect(restored.createdAt).toEqual(new Date(doomed.createdAt));
+      expect(await linkOf(w4)).toBe(doomed.id);
+      const next = await draft(OWNER_ID, [w1]);
+      expect(next.invoiceNumber).toBe("INV-0004");
+    });
+
+    it("restores a deleted draft with only the entries still free, and totals from those", async () => {
+      const now = new Date();
+      const a = await entry(OWNER_ID, 2, 30);
+      const b = await entry(OWNER_ID, 1.5, 20);
+      const doomed = await draft(OWNER_ID, [a, b], "Two lines");
+      await ds.query(`UPDATE invoices SET vat_rate_pct = 20 WHERE id = $1`, [doomed.id]);
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "invoice-changes-partial",
+          changes: [{ ref: "d", kind: "invoice", action: "delete", targetId: doomed.id }],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      // Entry a goes onto another draft before the undo; b is still free.
+      const other = await draft(OWNER_ID, [a], "Other");
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      expect(await linkOf(a)).toBe(other.id);
+      expect(await linkOf(b)).toBe(doomed.id);
+      // By hand: only b comes back, 1.5h x £20 = £30.00; VAT 20% = £6.00; total £36.00.
+      expect(must(await invoice(doomed.id))).toMatchObject({
+        subtotal: 30,
+        vatRatePct: 20,
+        vatAmount: 6,
+        total: 36,
+      });
+    });
+
+    it("keeps a deleted draft deleted when its number is taken or would be handed out again", async () => {
+      const now = new Date();
+      const { doomed, w4 } = await seed();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "invoice-changes-number",
+          changes: [{ ref: "d", kind: "invoice", action: "delete", targetId: doomed.id }],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      // The user lowers the next number to 2 in the form: INV-0002 would be handed out again.
+      await invoicing.updateSettings(OWNER_ID, { nextInvoiceSequence: 2 });
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+      expect(await invoice(doomed.id)).toBeUndefined();
+      expect(await linkOf(w4)).toBeNull();
+      // And the form's next draft takes INV-0002 without a clash.
+      expect((await draft(OWNER_ID, [w4])).invoiceNumber).toBe("INV-0002");
+    });
+
+    it("keeps a new draft on undo once it has been issued", async () => {
+      const now = new Date();
+      const { staged } = await stageMixed(now);
+      await commitAll(staged.batchId, now);
+      const added = must(await ds.getRepository(Invoice).findOneBy({ invoiceNumber: "INV-0003" }));
+      await invoicing.issueInvoice(OWNER_ID, added.id);
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 2, removed: 0, kept: 1 });
+      expect(must(await invoice(added.id)).status).toBe("issued");
+    });
+
+    it("refuses another user's invoice and work log ids, linked entries and staged work log adds", async () => {
+      const now = new Date();
+      const { w1, w3 } = await seed();
+      const theirEntry = await entry(OTHER_ID, 1, 10);
+      const theirs = await draft(OTHER_ID, [theirEntry]);
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "invoice-changes-idor",
+          changes: [
+            {
+              ref: "e",
+              kind: "invoice",
+              action: "edit",
+              targetId: theirs.id,
+              fields: { notes: "x" },
+            },
+            { ref: "d", kind: "invoice", action: "delete", targetId: theirs.id },
+            add("theirs", [w1, theirEntry]),
+            add("linked", [w3]),
+            {
+              ref: "wl-new",
+              kind: "work_log",
+              action: "add",
+              fields: { date: "2026-02-02", description: "New", hoursWorked: 1, hourlyRate: 10 },
+            },
+            add("staged", [`${STAGED_REF_PREFIX}wl-new`]),
+            add("nothing", [`${STAGED_REF_PREFIX}not-a-ref`]),
+          ],
+        },
+        now,
+      );
+      expect(staged.changeErrors).toEqual([
+        { ref: "e", code: "target_not_found" },
+        { ref: "d", code: "target_not_found" },
+        { ref: "theirs", code: "invalid_fields", field: "workLogEntryIds" },
+        { ref: "linked", code: "locked", field: "workLogEntryIds" },
+        { ref: "staged", code: "references_staged_add", field: "workLogEntryIds" },
+        { ref: "nothing", code: "invalid_fields", field: "workLogEntryIds" },
+      ]);
+      expect(await linkOf(theirEntry)).toBe(theirs.id);
+      expect(must(await invoice(theirs.id)).status).toBe("draft");
+    });
+
+    describe("invoicing settings", () => {
+      const ABSENT = etagFor(new Date(0));
+
+      it("edits settings never saved before, with no target, and undoes back to the defaults", async () => {
+        const now = new Date();
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-absent",
+            changes: [
+              {
+                ref: "s",
+                kind: "invoicing_settings",
+                action: "edit",
+                version: ABSENT,
+                fields: {
+                  defaultHourlyRate: 52.5,
+                  invoicePrefix: "ACME-",
+                  vatNumber: "GB123456789",
+                },
+              },
+            ],
+          },
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        expect(await settings()).toBeUndefined();
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]).toMatchObject({
+          status: "ready",
+          title: "Invoicing settings",
+          fields: [
+            { name: "defaultHourlyRate", before: null, after: 52.5, format: "money" },
+            { name: "vatNumber", before: null, after: "GB123456789", format: "text" },
+            { name: "invoicePrefix", before: "INV-", after: "ACME-", format: "text" },
+          ],
+        });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["s"] }, now);
+        expect(await settings()).toMatchObject({ prefix: "ACME-", next: 1 });
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await settings()).toMatchObject({ prefix: "INV-", next: 1 });
+        const view = await invoicing.getSettings(OWNER_ID);
+        expect(view.settings).toMatchObject({ defaultHourlyRate: null, vatNumber: null });
+      });
+
+      it("conflicts when settings are first saved after staging against none", async () => {
+        const now = new Date();
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-absent-race",
+            changes: [
+              {
+                ref: "s",
+                kind: "invoicing_settings",
+                action: "edit",
+                fields: { businessName: "Studio" },
+              },
+            ],
+          },
+          now,
+        );
+        await invoicing.updateSettings(OWNER_ID, { businessName: "Typed in Flump" });
+        const error = await caught(
+          svc.commit(OWNER_ID, staged.batchId, { rows: ["s"] }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          conflicts: [{ ref: "s", code: "stale_target" }],
+        });
+        expect((await invoicing.getSettings(OWNER_ID)).settings.businessName).toBe(
+          "Typed in Flump",
+        );
+      });
+
+      it("refuses numbering that would hand out a number an invoice has, and takes numbering that would not", async () => {
+        const now = new Date();
+        await seed();
+        const current = must(await settings());
+        const first = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-numbering-1",
+            changes: [
+              edit("lower", { nextInvoiceSequence: 2 }),
+              edit("raise", { nextInvoiceSequence: 3 }),
+            ],
+          },
+          now,
+        );
+        // INV-0002 exists: a next number of 2 would give it again. 3 is the current one (no change).
+        expect(first.changeErrors).toEqual([
+          { ref: "lower", code: "locked", field: "nextInvoiceSequence" },
+          { ref: "raise", code: "no_change" },
+        ]);
+        const second = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-numbering-2",
+            changes: [
+              edit("back", { invoicePrefix: "ACME-", nextInvoiceSequence: 1 }),
+              {
+                ref: "with-id",
+                kind: "invoicing_settings",
+                action: "edit",
+                targetId: OWNER_ID,
+                fields: { businessName: "Studio" },
+              },
+            ],
+          },
+          now,
+        );
+        // A new prefix starts clean at 1; an id from the agent is never read for a singleton.
+        expect(second.changeErrors).toEqual([{ ref: "with-id", code: "unknown_field" }]);
+        const third = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-numbering-3",
+            batchId: second.batchId,
+            changes: [edit("again", { businessName: "Studio" })],
+          },
+          now,
+        );
+        expect(third.changeErrors).toEqual([{ ref: "again", code: "duplicate_target" }]);
+        expect((await settings())?.updatedAt).toEqual(current.updatedAt);
+      });
+
+      it("applies a settings edit before a new draft in the same commit, which takes the new number", async () => {
+        const now = new Date();
+        const { w1, w2 } = await seed();
+        const before = must(await settings());
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-then-invoice",
+            changes: [
+              {
+                ref: "inv",
+                kind: "invoice",
+                action: "add",
+                fields: { workLogEntryIds: [w1], clientName: "Acme Ltd", issueDate: "2026-02-01" },
+              },
+              {
+                ref: "set",
+                kind: "invoicing_settings",
+                action: "edit",
+                version: etagFor(before.updatedAt),
+                fields: { invoicePrefix: "ACME-", nextInvoiceSequence: 10 },
+              },
+            ],
+          },
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["inv", "set"] }, now);
+        expect(await numbersOf()).toEqual(["ACME-0010", "INV-0001", "INV-0002"]);
+        expect(await settings()).toMatchObject({ prefix: "ACME-", next: 11 });
+
+        // Saving the new draft moved the settings on after the edit (it took ACME-0010), so the
+        // undo keeps them as they are now: the sequence never steps back over a number it gave.
+        const issued = must(
+          await ds.getRepository(Invoice).findOneBy({ invoiceNumber: "ACME-0010" }),
+        );
+        await invoicing.issueInvoice(OWNER_ID, issued.id);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 2 });
+        expect(await settings()).toMatchObject({ prefix: "ACME-", next: 11 });
+        expect((await draft(OWNER_ID, [w2])).invoiceNumber).toBe("ACME-0011");
+      });
+
+      it("keeps settings on undo when putting them back would hand out a number an invoice has", async () => {
+        const now = new Date();
+        await seed();
+        const before = must(await settings());
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-undo-repeat",
+            changes: [
+              {
+                ref: "set",
+                kind: "invoicing_settings",
+                action: "edit",
+                version: etagFor(before.updatedAt),
+                fields: { nextInvoiceSequence: 20 },
+              },
+            ],
+          },
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["set"] }, now);
+        expect(await settings()).toMatchObject({ next: 20 });
+        // A number the settings did not hand out (an import, say), saved without moving them.
+        await ds.query(
+          `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date)
+           VALUES ($1, 'INV-0012', 'Imported', '2026-01-31', '2026-03-02')`,
+          [OWNER_ID],
+        );
+        // Back at INV- with 3, the sequence would reach INV-0012 again: the settings stay.
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(await settings()).toMatchObject({ prefix: "INV-", next: 20 });
+      });
+
+      it("puts settings back on undo when no number would be handed out again", async () => {
+        const now = new Date();
+        await seed();
+        const before = must(await settings());
+        const staged = await svc.stageChanges(
+          OWNER_ID,
+          {
+            idempotencyKey: "settings-undo-ok",
+            changes: [
+              {
+                ref: "set",
+                kind: "invoicing_settings",
+                action: "edit",
+                version: etagFor(before.updatedAt),
+                fields: { nextInvoiceSequence: 20, defaultPaymentTermsDays: 14 },
+              },
+            ],
+          },
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["set"] }, now);
+        await ds.query(
+          `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date)
+           VALUES ($1, 'INV-0002-OLD', 'Imported', '2026-01-31', '2026-03-02')`,
+          [OWNER_ID],
+        );
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await settings()).toMatchObject({ prefix: "INV-", next: 3 });
+        expect((await invoicing.getSettings(OWNER_ID)).settings.defaultPaymentTermsDays).toBe(30);
+      });
+    });
+  },
+);

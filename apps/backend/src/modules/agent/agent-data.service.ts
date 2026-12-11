@@ -7,12 +7,21 @@ import {
   workplacePensionFromProfile,
 } from "@flump/finance-engine";
 import type { NetWorthBasis, ProfileFacts, RawAccount } from "@flump/finance-engine";
-import { MAX_BUDGET_ENTRY_ROWS, MAX_WORK_LOG_ROWS, monthLabel, parseMonth } from "@flump/mcp";
+import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
+import {
+  MAX_BUDGET_ENTRY_ROWS,
+  MAX_INVOICE_ROWS,
+  MAX_WORK_LOG_ROWS,
+  monthLabel,
+  parseMonth,
+} from "@flump/mcp";
 import type {
   AccountCoverage,
   AccountSnapshotRow,
   McpFinancialData,
   McpBudgetEntryPage,
+  McpInvoice,
+  McpInvoicePage,
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogPage,
@@ -20,13 +29,15 @@ import type {
 } from "@flump/mcp";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Between, Brackets, IsNull, LessThanOrEqual, MoreThanOrEqual, Not } from "typeorm";
+import { Between, Brackets, In, IsNull, LessThanOrEqual, MoreThanOrEqual, Not } from "typeorm";
 import type { FindOptionsSelect, FindOptionsWhere, Repository } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { Invoice } from "../../entities/invoice.entity";
+import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";
@@ -151,7 +162,29 @@ type AccountDetailQueries = Pick<Repository<AccountDetail>, "query">;
 type RetirementPlanReads = Pick<Repository<RetirementPlan>, "findOne">;
 
 /** The work log the service reads. */
-type WorkLogReads = Pick<Repository<WorkLogEntry>, "findAndCount">;
+type WorkLogReads = Pick<Repository<WorkLogEntry>, "findAndCount" | "find">;
+
+/** The invoices the service reads. */
+type InvoiceReads = Pick<Repository<Invoice>, "findAndCount">;
+
+/** The invoicing settings the service reads (their version only). */
+type InvoicingSettingsReads = Pick<Repository<InvoicingSettings>, "findOne">;
+
+/** Invoice columns the MCP list tool needs. Never the client's email or address, or the notes. */
+const INVOICE_COLUMNS = {
+  id: true,
+  invoiceNumber: true,
+  status: true,
+  clientName: true,
+  issueDate: true,
+  dueDate: true,
+  paidDate: true,
+  subtotal: true,
+  vatRatePct: true,
+  vatAmount: true,
+  total: true,
+  updatedAt: true,
+} as const satisfies FindOptionsSelect<Invoice>;
 
 /** The budget entries the service reads. */
 type BudgetEntryReads = Pick<Repository<BudgetEntry>, "findAndCount">;
@@ -203,6 +236,10 @@ export class AgentDataService implements McpUserDataProvider {
     private readonly workLogRepository: WorkLogReads,
     @InjectRepository(BudgetEntry)
     private readonly budgetEntryRepository: BudgetEntryReads,
+    @InjectRepository(Invoice)
+    private readonly invoiceRepository: InvoiceReads,
+    @InjectRepository(InvoicingSettings)
+    private readonly invoicingSettingsRepository: InvoicingSettingsReads,
   ) {}
 
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
@@ -406,6 +443,70 @@ export class AgentDataService implements McpUserDataProvider {
       updatedAt: b.updatedAt.toISOString(),
     }));
     return { entries, total };
+  }
+
+  async getInvoices(
+    userId: string,
+    options: { status?: McpInvoice["status"]; limit: number },
+  ): Promise<McpInvoicePage> {
+    // Bounded in SQL, with a count of every match (same user filter) so the total stays honest.
+    const [rows, total] = await this.invoiceRepository.findAndCount({
+      where: { userId, ...(options.status && { status: options.status }) },
+      select: INVOICE_COLUMNS,
+      order: { issueDate: "DESC", id: "DESC" },
+      // Clamped to 1..MAX_INVOICE_ROWS: TypeORM reads `take: 0` as no limit at all.
+      take: Math.min(Math.max(Math.trunc(options.limit) || 1, 1), MAX_INVOICE_ROWS),
+    });
+    const entries =
+      rows.length === 0
+        ? []
+        : await this.workLogRepository.find({
+            where: { userId, invoiceId: In(rows.map((r) => r.id)) },
+            select: { id: true, invoiceId: true, hoursWorked: true, amount: true },
+            order: { id: "ASC" },
+          });
+    const byInvoice = new Map<string, Array<WorkLogEntry>>();
+    for (const entry of entries) {
+      if (entry.invoiceId) {
+        byInvoice.set(entry.invoiceId, [...(byInvoice.get(entry.invoiceId) ?? []), entry]);
+      }
+    }
+    const settings = await this.invoicingSettingsRepository.findOne({
+      where: { userId },
+      select: { id: true, updatedAt: true },
+    });
+    const invoices = rows.map((row): McpInvoice => {
+      const linked = byInvoice.get(row.id) ?? [];
+      const vatRatePct = row.vatRatePct === null ? null : Number(row.vatRatePct);
+      // As the invoices page (InvoicingService toInvoiceDto): worked out from the entries by the
+      // engine's one function, or the stored figures when it holds none (a void invoice).
+      const live = calculateInvoiceTotals(
+        linked.map((e) => ({ hoursWorked: Number(e.hoursWorked), amount: Number(e.amount) })),
+        vatRatePct,
+      );
+      const stored = linked.length === 0;
+      return {
+        id: row.id,
+        invoiceNumber: row.invoiceNumber,
+        status: row.status,
+        clientName: row.clientName,
+        issueDate: String(row.issueDate).slice(0, 10),
+        dueDate: String(row.dueDate).slice(0, 10),
+        paidDate: row.paidDate === null ? null : String(row.paidDate).slice(0, 10),
+        lineCount: linked.length,
+        subtotal: stored ? Number(row.subtotal) : live.subtotal,
+        vatRatePct,
+        vatAmount: stored ? Number(row.vatAmount) : live.vatAmount,
+        total: stored ? Number(row.total) : live.total,
+        workLogEntryIds: linked.map((e) => e.id),
+        updatedAt: row.updatedAt.toISOString(),
+      };
+    });
+    return {
+      invoices,
+      total,
+      settingsUpdatedAt: settings ? settings.updatedAt.toISOString() : null,
+    };
   }
 
   async getWorkLogEntries(

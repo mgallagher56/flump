@@ -81,6 +81,7 @@ const make = () => {
     stage: vi.fn().mockResolvedValue(view()),
     stageChanges: vi.fn().mockResolvedValue(view({ mode: "changes" })),
     changeTargets: vi.fn().mockResolvedValue({ shortIdKind: "wl", ids: [] }),
+    changeIdFields: vi.fn().mockReturnValue({}),
     get: vi.fn().mockResolvedValue(view()),
     isReplay: vi.fn().mockResolvedValue(false),
     commit: vi.fn(),
@@ -370,6 +371,43 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
       expect(sent).toMatchObject({ changes: [{ targetId: "unresolved" }] });
       expect(JSON.stringify(sent)).not.toContain(MINE);
     }
+  });
+
+  it("resolves the work log ids in a draft invoice's fields over the user's own entries only", async () => {
+    const { adapter, imports } = make();
+    imports.changeIdFields.mockImplementation((kind: string) =>
+      kind === "invoice" ? { workLogEntryIds: "work_log" } : {},
+    );
+    imports.changeTargets.mockResolvedValue({ shortIdKind: "wl", ids: [{ id: MINE }] });
+    const invoice: McpStagedChange = {
+      ref: "inv1",
+      kind: "invoice",
+      action: "add",
+      fields: {
+        workLogEntryIds: [mineFor(STAGER), mineFor(OTHER_TOKEN), MINE, "wl-new", 7],
+        clientName: "Acme Ltd",
+        issueDate: "2026-02-01",
+      },
+    };
+    await adapter.stageChanges(STAGER, changes([invoice]));
+    expect(imports.changeTargets).toHaveBeenCalledWith("user_a", "work_log");
+    const sent: unknown = imports.stageChanges.mock.calls[0]?.[1];
+    // Own short id: the UUID. Another token's id and a raw UUID: never a real id. An id shaped
+    // like a ref that resolves to nothing (another token's short id too) is marked, so staging can
+    // say it names a staged add; the kind's schema refuses it otherwise.
+    expect(sent).toMatchObject({
+      changes: [
+        {
+          fields: {
+            workLogEntryIds: [MINE, `ref:${mineFor(OTHER_TOKEN)}`, "unresolved", "ref:wl-new", 7],
+            clientName: "Acme Ltd",
+          },
+        },
+      ],
+    });
+    expect(JSON.stringify(sent).match(new RegExp(MINE, "g"))).toHaveLength(1);
+    // The agent's own input is not changed in place.
+    expect(invoice.fields?.workLogEntryIds).toContain("wl-new");
   });
 
   it("hashes each of the user's records once per call, however many changes name them", async () => {

@@ -2417,9 +2417,19 @@ facts:
       }
     writers:
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
+      - {
+          surface: imports,
+          path: apps/backend/src/modules/invoicing/invoicing-settings-change.handler.ts,
+          note: "a change set the user ticked and saved on /app/imports, through the same settings write as the form; never numbering that would give a number an invoice already has",
+        }
     readers:
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listInvoices.ts,
+          note: "the settings version only (settingsVersion), for stage_changes",
+        }
     verdict: holds
     note: "E37 S1 + section 10 (D1 a, D2 b): one invoicing settings record per user, including optional vat_number."
 
@@ -2479,9 +2489,19 @@ facts:
           path: apps/backend/src/modules/invoicing/work-log-change.handler.ts,
           note: "a change set the user ticked and saved on /app/imports, through the same work log writes as the form",
         }
+      - {
+          surface: imports,
+          path: apps/backend/src/modules/invoicing/invoice-change.handler.ts,
+          note: "a change set the user ticked and saved on /app/imports: draft invoices only, through the same invoice writes as the form; never issued, paid, voided or synced",
+        }
     readers:
       - { surface: invoicing, path: packages/finance-engine/src/invoicing/index.ts }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listInvoices.ts,
+          note: "number, status, dates and totals (calculateInvoiceTotals), with ids and versions for stage_changes; client name only with full read access; never client email, address or notes",
+        }
     verdict: holds
     note: "E37 S1 + section 10 (D2 b): vat_rate_pct is typed by the user and never defaulted or suggested; vat_amount is stored with status derived."
 

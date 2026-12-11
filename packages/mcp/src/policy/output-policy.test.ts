@@ -379,6 +379,30 @@ describe("staging results never carry staged fields or titles (change-set spec P
             version: '"2026-01-12T09:30:00.000Z"',
             fields: { name: "STAGED_TEXT_Nursery", amount: 987.65 },
           },
+          {
+            ref: "c5",
+            kind: "invoice",
+            action: "add",
+            fields: {
+              workLogEntryIds: ["wl_0123456789ab"],
+              clientName: "STAGED_TEXT_Acme Ltd",
+              clientEmail: "staged-text@example.invalid",
+              clientAddress: "STAGED_TEXT_1 High Street",
+              issueDate: "2026-01-12",
+              vatRatePct: 20,
+              notes: "STAGED_TEXT_pay by transfer",
+            },
+          },
+          {
+            ref: "c6",
+            kind: "invoicing_settings",
+            action: "edit",
+            fields: {
+              businessName: "STAGED_TEXT_Studio",
+              vatNumber: "STAGED_TEXT_GB123",
+              defaultHourlyRate: 987.65,
+            },
+          },
         ],
       });
       const { batchId } = z
@@ -393,9 +417,13 @@ describe("staging results never carry staged fields or titles (change-set spec P
         expect(keys).not.toContain("description");
         expect(keys).not.toContain("name");
         expect(keys).not.toContain("notes");
+        expect(keys).not.toContain("clientName");
+        expect(keys).not.toContain("clientEmail");
+        expect(keys).not.toContain("businessName");
         const text = JSON.stringify(out);
         expect(text).not.toContain("STAGED_TEXT_");
         expect(text).not.toContain("987.65");
+        expect(text).not.toContain("example.invalid");
       }
     } finally {
       await h.close();

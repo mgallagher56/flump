@@ -76,6 +76,7 @@ export const TOOL_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   list_tax_records: READ,
   get_tax_year_position: READ,
   list_work_log: READ,
+  list_invoices: READ,
   get_retirement_picture: READ,
   // Simulate tools v2 (E17-N11), frozen by the re-plan. compare_* is deprecated, first to cut.
   compare_mortgage_overpay_vs_invest: SIMULATE,

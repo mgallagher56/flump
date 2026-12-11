@@ -1,0 +1,105 @@
+import { etagFor } from "@flump/api-contract";
+import { MCP_NOTICE } from "@flump/finance-engine";
+import { z } from "zod";
+import { effectiveAnonymize } from "../../auth/scopes.js";
+import { defineFlumpTool } from "../../define-tool.js";
+import { shortId, shortIdKey } from "../../short-ids.js";
+import { MAX_INVOICE_ROWS } from "../../types.js";
+import { round2, sanitiseText, withinBudget } from "./common.js";
+
+const STATUSES = ["draft", "issued", "paid", "void"] as const;
+
+/** The response budget. */
+const MAX_TOKENS = 40_000;
+/** Tokens kept back for the envelope around the rows: provenance, notice, counts. */
+const ENVELOPE_RESERVE_TOKENS = 2000;
+/**
+ * The characters of rows this tool returns. A draft can hold 200 entries, so the handler stops
+ * adding rows at this budget itself, and rowsTruncated stays honest (estimateTokens is chars / 4).
+ */
+const ROW_CHAR_BUDGET = (MAX_TOKENS - ENVELOPE_RESERVE_TOKENS) * 4;
+
+const result = z.object({
+  rows: z.array(
+    z.object({
+      /** Short id for stage_changes (inv_...). */
+      id: z.string(),
+      /** The version stage_changes sends back with an edit or delete of this invoice. */
+      version: z.string(),
+      /** The invoice number, sanitised. */
+      invoiceNumber: z.string(),
+      status: z.enum(STATUSES),
+      issueDate: z.string(),
+      dueDate: z.string(),
+      paidDate: z.string().nullable(),
+      lineCount: z.number(),
+      subtotalGbp: z.number(),
+      /** The VAT rate the user typed, or null when the invoice has no VAT. */
+      vatRatePct: z.number().nullable(),
+      vatAmountGbp: z.number(),
+      totalGbp: z.number(),
+      /** Short ids (wl_...) of the work log entries on the invoice, as list_work_log gives them. */
+      workLogIds: z.array(z.string()),
+      /** The client's name, sanitised; only with full read access. */
+      clientName: z.string().optional(),
+    }),
+  ),
+  rowCount: z.number(),
+  rowsTruncated: z.boolean(),
+  /**
+   * The version stage_changes sends back with an edit of the invoicing settings, or null when the
+   * user has saved none yet.
+   */
+  settingsVersion: z.string().nullable(),
+});
+
+export const listInvoices = defineFlumpTool({
+  name: "list_invoices",
+  title: "Invoices",
+  description:
+    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft; only drafts can be changed. settingsVersion is the version for an edit of the invoicing settings. Client names appear only with full read access; client email and address never do.",
+  input: {
+    status: z.enum(STATUSES).optional().describe("Only invoices with this status, such as draft"),
+  },
+  result,
+  maxTokens: MAX_TOKENS,
+  async handler(input, ctx) {
+    const anonymise = effectiveAnonymize(ctx.token.anonymizeInstitutions, ctx.token.scopes);
+    const key = shortIdKey(ctx.token);
+    const page = await ctx.dataProvider.getInvoices(ctx.token.userId, {
+      ...(input.status !== undefined && { status: input.status }),
+      limit: MAX_INVOICE_ROWS,
+    });
+    const all = page.invoices.slice(0, MAX_INVOICE_ROWS).map((i) => ({
+      id: shortId(key, "inv", i.id),
+      version: etagFor(i.updatedAt),
+      invoiceNumber: sanitiseText(i.invoiceNumber),
+      status: i.status,
+      issueDate: String(i.issueDate).slice(0, 10),
+      dueDate: String(i.dueDate).slice(0, 10),
+      paidDate: i.paidDate === null ? null : String(i.paidDate).slice(0, 10),
+      lineCount: i.lineCount,
+      subtotalGbp: round2(Number(i.subtotal) || 0),
+      vatRatePct: i.vatRatePct,
+      vatAmountGbp: round2(Number(i.vatAmount) || 0),
+      totalGbp: round2(Number(i.total) || 0),
+      workLogIds: i.workLogEntryIds.map((id) => shortId(key, "wl", id)),
+      // Free text the user typed: never shown to an anonymised token.
+      ...(!anonymise && { clientName: sanitiseText(i.clientName) }),
+    }));
+    const rows = withinBudget(all, ROW_CHAR_BUDGET);
+    return {
+      result: {
+        rows,
+        rowCount: page.total,
+        rowsTruncated: rows.length < page.total,
+        settingsVersion: page.settingsUpdatedAt === null ? null : etagFor(page.settingsUpdatedAt),
+      },
+      provenance: { rows: "invoices" },
+      notice: MCP_NOTICE,
+    };
+  },
+});
+
+/** The `result` schema inside this tool's output envelope, exported for typed test reads. */
+export { result as listInvoicesResult };

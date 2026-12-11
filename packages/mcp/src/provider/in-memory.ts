@@ -10,12 +10,13 @@ import type {
   AccountSnapshotRow,
   McpBudgetEntry,
   McpFinancialData,
+  McpInvoice,
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogEntry,
   MonthRange,
 } from "../types.js";
-import { MAX_BUDGET_ENTRY_ROWS, MAX_WORK_LOG_ROWS } from "../types.js";
+import { MAX_BUDGET_ENTRY_ROWS, MAX_INVOICE_ROWS, MAX_WORK_LOG_ROWS } from "../types.js";
 
 /** Month index (year * 12 + month - 1); "YYYY-MM" strings compare the same way. */
 export const monthIndex = (year: number, month: number): number => year * 12 + (month - 1);
@@ -41,6 +42,8 @@ const FIXTURE_UPDATED_AT = "2026-01-01T00:00:00.000Z";
  */
 export type InMemoryDataSet = BuildContextPackInput & {
   workLogEntries?: ReadonlyArray<McpWorkLogEntry>;
+  invoices?: ReadonlyArray<McpInvoice>;
+  invoicingSettingsUpdatedAt?: string | null;
 };
 
 /**
@@ -214,6 +217,18 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
           "updatedAt" in e && typeof e.updatedAt === "string" ? e.updatedAt : FIXTURE_UPDATED_AT,
       }));
       return { entries: all.slice(0, Math.min(limit, MAX_BUDGET_ENTRY_ROWS)), total: all.length };
+    },
+    async getInvoices(userId, { status, limit }) {
+      const data = await load(userId);
+      const matches = (data.invoices ?? [])
+        .filter((i) => status === undefined || i.status === status)
+        .map((i) => ({ ...i, workLogEntryIds: [...i.workLogEntryIds] }))
+        .sort((a, b) => b.issueDate.localeCompare(a.issueDate) || b.id.localeCompare(a.id));
+      return {
+        invoices: matches.slice(0, Math.min(limit, MAX_INVOICE_ROWS)),
+        total: matches.length,
+        settingsUpdatedAt: data.invoicingSettingsUpdatedAt ?? null,
+      };
     },
   };
 }

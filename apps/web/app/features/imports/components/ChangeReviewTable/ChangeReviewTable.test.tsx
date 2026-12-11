@@ -106,6 +106,62 @@ describe("ChangeReviewTable", () => {
     expect(cells).toEqual(["Joint", "Sole (yours only)", "Not set", "Your take-home pay"]);
   });
 
+  it("shows a draft invoice edit with the invoicing form's labels and totals in pounds", () => {
+    const row: ChangeRow = {
+      ref: "i1",
+      kind: "invoice",
+      action: "edit",
+      status: "ready",
+      title: "INV-0007: Acme Ltd",
+      possibleDuplicate: false,
+      fields: [
+        { name: "vatRatePct", before: null, after: 20, format: "number" },
+        { name: "subtotal", before: 427.75, after: 427.75, format: "money" },
+        { name: "vatAmount", before: 0, after: 85.55, format: "money" },
+        { name: "total", before: 427.75, after: 513.3, format: "money" },
+      ],
+    };
+    renderTable([row], new Set(["i1"]));
+    expect(screen.getByRole("heading", { level: 2, name: "Draft invoices" })).toBeDefined();
+    const table = within(screen.getByRole("table", { name: "Edit: INV-0007: Acme Ltd" }));
+    expect(table.getAllByRole("rowheader").map((c) => c.textContent)).toEqual([
+      "VAT rate (%)",
+      "Subtotal",
+      "VAT",
+      "Total",
+    ]);
+    // By hand: VAT 20% of £427.75 = £85.55; total £427.75 + £85.55 = £513.30.
+    expect(table.getAllByRole("cell").map((c) => c.textContent)).toEqual([
+      "Not set",
+      "20",
+      "£427.75",
+      "£427.75",
+      "£0.00",
+      "£85.55",
+      "£427.75",
+      "£513.30",
+    ]);
+  });
+
+  it("says a blocked invoice is no longer a draft", () => {
+    const row: ChangeRow = {
+      ref: "i2",
+      kind: "invoice",
+      action: "delete",
+      status: "blocked",
+      code: "locked",
+      title: "INV-0003: Acme Ltd",
+      possibleDuplicate: false,
+      fields: [],
+    };
+    renderTable([row], new Set());
+    expect(
+      within(screen.getByTestId("change-row-i2")).getByText(
+        "This invoice is no longer a draft, so it cannot be changed here.",
+      ),
+    ).toBeDefined();
+  });
+
   it("renders staged text as plain text, never markup", () => {
     const html = "<img src=x onerror=alert(1)><b>Bold</b>";
     renderTable([{ ...CHANGE_ROWS[0], ref: "x1", title: html, fields: [] }], new Set(["x1"]));

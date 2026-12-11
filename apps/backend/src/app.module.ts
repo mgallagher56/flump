@@ -23,6 +23,8 @@ import { BudgetModule } from "./modules/budget/budget.module";
 import { FinanceModule } from "./modules/finance/finance.module";
 import { HouseholdModule } from "./modules/household/household.module";
 import { ImportsModule } from "./modules/imports/imports.module";
+import { invoiceHandler } from "./modules/invoicing/invoice-change.handler";
+import { invoicingSettingsHandler } from "./modules/invoicing/invoicing-settings-change.handler";
 import { InvoicingModule } from "./modules/invoicing/invoicing.module";
 import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
@@ -47,6 +49,8 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   work_log: workLogHandler,
   tax_record: taxRecordHandler,
   budget_entry: budgetEntryHandler,
+  invoice: invoiceHandler,
+  invoicing_settings: invoicingSettingsHandler,
 };
 
 /**

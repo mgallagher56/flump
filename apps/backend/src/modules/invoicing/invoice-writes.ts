@@ -1,0 +1,469 @@
+import type {
+  CreateInvoiceRequest,
+  UpdateInvoiceRequest,
+  UpdateInvoicingSettingsRequest,
+} from "@flump/api-contract";
+import { calculateInvoiceTotals, formatInvoiceNumber } from "@flump/finance-engine/invoicing";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import { In } from "typeorm";
+import type { EntityManager, Repository } from "typeorm";
+import { claimVersion, preconditionFailed } from "../../contract/etag";
+import { Invoice } from "../../entities/invoice.entity";
+import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+
+/**
+ * The draft invoice and invoicing settings writes, each on a caller's EntityManager.
+ * InvoicingService wraps each in its own transaction (the routes behave as before); a change-set
+ * commit calls them inside its one transaction, so the draft-only rule, the row locks and the
+ * version claim apply there too.
+ */
+
+export const DEFAULT_INVOICE_PREFIX = "INV-";
+export const DEFAULT_NEXT_SEQUENCE = 1;
+export const DEFAULT_PAYMENT_TERMS_DAYS = 30;
+
+export const invoiceNotFound = () =>
+  new NotFoundException({
+    code: "not_found",
+    message: "Invoice not found.",
+  });
+
+export const invoiceStateConflict = (message: string) =>
+  new ConflictException({
+    code: "conflict",
+    message,
+  });
+
+/**
+ * Reads the caller's invoice with a row lock (SELECT ... FOR UPDATE) held until the transaction
+ * ends. Every lifecycle change checks the status and then writes, so two concurrent calls must
+ * not both pass the check: without the lock, two syncs could each create a TaxRecord, and a void
+ * could overwrite a payment. Must be called inside a transaction.
+ */
+export function findInvoiceForUpdate(
+  invoiceRepo: Repository<Invoice>,
+  id: string,
+  userId: string,
+): Promise<Invoice | null> {
+  return invoiceRepo.findOne({ where: { id, userId }, lock: { mode: "pessimistic_write" } });
+}
+
+/**
+ * Locks the caller's work-log rows with these ids (SELECT ... ORDER BY id FOR UPDATE) and returns
+ * them as they are now. Every path that links or unlinks entries locks them here, in id order and
+ * after the one invoice or settings row it locks, so two requests over the same entries queue
+ * instead of deadlocking, and each checks links that cannot change under it. Without this, two
+ * requests could both see an entry as free and both claim it. Must be called inside a transaction.
+ */
+export function lockWorkLogEntries(
+  workLogRepo: Repository<WorkLogEntry>,
+  userId: string,
+  ids: Array<string>,
+): Promise<Array<WorkLogEntry>> {
+  if (ids.length === 0) {
+    return Promise.resolve([]);
+  }
+  return workLogRepo.find({
+    where: { userId, id: In(ids) },
+    order: { id: "ASC" },
+    lock: { mode: "pessimistic_write" },
+  });
+}
+
+function addDaysToIsoDate(isoDate: string, days: number): string {
+  const base = new Date(`${isoDate}T00:00:00.000Z`);
+  base.setUTCDate(base.getUTCDate() + days);
+  return base.toISOString().slice(0, 10);
+}
+
+/** The due date a new invoice gets when none is given: the issue date plus the payment terms. */
+export function defaultDueDate(issueDate: string, paymentTermsDays: number): string {
+  return addDaysToIsoDate(issueDate, paymentTermsDays);
+}
+
+const totalsOf = (entries: ReadonlyArray<WorkLogEntry>, vatRatePct: number | null) =>
+  calculateInvoiceTotals(
+    entries.map((entry) => ({
+      hoursWorked: Number(entry.hoursWorked),
+      amount: Number(entry.amount),
+    })),
+    vatRatePct,
+  );
+
+const workLogLockedConflict = (message: string) =>
+  new ConflictException({
+    code: "conflict",
+    message,
+  });
+
+export interface InvoiceWrite {
+  invoice: Invoice;
+  entries: Array<WorkLogEntry>;
+}
+
+export async function createInvoiceIn(
+  em: EntityManager,
+  userId: string,
+  input: CreateInvoiceRequest,
+): Promise<InvoiceWrite> {
+  const settingsRepo = em.getRepository(InvoicingSettings);
+  const workLogRepo = em.getRepository(WorkLogEntry);
+  const invoiceRepo = em.getRepository(Invoice);
+
+  const uniqueEntryIds = [...new Set(input.workLogEntryIds)];
+  if (uniqueEntryIds.length === 0) {
+    throw new BadRequestException({
+      code: "validation_failed",
+      message: "Select at least one work log entry.",
+    });
+  }
+
+  // The settings row first (created if missing; a concurrent create waits, then skips), locked
+  // until this transaction ends: it serialises a user's invoice creation, so two never take
+  // the same number. Then the entries, in id order.
+  await em
+    .createQueryBuilder()
+    .insert()
+    .into(InvoicingSettings)
+    .values({
+      userId,
+      defaultHourlyRate: null,
+      businessName: null,
+      businessAddress: null,
+      businessEmail: null,
+      vatNumber: null,
+      invoicePrefix: DEFAULT_INVOICE_PREFIX,
+      nextInvoiceSequence: DEFAULT_NEXT_SEQUENCE,
+      defaultPaymentTermsDays: DEFAULT_PAYMENT_TERMS_DAYS,
+    })
+    .orIgnore()
+    .execute();
+  const settings = await settingsRepo.findOne({
+    where: { userId },
+    lock: { mode: "pessimistic_write" },
+  });
+  if (!settings) {
+    throw new Error("invoicing settings row missing after insert");
+  }
+
+  const entries = await lockWorkLogEntries(workLogRepo, userId, uniqueEntryIds);
+  if (entries.length !== uniqueEntryIds.length) {
+    throw new BadRequestException({
+      code: "validation_failed",
+      message: "One or more selected work log entries could not be found.",
+    });
+  }
+
+  if (entries.some((entry) => entry.invoiceId !== null)) {
+    throw workLogLockedConflict(
+      "One or more selected work log entries are already linked to an invoice.",
+    );
+  }
+
+  const invoiceNumber = formatInvoiceNumber(
+    settings.invoicePrefix,
+    Number(settings.nextInvoiceSequence),
+  );
+  settings.nextInvoiceSequence = Number(settings.nextInvoiceSequence) + 1;
+  await settingsRepo.save(settings);
+
+  const dueDate =
+    input.dueDate ?? defaultDueDate(input.issueDate, Number(settings.defaultPaymentTermsDays));
+
+  const totals = totalsOf(entries, input.vatRatePct ?? null);
+
+  const createdInvoice = await invoiceRepo.save(
+    invoiceRepo.create({
+      userId,
+      invoiceNumber,
+      status: "draft",
+      clientName: input.clientName.trim(),
+      clientEmail: input.clientEmail?.trim() || null,
+      clientAddress: input.clientAddress?.trim() || null,
+      issueDate: input.issueDate,
+      dueDate,
+      paidDate: null,
+      subtotal: totals.subtotal,
+      vatRatePct: totals.vatRatePct,
+      vatAmount: totals.vatAmount,
+      total: totals.total,
+      notes: input.notes?.trim() || null,
+      taxRecordId: null,
+    }),
+  );
+
+  const updatedEntries: Array<WorkLogEntry> = [];
+  for (const entry of entries) {
+    entry.invoiceId = createdInvoice.id;
+    updatedEntries.push(await workLogRepo.save(entry));
+  }
+
+  return { invoice: createdInvoice, entries: updatedEntries };
+}
+
+export async function updateInvoiceIn(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  input: UpdateInvoiceRequest,
+  expected?: Date,
+): Promise<InvoiceWrite> {
+  const workLogRepo = em.getRepository(WorkLogEntry);
+  const invoiceRepo = em.getRepository(Invoice);
+
+  if (expected) {
+    const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
+    if (claim === "missing") {
+      throw invoiceNotFound();
+    }
+    if (claim === "stale") {
+      throw preconditionFailed();
+    }
+  }
+
+  const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
+  if (!invoice) {
+    throw invoiceNotFound();
+  }
+
+  if (invoice.status !== "draft") {
+    throw invoiceStateConflict("Only draft invoices can be edited.");
+  }
+
+  let entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
+
+  if (input.workLogEntryIds !== undefined) {
+    const uniqueEntryIds = [...new Set(input.workLogEntryIds)];
+    if (uniqueEntryIds.length === 0) {
+      throw new BadRequestException({
+        code: "validation_failed",
+        message: "An invoice must contain at least one work log entry.",
+      });
+    }
+    // This invoice's entries and the requested ones, locked together in id order and read
+    // again: a link seen before the lock may have changed.
+    const locked = await lockWorkLogEntries(workLogRepo, userId, [
+      ...new Set([...entries.map((entry) => entry.id), ...uniqueEntryIds]),
+    ]);
+    entries = locked.filter((entry) => entry.invoiceId === invoice.id);
+    const requestedIdSet = new Set(uniqueEntryIds);
+    const requestedEntries = locked.filter((entry) => requestedIdSet.has(entry.id));
+    if (requestedEntries.length !== uniqueEntryIds.length) {
+      throw new BadRequestException({
+        code: "validation_failed",
+        message: "One or more selected work log entries could not be found.",
+      });
+    }
+    if (
+      requestedEntries.some((entry) => entry.invoiceId !== null && entry.invoiceId !== invoice.id)
+    ) {
+      throw workLogLockedConflict(
+        "One or more selected work log entries belong to another invoice.",
+      );
+    }
+
+    for (const oldEntry of entries) {
+      if (!requestedIdSet.has(oldEntry.id)) {
+        oldEntry.invoiceId = null;
+        await workLogRepo.save(oldEntry);
+      }
+    }
+    const nextEntries: Array<WorkLogEntry> = [];
+    for (const reqEntry of requestedEntries) {
+      if (reqEntry.invoiceId !== invoice.id) {
+        reqEntry.invoiceId = invoice.id;
+        nextEntries.push(await workLogRepo.save(reqEntry));
+      } else {
+        nextEntries.push(reqEntry);
+      }
+    }
+    entries = nextEntries;
+  }
+
+  if (input.clientName !== undefined) {
+    invoice.clientName = input.clientName.trim();
+  }
+  if (input.clientEmail !== undefined) {
+    invoice.clientEmail = input.clientEmail?.trim() || null;
+  }
+  if (input.clientAddress !== undefined) {
+    invoice.clientAddress = input.clientAddress?.trim() || null;
+  }
+  if (input.issueDate !== undefined) {
+    invoice.issueDate = input.issueDate;
+  }
+  if (input.dueDate !== undefined) {
+    invoice.dueDate = input.dueDate;
+  }
+  if (input.vatRatePct !== undefined) {
+    invoice.vatRatePct = input.vatRatePct;
+  }
+  if (input.notes !== undefined) {
+    invoice.notes = input.notes?.trim() || null;
+  }
+
+  const totals = totalsOf(entries, invoice.vatRatePct === null ? null : Number(invoice.vatRatePct));
+
+  invoice.subtotal = totals.subtotal;
+  invoice.vatRatePct = totals.vatRatePct;
+  invoice.vatAmount = totals.vatAmount;
+  invoice.total = totals.total;
+
+  const saved = await invoiceRepo.save(invoice);
+  return { invoice: saved, entries };
+}
+
+/**
+ * Deletes a draft invoice and unlinks its entries, returning the invoice as it was and the ids of
+ * the entries it held. With `expected`, the delete happens only at that version (412 otherwise);
+ * without it, as the DELETE route always has. The number it took is never given back: the
+ * sequence only moves forward, so a deleted draft's number is not handed out again.
+ */
+export async function deleteInvoiceIn(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  expected?: Date,
+): Promise<{ invoice: Invoice; entryIds: Array<string> }> {
+  const workLogRepo = em.getRepository(WorkLogEntry);
+  const invoiceRepo = em.getRepository(Invoice);
+
+  if (expected) {
+    const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
+    if (claim === "missing") {
+      throw invoiceNotFound();
+    }
+    if (claim === "stale") {
+      throw preconditionFailed();
+    }
+  }
+
+  const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
+  if (!invoice) {
+    throw invoiceNotFound();
+  }
+
+  if (invoice.status !== "draft") {
+    throw invoiceStateConflict(
+      "Only draft invoices can be deleted. Void issued or paid invoices instead.",
+    );
+  }
+
+  const linked = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
+  const entries = await lockWorkLogEntries(
+    workLogRepo,
+    userId,
+    linked.map((entry) => entry.id),
+  );
+  for (const entry of entries) {
+    entry.invoiceId = null;
+    await workLogRepo.save(entry);
+  }
+
+  await invoiceRepo.delete({ id, userId });
+  return { invoice, entryIds: entries.map((entry) => entry.id) };
+}
+
+export async function updateSettingsIn(
+  em: EntityManager,
+  userId: string,
+  input: UpdateInvoicingSettingsRequest,
+  expected?: Date,
+): Promise<InvoicingSettings> {
+  const repo = em.getRepository(InvoicingSettings);
+  const existing = await repo.findOne({ where: { userId } });
+
+  if (expected) {
+    if (!existing) {
+      throw preconditionFailed();
+    }
+    const claim = await claimVersion(repo, { id: existing.id, userId }, expected);
+    if (claim !== "updated") {
+      throw preconditionFailed();
+    }
+  }
+
+  const target =
+    existing ??
+    repo.create({
+      userId,
+      defaultHourlyRate: null,
+      businessName: null,
+      businessAddress: null,
+      businessEmail: null,
+      vatNumber: null,
+      invoicePrefix: DEFAULT_INVOICE_PREFIX,
+      nextInvoiceSequence: DEFAULT_NEXT_SEQUENCE,
+      defaultPaymentTermsDays: DEFAULT_PAYMENT_TERMS_DAYS,
+    });
+
+  if (input.defaultHourlyRate !== undefined) {
+    target.defaultHourlyRate = input.defaultHourlyRate;
+  }
+  if (input.businessName !== undefined) {
+    target.businessName = input.businessName?.trim() || null;
+  }
+  if (input.businessAddress !== undefined) {
+    target.businessAddress = input.businessAddress?.trim() || null;
+  }
+  if (input.businessEmail !== undefined) {
+    target.businessEmail = input.businessEmail?.trim() || null;
+  }
+  if (input.vatNumber !== undefined) {
+    target.vatNumber = input.vatNumber?.trim() || null;
+  }
+  if (input.invoicePrefix !== undefined) {
+    target.invoicePrefix = input.invoicePrefix.trim();
+  }
+  if (input.nextInvoiceSequence !== undefined) {
+    target.nextInvoiceSequence = input.nextInvoiceSequence;
+  }
+  if (input.defaultPaymentTermsDays !== undefined) {
+    target.defaultPaymentTermsDays = input.defaultPaymentTermsDays;
+  }
+
+  return repo.save(target);
+}
+
+/**
+ * True when settings with this prefix and next sequence would one day hand out `invoiceNumber`
+ * again: it is `prefix` followed by a sequence of at least `nextSequence`, written exactly as
+ * formatInvoiceNumber writes it. Invoice numbers are unique per user (UQ_invoices_user_number),
+ * so such settings would make a later invoice fail to save.
+ */
+export function numberWouldRepeat(
+  invoiceNumber: string,
+  prefix: string,
+  nextSequence: number,
+): boolean {
+  if (!invoiceNumber.startsWith(prefix)) {
+    return false;
+  }
+  const digits = invoiceNumber.slice(prefix.length);
+  if (!/^\d{1,15}$/.test(digits)) {
+    return false;
+  }
+  const sequence = Number(digits);
+  return (
+    sequence >= nextSequence &&
+    sequence >= 1 &&
+    formatInvoiceNumber(prefix, sequence) === invoiceNumber
+  );
+}
+
+/**
+ * True when any of the user's invoices has a number these settings would hand out again. Reads
+ * the user's invoice numbers only.
+ */
+export async function settingsWouldRepeatNumber(
+  em: EntityManager,
+  userId: string,
+  prefix: string,
+  nextSequence: number,
+): Promise<boolean> {
+  const rows = await em
+    .getRepository(Invoice)
+    .find({ where: { userId }, select: { id: true, invoiceNumber: true } });
+  return rows.some((row) => numberWouldRepeat(row.invoiceNumber, prefix, nextSequence));
+}

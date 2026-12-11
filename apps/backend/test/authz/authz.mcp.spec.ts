@@ -13,6 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-
 import { AgentAuditEvent } from "../../src/entities/agent-audit-event.entity";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { ImportBatch } from "../../src/entities/import-batch.entity";
+import { Invoice } from "../../src/entities/invoice.entity";
 import { McpToken } from "../../src/entities/mcp-token.entity";
 import { WorkLogEntry } from "../../src/entities/work-log-entry.entity";
 import { OWNER_KEY } from "../../src/migrations/AccountDetailsOwnerKey1795510000000";
@@ -919,6 +920,80 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       // The limit is applied in SQL; the count covers all of the user's entries, and only theirs.
       expect(await provider().getBudgetEntries(USER_A, { limit: 1 })).toMatchObject({
         entries: [{ id: first }],
+        total: 2,
+      });
+    });
+
+    it("getInvoices returns the caller's invoices and entries only, never client email, address or notes", async () => {
+      const entries = h.dataSource.getRepository(WorkLogEntry);
+      const invoices = h.dataSource.getRepository(Invoice);
+      const addInvoice = async (userId: string, invoiceNumber: string, issueDate: string) =>
+        (
+          await invoices.save(
+            invoices.create({
+              userId,
+              invoiceNumber,
+              status: "draft",
+              clientName: `${invoiceNumber} client`,
+              clientEmail: "client@example.invalid",
+              clientAddress: "1 Private Road",
+              issueDate,
+              dueDate: issueDate,
+              vatRatePct: 20,
+              notes: "private note",
+            }),
+          )
+        ).id;
+      const mine = await addInvoice(USER_A, "INV-0001", "2026-01-10");
+      const newer = await addInvoice(USER_A, "INV-0002", "2026-02-10");
+      const theirs = await addInvoice(USER_B, "INV-0001", "2026-01-10");
+      const entry = async (userId: string, invoiceId: string, amount: number) =>
+        (
+          await entries.save(
+            entries.create({
+              userId,
+              date: "2026-01-05",
+              description: "Work",
+              hoursWorked: 1,
+              hourlyRate: amount,
+              amount,
+              invoiceId,
+            }),
+          )
+        ).id;
+      const myEntry = await entry(USER_A, mine, 100);
+      await entry(USER_B, theirs, 999);
+
+      const page = await provider().getInvoices(USER_A, { limit: 500 });
+      expect(page.invoices.map((i) => i.id)).toEqual([newer, mine]);
+      expect(page.total).toBe(2);
+      // By hand: one entry of £100.00; VAT 20% = £20.00; total £120.00.
+      expect(page.invoices[1]).toMatchObject({
+        invoiceNumber: "INV-0001",
+        lineCount: 1,
+        subtotal: 100,
+        vatAmount: 20,
+        total: 120,
+        workLogEntryIds: [myEntry],
+      });
+      expect(page.settingsUpdatedAt).toBeNull();
+      for (const i of page.invoices) {
+        expect(Object.keys(i)).not.toContain("clientEmail");
+        expect(Object.keys(i)).not.toContain("clientAddress");
+        expect(Object.keys(i)).not.toContain("notes");
+      }
+      const text = JSON.stringify(page);
+      expect(text).not.toMatch(/example\.invalid|Private Road|private note/);
+      expect(text).not.toContain(theirs);
+      expect(
+        (await provider().getInvoices(USER_B, { limit: 500 })).invoices.map((i) => i.id),
+      ).toEqual([theirs]);
+      expect(await provider().getInvoices(USER_A, { status: "issued", limit: 500 })).toMatchObject({
+        invoices: [],
+        total: 0,
+      });
+      expect(await provider().getInvoices(USER_A, { limit: 1 })).toMatchObject({
+        invoices: [{ id: newer }],
         total: 2,
       });
     });
