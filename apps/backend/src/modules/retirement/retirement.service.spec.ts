@@ -56,6 +56,8 @@ function makeRepo(
     save: vi.fn(async (v: Partial<RetirementPlan>) => makePlanRow({ ...v })),
     update: vi.fn(),
     manager: {
+      // createPlanIn saves the first plan through the manager's repository: the same mock.
+      getRepository: () => repo,
       transaction: vi.fn(async (fn: (em: { getRepository: () => typeof scoped }) => unknown) =>
         fn({ getRepository: () => scoped }),
       ),

@@ -1,0 +1,597 @@
+import "reflect-metadata";
+import { etagFor } from "@flump/api-contract";
+import { ConflictException, NotFoundException } from "@nestjs/common";
+import { DataSource } from "typeorm";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
+import type { JsonObject } from "../../entities/import-batch.entity";
+import { RetirementPlan } from "../../entities/retirement-plan.entity";
+import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { caught } from "../../testing/caught";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
+import { resolveDbTestMode } from "../../testing/dbTestMode";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import { must } from "../../testing/must";
+import type { AccountDeletionService } from "../privacy/account-deletion.service";
+import { RetirementService } from "../retirement/retirement.service";
+import { ImportsService } from "./imports.service";
+import type { StageChangesInput } from "./imports.types";
+
+// Agent change sets PR H: staging, review, commit and undo of retirement plan and profile
+// financial detail changes against real Postgres, through the plan's and the profile's own
+// writes. This suite DROPs the public schema:
+//   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/flump_h_test \
+//     bunx vitest run src/modules/imports/imports-changes-profile.integration.spec.ts
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const OWNER_ID = "owner-profile-changes";
+const OTHER_ID = "other-profile-changes";
+const ABSENT = etagFor(new Date(0));
+
+interface ProfileRow {
+  firstName: string | null;
+  annualSalary: number | null;
+  monthlyTakeHome: number | null;
+  pensionPercent: number | null;
+  taxRegion: string | null;
+  plans: string | null;
+  birthYear: number | null;
+  updatedAt: Date;
+}
+
+interface PlanRow {
+  retirementAge: number | null;
+  planToAge: number | null;
+  target: unknown;
+  growthRates: { lower: number; middle: number; higher: number };
+  inflationRate: number;
+  updatedAt: Date;
+}
+
+describe.skipIf(resolveDbTestMode(process.env) === "skip")(
+  "agent change sets over the retirement plan and the profile's financial details (real Postgres)",
+  { timeout: 60_000 },
+  () => {
+    let ds: DataSource;
+    let svc: ImportsService;
+    let retirement: RetirementService;
+
+    /** A student loan account with no plan yet, as the account form leaves one. */
+    const insertLoan = async () => {
+      const [row]: Array<{ id: string; updatedAt: Date }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency, created_at)
+         VALUES ($1, 'Loan', 'Loan', -1000, 'GBP', now() - interval '40 days')
+         RETURNING id, updated_at AS "updatedAt"`,
+        [OWNER_ID],
+      );
+      return must(row, "loan");
+    };
+
+    beforeEach(async () => {
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
+      const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL });
+      if (options.type !== "postgres") {
+        throw new Error("the test database is Postgres");
+      }
+      ds = new DataSource({
+        ...options,
+        type: "postgres",
+        migrations: await discoverMigrations(),
+        synchronize: false,
+        migrationsRun: false,
+      });
+      await ds.initialize();
+      await ds.query("DROP SCHEMA public CASCADE");
+      await ds.query("CREATE SCHEMA public");
+      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await ds.runMigrations();
+      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+      const notErased: AccountDeletionService = Object.assign(Object.create(null), {
+        isErased: async () => false,
+      });
+      retirement = new RetirementService(ds.getRepository(RetirementPlan), notErased);
+    });
+
+    afterEach(async () => {
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
+    });
+
+    const stage = (key: string, changes: StageChangesInput["changes"], now: Date) =>
+      svc.stageChanges(OWNER_ID, { idempotencyKey: key, changes }, now);
+
+    /** A profile edit and the account edit that gives the profile a student loan plan. */
+    const stageBoth = async (key: string, profileFields: JsonObject) => {
+      const loan = await insertLoan();
+      const now = new Date();
+      const staged = await stage(
+        key,
+        [
+          // Staged first, but the profile change is applied after it (commitOrder).
+          { ref: "p", kind: "profile_finance", action: "edit", fields: profileFields },
+          {
+            ref: "e",
+            kind: "account",
+            action: "edit",
+            targetId: loan.id,
+            version: etagFor(loan.updatedAt),
+            fields: { type: "Student Loan", studentLoanPlan: "PLAN_2" },
+          },
+        ],
+        now,
+      );
+      expect(staged.changeErrors).toEqual([]);
+      return { staged, now };
+    };
+
+    const insertProfile = async (userId: string, plans: string | null = "PLAN_2") => {
+      const [row]: Array<{ updatedAt: Date }> = await ds.query(
+        `INSERT INTO user_profiles (user_id, first_name, employment_type, annual_salary,
+                                    monthly_take_home, pension_percent, tax_region,
+                                    student_loan_plans, birth_year, updated_at)
+         VALUES ($1, 'Ada', 'employed', 42000, 2700, 5, 'ENGLAND', $2, 1988,
+                 date_trunc('milliseconds', now()) - interval '1 day')
+         RETURNING updated_at AS "updatedAt"`,
+        [userId, plans],
+      );
+      return must(row, "inserted profile");
+    };
+
+    const profile = async (userId = OWNER_ID): Promise<ProfileRow> => {
+      const rows: Array<ProfileRow> = await ds.query(
+        `SELECT first_name AS "firstName", annual_salary::float AS "annualSalary",
+                monthly_take_home::float AS "monthlyTakeHome",
+                pension_percent::float AS "pensionPercent", tax_region AS "taxRegion",
+                student_loan_plans AS plans, birth_year AS "birthYear", updated_at AS "updatedAt"
+         FROM user_profiles WHERE user_id = $1`,
+        [userId],
+      );
+      return must(rows[0], "profile");
+    };
+
+    /** A change made outside the change set (Settings), a little after the commit. */
+    const outsideProfileEdit = (sql: string) =>
+      ds.query(
+        `UPDATE user_profiles SET ${sql}, updated_at = clock_timestamp() + interval '5 ms'
+         WHERE user_id = $1`,
+        [OWNER_ID],
+      );
+
+    const plan = async (userId = OWNER_ID): Promise<PlanRow | undefined> => {
+      const rows: Array<PlanRow> = await ds.query(
+        `SELECT retirement_age AS "retirementAge", plan_to_age AS "planToAge", target,
+                growth_rates AS "growthRates", inflation_rate::float AS "inflationRate",
+                updated_at AS "updatedAt"
+         FROM retirement_plans WHERE user_id = $1`,
+        [userId],
+      );
+      return rows[0];
+    };
+
+    describe("profile_finance", () => {
+      it("previews, commits and undoes a salary edit, the take-home figure it clears included", async () => {
+        const now = new Date();
+        const saved = await insertProfile(OWNER_ID);
+        const staged = await stage(
+          "pf-salary",
+          [
+            {
+              ref: "p",
+              kind: "profile_finance",
+              action: "edit",
+              version: etagFor(saved.updatedAt),
+              fields: { annualSalary: 48_000, taxRegion: "SCOTLAND" },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        // Nothing is saved at staging.
+        expect(await profile()).toMatchObject({ annualSalary: 42_000, taxRegion: "ENGLAND" });
+
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]).toMatchObject({
+          status: "ready",
+          title: "Your details",
+          fields: [
+            { name: "annualSalary", before: 42_000, after: 48_000, format: "money" },
+            { name: "monthlyTakeHome", before: 2700, after: null, format: "money" },
+            { name: "taxRegion", before: "ENGLAND", after: "SCOTLAND", format: "text" },
+          ],
+        });
+
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        // A saved salary always wins: the form's write clears the take-home figure.
+        expect(await profile()).toMatchObject({
+          annualSalary: 48_000,
+          monthlyTakeHome: null,
+          taxRegion: "SCOTLAND",
+          firstName: "Ada",
+        });
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await profile()).toMatchObject({
+          annualSalary: 42_000,
+          monthlyTakeHome: 2700,
+          taxRegion: "ENGLAND",
+          pensionPercent: 5,
+          firstName: "Ada",
+        });
+      });
+
+      it("refuses names, email, picture and preferences at staging, naming the field, and writes nothing", async () => {
+        const now = new Date();
+        await insertProfile(OWNER_ID);
+        const staged = await stage(
+          "pf-forbidden",
+          [
+            { ref: "n", kind: "profile_finance", action: "edit", fields: { firstName: "Eve" } },
+            {
+              ref: "a",
+              kind: "profile_finance",
+              action: "edit",
+              fields: { avatarUrl: "https://example.test/a.png" },
+            },
+            {
+              ref: "o",
+              kind: "profile_finance",
+              action: "edit",
+              fields: { onboardingCompleted: false },
+            },
+            {
+              ref: "e",
+              kind: "profile_finance",
+              action: "edit",
+              fields: { email: "eve@example.test" },
+            },
+            {
+              ref: "t",
+              kind: "profile_finance",
+              action: "edit",
+              targetId: "00000000-0000-4000-8000-000000000001",
+              fields: { annualSalary: 1 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "n", code: "invalid_fields", field: "firstName" },
+          { ref: "a", code: "invalid_fields", field: "avatarUrl" },
+          { ref: "o", code: "invalid_fields", field: "onboardingCompleted" },
+          // Not a profile field at all: the caller's key is never echoed.
+          { ref: "e", code: "unknown_field" },
+          // A singleton is the caller's own: an id from the agent is never read.
+          { ref: "t", code: "unknown_field" },
+        ]);
+        expect(staged.counts.changes).toMatchObject({ edit: 0 });
+        expect((await profile()).firstName).toBe("Ada");
+      });
+
+      it("keeps a profile changed outside the change set after the commit when undone", async () => {
+        const now = new Date();
+        await insertProfile(OWNER_ID);
+        const staged = await stage(
+          "pf-outside",
+          [{ ref: "p", kind: "profile_finance", action: "edit", fields: { pensionPercent: 8 } }],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        await outsideProfileEdit("pension_percent = 6");
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect((await profile()).pensionPercent).toBe(6);
+      });
+
+      it("conflicts and writes nothing when the profile changed after staging", async () => {
+        const now = new Date();
+        await insertProfile(OWNER_ID);
+        const staged = await stage(
+          "pf-stale",
+          [{ ref: "p", kind: "profile_finance", action: "edit", fields: { pensionPercent: 8 } }],
+          now,
+        );
+        await outsideProfileEdit("birth_year = 1990");
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]).toMatchObject({ status: "conflict", code: "stale_target" });
+        const error = await caught(
+          svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          conflicts: [{ ref: "p", code: "stale_target" }],
+        });
+        expect(await profile()).toMatchObject({ pensionPercent: 5, birthYear: 1990 });
+      });
+
+      it("refuses another user's preview, commit and undo, and never touches their profile", async () => {
+        const now = new Date();
+        await insertProfile(OWNER_ID);
+        await insertProfile(OTHER_ID);
+        const staged = await stage(
+          "pf-another-user",
+          [{ ref: "p", kind: "profile_finance", action: "edit", fields: { annualSalary: 1 } }],
+          now,
+        );
+        await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
+          NotFoundException,
+        );
+        await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["p"] }, now)).rejects.toThrow(
+          NotFoundException,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
+        expect((await profile(OWNER_ID)).annualSalary).toBe(1);
+        expect((await profile(OTHER_ID)).annualSalary).toBe(42_000);
+      });
+
+      it("refuses an edit before the user has a profile", async () => {
+        const staged = await stage(
+          "pf-no-profile",
+          [{ ref: "p", kind: "profile_finance", action: "edit", fields: { annualSalary: 1 } }],
+          new Date(),
+        );
+        expect(staged.changeErrors).toEqual([{ ref: "p", code: "target_not_found" }]);
+      });
+    });
+
+    describe("student loan plans written by an account edit and a profile edit", () => {
+      it("commits both when the account edit gives the profile its plan, and undoes both", async () => {
+        await insertProfile(OWNER_ID, null);
+        const { staged, now } = await stageBoth("plans-both", { annualSalary: 50_000 });
+        // Without the account edit's move, the profile edit would be a conflict here.
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        expect(await profile()).toMatchObject({ plans: "PLAN_2", annualSalary: 50_000 });
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 2, removed: 0, kept: 0 });
+        expect(await profile()).toMatchObject({ plans: null, annualSalary: 42_000 });
+      });
+
+      it("undoes a profile edit of the plans that followed the account's plan, back to none", async () => {
+        await insertProfile(OWNER_ID, null);
+        const { staged, now } = await stageBoth("plans-overwrite", {
+          studentLoanPlans: ["PLAN_2", "POSTGRAD"],
+        });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        expect((await profile()).plans).toBe("PLAN_2,POSTGRAD");
+
+        await svc.revert(OWNER_ID, staged.batchId, now);
+        // The profile edit puts back the account's plan (the value just before it), and the
+        // account edit's undo then takes that out: the plans are as before the commit.
+        expect((await profile()).plans).toBeNull();
+      });
+
+      it("puts back the account's plan when the account edit itself is kept on undo", async () => {
+        await insertProfile(OWNER_ID, null);
+        const { staged, now } = await stageBoth("plans-account-kept", {
+          studentLoanPlans: ["POSTGRAD"],
+        });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        // The user edits the loan account after the commit: its edit stays, plan and all.
+        await ds.query(
+          `UPDATE accounts SET interest_rate = 6.25, updated_at = clock_timestamp() + interval '5 ms'
+           WHERE user_id = $1`,
+          [OWNER_ID],
+        );
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 1 });
+        // The profile goes back to just before its own edit: the plan the kept account edit gave
+        // it, not the "not answered" it had when the change set was staged.
+        expect((await profile()).plans).toBe("PLAN_2");
+      });
+
+      it("keeps plans the user saved in Settings after the commit", async () => {
+        await insertProfile(OWNER_ID, null);
+        const { staged, now } = await stageBoth("plans-outside", { annualSalary: 50_000 });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p", "e"] }, now);
+        await outsideProfileEdit("student_loan_plans = 'PLAN_1'");
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        // The profile changed since: its edit is kept; the account goes back, the user's plan stays.
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 1 });
+        expect(await profile()).toMatchObject({ plans: "PLAN_1", annualSalary: 50_000 });
+      });
+
+      it("commits the profile edit alone when the account edit is not ticked", async () => {
+        await insertProfile(OWNER_ID, null);
+        const { staged, now } = await stageBoth("plans-profile-only", {
+          studentLoanPlans: [],
+        });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        // An empty list is "no student loan", stored as ''.
+        expect((await profile()).plans).toBe("");
+        await svc.revert(OWNER_ID, staged.batchId, now);
+        expect((await profile()).plans).toBeNull();
+      });
+    });
+
+    describe("retirement_plan", () => {
+      it("creates a plan never saved before, and undoes back to no saved plan", async () => {
+        const now = new Date();
+        const staged = await stage(
+          "rp-absent",
+          [
+            {
+              ref: "r",
+              kind: "retirement_plan",
+              action: "edit",
+              version: ABSENT,
+              fields: {
+                retirementAge: 66,
+                planToAge: 92,
+                target: { kind: "typed", yearlyAmount: 24_000 },
+              },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]).toMatchObject({
+          status: "ready",
+          title: "Retirement plan",
+          fields: [
+            { name: "retirementAge", before: null, after: 66, format: "number" },
+            { name: "planToAge", before: null, after: 92, format: "number" },
+            { name: "targetYearlyAmount", before: null, after: 24_000, format: "money" },
+          ],
+        });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        expect(await plan()).toMatchObject({
+          retirementAge: 66,
+          planToAge: 92,
+          target: { kind: "typed", yearlyAmount: 24_000 },
+          // The default plan under the edited fields.
+          growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
+          inflationRate: 0.02,
+        });
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await plan()).toBeUndefined();
+        expect((await retirement.getPlan(OWNER_ID)).updatedAt).toBeNull();
+      });
+
+      it("edits a saved plan through the form's write and undoes it exactly, budget target included", async () => {
+        const now = new Date();
+        const lineSettings = [
+          { budgetEntryId: "00000000-0000-4000-8000-0000000000aa", status: "stops" as const },
+        ];
+        const saved = await retirement.upsertPlan(OWNER_ID, {
+          retirementAge: 65,
+          planToAge: 90,
+          target: { kind: "budget", lineSettings },
+        });
+        const staged = await stage(
+          "rp-saved-edit",
+          [
+            {
+              ref: "r",
+              kind: "retirement_plan",
+              action: "edit",
+              version: etagFor(must(saved.updatedAt, "version")),
+              fields: {
+                retirementAge: 67,
+                target: { kind: "typed", yearlyAmount: 30_000 },
+                growthRates: { lower: 0.01, middle: 0.04, higher: 0.07 },
+                inflationRate: 0.025,
+              },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        expect(await plan()).toMatchObject({
+          retirementAge: 67,
+          planToAge: 90,
+          target: { kind: "typed", yearlyAmount: 30_000 },
+          growthRates: { lower: 0.01, middle: 0.04, higher: 0.07 },
+          inflationRate: 0.025,
+        });
+        await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(await plan()).toMatchObject({
+          retirementAge: 65,
+          planToAge: 90,
+          target: { kind: "budget", lineSettings },
+          growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
+          inflationRate: 0.02,
+        });
+      });
+
+      it("refuses at staging the ages out of order with the saved plan, a budget target and left-out accounts", async () => {
+        const now = new Date();
+        await retirement.upsertPlan(OWNER_ID, { retirementAge: 65, planToAge: 90 });
+        const staged = await stage(
+          "rp-refused",
+          [
+            { ref: "age", kind: "retirement_plan", action: "edit", fields: { retirementAge: 90 } },
+            {
+              ref: "budget",
+              kind: "retirement_plan",
+              action: "edit",
+              fields: { target: { kind: "budget", lineSettings: [] } },
+            },
+            {
+              ref: "acc",
+              kind: "retirement_plan",
+              action: "edit",
+              fields: { excludedAccountIds: [] },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "age", code: "invalid_fields", field: "planToAge" },
+          { ref: "budget", code: "invalid_fields", field: "target.kind" },
+          { ref: "acc", code: "invalid_fields", field: "excludedAccountIds" },
+        ]);
+      });
+
+      it("conflicts when a plan is first saved after staging against none, writing nothing", async () => {
+        const now = new Date();
+        const staged = await stage(
+          "rp-first-save-race",
+          [{ ref: "r", kind: "retirement_plan", action: "edit", fields: { retirementAge: 66 } }],
+          now,
+        );
+        await retirement.upsertPlan(OWNER_ID, { retirementAge: 60 });
+        const error = await caught(
+          svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          conflicts: [{ ref: "r", code: "stale_target" }],
+        });
+        expect((await plan())?.retirementAge).toBe(60);
+      });
+
+      it("keeps a plan the user saved after the commit when the change set is undone", async () => {
+        const now = new Date();
+        const saved = await retirement.upsertPlan(OWNER_ID, { retirementAge: 65 });
+        const staged = await stage(
+          "rp-outside",
+          [
+            {
+              ref: "r",
+              kind: "retirement_plan",
+              action: "edit",
+              version: etagFor(must(saved.updatedAt, "version")),
+              fields: { retirementAge: 67 },
+            },
+          ],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        });
+        await retirement.upsertPlan(OWNER_ID, { planToAge: 95 });
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(await plan()).toMatchObject({ retirementAge: 67, planToAge: 95 });
+      });
+
+      it("refuses another user's preview, commit and undo, and never touches their plan", async () => {
+        const now = new Date();
+        await retirement.upsertPlan(OTHER_ID, { retirementAge: 60 });
+        const staged = await stage(
+          "rp-another-user",
+          [{ ref: "r", kind: "retirement_plan", action: "edit", fields: { retirementAge: 66 } }],
+          now,
+        );
+        await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
+          NotFoundException,
+        );
+        await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["r"] }, now)).rejects.toThrow(
+          NotFoundException,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
+        expect((await plan(OWNER_ID))?.retirementAge).toBe(66);
+        expect((await plan(OTHER_ID))?.retirementAge).toBe(60);
+      });
+    });
+  },
+);

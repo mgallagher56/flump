@@ -1,12 +1,5 @@
-import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, In, Repository } from "typeorm";
 import type { EntityTarget, ObjectLiteral } from "typeorm";
@@ -14,11 +7,10 @@ import { recordAuditEvent } from "../../audit/audit-events";
 import { withdrawAllConsents } from "../../audit/consents";
 import { accountDeletedException } from "../../auth/recent-login";
 import { safeErrorSummary } from "../../common/log-safe";
-import { preconditionFailed, withVersionClaim } from "../../contract/etag";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
-import { HOUSING_STATUSES, TAX_REGIONS, UserProfile } from "../../entities/user-profile.entity";
+import { UserProfile } from "../../entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
@@ -36,24 +28,18 @@ const PROFILE_BEFORE_IMAGE_TABLES = Object.entries(CASCADE_ONLY_TABLES)
   .map(([table]) => table);
 
 import { writeOnboardingSnapshot } from "../snapshots/first-snapshot";
+import { applyProfileUpdate, updateProfileIn } from "./profile-writes";
 
 import {
-  birthYearOrNull,
-  checkInDayOrNull,
   clearFinancialProfileFields,
   FinancialDataResetCounts,
   FormattedProfile,
   formatProfileRow,
   isUniqueViolation,
-  moneyOrNull,
-  oneOfOrNull,
-  phoneTabsOrNull,
-  quickActionsOrNull,
   PROFILE_UPDATE_DEFAULTS,
   ProfileLifecycle,
   ProfileView,
   ResetFinancialDataResult,
-  studentLoanPlansOrNull,
 } from "./profile-view";
 
 export type { FormattedProfile, ProfileView, ResetFinancialDataResult } from "./profile-view";
@@ -230,7 +216,7 @@ export class UserProfileService implements ProfileLifecycle {
 
   /**
    * `expectedVersion` (from If-Match, BE-09) makes the update conditional: the version claim, the
-   * read and the write run in one transaction (withVersionClaim), so a stale ETag (or a profile
+   * read and the write run in one transaction (updateProfileIn), so a stale ETag (or a profile
    * that does not exist yet) is a 412 and writes nothing, and a validation error after the claim
    * rolls the claim back.
    */
@@ -244,24 +230,12 @@ export class UserProfileService implements ProfileLifecycle {
     let profile: UserProfile;
     let saved: UserProfile;
     if (expectedVersion) {
-      ({ profile, saved, wasOnboarded } = await withVersionClaim(
-        this.userProfileRepository,
-        { user_id: userId },
-        expectedVersion,
-        preconditionFailed,
-        async (repository) => {
-          const row = await repository.findOne({ where: { userId } });
-          if (!row) {
-            throw preconditionFailed();
-          }
-          const onboarded = this.applyProfileUpdate(row, body);
-          const written = await repository.save(row);
-          return { profile: row, saved: written, wasOnboarded: onboarded };
-        },
+      ({ profile, saved, wasOnboarded } = await this.userProfileRepository.manager.transaction(
+        (em) => updateProfileIn(em, userId, body, expectedVersion),
       ));
     } else {
       profile = await this.findOrCreateProfile(userId, PROFILE_UPDATE_DEFAULTS(userId));
-      wasOnboarded = this.applyProfileUpdate(profile, body);
+      wasOnboarded = applyProfileUpdate(profile, body);
       saved = await this.userProfileRepository.save(profile);
     }
 
@@ -297,143 +271,6 @@ export class UserProfileService implements ProfileLifecycle {
       ...this.formatProfile(saved),
       email: email || null,
     };
-  }
-
-  /**
-   * Applies an update body to a loaded profile row in place. Throws a 400 for an invalid E23 value;
-   * returns whether the profile was onboarded before this update.
-   */
-  private applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequest): boolean {
-    const wasOnboarded = Boolean(profile.onboardingCompleted);
-    if (body.firstName !== undefined) {
-      profile.firstName = body.firstName ?? null;
-    }
-    if (body.lastName !== undefined) {
-      profile.lastName = body.lastName ?? null;
-    }
-    if (body.avatarUrl !== undefined) {
-      profile.avatarUrl = body.avatarUrl ?? null;
-    }
-    if (body.currency !== undefined) {
-      profile.currency = body.currency;
-    }
-    if (body.country !== undefined) {
-      profile.country = body.country;
-    }
-    if (body.employmentType !== undefined) {
-      profile.employmentType = body.employmentType ?? null;
-    }
-    if (body.annualSalary !== undefined) {
-      profile.annualSalary = body.annualSalary ?? null;
-    }
-    if (body.monthlyTakeHome !== undefined) {
-      profile.monthlyTakeHome = body.monthlyTakeHome ?? null;
-    } else if (body.annualSalary !== undefined) {
-      // A saved salary always wins (slice 6). Old salary-mode onboarding stored a computed
-      // take-home, which would otherwise come back as "the take-home you entered" once the
-      // salary is cleared. Onboarding's take-home mode sends both and keeps its typed figure.
-      profile.monthlyTakeHome = null;
-    }
-    if (body.secondIncomeMonthly !== undefined) {
-      profile.secondIncomeMonthly = body.secondIncomeMonthly ?? null;
-    }
-    if (body.hasRentalIncome !== undefined) {
-      profile.hasRentalIncome = body.hasRentalIncome;
-    }
-    if (body.rentalIncomeMonthly !== undefined) {
-      profile.rentalIncomeMonthly = body.rentalIncomeMonthly ?? null;
-    }
-    if (body.hasMortgage !== undefined) {
-      profile.hasMortgage = body.hasMortgage;
-    }
-    if (body.mortgageType !== undefined) {
-      profile.mortgageType = body.mortgageType;
-    }
-    if (body.propertyOwnershipShare !== undefined) {
-      profile.propertyOwnershipShare = body.propertyOwnershipShare;
-    }
-    if (body.pensionPercent !== undefined) {
-      profile.pensionPercent = body.pensionPercent;
-    }
-    if (body.pensionEmployerPercent !== undefined) {
-      profile.pensionEmployerPercent = body.pensionEmployerPercent;
-    }
-    if (body.isSalarySacrifice !== undefined) {
-      profile.isSalarySacrifice = body.isSalarySacrifice;
-    }
-    if (body.isSalarySacrificeEmployerNi !== undefined) {
-      profile.isSalarySacrificeEmployerNi = body.isSalarySacrificeEmployerNi;
-    }
-    if (body.enabledPages !== undefined) {
-      profile.enabledPages = body.enabledPages;
-    }
-    if (body.dashboardWidgets !== undefined) {
-      profile.dashboardWidgets = body.dashboardWidgets;
-    }
-    if (body.dashboardWidgetOrder !== undefined) {
-      profile.dashboardWidgetOrder = body.dashboardWidgetOrder;
-    }
-    if (body.customBudgetCategories !== undefined) {
-      const categories = Array.isArray(body.customBudgetCategories)
-        ? body.customBudgetCategories
-        : [];
-      if (categories.length > MAX_CUSTOM_BUDGET_CATEGORIES) {
-        throw new BadRequestException(
-          `At most ${MAX_CUSTOM_BUDGET_CATEGORIES} custom budget categories are allowed`,
-        );
-      }
-      for (const name of categories) {
-        if (typeof name !== "string" || name.length > MAX_BUDGET_CATEGORY_NAME_LENGTH) {
-          throw new BadRequestException(
-            `Category names must be strings of at most ${MAX_BUDGET_CATEGORY_NAME_LENGTH} characters`,
-          );
-        }
-      }
-      profile.customBudgetCategories = categories;
-    }
-    if (body.onboardingCompleted !== undefined) {
-      profile.onboardingCompleted = Boolean(body.onboardingCompleted);
-    }
-    if (body.netWorthCountsProperty !== undefined) {
-      profile.netWorthCountsProperty = body.netWorthCountsProperty;
-    }
-    if (body.netWorthCountsStudentLoan !== undefined) {
-      profile.netWorthCountsStudentLoan = body.netWorthCountsStudentLoan;
-    }
-    if (body.partnerMode !== undefined) {
-      profile.partnerMode = body.partnerMode;
-    }
-    if (body.taxRegion !== undefined) {
-      profile.taxRegion = oneOfOrNull(body.taxRegion, TAX_REGIONS, "taxRegion");
-    }
-    if (body.birthYear !== undefined) {
-      profile.birthYear = birthYearOrNull(body.birthYear);
-    }
-    if (body.checkInDay !== undefined) {
-      profile.checkInDay = checkInDayOrNull(body.checkInDay);
-    }
-    if (body.phoneTabs !== undefined) {
-      profile.phoneTabs = phoneTabsOrNull(body.phoneTabs);
-    }
-    if (body.quickActions !== undefined) {
-      profile.quickActions = quickActionsOrNull(body.quickActions);
-    }
-    if (body.studentLoanPlans !== undefined) {
-      profile.studentLoanPlans = studentLoanPlansOrNull(body.studentLoanPlans);
-    }
-    if (body.housingStatus !== undefined) {
-      profile.housingStatus = oneOfOrNull(body.housingStatus, HOUSING_STATUSES, "housingStatus");
-    }
-    if (body.monthlyHousingCost !== undefined) {
-      profile.monthlyHousingCost = moneyOrNull(body.monthlyHousingCost, "monthlyHousingCost");
-    }
-    if (body.monthlyOtherOutgoings !== undefined) {
-      profile.monthlyOtherOutgoings = moneyOrNull(
-        body.monthlyOtherOutgoings,
-        "monthlyOtherOutgoings",
-      );
-    }
-    return wasOnboarded;
   }
 
   async resetFinancialData(userId: string, email?: string): Promise<ResetFinancialDataResult> {

@@ -5,6 +5,8 @@ import { savingsGoalHandler } from "../modules/finance/savings-goal-change.handl
 import { invoiceHandler } from "../modules/invoicing/invoice-change.handler";
 import { invoicingSettingsHandler } from "../modules/invoicing/invoicing-settings-change.handler";
 import { workLogHandler } from "../modules/invoicing/work-log-change.handler";
+import { profileFinanceHandler } from "../modules/profile/profile-finance-change.handler";
+import { retirementPlanHandler } from "../modules/retirement/retirement-plan-change.handler";
 import { balanceHandler } from "../modules/snapshots/balance-change.handler";
 import { taxRecordHandler } from "../modules/tax/tax-record-change.handler";
 
@@ -18,4 +20,6 @@ export const CHANGE_HANDLERS_FOR_TESTS: ChangeHandlers = {
   account: accountHandler,
   balance: balanceHandler,
   savings_goal: savingsGoalHandler,
+  retirement_plan: retirementPlanHandler,
+  profile_finance: profileFinanceHandler,
 };

@@ -3,12 +3,13 @@ import { PreconditionFailedException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { newChangeScope } from "../../changes/change-handler";
+import { ABSENT_VERSION } from "../../changes/change-handler";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { invoiceHandler } from "./invoice-change.handler";
 import { defaultDueDate, numberWouldRepeat } from "./invoice-writes";
-import { ABSENT_VERSION, invoicingSettingsHandler } from "./invoicing-settings-change.handler";
+import { invoicingSettingsHandler } from "./invoicing-settings-change.handler";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const OWNER = ["user", "inv"].join("-");

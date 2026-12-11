@@ -207,7 +207,7 @@ const AccountUndoSnapshot = UpdateAccountChangeRequest.extend({
  */
 const BANK_OWNED_FIELDS = ["type"] as const;
 
-const PlansRow = z.object({ plans: z.string().nullable() });
+const PlansRow = z.object({ plans: z.string().nullable(), version: z.date() });
 const DetailStateRow = z.object({
   id: z.number(),
   value: z.string(),
@@ -220,20 +220,24 @@ const LockedAccountRow = z.object({
   balance: z.string(),
 });
 
-/** The profile's stored plans as they are, or undefined when the user has no profile row. */
+/**
+ * The profile's stored plans as they are, with its version, or undefined when the user has no
+ * profile row.
+ */
 async function storedProfilePlans(
   em: EntityManager,
   userId: string,
-): Promise<string | null | undefined> {
+): Promise<{ plans: string | null; version: Date } | undefined> {
   const [row] = parseRows(
     "account-change.profile-plans",
     PlansRow,
     await em.query(
-      `SELECT "student_loan_plans" AS "plans" FROM "user_profiles" WHERE "user_id" = $1`,
+      `SELECT "student_loan_plans" AS "plans", "updated_at" AS "version"
+         FROM "user_profiles" WHERE "user_id" = $1`,
       [userId],
     ),
   );
-  return row ? row.plans : undefined;
+  return row;
 }
 
 interface DetailState {
@@ -556,11 +560,26 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
     const plansBefore = await storedProfilePlans(em, userId);
     const saved = await updateAccountIn(em, userId, id, fields, expected);
     const statesAfter = await detailStates(em, userId, id);
-    const moved = movedDetails(statesBefore, statesAfter);
     const plansAfter = await storedProfilePlans(em, userId);
     // A Student Loan edit gives the profile its plan when it had none (PP-7): the undo takes it out.
     const wrotePlan =
-      plansBefore !== undefined && plansAfter !== undefined && plansBefore !== plansAfter;
+      plansBefore !== undefined &&
+      plansAfter !== undefined &&
+      plansBefore.plans !== plansAfter.plans;
+    // That write saves the profile again: a profile change later in the same commit, staged at
+    // the version it had, is claimed at the version written here (see MovedRecord).
+    const profileMoved: Array<MovedRecord> =
+      plansBefore && plansAfter && plansBefore.version.getTime() !== plansAfter.version.getTime()
+        ? [
+            {
+              kind: "profile_finance",
+              id: userId,
+              from: plansBefore.version,
+              to: plansAfter.version,
+            },
+          ]
+        : [];
+    const moved = [...movedDetails(statesBefore, statesAfter), ...profileMoved];
     const balanceAfter = (await lockAccount(em, userId, id))?.balance;
     // A type change keeps every month as it was, re-signed or not: its undo re-signs the other
     // way, which would flip a month the edit left (a negative month on a saver made a loan).
@@ -587,7 +606,9 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
       moved,
       undo: {
         after,
-        ...(wrotePlan && { profilePlans: { before: plansBefore, after: plansAfter } }),
+        ...(wrotePlan && {
+          profilePlans: { before: plansBefore.plans, after: plansAfter.plans },
+        }),
         ...(resign && { resign }),
       },
     };

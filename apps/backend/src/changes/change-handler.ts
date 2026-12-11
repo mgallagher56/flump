@@ -16,6 +16,13 @@ import type {
  */
 export const STAGED_REF_PREFIX = "ref:";
 
+/**
+ * The version of a singleton record not saved yet (invoicing settings, a retirement plan): the
+ * epoch, which no saved row's updated_at can be. A commit at this version creates the row only
+ * while there is still none.
+ */
+export const ABSENT_VERSION = new Date(0);
+
 /** What staging and review read about a change's target. */
 export interface StageLoad {
   /** etagFor(updatedAt) of the target as it is now. */

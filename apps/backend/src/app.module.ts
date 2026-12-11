@@ -31,7 +31,9 @@ import { InvoicingModule } from "./modules/invoicing/invoicing.module";
 import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write-fence";
+import { profileFinanceHandler } from "./modules/profile/profile-finance-change.handler";
 import { ProfileModule } from "./modules/profile/profile.module";
+import { retirementPlanHandler } from "./modules/retirement/retirement-plan-change.handler";
 import { RetirementModule } from "./modules/retirement/retirement.module";
 import { SessionModule } from "./modules/session/session.module";
 import { balanceHandler } from "./modules/snapshots/balance-change.handler";
@@ -57,6 +59,8 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   account: accountHandler,
   balance: balanceHandler,
   savings_goal: savingsGoalHandler,
+  retirement_plan: retirementPlanHandler,
+  profile_finance: profileFinanceHandler,
 };
 
 /**

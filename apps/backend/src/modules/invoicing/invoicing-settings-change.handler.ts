@@ -7,6 +7,7 @@ import {
 import { ConflictException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { ABSENT_VERSION } from "../../changes/change-handler";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import { preconditionFailed } from "../../contract/etag";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
@@ -24,9 +25,6 @@ import {
  * the user). Before the user has saved any settings there is no row; its version is then
  * ABSENT_VERSION, and the commit creates the row only while there is still none.
  */
-
-/** The version of settings not saved yet: the epoch, which no saved row's updated_at can be. */
-export const ABSENT_VERSION = new Date(0);
 
 type Edit = z.infer<typeof UpdateInvoicingSettingsRequest>;
 
