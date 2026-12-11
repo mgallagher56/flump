@@ -159,12 +159,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
     };
 
+    let goalsInserted = 0;
     const insertGoal = async (userId: string, accountId: string, target: number) => {
+      // Whole milliseconds apart, as the ISO times a change-set snapshot keeps (and the order of
+      // goals by creation) read them: two inserts in the same millisecond would tie.
+      goalsInserted++;
       const [row]: Array<{ id: string; updatedAt: Date; createdAt: Date }> = await ds.query(
         `INSERT INTO account_goals (user_id, account_id, target_amount, target_date, label, created_at)
-         VALUES ($1, $2, $3, '2027-06-30', 'Holiday', now() - interval '20 days')
+         VALUES ($1, $2, $3, '2027-06-30', 'Holiday',
+                 date_trunc('milliseconds', now()) - interval '20 days' + $4 * interval '1 second')
          RETURNING id, created_at AS "createdAt", updated_at AS "updatedAt"`,
-        [userId, accountId, target],
+        [userId, accountId, target, goalsInserted],
       );
       return must(row, "inserted goal");
     };
@@ -733,7 +738,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         expect(staged.changeErrors).toEqual([]);
         const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
-        expect(preview.changes[0]?.fields.map((f) => f.name)).toContain("bankBalance");
+        // The month stays as it is: shown on both sides, never as "not set" before.
+        expect(preview.changes[0]?.fields.map((f) => [f.name, f.before, f.after])).toEqual([
+          ["month", "January 2026", "January 2026"],
+          ["bankBalance", 800, 750],
+        ]);
         await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
         expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([[750, "manual"]]);
         // The undo puts the bank's figure back as it was, so later syncs update it again.

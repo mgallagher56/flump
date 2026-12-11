@@ -92,6 +92,7 @@ export const DraftUsesWorkLogChange: Story = {
 
 /** Account, balance and goal edits together: each kind has its own Edit group. */
 export const AccountBalanceAndGoalChanges: Story = {
+  tags: ["visual"],
   args: {
     changes: ACCOUNT_CHANGE_ROWS,
     ticked: initialChangeSelection(ACCOUNT_CHANGE_ROWS),

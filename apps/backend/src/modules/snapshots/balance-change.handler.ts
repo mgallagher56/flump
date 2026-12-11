@@ -145,12 +145,14 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
   const before = current ?? change.prior ?? {};
   const fields = change.fields ?? {};
   const month = change.action === "add" ? fields.month : before.month;
+  const label = typeof month === "string" ? monthLabel(month) : null;
   const valueName = before.source === "connected" ? "bankBalance" : "value";
   return [
+    // An edit keeps the month: it is shown on both sides, so it never reads as newly set.
     {
       name: "month",
-      before: null,
-      after: typeof month === "string" ? monthLabel(month) : null,
+      before: change.action === "add" ? null : label,
+      after: change.action === "delete" ? null : label,
       format: "text",
     },
     {
