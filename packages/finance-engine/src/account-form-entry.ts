@@ -25,6 +25,7 @@ export {
   accountFormFromSaved,
   accountFormNeedsPlan,
   accountFormToSend,
+  accountFormTypeOptions,
   accountFormValues,
   accountRequestFrom,
   changedFields,
