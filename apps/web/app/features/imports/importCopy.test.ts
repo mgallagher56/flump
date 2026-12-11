@@ -224,7 +224,7 @@ describe("change set copy", () => {
 
   it("tells an entry taken by another invoice apart from an invoice no longer a draft", () => {
     expect(changeReason({ status: "conflict", code: "entry_linked", kind: "invoice" })).toBe(
-      "A work log entry on this invoice is now on another invoice, so it cannot be saved.",
+      "A work log entry on this invoice is now on another invoice, so this change cannot be saved.",
     );
     expect(changeReason({ status: "conflict", code: "entry_linked", kind: "invoice" })).not.toBe(
       changeReason({ status: "blocked", code: "locked", kind: "invoice" }),

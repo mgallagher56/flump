@@ -14,7 +14,12 @@ import {
   newChangeScope,
   STAGED_REF_PREFIX,
 } from "../../../changes/change-handler";
-import type { ChangeHandler, ChangeScope, FieldsRefusal } from "../../../changes/change-handler";
+import type {
+  ChangeHandler,
+  ChangeScope,
+  FieldsRefusal,
+  MovedRecord,
+} from "../../../changes/change-handler";
 import { handlerFor } from "../../../changes/change-registry";
 import type { ChangeHandlers } from "../../../changes/change-registry";
 import { isIntegrityViolation, isUniqueViolation } from "../../../changes/dry-run";
@@ -466,13 +471,28 @@ export async function previewChanges(
   userId: string,
   changes: ReadonlyArray<StagedChange>,
 ): Promise<Array<ChangePreview>> {
-  const out: Array<ChangePreview> = [];
   // Every row of the set, as the page shows them all (the user ticks some): a draft's totals read
-  // the set's work log edits, and a second claim of an entry is flagged.
-  const scope = newChangeScope(changes);
+  // the set's work log edits that are ready, and a second claim of an entry is flagged. Every row
+  // is checked first, so the figures know which rows are ready.
+  const ready = new Set<string>();
+  const scope = newChangeScope(changes, ready);
+  const checked: Array<{ change: StagedChange; check: ChangeStatus }> = [];
   for (const change of changes) {
+    const check = await checkChange(
+      m,
+      userId,
+      requireHandler(handlers, change.kind),
+      change,
+      scope,
+    );
+    if (check.status === "ready") {
+      ready.add(change.ref);
+    }
+    checked.push({ change, check });
+  }
+  const out: Array<ChangePreview> = [];
+  for (const { change, check } of checked) {
     const handler = requireHandler(handlers, change.kind);
-    const check = await checkChange(m, userId, handler, change, scope);
     // An add whose fields no longer parse is refused at commit (invalid_fields), not here.
     const parsedAdd = change.action === "add" ? handler.addSchema?.safeParse(change.fields) : null;
     const possibleDuplicate = parsedAdd?.success
@@ -489,6 +509,7 @@ export async function previewChanges(
       status: check.status,
       ...(check.status !== "ready" && { code: check.code }),
       possibleDuplicate,
+      requires: (handler.uses?.(change, changes) ?? []).filter((ref) => ready.has(ref)),
       title: projection.title,
       fields: projection.fields,
     });
@@ -499,7 +520,13 @@ export async function previewChanges(
 const ACTION_ORDER = { add: 0, edit: 1, delete: 2 } as const;
 
 /** 409 `import_conflict`: the commit rolls back whole and names each refused ref. */
-const importConflict = (conflicts: Array<{ ref: string; code: ChangeValidationCode }>) =>
+/**
+ * Why a ticked change was refused at commit: a row code, or `requires_change` for a row saved
+ * without a ready row its review used (see ChangeHandler.uses). Never a staging code.
+ */
+type CommitConflictCode = ChangeValidationCode | "requires_change";
+
+const importConflict = (conflicts: Array<{ ref: string; code: CommitConflictCode }>) =>
   new ConflictException({
     code: "import_conflict",
     message: "Some changes can no longer be saved. Nothing was saved. Review the changes again.",
@@ -567,6 +594,45 @@ async function applyOne(
 }
 
 /**
+ * The ticked rows whose review used a row left unticked that can be saved now (a draft whose totals
+ * came from a work log edit): saving one without the other would save figures the review did not
+ * show. A used row that cannot be saved (a conflict) was not used by the review either.
+ */
+async function missingRequired(
+  handlers: ChangeHandlers,
+  m: EntityManager,
+  userId: string,
+  ticked: ReadonlyArray<StagedChange>,
+  staged: ReadonlyArray<StagedChange>,
+  scope: ChangeScope,
+): Promise<Array<{ ref: string; code: "requires_change" }>> {
+  const tickedRefs = new Set(ticked.map((change) => change.ref));
+  const byRef = new Map(staged.map((change) => [change.ref, change]));
+  const readiness = new Map<string, boolean>();
+  const isReady = async (change: StagedChange) => {
+    let ready = readiness.get(change.ref);
+    if (ready === undefined) {
+      const handler = requireHandler(handlers, change.kind);
+      ready = (await checkChange(m, userId, handler, change, scope)).status === "ready";
+      readiness.set(change.ref, ready);
+    }
+    return ready;
+  };
+  const out: Array<{ ref: string; code: "requires_change" }> = [];
+  for (const change of ticked) {
+    const used = requireHandler(handlers, change.kind).uses?.(change, staged) ?? [];
+    for (const ref of used) {
+      const other = byRef.get(ref);
+      if (other && !tickedRefs.has(ref) && (await isReady(other))) {
+        out.push({ ref: change.ref, code: "requires_change" });
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Applies the ticked changes in one transaction (the caller's): every one is checked first, so a
  * conflict refuses the commit before anything is written; then adds, edits and deletes, each
  * through its domain write at the version read at staging. A refusal at apply time (a race) is a
@@ -577,8 +643,9 @@ export async function applyChanges(
   m: EntityManager,
   userId: string,
   ticked: ReadonlyArray<StagedChange>,
+  staged: ReadonlyArray<StagedChange> = ticked,
 ): Promise<Array<UndoEntry>> {
-  const conflicts: Array<{ ref: string; code: ChangeValidationCode }> = [];
+  const conflicts: Array<{ ref: string; code: CommitConflictCode }> = [];
   const scope = newChangeScope(ticked);
   for (const change of ticked) {
     const check = await checkChange(
@@ -592,6 +659,7 @@ export async function applyChanges(
       conflicts.push({ ref: change.ref, code: check.code });
     }
   }
+  conflicts.push(...(await missingRequired(handlers, m, userId, ticked, staged, scope)));
   if (conflicts.length > 0) {
     throw importConflict(conflicts);
   }
@@ -622,12 +690,43 @@ export async function applyChanges(
   return settled;
 }
 
+/** The records this undo has saved again so far, each from the version it had to the one written. */
+class UndoMoves {
+  private readonly byRecord = new Map<string, { from: string; to: string }>();
+
+  private static key(kind: string, id: string) {
+    return `${kind}:${id}`;
+  }
+
+  /** Notes a step's moves; a record moved twice keeps its first version and its latest. */
+  record(moved: ReadonlyArray<MovedRecord>) {
+    for (const move of moved) {
+      const key = UndoMoves.key(move.kind, move.id);
+      const from = etagFor(move.from);
+      const to = etagFor(move.to);
+      const earlier = this.byRecord.get(key);
+      this.byRecord.set(key, earlier?.to === from ? { from: earlier.from, to } : { from, to });
+    }
+  }
+
+  /** The entry with the version this undo left its record at, when the undo moved it from the one the commit wrote. */
+  expectedFor(entry: UndoEntry): UndoEntry {
+    const move = this.byRecord.get(UndoMoves.key(entry.kind, entry.targetId));
+    return move && entry.writtenEtag === move.from ? { ...entry, writtenEtag: move.to } : entry;
+  }
+}
+
 /**
  * Undoes a committed change set, last change first. Each change is undone only while its record is
  * still as the commit left it (its version is the one written), each in a savepoint, so a record
  * changed since, a domain refusal, or a database integrity error (a link that no longer holds)
  * keeps it and leaves no trace. An add is deleted, an edit gets
  * its prior fields back, and a delete is restored with its id and creation time.
+ *
+ * An undo step can save another record of the set again (removing a new draft unlinks the work log
+ * entry a work log edit of the same commit changed). The step reports it (MovedRecord), and a later
+ * step on that record compares with the version the undo wrote, only when the record had the
+ * version the commit left before the step moved it: a change made outside the commit is still kept.
  */
 export async function revertChanges(
   handlers: ChangeHandlers,
@@ -636,11 +735,15 @@ export async function revertChanges(
   entries: ReadonlyArray<UndoEntry>,
 ): Promise<{ restored: number; removed: number; kept: number }> {
   const result = { restored: 0, removed: 0, kept: 0 };
+  const moves = new UndoMoves();
   for (const entry of [...entries].reverse()) {
     const handler = requireHandler(handlers, entry.kind);
     try {
-      const outcome = await m.transaction((sp) => revertOne(sp, userId, handler, entry));
-      result[outcome]++;
+      const step = await m.transaction((sp) =>
+        revertOne(sp, userId, handler, moves.expectedFor(entry)),
+      );
+      moves.record(step.moved);
+      result[step.outcome]++;
     } catch (error) {
       if (
         error instanceof HttpException ||
@@ -656,24 +759,29 @@ export async function revertChanges(
   return result;
 }
 
+interface RevertStep {
+  outcome: "restored" | "removed" | "kept";
+  moved: ReadonlyArray<MovedRecord>;
+}
+
 async function revertOne(
   m: EntityManager,
   userId: string,
   handler: ChangeHandler,
   entry: UndoEntry,
-): Promise<"restored" | "removed" | "kept"> {
+): Promise<RevertStep> {
   if (entry.action === "delete") {
     const restored = await handler.restore(m, userId, handler.snapshotSchema.parse(entry.snapshot));
-    return restored === "restored" ? "restored" : "kept";
+    return { outcome: restored === "restored" ? "restored" : "kept", moved: [] };
   }
   const written = parseEtag(entry.writtenEtag ?? "");
   if (!written) {
-    return "kept";
+    return { outcome: "kept", moved: [] };
   }
   if (entry.action === "add") {
-    await handler.applyDelete(m, userId, entry.targetId, written);
-    return "removed";
+    const deleted = await handler.applyDelete(m, userId, entry.targetId, written);
+    return { outcome: "removed", moved: deleted.moved ?? [] };
   }
-  await handler.undoEdit(m, userId, entry.targetId, entry.snapshot, written);
-  return "restored";
+  const undone = await handler.undoEdit(m, userId, entry.targetId, entry.snapshot, written);
+  return { outcome: "restored", moved: undone.moved ?? [] };
 }

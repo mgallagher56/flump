@@ -70,9 +70,31 @@ export interface FieldsRefusal {
  */
 export interface ChangeScope {
   readonly changes: ReadonlyArray<StagedChange>;
+  /**
+   * At review, the refs of the rows that can be saved now (status `ready`), filled before any
+   * `reviewContext` is called: a row's figures use another row's staged values only when that row
+   * is ready. Empty at commit, where every ticked row is checked before anything is written.
+   */
+  readonly ready: ReadonlySet<string>;
 }
 
-export const newChangeScope = (changes: ReadonlyArray<StagedChange>): ChangeScope => ({ changes });
+export const newChangeScope = (
+  changes: ReadonlyArray<StagedChange>,
+  ready: ReadonlySet<string> = new Set(),
+): ChangeScope => ({ changes, ready });
+
+/**
+ * A record an undo step saved again besides its own target (removing a draft unlinks its work log
+ * entries), with the version it had and the one the step wrote. A later undo step of the same undo
+ * compares with the version written here, so it does not read the undo's own write as a change
+ * made outside the commit; a record changed outside it still had another version, and stays kept.
+ */
+export interface MovedRecord {
+  kind: ChangeKind;
+  id: string;
+  from: Date;
+  to: Date;
+}
 
 export type ReviewValue = string | number | boolean | null;
 
@@ -155,6 +177,13 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     change: StagedChange,
     scope: ChangeScope,
   ): Promise<FieldsRefusal | null>;
+  /**
+   * Optional: the refs of other rows of the change set whose staged values this row's review uses
+   * (a draft's totals from a work log edit of an entry it names). The review lists those that are
+   * ready (`requires`), and the commit refuses this row ticked without one of them that is ready
+   * (`requires_change`), so what the review showed is what is saved.
+   */
+  uses?(change: StagedChange, staged: ReadonlyArray<StagedChange>): Array<string>;
   /** True when the user already has a record that looks like this add. */
   findDuplicate(em: EntityManager, userId: string, fields: Add): Promise<boolean>;
   applyAdd(
@@ -186,13 +215,14 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     id: string,
     snapshot: JsonValue,
     expected: Date,
-  ): Promise<{ updatedAt: Date }>;
+  ): Promise<{ updatedAt: Date; moved?: ReadonlyArray<MovedRecord> }>;
+  /** `moved`: other records the delete saved again (see MovedRecord); the undo reads it. */
   applyDelete(
     em: EntityManager,
     userId: string,
     id: string,
     expected: Date,
-  ): Promise<{ snapshot: Snap }>;
+  ): Promise<{ snapshot: Snap; moved?: ReadonlyArray<MovedRecord> }>;
   /**
    * Optional: called on each of this kind's undo entries once the commit's last write is done, in
    * the commit's transaction. A record that later changes of the same commit write again (saving

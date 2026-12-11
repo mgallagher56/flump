@@ -232,17 +232,70 @@ export interface ChangeRow {
   code?: string;
   /** An add that matches a record the user already has. Starts unticked. */
   possibleDuplicate: boolean;
+  /**
+   * Other ready changes whose values this one's figures use (a draft invoice's totals from a work
+   * log change): it is saved only with them. Absent from an older backend.
+   */
+  requires?: Array<string>;
   title: string;
   fields: Array<ChangeField>;
 }
 
 const ACTION_ORDER: ReadonlyArray<ChangeAction> = ["add", "edit", "delete"];
 
+/**
+ * The ticks without any change whose `requires` are not all ticked, so the page never sends a
+ * change without the changes its figures use (the backend refuses that commit).
+ */
+function withRequired(changes: ReadonlyArray<ChangeRow>, ticked: Set<string>): Set<string> {
+  let dropped = true;
+  while (dropped) {
+    dropped = false;
+    for (const c of changes) {
+      if (ticked.has(c.ref) && (c.requires ?? []).some((ref) => !ticked.has(ref))) {
+        ticked.delete(c.ref);
+        dropped = true;
+      }
+    }
+  }
+  return ticked;
+}
+
 /** The starting ticks: every ready change except a possible duplicate. */
 export function initialChangeSelection(changes: ReadonlyArray<ChangeRow>): Set<string> {
-  return new Set(
-    changes.flatMap((c) => (c.status === "ready" && !c.possibleDuplicate ? [c.ref] : [])),
+  return withRequired(
+    changes,
+    new Set(changes.flatMap((c) => (c.status === "ready" && !c.possibleDuplicate ? [c.ref] : []))),
   );
+}
+
+/**
+ * The ticks after the user ticks or unticks one change. Ticking a change also ticks the ready
+ * changes its figures use (`requires`); unticking one of those also unticks the changes that use
+ * it. So what the review shows is what is saved.
+ */
+export function toggleChange(
+  changes: ReadonlyArray<ChangeRow>,
+  ticked: ReadonlySet<string>,
+  ref: string,
+  checked: boolean,
+): Set<string> {
+  const next = new Set(ticked);
+  if (!checked) {
+    next.delete(ref);
+    return withRequired(changes, next);
+  }
+  const ready = new Set(changes.flatMap((c) => (c.status === "ready" ? [c.ref] : [])));
+  const pending = [ref];
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (current === undefined || next.has(current) || !ready.has(current)) {
+      continue;
+    }
+    next.add(current);
+    pending.push(...(changes.find((c) => c.ref === current)?.requires ?? []));
+  }
+  return next;
 }
 
 /** The refs the commit sends: ticked and ready only, in staged order. */
@@ -330,7 +383,7 @@ export function keepReadyTicks(
   changes: ReadonlyArray<ChangeRow>,
   ticked: ReadonlySet<string>,
 ): Set<string> {
-  return new Set(tickedRefs(changes, ticked));
+  return withRequired(changes, new Set(tickedRefs(changes, ticked)));
 }
 
 /** A change set can be undone for 30 days from its commit (owner ruling, 10 December 2026). */

@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { withChangeRefusal } from "../../../changes/change-handler";
 import type {
+  MovedRecord,
   ChangeHandler,
   ChangeScope,
   FieldsRefusal,
@@ -68,16 +69,24 @@ const fake = {
     calls.push(`edit:${id}`);
     return { updatedAt: T2 };
   }),
-  applyDelete: vi.fn(async (_m: EntityManager, _u: string, id: string) => {
-    calls.push(`delete:${id}`);
-    return { snapshot: { id } };
-  }),
+  applyDelete: vi.fn(
+    async (
+      _m: EntityManager,
+      _u: string,
+      id: string,
+    ): Promise<{ snapshot: { id: string }; moved?: ReadonlyArray<MovedRecord> }> => {
+      calls.push(`delete:${id}`);
+      return { snapshot: { id } };
+    },
+  ),
   // The handler decides an edit's undo data: here the edited hours and a derived total.
   editSnapshot: vi.fn((prior: JsonObject) => ({ hours: prior.hours ?? null, total: 99 })),
-  undoEdit: vi.fn(async (_m: EntityManager, _u: string, id: string) => {
-    calls.push(`undo-edit:${id}`);
-    return { updatedAt: T2 };
-  }),
+  undoEdit: vi.fn(
+    async (_m: EntityManager, _u: string, id: string, _snapshot: unknown, _expected: Date) => {
+      calls.push(`undo-edit:${id}`);
+      return { updatedAt: T2 };
+    },
+  ),
   restore: vi.fn(
     async (_m: EntityManager, _u: string, snapshot: unknown): Promise<"restored" | "kept"> => {
       const id =
@@ -613,6 +622,75 @@ describe("revertChanges", () => {
     ]);
     expect(result).toEqual({ restored: 0, removed: 1, kept: 1 });
     expect(calls).toEqual([`delete:${uuid(4)}`]);
+  });
+
+  describe("records an undo step saved again", () => {
+    const T3 = new Date("2026-12-03T10:00:00.000Z");
+    const T4 = new Date("2026-12-04T10:00:00.000Z");
+
+    it("compares a later step with the version the undo wrote, when it moved the record from the one the commit left", async () => {
+      // Removing the add (undone first) saved record 5 again, from T2 (as the commit left it) to T3.
+      fake.applyDelete.mockResolvedValueOnce({
+        snapshot: { id: uuid(4) },
+        moved: [{ kind: "work_log", id: uuid(5), from: T2, to: T3 }],
+      });
+      const result = await revertChanges(handlers, m, OWNER, [
+        entry({ ref: "e", action: "edit", targetId: uuid(5), snapshot: { hours: 3 } }),
+        entry({ ref: "a", action: "add", targetId: uuid(4) }),
+      ]);
+      expect(result).toEqual({ restored: 1, removed: 1, kept: 0 });
+      expect(fake.undoEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T3);
+    });
+
+    it("follows a record moved twice by the undo back to the version the commit left", async () => {
+      fake.applyDelete
+        .mockResolvedValueOnce({
+          snapshot: { id: uuid(4) },
+          moved: [{ kind: "work_log", id: uuid(5), from: T2, to: T3 }],
+        })
+        .mockResolvedValueOnce({
+          snapshot: { id: uuid(6) },
+          moved: [{ kind: "work_log", id: uuid(5), from: T3, to: T4 }],
+        });
+      await revertChanges(handlers, m, OWNER, [
+        entry({ ref: "e", action: "edit", targetId: uuid(5), snapshot: { hours: 3 } }),
+        entry({ ref: "b", action: "add", targetId: uuid(6) }),
+        entry({ ref: "a", action: "add", targetId: uuid(4) }),
+      ]);
+      expect(fake.undoEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T4);
+    });
+
+    it("keeps the commit's version when the record had another one before the step (a change outside the commit), and ignores other records and kinds", async () => {
+      fake.applyDelete.mockResolvedValueOnce({
+        snapshot: { id: uuid(4) },
+        moved: [
+          { kind: "work_log", id: uuid(5), from: T3, to: T4 },
+          { kind: "work_log", id: uuid(7), from: T2, to: T4 },
+          { kind: "invoice", id: uuid(8), from: T2, to: T4 },
+        ],
+      });
+      await revertChanges(handlers, m, OWNER, [
+        entry({ ref: "e", action: "edit", targetId: uuid(5), snapshot: { hours: 3 } }),
+        entry({ ref: "f", kind: "invoice", action: "edit", targetId: uuid(7), snapshot: {} }),
+        entry({ ref: "g", action: "edit", targetId: uuid(8), snapshot: {} }),
+        entry({ ref: "a", action: "add", targetId: uuid(4) }),
+      ]);
+      expect(fake.undoEdit.mock.calls.map((call) => [call[2], call[4]])).toEqual([
+        [uuid(8), T2],
+        [uuid(7), T2],
+        [uuid(5), T2],
+      ]);
+    });
+
+    it("records nothing from a step that was kept", async () => {
+      fake.applyDelete.mockRejectedValueOnce(new PreconditionFailedException());
+      const result = await revertChanges(handlers, m, OWNER, [
+        entry({ ref: "e", action: "edit", targetId: uuid(5), snapshot: { hours: 3 } }),
+        entry({ ref: "a", action: "add", targetId: uuid(4) }),
+      ]);
+      expect(result).toEqual({ restored: 1, removed: 0, kept: 1 });
+      expect(fake.undoEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T2);
+    });
   });
 
   it.each([

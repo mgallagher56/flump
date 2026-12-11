@@ -13,6 +13,7 @@ import {
   kindLabel,
   NOT_SET,
   NOW_COLUMN,
+  requiresNote,
   reviewValueLabel,
   UNTITLED,
   VALUE_COLUMN,
@@ -119,9 +120,13 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
                   {group.rows.map((row) => {
                     const ready = row.status === "ready";
                     const title = row.title.trim() === "" ? UNTITLED : row.title;
+                    const notes = [
+                      row.possibleDuplicate ? duplicateNote(row.kind) : null,
+                      (row.requires ?? []).length > 0 ? requiresNote(row.kind) : null,
+                    ].filter((text) => text !== null);
                     const note = ready
-                      ? row.possibleDuplicate
-                        ? duplicateNote(row.kind)
+                      ? notes.length > 0
+                        ? notes.join(" ")
                         : undefined
                       : changeReason(row);
                     return (

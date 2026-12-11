@@ -61,12 +61,12 @@ const FIELD_FORMATS: ReadonlyArray<[keyof Edit & string, ReviewField["format"]]>
 /** Settings never have a delete, so no snapshot is ever taken; this refuses anything. */
 const NoSnapshot = z.never();
 
+/**
+ * The settings as staging keeps them for review and undo: only the fields an agent may edit, so the
+ * business name, email, address and VAT number are never copied into a staged change set.
+ */
 const toPrior = (row: InvoicingSettings | null): JsonObject => ({
   defaultHourlyRate: row?.defaultHourlyRate == null ? null : Number(row.defaultHourlyRate),
-  businessName: row?.businessName ?? null,
-  businessEmail: row?.businessEmail ?? null,
-  businessAddress: row?.businessAddress ?? null,
-  vatNumber: row?.vatNumber ?? null,
   invoicePrefix: row?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX,
   nextInvoiceSequence: row ? Number(row.nextInvoiceSequence) : DEFAULT_NEXT_SEQUENCE,
   defaultPaymentTermsDays: row ? Number(row.defaultPaymentTermsDays) : DEFAULT_PAYMENT_TERMS_DAYS,
@@ -219,7 +219,14 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
     if (!row || !written || row.updatedAt.getTime() === written.getTime()) {
       return entry;
     }
-    const snapshot = SettingsUndoSnapshot.parse(entry.snapshot);
+    // Prior values saved before the form's limits (payment terms over 365 days, a prefix over 20
+    // characters) do not parse. Such an undo is refused by undoEdit's parse anyway (kept), so the
+    // entry stays as it is rather than failing the whole commit here.
+    const parsed = SettingsUndoSnapshot.safeParse(entry.snapshot);
+    if (!parsed.success) {
+      return entry;
+    }
+    const snapshot = parsed.data;
     return {
       ...entry,
       writtenEtag: etagFor(row.updatedAt),

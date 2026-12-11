@@ -14,6 +14,7 @@ import type {
   ChangeHandler,
   ChangeScope,
   FieldsRefusal,
+  MovedRecord,
   ReviewField,
   ReviewValue,
 } from "../../changes/change-handler";
@@ -33,6 +34,7 @@ import {
   numberWouldRepeat,
   updateInvoiceIn,
 } from "./invoice-writes";
+import type { EntryMove } from "./invoice-writes";
 import { stagedWorkLogValues } from "./work-log-change.handler";
 
 /**
@@ -129,6 +131,10 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
   value === null
     ? value
     : null;
+
+/** The work log entries a draft write linked or unlinked, as the undo reads them. */
+const entryMoves = (moved: ReadonlyArray<EntryMove>): Array<MovedRecord> =>
+  moved.map((move) => ({ kind: "work_log", ...move }));
 
 const IdList = z.array(Uuid);
 const NullableRate = z.number().nullable();
@@ -234,8 +240,11 @@ interface ReviewEntry {
 
 /**
  * The entries as the draft will hold them after the commit: a free entry that a work log edit in
- * the same change set changes shows its edited values (the commit saves work log changes first).
- * An entry on an invoice cannot be edited, so it keeps its saved values.
+ * the same change set changes shows its edited values (the commit saves work log changes first),
+ * only while that edit can be saved (ready). The commit refuses the draft ticked without such an
+ * edit (`requires_change`, see `uses`), so the totals shown are the totals saved. An edit that
+ * cannot be saved leaves the saved values, as the commit would. An entry on an invoice cannot be
+ * edited, so it keeps its saved values.
  */
 function afterWorkLogEdits(
   entries: ReadonlyArray<WorkLogEntry>,
@@ -243,7 +252,7 @@ function afterWorkLogEdits(
 ): Array<ReviewEntry> {
   const edited = new Map(
     scope.changes.flatMap((change) => {
-      const values = stagedWorkLogValues(change);
+      const values = scope.ready.has(change.ref) ? stagedWorkLogValues(change) : null;
       return values && change.targetId ? [[change.targetId, values] as const] : [];
     }),
   );
@@ -446,6 +455,24 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     return entryRefusal(em, userId, change, scope);
   },
 
+  uses(change, staged) {
+    // The work log edits of the entries this draft names: its review totals use their staged
+    // values, so it is saved only with them (an edit that cannot be saved is not used).
+    if (change.action === "delete") {
+      return [];
+    }
+    const named = IdList.safeParse(change.fields?.workLogEntryIds ?? change.prior?.workLogEntryIds);
+    const ids = new Set(named.success ? named.data : []);
+    return staged.flatMap((other) =>
+      other.kind === "work_log" &&
+      other.action === "edit" &&
+      other.targetId !== undefined &&
+      ids.has(other.targetId)
+        ? [other.ref]
+        : [],
+    );
+  },
+
   async findDuplicate(em, userId, fields) {
     // A draft for the same client (ignoring case and spaces) with the same issue date.
     const count = await em
@@ -485,13 +512,16 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     // Through the app's own update: the draft-only rule holds, and an entry that has since gone
     // to another invoice or been deleted keeps the draft as it is now (409 or 400: kept).
     const fields = UpdateInvoiceRequest.parse(raw);
-    const { invoice } = await updateInvoiceIn(em, userId, id, fields, expected);
-    return { updatedAt: invoice.updatedAt };
+    const { invoice, moved } = await updateInvoiceIn(em, userId, id, fields, expected);
+    return { updatedAt: invoice.updatedAt, moved: entryMoves(moved) };
   },
 
   async applyDelete(em, userId, id, expected) {
-    const { invoice, entryIds } = await deleteInvoiceIn(em, userId, id, expected);
+    const { invoice, entryIds, moved } = await deleteInvoiceIn(em, userId, id, expected);
     return {
+      // The entries it unlinked: an undo that removes a new draft then undoes a work log edit of
+      // the same commit compares with the version written here (see MovedRecord).
+      moved: entryMoves(moved),
       snapshot: {
         id: invoice.id,
         invoiceNumber: invoice.invoiceNumber,

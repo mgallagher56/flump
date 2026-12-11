@@ -3,7 +3,7 @@ import { PreconditionFailedException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { newChangeScope } from "../../changes/change-handler";
-import type { StagedChange } from "../../entities/import-batch.entity";
+import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { invoiceHandler } from "./invoice-change.handler";
@@ -370,16 +370,73 @@ describe("invoicingSettingsHandler", () => {
     const load = await invoicingSettingsHandler.loadForStage(manager, OWNER, OWNER);
     expect(load).toEqual({
       etag: etagFor(ABSENT_VERSION),
+      // Only the fields an agent may edit: business details are never copied into staged data.
       prior: {
         defaultHourlyRate: null,
-        businessName: null,
-        businessEmail: null,
-        businessAddress: null,
-        vatNumber: null,
         invoicePrefix: "INV-",
         nextInvoiceSequence: 1,
         defaultPaymentTermsDays: 30,
       },
+    });
+  });
+
+  it("keeps business details out of the staged prior of saved settings", async () => {
+    const { manager } = em(
+      settingsRow({ businessEmail: "studio@example.test", vatNumber: "GB123456789" }),
+    );
+    const load = await invoicingSettingsHandler.loadForStage(manager, OWNER, OWNER);
+    expect(load?.prior).toEqual({
+      defaultHourlyRate: 45,
+      invoicePrefix: "INV-",
+      nextInvoiceSequence: 3,
+      defaultPaymentTermsDays: 30,
+    });
+  });
+
+  describe("settleUndo", () => {
+    const written = new Date("2026-01-02T09:00:00.000Z");
+    const moved = new Date("2026-01-02T09:00:05.000Z");
+    const undo = (snapshot: JsonObject) => ({
+      ref: "set",
+      kind: "invoicing_settings" as const,
+      action: "edit" as const,
+      targetId: OWNER,
+      writtenEtag: etagFor(written),
+      snapshot,
+    });
+    const settle = (manager: EntityManager, entry: ReturnType<typeof undo>) => {
+      const fn = invoicingSettingsHandler.settleUndo;
+      if (!fn) {
+        throw new Error("no settleUndo");
+      }
+      return fn(manager, OWNER, entry);
+    };
+
+    it("takes the version at the end of the commit and the floor a draft of the commit left", async () => {
+      const { manager } = em(settingsRow({ updatedAt: moved, nextInvoiceSequence: 11 }));
+      expect(await settle(manager, undo({ nextInvoiceSequence: 3 }))).toEqual({
+        ...undo({ nextInvoiceSequence: 3 }),
+        writtenEtag: etagFor(moved),
+        snapshot: { nextInvoiceSequence: 3, sequenceFloor: 11, floorPrefix: "INV-" },
+      });
+    });
+
+    it.each([
+      ["payment terms over 365 days", { defaultPaymentTermsDays: 400 }],
+      ["a prefix over 20 characters", { invoicePrefix: "A".repeat(21) }],
+    ])(
+      "leaves an entry whose prior values the form refuses (%s) as it is, without throwing",
+      async (_label, snapshot) => {
+        const { manager } = em(settingsRow({ updatedAt: moved }));
+        expect(await settle(manager, undo(snapshot))).toEqual(undo(snapshot));
+      },
+    );
+
+    it("leaves an entry whose version did not move as it is", async () => {
+      const { manager } = em(settingsRow({ updatedAt: written }));
+      expect(await settle(manager, undo({ defaultPaymentTermsDays: 400 }))).toEqual(
+        undo({ defaultPaymentTermsDays: 400 }),
+      );
     });
   });
 

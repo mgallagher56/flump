@@ -11,10 +11,24 @@ import {
   keepReadyTicks,
   tickedDeletes,
   tickedRefs,
+  toggleChange,
   undoDeadline,
 } from "./importModel";
+import type { ChangeRow } from "./importModel";
 
 const AFTER = CHANGE_PREVIEW_AFTER_CONFLICT.changes ?? [];
+
+/** A ready work log edit, changed by `over`. */
+const row = (ref: string, over: Partial<ChangeRow> = {}): ChangeRow => ({
+  ref,
+  kind: "work_log",
+  action: "edit",
+  status: "ready",
+  possibleDuplicate: false,
+  title: ref,
+  fields: [],
+  ...over,
+});
 
 describe("change set selection", () => {
   it("ticks every ready change except a possible duplicate", () => {
@@ -70,6 +84,46 @@ describe("change set selection", () => {
 
   it("keeps ticks on changes that are still ready", () => {
     expect([...keepReadyTicks(AFTER, new Set(["c1", "c3", "c5", "c6"]))]).toEqual(["c1", "c6"]);
+  });
+
+  describe("a draft saved only with the work log change its totals use", () => {
+    const rows = [
+      row("inv", { kind: "invoice", action: "add", requires: ["wl"] }),
+      row("wl"),
+      row("other"),
+    ];
+
+    it("ticks the work log change with the draft", () => {
+      expect([...toggleChange(rows, new Set(), "inv", true)].sort()).toEqual(["inv", "wl"]);
+      expect([...toggleChange(rows, new Set(["other"]), "wl", true)].sort()).toEqual([
+        "other",
+        "wl",
+      ]);
+    });
+
+    it("unticks the draft with the work log change, and leaves the change ticked without the draft", () => {
+      expect([...toggleChange(rows, new Set(["inv", "wl", "other"]), "wl", false)]).toEqual([
+        "other",
+      ]);
+      expect([...toggleChange(rows, new Set(["inv", "wl"]), "inv", false)]).toEqual(["wl"]);
+    });
+
+    it("never ticks a change that is not ready", () => {
+      const stale = [rows[0], row("wl", { status: "conflict" })].filter(
+        (c): c is ChangeRow => c !== undefined,
+      );
+      expect([...toggleChange(stale, new Set(), "inv", true)]).toEqual(["inv"]);
+      expect([...toggleChange(rows, new Set(), "nope", true)]).toEqual([]);
+    });
+
+    it("starts and keeps ticks only where the draft's change is ticked too", () => {
+      const duplicateEdit = [rows[0], row("wl", { possibleDuplicate: true })].filter(
+        (c): c is ChangeRow => c !== undefined,
+      );
+      expect([...initialChangeSelection(rows)].sort()).toEqual(["inv", "other", "wl"]);
+      expect([...initialChangeSelection(duplicateEdit)]).toEqual([]);
+      expect([...keepReadyTicks(rows, new Set(["inv", "other"]))]).toEqual(["other"]);
+    });
   });
 
   it("allows undo for 30 days from the commit", () => {

@@ -327,3 +327,57 @@ describe("workLogHandler.loadForStage", () => {
     expect(await workLogHandler.loadForStage(loadManager(row, null), OWNER, uuid(9))).toBeNull();
   });
 });
+
+const SETTLE_WRITTEN = new Date("2026-12-02T09:00:00.123Z");
+const SETTLE_LATER = new Date("2026-12-02T09:00:01.456Z");
+
+/** A work log undo entry the commit wrote at SETTLE_WRITTEN. */
+const undoEntry = (action: "add" | "edit" | "delete") => ({
+  ref: "wl",
+  kind: "work_log" as const,
+  action,
+  targetId: uuid(1),
+  writtenEtag: action === "delete" ? null : `"${SETTLE_WRITTEN.toISOString()}"`,
+  snapshot: action === "edit" ? { hoursWorked: 2, amount: 80 } : null,
+});
+
+/** A manager whose work log entry 1 of OWNER is at `updatedAt` (gone when null). */
+const managerAt = (updatedAt: Date | null) => {
+  const findOne = vi.fn(async ({ where }: { where: { id: string; userId: string } }) =>
+    updatedAt && where.id === uuid(1) && where.userId === OWNER ? { id: uuid(1), updatedAt } : null,
+  );
+  const em: EntityManager = Object.assign(Object.create(null), {
+    getRepository: () => ({ findOne }),
+  });
+  return { em, findOne };
+};
+
+const settle = (em: EntityManager, undo: ReturnType<typeof undoEntry>) => {
+  const fn = workLogHandler.settleUndo;
+  if (!fn) {
+    throw new Error("workLogHandler has no settleUndo");
+  }
+  return fn(em, OWNER, undo);
+};
+
+describe("workLogHandler.settleUndo", () => {
+  it("takes the entry's version at the end of the commit when a later write of the commit moved it", async () => {
+    const { em } = managerAt(SETTLE_LATER);
+    expect(await settle(em, undoEntry("edit"))).toEqual({
+      ...undoEntry("edit"),
+      writtenEtag: '"2026-12-02T09:00:01.456Z"',
+    });
+  });
+
+  it("keeps the entry as it is when the version is still the one written", async () => {
+    const { em } = managerAt(SETTLE_WRITTEN);
+    expect(await settle(em, undoEntry("edit"))).toEqual(undoEntry("edit"));
+  });
+
+  it("keeps a delete without reading anything, and an entry that is gone as it is", async () => {
+    const reading = managerAt(SETTLE_LATER);
+    expect(await settle(reading.em, undoEntry("delete"))).toEqual(undoEntry("delete"));
+    expect(reading.findOne).not.toHaveBeenCalled();
+    expect(await settle(managerAt(null).em, undoEntry("add"))).toEqual(undoEntry("add"));
+  });
+});
