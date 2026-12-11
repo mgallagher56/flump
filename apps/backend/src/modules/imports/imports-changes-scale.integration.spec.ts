@@ -1,0 +1,245 @@
+import "reflect-metadata";
+import { etagFor } from "@flump/api-contract";
+import { DataSource } from "typeorm";
+import type { Logger } from "typeorm";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
+import type { StagedChange, UndoEntry } from "../../entities/import-batch.entity";
+import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
+import { resolveDbTestMode } from "../../testing/dbTestMode";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import { must } from "../../testing/must";
+import { applyChanges, revertChanges, validateChanges } from "./changes/changes.service-helpers";
+import { lockUser } from "./import-helpers";
+import type { StageChangesInput } from "./imports.types";
+
+// How many queries and how long a change set of account, balance and savings goal changes takes to
+// stage, commit and undo, through the engine the review page's commit and undo call. This suite
+// DROPs the public schema:
+//   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/flump_scale_test \
+//     bunx vitest run src/modules/imports/imports-changes-scale.integration.spec.ts
+// With CHANGE_SET_BENCH=1 it also prints the figures at 100, 1,000 and 5,000 rows.
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const BENCH = process.env.CHANGE_SET_BENCH === "1";
+/** Twenty accounts: a change set of 5,000 balances needs 250 past months on each. */
+const ACCOUNTS = 20;
+/** Two of them are debts, stored negative, so the sign rule runs on their months. */
+const DEBT_EVERY = 10;
+
+type StagedRow = StageChangesInput["changes"][number];
+
+/** Counts the queries TypeORM sends while `counting` is on. */
+class QueryCounter implements Logger {
+  counting = false;
+  count = 0;
+  logQuery() {
+    if (this.counting) {
+      this.count++;
+    }
+  }
+  logQueryError() {}
+  logQuerySlow() {}
+  logSchemaBuild() {}
+  logMigration() {}
+  log() {}
+}
+
+interface Measured<T> {
+  result: T;
+  queries: number;
+  ms: number;
+}
+
+describe.skipIf(resolveDbTestMode(process.env) === "skip")(
+  "change sets of many account, balance and goal changes (real Postgres)",
+  { timeout: 600_000 },
+  () => {
+    let ds: DataSource;
+    const counter = new QueryCounter();
+
+    beforeEach(async () => {
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
+      const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL });
+      if (options.type !== "postgres") {
+        throw new Error("the test database is Postgres");
+      }
+      ds = new DataSource({
+        ...options,
+        type: "postgres",
+        migrations: await discoverMigrations(),
+        synchronize: false,
+        migrationsRun: false,
+        logger: counter,
+      });
+      await ds.initialize();
+      await ds.query("DROP SCHEMA public CASCADE");
+      await ds.query("CREATE SCHEMA public");
+      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await ds.runMigrations();
+    });
+
+    afterEach(async () => {
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
+    });
+
+    /** Runs `work` in one transaction under the user's import lock, counting its queries. */
+    const measure = async <T>(userId: string, work: (m: DataSource["manager"]) => Promise<T>) => {
+      counter.count = 0;
+      counter.counting = true;
+      const started = performance.now();
+      try {
+        const result = await ds.transaction(async (m) => {
+          await lockUser(m, userId);
+          return work(m);
+        });
+        return { result, queries: counter.count, ms: Math.round(performance.now() - started) };
+      } finally {
+        counter.counting = false;
+      }
+    };
+
+    /**
+     * Twenty accounts with `rows / 20` balance changes each (six in ten edits of a past month,
+     * three adds of a later month, one delete), an interest rate edit of five accounts, and goal
+     * adds and edits. Returns the staged input.
+     */
+    const seed = async (userId: string, rows: number): Promise<Array<StagedRow>> => {
+      const perAccount = Math.ceil(rows / ACCOUNTS);
+      const edits = Math.round(perAccount * 0.6);
+      const deletes = Math.round(perAccount * 0.1);
+      const held = edits + deletes;
+      const staged: Array<StagedRow> = [];
+      for (let a = 0; a < ACCOUNTS; a++) {
+        const debt = a % DEBT_EVERY === DEBT_EVERY - 1;
+        const [account] = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           VALUES ($1, $2, $3, $4, 'GBP') RETURNING id, updated_at AS "updatedAt"`,
+          [userId, `Account ${a}`, debt ? "Loan" : "Saving", debt ? -900 : 900],
+        );
+        const accountId: string = account.id;
+        // Months 0 to held - 1 from January 2000 on are recorded; the adds take the months after.
+        const details: Array<{ id: number; updatedAt: Date }> = await ds.query(
+          `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+           SELECT $1, $2::varchar, 2000 + n / 12, 1 + n % 12, $4::numeric,
+                  make_date(2000 + n / 12, 1 + n % 12, 1), 'manual'
+             FROM generate_series(0, $3::int - 1) AS n
+           RETURNING id, updated_at AS "updatedAt"`,
+          [accountId, userId, held, debt ? -500 : 500],
+        );
+        details.forEach((row, i) => {
+          staged.push(
+            i < edits
+              ? {
+                  ref: `e${a}-${i}`,
+                  kind: "balance",
+                  action: "edit",
+                  targetId: String(row.id),
+                  version: etagFor(row.updatedAt),
+                  fields: { value: 600 + i },
+                }
+              : { ref: `d${a}-${i}`, kind: "balance", action: "delete", targetId: String(row.id) },
+          );
+        });
+        for (let n = held; n < perAccount; n++) {
+          const month = `${2000 + Math.floor(n / 12)}-${String(1 + (n % 12)).padStart(2, "0")}`;
+          staged.push({
+            ref: `a${a}-${n}`,
+            kind: "balance",
+            action: "add",
+            fields: { accountId, month, value: 700 + n },
+          });
+        }
+        if (a < 5) {
+          staged.push({
+            ref: `acc${a}`,
+            kind: "account",
+            action: "edit",
+            targetId: accountId,
+            version: etagFor(account.updatedAt),
+            fields: { interestRate: 3 + a / 4 },
+          });
+        }
+        if (!debt) {
+          const [goal] = await ds.query(
+            `INSERT INTO account_goals (user_id, account_id, target_amount, target_date)
+             VALUES ($1, $2, 1000, '2030-01-31') RETURNING id, updated_at AS "updatedAt"`,
+            [userId, accountId],
+          );
+          staged.push(
+            {
+              ref: `ge${a}`,
+              kind: "savings_goal",
+              action: "edit",
+              targetId: goal.id,
+              version: etagFor(goal.updatedAt),
+              fields: { targetAmount: 2000 + a },
+            },
+            {
+              ref: `ga${a}`,
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId, targetAmount: 500 + a, targetDate: "2031-06-30" },
+            },
+          );
+        }
+      }
+      return staged;
+    };
+
+    /** Stages, commits and undoes a change set of about `rows` balance changes. */
+    const run = async (rows: number, userId = `owner-scale-${rows}`) => {
+      const input = await seed(userId, rows);
+      const staging: Measured<Array<StagedChange>> = await measure(userId, async (m) => {
+        const { accepted, errors } = await validateChanges(
+          CHANGE_HANDLERS_FOR_TESTS,
+          m,
+          userId,
+          [],
+          input,
+        );
+        expect(errors).toEqual([]);
+        return accepted;
+      });
+      const changes = staging.result;
+      const commit: Measured<Array<UndoEntry>> = await measure(userId, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, changes),
+      );
+      expect(commit.result).toHaveLength(changes.length);
+      const undo = await measure(userId, (m) =>
+        revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+      );
+      expect(undo.result).toEqual({
+        restored: changes.filter((c) => c.action !== "add").length,
+        removed: changes.filter((c) => c.action === "add").length,
+        kept: 0,
+      });
+      const balances = changes.filter((c) => c.kind === "balance").length;
+      return { rows: changes.length, balances, staging, commit, undo };
+    };
+
+    const report = (figures: Awaited<ReturnType<typeof run>>) =>
+      `rows ${figures.rows} (balances ${figures.balances}): ` +
+      `stage ${figures.staging.queries} queries ${figures.staging.ms} ms; ` +
+      `commit ${figures.commit.queries} queries ${figures.commit.ms} ms; ` +
+      `undo ${figures.undo.queries} queries ${figures.undo.ms} ms`;
+
+    it("stages, commits and undoes 1,000 balance changes in as many queries as 100", async () => {
+      const small = await run(100);
+      const large = await run(1000);
+      expect(large.balances).toBe(1000);
+      // The balances read and write in batches: ten times the balances, not one more query. The
+      // other rows (5 account edits, 36 goal adds and edits) are the same in both sets.
+      expect(large.staging.queries).toBe(small.staging.queries);
+      expect(large.commit.queries).toBe(small.commit.queries);
+      expect(large.undo.queries).toBe(small.undo.queries);
+    });
+
+    it.runIf(BENCH).each([100, 1000, 5000])("measures %i balance changes", async (rows) => {
+      const figures = await run(rows);
+      process.stderr.write(`CHANGE_SET_BENCH ${report(figures)}\n`);
+    });
+  },
+);
