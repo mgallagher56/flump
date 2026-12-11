@@ -284,7 +284,25 @@ describe("TaxService.uploadReceipt", () => {
       return text.includes("SUM(") ? [{ used: String(options.used ?? 0) }] : [];
     });
     const records = {
-      findOne: vi.fn(async () => ({ ...row })),
+      findOne: vi.fn(async (find: { lock?: unknown }) => {
+        if (find.lock) {
+          sql.push({ text: "row lock", params: [] });
+        }
+        return { ...row };
+      }),
+      // The If-Match claim (claimVersion): a conditional UPDATE that always matches here.
+      createQueryBuilder: () => {
+        const builder = {
+          update: () => builder,
+          set: () => builder,
+          where: () => builder,
+          execute: async () => {
+            sql.push({ text: "version claim", params: [] });
+            return { affected: 1 };
+          },
+        };
+        return builder;
+      },
       update: vi.fn(async (_where: unknown, set: Partial<TaxRecord>) => {
         if (options.saveFails) {
           throw new Error("save failed");
@@ -344,6 +362,27 @@ describe("TaxService.uploadReceipt", () => {
     expect(h.sql.some((q) => q.text.includes("pg_advisory_xact_lock"))).toBe(true);
     expect(h.cleanup.kicks).toBe(0);
   });
+
+  it.each([
+    ["with If-Match", new Date("2026-05-01T10:00:00.000Z"), ["version claim", "row lock"]],
+    ["without If-Match", undefined, ["row lock"]],
+  ])(
+    "takes the user's upload lock before it claims the record row, %s",
+    async (_, expected, rowSteps) => {
+      const h = harness();
+      await h.service.uploadReceipt("u1", RECORD_ID, {
+        ...upload(PDF, "application/pdf"),
+        expected,
+      });
+      const steps = h.sql
+        .map((q) => q.text)
+        .filter(
+          (t) => t.includes("pg_advisory_xact_lock") || t.endsWith("claim") || t === "row lock",
+        )
+        .map((t) => (t.includes("pg_advisory_xact_lock") ? "upload lock" : t));
+      expect(steps).toEqual(["upload lock", ...rowSteps]);
+    },
+  );
 
   it("names a file sent without a name after its type", async () => {
     const h = harness();
