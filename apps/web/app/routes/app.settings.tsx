@@ -93,7 +93,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       household,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
-      mcpServerUrl: `${apiConfig.apiBaseUrl.replace(/\/$/, "")}/mcp`,
+      mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
     });
   } catch (error) {
     throwRouteError(error);

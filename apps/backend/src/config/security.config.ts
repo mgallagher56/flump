@@ -27,6 +27,12 @@ export function parseTrustProxyHops(raw: string | undefined): number | undefined
  * trusting it, req.ip is the proxy for every client. SECURITY: a hop count is only safe
  * behind Railway's edge, which overwrites the client-supplied X-Forwarded-For; elsewhere a
  * client can spoof its IP and evade the failed-auth limiter.
+ *
+ * The web server may instead call over Railway's private network (BACKEND_INTERNAL_URL), with no
+ * edge in between. It sends no X-Forwarded-For (it builds its headers afresh), so req.ip is then
+ * the socket peer, the web server itself, as the edge's entry for it was before; each browser is
+ * still keyed by the signed client IP (security/signed-client-ip.ts), which does not depend on
+ * the route. Only services inside the project can reach the private network.
  */
 export function resolveTrustProxyHops(env: Record<string, string | undefined>): number | undefined {
   const explicit = parseTrustProxyHops(env.TRUST_PROXY_HOPS);

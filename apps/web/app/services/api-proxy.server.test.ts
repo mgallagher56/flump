@@ -447,6 +447,8 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
     const headers = new Headers(init?.headers);
     expect(headers.get(CLIENT_IP_HEADER)).toBe("203.0.113.7");
     expect(headers.get(CLIENT_IP_SIG_HEADER)).toMatch(/^v1=1794632012\.[0-9a-f]{64}$/);
+    // Never passed on: over the private network the backend's trusted hop would read it.
+    expect(headers.get("x-forwarded-for")).toBeNull();
   });
 
   it("forwards the current request id alongside the signed address", async () => {
