@@ -162,7 +162,9 @@ export function QuickActionsButton({
         accessibilityLabel={QUICK_ACTIONS_MENU.button}
         accessibilityState={{ expanded: open }}
         testID="quick-actions-button"
-        android_ripple={{ color: theme.colors["primary.hover"], borderless: true }}
+        // Bounded, as the primary Button's. A borderless ripple has no mask, so Android projects it
+        // onto a parent, and with it the whole background layer it sits in: the plus lost its fill.
+        android_ripple={{ color: theme.colors["primary.hover"] }}
         style={({ pressed }) => [
           styles.plus,
           { right, bottom },

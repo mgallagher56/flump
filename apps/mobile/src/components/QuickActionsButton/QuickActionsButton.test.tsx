@@ -1,5 +1,7 @@
+import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, BackHandler } from "react-native";
+import { AccessibilityInfo, BackHandler, processColor } from "react-native";
+import { onPlatform } from "../../testing/platformOs";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { QuickActionsButton } from "./QuickActionsButton";
 import type { QuickActionsButtonProps } from "./QuickActionsButton";
@@ -51,6 +53,19 @@ describe("QuickActionsButton", () => {
     expect(plus().props.accessibilityState).toMatchObject({ expanded: false });
     expect(plus()).toHaveStyle({ width: 56, height: 56, bottom: 90 });
     expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
+  });
+
+  it("ripples inside its own face on Android, so its fill stays drawn (phone look, PR 1214)", async () => {
+    // A borderless ripple has no mask, and Android then projects the plus's whole background layer,
+    // its primary fill with it, onto a parent: the plus showed with no fill.
+    await onPlatform("android", async () => {
+      await render(renderButton().ui);
+      expect(plus().props.nativeBackgroundAndroid).toMatchObject({
+        type: "RippleAndroid",
+        color: processColor(light.colors["primary.hover"]),
+        borderless: false,
+      });
+    });
   });
 
   it("opens the menu, says it is expanded and moves a screen reader's focus to its title", async () => {

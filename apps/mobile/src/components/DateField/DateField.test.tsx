@@ -146,7 +146,23 @@ describe("DateField", () => {
     await userEvent.setup().press(clear);
     expect(onValueChange).toHaveBeenLastCalledWith({ iso: null, blank: true });
     expect(values()).toEqual(["", "", ""]);
-    await view.rerender(ui({ clearable: false }));
+    // Nothing left to clear, so Clear goes with the date.
+    expect(screen.queryByTestId("date-clear")).toBeNull();
+    await view.rerender(ui({ value: "2028-02-29", clearable: false }));
+    expect(screen.queryByTestId("date-clear")).toBeNull();
+  });
+
+  it("Clear shows only while a box holds something (phone look, PR 1205)", async () => {
+    const { ui } = renderField({ value: "", clearable: true });
+    await render(ui());
+    expect(screen.queryByTestId("date-clear")).toBeNull();
+    // One box typed in, not yet a date: Clear shows, so a half-typed date can be emptied.
+    await fireEvent.changeText(box("day"), "7");
+    expect(screen.getByTestId("date-clear").props.accessibilityLabel).toBe(
+      "Clear, Fixed rate ends",
+    );
+    // Typed away again by hand: nothing to clear.
+    await fireEvent.changeText(box("day"), " ");
     expect(screen.queryByTestId("date-clear")).toBeNull();
   });
 

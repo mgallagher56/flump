@@ -1,4 +1,5 @@
 import { ACCOUNT_FORM_TYPES, accountFieldSet } from "@flump/finance-engine/account-form";
+import { spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 import { Text } from "../../components/Text/Text";
@@ -952,6 +953,26 @@ describe("AccountForm left open when the connection drops (E12 S7 follow-up)", (
 /** The section headers' titles, in the order they show. */
 const headings = () => screen.queryAllByRole("header").map((h) => String(h.props.children));
 
+/**
+ * Each header and its fields share one group with the fields' 16 point gap (`density.gap`), and
+ * the groups sit 36 points apart (`page.section`), as web's sections: no header in the fields' gap.
+ */
+function expectSectioned(headerIds: ReadonlyArray<string>) {
+  const groups = headerIds.map((id) => screen.getByTestId(id).parent);
+  for (const group of groups) {
+    expect(group).toHaveStyle({ gap: spacing["density.gap"] });
+    // The header is the first thing in its group, with the fields after it.
+    expect(group?.children[0]).toBe(screen.getByTestId(headerIds[groups.indexOf(group)] ?? ""));
+    expect(group?.children.length).toBeGreaterThan(1);
+  }
+  expect(new Set(groups).size).toBe(groups.length);
+  const stack = groups[0]?.parent;
+  expect(stack).toHaveStyle({ gap: spacing["page.section"] });
+  for (const group of groups) {
+    expect(group?.parent).toBe(stack);
+  }
+}
+
 describe("AccountForm: titled sections, as web's", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => {
@@ -965,6 +986,13 @@ describe("AccountForm: titled sections, as web's", () => {
     expect(screen.getByTestId("account-form-section-about")).toBeOnTheScreen();
     expect(screen.getByTestId("account-form-section-amount")).toBeOnTheScreen();
     expect(screen.getByTestId("account-form-section-overdraft")).toBeOnTheScreen();
+  });
+
+  it("each header opens its own group, a wider gap apart than its fields (phone look, PR 1191)", async () => {
+    await form(fakeApi(routes(household())), { kind: "add" });
+    expectSectioned(["account-form-section-about", "account-form-section-amount"]);
+    await choose("account-form-type", "Property");
+    expectSectioned(["home-form-section-about", "home-form-section-worth"]);
   });
 
   it("a credit card's amount is what you owe, with no ownership without partner mode", async () => {
