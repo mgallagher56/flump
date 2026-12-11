@@ -42,7 +42,7 @@ const SECURITY_FACTS: Array<SecurityFact> = [
   {
     id: "own-figures",
     tone: "sky",
-    text: "You type in your own figures. Flump does not connect to your bank, so no bank login is needed.",
+    text: "You type in your own figures. Flump does not currently connect to your bank, so no bank login is needed.",
   },
   {
     id: "no-payments",
