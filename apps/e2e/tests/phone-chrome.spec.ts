@@ -60,6 +60,11 @@ test.describe("signed-in footer", () => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/app/accounts");
       await waitForHydration(page);
+      // Below md the quick actions plus loads after hydration; wait for it so it can be measured.
+      const plus = page.locator("#quick-actions-button");
+      if (width < 768) {
+        await expect(plus).toBeVisible();
+      }
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const line = await footerLine(page);
       expect(line.links).toEqual(
@@ -77,9 +82,12 @@ test.describe("signed-in footer", () => {
       const bar = page.locator(BAR);
       if (width < 768) {
         const barTop = (await bar.boundingBox())?.y ?? 0;
-        // Never under the bar, and no empty band between the footer line and the bar.
+        // The quick actions plus floats above the bar, and the footer keeps its line clear of it.
+        // So: never under the bar or the plus, and no empty band between the line and the plus.
+        const plusTop = (await plus.boundingBox())?.y ?? 0;
         expect(line.rowBottom, "footer line under the bar").toBeLessThanOrEqual(barTop);
-        expect(barTop - line.rowBottom, "gap above the bar").toBeLessThanOrEqual(32);
+        expect(line.rowBottom, "footer line under the plus").toBeLessThanOrEqual(plusTop);
+        expect(plusTop - line.rowBottom, "gap above the plus").toBeLessThanOrEqual(32);
       } else {
         await expect(bar).toBeHidden();
       }
