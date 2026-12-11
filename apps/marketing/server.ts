@@ -10,18 +10,18 @@ import type { ViteDevServer } from "vite";
 import { analyticsMiddleware } from "./server/analytics";
 import { brandBookRouter } from "./server/brandBook";
 import { applyServerHardening } from "./server/hardening";
-import { buildHeadMeta, splitHoistables } from "./server/headMeta";
-import type { HeadMetaInput } from "./server/headMeta";
 import { registerOps } from "./server/ops";
 import { fontPreloadLinks, pagePreloadLinks } from "./server/pageChunks";
 import type { BuildManifest } from "./server/pageChunks";
 import { pageRateLimit } from "./server/rateLimit";
 import { redirectMiddleware } from "./server/redirects";
+import { pageDocument } from "./server/renderPage";
+import type { RenderOutput } from "./server/renderPage";
 import {
   buildCsp,
   genericServerError,
-  injectThemeNonce,
   resolveAppUrl,
+  securityHeaders,
   setStaticCacheHeaders,
 } from "./server/security";
 import { pageForPath, pageSource } from "./src/pageSet";
@@ -44,19 +44,14 @@ async function createServer() {
 
   // Security Headers Middleware
   app.use((_req, res, next) => {
-    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
-
     let nonce: string | undefined;
     if (isProd) {
       nonce = crypto.randomBytes(16).toString("base64");
       res.locals.nonce = nonce;
     }
-    res.setHeader("Content-Security-Policy", buildCsp({ isProd, nonce }));
-
-    res.setHeader("X-Frame-Options", "DENY");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    for (const [name, value] of Object.entries(securityHeaders(buildCsp({ isProd, nonce })))) {
+      res.setHeader(name, value);
+    }
 
     next();
   });
@@ -121,11 +116,7 @@ async function createServer() {
 
     try {
       let template: string;
-      let render: (url: string) => {
-        html: string;
-        helmet: HeadMetaInput["helmet"];
-        status?: number;
-      };
+      let render: (url: string) => RenderOutput;
       if (!isProd && vite) {
         template = fs.readFileSync(path.resolve(__dirname, "index.html"), "utf8");
         template = await vite.transformIndexHtml(url, template);
@@ -136,33 +127,21 @@ async function createServer() {
         render = (await import("./dist/server/entry-server.js")).render;
       }
 
-      const { html: renderedHtml, helmet, status } = render(url);
-      const { hoisted, rest: appHtml } = splitHoistables(renderedHtml);
-
-      const nonceAttr = res.locals.nonce ? ` nonce="${res.locals.nonce}"` : "";
-      const appUrlScript = `<script${nonceAttr}>window.__FLUMP_APP_URL__=${JSON.stringify(resolvedAppUrl)};</script>`;
-
-      const helmetMeta = buildHeadMeta({
-        hoisted,
-        helmet,
-        appUrlScript,
-        siteUrl: process.env.SITE_URL,
+      const rendered = render(url);
+      // The inline scripts need the CSP nonce in production.
+      const html = pageDocument({
+        template,
+        rendered,
         url,
-        status: status ?? 200,
+        appUrl: resolvedAppUrl,
+        siteUrl: process.env.SITE_URL,
+        fontPreload,
+        pagePreload: isProd ? pagePreloadLinks(manifest, pageSource(pageForPath(req.path))) : "",
+        nonceAttr: res.locals.nonce ? ` nonce="${res.locals.nonce}"` : "",
       });
 
-      const preload = isProd ? pagePreloadLinks(manifest, pageSource(pageForPath(req.path))) : "";
-
-      // The inline theme script needs the CSP nonce in production.
-      const html = injectThemeNonce(
-        template
-          .replace(`<!--app-html-->`, appHtml)
-          .replace(`<!--head-meta-->`, fontPreload + helmetMeta + preload),
-        nonceAttr,
-      );
-
       res
-        .status(status ?? 200)
+        .status(rendered.status ?? 200)
         .set({ "Content-Type": "text/html" })
         .end(html);
     } catch (error) {

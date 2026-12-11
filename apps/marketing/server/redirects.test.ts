@@ -150,7 +150,7 @@ describe("server.ts", () => {
       expect(index, needle).toBeGreaterThan(-1);
       return index;
     };
-    const headers = at('res.setHeader("Strict-Transport-Security"');
+    const headers = at("securityHeaders(buildCsp(");
     const ops = at("registerOps(app);");
     const redirects = at("app.use(redirectMiddleware());");
     const analytics = at("app.use(analyticsMiddleware());");

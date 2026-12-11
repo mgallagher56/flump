@@ -149,20 +149,21 @@ describe("server.ts wiring", () => {
   });
 
   it("mounts ops after the security headers middleware so ops responses get them", () => {
+    // The header list itself (HSTS, CSP, nosniff and the rest) is security.ts securityHeaders,
+    // tested in security.test.ts; here only where the server sets it.
     const ops = source.indexOf("registerOps(app)");
-    for (const marker of [
-      "Strict-Transport-Security",
-      "Content-Security-Policy",
-      "X-Content-Type-Options",
-    ]) {
-      const idx = source.indexOf(marker);
-      expect(idx, marker).toBeGreaterThan(-1);
-      expect(idx, marker).toBeLessThan(ops);
-    }
+    const idx = source.indexOf("securityHeaders(buildCsp(");
+    expect(idx).toBeGreaterThan(-1);
+    expect(idx).toBeLessThan(ops);
   });
 
-  it("builds head meta through buildHeadMeta", () => {
-    expect(source).toContain("buildHeadMeta({");
+  it("builds each page through pageDocument, which builds head meta through buildHeadMeta", () => {
+    expect(source).toContain("pageDocument({");
+    const renderPage = readFileSync(
+      fileURLToPath(new URL("./renderPage.ts", import.meta.url)),
+      "utf8",
+    );
+    expect(renderPage).toContain("buildHeadMeta({");
   });
 
   it("404s /sitemap.xml unless indexing is on and SITE_URL is https", async () => {

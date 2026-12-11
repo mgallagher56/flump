@@ -1,0 +1,58 @@
+# Runbook: the marketing site as a static Railway website
+
+Owner: the repo owner. Every step marked **Owner** needs the Railway dashboard and is a set of instructions only. No agent runs them.
+
+## Why
+
+The marketing service is an Express server (`apps/marketing/server.ts`) that renders the same 17 pages on every request and holds about 126 MB of memory around the clock. Nothing it does needs a running process: every page is the same for every visitor. Railway serves a static website from its edge with no container and no running cost ("Websites" in the Railway docs). The marketing build now writes the whole site as files to `apps/marketing/dist/static` (`server/prerender.ts`), next to the server build, so both modes build from one command and the switch is a Railway setting.
+
+## What moves and how
+
+| Server (per request)                                                    | Static site (at build time)                                                                                                      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| SSR of each page, head meta, canonical, share image tags, preload links | Each page rendered once by the same code (`server/renderPage.ts`); the HTML matches the server's except for the nonce attributes |
+| CSP with a per-request nonce                                            | CSP with the `sha256-` hash of each inline script, written to `_headers` (`docs/security/headers-and-csp.md`)                    |
+| HSTS, `X-Frame-Options`, nosniff, Referrer-Policy, Permissions-Policy   | The same list (`securityHeaders`), in `_headers` for every path                                                                  |
+| `X-Robots-Tag: noindex` unless `ALLOW_INDEXING` and `FLUMP_LAUNCH`      | The same rule, in `_headers`; the brand book stays noindex                                                                       |
+| 301s for `/mcp`, `/tools` and the former calculator pages               | The same table (`redirectTable`), in `_redirects`, with and without the trailing slash                                           |
+| Brand book at `/brand-book/`, bare address 301                          | `brand-book/index.html` and its assets, the 301 in `_redirects`                                                                  |
+| 404 page with HTTP 404                                                  | `404.html`, which the host serves with 404 for any unknown path when no fallback file is set                                     |
+| `/robots.txt`, `/sitemap.xml`, `/.well-known/security.txt`              | Files with the same content; `security.txt` expires a year after the build                                                       |
+| `/healthz`                                                              | A file with the same body, `no-store`                                                                                            |
+| Asset caching, `.ico` type, compression                                 | `_headers` rules; Railway compresses every file itself                                                                           |
+| `assertLaunchReady` at boot, launch placeholder scan after the build    | `assertLaunchReady` at the start of the static build, and the placeholder scan covers `dist/static`                              |
+| Per-IP page limit (`express-rate-limit`)                                | Not needed: a static file reads nothing per request. Railway's edge has its own rate limits                                      |
+| Cookieless page counts (`ANALYTICS_MODE=log`), off today                | Not possible without a server. The build warns if the variables are set. See "Page counts" below                                 |
+
+Known differences:
+
+- Addresses in another letter case (`/Pricing`) render the page on the server and answer 404 on the static site, unless Railway's rule matching ignores case. Every link on the site and in the sitemap is lower case.
+- `SITE_URL`, `ALLOW_INDEXING`, `FLUMP_LAUNCH`, `VITE_APP_URL` (or `APP_URL`) and `SECURITY_CONTACT` are read at build time. A change needs a redeploy, which is automatic when a variable changes.
+
+## Page counts
+
+The cookie page says Flump can count page views on its own server and that this is switched off today. That stays true: nothing counts views now, and the static site cannot. The text changes only if counts are switched on later. Railway's HTTP logs record each request's path, status and edge region, and may record the internet address, which the privacy notice already says hosting logs may hold. Counting pages from those logs would mean new wording on the cookie page (section "Counting page views": the count would come from the hosting provider's request logs, not our server, and without the referring site) and in `docs/legal/ropa.md` row 7 and the "Not done" line. That wording is the owner's to approve. Whether static websites write HTTP logs was not checked before this change.
+
+## Steps
+
+1. **Owner**: merge the change and wait for CI to pass.
+2. **Owner**: in the Flump project, choose Create, then Website, and connect the Flump repository on `main`.
+3. **Owner**: in the new service's Settings:
+   - Root directory: the repository root (`/`).
+   - Config file: `apps/marketing/railway.website.json` (Railpack, with the same build command as the Dockerfile). If the setting is not offered for a website, set the build command by hand to the `buildCommand` in that file.
+   - Website type: Static site.
+   - Output directory: `apps/marketing/dist/static`.
+   - Fallback file: empty. Railpack may set `index.html` for a Vite project: clear it, or every unknown address answers 200 with the home page.
+4. **Owner**: copy these variables from the current marketing service, as set there: `FLUMP_LAUNCH`, `ALLOW_INDEXING`, `SITE_URL`, `SECURITY_CONTACT`, and set `VITE_APP_URL` to the web app's address (without it the build uses the Railway default web address, as the server does). Do not set `ANALYTICS_MODE`.
+5. **Owner**: deploy and check on the website's Railway domain:
+   - `curl -sI https://<website-domain>/` shows `content-security-policy` with `sha256-` entries and no `nonce-`, `strict-transport-security`, and `x-robots-tag: noindex, nofollow` until launch.
+   - `/pricing` and `/pricing/` answer 200, `/no-such-page` answers 404 with the not-found page.
+   - `/mcp` answers 301 to `/features/ai-connection`, `/tools` answers 301 to the web app, `/brand-book` answers 301 to `/brand-book/`, which answers 200.
+   - A file under `/assets/` has `cache-control: public, max-age=31536000, immutable`.
+   - `MARKETING_URL=https://<website-domain> bash scripts/ops/smoke.sh production` passes its marketing lines.
+   - The home page in a browser has no console errors.
+     If the CSP or the other headers are missing, Railway did not read `_headers`: stop here and keep the server service.
+6. **Owner**: move the custom domain from the marketing service to the website (Settings, Networking), then point the uptime monitor at the website (same `/healthz`).
+7. **Owner**: after a quiet day, remove the old marketing service. The saving starts only then.
+
+Rollback: move the domain back to the marketing service and redeploy it. The server build is unchanged and still built by the same command.

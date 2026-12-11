@@ -1,0 +1,59 @@
+import { buildHeadMeta, splitHoistables } from "./headMeta";
+import type { HeadMetaInput } from "./headMeta";
+import { injectThemeNonce } from "./security";
+
+/** What the SSR bundle's `render(url)` returns (src/entry-server.tsx). */
+export interface RenderOutput {
+  html: string;
+  helmet: HeadMetaInput["helmet"];
+  status?: number;
+}
+
+export interface PageDocumentInput {
+  /** index.html as built (or as Vite transforms it in development). */
+  template: string;
+  rendered: RenderOutput;
+  url: string;
+  /** The web app address the page links to, resolved once (security.ts resolveAppUrl). */
+  appUrl: string;
+  siteUrl: string | undefined;
+  /** Font preloads, first in <head> (pageChunks.ts fontPreloadLinks). */
+  fontPreload: string;
+  /** The page's own modulepreload links (pageChunks.ts pagePreloadLinks). */
+  pagePreload: string;
+  /** ` nonce="..."` on the server in production; "" for the static build, whose CSP lists hashes. */
+  nonceAttr: string;
+}
+
+/**
+ * The full HTML document for one page: the rendered app, its head tags and the two inline scripts
+ * (the app address and the pre-paint theme script). The server builds it per request (server.ts)
+ * and the static build once per page (server/prerender.ts), so both modes serve the same markup.
+ */
+export function pageDocument({
+  template,
+  rendered,
+  url,
+  appUrl,
+  siteUrl,
+  fontPreload,
+  pagePreload,
+  nonceAttr,
+}: PageDocumentInput): string {
+  const { hoisted, rest: appHtml } = splitHoistables(rendered.html);
+  const appUrlScript = `<script${nonceAttr}>window.__FLUMP_APP_URL__=${JSON.stringify(appUrl)};</script>`;
+  const helmetMeta = buildHeadMeta({
+    hoisted,
+    helmet: rendered.helmet,
+    appUrlScript,
+    siteUrl,
+    url,
+    status: rendered.status ?? 200,
+  });
+  return injectThemeNonce(
+    template
+      .replace(`<!--app-html-->`, appHtml)
+      .replace(`<!--head-meta-->`, fontPreload + helmetMeta + pagePreload),
+    nonceAttr,
+  );
+}

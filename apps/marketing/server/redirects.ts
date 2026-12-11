@@ -23,8 +23,10 @@ const toolRedirects = (appUrl: string) =>
  * case, no trailing slash). The address a request is sent to is always the second item of a pair
  * here, built from the configured app address and never from anything read from the request, so
  * the redirect cannot be pointed at another site. Any other `/tools/...` path still answers 404.
+ * The server matches it per request (`redirectMiddleware`); the static build writes it to the host's
+ * `_redirects` file (`server/staticSite.ts`).
  */
-const redirects = (appUrl: string): ReadonlyArray<readonly [string, string]> => [
+export const redirectTable = (appUrl: string): ReadonlyArray<readonly [string, string]> => [
   ["/mcp", AI_CONNECTION.path],
   ["/tools", `${appUrl}/tools`],
   ...toolRedirects(appUrl),
@@ -52,7 +54,7 @@ export function redirectTarget(
   appUrl: string = resolveAppUrl(),
 ): string | undefined {
   const path = normalisePath(requestUrl);
-  return redirects(appUrl).find(([from]) => from === path)?.[1];
+  return redirectTable(appUrl).find(([from]) => from === path)?.[1];
 }
 
 /**
@@ -62,7 +64,7 @@ export function redirectTarget(
  * the other headers) and before analytics and SSR.
  */
 export function redirectMiddleware(appUrl: string = resolveAppUrl()): RequestHandler {
-  const table = redirects(appUrl);
+  const table = redirectTable(appUrl);
   return (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") {
       return next();

@@ -17,20 +17,27 @@ export function noindexMiddleware(env: Env = process.env): RequestHandler {
   };
 }
 
+/** The robots.txt body: Allow (with the sitemap once SITE_URL is set) only when indexing is allowed. */
+export function robotsTxt(env: Env): string {
+  const origin = normaliseSiteUrl(env.SITE_URL);
+  return isIndexingAllowed(env)
+    ? `User-agent: *\nAllow: /\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ""}`
+    : "User-agent: *\nDisallow: /\n";
+}
+
+/** The /healthz body. */
+export const HEALTH_BODY = { status: "ok" } as const;
+
 /** GET /healthz and GET /robots.txt. Must be mounted before static/SPA handlers. */
 export function opsRouter(env: Env = process.env): Router {
   const router = express.Router();
 
   router.get("/healthz", (_req, res) => {
-    res.status(200).set("Cache-Control", "no-store").json({ status: "ok" });
+    res.status(200).set("Cache-Control", "no-store").json(HEALTH_BODY);
   });
 
   router.get("/robots.txt", (_req, res) => {
-    const origin = normaliseSiteUrl(env.SITE_URL);
-    const body = isIndexingAllowed(env)
-      ? `User-agent: *\nAllow: /\n${origin ? `Sitemap: ${origin}/sitemap.xml\n` : ""}`
-      : "User-agent: *\nDisallow: /\n";
-    res.status(200).type("text/plain").send(body);
+    res.status(200).type("text/plain").send(robotsTxt(env));
   });
 
   return router;
@@ -40,6 +47,15 @@ export function opsRouter(env: Env = process.env): Router {
 function configuredSecurityContact(): string | undefined {
   const { value, isPlaceholder } = BUSINESS_DETAILS.securityContact;
   return isPlaceholder ? undefined : value;
+}
+
+/**
+ * The security.txt body from SECURITY_CONTACT or the business-details contact, or undefined when
+ * neither is a valid address (the static `public/.well-known/security.txt` then stands).
+ */
+export function securityTxtBody(env: Env, now: Date): string | undefined {
+  const contact = normaliseSecurityContact(env.SECURITY_CONTACT ?? configuredSecurityContact());
+  return contact ? buildSecurityTxt(contact, now) : undefined;
 }
 
 /**
@@ -54,12 +70,12 @@ export function securityTxtRouter(
   const router = express.Router();
 
   router.get("/.well-known/security.txt", (_req, res, next) => {
-    const contact = normaliseSecurityContact(env.SECURITY_CONTACT ?? configuredSecurityContact());
-    if (!contact) {
+    const body = securityTxtBody(env, now());
+    if (body === undefined) {
       next();
       return;
     }
-    res.status(200).type("text/plain").send(buildSecurityTxt(contact, now()));
+    res.status(200).type("text/plain").send(body);
   });
 
   return router;

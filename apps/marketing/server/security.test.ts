@@ -7,6 +7,7 @@ import {
   genericServerError,
   injectThemeNonce,
   resolveAppUrl,
+  securityHeaders,
   setStaticCacheHeaders,
   THEME_MARKER,
 } from "./security";
@@ -40,6 +41,34 @@ describe("buildCsp", () => {
     expect(prod).toContain("frame-ancestors 'none'");
     expect(prod).toContain("object-src 'none'");
     expect(prod).toContain("upgrade-insecure-requests");
+  });
+
+  it("the static build's script-src is 'self' plus each inline script hash, no nonce", () => {
+    const hashed = buildCsp({ isProd: true, scriptHashes: ["sha256-a", "sha256-b"] });
+    expect(directive(hashed, "script-src")).toEqual(["'self'", "'sha256-a'", "'sha256-b'"]);
+    // Every other directive matches the nonce policy.
+    expect(hashed.replace(/script-src [^;]*/, "")).toBe(prod.replace(/script-src [^;]*/, ""));
+  });
+
+  it("a site with no inline script allows only same-origin scripts", () => {
+    expect(directive(buildCsp({ isProd: true, scriptHashes: [] }), "script-src")).toEqual([
+      "'self'",
+    ]);
+  });
+
+  it("refuses a production policy with neither a nonce nor hashes, so inline scripts never fail silently", () => {
+    expect(() => buildCsp({ isProd: true })).toThrow("needs a nonce or the inline script hashes");
+  });
+
+  it("securityHeaders is the one header list both modes send, with the given policy", () => {
+    expect(securityHeaders("default-src 'self'")).toEqual({
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Content-Security-Policy": "default-src 'self'",
+      "X-Frame-Options": "DENY",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    });
   });
 
   it("development keeps eval, inline scripts and websockets for Vite HMR", () => {

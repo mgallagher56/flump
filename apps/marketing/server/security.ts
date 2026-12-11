@@ -24,18 +24,30 @@ export function resolveAppUrl(env: Env = process.env): string {
 
 interface CspOptions {
   isProd: boolean;
-  /** Per-request nonce; required in production. */
+  /** Per-request nonce: the server's production mode. */
   nonce?: string;
+  /**
+   * `sha256-...` sources for every inline script, worked out at build time: the static site's
+   * production mode (server/staticSite.ts). Used when there is no nonce.
+   */
+  scriptHashes?: ReadonlyArray<string>;
 }
 
 /**
- * Production: all scripts are same-origin or carry the nonce, and the marketing site makes
- * no cross-origin fetches, so script-src and connect-src are tight. Development keeps the
- * relaxed policy Vite HMR needs (inline and eval scripts, websockets).
+ * Production: all scripts are same-origin or carry the nonce (server) or match a build-time hash
+ * (static site), and the marketing site makes no cross-origin fetches, so script-src and
+ * connect-src are tight. Neither production form allows 'unsafe-inline' scripts. Development keeps
+ * the relaxed policy Vite HMR needs (inline and eval scripts, websockets).
  */
-export function buildCsp({ isProd, nonce }: CspOptions): string {
+export function buildCsp({ isProd, nonce, scriptHashes }: CspOptions): string {
+  if (isProd && !nonce && !scriptHashes) {
+    throw new Error("A production CSP needs a nonce or the inline script hashes");
+  }
+  const inlineSources = nonce
+    ? [`'nonce-${nonce}'`]
+    : (scriptHashes ?? []).map((hash) => `'${hash}'`);
   const scriptSrc = isProd
-    ? `script-src 'self' 'nonce-${nonce}'`
+    ? ["script-src 'self'", ...inlineSources].join(" ")
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:";
   const connectSrc = isProd ? "connect-src 'self'" : "connect-src 'self' https: ws:";
   return [
@@ -54,6 +66,25 @@ export function buildCsp({ isProd, nonce }: CspOptions): string {
 }
 
 /**
+ * The response headers every page and file carries, in both modes: the server sets them per
+ * request (server.ts) and the static build writes them to the host's `_headers` file
+ * (server/staticSite.ts). One list, so the two modes cannot drift.
+ */
+export function securityHeaders(csp: string) {
+  return {
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Content-Security-Policy": csp,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  } as const satisfies Readonly<Record<string, string>>;
+}
+
+/** Year-long immutable caching for Vite's content-hashed `/assets/*` files. */
+export const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
+
+/**
  * sirv `setHeaders`: Vite's `/assets/*` files have a content hash in the name, so they can be
  * cached for a year. Everything else (favicon, illustrations, /.well-known) keeps sirv's default.
  */
@@ -62,7 +93,7 @@ export function setStaticCacheHeaders(
   pathname: string,
 ): void {
   if (pathname.startsWith("/assets/")) {
-    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.setHeader("Cache-Control", IMMUTABLE_CACHE);
   }
   // sirv's type table has no .ico, and with nosniff a browser drops an icon sent with no type.
   if (pathname.endsWith(".ico")) {

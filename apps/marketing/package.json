@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "bun server.ts",
     "start": "NODE_ENV=production bun server.ts",
-    "build": "bun run build:client && bun run build:server && bun run build:brand-book && bun ../../scripts/check-launch-placeholders.ts dist",
+    "build": "bun run build:client && bun run build:server && bun run build:brand-book && bun run build:static && bun ../../scripts/check-launch-placeholders.ts dist",
     "build:client": "vp build --outDir dist/client",
     "build:server": "vp build --ssr src/entry-server.tsx --outDir dist/server",
     "build:brand-book": "bun server/copyBrandBook.ts",
+    "build:static": "bun server/prerender.ts",
     "lint": "bun ../../scripts/lint.ts .",
     "format": "vp fmt .",
     "test": "vp test run",

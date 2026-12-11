@@ -75,3 +75,49 @@ describe("environment overrides and drain values", () => {
     expect(load("marketing").deploy?.drainingSeconds).toBe(0);
   });
 });
+
+// The marketing site as a static Railway website (apps/marketing/server/prerender.ts): Railpack
+// runs the same build as the Dockerfile and the edge serves apps/marketing/dist/static.
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
+describe("railway.website.json (marketing static site)", () => {
+  const raw = read("apps/marketing/railway.website.json");
+  const cfg: unknown = JSON.parse(raw);
+  const buildCommand =
+    isObject(cfg) &&
+    "build" in cfg &&
+    isObject(cfg.build) &&
+    "buildCommand" in cfg.build &&
+    typeof cfg.build.buildCommand === "string"
+      ? cfg.build.buildCommand
+      : "<none>";
+
+  test("builds with Railpack and has no start command, so no container runs", () => {
+    expect(cfg).toMatchObject({ build: { builder: "RAILPACK" } });
+    expect(cfg).not.toHaveProperty("deploy");
+  });
+
+  test("runs the marketing build, whose last steps write dist/static and run the launch guard", () => {
+    expect(buildCommand).toContain("bun turbo run build --filter=marketing...");
+    const pkg: unknown = JSON.parse(read("apps/marketing/package.json"));
+    expect(pkg).toMatchObject({
+      scripts: {
+        build: expect.stringMatching(
+          /bun run build:static && bun \.\.\/\.\.\/scripts\/check-launch-placeholders\.ts dist$/,
+        ),
+        "build:static": "bun server/prerender.ts",
+      },
+    });
+  });
+
+  test("the Dockerfile runs the same build", () => {
+    expect(read("apps/marketing/Dockerfile")).toContain(buildCommand);
+  });
+
+  test("has no variables and nothing secret-like", () => {
+    expect(cfg).not.toHaveProperty("variables");
+    for (const re of SECRET_LIKE) {
+      expect(raw).not.toMatch(re);
+    }
+  });
+});

@@ -7,7 +7,19 @@
   "tasks": {
     // The build copies the brand book from docs/brand (server/copyBrandBook.ts), so a regenerated
     // book must not leave a cached build that serves the old one.
+    // The static build (server/prerender.ts) bakes these into dist/static: turbo's strict env mode
+    // would hide them from the task, and a cached build must not outlive a change to one.
     "build": {
+      "env": [
+        "FLUMP_LAUNCH",
+        "ALLOW_INDEXING",
+        "SITE_URL",
+        "VITE_APP_URL",
+        "APP_URL",
+        "SECURITY_CONTACT",
+        "ANALYTICS_MODE",
+        "ANALYTICS_NOTICE_URL"
+      ],
       "inputs": [
         "$TURBO_DEFAULT$",
         ".env*",
