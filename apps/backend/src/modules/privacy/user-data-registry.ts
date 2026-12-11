@@ -11,6 +11,7 @@ import { BetaInvite } from "../../entities/beta-invite.entity";
 import { BetaMember } from "../../entities/beta-member.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { Consent } from "../../entities/consent.entity";
+import { FeedbackReport } from "../../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../../entities/household-invitation.entity";
 import { HouseholdMember } from "../../entities/household-member.entity";
 import { IdempotencyKey } from "../../entities/idempotency-key.entity";
@@ -971,6 +972,52 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         excludedAccountIds: "retirement-plan",
       },
       notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+    },
+  }),
+  table({
+    entity: FeedbackReport,
+    key: "feedbackReports",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: [
+        "id",
+        "kind",
+        "message",
+        "source",
+        "appVersion",
+        "platform",
+        "status",
+        "githubIssueUrl",
+        "trelloCardUrl",
+        "createdAt",
+        "updatedAt",
+      ],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "keep",
+      reason: "a note the person sent to Flump about the app, not financial data",
+    },
+    valueMap: {
+      noUserFacts:
+        "notes the person sent about the app (Send feedback) and the owner's triage, not a fact about their money",
+      columns: [
+        "id",
+        "userId",
+        "kind",
+        "message",
+        "source",
+        "appVersion",
+        "platform",
+        "status",
+        "githubIssueUrl",
+        "trelloCardUrl",
+        "createdAt",
+        "updatedAt",
+      ],
     },
   }),
   table({

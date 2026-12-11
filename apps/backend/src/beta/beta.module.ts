@@ -15,5 +15,7 @@ import { BetaAdminController, BetaInvitesController } from "./beta.controller";
   imports: [TypeOrmModule.forFeature([BetaMember]), IdentityModule],
   controllers: [BetaInvitesController, BetaAdminController],
   providers: [BetaPeopleService, BetaInvitesService, BetaAdminGuard],
+  // The feedback inbox sits behind the same admin gate and shows senders' emails the same way.
+  exports: [BetaPeopleService, BetaAdminGuard],
 })
 export class BetaModule {}

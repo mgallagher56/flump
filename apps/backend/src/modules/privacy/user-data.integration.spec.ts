@@ -351,6 +351,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        VALUES ($1, $2, '2026-11-20T10:00:00Z')`,
       [createHash("sha256").update(randomBytes(32)).digest("hex"), userId],
     );
+    // Send feedback: a note the person sent.
+    await m.query(
+      `INSERT INTO feedback_reports (user_id, kind, message, source, app_version, platform)
+       VALUES ($1, 'idea', $2, 'app.budget', '1.4.0', 'web')`,
+      [userId, `${label} feedback note`],
+    );
     await m.save(
       m.create(UserProfile, {
         userId,
@@ -1093,6 +1099,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(text).not.toContain(USER_B);
     expect(text).not.toMatch(/\bB (saver|Bank|coffee|rent|desk|Claude)\b/);
     expect(text).not.toContain("BFirst");
+    expect(text).not.toContain("B feedback note");
+    expect(doc.feedbackReports[0]).toMatchObject({
+      kind: "idea",
+      message: "A feedback note",
+      source: "app.budget",
+      status: "new",
+    });
     expect(text).not.toContain("B worse text");
     expect(text).not.toContain("SECRET");
     expect(text).not.toContain("idem-A");
@@ -1287,6 +1300,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       transactions: 0,
       user_profiles: 1,
       work_log_entries: 0,
+      // A note sent about the app is not financial data: a reset keeps it.
+      feedback_reports: 1,
     });
     const profile = await repo(UserProfile).findOneByOrFail({ userId: USER_A });
     expect(profile).toMatchObject({

@@ -360,6 +360,7 @@ describe("AccountExportDocument (BE-04)", () => {
     invoicingSettings: [],
     workLogEntries: [],
     invoices: [],
+    feedbackReports: [],
   };
 
   it("accepts an empty export and requires every section", () => {
