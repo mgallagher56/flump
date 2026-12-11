@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { etagFor, MAX_GOALS_PER_USER } from "@flump/api-contract";
+import { etagFor, MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-contract";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -12,6 +12,7 @@ import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
+import { accountHandler } from "../finance/account-change.handler";
 import { balanceHandler } from "../snapshots/balance-change.handler";
 import { londonDate, londonYearMonth, monthKey } from "../snapshots/london-date";
 import { ImportsService } from "./imports.service";
@@ -63,6 +64,32 @@ interface DetailRow {
   source: string;
   updatedAt: Date;
 }
+
+type StagedRow = StageChangesInput["changes"][number];
+
+/** An account edit as an agent stages it, at the version read. */
+const edit = (
+  ref: string,
+  row: { id: string; updatedAt: Date },
+  fields: StagedRow["fields"],
+): StagedRow => ({
+  ref,
+  kind: "account",
+  action: "edit",
+  targetId: row.id,
+  version: etagFor(row.updatedAt),
+  fields,
+});
+
+/** A balance edit as an agent stages it, at the version read. */
+const balanceEdit = (ref: string, row: DetailRow, value: number): StagedRow => ({
+  ref,
+  kind: "balance",
+  action: "edit",
+  targetId: String(row.id),
+  version: etagFor(row.updatedAt),
+  fields: { value },
+});
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "agent change sets over accounts, balances and savings goals (real Postgres)",
@@ -116,6 +143,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
          FROM account_details WHERE account_id = $1 ORDER BY year, month`,
         [accountId],
       );
+
+    /** An account's months as [month, value] pairs, oldest first. */
+    const values = async (accountId: string) =>
+      (await details(accountId)).map((d) => [d.month, d.value]);
 
     const insertAccount = async (
       userId: string,
@@ -958,6 +989,422 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [other.id, 800, "Holiday"],
         ]);
         expect(must(back[1]).createdAt).toEqual(other.createdAt);
+      });
+    });
+
+    describe("review fixes", () => {
+      it("refuses a bank-connected account's type change at staging, review, commit and under the lock", async () => {
+        const now = new Date();
+        const bank = await insertAccount(OWNER_ID, { type: "Current", connected: true });
+        const card = await insertAccount(OWNER_ID, {
+          type: "Credit Card",
+          balance: -200,
+          connected: true,
+        });
+        const staged = await stage(
+          "bank-type",
+          [
+            edit("t", bank, { type: "Credit Card" }),
+            // Details the bank never sends stay the user's to change, as the account form allows.
+            edit("r", card, { interestRate: 19.9, creditLimit: 2000 }),
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([{ ref: "t", code: "bank_connected", field: "type" }]);
+
+        // Connected after staging: review flags it and the commit refuses it.
+        const manual = await insertAccount(OWNER_ID, { type: "Current", balance: 300 });
+        const later = await stage("bank-type-later", [edit("t", manual, { type: "Saving" })], now);
+        expect(later.changeErrors).toEqual([]);
+        const [c]: Array<{ id: string }> = await ds.query(
+          `INSERT INTO bank_connections (user_id, institution_id) VALUES ($1, 'later-type') RETURNING id`,
+          [OWNER_ID],
+        );
+        // Straight to the column, so the account's version (the change's claim) stays.
+        await ds.query(`UPDATE accounts SET connection_id = $2 WHERE id = $1`, [
+          manual.id,
+          must(c, "connection").id,
+        ]);
+        const preview = await svc.preview(OWNER_ID, later.batchId, {}, now);
+        expect(preview.changes.map((x) => [x.status, x.code])).toEqual([
+          ["conflict", "bank_connected"],
+        ]);
+        const error = await caught(
+          svc.commit(OWNER_ID, later.batchId, { rows: ["t"] }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          conflicts: [{ ref: "t", code: "bank_connected" }],
+        });
+        // The write itself, past every earlier check, under the account's row lock.
+        const fresh = must(await account(manual.id));
+        const locked = await caught(
+          ds.transaction((em) =>
+            accountHandler.applyEdit(em, OWNER_ID, manual.id, { type: "Saving" }, fresh.updatedAt),
+          ),
+          ConflictException,
+        );
+        expect(changeRefusalOf(locked)).toBe("bank_connected");
+        expect(must(await account(manual.id)).type).toBe("Current");
+        // Any other detail still saves under the lock.
+        await ds.transaction((em) =>
+          accountHandler.applyEdit(em, OWNER_ID, manual.id, { interestRate: 2 }, fresh.updatedAt),
+        );
+        expect(must(await account(manual.id)).interestRate).toBe(2);
+      });
+
+      it("undoes a type change to a debt with every month's sign and the balance as they were", async () => {
+        const now = new Date();
+        // A current account in credit in January and overdrawn in February, balance 300.
+        const current = await insertAccount(OWNER_ID, { type: "Current", balance: 300 });
+        await insertDetail(OWNER_ID, current.id, 2026, 1, 500);
+        await insertDetail(OWNER_ID, current.id, 2026, 2, -200);
+        const staged = await stage("type-debt", [edit("t", current, { type: "Credit Card" })], now);
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        // A credit card stores every amount negative: 500 -> -500, 300 -> -300.
+        expect(await values(current.id)).toEqual([
+          [1, -500],
+          [2, -200],
+        ]);
+        expect(must(await account(current.id)).balance).toBe(-300);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        // Back exactly: January in credit again, February overdrawn, balance 300.
+        expect(must(await account(current.id))).toMatchObject({ type: "Current", balance: 300 });
+        expect(await values(current.id)).toEqual([
+          [1, 500],
+          [2, -200],
+        ]);
+      });
+
+      it("undoes Saving to Loan exactly, keeping a month changed since", async () => {
+        const now = new Date();
+        // A saver overdrawn by 50 in January (an asset may be), 700 in February and March.
+        const saver = await insertAccount(OWNER_ID, { type: "Saving", balance: 700 });
+        await insertDetail(OWNER_ID, saver.id, 2026, 1, -50);
+        await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
+        await insertDetail(OWNER_ID, saver.id, 2026, 3, 700);
+        const staged = await stage("type-loan", [edit("t", saver, { type: "Loan" })], now);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        expect(await values(saver.id)).toEqual([
+          [1, -50],
+          [2, -700],
+          [3, -700],
+        ]);
+        // The user corrects March on the loan since (a newer version): theirs, so it stays.
+        await ds.query(
+          `UPDATE account_details SET value = -650, updated_at = now() + interval '1 second'
+            WHERE account_id = $1 AND month = 3`,
+          [saver.id],
+        );
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        // January -50 again (a plain re-sign would give +50), February 700; March is the
+        // user's -650, re-signed with the account back to a saver: 650.
+        expect(await values(saver.id)).toEqual([
+          [1, -50],
+          [2, 700],
+          [3, 650],
+        ]);
+        expect(must(await account(saver.id))).toMatchObject({ type: "Saving", balance: 700 });
+      });
+
+      it("undoes a type change with a balance edit of the same month (P10)", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { type: "Saving", balance: 700 });
+        await insertDetail(OWNER_ID, saver.id, 2026, 1, 500);
+        const feb = await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
+        const staged = await stage(
+          "p10-type-and-month",
+          [edit("t", saver, { type: "Loan" }), balanceEdit("b", feb, 650)],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        expect(await values(saver.id)).toEqual([
+          [1, -500],
+          [2, -650],
+        ]);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 2, removed: 0, kept: 0 });
+        expect(await values(saver.id)).toEqual([
+          [1, 500],
+          [2, 700],
+        ]);
+        expect(must(await account(saver.id))).toMatchObject({ type: "Saving", balance: 700 });
+      });
+
+      it("keeps a balance undo cleanly when the account was changed since (P11)", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { type: "Saving", balance: 500 });
+        const jan = await insertDetail(OWNER_ID, saver.id, 2026, 1, 500);
+        const staged = await stage(
+          "p11-account-changed",
+          [edit("t", saver, { type: "Loan" }), balanceEdit("b", jan, 400)],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t", "b"] }, now);
+        // The user edits the account since: its undo is kept; the balance undo puts back the
+        // value as the commit's write found it (-500 on the loan), not the staged 500.
+        await ds.query(
+          `UPDATE accounts SET interest_rate = 3, updated_at = now() + interval '1 second' WHERE id = $1`,
+          [saver.id],
+        );
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 1 });
+        expect(await values(saver.id)).toEqual([[1, -500]]);
+      });
+
+      it("keeps a balance undo whose value the account's type would now refuse", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { type: "Saving", balance: 600 });
+        const jan = await insertDetail(OWNER_ID, saver.id, 2026, 1, 500);
+        // February is newer, so the balance follows it and only the deferred month check sees
+        // January's sign.
+        await insertDetail(OWNER_ID, saver.id, 2026, 2, 600);
+        const staged = await stage("sign-kept-on-loan", [balanceEdit("b", jan, 400)], now);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["b"] }, now);
+        // The account became a loan since, its month re-signed without a new version: putting
+        // 500 back on a loan would break the sign rule at commit, so the undo keeps the month.
+        await ds.query(`UPDATE account_details SET value = -abs(value) WHERE account_id = $1`, [
+          saver.id,
+        ]);
+        await ds.query(`UPDATE accounts SET type = 'Loan', balance = -600 WHERE id = $1`, [
+          saver.id,
+        ]);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(await values(saver.id)).toEqual([
+          [1, -400],
+          [2, -600],
+        ]);
+      });
+
+      it("never writes a student loan's plan back to the profile when the edit left it", async () => {
+        const now = new Date();
+        await ds.query(
+          `INSERT INTO user_profiles (user_id, student_loan_plans) VALUES ($1, 'PLAN_2')`,
+          [OWNER_ID],
+        );
+        const loan = await insertAccount(OWNER_ID, { type: "Student Loan", balance: -9000 });
+        await ds.query(`UPDATE accounts SET student_loan_plan = 'PLAN_2' WHERE id = $1`, [loan.id]);
+        const fresh = must(await account(loan.id));
+        const staged = await stage("plan-left", [edit("r", fresh, { interestRate: 6.2 })], now);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        // The user clears the plan on the profile since: the undo must not bring it back.
+        await ds.query(`UPDATE user_profiles SET student_loan_plans = NULL WHERE user_id = $1`, [
+          OWNER_ID,
+        ]);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(must(await account(loan.id)).interestRate).toBeNull();
+        const rows: Array<{ p: string | null }> = await ds.query(
+          `SELECT student_loan_plans AS p FROM user_profiles WHERE user_id = $1`,
+          [OWNER_ID],
+        );
+        expect(must(rows[0]).p).toBeNull();
+      });
+
+      it("keeps a converted current account's 0% date through a type change and its undo", async () => {
+        const now = new Date();
+        const current = await insertAccount(OWNER_ID, { type: "Current", balance: -100 });
+        await ds.query(
+          `UPDATE accounts SET promo_zero_percent_until = '2027-03-31' WHERE id = $1`,
+          [current.id],
+        );
+        const fresh = must(await account(current.id));
+        const staged = await stage("promo-date-kept", [edit("t", fresh, { type: "Saving" })], now);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        const rows: Array<{ type: string; promo: string | null }> = await ds.query(
+          `SELECT type, promo_zero_percent_until::text AS promo FROM accounts WHERE id = $1`,
+          [current.id],
+        );
+        expect(rows).toEqual([{ type: "Current", promo: "2027-03-31" }]);
+      });
+
+      it("refuses a balance delete of a bank-connected account under the account's lock", async () => {
+        const bank = await insertAccount(OWNER_ID, { connected: true });
+        const row = await insertDetail(OWNER_ID, bank.id, 2026, 1, 800, "connected");
+        const error = await caught(
+          ds.transaction((em) =>
+            balanceHandler.applyDelete(em, OWNER_ID, String(row.id), row.updatedAt),
+          ),
+          ConflictException,
+        );
+        expect(changeRefusalOf(error)).toBe("bank_connected");
+        expect(await values(bank.id)).toEqual([[1, 800]]);
+      });
+
+      it("flags clashes inside the set: a month added twice, goal adds past a cap, a goal on a type that takes none", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        for (let i = 0; i < MAX_GOALS_PER_ACCOUNT - 1; i++) {
+          await insertGoal(OWNER_ID, saver.id, 100 + i);
+        }
+        const other = await insertAccount(OWNER_ID, { name: "Other saver" });
+        const staged = await stage(
+          "in-set-clashes",
+          [
+            {
+              ref: "a1",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id, month: "2026-03", value: 10 },
+            },
+            {
+              ref: "a2",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id.toUpperCase(), month: "2026-03", value: 20 },
+            },
+            // One place left on the account: the first goal add takes it.
+            {
+              ref: "g1",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: saver.id, targetAmount: 1 },
+            },
+            {
+              ref: "g2",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: saver.id, targetAmount: 2 },
+            },
+            edit("t", other, { type: "Current" }),
+            {
+              ref: "g3",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: other.id, targetAmount: 3 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "a2", code: "month_recorded", field: "month" },
+          { ref: "g2", code: "locked" },
+          { ref: "g3", code: "invalid_fields", field: "accountId" },
+        ]);
+
+        // A goal add staged before the type change: review flags the goal add.
+        const third = await insertAccount(OWNER_ID, { name: "Third saver" });
+        const first = await stage(
+          "in-set-goal-first",
+          [
+            {
+              ref: "g",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: third.id, targetAmount: 3 },
+            },
+          ],
+          now,
+        );
+        const second = await svc.stageChanges(
+          OWNER_ID,
+          {
+            batchId: first.batchId,
+            idempotencyKey: "in-set-type-second",
+            changes: [edit("t", third, { type: "Current" })],
+          },
+          now,
+        );
+        expect(second.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, first.batchId, {}, now);
+        expect(preview.changes.map((x) => [x.ref, x.status, x.code ?? null])).toEqual([
+          ["g", "conflict", "invalid_fields"],
+          ["t", "ready", null],
+        ]);
+      });
+
+      it("refuses a balance on an account the set deletes, whatever the id's case", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        const staged = await stage(
+          "case-parent",
+          [
+            { ref: "d", kind: "account", action: "delete", targetId: saver.id },
+            {
+              ref: "b",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id.toUpperCase(), month: "2026-03", value: 10 },
+            },
+            {
+              ref: "g",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: saver.id.toUpperCase(), targetAmount: 5 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors.map((e) => [e.ref, e.code])).toEqual([
+          ["b", "deleted_in_set"],
+          ["g", "deleted_in_set"],
+        ]);
+      });
+
+      it("refuses a balance edit that the sign rule makes the same value", async () => {
+        const now = new Date();
+        const loan = await insertAccount(OWNER_ID, { type: "Loan", balance: -500 });
+        const jan = await insertDetail(OWNER_ID, loan.id, 2026, 1, -500);
+        const staged = await stage("same-signed", [balanceEdit("b", jan, 500)], now);
+        expect(staged.changeErrors).toEqual([{ ref: "b", code: "no_change" }]);
+      });
+
+      it("undoes an add back to the balance it replaced while the balance still holds the add", async () => {
+        const now = new Date();
+        // A balance of 1000 saved since January's 800 was recorded (the newest record is older).
+        const saver = await insertAccount(OWNER_ID, { balance: 1000 });
+        await insertDetail(OWNER_ID, saver.id, 2026, 1, 800);
+        const staged = await stage(
+          "add-undo-balance",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id, month: "2026-03", value: 950 },
+            },
+          ],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        expect(must(await account(saver.id)).balance).toBe(950);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 1, kept: 0 });
+        // 1000, the balance before the add, not January's 800.
+        expect(must(await account(saver.id)).balance).toBe(1000);
+      });
+
+      it("refuses an account delete whose undo could not put it back", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        // More Self Assessment records name the account than an undo snapshot holds.
+        await ds.query(
+          `INSERT INTO tax_records (user_id, type, source, category, name, amount, date, account_id)
+           SELECT $1, 'income', 'savings', 'interest', 'Interest ' || n, 1, '2026-01-01', $2
+             FROM generate_series(1, 1001) AS n`,
+          [OWNER_ID, saver.id],
+        );
+        const staged = await stage(
+          "delete-too-many",
+          [{ ref: "d", kind: "account", action: "delete", targetId: saver.id }],
+          now,
+        );
+        const error = await caught(
+          svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          conflicts: [{ ref: "d", code: "invalid_fields" }],
+        });
+        expect(await account(saver.id)).toBeDefined();
       });
     });
 

@@ -2,6 +2,7 @@ import "reflect-metadata";
 import {
   CreateAccountResponse,
   CreateMcpTokenResponse,
+  etagFor,
   McpInputResponse,
   TaxRecordResponse,
 } from "@flump/api-contract";
@@ -21,6 +22,7 @@ import { AgentDataService } from "../../src/modules/agent/agent-data.service";
 import { McpImportsAdapter } from "../../src/modules/agent/mcp-imports.adapter";
 import { McpService } from "../../src/modules/agent/mcp.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { must } from "../../src/testing/must";
 import {
   arrayField,
   booleanField,
@@ -267,6 +269,47 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     const asB = await callTool(patB.rawToken, "list_accounts");
     expect(asB.text).not.toContain("1204.5");
     expect(asB.body.result.accounts).toEqual([]);
+  });
+
+  it("list_accounts gives each account its version and whether a bank is connected, never the connection", async () => {
+    const manual = await createAccount(h.tokens.a, { name: "Manual", type: "Saving", balance: 10 });
+    const banked = await createAccount(h.tokens.a, {
+      name: "Banked",
+      type: "Current",
+      balance: 20,
+    });
+    const [c]: Array<{ id: string }> = await h.dataSource.query(
+      `INSERT INTO bank_connections (user_id, institution_id) VALUES ($1, 'authz-bank') RETURNING id`,
+      [USER_A],
+    );
+    const connectionId = must(c, "connection").id;
+    await h.dataSource.query(`UPDATE accounts SET connection_id = $2 WHERE id = $1`, [
+      banked,
+      connectionId,
+    ]);
+    const stored: Array<{ id: string; updatedAt: Date }> = await h.dataSource.query(
+      `SELECT id, updated_at AS "updatedAt" FROM accounts WHERE id = ANY($1::uuid[])`,
+      [[manual, banked]],
+    );
+    const versionOf = (id: string) =>
+      etagFor(
+        must(
+          stored.find((row) => row.id === id),
+          "stored account",
+        ).updatedAt,
+      );
+
+    const res = await callTool(patA.rawToken, "list_accounts");
+    const rows: Array<{ version?: string; bankConnected: boolean; balanceGbp: number }> =
+      res.body.result.accounts;
+    const byBalance = (gbp: number) =>
+      must(
+        rows.find((r) => r.balanceGbp === gbp),
+        "row",
+      );
+    expect(byBalance(10)).toMatchObject({ version: versionOf(manual), bankConnected: false });
+    expect(byBalance(20)).toMatchObject({ version: versionOf(banked), bankConnected: true });
+    expect(res.text).not.toContain(connectionId);
   });
 
   it("list_accounts stays anonymised when names are stored encrypted (E36 H4)", async () => {

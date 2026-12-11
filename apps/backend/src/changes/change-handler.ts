@@ -64,7 +64,7 @@ export function changeRefusalOf(error: unknown): DomainRefusalCode | null {
  */
 export interface FieldsRefusal {
   field?: string;
-  code?: "stale_target" | "locked" | "home_pair_type" | DomainRefusalCode;
+  code?: "stale_target" | "locked" | "home_pair_type" | "no_change" | DomainRefusalCode;
 }
 
 /**
@@ -197,6 +197,19 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * row and the commit refuses it up front rather than failing part way. Reads only.
    */
   recheck?(
+    em: EntityManager,
+    userId: string,
+    change: StagedChange,
+    scope: ChangeScope,
+  ): Promise<FieldsRefusal | null>;
+  /**
+   * Optional: a rule over the change set as a whole, which no single row breaks alone (two balance
+   * adds for the same month, goal adds that together pass a cap). `scope.changes` holds the set in
+   * staged order; a row is refused only for the rows before it, so the first of a clashing pair
+   * stays. Called at staging (the set staged so far, this row last), and at review and commit for
+   * adds and edits. Reads only.
+   */
+  checkSet?(
     em: EntityManager,
     userId: string,
     change: StagedChange,

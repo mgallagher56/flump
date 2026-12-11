@@ -135,7 +135,7 @@ function takesCreditLimit(type: string | undefined): boolean {
 }
 
 /** The 0% end date: cards only, never a current account. */
-function takesPromoDate(type: string | undefined): boolean {
+export function takesPromoDate(type: string | undefined): boolean {
   return Boolean(type && (PROMO_RATE_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
 }
 
@@ -732,15 +732,17 @@ export async function deleteAccountIn(
  * An agent change set's delete of one of the user's accounts (owner, 10 Dec 2026): at `expected`
  * only, claimed before the row is read (412 when stale, 404 when not the user's). A bank-connected
  * account, or a property with a mortgage linked to it, is refused with a 409 and nothing is
- * deleted. Otherwise everything it deletes is read as stored, then `deleteAccountIn` deletes it
- * as the route does, so an undo can put the account back with its full history.
+ * deleted. Otherwise everything it deletes is read as stored and handed to `prepare` (which builds what
+ * the caller keeps, and throws to refuse the delete), then `deleteAccountIn` deletes it as the route does, so an undo can put the
+ * account back with its full history.
  */
-export async function deleteAccountForChangeIn(
+export async function deleteAccountForChangeIn<T>(
   em: EntityManager,
   userId: string,
   id: string,
   expected: Date,
-): Promise<DeletedAccount> {
+  prepare: (deleted: DeletedAccount) => T,
+): Promise<T> {
   const accounts = em.getRepository(Account);
   const claim = await claimVersion(accounts, { id, user_id: userId }, expected);
   if (claim === "missing") {
@@ -803,8 +805,7 @@ export async function deleteAccountForChangeIn(
       [id, userId],
     ),
   );
-  await deleteAccountIn(em, userId, id);
-  return {
+  const deleted: DeletedAccount = {
     account,
     storedName: name?.value ?? account.name,
     details: details.map((d) => ({
@@ -828,6 +829,11 @@ export async function deleteAccountForChangeIn(
     budgetLinks,
     taxLinks,
   };
+  // The caller's check of what an undo would need, before anything is deleted: a delete whose
+  // undo could not put the account back is refused, never made permanent.
+  const prepared = prepare(deleted);
+  await deleteAccountIn(em, userId, id);
+  return prepared;
 }
 
 /** A deleted account to put back, as its change-set snapshot holds it (dates as ISO strings). */
