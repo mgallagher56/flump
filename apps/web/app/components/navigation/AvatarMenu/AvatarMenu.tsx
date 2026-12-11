@@ -1,12 +1,12 @@
 import { Bot, Calculator, LogOut, MessageSquare, Settings, UserRound } from "@flump/icons/web";
 import { focusWithoutJump, Icon } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import type { FC, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link } from "react-router";
+import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
 import { useHydrated } from "~/hooks/useHydrated";
-import { APP_VERSION, feedbackMailto } from "~/utils/support";
 import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
@@ -24,6 +24,8 @@ interface AvatarMenuProps {
 const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // "Send feedback" opens a dialog (spec 11 Dec 2026); it outlives the menu, which closes first.
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -123,15 +125,19 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
             <Icon icon={Calculator} size="sm" />
             {t("calculators", "Calculators")}
           </Link>
-          <a
+          <button
+            aria-haspopup="dialog"
             className={item()}
-            href={feedbackMailto("app", APP_VERSION)}
             role="menuitem"
-            onClick={() => close(false)}
+            type="button"
+            onClick={() => {
+              close(false);
+              setFeedbackOpen(true);
+            }}
           >
             <Icon icon={MessageSquare} size="sm" />
             {t("sendFeedback", "Send feedback")}
-          </a>
+          </button>
           <div aria-hidden="true" className={divider()} />
           <Form action="/logout" method="post">
             <button className={item()} role="menuitem" type="submit">
@@ -141,6 +147,15 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
           </Form>
         </div>
       )}
+      {feedbackOpen ? (
+        <Suspense fallback={null}>
+          <LazySendFeedbackDialog
+            open
+            returnFocusTo={() => triggerRef.current}
+            onClose={() => setFeedbackOpen(false)}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 };

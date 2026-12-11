@@ -21,3 +21,15 @@ export const appFooterSpacing = cva({
     },
   },
 });
+
+/** "Send feedback" is a button that looks like the footer's links: no button chrome. */
+export const appFooterFeedbackButton = cva({
+  base: {
+    appearance: "none",
+    backgroundColor: "transparent",
+    borderWidth: "0",
+    padding: "0",
+    cursor: "pointer",
+    fontFamily: "inherit",
+  },
+});

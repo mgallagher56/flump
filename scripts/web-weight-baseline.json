@@ -67,6 +67,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.feedback": {
+      "baseline": {
+        "firstLoadJsGzip": 281480,
+        "cssGzip": 45236
+      }
+    },
     "routes/app.imports._index": {
       "baseline": {
         "firstLoadJsGzip": 360311,

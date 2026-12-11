@@ -119,7 +119,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
 
       {isBetaAdmin ? (
         <PageSection
-          description="Create invite links and choose who can use Flump during the private test."
+          description="Create invite links, choose who can use Flump during the private test and read feedback."
           icon={UserPlus}
           id="settings-invites"
           title="Invites"
@@ -128,6 +128,9 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
           <Card grain="standard" className={sectionCard()}>
             <Button asChild variant="outline">
               <Link to="/app/invites">Manage invites</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/app/feedback">Open feedback inbox</Link>
             </Button>
           </Card>
         </PageSection>
