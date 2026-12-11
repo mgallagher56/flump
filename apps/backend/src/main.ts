@@ -33,7 +33,10 @@ async function bootstrap() {
   });
   // Close the TypeORM pool (and other providers) on SIGTERM/SIGINT.
   app.enableShutdownHooks();
-  await app.listen(env.PORT ?? 4000, "0.0.0.0");
+  // No host: Node then listens on `::`, dual stack (IPv4 arrives as ::ffff:a.b.c.d), or on
+  // 0.0.0.0 where the machine has no IPv6. "0.0.0.0" alone refused IPv6, and Railway's private
+  // network (the web server's BACKEND_INTERNAL_URL) is IPv6 only in legacy environments.
+  await app.listen(env.PORT ?? 4000);
 }
 
 // L7: a failed boot is logged (scrubbed), reported, flushed with a timeout and exits 1.

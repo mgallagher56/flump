@@ -185,6 +185,7 @@ Key environment configurations:
 - `VITE_WORKOS_CLIENT_ID`: Your WorkOS client identifier.
 - `VITE_WORKOS_REDIRECT_URI`: OAuth callback URL (default: `http://localhost:5173/callback`).
 - `VITE_API_URL`: Backend API endpoint (default: `http://localhost:4000`).
+- `BACKEND_INTERNAL_URL` (web, optional, server-only): where the web server itself calls the backend, for example Railway's private network (`http://<backend>.railway.internal:<port>`). Unset falls back to `VITE_API_URL`, which stays the address people see.
 - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`: PostgreSQL credentials.
 
 Authentication environment contract (auth fails closed):
