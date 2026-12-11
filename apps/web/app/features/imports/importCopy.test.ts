@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { PREVIEW_ROWS } from "./fixtures";
 import {
+  CHANGES_UNDO_CONFIRM,
   changePlanSentence,
   changeReason,
   changesCommitLabel,
@@ -321,6 +322,10 @@ describe("change set copy", () => {
     expect(changesSavedSentence(1, 0)).toBe("1 change saved.");
     expect(conflictNotice(1)).toContain("1 entry has changed");
     expect(conflictNotice(2)).toContain("2 entries have changed");
+    // Undo keeps business details changed since, one by one, and puts the others back.
+    expect(CHANGES_UNDO_CONFIRM).toContain(
+      "For business details, each detail you have changed since stays and the others go back.",
+    );
   });
 
   it("says when a refused commit unticked drafts that need a change not ticked", () => {

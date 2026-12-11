@@ -303,6 +303,36 @@ describe("payment details in staged text", () => {
     expect(looksLikePaymentDetails(text)).toBe(false);
   });
 
+  it("reads a bare 8 digits as an account number except in a VAT number or beside company words", () => {
+    // A company registration number is 8 digits, like an account number.
+    expect(looksLikePaymentDetails("Studio Ltd (company no. 09876543)")).toBe(false);
+    expect(looksLikePaymentDetails("Studio Ltd, Company 09876543")).toBe(false);
+    expect(looksLikePaymentDetails("Reg 0987 6543")).toBe(false);
+    // A Danish VAT number is DK and 8 digits: not read as an account number in vatNumber only.
+    expect(looksLikePaymentDetails("DK12345678", "vatNumber")).toBe(false);
+    expect(looksLikePaymentDetails("DK12345678", "businessName")).toBe(true);
+    expect(looksLikePaymentDetails("DK12345678")).toBe(true);
+    // An account number with no company words is still flagged, in any field the check reads.
+    expect(looksLikePaymentDetails("acc 12345678")).toBe(true);
+    expect(looksLikePaymentDetails("acc 12345678", "businessAddress")).toBe(true);
+    // "reg" and "company" only as words: "regular" and "companyx" do not count.
+    expect(looksLikePaymentDetails("regular acc 12345678")).toBe(true);
+    // Sort codes and account words still count in a VAT number and beside company words.
+    expect(looksLikePaymentDetails("Sort code 123456", "vatNumber")).toBe(true);
+    expect(looksLikePaymentDetails("Company 09876543, sort 12-34-56")).toBe(true);
+  });
+
+  it("does not let a Hangul filler or other blank character split a number past the check", () => {
+    expect(looksLikePaymentDetails("1234\u31645678")).toBe(true);
+    expect(looksLikePaymentDetails("1234\uFFA05678")).toBe(true);
+    expect(looksLikePaymentDetails("1234\u115F5678")).toBe(true);
+    expect(looksLikePaymentDetails("1234\u28005678")).toBe(true);
+    expect(looksLikePaymentDetails("1234\u20285678")).toBe(true);
+    expect(looksLikePaymentDetails("1234\uE0005678")).toBe(true);
+    // A line break is a real separator: two short numbers on two lines are not an account number.
+    expect(looksLikePaymentDetails("1234\n5678")).toBe(false);
+  });
+
   it("checks IBAN check digits by mod 97", () => {
     // GB29 NWBK 6016 1331 9268 19: NWBK60161331926819GB29 as digits is 1 mod 97 (ISO 13616).
     expect(ibanCheckDigitsHold("GB29NWBK60161331926819")).toBe(true);
@@ -352,5 +382,14 @@ describe("payment details in staged text", () => {
       fields: [{ name: "clientName", before: null, after: "12345678", format: "text" as const }],
     };
     expect(paymentDetailFields(clientName)).toEqual([]);
+    // A VAT number of 8 digits is not read as an account number; the same text elsewhere is.
+    const vat = {
+      ...BUSINESS_DETAILS_ROW,
+      fields: [
+        { name: "vatNumber", before: null, after: "DK12345678", format: "text" as const },
+        { name: "businessName", before: null, after: "DK12345678", format: "text" as const },
+      ],
+    };
+    expect(paymentDetailFields(vat)).toEqual(["businessName"]);
   });
 });

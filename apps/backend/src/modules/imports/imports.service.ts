@@ -84,7 +84,7 @@ import {
   StageImportInput,
 } from "./imports.types";
 
-/** Row shapes of the raw queries below, as `pg` returns them (int4 as number). */
+/** How a staged change's confirmation is given at commit, and the refusal without it. */
 interface ConfirmationRule {
   /** The commit input flag the warning's confirm sends. */
   flag: "confirmBusinessDetails";
@@ -105,6 +105,7 @@ const CONFIRMATION_FLAGS: Record<ChangeConfirmation, ConfirmationRule> = {
   },
 };
 
+/** Row shapes of the raw queries below, as `pg` returns them (int4 as number). */
 const IdRow = z.object({ id: z.string() });
 const AnyRow = z.object({});
 const StampedRow = z.object({

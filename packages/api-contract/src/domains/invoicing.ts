@@ -77,14 +77,17 @@ export const INVOICING_BUSINESS_DETAIL_FIELDS = [
 ] as const;
 
 /**
- * Format characters (\p{Cf}: zero-width spaces and joiners, bidirectional overrides) and control
- * characters. In a business detail they can hide or reorder text, so the warning would show one
- * thing and the invoice print another. The address may keep line breaks (\n, \r), as the form's
- * text area takes them.
+ * Characters that can hide or reorder text: format characters (\p{Cf}: zero-width spaces and
+ * joiners, bidirectional overrides), control characters (\p{Cc}), the line and paragraph
+ * separators (\p{Zl}, \p{Zp}), private use characters (\p{Co}) and the fillers that draw as
+ * blank space (Hangul fillers U+115F, U+1160, U+3164, U+FFA0 and the blank Braille pattern
+ * U+2800). In a business detail they could make the warning show one thing and the invoice print
+ * another. The address may keep line breaks (\n, \r), as the form's text area takes them. The web
+ * review page's payment details check takes out the same set (importModel.ts, foldForCheck).
  */
-const HIDDEN_CHARACTER = /[\p{Cf}\p{Cc}]/u;
+const HIDDEN_CHARACTER = /[\p{Cf}\p{Cc}\p{Zl}\p{Zp}\p{Co}ᅟᅠㅤﾠ⠀]/u;
 
-/** True when the text holds a format or control character, line breaks aside when allowed. */
+/** True when the text holds a hidden character, line breaks aside when allowed. */
 function hasHiddenCharacter(text: string, lineBreaks: boolean): boolean {
   for (const ch of text) {
     if (HIDDEN_CHARACTER.test(ch) && !(lineBreaks && (ch === "\n" || ch === "\r"))) {
@@ -98,10 +101,7 @@ function hasHiddenCharacter(text: string, lineBreaks: boolean): boolean {
 const agentText = <T extends z.ZodType<string, string>>(rule: T, lineBreaks = false) =>
   z
     .string()
-    .refine(
-      (text) => !hasHiddenCharacter(text, lineBreaks),
-      "must not contain control or format characters",
-    )
+    .refine((text) => !hasHiddenCharacter(text, lineBreaks), "must not contain hidden characters")
     .pipe(rule)
     .nullable()
     .optional();
