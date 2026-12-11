@@ -1,7 +1,7 @@
 import { FEEDBACK_MESSAGE_MAX } from "@flump/api-contract";
 import type { FeedbackKind } from "@flump/api-contract";
 import { useMemo, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { AccessibilityInfo, Platform, View } from "react-native";
 import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "../../copy/feedback";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -30,6 +30,8 @@ export interface SendFeedbackFormProps {
   initialKind?: FeedbackKind | null;
   initialMessage?: string;
   onSubmit: (values: SendFeedbackValues) => void;
+  /** The kind or the message changed: a failed send's alert goes (back to editing). */
+  onEdit?: () => void;
   onClose: () => void;
   /** Defaults to "send-feedback-form". */
   testID?: string;
@@ -49,6 +51,7 @@ export function SendFeedbackForm({
   initialKind = null,
   initialMessage = "",
   onSubmit,
+  onEdit,
   onClose,
   testID = "send-feedback-form",
 }: SendFeedbackFormProps) {
@@ -81,8 +84,9 @@ export function SendFeedbackForm({
     setTried(true);
     const first = kindProblem ?? messageProblem;
     if (first !== null || kind === null) {
-      // The field errors appear under each field; the first is read out at once.
-      if (first) {
+      // The field errors appear under each field and are live regions on Android; iOS reads no
+      // live region, so the first is announced there only (never twice), as InlineAlert does.
+      if (first && Platform.OS === "ios") {
         AccessibilityInfo.announceForAccessibility(first);
       }
       return;
@@ -101,7 +105,10 @@ export function SendFeedbackForm({
           label={FEEDBACK.kindLabel}
           options={FEEDBACK_KIND_OPTIONS}
           value={kind}
-          onChange={setKind}
+          onChange={(next) => {
+            setKind(next);
+            onEdit?.();
+          }}
           busy={sending}
           testID={`${testID}-kind`}
         />
@@ -123,7 +130,10 @@ export function SendFeedbackForm({
       >
         <TextField
           value={message}
-          onChangeText={setMessage}
+          onChangeText={(text) => {
+            setMessage(text);
+            onEdit?.();
+          }}
           accessibilityLabel={FEEDBACK.messageLabel}
           multiline
           maxLength={FEEDBACK_MESSAGE_MAX}

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, userEvent } from "@testing-library/react-nat
 import { AccessibilityInfo } from "react-native";
 import { FEEDBACK } from "../../copy/feedback";
 import { stringProp } from "../../testing/hostTree";
+import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SendFeedbackForm } from "./SendFeedbackForm";
@@ -56,6 +57,24 @@ describe("SendFeedbackForm", () => {
     expect(screen.getByText("Write your message")).toBeOnTheScreen();
     expect(announce).toHaveBeenCalledWith("Choose what it is about");
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("android: the live regions read the errors, so nothing is announced as well", async () => {
+    await onPlatform("android", async () => {
+      await draw(sendFeedbackFormStates.empty);
+      announce.mockClear();
+      await fireEvent.press(sendButton());
+      expect(screen.getByText("Write your message")).toBeOnTheScreen();
+      expect(announce).not.toHaveBeenCalled();
+    });
+  });
+
+  it("reports an edit of the kind or the message", async () => {
+    const onEdit = jest.fn();
+    await draw({ ...sendFeedbackFormStates.empty, onEdit });
+    await fireEvent.press(screen.getByTestId("send-feedback-form-kind-bug"));
+    await fireEvent.changeText(messageField(), "Words");
+    expect(onEdit).toHaveBeenCalledTimes(2);
   });
 
   it("with a kind but only spaces typed, asks for the message", async () => {

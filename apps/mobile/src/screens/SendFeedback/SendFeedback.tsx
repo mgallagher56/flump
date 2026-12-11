@@ -28,18 +28,14 @@ const ERROR_FOR: Record<Exclude<FeedbackSendResult["status"], "sent">, string> =
   offline: FEEDBACK.offlineFailed,
   invalid: FEEDBACK.invalid,
   rateLimited: FEEDBACK.rateLimited,
+  inProgress: FEEDBACK.inProgress,
   failed: FEEDBACK.failed,
 };
-
-interface Draft {
-  content: string;
-  key: string;
-}
 
 /**
  * "Send feedback" from More (spec 11 Dec 2026, Phone): web's form on a page of its own, sending
  * `POST /feedback` with the screen's source key, this build's version and `ios` or `android`. One
- * key per draft, as web's dialog: a retry of the same words replays the first answer instead of
+ * key per distinct words, as web's dialog: a retry of the same words replays the first answer instead of
  * storing the note twice, and changed words are a new note. Offline nothing is queued: the form
  * says the note was not sent and keeps the words.
  */
@@ -52,7 +48,9 @@ export function SendFeedback({
   const api = useApi();
   const [status, setStatus] = useState<SendFeedbackStatus>("editing");
   const [error, setError] = useState<string | null>(null);
-  const draft = useRef<Draft | null>(null);
+  // One key per distinct content for the life of the screen: words edited from A to B and back to
+  // A retry with A's first key, so the first answer is replayed and A is never stored twice.
+  const keys = useRef(new Map<string, string>());
   const busy = useRef(false);
 
   const send = async (values: SendFeedbackValues) => {
@@ -60,8 +58,10 @@ export function SendFeedback({
       return;
     }
     const content = `${values.kind}\n${values.message}`;
-    if (draft.current?.content !== content) {
-      draft.current = { content, key: newKey() };
+    let key = keys.current.get(content);
+    if (key === undefined) {
+      key = newKey();
+      keys.current.set(content, key);
     }
     busy.current = true;
     setStatus("sending");
@@ -74,7 +74,7 @@ export function SendFeedback({
         appVersion: appVersion(),
         platform: feedbackPlatform(),
       },
-      draft.current.key,
+      key,
     );
     busy.current = false;
     if (result.status === "sent") {
@@ -93,6 +93,7 @@ export function SendFeedback({
         error={error}
         offline={offline}
         onSubmit={(values) => void send(values)}
+        onEdit={() => setStatus((now) => (now === "failed" ? "editing" : now))}
         onClose={onClose}
       />
     </Screen>

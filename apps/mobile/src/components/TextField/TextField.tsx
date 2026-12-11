@@ -72,6 +72,8 @@ export function TextField({
           setFocused(true);
           showField();
         }}
+        // A growing note keeps its caret above the keyboard, as focus does.
+        onContentSizeChange={multiline && focused ? showField : undefined}
         onBlur={() => {
           setFocused(false);
           onBlur?.();

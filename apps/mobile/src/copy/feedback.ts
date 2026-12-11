@@ -29,6 +29,8 @@ export const FEEDBACK = {
   invalid: "Write a message of up to 4,000 characters and choose what it is about.",
   /** Web's rate-limited answer (`route-error.server.ts`). */
   rateLimited: "You have tried this a few times in a short while. Wait a little, then try again.",
+  /** A 409: the first request with this key is still running after a lost answer. */
+  inProgress: "Your note is still sending. Try again in a moment.",
   /** A send that could not reach Flump: nothing is kept for later, the words stay on screen. */
   offlineFailed:
     "You are offline, so your feedback was not sent. Your message is still here to send when you reconnect.",

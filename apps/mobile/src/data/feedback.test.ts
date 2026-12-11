@@ -68,6 +68,7 @@ describe("sendFeedback", () => {
   it.each([
     ["rate-limited", 429, "rateLimited"],
     ["client", 400, "invalid"],
+    ["client", 409, "inProgress"],
     ["server", 500, "failed"],
     ["forbidden", 403, "failed"],
   ] as const)("%s (%i) is %s", async (kind, status, outcome) => {

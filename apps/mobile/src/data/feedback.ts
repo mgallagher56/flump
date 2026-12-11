@@ -20,11 +20,11 @@ export interface FeedbackNote {
 
 /**
  * `sent`, or why not: `offline` (no answer from Flump), `invalid` (the contract refuses it),
- * `rateLimited` (too many in a short while) or `failed` (anything else).
+ * `rateLimited` (too many in a short while), `inProgress` (409: the first request is still running) or `failed` (anything else).
  */
 export type FeedbackSendResult =
   | { status: "sent"; id: string }
-  | { status: "offline" | "invalid" | "rateLimited" | "failed" };
+  | { status: "offline" | "invalid" | "rateLimited" | "inProgress" | "failed" };
 
 /**
  * Sends one note. `idempotencyKey`: one per draft, the same on its retries, so a retry after a lost
@@ -60,6 +60,9 @@ export async function sendFeedback(
     }
     if (error.kind === "rate-limited") {
       return { status: "rateLimited" };
+    }
+    if (error.status === 409) {
+      return { status: "inProgress" };
     }
     if (error.kind === "client" && error.status === 400) {
       return { status: "invalid" };
