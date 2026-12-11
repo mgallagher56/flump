@@ -100,7 +100,7 @@ describe("TermsPage", () => {
       "Nothing is saved until you tick the changes you want and save them in Flump. Deletes and new business details need you to confirm a warning first.",
     );
     expect(ai).toContain(
-      "You are responsible for the changes you save, so check each one first. We remain responsible for saving them as Flump showed them to you.",
+      'You are responsible for the changes you save, so check each one first. This does not change what we are responsible for in the section "What we are responsible for".',
     );
     expect(ai).toContain("You can undo a saved set of changes for 30 days.");
   });
