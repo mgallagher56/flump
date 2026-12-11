@@ -5,7 +5,9 @@ import { connectTestClient, TEST_TOKEN } from "./testing/client.js";
 import type { TestHarness } from "./testing/client.js";
 import { emptyUser } from "./testing/personas.js";
 
-const HIDDEN = new Set(["get_retirement_picture", "simulate_retirement"]);
+// Every tool that reads or works out the retirement plan, as a host hiding retirement would hide
+// them: the schema resource must then carry no trace of retirement at all.
+const HIDDEN = new Set(["get_retirement_picture", "simulate_retirement", "get_profile_and_plan"]);
 const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] };
 
 const callText = async (h: TestHarness, name: string) => {

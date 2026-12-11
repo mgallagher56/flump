@@ -25,6 +25,7 @@ import type {
   McpBudgetEntryPage,
   McpInvoice,
   McpInvoicePage,
+  McpEditableDetails,
   McpSavingsGoal,
   McpTaxRecord,
   McpUserDataProvider,
@@ -46,8 +47,10 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";
+import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { UserProfileService } from "../profile/user-profile.service";
+import { defaultPlanFields } from "../retirement/retirement-plan-writes";
 import { savedPlanInputFromRow } from "../retirement/retirement.service";
 import { FinancialPictureService, wireProfile } from "./financial-picture.service";
 
@@ -90,6 +93,36 @@ const SAVINGS_GOAL_COLUMNS = {
 
 /** The savings goals the service reads. */
 type AccountGoalReads = Pick<Repository<AccountGoal>, "find">;
+
+/**
+ * Profile columns get_profile_and_plan reads: the financial details stage_changes edits and the
+ * version. Never a name, the email, the picture or a preference.
+ */
+const PROFILE_DETAIL_COLUMNS = {
+  id: true,
+  birthYear: true,
+  employmentType: true,
+  annualSalary: true,
+  monthlyTakeHome: true,
+  pensionPercent: true,
+  pensionEmployerPercent: true,
+  isSalarySacrifice: true,
+  isSalarySacrificeEmployerNi: true,
+  taxRegion: true,
+  studentLoanPlans: true,
+  monthlyHousingCost: true,
+  updatedAt: true,
+} as const satisfies FindOptionsSelect<UserProfile>;
+
+/** The profile the service reads for get_profile_and_plan. */
+type UserProfileReads = Pick<Repository<UserProfile>, "findOne">;
+
+/** The default plan a user has before saving one, as a row the plan mapper reads. */
+const defaultPlanRow = (userId: string): RetirementPlan =>
+  Object.assign(new RetirementPlan(), { userId, ...defaultPlanFields() });
+
+const numberOrNull = (value: unknown): number | null =>
+  value === null || value === undefined ? null : Number(value);
 
 const RawBalanceRow = z.object({
   id: z.union([z.number(), z.string()]),
@@ -271,6 +304,8 @@ export class AgentDataService implements McpUserDataProvider {
     private readonly invoicingSettingsRepository: InvoicingSettingsReads,
     @InjectRepository(AccountGoal)
     private readonly accountGoalRepository: AccountGoalReads,
+    @InjectRepository(UserProfile)
+    private readonly userProfileRepository: UserProfileReads,
   ) {}
 
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
@@ -367,6 +402,51 @@ export class AgentDataService implements McpUserDataProvider {
       label: g.label ?? null,
       updatedAt: g.updatedAt.toISOString(),
     }));
+  }
+
+  async getEditableDetails(userId: string): Promise<McpEditableDetails> {
+    // Read only: no row means no profile yet (null) and no saved plan (the default plan, with no
+    // version), never a created one.
+    const [profile, planRow] = await Promise.all([
+      this.userProfileRepository.findOne({ where: { userId }, select: PROFILE_DETAIL_COLUMNS }),
+      this.retirementPlanRepository.findOne({ where: { userId } }),
+    ]);
+    const plan = planRow ?? defaultPlanRow(userId);
+    const rates = plan.growthRates ?? defaultPlanFields().growthRates;
+    return {
+      profile: profile
+        ? {
+            birthYear: profile.birthYear ?? null,
+            employmentType: profile.employmentType ?? null,
+            annualSalary: numberOrNull(profile.annualSalary),
+            monthlyTakeHome: numberOrNull(profile.monthlyTakeHome),
+            pensionPercent: numberOrNull(profile.pensionPercent),
+            pensionEmployerPercent: numberOrNull(profile.pensionEmployerPercent),
+            isSalarySacrifice: profile.isSalarySacrifice ?? null,
+            isSalarySacrificeEmployerNi: Boolean(profile.isSalarySacrificeEmployerNi),
+            taxRegion: profile.taxRegion ?? null,
+            studentLoanPlans: profile.studentLoanPlans ? [...profile.studentLoanPlans] : null,
+            monthlyHousingCost: numberOrNull(profile.monthlyHousingCost),
+            updatedAt: profile.updatedAt.toISOString(),
+          }
+        : null,
+      retirementPlan: {
+        retirementAge: plan.retirementAge ?? null,
+        planToAge: plan.planToAge ?? null,
+        targetYearlyGbp: plan.target?.kind === "typed" ? plan.target.yearlyAmount : null,
+        targetFromBudget: plan.target?.kind === "budget",
+        statePensionAge: plan.statePensionAge ?? null,
+        statePensionAnnualForecastGbp: numberOrNull(plan.statePensionAnnualForecastGbp),
+        statePensionQualifyingYears: plan.statePensionQualifyingYears ?? null,
+        growthRates: {
+          lower: Number(rates.lower),
+          middle: Number(rates.middle),
+          higher: Number(rates.higher),
+        },
+        inflationRate: Number(plan.inflationRate ?? 0.02),
+        updatedAt: planRow ? planRow.updatedAt.toISOString() : null,
+      },
+    };
   }
 
   async getProfileFacts(userId: string): Promise<ProfileFacts> {

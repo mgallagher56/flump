@@ -44,6 +44,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tool names 1`] = `
   "get_debt_overview",
   "get_financial_snapshot",
   "get_import_status",
+  "get_profile_and_plan",
   "get_retirement_picture",
   "get_tax_year_position",
   "list_accounts",
@@ -4689,6 +4690,390 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
+    "description": "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, pension contributions and method, tax region, student loan plans, rent) and the retirement plan details, as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Names, email and other profile settings are never returned.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_profile_and_plan",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "const": "GBP",
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "profile": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "annualSalaryGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "birthYear": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "employmentType": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "employed",
+                            "self-employed",
+                            "other",
+                          ],
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "isSalarySacrifice": {
+                      "type": [
+                        "boolean",
+                        "null",
+                      ],
+                    },
+                    "isSalarySacrificeEmployerNi": {
+                      "type": "boolean",
+                    },
+                    "monthlyHousingCostGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "monthlyTakeHomeGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "pensionEmployerPercent": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "pensionPercent": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "studentLoanPlans": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "enum": [
+                              "PLAN_1",
+                              "PLAN_2",
+                              "PLAN_4",
+                              "PLAN_5",
+                              "POSTGRAD",
+                            ],
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "taxRegion": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "ENGLAND",
+                            "WALES",
+                            "SCOTLAND",
+                            "NORTHERN_IRELAND",
+                          ],
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "version": {
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "version",
+                    "birthYear",
+                    "employmentType",
+                    "annualSalaryGbp",
+                    "monthlyTakeHomeGbp",
+                    "pensionPercent",
+                    "pensionEmployerPercent",
+                    "isSalarySacrifice",
+                    "isSalarySacrificeEmployerNi",
+                    "taxRegion",
+                    "studentLoanPlans",
+                    "monthlyHousingCostGbp",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "retirementPlan": {
+              "additionalProperties": false,
+              "properties": {
+                "growthRates": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "higher": {
+                      "type": "number",
+                    },
+                    "lower": {
+                      "type": "number",
+                    },
+                    "middle": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "lower",
+                    "middle",
+                    "higher",
+                  ],
+                  "type": "object",
+                },
+                "inflationRate": {
+                  "type": "number",
+                },
+                "planToAge": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "retirementAge": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "statePensionAge": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "statePensionAnnualForecastGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "statePensionQualifyingYears": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "targetFromBudget": {
+                  "type": "boolean",
+                },
+                "targetYearlyGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "version": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "version",
+                "retirementAge",
+                "planToAge",
+                "targetYearlyGbp",
+                "targetFromBudget",
+                "statePensionAge",
+                "statePensionAnnualForecastGbp",
+                "statePensionQualifyingYears",
+                "growthRates",
+                "inflationRate",
+              ],
+              "type": "object",
+            },
+          },
+          "required": [
+            "profile",
+            "retirementPlan",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Profile and retirement plan details",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
     "description": "Deprecated: first tool to be removed from this server. Sets the interest saved by overpaying a recorded mortgage by a fixed monthly amount beside the growth on the same amount invested at an expected annual return. Reads the mortgage balance, interest rate and remaining term from the mortgage account; anything not recorded is listed in missing[] and the comparison is left null rather than guessed. The expected return is required and is a single constant rate. The result states both outcomes and their difference; it does not choose between them.",
     "execution": {
       "taskSupport": "forbidden",
@@ -6990,7 +7375,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": false,
     },
-    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change the business name, email, address or VAT number in the invoicing settings. A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month's balance can be added or edited, and none deleted. Names and goal labels are the user's to set. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, of which at most 1,000 are account, balance and savings_goal changes, 3 open batches and 30 staging calls an hour.",
+    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change the business name, email, address or VAT number in the invoicing settings. A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month's balance can be added or edited, and none deleted. Names and goal labels are the user's to set. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. retirement_plan and profile_finance are edit only, with no id; take their values and versions from get_profile_and_plan. profile_finance changes only the financial details listed below: names, email, picture and every other profile setting are refused. A retirement plan target is a typed yearly figure or none; budget line targets and the accounts the plan leaves out are the user's to set. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, of which at most 1,000 are account, balance and savings_goal changes, 3 open batches and 30 staging calls an hour.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -7016,7 +7401,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               },
               "fields": {
                 "additionalProperties": {},
-                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). account (edit): type, accountSubtype, interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value in pounds, as stored (a debt is negative); an edit takes value only. savings_goal: accountId, targetAmount in pounds, targetDate; an edit leaves out accountId. Leave out for a delete",
+                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). account (edit): type, accountSubtype, interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value in pounds, as stored (a debt is negative); an edit takes value only. savings_goal: accountId, targetAmount in pounds, targetDate; an edit leaves out accountId. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount} in pounds, or null), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal. profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, monthlyTakeHome, pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), monthlyHousingCost; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete",
                 "propertyNames": {
                   "type": "string",
                 },
@@ -7038,6 +7423,8 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                   "account",
                   "balance",
                   "savings_goal",
+                  "retirement_plan",
+                  "profile_finance",
                 ],
                 "type": "string",
               },
@@ -7874,6 +8261,7 @@ exports[`per-tool output size (E17-N1) > calls every registered tool and pins th
   "get_debt_overview": 1500,
   "get_financial_snapshot": 1500,
   "get_import_status": 1500,
+  "get_profile_and_plan": 1000,
   "get_retirement_picture": 2500,
   "get_tax_year_position": 2500,
   "list_accounts": 1000,

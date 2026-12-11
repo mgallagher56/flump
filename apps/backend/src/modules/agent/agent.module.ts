@@ -12,6 +12,7 @@ import { McpToken } from "../../entities/mcp-token.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";
+import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { SecurityModule } from "../../security/security.module";
 import { FinanceModule } from "../finance/finance.module";
@@ -41,6 +42,7 @@ import { McpService } from "./mcp.service";
       RetirementPlan,
       TaxRecord,
       Transaction,
+      UserProfile,
       WorkLogEntry,
     ]),
     FinanceModule,

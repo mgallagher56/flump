@@ -4,6 +4,7 @@ import { getBudgetSummary } from "./getBudgetSummary.js";
 import { getDataCoverage } from "./getDataCoverage.js";
 import { getDebtOverview } from "./getDebtOverview.js";
 import { getFinancialSnapshot } from "./getFinancialSnapshot.js";
+import { getProfileAndPlan } from "./getProfileAndPlan.js";
 import { getRetirementPicture } from "./getRetirementPicture.js";
 import { getTaxYearPosition } from "./getTaxYearPosition.js";
 import { listAccounts } from "./listAccounts.js";
@@ -30,4 +31,5 @@ export const READ_TOOLS: ReadonlyArray<DefinedFlumpTool> = [
   listWorkLog,
   listInvoices,
   getRetirementPicture,
+  getProfileAndPlan,
 ];
