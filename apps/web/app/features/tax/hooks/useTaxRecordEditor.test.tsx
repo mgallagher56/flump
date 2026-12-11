@@ -69,9 +69,12 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
     rerender(<Page />);
 
     const still = await screen.findByRole("dialog", { name: "Add a record" });
-    expect(within(still).getByRole("status").textContent).toBe(
-      "Design work added. Add the next record.",
-    );
+    // Two live regions: this message and the receipt's (empty) "getting the file ready" one.
+    expect(
+      within(still)
+        .getAllByRole("status")
+        .map((s) => s.textContent),
+    ).toEqual(["Design work added. Add the next record.", ""]);
     expect((within(still).getByLabelText(/^Name/) as HTMLInputElement).value).toBe("");
     expect((within(still).getByLabelText("Income source") as HTMLSelectElement).value).toBe(
       "self-employed",
