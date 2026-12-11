@@ -7,6 +7,7 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { ConflictException } from "@nestjs/common";
+import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
@@ -24,6 +25,14 @@ import type { SetMemo } from "../../changes/set-memo";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
+import {
+  addBalancesIn,
+  deleteBalancesIn,
+  findBalances,
+  revertBalancesIn,
+  updateBalancesIn,
+} from "./balance-batch-writes";
+import type { BalanceRevertStep } from "./balance-batch-writes";
 import {
   addBalanceIn,
   checkMonthWrite,
@@ -173,6 +182,142 @@ function accountFacts(
   return facts;
 }
 
+/** What preload read for a call: the targets of its edits and deletes, and its adds' months. */
+interface Preloaded {
+  /** The user's values by id; null for an id that is not one of theirs. */
+  values: Map<number, AccountDetail | null>;
+  /** Whether a month of an account has a value, by `accountId:YYYY-MM`. */
+  taken: Map<string, boolean>;
+}
+
+const preloadedByCall = new WeakMap<ChangeCall, Preloaded>();
+
+/** The user's value with this id, from the call's preload when it read it. */
+async function loadBalance(
+  em: EntityManager,
+  userId: string,
+  id: number,
+  scope?: ChangeScope,
+): Promise<AccountDetail | null> {
+  const held = scope ? preloadedByCall.get(scope.call)?.values.get(id) : undefined;
+  return held !== undefined ? held : findBalance(em, userId, id);
+}
+
+/** Whether the account has a value for the month, from the call's preload when it read it. */
+async function monthTaken(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+  month: string,
+  scope?: ChangeScope,
+): Promise<boolean> {
+  const held = scope
+    ? preloadedByCall.get(scope.call)?.taken.get(`${accountId.toLowerCase()}:${month}`)
+    : undefined;
+  return held ?? Boolean(await findBalanceForMonth(em, userId, accountId, month));
+}
+
+const MONTH_KEY = /^(\d{4})-(\d{2})$/;
+const TakenRow = z.object({ account_id: z.string(), year: z.number(), month: z.number() });
+
+/**
+ * Reads, in three queries, what the checks of every balance change of `changes` read one at a
+ * time: the target values, their accounts' type and connection, and whether the adds' months are
+ * taken (see ChangeHandler.preload).
+ */
+async function preloadBalances(
+  em: EntityManager,
+  userId: string,
+  changes: ReadonlyArray<StagedChange>,
+  scope: ChangeScope,
+): Promise<void> {
+  const rows = changes.filter((change) => change.kind === "balance");
+  const ids = rows.flatMap((change) =>
+    change.action !== "add" && change.targetId && isBalanceId(change.targetId)
+      ? [Number(change.targetId)]
+      : [],
+  );
+  const found = await findBalances(em, userId, ids);
+  const values = new Map<number, AccountDetail | null>(
+    ids.map((id) => [id, found.get(id) ?? null]),
+  );
+  const months = rows.flatMap((change) => {
+    const { accountId, month } = change.fields ?? {};
+    return change.action === "add" &&
+      typeof accountId === "string" &&
+      UUID.test(accountId.toLowerCase()) &&
+      typeof month === "string" &&
+      MONTH_KEY.test(month)
+      ? [{ accountId: accountId.toLowerCase(), month }]
+      : [];
+  });
+  const taken = new Map(months.map((m) => [`${m.accountId}:${m.month}`, false]));
+  if (months.length > 0) {
+    const recorded = z.array(TakenRow).parse(
+      await em.query(
+        `SELECT d."account_id", d."year", d."month"
+           FROM "account_details" d
+           JOIN unnest($2::uuid[], $3::int[], $4::int[]) AS t("account_id", "year", "month")
+             ON d."account_id" = t."account_id" AND d."year" = t."year" AND d."month" = t."month"
+          WHERE d."user_id" = $1`,
+        [
+          userId,
+          months.map((m) => m.accountId),
+          months.map((m) => Number(m.month.slice(0, 4))),
+          months.map((m) => Number(m.month.slice(5, 7))),
+        ],
+      ),
+    );
+    for (const row of recorded) {
+      taken.set(`${row.account_id}:${monthKey(row)}`, true);
+    }
+  }
+  preloadedByCall.set(scope.call, { values, taken });
+  // Every account the checks read: the targets', the adds', and the edits' staged ones.
+  const accountIds = new Set<string>([
+    ...[...found.values()].map((row) => row.accountId),
+    ...months.map((m) => m.accountId),
+    ...rows.flatMap((change) => {
+      const target = change.action === "add" ? null : editTarget(change.prior);
+      return target ? [target.accountId.toLowerCase()] : [];
+    }),
+  ]);
+  await preloadAccountFacts(em, userId, [...accountIds], scope);
+}
+
+/** Reads the type and connection of every listed account in one query, for accountFacts. */
+async function preloadAccountFacts(
+  em: EntityManager,
+  userId: string,
+  accountIds: ReadonlyArray<string>,
+  scope: ChangeScope,
+): Promise<void> {
+  let byAccount = factsByCall.get(scope.call);
+  if (!byAccount) {
+    byAccount = new Map();
+    factsByCall.set(scope.call, byAccount);
+  }
+  const held = byAccount;
+  const ids = accountIds.filter((id) => UUID.test(id) && !held.has(id));
+  if (ids.length === 0) {
+    return;
+  }
+  const rows = await em.getRepository(Account).find({
+    where: { id: In(ids), userId },
+    select: { id: true, type: true, connectionId: true },
+  });
+  const read = new Map(rows.map((row) => [row.id, row]));
+  for (const id of ids) {
+    const row = read.get(id);
+    held.set(
+      id,
+      Promise.resolve(
+        row ? { id: row.id, type: row.type, connectionId: row.connectionId ?? null } : null,
+      ),
+    );
+  }
+}
+
 /** Whether the bank month rule refuses a write to this account's month now (see above). */
 async function bankMonthRefused(
   em: EntityManager,
@@ -196,6 +341,16 @@ const bankMonthLockedError = () =>
       message: "Past months on a bank-connected account come from the bank.",
     }),
     "bank_month_locked",
+  );
+
+/** A delete of a bank-connected account's value, refused inside the write. */
+const bankConnectedError = () =>
+  withChangeRefusal(
+    new ConflictException({
+      code: "conflict",
+      message: "This account is connected to a bank, so its balances come from the bank.",
+    }),
+    "bank_connected",
   );
 
 /** The month and account of a staged edit's target, from the prior staging read. */
@@ -450,7 +605,9 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   },
 
   async loadForStage(em, userId, targetId, scope) {
-    const row = isBalanceId(targetId) ? await findBalance(em, userId, Number(targetId)) : null;
+    const row = isBalanceId(targetId)
+      ? await loadBalance(em, userId, Number(targetId), scope)
+      : null;
     if (!row) {
       return null;
     }
@@ -490,7 +647,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
     if (await bankMonthRefused(em, userId, account.id, month, scope)) {
       return { code: "bank_month_locked", field: "month" };
     }
-    if (await findBalanceForMonth(em, userId, account.id, month)) {
+    if (await monthTaken(em, userId, account.id, month, scope)) {
       return { code: "month_recorded", field: "month" };
     }
     return null;
@@ -519,7 +676,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       return { code: "bank_month_locked", field: "month" };
     }
     // A value recorded for the month since staging (a check-in, a sync): the add would replace it.
-    return (await findBalanceForMonth(em, userId, accountId, parsed.data.month))
+    return (await monthTaken(em, userId, accountId, parsed.data.month, scope))
       ? { code: "month_recorded", field: "month" }
       : null;
   },
@@ -557,6 +714,87 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   async findDuplicate() {
     // An add for a month with a value is refused (month_recorded), so none can duplicate one.
     return false;
+  },
+
+  preload: preloadBalances,
+
+  // The batch forms of applyAdd, applyEdit and applyDelete below: the same rules, checked under
+  // the same account locks, in a few statements for a whole run (balance-batch-writes.ts).
+  async applyAdds(em, userId, adds) {
+    const added = await addBalancesIn(
+      em,
+      userId,
+      adds.map(({ fields }) => fields),
+      {
+        refuse: (account, month) =>
+          isBankMonthLocked(month, account.connectionId !== null) ? bankMonthLockedError() : null,
+      },
+    );
+    return added.map(({ id, updatedAt, move }) => ({ id, updatedAt, undo: { ...move } }));
+  },
+
+  async applyEdits(em, userId, edits) {
+    const edited = await updateBalancesIn(
+      em,
+      userId,
+      edits.map(({ id, fields, expected }) => ({ id: Number(id), value: fields.value, expected })),
+      {
+        // Only an agent's edit comes here, so the bank month rule holds (see applyEdit).
+        refuse: (account, row) =>
+          isBankMonthLocked(monthKey(row), account.connectionId !== null)
+            ? bankMonthLockedError()
+            : null,
+      },
+    );
+    return edited.map(({ stored, updatedAt, move }) => {
+      const { id: _id, ...kept } = stored;
+      return { updatedAt, undo: { ...kept, ...move } };
+    });
+  },
+
+  async applyDeletes(em, userId, deletes) {
+    const deleted = await deleteBalancesIn(
+      em,
+      userId,
+      deletes.map(({ id, expected }) => ({ id: Number(id), expected })),
+      { refuse: (account) => (account.connectionId ? bankConnectedError() : null) },
+    );
+    return deleted.map(({ stored, move, moved }) => ({ snapshot: { ...stored, ...move }, moved }));
+  },
+
+  async revertBatch(em, userId, entries) {
+    const steps = entries.map(({ entry, written }): BalanceRevertStep => {
+      if (entry.action === "delete") {
+        const parsed = BalanceSnapshot.safeParse(entry.snapshot);
+        if (!parsed.success) {
+          return { action: "kept" };
+        }
+        const { balanceBefore, balanceAfter, ...stored } = parsed.data;
+        return { action: "restore", stored, move: { balanceBefore, balanceAfter } };
+      }
+      if (!written) {
+        return { action: "kept" };
+      }
+      if (entry.action === "add") {
+        const undo = entry.snapshot === null ? null : AddUndo.safeParse(entry.snapshot);
+        if (undo !== null && !undo.success) {
+          return { action: "kept" };
+        }
+        return { action: "add", id: Number(entry.targetId), written, undo: undo?.data ?? null };
+      }
+      const parsed = EditSnapshot.safeParse(entry.snapshot);
+      if (!parsed.success) {
+        return { action: "kept" };
+      }
+      const { balanceBefore, balanceAfter, ...snapshot } = parsed.data;
+      return {
+        action: "edit",
+        stored: { ...snapshot, id: Number(entry.targetId) },
+        written,
+        move: { balanceBefore, balanceAfter },
+      };
+    });
+    return revertBalancesIn(em, userId, steps);
   },
 
   async applyAdd(em, userId, fields) {
@@ -696,13 +934,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       row.accountId,
       async (account) => {
         if (account?.connectionId) {
-          throw withChangeRefusal(
-            new ConflictException({
-              code: "conflict",
-              message: "This account is connected to a bank, so its balances come from the bank.",
-            }),
-            "bank_connected",
-          );
+          throw bankConnectedError();
         }
         return deleteBalanceIn(em, userId, Number(id), expected, { locked: account !== null });
       },

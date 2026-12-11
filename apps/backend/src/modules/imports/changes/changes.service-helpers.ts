@@ -1,4 +1,4 @@
-import { etagFor, parseEtag, StageChangesRequest } from "@flump/api-contract";
+import { ChangeKind, etagFor, parseEtag, StageChangesRequest } from "@flump/api-contract";
 import type { ChangeValidationCode } from "@flump/api-contract";
 import {
   BadRequestException,
@@ -10,6 +10,7 @@ import {
 import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
 import {
+  ChangeBatchRefusal,
   changeRefusalOf,
   confirmationOf,
   namesUnreadField,
@@ -149,6 +150,44 @@ const toJsonObject = (value: unknown): JsonObject => JsonFields.parse(value);
 const targetKey = (kind: string, id: string) => `${kind}:${id}`;
 
 /**
+ * Lets each kind of `changes` read in a few queries what the checks of its rows read (see
+ * ChangeHandler.preload). Called before any check, never after a write.
+ */
+async function preloadChanges(
+  handlers: ChangeHandlers,
+  m: EntityManager,
+  userId: string,
+  changes: ReadonlyArray<StagedChange>,
+  scope: ChangeScope,
+): Promise<void> {
+  for (const kind of new Set(changes.map((change) => change.kind))) {
+    await handlerFor(handlers, kind)?.preload?.(m, userId, changes, scope);
+  }
+}
+
+/**
+ * The incoming rows of a staging call as preload reads them: the target id as staging reads it
+ * (lower case), fields as sent. Rows staging will refuse are read too; preload skips what does
+ * not parse. A singleton's target is the user, which preload never reads.
+ */
+function asPreloaded(incoming: ParsedStageChanges["changes"]): Array<StagedChange> {
+  return incoming.flatMap((row) => {
+    const kind = ChangeKind.safeParse(row.kind);
+    if (!kind.success) {
+      return [];
+    }
+    const fields = JsonFields.safeParse(row.fields);
+    return {
+      ref: row.ref,
+      kind: kind.data,
+      action: row.action,
+      ...(row.targetId !== undefined && { targetId: row.targetId.toLowerCase() }),
+      ...(fields.success && { fields: fields.data }),
+    };
+  });
+}
+
+/**
  * Checks each incoming change against its kind's handler and the user's live records, in input
  * order. Accepted changes carry the parsed fields, the target's version and its prior values.
  * Every refusal is a row error; nothing here throws for one bad row.
@@ -174,6 +213,7 @@ export async function validateChanges(
   const links: Links = { claimed: new Set(), deleted: new Set(), parents: new Set() };
   // One staging call: the scopes it builds share reads keyed on it (see ChangeScope.call).
   const scope = newChangeScope(existing);
+  await preloadChanges(handlers, m, userId, asPreloaded(incoming), scope);
   for (const change of existing) {
     noteLinks(handlers, change, links);
   }
@@ -570,6 +610,7 @@ export async function previewChanges(
   // is checked first, so the figures know which rows are ready.
   const ready = new Set<string>();
   const scope = newChangeScope(changes, ready);
+  await preloadChanges(handlers, m, userId, changes, scope);
   const checked: Array<{ change: StagedChange; check: ChangeStatus }> = [];
   for (const change of changes) {
     const check = await checkChange(
@@ -661,26 +702,26 @@ interface AppliedChange {
   moved: ReadonlyArray<MovedRecord>;
 }
 
-async function applyOne(
-  m: EntityManager,
-  userId: string,
+/** A ticked change ready for its write: its fields parsed, its version to claim worked out. */
+type PreparedChange =
+  | { action: "add"; change: StagedChange; fields: unknown }
+  | { action: "edit"; change: StagedChange; id: string; fields: unknown; expected: Date }
+  | { action: "delete"; change: StagedChange; id: string; expected: Date };
+
+/**
+ * Parses a change's fields and works out the version its write claims; throws as the write would
+ * (a ZodError for fields that no longer parse, 412 for a version that cannot be read).
+ */
+function prepareChange(
   handler: ChangeHandler,
   change: StagedChange,
   moves: RecordMoves,
-): Promise<AppliedChange> {
-  const base = { ref: change.ref, kind: change.kind, action: change.action };
+): PreparedChange {
   if (change.action === "add") {
     if (!handler.addSchema) {
       throw new Error(`Kind ${change.kind} has no add schema`);
     }
-    const added = await handler.applyAdd(m, userId, handler.addSchema.parse(change.fields));
-    const entry = {
-      ...base,
-      targetId: added.id,
-      writtenEtag: etagFor(added.updatedAt),
-      snapshot: added.undo ?? null,
-    };
-    return { entry, moved: [] };
+    return { action: "add", change, fields: handler.addSchema.parse(change.fields) };
   }
   const targetId = change.targetId;
   // A record an earlier change of this commit saved again is compared with the version written.
@@ -690,20 +731,195 @@ async function applyOne(
   if (!targetId || !expected) {
     throw new PreconditionFailedException();
   }
-  if (change.action === "edit") {
-    if (!handler.editSchema) {
-      throw new Error(`Kind ${change.kind} has no edit schema`);
-    }
-    const fields = handler.editSchema.parse(change.fields);
-    const edited = await handler.applyEdit(m, userId, targetId, fields, expected);
-    // The handler keeps the edited fields' prior values and any value derived from them.
-    const snapshot = handler.editSnapshot(change.prior ?? {}, fields, edited.undo);
-    const entry = { ...base, targetId, writtenEtag: etagFor(edited.updatedAt), snapshot };
-    return { entry, moved: edited.moved ?? [] };
+  if (change.action === "delete") {
+    return { action: "delete", change, id: targetId, expected };
   }
-  const deleted = await handler.applyDelete(m, userId, targetId, expected);
-  const entry = { ...base, targetId, writtenEtag: null, snapshot: deleted.snapshot };
-  return { entry, moved: deleted.moved ?? [] };
+  if (!handler.editSchema) {
+    throw new Error(`Kind ${change.kind} has no edit schema`);
+  }
+  const fields = handler.editSchema.parse(change.fields);
+  return { action: "edit", change, id: targetId, fields, expected };
+}
+
+const baseOf = (change: StagedChange) => ({
+  ref: change.ref,
+  kind: change.kind,
+  action: change.action,
+});
+
+const addedEntry = (
+  change: StagedChange,
+  added: { id: string; updatedAt: Date; undo?: JsonObject },
+): AppliedChange => ({
+  entry: {
+    ...baseOf(change),
+    targetId: added.id,
+    writtenEtag: etagFor(added.updatedAt),
+    snapshot: added.undo ?? null,
+  },
+  moved: [],
+});
+
+const editedEntry = (
+  handler: ChangeHandler,
+  prepared: Extract<PreparedChange, { action: "edit" }>,
+  edited: { updatedAt: Date; moved?: ReadonlyArray<MovedRecord>; undo?: JsonObject },
+): AppliedChange => ({
+  entry: {
+    ...baseOf(prepared.change),
+    targetId: prepared.id,
+    writtenEtag: etagFor(edited.updatedAt),
+    // The handler keeps the edited fields' prior values and any value derived from them.
+    snapshot: handler.editSnapshot(prepared.change.prior ?? {}, prepared.fields, edited.undo),
+  },
+  moved: edited.moved ?? [],
+});
+
+const deletedEntry = (
+  prepared: Extract<PreparedChange, { action: "delete" }>,
+  deleted: { snapshot: JsonValue; moved?: ReadonlyArray<MovedRecord> },
+): AppliedChange => ({
+  entry: {
+    ...baseOf(prepared.change),
+    targetId: prepared.id,
+    writtenEtag: null,
+    snapshot: deleted.snapshot,
+  },
+  moved: deleted.moved ?? [],
+});
+
+async function applyOne(
+  m: EntityManager,
+  userId: string,
+  handler: ChangeHandler,
+  change: StagedChange,
+  moves: RecordMoves,
+): Promise<AppliedChange> {
+  const prepared = prepareChange(handler, change, moves);
+  if (prepared.action === "add") {
+    return addedEntry(change, await handler.applyAdd(m, userId, prepared.fields));
+  }
+  if (prepared.action === "edit") {
+    const edited = await handler.applyEdit(
+      m,
+      userId,
+      prepared.id,
+      prepared.fields,
+      prepared.expected,
+    );
+    return editedEntry(handler, prepared, edited);
+  }
+  return deletedEntry(
+    prepared,
+    await handler.applyDelete(m, userId, prepared.id, prepared.expected),
+  );
+}
+
+/** Whether the handler saves a run of changes of this action in one batch. */
+const batchesAction = (handler: ChangeHandler, action: StagedChange["action"]): boolean =>
+  action === "add"
+    ? handler.applyAdds !== undefined
+    : action === "edit"
+      ? handler.applyEdits !== undefined
+      : handler.applyDeletes !== undefined;
+
+/**
+ * Saves prepared changes of one kind and action through the handler's batch hook, in order. The
+ * changes' versions come from before the run: a batch kind's writes never move another record of
+ * its own kind (a balance write moves its account, never another balance).
+ */
+async function applyPrepared(
+  m: EntityManager,
+  userId: string,
+  handler: ChangeHandler,
+  run: ReadonlyArray<PreparedChange>,
+): Promise<Array<AppliedChange>> {
+  const adds = run.flatMap((p) => (p.action === "add" ? [p] : []));
+  const edits = run.flatMap((p) => (p.action === "edit" ? [p] : []));
+  const deletes = run.flatMap((p) => (p.action === "delete" ? [p] : []));
+  if (adds.length === run.length && handler.applyAdds) {
+    const added = await handler.applyAdds(
+      m,
+      userId,
+      adds.map((p) => ({ fields: p.fields })),
+    );
+    return adds.map((p, i) => addedEntry(p.change, must(added[i])));
+  }
+  if (edits.length === run.length && handler.applyEdits) {
+    const edited = await handler.applyEdits(
+      m,
+      userId,
+      edits.map((p) => ({ id: p.id, fields: p.fields, expected: p.expected })),
+    );
+    return edits.map((p, i) => editedEntry(handler, p, must(edited[i])));
+  }
+  if (deletes.length === run.length && handler.applyDeletes) {
+    const deleted = await handler.applyDeletes(
+      m,
+      userId,
+      deletes.map((p) => ({ id: p.id, expected: p.expected })),
+    );
+    return deletes.map((p, i) => deletedEntry(p, must(deleted[i])));
+  }
+  throw new Error("A batch holds one action of a kind with a batch hook");
+}
+
+/** A batch hook's answer for each change it was given, else an error. */
+function must<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("A batch hook returned fewer results than changes");
+  }
+  return value;
+}
+
+/**
+ * Saves a run of consecutive ticked changes of one kind and action (commit order) through the
+ * handler's batch hook. A change whose fields no longer parse, or whose version cannot be read,
+ * is refused after the changes before it are saved, as the one-at-a-time commit refuses it. A
+ * refusal names the change the one-record writes would have refused first.
+ */
+async function applyRun(
+  m: EntityManager,
+  userId: string,
+  handler: ChangeHandler,
+  run: ReadonlyArray<StagedChange>,
+  moves: RecordMoves,
+): Promise<Array<AppliedChange>> {
+  const prepared: Array<PreparedChange> = [];
+  let refused: { change: StagedChange; error: unknown } | null = null;
+  for (const change of run) {
+    try {
+      prepared.push(prepareChange(handler, change, moves));
+    } catch (error) {
+      refused = { change, error };
+      break;
+    }
+  }
+  let applied: Array<AppliedChange> = [];
+  if (prepared.length > 0) {
+    try {
+      applied = await applyPrepared(m, userId, handler, prepared);
+    } catch (error) {
+      if (error instanceof ChangeBatchRefusal) {
+        throwConflict(must(run[error.at]), error.refusal);
+      }
+      // Not a refusal of one change (a statement of the batch failed): named on its first.
+      throwConflict(must(run[0]), error);
+    }
+  }
+  if (refused) {
+    throwConflict(refused.change, refused.error);
+  }
+  return applied;
+}
+
+/** Throws the 409 naming `change` for a write's refusal; an unexpected error is thrown as it is. */
+function throwConflict(change: StagedChange, error: unknown): never {
+  const code = refusalCode(error);
+  if (code === null) {
+    throw error;
+  }
+  throw importConflict([{ ref: change.ref, code }]);
 }
 
 /**
@@ -760,6 +976,7 @@ export async function applyChanges(
 ): Promise<Array<UndoEntry>> {
   const conflicts: Array<{ ref: string; code: CommitConflictCode }> = [];
   const scope = newChangeScope(ticked);
+  await preloadChanges(handlers, m, userId, ticked, scope);
   for (const change of ticked) {
     const check = await checkChange(
       m,
@@ -783,24 +1000,33 @@ export async function applyChanges(
   );
   const undo: Array<UndoEntry> = [];
   const moves = new RecordMoves();
-  for (const change of ordered) {
-    try {
-      const applied = await applyOne(
-        m,
-        userId,
-        requireHandler(handlers, change.kind),
-        change,
-        moves,
-      );
-      moves.record(applied.moved);
-      undo.push(applied.entry);
-    } catch (error) {
-      const code = refusalCode(error);
-      if (code === null) {
-        throw error;
+  for (let at = 0; at < ordered.length;) {
+    const change = must(ordered[at]);
+    const handler = requireHandler(handlers, change.kind);
+    let end = at + 1;
+    let applied: Array<AppliedChange>;
+    if (batchesAction(handler, change.action)) {
+      // Consecutive changes of the kind and action save in one batch (thousands of balances).
+      while (
+        end < ordered.length &&
+        ordered[end]?.kind === change.kind &&
+        ordered[end]?.action === change.action
+      ) {
+        end++;
       }
-      throw importConflict([{ ref: change.ref, code }]);
+      applied = await applyRun(m, userId, handler, ordered.slice(at, end), moves);
+    } else {
+      try {
+        applied = [await applyOne(m, userId, handler, change, moves)];
+      } catch (error) {
+        throwConflict(change, error);
+      }
     }
+    for (const one of applied) {
+      moves.record(one.moved);
+      undo.push(one.entry);
+    }
+    at = end;
   }
   // Once every write is done: a record a later change of the commit wrote again takes its version
   // from the end of the commit, so its undo does not read the commit's own writes as a change.
@@ -875,27 +1101,95 @@ export async function revertChanges(
 ): Promise<{ restored: number; removed: number; kept: number }> {
   const result = { restored: 0, removed: 0, kept: 0 };
   const moves = new RecordMoves();
-  for (const entry of [...entries].reverse()) {
+  const reversed = [...entries].reverse();
+  for (let at = 0; at < reversed.length;) {
+    const entry = must(reversed[at]);
     const handler = requireHandler(handlers, entry.kind);
-    try {
-      const step = await m.transaction((sp) =>
-        revertOne(sp, userId, handler, moves.expectedFor(entry)),
-      );
-      moves.record(step.moved);
-      result[step.outcome]++;
-    } catch (error) {
-      if (
-        error instanceof HttpException ||
-        error instanceof ZodError ||
-        isIntegrityViolation(error)
-      ) {
-        result.kept++;
-        continue;
+    let end = at + 1;
+    if (handler.revertBatch) {
+      while (end < reversed.length && reversed[end]?.kind === entry.kind) {
+        end++;
       }
-      throw error;
     }
+    const run = reversed.slice(at, end);
+    const batched = handler.revertBatch ? await revertRun(m, userId, handler, run, moves) : null;
+    const steps: Array<RevertStep> = batched ?? [];
+    if (batched === null) {
+      for (const one of run) {
+        steps.push(await revertStep(m, userId, handler, one, moves));
+      }
+    }
+    for (const step of steps) {
+      result[step.outcome]++;
+    }
+    at = end;
   }
   return result;
+}
+
+/** Undoes one entry in a savepoint (see revertChanges), noting the records it moved. */
+async function revertStep(
+  m: EntityManager,
+  userId: string,
+  handler: ChangeHandler,
+  entry: UndoEntry,
+  moves: RecordMoves,
+): Promise<RevertStep> {
+  try {
+    const step = await m.transaction((sp) =>
+      revertOne(sp, userId, handler, moves.expectedFor(entry)),
+    );
+    moves.record(step.moved);
+    return step;
+  } catch (error) {
+    if (
+      error instanceof HttpException ||
+      error instanceof ZodError ||
+      isIntegrityViolation(error)
+    ) {
+      return { outcome: "kept", moved: [] };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Undoes a run of consecutive entries of one kind through the handler's batch hook, in one
+ * savepoint, noting the records it moved. Null when the hook failed: the savepoint is rolled back
+ * and the caller undoes the run one entry at a time, which keeps or throws as it always has. The
+ * entries' versions come from before the run, as for a commit's batch (see applyPrepared).
+ */
+async function revertRun(
+  m: EntityManager,
+  userId: string,
+  handler: ChangeHandler,
+  run: ReadonlyArray<UndoEntry>,
+  moves: RecordMoves,
+): Promise<Array<RevertStep> | null> {
+  const revertBatch = handler.revertBatch?.bind(handler);
+  if (!revertBatch) {
+    return null;
+  }
+  const entries = run.map((one) => {
+    const entry = moves.expectedFor(one);
+    return { entry, written: parseEtag(entry.writtenEtag ?? "") };
+  });
+  let steps: Array<RevertStep>;
+  try {
+    steps = await m.transaction(async (sp) => {
+      const outcomes = await revertBatch(sp, userId, entries);
+      if (outcomes.length !== entries.length) {
+        throw new Error("A batch undo returned another number of outcomes than entries");
+      }
+      return outcomes;
+    });
+  } catch {
+    return null;
+  }
+  for (const step of steps) {
+    moves.record(step.moved);
+  }
+  return steps;
 }
 
 interface RevertStep {

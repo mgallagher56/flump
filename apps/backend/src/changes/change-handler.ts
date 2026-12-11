@@ -131,6 +131,51 @@ export interface MovedRecord {
   to: Date;
 }
 
+/**
+ * A refusal inside a batch hook (see ChangeHandler.applyEdits): the place of the change, in the
+ * list the hook was given, that the one-record write would have refused first, and the error that
+ * write would have thrown. The commit names that change's ref with the error's code, as for a
+ * refusal of applyEdit; nothing is saved either way.
+ */
+export class ChangeBatchRefusal extends Error {
+  constructor(
+    readonly at: number,
+    readonly refusal: unknown,
+  ) {
+    super("A change of the batch was refused");
+  }
+}
+
+/** An add as a batch hook takes it. */
+interface BatchAdd<Add> {
+  fields: Add;
+}
+
+/** An edit as a batch hook takes it: the target, its fields and the version to claim. */
+interface BatchEdit<Edit> {
+  id: string;
+  fields: Edit;
+  expected: Date;
+}
+
+/** A delete as a batch hook takes it. */
+interface BatchDelete {
+  id: string;
+  expected: Date;
+}
+
+/** An undo entry as revertBatch takes it, with its written version parsed (null: none). */
+interface BatchRevert {
+  entry: UndoEntry;
+  written: Date | null;
+}
+
+/** What one undo step did (see ChangeHandler.revertBatch). */
+interface RevertOutcome {
+  outcome: "restored" | "removed" | "kept";
+  moved: ReadonlyArray<MovedRecord>;
+}
+
 export type ReviewValue = string | number | boolean | null;
 
 export interface ReviewField {
@@ -242,6 +287,55 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     targetId: string,
     scope?: ChangeScope,
   ): Promise<StageLoad | null>;
+  /**
+   * Optional: reads in a few queries, for every change of this kind in `changes`, what
+   * loadForStage, checkFields and recheck would read one row at a time, keyed on `scope.call`, so
+   * the checks of a large change set cost no query a row. Called by staging, review and commit
+   * before their checks, and never after anything is written. `changes` may hold rows staging has
+   * not checked yet: anything that does not parse is left for the one-row reads.
+   */
+  preload?(
+    em: EntityManager,
+    userId: string,
+    changes: ReadonlyArray<StagedChange>,
+    scope: ChangeScope,
+  ): Promise<void>;
+  /**
+   * Optional batch forms of applyAdd, applyEdit and applyDelete, for kinds a change set can hold
+   * thousands of (month-end balances). The commit hands a run of consecutive changes of this kind
+   * and action, in commit order, and the hook returns, in the same order, exactly what the
+   * one-record write would have returned for each, saved through the same domain rules, in a few
+   * statements. A change the one-record writes would have refused is refused with
+   * ChangeBatchRefusal: the first such change in order, with the error its write would throw.
+   * Without a hook, the commit calls the one-record write for each change.
+   */
+  applyAdds?(
+    em: EntityManager,
+    userId: string,
+    adds: ReadonlyArray<BatchAdd<Add>>,
+  ): Promise<Array<{ id: string; updatedAt: Date; undo?: JsonObject }>>;
+  applyEdits?(
+    em: EntityManager,
+    userId: string,
+    edits: ReadonlyArray<BatchEdit<Edit>>,
+  ): Promise<Array<{ updatedAt: Date; moved?: ReadonlyArray<MovedRecord>; undo?: JsonObject }>>;
+  applyDeletes?(
+    em: EntityManager,
+    userId: string,
+    deletes: ReadonlyArray<BatchDelete>,
+  ): Promise<Array<{ snapshot: Snap; moved?: ReadonlyArray<MovedRecord> }>>;
+  /**
+   * Optional batch form of an undo: a run of consecutive undo entries of this kind, in undo order
+   * (last change first), each undone exactly as undoAdd, undoEdit or restore would undo it one
+   * after another, or kept for the same reasons (changed since, a rule that refuses it now), in a
+   * few statements. Returns each entry's outcome, in the same order. The undo runs it in a
+   * savepoint; on any error it rolls the savepoint back and undoes the run one entry at a time.
+   */
+  revertBatch?(
+    em: EntityManager,
+    userId: string,
+    entries: ReadonlyArray<BatchRevert>,
+  ): Promise<Array<RevertOutcome>>;
   /**
    * Optional: whether the domain write would refuse these parsed fields now, for a rule the schema
    * cannot see (one that reads other rows, or the merged record of an edit). Called at staging

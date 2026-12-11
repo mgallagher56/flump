@@ -473,13 +473,13 @@ const toStored = (row: StoredBalance): StoredBalance => ({
 const keyOf = (row: Pick<AccountDetail, "year" | "month">): string =>
   monthKey({ year: row.year, month: row.month });
 
-const balanceNotFound = () => new NotFoundException("Balance not found");
+export const balanceNotFound = () => new NotFoundException("Balance not found");
 
 /**
  * A month that already has a value: an add would replace it, which only an edit (at the version
  * read) may do. Marked so a change set says why (`month_recorded`).
  */
-const monthRecorded = () =>
+export const monthRecorded = () =>
   withChangeRefusal(
     new ConflictException({ code: "conflict", message: "This month already has a balance." }),
     "month_recorded",

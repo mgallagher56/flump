@@ -50,3 +50,74 @@ export async function syncBalancesToNewestRecord(
     [userId, ids],
   );
 }
+
+/** A money value as numeric(12, 2) text holds it, to the penny. */
+const moneyText = (value: number | string): string => Number(value).toFixed(2);
+
+/**
+ * One account's balance and recorded months, in memory, as a run of change-set writes moves them
+ * one after another (balance-batch-writes.ts): the rule above (`follow`), worked out row by row
+ * without a query a row, so each row's undo keeps the balance before and after it exactly as the
+ * one-row writes read it. The batch writes the months, then the balance it ends at.
+ */
+export class BalanceTrail {
+  /** The recorded months, by `year * 12 + month - 1`, with their values as stored (text). */
+  private readonly months = new Map<number, string>();
+  /** The balance as stored, to the penny. */
+  balance: string;
+  /** Whether any step moved the balance (the account's version moves with it). */
+  moved = false;
+
+  constructor(
+    balance: number | string,
+    months: Iterable<{ year: number; month: number; value: string }>,
+  ) {
+    this.balance = moneyText(balance);
+    for (const row of months) {
+      this.months.set(BalanceTrail.key(row.year, row.month), row.value);
+    }
+  }
+
+  private static key(year: number, month: number): number {
+    return year * 12 + month - 1;
+  }
+
+  has(year: number, month: number): boolean {
+    return this.months.has(BalanceTrail.key(year, month));
+  }
+
+  get hasMonths(): boolean {
+    return this.months.size > 0;
+  }
+
+  /** Records a month's value (an add, an edit or a put-back). */
+  set(year: number, month: number, value: number | string): void {
+    this.months.set(BalanceTrail.key(year, month), moneyText(value));
+  }
+
+  remove(year: number, month: number): void {
+    this.months.delete(BalanceTrail.key(year, month));
+  }
+
+  /** syncBalancesToNewestRecord: the balance follows the newest month; none left keeps it. */
+  follow(): void {
+    let newest: number | null = null;
+    for (const key of this.months.keys()) {
+      if (newest === null || key > newest) {
+        newest = key;
+      }
+    }
+    const value = newest === null ? undefined : this.months.get(newest);
+    if (value !== undefined) {
+      this.setBalance(value);
+    }
+  }
+
+  /** Sets the balance, as `SET "balance" = ... WHERE "balance" IS DISTINCT FROM ...` would. */
+  setBalance(value: number | string): void {
+    if (Number(value) !== Number(this.balance)) {
+      this.balance = moneyText(value);
+      this.moved = true;
+    }
+  }
+}
