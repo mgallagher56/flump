@@ -56,34 +56,65 @@ export const RetirementHousingOverrideSchema = z.discriminatedUnion("kind", [
 ]);
 export type RetirementHousingOverrideDto = z.infer<typeof RetirementHousingOverrideSchema>;
 
-export const UpsertRetirementPlanRequest = z
-  .strictObject({
-    retirementAge: z.number().int().min(18).max(110).nullable().optional(),
-    planToAge: z.number().int().min(19).max(120).nullable().optional(),
-    target: RetirementTargetSchema.nullable().optional(),
-    housingOverride: RetirementHousingOverrideSchema.nullable().optional(),
-    statePensionAge: z.number().int().min(50).max(85).nullable().optional(),
-    statePensionAnnualForecastGbp: Money.nullable().optional(),
-    statePensionQualifyingYears: z.number().int().min(0).max(50).nullable().optional(),
-    growthRates: RetirementGrowthRatesSchema.optional(),
-    inflationRate: z.number().finite().min(-0.2).max(0.5).optional(),
-    cashSavingsNominalRate: z.number().finite().min(-0.2).max(0.5).nullable().optional(),
-    realRentGrowthRate: z.number().finite().min(-0.2).max(0.5).optional(),
-    excludedAccountIds: z.array(Uuid).max(200).optional(),
-  })
-  .refine(
-    (v) =>
-      v.retirementAge === undefined ||
-      v.retirementAge === null ||
-      v.planToAge === undefined ||
-      v.planToAge === null ||
-      v.planToAge > v.retirementAge,
-    {
-      message: "planToAge must be greater than retirementAge",
-      path: ["planToAge"],
-    },
-  );
+const RetirementPlanFields = z.strictObject({
+  retirementAge: z.number().int().min(18).max(110).nullable().optional(),
+  planToAge: z.number().int().min(19).max(120).nullable().optional(),
+  target: RetirementTargetSchema.nullable().optional(),
+  housingOverride: RetirementHousingOverrideSchema.nullable().optional(),
+  statePensionAge: z.number().int().min(50).max(85).nullable().optional(),
+  statePensionAnnualForecastGbp: Money.nullable().optional(),
+  statePensionQualifyingYears: z.number().int().min(0).max(50).nullable().optional(),
+  growthRates: RetirementGrowthRatesSchema.optional(),
+  inflationRate: z.number().finite().min(-0.2).max(0.5).optional(),
+  cashSavingsNominalRate: z.number().finite().min(-0.2).max(0.5).nullable().optional(),
+  realRentGrowthRate: z.number().finite().min(-0.2).max(0.5).optional(),
+  excludedAccountIds: z.array(Uuid).max(200).optional(),
+});
+
+const agesInOrder = (v: { retirementAge?: number | null; planToAge?: number | null }) =>
+  v.retirementAge === undefined ||
+  v.retirementAge === null ||
+  v.planToAge === undefined ||
+  v.planToAge === null ||
+  v.planToAge > v.retirementAge;
+
+const AGE_ORDER = {
+  message: "planToAge must be greater than retirementAge",
+  path: ["planToAge"],
+};
+
+export const UpsertRetirementPlanRequest = RetirementPlanFields.refine(agesInOrder, AGE_ORDER);
 export type UpsertRetirementPlanRequest = z.infer<typeof UpsertRetirementPlanRequest>;
+
+/**
+ * The retirement plan edit an agent may propose in a change set (`retirement_plan`): the plan
+ * details form's own fields and rules, narrower in three ways. The target is a typed yearly figure
+ * or none, never budget line settings (those name budget entries by id). The accounts left out
+ * of the plan are the user's to choose. The housing override, cash savings rate and rent growth
+ * are not on the form at all (the form keeps what is saved), so an agent never sets them. Each
+ * refused field fails on its own key (`invalid_fields` naming it), never as an unknown key.
+ */
+export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
+  retirementAge: true,
+  planToAge: true,
+  statePensionAge: true,
+  statePensionAnnualForecastGbp: true,
+  statePensionQualifyingYears: true,
+  growthRates: true,
+  inflationRate: true,
+})
+  .extend({
+    target: z
+      .strictObject({ kind: z.literal("typed"), yearlyAmount: Money })
+      .nullable()
+      .optional(),
+    housingOverride: z.never().optional(),
+    cashSavingsNominalRate: z.never().optional(),
+    realRentGrowthRate: z.never().optional(),
+    excludedAccountIds: z.never().optional(),
+  })
+  .refine(agesInOrder, AGE_ORDER);
+export type AgentUpdateRetirementPlanRequest = z.infer<typeof AgentUpdateRetirementPlanRequest>;
 
 /**
  * A saved plan, or the default plan when none has been saved yet: GET never creates a row, so
