@@ -11519,7 +11519,9 @@
                               "invoicing_settings",
                               "account",
                               "balance",
-                              "savings_goal"
+                              "savings_goal",
+                              "retirement_plan",
+                              "profile_finance"
                             ],
                             "type": "string"
                           },

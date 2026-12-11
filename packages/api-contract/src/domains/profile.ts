@@ -117,6 +117,94 @@ export const UpdateProfileRequest = z.strictObject({
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
 /**
+ * The profile fields an agent may propose changes to in a change set (`profile_finance`): the
+ * financial inputs Flump's own calculations read that the user sets in the app. Each, and why:
+ * - birthYear: the current age the pension, retirement and State Pension figures start from.
+ * - employmentType: whether pay is taxed through PAYE or Self Assessment, and the pension pages.
+ * - annualSalary: take-home pay, Income Tax, National Insurance and workplace pension figures.
+ * - monthlyTakeHome: the take-home pay the budget uses when no salary is saved.
+ * - pensionPercent, pensionEmployerPercent: workplace pension contributions.
+ * - isSalarySacrifice, isSalarySacrificeEmployerNi: how the contribution is paid, which changes
+ *   Income Tax, National Insurance and take-home pay.
+ * - taxRegion: Scottish or the rest of the UK's Income Tax bands.
+ * - studentLoanPlans: the student loan repayments taken from pay.
+ * - monthlyHousingCost: the rent (or what is paid to family) that the budget's housing line reads.
+ * Never names, the email, the picture, page and phone preferences, the check-in day, onboarding,
+ * net worth choices, partner mode or anything about sign-in, security, the household or consent.
+ */
+export const PROFILE_FINANCE_FIELDS = [
+  "birthYear",
+  "employmentType",
+  "annualSalary",
+  "monthlyTakeHome",
+  "pensionPercent",
+  "pensionEmployerPercent",
+  "isSalarySacrifice",
+  "isSalarySacrificeEmployerNi",
+  "taxRegion",
+  "studentLoanPlans",
+  "monthlyHousingCost",
+] as const satisfies ReadonlyArray<keyof typeof UpdateProfileRequest.shape>;
+export type ProfileFinanceField = (typeof PROFILE_FINANCE_FIELDS)[number];
+
+type RefusedProfileField = Exclude<keyof typeof UpdateProfileRequest.shape, ProfileFinanceField>;
+
+const refused = z.never().optional();
+
+/**
+ * Every other profile field, refused on its own key (`invalid_fields` naming it). Listed one by
+ * one: a field added to UpdateProfileRequest fails to compile here until it is put in this list
+ * or in PROFILE_FINANCE_FIELDS.
+ */
+const REFUSED_PROFILE_FIELDS = {
+  firstName: refused,
+  lastName: refused,
+  avatarUrl: refused,
+  currency: refused,
+  country: refused,
+  secondIncomeMonthly: refused,
+  hasRentalIncome: refused,
+  rentalIncomeMonthly: refused,
+  hasMortgage: refused,
+  mortgageType: refused,
+  propertyOwnershipShare: refused,
+  enabledPages: refused,
+  dashboardWidgets: refused,
+  dashboardWidgetOrder: refused,
+  customBudgetCategories: refused,
+  onboardingCompleted: refused,
+  checkInDay: refused,
+  housingStatus: refused,
+  monthlyOtherOutgoings: refused,
+  netWorthCountsProperty: refused,
+  netWorthCountsStudentLoan: refused,
+  partnerMode: refused,
+  phoneTabs: refused,
+  quickActions: refused,
+} satisfies Record<RefusedProfileField, typeof refused>;
+
+/**
+ * The profile edit an agent may propose: a strict pick of PROFILE_FINANCE_FIELDS from the form's
+ * own schema, so each keeps the form's rules. Any other profile field fails on its own key, never
+ * as an unknown key. A field added to UpdateProfileRequest later does not compile until it is
+ * put in one of the two lists above.
+ */
+export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
+  birthYear: true,
+  employmentType: true,
+  annualSalary: true,
+  monthlyTakeHome: true,
+  pensionPercent: true,
+  pensionEmployerPercent: true,
+  isSalarySacrifice: true,
+  isSalarySacrificeEmployerNi: true,
+  taxRegion: true,
+  studentLoanPlans: true,
+  monthlyHousingCost: true,
+} satisfies Record<ProfileFinanceField, true>).extend(REFUSED_PROFILE_FIELDS);
+export type AgentUpdateProfileFinanceRequest = z.infer<typeof AgentUpdateProfileFinanceRequest>;
+
+/**
  * PATCH /user-profile/checklist: set one named step done or not done, or record that the person
  * closed the checklist (decision 13: stored on the profile, not in the browser).
  */
