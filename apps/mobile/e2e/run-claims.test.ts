@@ -131,23 +131,21 @@ release_claims
 
   it("gives two runs at once different devices and different ports", () => {
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
-    // Two shells claim together; each holds its claims until the other has made its own.
-    const one = `id="$(claim_device android "" emulator-5554 emulator-5556)"; claims_record_device android "$id"
-claim_ports; echo "$id $METRO_PORT $FIXTURE_PORT"; sleep 1`;
+    // Two shells claim together. Each stays alive, holding its claims, until both have written what
+    // they claimed: a holder that exited first would leave a claim the other may rightly take over.
+    const one = (mine: string) => `id="$(claim_device android "" emulator-5554 emulator-5556)"
+claims_record_device android "$id"; claim_ports
+echo "$id $METRO_PORT $FIXTURE_PORT" > "$OUT/${mine}.tmp"; mv "$OUT/${mine}.tmp" "$OUT/${mine}"
+for _ in $(seq 1 200); do [ -f "$OUT/a" ] && [ -f "$OUT/b" ] && break; sleep 0.1; done`;
+    const script = (mine: string) => `source "${claimsScript}"; ${one(mine)}`;
+    writeFileSync(join(claims, "a.sh"), script("a"));
+    writeFileSync(join(claims, "b.sh"), script("b"));
     const both = spawnSync(
       "bash",
-      [
-        "-c",
-        `source "${claimsScript}"
-bash -c 'source "${claimsScript}"; ${one.replaceAll("'", String.raw`'\''`)}' > "$1/a" &
-bash -c 'source "${claimsScript}"; ${one.replaceAll("'", String.raw`'\''`)}' > "$1/b" &
-wait; cat "$1/a" "$1/b"`,
-        "_",
-        claims,
-      ],
+      ["-c", `bash "$OUT/a.sh" & bash "$OUT/b.sh" & wait; cat "$OUT/a" "$OUT/b"`],
       {
         encoding: "utf8",
-        env: { ...process.env, E2E_CLAIMS: join(claims, "store") },
+        env: { ...process.env, OUT: claims, E2E_CLAIMS: join(claims, "store") },
       },
     );
     const lines = both.stdout.trim().split("\n");
