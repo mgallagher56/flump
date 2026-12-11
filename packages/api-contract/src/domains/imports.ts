@@ -15,9 +15,11 @@ import { SnapshotMonth } from "./snapshots.js";
  * Rows (accounts plus balances) one import batch may hold across all its chunks, and changes one
  * change set may hold, of any kind. Balance changes commit and undo in batches, a few statements a
  * run whatever its size (balance-batch-writes.ts), and account and savings goal changes are few
- * (one per account, at most 100 goals), so this is their bound too. Measured on local Postgres 16 only, not production: a change set of 5,000 balance
- * changes with 41 account and goal changes took 0.5 to 0.8 s to stage, 1.0 to 1.5 s to commit and
- * 0.5 to 0.7 s to undo over three runs, in about 330, 500 and 500 queries, the same at 100 balances
+ * (one per account, at most 100 goals), so this is their bound too. Measured on local Postgres 16
+ * only, not production: a change set of 5,000 balance changes with 41 account and goal changes
+ * took 0.6 to 0.7 s to stage, 0.9 to 1.0 s to commit and 0.3 to 0.4 s to undo over three runs, in
+ * about 330, 300 and 290 queries, the same at 100 balances; 2,500 balance adds interleaved with
+ * 2,500 work log adds (which save one at a time) took 2.2 to 2.8 s to commit and to undo
  * (imports-changes-scale.integration.spec.ts). That keeps a commit's row locks on the accounts
  * under the 5 s the user's other writes and the bank sync wait for them (lock_timeout).
  */

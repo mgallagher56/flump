@@ -3,7 +3,7 @@ import { NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
-import { ChangeBatchRefusal } from "../../changes/change-handler";
+import { ChangeBatchFallback, ChangeBatchRefusal } from "../../changes/change-handler";
 import type { MovedRecord } from "../../changes/change-handler";
 import { parseRows } from "../../common/parse-rows";
 import { preconditionFailed } from "../../contract/etag";
@@ -50,9 +50,11 @@ const moneyText = (value: number | string): string => Number(value).toFixed(2);
 
 /**
  * Locks the user's accounts with these ids (FOR UPDATE, in id order) and reads them. An id that
- * is not a UUID or not the user's is left out.
+ * is not a UUID or not the user's is left out. A commit or undo locks every account its balance
+ * writes touch once, up front (ChangeHandler.lockForWrites), so each batch here takes again only
+ * locks the transaction already holds.
  */
-async function lockBalanceAccountsIn(
+export async function lockBalanceAccountsIn(
   em: EntityManager,
   userId: string,
   accountIds: Iterable<string>,
@@ -278,7 +280,7 @@ export async function addBalancesIn(
   adds: ReadonlyArray<{ accountId: string; month: string; value: number }>,
   options: {
     now?: Date;
-    refuse?: (account: LockedBalanceAccount, month: string) => Error | null;
+    refuse?: (account: LockedBalanceAccount, month: string, now: Date) => Error | null;
   } = {},
 ): Promise<Array<{ id: string; updatedAt: Date; move: BalanceMove }>> {
   const now = options.now ?? new Date();
@@ -295,7 +297,7 @@ export async function addBalancesIn(
     const account = locked.get(accountId);
     const trail = trails.get(accountId);
     refuseAt(at, () => {
-      const refused = account ? options.refuse?.(account, add.month) : null;
+      const refused = account ? options.refuse?.(account, add.month, now) : null;
       if (refused) {
         throw refused;
       }
@@ -332,6 +334,7 @@ export async function addBalancesIn(
     });
   });
   await writeMonths(em, userId, rows, now);
+  await stampMovedAccounts(em, userId, trails);
   const ids = await addedIds(em, userId, rows);
   return rows.map((row, at) => {
     const id = ids.get(`${row.accountId}:${monthKey(row)}`);
@@ -386,7 +389,7 @@ export async function updateBalancesIn(
   edits: ReadonlyArray<{ id: number; value: number; expected: Date }>,
   options: {
     now?: Date;
-    refuse?: (account: LockedBalanceAccount, row: AccountDetail) => Error | null;
+    refuse?: (account: LockedBalanceAccount, row: AccountDetail, now: Date) => Error | null;
   } = {},
 ): Promise<Array<{ stored: StoredBalance; updatedAt: Date; move: BalanceMove }>> {
   const now = options.now ?? new Date();
@@ -411,7 +414,7 @@ export async function updateBalancesIn(
         throw balanceNotFound();
       }
       const account = locked.get(row.accountId);
-      const refused = account ? options.refuse?.(account, row) : null;
+      const refused = account ? options.refuse?.(account, row, now) : null;
       if (refused) {
         throw refused;
       }
@@ -447,7 +450,29 @@ export async function updateBalancesIn(
     });
   });
   await writeMonths(em, userId, rows, now);
+  await stampMovedAccounts(em, userId, trails);
   return out;
+}
+
+/**
+ * Moves the version of every account whose balance a step moved. The one-value writes each move
+ * it when they move the balance; a batch writes the balance once, at the value the steps end at,
+ * which the balance sync skips when it is the value the account started with (600 to 500 and back
+ * to 600). The same `now()` as the sync's, so an account it moved keeps its version.
+ */
+async function stampMovedAccounts(
+  em: EntityManager,
+  userId: string,
+  trails: ReadonlyMap<string, BalanceTrail>,
+): Promise<void> {
+  const moved = [...trails].flatMap(([id, trail]) => (trail.moved ? [id] : []));
+  if (moved.length === 0) {
+    return;
+  }
+  await em.query(
+    `UPDATE "accounts" SET "updated_at" = now() WHERE "user_id" = $1 AND "id" = ANY($2::uuid[])`,
+    [userId, moved],
+  );
 }
 
 /** The accounts' versions now, by id. */
@@ -546,6 +571,7 @@ export async function deleteBalancesIn(
     ]);
   }
   await syncBalancesToNewestRecord(em, userId, [...locked.keys()], { locked: true });
+  await stampMovedAccounts(em, userId, trails);
   const after = await accountVersions(em, userId, [...locked.keys()]);
   const moved = accountMoves(firstMoves, locked, after);
   return out.map((one, at) => ({ ...one, moved: moved[at] ?? [] }));
@@ -709,7 +735,8 @@ export async function revertBalancesIn(
         row.year !== stored.year ||
         row.month !== stored.month
       ) {
-        throw new Error("An undo snapshot names another month than its value");
+        // Decided by the one-value undo, which claims the value by its id and version only.
+        throw new ChangeBatchFallback("An undo snapshot names another month than its value");
       }
       // Written once: a later step never claims it again.
       row.versionMs = Number.NaN;
@@ -744,7 +771,10 @@ export async function revertBalancesIn(
 /** Throws unless a statement wrote exactly the values planned. */
 function expectWritten(what: string, planned: number, written: ReadonlyArray<unknown>): void {
   if (written.length !== planned) {
-    throw new Error(`The batch undo ${what} ${written.length} values, not ${planned}`);
+    // A value changed between the read and the statement: the one-value undo decides each.
+    throw new ChangeBatchFallback(
+      `The batch undo ${what} ${written.length} values, not ${planned}`,
+    );
   }
 }
 

@@ -14,8 +14,8 @@ import { applyChanges, revertChanges, validateChanges } from "./changes/changes.
 import { lockUser } from "./import-helpers";
 import type { StageChangesInput } from "./imports.types";
 
-// How many queries and how long a change set of account, balance and savings goal changes takes to
-// stage, commit and undo, through the engine the review page's commit and undo call. This suite
+// How many queries and how long a change set of account, balance and savings goal changes (and
+// one of balance adds interleaved with work log adds) takes to stage, commit and undo, through the engine the review page's commit and undo call. This suite
 // DROPs the public schema:
 //   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/flump_scale_test \
 //     bunx vitest run src/modules/imports/imports-changes-scale.integration.spec.ts
@@ -220,6 +220,74 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return { rows: changes.length, balances, staging, commit, undo };
     };
 
+    /**
+     * `pairs` balance adds (past months of twenty accounts with none) and as many work log adds,
+     * staged alternating (as an agent interleaving two kinds would) or each kind together.
+     */
+    const seedInterleaved = async (
+      userId: string,
+      pairs: number,
+      alternate: boolean,
+    ): Promise<Array<StagedRow>> => {
+      const accountIds: Array<string> = [];
+      for (let a = 0; a < ACCOUNTS; a++) {
+        const [account] = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           VALUES ($1, $2, 'Saving', 900, 'GBP') RETURNING id`,
+          [userId, `Account ${a}`],
+        );
+        accountIds.push(account.id);
+      }
+      const balances: Array<StagedRow> = [];
+      const workLogs: Array<StagedRow> = [];
+      for (let i = 0; i < pairs; i++) {
+        const n = Math.floor(i / ACCOUNTS);
+        const month = `${2000 + Math.floor(n / 12)}-${String(1 + (n % 12)).padStart(2, "0")}`;
+        balances.push({
+          ref: `a${i}`,
+          kind: "balance",
+          action: "add",
+          fields: { accountId: must(accountIds[i % ACCOUNTS], "account"), month, value: 700 + i },
+        });
+        workLogs.push({
+          ref: `w${i}`,
+          kind: "work_log",
+          action: "add",
+          fields: { date: "2026-01-05", description: `Work ${i}`, hoursWorked: 1, hourlyRate: 50 },
+        });
+      }
+      return alternate
+        ? balances.flatMap((row, i) => [row, must(workLogs[i], "work log")])
+        : [...balances, ...workLogs];
+    };
+
+    /** Stages, commits and undoes an interleaved set (see seedInterleaved). */
+    const runInterleaved = async (pairs: number, alternate: boolean) => {
+      const userId = `owner-interleaved-${pairs}-${alternate}`;
+      const input = await seedInterleaved(userId, pairs, alternate);
+      const staging = await measure(userId, async (m) => {
+        const { accepted, errors } = await validateChanges(
+          CHANGE_HANDLERS_FOR_TESTS,
+          m,
+          userId,
+          [],
+          input,
+        );
+        expect(errors).toEqual([]);
+        return accepted;
+      });
+      const changes = staging.result;
+      const commit = await measure(userId, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, changes),
+      );
+      const undo = await measure(userId, (m) =>
+        revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+      );
+      expect(undo.result).toEqual({ restored: 0, removed: changes.length, kept: 0 });
+      const balances = changes.filter((c) => c.kind === "balance").length;
+      return { rows: changes.length, balances, staging, commit, undo };
+    };
+
     const report = (figures: Awaited<ReturnType<typeof run>>) =>
       `rows ${figures.rows} (balances ${figures.balances}): ` +
       `stage ${figures.staging.queries} queries ${figures.staging.ms} ms; ` +
@@ -236,6 +304,25 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(large.commit.queries).toBe(small.commit.queries);
       expect(large.undo.queries).toBe(small.undo.queries);
     });
+
+    it("commits and undoes balance adds interleaved with work log adds as if staged together", async () => {
+      // 300 balance adds alternating with 300 work log adds, and the same 600 rows staged as
+      // two blocks. The commit saves a kind's changes of one order and action together
+      // (orderForCommit), so the balances are one batch either way, not 300 batches of one.
+      const together = await runInterleaved(300, false);
+      const alternating = await runInterleaved(300, true);
+      expect(alternating.balances).toBe(300);
+      expect(alternating.commit.queries).toBe(together.commit.queries);
+      expect(alternating.undo.queries).toBe(together.undo.queries);
+    });
+
+    it.runIf(BENCH)(
+      "measures 2,500 balance adds interleaved with 2,500 work log adds",
+      async () => {
+        const figures = await runInterleaved(2500, true);
+        process.stderr.write(`CHANGE_SET_BENCH interleaved ${report(figures)}\n`);
+      },
+    );
 
     it.runIf(BENCH).each([100, 1000, 5000])("measures %i balance changes", async (rows) => {
       const figures = await run(rows);

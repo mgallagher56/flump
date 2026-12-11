@@ -19,9 +19,11 @@ import type {
 import type { ChangeHandlers } from "../../../changes/change-registry";
 import type { JsonObject, StagedChange, UndoEntry } from "../../../entities/import-batch.entity";
 import { caught } from "../../../testing/caught";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../../testing/change-handlers";
 import type { ChangeError } from "../imports.types";
 import {
   applyChanges,
+  orderForCommit,
   parseStageChanges,
   previewChanges,
   revertChanges,
@@ -1096,5 +1098,88 @@ describe("singletons, id fields and commit order (change-set spec PR F)", () => 
       },
     ]);
     expect(calls).toEqual([`edit:${OWNER}`, "add"]);
+  });
+});
+
+/** A ticked change as orderForCommit reads it: its ref, kind and action. */
+const row = (
+  ref: string,
+  kind: StagedChange["kind"],
+  action: StagedChange["action"],
+): StagedChange => ({
+  ref,
+  kind,
+  action,
+});
+
+describe("orderForCommit", () => {
+  it("saves a batch kind's changes of one order and action together, the rest as staged", () => {
+    // An agent alternating balance adds with work log adds, a goal add and edits among them.
+    const ticked = [
+      row("b1", "balance", "add"),
+      row("w1", "work_log", "add"),
+      row("be1", "balance", "edit"),
+      row("b2", "balance", "add"),
+      row("acc", "account", "edit"),
+      row("w2", "work_log", "add"),
+      row("g1", "savings_goal", "add"),
+      row("b3", "balance", "add"),
+      row("we1", "work_log", "edit"),
+      row("be2", "balance", "edit"),
+      row("bd1", "balance", "delete"),
+      row("inv", "invoice", "add"),
+    ];
+    // The account edit first (order -1); at order 0 the adds, the balances together ahead of
+    // the work log and goal adds in the order staged, then the edits likewise, then the delete;
+    // the invoice last (order 1).
+    expect(orderForCommit(CHANGE_HANDLERS_FOR_TESTS, ticked).map((c) => c.ref)).toEqual([
+      "acc",
+      "b1",
+      "b2",
+      "b3",
+      "w1",
+      "w2",
+      "g1",
+      "be1",
+      "be2",
+      "we1",
+      "bd1",
+      "inv",
+    ]);
+  });
+
+  it("leaves a set with no batch kind in the order staged within each order and action", () => {
+    const ticked = [
+      row("w2", "work_log", "edit"),
+      row("g1", "savings_goal", "add"),
+      row("w1", "work_log", "add"),
+    ];
+    expect(orderForCommit(CHANGE_HANDLERS_FOR_TESTS, ticked).map((c) => c.ref)).toEqual([
+      "g1",
+      "w1",
+      "w2",
+    ]);
+  });
+
+  it("moves balances only among the kinds checked to share nothing with their writes", () => {
+    // orderForCommit moves balance changes ahead of the other kinds' changes of commitOrder 0.
+    // That is safe only while no write or undo of those kinds reads or writes month-end values
+    // or an account's balance or version (see orderForCommit). A kind added at order 0, or a
+    // batch hook on another kind, must be checked against that rule before this list grows.
+    const handlers = Object.values(CHANGE_HANDLERS_FOR_TESTS);
+    const atZero = handlers.filter((h) => (h.commitOrder ?? 0) === 0).map((h) => h.kind);
+    expect(atZero.sort()).toEqual([
+      "balance",
+      "budget_entry",
+      "profile_finance",
+      "retirement_plan",
+      "savings_goal",
+      "tax_record",
+      "work_log",
+    ]);
+    const batching = handlers
+      .filter((h) => h.applyAdds || h.applyEdits || h.applyDeletes || h.revertBatch)
+      .map((h) => h.kind);
+    expect(batching).toEqual(["balance"]);
   });
 });

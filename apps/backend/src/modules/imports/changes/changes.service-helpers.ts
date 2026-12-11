@@ -4,12 +4,14 @@ import {
   BadRequestException,
   ConflictException,
   HttpException,
+  Logger,
   NotFoundException,
   PreconditionFailedException,
 } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
 import {
+  ChangeBatchFallback,
   ChangeBatchRefusal,
   changeRefusalOf,
   confirmationOf,
@@ -19,6 +21,7 @@ import {
   STAGED_REF_PREFIX,
 } from "../../../changes/change-handler";
 import type {
+  BatchContext,
   ChangeCall,
   ChangeHandler,
   ChangeScope,
@@ -656,6 +659,69 @@ export async function previewChanges(
 
 const ACTION_ORDER = { add: 0, edit: 1, delete: 2 } as const;
 
+/**
+ * The order a commit saves its ticked changes in: lower commitOrder first, then adds, edits and
+ * deletes. Within one commitOrder and action, the changes of a kind with a batch hook for that
+ * action come first and together, so they save in one batch however the agent interleaved them
+ * (balance adds alternating with work log adds would otherwise break into one run a row). Every
+ * other change keeps the order it was staged in.
+ *
+ * Moving a batch kind's changes ahead of the other kinds' changes of its order and action is
+ * safe because no write or undo of either reads what the other writes (ChangeHandler.applyAdds
+ * states the rule). For balances, at commitOrder 0, checked against every handler at that order
+ * (savings_goal, budget_entry, tax_record, retirement_plan, profile_finance, work_log; the guard
+ * test in changes.service-helpers.spec.ts fails when one is added): a balance write reads and
+ * writes only month-end values and the account's balance and version. None of those kinds writes
+ * either, and the ones that read an account read only its id, type, subtype or name, which a
+ * balance write never changes. A balance write reports only account moves (MovedRecord), and no
+ * kind at order 0 claims an account's version. `uses` (requires_change) is checked before any
+ * write and so does not depend on the order. The undo entries come out in the same order, and an
+ * undo is its reverse, so the same holds there.
+ */
+export function orderForCommit(
+  handlers: ChangeHandlers,
+  ticked: ReadonlyArray<StagedChange>,
+): Array<StagedChange> {
+  const commitOrder = (change: StagedChange) =>
+    requireHandler(handlers, change.kind).commitOrder ?? 0;
+  // A batch kind's changes before the rest, by kind so two batch kinds never interleave.
+  const batchKind = (change: StagedChange): string | null =>
+    batchesAction(requireHandler(handlers, change.kind), change.action) ? change.kind : null;
+  const byBatch = (a: StagedChange, b: StagedChange): number => {
+    const [left, right] = [batchKind(a), batchKind(b)];
+    if (left === right) {
+      return 0;
+    }
+    if (left === null || right === null) {
+      return left === null ? 1 : -1;
+    }
+    return left < right ? -1 : 1;
+  };
+  // Array.prototype.sort is stable: equal changes keep the order they were staged in.
+  return [...ticked].sort(
+    (a, b) =>
+      commitOrder(a) - commitOrder(b) ||
+      ACTION_ORDER[a.action] - ACTION_ORDER[b.action] ||
+      byBatch(a, b),
+  );
+}
+
+/**
+ * Lets each kind of `records` take the row locks its writes will take, once and in a fixed
+ * order, before anything is written (see ChangeHandler.lockForWrites).
+ */
+async function lockForWrites(
+  handlers: ChangeHandlers,
+  m: EntityManager,
+  userId: string,
+  kinds: ReadonlyArray<{ kind: string }>,
+  records: { changes: ReadonlyArray<StagedChange> } | { entries: ReadonlyArray<UndoEntry> },
+): Promise<void> {
+  for (const kind of new Set(kinds.map((one) => one.kind))) {
+    await handlerFor(handlers, kind)?.lockForWrites?.(m, userId, records);
+  }
+}
+
 /** 409 `import_conflict`: the commit rolls back whole and names each refused ref. */
 /**
  * Why a ticked change was refused at commit: a row code, or `requires_change` for a row saved
@@ -833,6 +899,7 @@ async function applyPrepared(
   userId: string,
   handler: ChangeHandler,
   run: ReadonlyArray<PreparedChange>,
+  context: BatchContext,
 ): Promise<Array<AppliedChange>> {
   const adds = run.flatMap((p) => (p.action === "add" ? [p] : []));
   const edits = run.flatMap((p) => (p.action === "edit" ? [p] : []));
@@ -842,6 +909,7 @@ async function applyPrepared(
       m,
       userId,
       adds.map((p) => ({ fields: p.fields })),
+      context,
     );
     return adds.map((p, i) => addedEntry(p.change, must(added[i])));
   }
@@ -850,6 +918,7 @@ async function applyPrepared(
       m,
       userId,
       edits.map((p) => ({ id: p.id, fields: p.fields, expected: p.expected })),
+      context,
     );
     return edits.map((p, i) => editedEntry(handler, p, must(edited[i])));
   }
@@ -858,6 +927,7 @@ async function applyPrepared(
       m,
       userId,
       deletes.map((p) => ({ id: p.id, expected: p.expected })),
+      context,
     );
     return deletes.map((p, i) => deletedEntry(p, must(deleted[i])));
   }
@@ -884,6 +954,7 @@ async function applyRun(
   handler: ChangeHandler,
   run: ReadonlyArray<StagedChange>,
   moves: RecordMoves,
+  context: BatchContext,
 ): Promise<Array<AppliedChange>> {
   const prepared: Array<PreparedChange> = [];
   let refused: { change: StagedChange; error: unknown } | null = null;
@@ -898,12 +969,19 @@ async function applyRun(
   let applied: Array<AppliedChange> = [];
   if (prepared.length > 0) {
     try {
-      applied = await applyPrepared(m, userId, handler, prepared);
+      applied = await applyPrepared(m, userId, handler, prepared, context);
     } catch (error) {
       if (error instanceof ChangeBatchRefusal) {
         throwConflict(must(run[error.at]), error.refusal);
       }
-      // Not a refusal of one change (a statement of the batch failed): named on its first.
+      // Not a refusal of one change: a statement of the batch failed. The batch writes check
+      // every change under its account's lock before any statement runs (the claim answers per
+      // row; an add's month is checked against the months read under the lock, so its upsert
+      // never meets a unique violation), so no statement is expected to fail for one change's
+      // reason, and a failed statement cannot say which row it failed on (Postgres aborts the
+      // transaction, so nothing more can be read). Its error is thrown as it is, unless it
+      // carries a refusal code (a unique violation, say), which then names the run's first
+      // change: the commit is refused whole either way and saves nothing.
       throwConflict(must(run[0]), error);
     }
   }
@@ -975,6 +1053,8 @@ export async function applyChanges(
   staged: ReadonlyArray<StagedChange> = ticked,
 ): Promise<Array<UndoEntry>> {
   const conflicts: Array<{ ref: string; code: CommitConflictCode }> = [];
+  // The rows every write will lock, locked once in a fixed order before the checks read them.
+  await lockForWrites(handlers, m, userId, ticked, { changes: ticked });
   const scope = newChangeScope(ticked);
   await preloadChanges(handlers, m, userId, ticked, scope);
   for (const change of ticked) {
@@ -993,20 +1073,18 @@ export async function applyChanges(
   if (conflicts.length > 0) {
     throw importConflict(conflicts);
   }
-  const commitOrder = (change: StagedChange) =>
-    requireHandler(handlers, change.kind).commitOrder ?? 0;
-  const ordered = [...ticked].sort(
-    (a, b) => commitOrder(a) - commitOrder(b) || ACTION_ORDER[a.action] - ACTION_ORDER[b.action],
-  );
+  const ordered = orderForCommit(handlers, ticked);
   const undo: Array<UndoEntry> = [];
   const moves = new RecordMoves();
+  // One clock reading for every batch's rules and writes (the bank month rule, the month window).
+  const context = { now: new Date() };
   for (let at = 0; at < ordered.length;) {
     const change = must(ordered[at]);
     const handler = requireHandler(handlers, change.kind);
     let end = at + 1;
     let applied: Array<AppliedChange>;
     if (batchesAction(handler, change.action)) {
-      // Consecutive changes of the kind and action save in one batch (thousands of balances).
+      // The kind's changes of this order and action are together (orderForCommit): one batch.
       while (
         end < ordered.length &&
         ordered[end]?.kind === change.kind &&
@@ -1014,7 +1092,7 @@ export async function applyChanges(
       ) {
         end++;
       }
-      applied = await applyRun(m, userId, handler, ordered.slice(at, end), moves);
+      applied = await applyRun(m, userId, handler, ordered.slice(at, end), moves, context);
     } else {
       try {
         applied = [await applyOne(m, userId, handler, change, moves)];
@@ -1101,6 +1179,8 @@ export async function revertChanges(
 ): Promise<{ restored: number; removed: number; kept: number }> {
   const result = { restored: 0, removed: 0, kept: 0 };
   const moves = new RecordMoves();
+  // The rows every undo step will lock, locked once in a fixed order before any step runs.
+  await lockForWrites(handlers, m, userId, entries, { entries });
   const reversed = [...entries].reverse();
   for (let at = 0; at < reversed.length;) {
     const entry = must(reversed[at]);
@@ -1155,9 +1235,11 @@ async function revertStep(
 
 /**
  * Undoes a run of consecutive entries of one kind through the handler's batch hook, in one
- * savepoint, noting the records it moved. Null when the hook failed: the savepoint is rolled back
- * and the caller undoes the run one entry at a time, which keeps or throws as it always has. The
- * entries' versions come from before the run, as for a commit's batch (see applyPrepared).
+ * savepoint, noting the records it moved. Null when the batch met something only the one-entry
+ * undo decides (batchFallsBack): the savepoint is rolled back, a warning names the error's class,
+ * and the caller undoes the run one entry at a time, which keeps or throws as it always has. Any
+ * other error is thrown. The entries' versions come from before the run, as for a commit's batch
+ * (see applyPrepared).
  */
 async function revertRun(
   m: EntityManager,
@@ -1183,7 +1265,14 @@ async function revertRun(
       }
       return outcomes;
     });
-  } catch {
+  } catch (error) {
+    if (!batchFallsBack(error)) {
+      throw error;
+    }
+    // The class only: an error's message can hold values.
+    undoLogger.warn(
+      `A batch undo of ${run.length} ${handler.kind} entries fell back to one at a time (${errorClass(error)})`,
+    );
     return null;
   }
   for (const step of steps) {
@@ -1191,6 +1280,23 @@ async function revertRun(
   }
   return steps;
 }
+
+const undoLogger = new Logger("ChangeSetUndo");
+
+/**
+ * Whether a batch undo's error is one the one-entry undo decides (see ChangeHandler.revertBatch):
+ * the batch met a value changed while it ran, a refusal, fields that no longer parse, or an
+ * integrity violation. Anything else is a fault in the code and fails the undo.
+ */
+const batchFallsBack = (error: unknown): boolean =>
+  error instanceof ChangeBatchFallback ||
+  error instanceof ChangeBatchRefusal ||
+  error instanceof HttpException ||
+  error instanceof ZodError ||
+  isIntegrityViolation(error);
+
+const errorClass = (error: unknown): string =>
+  error instanceof Error ? error.constructor.name : typeof error;
 
 interface RevertStep {
   outcome: "restored" | "removed" | "kept";
