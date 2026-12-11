@@ -1,6 +1,6 @@
 import { FEEDBACK_MESSAGE_MAX, FeedbackKind } from "@flump/api-contract";
 import { Button, controlProps, FormActions, FormField, InlineAlert, Select } from "@repo/ui";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import {
   sendFeedbackForm,
@@ -43,6 +43,10 @@ const FALLBACK_ERROR = "We could not send your feedback. Your message is still h
  * The "Send feedback" form: what it is about, the message, and a note to leave out account
  * numbers and amounts. Only these two fields are typed; the dialog adds the page's source key.
  * A failed send keeps what was typed.
+ *
+ * Focus never drops to the page: a refused check moves it to the first field with an error, the
+ * send button stays focusable (pending) while sending, and a sent note moves it to Close, which
+ * reads out the confirmation.
  */
 export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
   status,
@@ -54,16 +58,30 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
   const [message, setMessage] = useState("");
   const [tried, setTried] = useState(false);
   const sending = status === "sending";
+  const sent = status === "sent";
+  const sentTextId = useId();
+  const kindRef = useRef<HTMLSelectElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+  const sendRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-  if (status === "sent") {
+  // The form (and the focused send button) unmounts once sent: focus Close, which reads the
+  // confirmation as its description.
+  useEffect(() => {
+    if (sent) {
+      closeRef.current?.focus();
+    }
+  }, [sent]);
+
+  if (sent) {
     return (
       <div className={sendFeedbackSent()}>
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on a paragraph; <output> is a form-associated element */}
-        <p className={sendFeedbackSentText()} role="status">
+        <p className={sendFeedbackSentText()} id={sentTextId} role="status">
           {FEEDBACK_SENT_TEXT}
         </p>
         <FormActions>
-          <Button type="button" onClick={onClose}>
+          <Button aria-describedby={sentTextId} ref={closeRef} type="button" onClick={onClose}>
             Close
           </Button>
         </FormActions>
@@ -79,10 +97,21 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (sending || !parsedKind.success || trimmed === "") {
+    if (sending) {
+      return;
+    }
+    if (!parsedKind.success) {
+      kindRef.current?.focus();
+      return;
+    }
+    if (trimmed === "") {
+      messageRef.current?.focus();
       return;
     }
     onSubmit({ kind: parsedKind.data, message: trimmed });
+    // The fields lock while sending: keep focus on the send button (pending, still focusable)
+    // rather than on a field that is about to be disabled.
+    sendRef.current?.focus();
   };
 
   return (
@@ -93,6 +122,7 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
             {...controlProps(field)}
             disabled={sending}
             name="kind"
+            ref={kindRef}
             options={FEEDBACK_KIND_OPTIONS}
             placeholder="Choose one"
             value={kind}
@@ -110,6 +140,7 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
             id={field.id}
             maxLength={FEEDBACK_MESSAGE_MAX}
             name="message"
+            ref={messageRef}
             required
             rows={6}
             value={message}
@@ -127,7 +158,7 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
         <Button disabled={sending} type="button" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button disabled={sending} type="submit">
+        <Button pending={sending} ref={sendRef} type="submit">
           {sending ? "Sending…" : "Send feedback"}
         </Button>
       </FormActions>

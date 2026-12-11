@@ -301,6 +301,12 @@ const invoiceFixture = {
 
 const success = { success: true };
 
+/** Admin lists read with GET, each answered empty: the path and the list's field. */
+const ADMIN_EMPTY_LISTS = new Map([
+  ["/beta/admin/invites", "invites"],
+  ["/beta/admin/feedback", "reports"],
+]);
+
 /**
  * A contract-valid body for `method path` (path with the `/v1` prefix, no query), for tests that
  * stub `fetch` and only care which calls are made. Unknown routes answer `{ success: true }`.
@@ -390,14 +396,12 @@ export function contractBody(method: string, path: string) {
   if (p === "/beta/admin") {
     return { admin: true };
   }
-  if (p === "/beta/admin/invites" && m === "GET") {
-    return { invites: [] };
+  const adminList = m === "GET" ? ADMIN_EMPTY_LISTS.get(p) : undefined;
+  if (adminList) {
+    return { [adminList]: [] };
   }
   if (p === "/beta/admin/members") {
     return { members: [] };
-  }
-  if (p === "/beta/admin/feedback" && m === "GET") {
-    return { reports: [] };
   }
   if (p === "/beta/invites/redeem") {
     return { status: "joined" };

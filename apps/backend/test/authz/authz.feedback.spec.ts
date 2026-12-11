@@ -151,6 +151,9 @@ describe.skipIf(dbMode === "skip")("authz: send feedback (real Postgres)", () =>
       { ...note, platform: "windows" },
       { ...note, message: "   " },
       { ...note, message: "a".repeat(4001) },
+      // Postgres refuses NUL in a text column, and a lone surrogate has no UTF-8 form: both 400.
+      { ...note, message: `a${String.fromCharCode(0)}b` },
+      { ...note, message: `a${String.fromCharCode(0xd8_00)}b` },
       { ...note, source: "app/budget" },
       { ...note, appVersion: "1.0 beta" },
       { ...note, screenshot: "data:image/png;base64,AAAA" },

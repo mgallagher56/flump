@@ -46,6 +46,10 @@ export type FeedbackInboxActionData =
   | { intent: "status" | "links" | "delete"; success: true }
   | { success: false; error: string };
 
+/** The request did not name a note or a change this page makes: nothing was sent to the API. */
+const UNKNOWN_CHANGE_ERROR =
+  "We could not make that change. Nothing has changed. Reload the page and try again.";
+
 const fail = (error: string) =>
   data<FeedbackInboxActionData>({ success: false, error }, { status: 400 });
 
@@ -64,7 +68,7 @@ export const action = async (args: ActionFunctionArgs) => {
   const intent = form.get("intent");
   const rawId = String(form.get("id") ?? "");
   if (!UUID.test(rawId)) {
-    return fail("That did not work. Try again.");
+    return fail(UNKNOWN_CHANGE_ERROR);
   }
   const id = encodeURIComponent(rawId);
   try {
@@ -78,7 +82,11 @@ export const action = async (args: ActionFunctionArgs) => {
             },
       );
       if (!parsed.success) {
-        return fail("Check the links and try again.");
+        return fail(
+          intent === "status"
+            ? "We could not save the status. Nothing has changed. Try again."
+            : "We could not save the links. Nothing has changed. Check them and try again.",
+        );
       }
       await backendFetch(`/beta/admin/feedback/${id}`, {
         accessToken,
@@ -100,7 +108,7 @@ export const action = async (args: ActionFunctionArgs) => {
   } catch (error) {
     return actionErrorResponse(error);
   }
-  return fail("That did not work. Try again.");
+  return fail(UNKNOWN_CHANGE_ERROR);
 };
 
 const FeedbackRoute = (): ReactElement => {
