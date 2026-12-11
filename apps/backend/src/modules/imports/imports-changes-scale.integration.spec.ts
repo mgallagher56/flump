@@ -727,17 +727,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       async () => {
         // The undo's worst case: account changes (commitOrder -1) undo one at a time, after the
         // balances (orderForUndo), so the balance's account stays locked while they run.
-        const userId = MIXED_ACCOUNTS_OWNER;
+        const ownerId = MIXED_ACCOUNTS_OWNER;
         const [account] = await ds.query(
           `INSERT INTO accounts (user_id, name, type, balance, currency)
            VALUES ($1, 'Saver', 'Saving', 900, 'GBP') RETURNING id`,
-          [userId],
+          [ownerId],
         );
         const others: Array<{ id: string; updatedAt: Date }> = await ds.query(
           `INSERT INTO accounts (user_id, name, type, balance, currency)
            SELECT $1, 'Other ' || n, 'Saving', 100, 'GBP' FROM generate_series(1, 4999) AS n
            RETURNING id, updated_at AS "updatedAt"`,
-          [userId],
+          [ownerId],
         );
         const input: Array<StagedRow> = [
           {
@@ -755,22 +755,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             fields: { interestRate: 3 },
           })),
         ];
-        const staging = await measure(userId, async (m) => {
+        const staging = await measure(ownerId, async (m) => {
           const { accepted, errors } = await validateChanges(
             CHANGE_HANDLERS_FOR_TESTS,
             m,
-            userId,
+            ownerId,
             [],
             input,
           );
           expect(errors).toEqual([]);
           return accepted;
         });
-        const commit = await measureHeld(userId, account.id, (m) =>
-          applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
+        const commit = await measureHeld(ownerId, account.id, (m) =>
+          applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, ownerId, staging.result),
         );
-        const undo = await measureHeld(userId, account.id, (m) =>
-          revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+        const undo = await measureHeld(ownerId, account.id, (m) =>
+          revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, ownerId, commit.result),
         );
         expect(undo.result).toEqual({ restored: 4999, removed: 1, kept: 0 });
         process.stderr.write(
