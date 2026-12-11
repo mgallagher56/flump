@@ -275,7 +275,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
             ? "fields_on_delete"
             : c.action === "add" && c.id !== undefined
               ? "unknown_field"
-              : c.action !== "add" && c.id === undefined
+              : c.action !== "add" && c.id === undefined && c.kind !== "invoicing_settings"
                 ? "missing_target"
                 : null;
         if (code) {

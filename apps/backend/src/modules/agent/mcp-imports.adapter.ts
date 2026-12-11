@@ -1,4 +1,4 @@
-import { StageChangesRequest, StageImportRequest } from "@flump/api-contract";
+import { ImportRef, StageChangesRequest, StageImportRequest } from "@flump/api-contract";
 import { FlumpToolError, shortIdIndex, shortIdKey, WRITE_STAGE_SCOPE } from "@flump/mcp";
 import type {
   McpImportBatch,
@@ -17,6 +17,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
+import { STAGED_REF_PREFIX } from "../../changes/change-handler";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import { ImportsService } from "../imports/imports.service";
@@ -137,18 +138,26 @@ export class McpImportsAdapter implements McpImportProvider {
   }
 
   /**
-   * Swaps each short id for the UUID of the user's own record it names. Per kind, the user's
+   * Swaps each short id for the UUID of the user's own record it names: the target, and each id in
+   * a field that holds ids of another kind (an invoice's work log entries). Per kind, the user's
    * records are read once and each record's short id is computed once, so a call costs one HMAC
    * per record, not one per record per change. An id that names none of them, a raw UUID
    * included, or that two records share (a truncated-hash collision: never guess), becomes
-   * UNRESOLVED_TARGET.
+   * UNRESOLVED_TARGET. In an id field, an unresolved id shaped like a ref is marked with
+   * STAGED_REF_PREFIX instead, so staging can say it names a record staged as an add.
    */
   private async resolveTargets(
     token: VerifiedToken,
     changes: StageChangesRequest["changes"],
   ): Promise<StageChangesRequest["changes"]> {
     const key = shortIdKey(token);
-    const kinds = new Set(changes.flatMap((c) => (c.targetId === undefined ? [] : [c.kind])));
+    const idFieldsOf = (kind: string) => Object.entries(this.imports.changeIdFields(kind));
+    const kinds = new Set(
+      changes.flatMap((c) => [
+        ...(c.targetId === undefined ? [] : [c.kind]),
+        ...(c.fields === undefined ? [] : idFieldsOf(c.kind).map(([, kind]) => kind)),
+      ]),
+    );
     const indexes = new Map<string, Map<string, Array<string>>>();
     for (const kind of kinds) {
       const t = await this.run(() => this.imports.changeTargets(token.userId, kind));
@@ -156,13 +165,36 @@ export class McpImportsAdapter implements McpImportProvider {
         indexes.set(kind, shortIdIndex(key, t.shortIdKind, t.ids));
       }
     }
+    const resolve = (kind: string, id: string): string | undefined => {
+      const matches = indexes.get(kind)?.get(id);
+      return matches?.length === 1 ? matches[0] : undefined;
+    };
     return changes.map((c) => {
-      if (c.targetId === undefined) {
-        return c;
+      const fields = c.fields === undefined ? undefined : { ...c.fields };
+      for (const [field, kind] of fields ? idFieldsOf(c.kind) : []) {
+        const value = fields?.[field];
+        if (fields && Array.isArray(value)) {
+          fields[field] = value.map((id: unknown) => {
+            if (typeof id !== "string") {
+              return id;
+            }
+            const found = resolve(kind, id);
+            if (found) {
+              return found;
+            }
+            return !UUID.test(id) && ImportRef.safeParse(id).success
+              ? `${STAGED_REF_PREFIX}${id}`
+              : UNRESOLVED_TARGET;
+          });
+        }
       }
-      const matches = indexes.get(c.kind)?.get(c.targetId);
-      const found = matches?.length === 1 ? matches[0] : undefined;
-      return { ...c, targetId: found ?? UNRESOLVED_TARGET };
+      return {
+        ...c,
+        ...(fields !== undefined && { fields }),
+        ...(c.targetId !== undefined && {
+          targetId: resolve(c.kind, c.targetId) ?? UNRESOLVED_TARGET,
+        }),
+      };
     });
   }
 

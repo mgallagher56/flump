@@ -84,6 +84,44 @@ export interface McpWorkLogPage {
 }
 
 /**
+ * One invoice as the MCP reads it. The client's email and address are never read; `clientName` is
+ * the user's own text, which the tool returns sanitised and only to a token with full read access.
+ * Totals are as the invoices page shows them (a draft's worked out from its entries).
+ */
+export interface McpInvoice {
+  id: string;
+  invoiceNumber: string;
+  status: "draft" | "issued" | "paid" | "void";
+  clientName: string;
+  /** "YYYY-MM-DD". */
+  issueDate: string;
+  dueDate: string;
+  paidDate: string | null;
+  lineCount: number;
+  subtotal: number;
+  vatRatePct: number | null;
+  vatAmount: number;
+  total: number;
+  /** The ids of the work log entries on the invoice. */
+  workLogEntryIds: Array<string>;
+  /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
+  updatedAt: string;
+}
+
+/** The most invoices one read returns (list_invoices). */
+export const MAX_INVOICE_ROWS = 500;
+
+/**
+ * A page of invoices: at most `limit` of them, how many match in all, and when the user's
+ * invoicing settings last changed (null when none are saved yet).
+ */
+export interface McpInvoicePage {
+  invoices: Array<McpInvoice>;
+  total: number;
+  settingsUpdatedAt: string | null;
+}
+
+/**
  * One budget entry as the MCP reads it. Notes and the linked account's id are never read; `name`
  * is the user's own text, which the tool returns sanitised, or a neutral label when anonymised.
  */
@@ -176,6 +214,14 @@ export interface McpUserDataProvider {
    * MAX_BUDGET_ENTRY_ROWS), with `total` counting every entry.
    */
   getBudgetEntries(userId: string, options: { limit: number }): Promise<McpBudgetEntryPage>;
+  /**
+   * The user's invoices, newest issue date first, optionally of one status. Returns at most
+   * `limit` invoices (never more than MAX_INVOICE_ROWS), with `total` counting every match.
+   */
+  getInvoices(
+    userId: string,
+    options: { status?: McpInvoice["status"]; limit: number },
+  ): Promise<McpInvoicePage>;
 }
 
 /** One account row of a staged import. `ref` is the caller's own id; `name` is never echoed back. */

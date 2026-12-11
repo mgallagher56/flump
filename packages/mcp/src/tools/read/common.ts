@@ -378,3 +378,18 @@ export function budgetCategoryLabeller(anonymise: boolean): (category: string) =
   const label = createBudgetCategoryAnonymiser();
   return (category) => sanitiseText(label(category.trim()));
 }
+
+/** The longest prefix of `rows` whose compact JSON fits in `budget` characters. */
+export function withinBudget<T>(rows: Array<T>, budget: number): Array<T> {
+  let used = 2; // The array's brackets.
+  let count = 0;
+  for (const row of rows) {
+    // The row and the comma before it.
+    used += JSON.stringify(row).length + (count === 0 ? 0 : 1);
+    if (used > budget) {
+      break;
+    }
+    count += 1;
+  }
+  return rows.slice(0, count);
+}

@@ -6,7 +6,7 @@ import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { MAX_WORK_LOG_ROWS } from "../../types.js";
-import { round2, sanitiseText } from "./common.js";
+import { round2, sanitiseText, withinBudget } from "./common.js";
 
 const isoDate = z
   .string()
@@ -111,21 +111,6 @@ export const listWorkLog = defineFlumpTool({
     };
   },
 });
-
-/** The longest prefix of `rows` whose compact JSON fits in `budget` characters. */
-function withinBudget<T>(rows: Array<T>, budget: number): Array<T> {
-  let used = 2; // The array's brackets.
-  let count = 0;
-  for (const row of rows) {
-    // The row and the comma before it.
-    used += JSON.stringify(row).length + (count === 0 ? 0 : 1);
-    if (used > budget) {
-      break;
-    }
-    count += 1;
-  }
-  return rows.slice(0, count);
-}
 
 /** The `result` schema inside this tool's output envelope, exported for typed test reads. */
 export { result as listWorkLogResult };

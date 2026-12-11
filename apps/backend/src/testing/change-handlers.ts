@@ -1,5 +1,7 @@
 import type { ChangeHandlers } from "../changes/change-registry";
 import { budgetEntryHandler } from "../modules/budget/budget-entry-change.handler";
+import { invoiceHandler } from "../modules/invoicing/invoice-change.handler";
+import { invoicingSettingsHandler } from "../modules/invoicing/invoicing-settings-change.handler";
 import { workLogHandler } from "../modules/invoicing/work-log-change.handler";
 import { taxRecordHandler } from "../modules/tax/tax-record-change.handler";
 
@@ -8,4 +10,6 @@ export const CHANGE_HANDLERS_FOR_TESTS: ChangeHandlers = {
   work_log: workLogHandler,
   tax_record: taxRecordHandler,
   budget_entry: budgetEntryHandler,
+  invoice: invoiceHandler,
+  invoicing_settings: invoicingSettingsHandler,
 };

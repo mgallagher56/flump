@@ -17,19 +17,33 @@ const recordId = z.string().regex(/^[a-z]{2,8}_[0-9a-f]{6,32}$/, "must be an id 
 /** The version a list tool returned with the record. */
 const recordVersion = z.string().max(64);
 
+/** Kinds the user has one of: only edited, with no id (the version is optional). */
+const SINGLETON_KINDS: ReadonlySet<string> = new Set(["invoicing_settings"]);
+
 /**
- * An edit or delete names its record by id and version; an add names no record. Refused at the
- * schema, so the whole call fails before anything is staged. The server checks the same rules per
- * row (missing_target, unknown_field) for callers other than this tool.
+ * An edit or delete names its record by id and version; an add names no record; an edit of a
+ * singleton (invoicing settings) names no id. Refused at the schema, so the whole call fails
+ * before anything is staged. The server checks the same rules per row (missing_target,
+ * unknown_field, kind_not_available) for callers other than this tool.
  */
 function requireTargetForEditAndDelete(
   change: {
+    kind: string;
     action: (typeof MCP_CHANGE_ACTIONS)[number];
     id?: string;
     version?: string;
   },
   ctx: z.RefinementCtx,
 ): void {
+  if (SINGLETON_KINDS.has(change.kind)) {
+    if (change.action !== "edit") {
+      ctx.addIssue({ code: "custom", path: ["action"], message: `${change.kind} is edit only` });
+    }
+    if (change.id !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["id"], message: `${change.kind} has no id` });
+    }
+    return;
+  }
   for (const key of ["id", "version"] as const) {
     const present = change[key] !== undefined;
     if (change.action === "add" && present) {
@@ -60,7 +74,7 @@ export const stageChanges = defineFlumpTool({
   name: "stage_changes",
   title: "Stage changes for review",
   description:
-    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries); an edit or delete must carry both the record's id and its version, and an add carries neither. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
   input: {
     batchId: batchIdSchema
       .optional()
@@ -79,7 +93,7 @@ export const stageChanges = defineFlumpTool({
             id: recordId
               .optional()
               .describe(
-                "Required for edit and delete: the record's id from a list tool; leave out for an add",
+                "Required for edit and delete: the record's id from a list tool; leave out for an add and for invoicing_settings",
               ),
             version: recordVersion
               .optional()
@@ -90,7 +104,7 @@ export const stageChanges = defineFlumpTool({
               .record(z.string(), z.unknown())
               .optional()
               .describe(
-                "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. Leave out for a delete",
+                "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays. Leave out for a delete",
               ),
           })
           .superRefine(requireTargetForEditAndDelete),

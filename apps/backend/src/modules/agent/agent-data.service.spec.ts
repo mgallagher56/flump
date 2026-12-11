@@ -2,7 +2,8 @@ import { MAX_WORK_LOG_ROWS } from "@flump/mcp";
 import { Between, IsNull, Not } from "typeorm";
 import type { FindManyOptions } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { Invoice } from "../../entities/invoice.entity";
+import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { AgentDataService } from "./agent-data.service";
 import { FinancialPictureService } from "./financial-picture.service";
 
@@ -18,9 +19,16 @@ function agentData(
   plans: never,
   workLog: ConstructorParameters<typeof AgentDataService>[7] = {
     findAndCount: async () => [[], 0],
+    find: async () => [],
   },
   budgetEntries: ConstructorParameters<typeof AgentDataService>[8] = {
     findAndCount: async () => [[], 0],
+  },
+  invoices: ConstructorParameters<typeof AgentDataService>[9] = {
+    findAndCount: async () => [[], 0],
+  },
+  invoicingSettings: ConstructorParameters<typeof AgentDataService>[10] = {
+    findOne: async () => null,
   },
 ): AgentDataService {
   const picture = new FinancialPictureService(budget, tax, finance, profile);
@@ -34,6 +42,8 @@ function agentData(
     picture,
     workLog,
     budgetEntries,
+    invoices,
+    invoicingSettings,
   );
 }
 
@@ -322,6 +332,8 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
 function build(
   query = vi.fn(async (): Promise<Array<unknown>> => []),
   workLog?: ConstructorParameters<typeof AgentDataService>[7],
+  invoices?: ConstructorParameters<typeof AgentDataService>[9],
+  invoicingSettings?: ConstructorParameters<typeof AgentDataService>[10],
 ) {
   const qb = {
     select: vi.fn().mockReturnThis(),
@@ -354,6 +366,9 @@ function build(
     { query } as never,
     {} as never,
     workLog,
+    undefined,
+    invoices,
+    invoicingSettings,
   );
   return { service, query, qb, accountFind };
 }
@@ -786,7 +801,7 @@ function workLogService(rows: Array<WorkLogEntry> = [], total = rows.length) {
       total,
     ],
   );
-  const { service } = build(undefined, { findAndCount });
+  const { service } = build(undefined, { findAndCount, find: async () => [] });
   return { service, findAndCount };
 }
 
@@ -874,5 +889,105 @@ describe("AgentDataService.getWorkLogEntries (change-set spec PR C, unit)", () =
     expect(findAndCount).not.toHaveBeenCalled();
     await service.getWorkLogEntries("u1", { ...JANUARY, toDate: "2028-02-29" });
     expect(findAndCount).toHaveBeenCalledTimes(1);
+  });
+});
+
+const invoiceRow = (over: Partial<Invoice> = {}): Invoice =>
+  Object.assign(new Invoice(), {
+    id: "i1",
+    userId: "u1",
+    invoiceNumber: "INV-0007",
+    status: "draft",
+    clientName: "Acme Ltd",
+    clientEmail: "accounts@example.invalid",
+    clientAddress: "1 High Street",
+    issueDate: "2026-02-01",
+    dueDate: "2026-03-03",
+    paidDate: null,
+    subtotal: 1,
+    vatRatePct: 20,
+    vatAmount: 1,
+    total: 1,
+    notes: "private note",
+    taxRecordId: null,
+    createdAt: new Date("2026-02-01T09:00:00.000Z"),
+    updatedAt: new Date("2026-02-01T09:30:00.456Z"),
+    ...over,
+  });
+
+const linkedEntry = (over: Partial<WorkLogEntry>): WorkLogEntry =>
+  Object.assign(new WorkLogEntry(), over);
+
+function invoiceService(rows: Array<Invoice>, entries: Array<WorkLogEntry>) {
+  const findAndCount = vi.fn(
+    async (_options?: FindManyOptions<Invoice>): Promise<[Array<Invoice>, number]> => [
+      rows,
+      rows.length,
+    ],
+  );
+  const find = vi.fn(async () => entries);
+  const findOne = vi.fn(async () => null);
+  const { service } = build(
+    undefined,
+    { findAndCount: async () => [[], 0], find },
+    { findAndCount },
+    { findOne },
+  );
+  return { service, findAndCount, find, findOne };
+}
+
+describe("AgentDataService.getInvoices (change-set spec PR F, unit)", () => {
+  it("works a draft's totals out from its entries and keeps a void invoice's stored figures", async () => {
+    const { service, findAndCount, find } = invoiceService(
+      [
+        invoiceRow(),
+        invoiceRow({
+          id: "i2",
+          status: "void",
+          subtotal: 100,
+          vatRatePct: null,
+          vatAmount: 0,
+          total: 100,
+        }),
+      ],
+      [
+        linkedEntry({ id: "w1", invoiceId: "i1", hoursWorked: 7.5, amount: 337.5 }),
+        linkedEntry({ id: "w2", invoiceId: "i1", hoursWorked: 2, amount: 90.25 }),
+      ],
+    );
+    const out = await service.getInvoices("u1", { status: "draft", limit: 500 });
+    // By hand: subtotal 337.50 + 90.25 = 427.75; VAT 20% of 427.75 = 85.55 exactly; total
+    // 427.75 + 85.55 = 513.30. The stored 1/1/1 on the draft are not read.
+    expect(out.invoices[0]).toMatchObject({
+      id: "i1",
+      lineCount: 2,
+      subtotal: 427.75,
+      vatRatePct: 20,
+      vatAmount: 85.55,
+      total: 513.3,
+      workLogEntryIds: ["w1", "w2"],
+      updatedAt: "2026-02-01T09:30:00.456Z",
+    });
+    // A void invoice holds no entries: its stored figures, as the invoices page shows them.
+    expect(out.invoices[1]).toMatchObject({ lineCount: 0, subtotal: 100, total: 100 });
+    expect(out.settingsUpdatedAt).toBeNull();
+    const options = findAndCount.mock.calls[0]?.[0];
+    expect(options?.where).toEqual({ userId: "u1", status: "draft" });
+    expect(options?.select).not.toHaveProperty("clientEmail");
+    expect(options?.select).not.toHaveProperty("clientAddress");
+    expect(options?.select).not.toHaveProperty("notes");
+    expect(find.mock.calls[0]).toEqual([
+      expect.objectContaining({ where: expect.objectContaining({ userId: "u1" }) }),
+    ]);
+    expect(JSON.stringify(out)).not.toMatch(/example\.invalid|High Street|private note/);
+  });
+
+  it("clamps the limit to 1..500 and reads no entries for no invoices", async () => {
+    const { service, findAndCount, find } = invoiceService([], []);
+    await service.getInvoices("u1", { limit: 0 });
+    await service.getInvoices("u1", { limit: 900 });
+    expect(findAndCount.mock.calls.map((c) => c[0]?.take)).toEqual([1, 500]);
+    expect(findAndCount.mock.calls[0]?.[0]?.where).toEqual({ userId: "u1" });
+    expect(find).not.toHaveBeenCalled();
   });
 });

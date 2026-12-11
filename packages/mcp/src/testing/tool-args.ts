@@ -13,6 +13,7 @@ export const MINIMAL_TOOL_ARGS: Readonly<Record<string, Record<string, unknown>>
   list_tax_records: { taxYear: "2025/26" },
   get_tax_year_position: { taxYear: "2025/26" },
   list_work_log: { fromDate: "2025-04-06", toDate: "2026-04-05" },
+  list_invoices: {},
   get_retirement_picture: {},
   compare_mortgage_overpay_vs_invest: { monthlyAmountGbp: 300, expectedReturnPct: 5 },
   simulate_debt_payoff: {},

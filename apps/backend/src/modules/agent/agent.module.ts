@@ -5,6 +5,8 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { Invoice } from "../../entities/invoice.entity";
+import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -31,6 +33,8 @@ import { McpService } from "./mcp.service";
       AccountDetail,
       AgentAuditEvent,
       BudgetEntry,
+      Invoice,
+      InvoicingSettings,
       McpToken,
       RetirementPlan,
       TaxRecord,

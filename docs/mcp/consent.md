@@ -13,19 +13,20 @@ Used at token creation (AI connections) and on any future OAuth consent page.
 
 You are about to let **[CLIENT NAME]** read parts of your Flump data. It will be able to see:
 
-| Data category         | What the assistant can see                                                                                                                                |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accounts              | Account balances and types. Account names are replaced with generic labels.                                                                               |
-| Budget                | Your budget summary and entries. Free-text notes are not sent. Bank names and account numbers are removed from entry names; the rest of the name is sent. |
-| Tax records           | Your tax records for a tax year and the totals worked out from them. Notes and receipts are never sent.                                                   |
-| Balance history       | Your recorded monthly balances for each account, and which months have no balance recorded.                                                               |
-| Debts                 | Debts, rates and payments.                                                                                                                                |
-| Forecast and planning | Net worth forecasts, pension and mortgage inputs you have saved.                                                                                          |
-| Profile basics        | Region, birth year and similar planning inputs.                                                                                                           |
-| Work log              | Dates, hours, hourly rates and amounts of your work log entries, and whether each is on an invoice. Client names and notes are never sent.                |
-| Work log descriptions | Only with full read access, cleaned and cut to 60 characters. Without it, descriptions are not sent.                                                      |
+| Data category         | What the assistant can see                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Accounts              | Account balances and types. Account names are replaced with generic labels.                                                                                                    |
+| Budget                | Your budget summary and entries. Free-text notes are not sent. Bank names and account numbers are removed from entry names; the rest of the name is sent.                      |
+| Tax records           | Your tax records for a tax year and the totals worked out from them. Notes and receipts are never sent.                                                                        |
+| Balance history       | Your recorded monthly balances for each account, and which months have no balance recorded.                                                                                    |
+| Debts                 | Debts, rates and payments.                                                                                                                                                     |
+| Forecast and planning | Net worth forecasts, pension and mortgage inputs you have saved.                                                                                                               |
+| Profile basics        | Region, birth year and similar planning inputs.                                                                                                                                |
+| Invoices              | Invoice numbers, status, dates, VAT rate and totals, and which work log entries are on each. Client names only with full read access. Client email and address are never sent. |
+| Work log              | Dates, hours, hourly rates and amounts of your work log entries, and whether each is on an invoice. Client names and notes are never sent.                                     |
+| Work log descriptions | Only with full read access, cleaned and cut to 60 characters. Without it, descriptions are not sent.                                                                           |
 
-**If you let this connection propose changes:** it can prepare accounts and month-end balances as an import, and propose adding, changing and deleting your work log entries, Self Assessment records and budget entries. It cannot attach, change or read receipts, cannot delete a Self Assessment record that has a receipt, and cannot link a record or a budget entry to an account. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. You can undo a saved set of changes for 30 days; an entry you have changed since is left as it is.
+**If you let this connection propose changes:** it can prepare accounts and month-end balances as an import, and propose adding, changing and deleting your work log entries, Self Assessment records and budget entries. It can also propose new draft invoices, changes to drafts, deleting drafts and changes to your invoicing settings. It cannot issue, send, mark paid or void an invoice, or change one that is no longer a draft. It cannot attach, change or read receipts, cannot delete a Self Assessment record that has a receipt, and cannot link a record or a budget entry to an account. Nothing is saved until you review the changes and save them in Flump. You confirm any delete yourself. You can undo a saved set of changes for 30 days; an entry you have changed since is left as it is.
 
 **Client:** [CLIENT NAME] (the app or tool holding this token). Only connect clients you trust.
 
@@ -50,3 +51,4 @@ For how we handle your data, see the privacy policy: [PLACEHOLDER: privacy polic
 - Anonymising does not fully scrub free-text notes or transaction descriptions (see the E17 plan). Decide whether to disclose that here.
 - The privacy link waits for the privacy page ticket.
 - N18 shows this copy in the web UI and depends on this file being signed.
+- Draft invoices and invoicing settings were added to staging (E17 re-plan PR F). The consent table row for invoices matches `list_invoices` (`packages/mcp/src/tools/read/listInvoices.ts`; columns at `apps/backend/src/modules/agent/agent-data.service.ts:174-187`). Staging refuses any invoice that is not a draft (`apps/backend/src/modules/invoicing/invoice-change.handler.ts`) and a settings change that could reuse an invoice number (`apps/backend/src/modules/invoicing/invoicing-settings-change.handler.ts`). The web token card hint does not yet name invoices. Added 2026-12-11 by an agent; not reviewed.

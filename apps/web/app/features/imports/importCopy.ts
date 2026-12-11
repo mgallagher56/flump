@@ -185,6 +185,8 @@ const KIND_LABEL = new Map([
   ["work_log", "Work log"],
   ["tax_record", "Self Assessment records"],
   ["budget_entry", "Budget"],
+  ["invoice", "Draft invoices"],
+  ["invoicing_settings", "Invoicing settings"],
 ]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
@@ -193,6 +195,7 @@ const KIND_NOUN = new Map([
   ["work_log", { one: "work log entry", other: "work log entries" }],
   ["tax_record", { one: "Self Assessment record", other: "Self Assessment records" }],
   ["budget_entry", { one: "budget entry", other: "budget entries" }],
+  ["invoice", { one: "draft invoice", other: "draft invoices" }],
 ]);
 const RECORD_NOUN = { one: "record", other: "records" };
 
@@ -209,7 +212,10 @@ export const ACTION_PREFIX: Record<ChangeAction, string> = {
   delete: "Delete:",
 };
 
-/** Field labels, matching the work log, Self Assessment record and budget entry forms. */
+/**
+ * Field labels, matching the work log, Self Assessment record, budget entry, draft invoice and
+ * invoicing settings forms.
+ */
 const FIELD_LABEL = new Map([
   ["date", "Date"],
   ["description", "Work description"],
@@ -230,6 +236,23 @@ const FIELD_LABEL = new Map([
   ["ownership", "Ownership"],
   ["sharePercent", "Your share (%)"],
   ["linkKind", "Linked to"],
+  ["clientEmail", "Client email"],
+  ["clientAddress", "Client address"],
+  ["issueDate", "Issue date"],
+  ["dueDate", "Due date"],
+  ["vatRatePct", "VAT rate (%)"],
+  ["lineCount", "Work log entries"],
+  ["subtotal", "Subtotal"],
+  ["vatAmount", "VAT"],
+  ["total", "Total"],
+  ["defaultHourlyRate", "Default hourly rate"],
+  ["businessName", "Business name"],
+  ["businessEmail", "Business email"],
+  ["businessAddress", "Business address"],
+  ["vatNumber", "VAT number"],
+  ["invoicePrefix", "Invoice prefix"],
+  ["nextInvoiceSequence", "Next invoice number"],
+  ["defaultPaymentTermsDays", "Default payment terms (days)"],
 ]);
 export const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
 
@@ -286,6 +309,7 @@ const DUPLICATE_MATCH = new Map([
     "A record with the same date, type, category, amount and name is already in Flump.",
   ],
   ["budget_entry", "An entry with the same name in the same category is already in your budget."],
+  ["invoice", "A draft invoice for the same client with the same issue date is already in Flump."],
 ]);
 
 /** The note on an add that matches a record the user already has, by what each kind compares. */
@@ -293,7 +317,10 @@ export const duplicateNote = (kind: string) =>
   `${DUPLICATE_MATCH.get(kind) ?? "A matching record is already in Flump."} This one is not ticked, so it is skipped unless you tick it.`;
 
 /** Why a conflict or blocked change cannot be saved, in plain words. */
-export function changeReason(row: Pick<ChangeRow, "code" | "status">): string {
+export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: string }): string {
+  if (row.code === "locked" && row.kind === "invoice") {
+    return "This invoice is no longer a draft, so it cannot be changed here.";
+  }
   switch (row.code) {
     case "stale_target":
       return "This entry has changed since the change was prepared, so it cannot be saved.";
@@ -323,6 +350,8 @@ const KIND_PLACE = new Map([
   ["work_log", "your work log"],
   ["tax_record", "your Self Assessment records"],
   ["budget_entry", "your budget"],
+  ["invoice", "your invoices"],
+  ["invoicing_settings", "your invoicing settings"],
 ]);
 
 export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {

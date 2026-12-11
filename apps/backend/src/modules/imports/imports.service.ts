@@ -415,6 +415,14 @@ export class ImportsService {
     };
   }
 
+  /**
+   * The fields of a kind that hold ids of the user's records of another kind (an invoice's work
+   * log entries), for the MCP adapter to resolve the agent's short ids in them; empty for most.
+   */
+  changeIdFields(kind: string): Readonly<Record<string, string>> {
+    return handlerFor(this.handlers, kind)?.idFields ?? {};
+  }
+
   async get(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {
     let batch = await findOwned(this.dataSource.manager, userId, id);
     if (!batch) {

@@ -2176,11 +2176,13 @@ Other stores:
 Entered or changed by:
 
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
+- Staged import: `apps/backend/src/modules/invoicing/invoicing-settings-change.handler.ts` (a change set the user ticked and saved on /app/imports, through the same settings write as the form; never numbering that would give a number an invoice already has)
 
 Read by:
 
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+- AI read tools: `packages/mcp/src/tools/read/listInvoices.ts` (the settings version only (settingsVersion), for stage_changes)
 
 ### Self-employed billable work log entries
 
@@ -2223,11 +2225,13 @@ Entered or changed by:
 
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
 - Staged import: `apps/backend/src/modules/invoicing/work-log-change.handler.ts` (a change set the user ticked and saved on /app/imports, through the same work log writes as the form)
+- Staged import: `apps/backend/src/modules/invoicing/invoice-change.handler.ts` (a change set the user ticked and saved on /app/imports: draft invoices only, through the same invoice writes as the form; never issued, paid, voided or synced)
 
 Read by:
 
 - Invoicing and work log: `packages/finance-engine/src/invoicing/index.ts`
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+- AI read tools: `packages/mcp/src/tools/read/listInvoices.ts` (number, status, dates and totals (calculateInvoiceTotals), with ids and versions for stage_changes; client name only with full read access; never client email, address or notes)
 
 ### Estimated Self Assessment tax
 

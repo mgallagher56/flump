@@ -72,6 +72,8 @@ export const SCHEMA_DOCUMENT = {
       "Tax records and totals for a tax year, with the id and version stage_changes takes.",
     get_tax_year_position: "Income, allowances and tax estimates for a tax year.",
     list_work_log: "Work log entries in a date range, with the id and version stage_changes takes.",
+    list_invoices:
+      "Invoices with totals, with the id and version stage_changes takes, and the invoicing settings version.",
     get_retirement_picture:
       "Retirement plan estimate in today's prices, State Pension, housing in retirement, and monthly counted-pots series.",
     simulate_debt_payoff: "Debt payoff timeline under a given strategy and extra payment.",

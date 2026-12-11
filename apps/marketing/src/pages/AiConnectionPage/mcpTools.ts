@@ -73,6 +73,12 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
       "Your self-employed work log entries between two dates: date, hours, rate, amount and whether each is on an invoice. Client names and notes are never sent.",
   },
   {
+    name: "list_invoices",
+    kind: "read",
+    description:
+      "Your invoices: number, status, dates, totals and the work log entries on each. Client email addresses and postal addresses are never sent.",
+  },
+  {
     name: "get_retirement_picture",
     kind: "read",
     description:
@@ -112,7 +118,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "stage_changes",
     kind: "stage",
     description:
-      "Proposes adding, changing or deleting your work log entries, Self Assessment records and budget entries for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself.",
+      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries and draft invoices, and changes to your invoicing settings, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot issue, send or mark an invoice paid.",
   },
   {
     name: "get_import_status",

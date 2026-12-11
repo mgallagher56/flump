@@ -94,7 +94,13 @@ export const CommitImportRequest = z.strictObject({
 });
 
 /** What a change set can change. Each kind gets its handler in its own release. */
-export const CHANGE_KINDS = ["work_log", "tax_record", "budget_entry"] as const;
+export const CHANGE_KINDS = [
+  "work_log",
+  "tax_record",
+  "budget_entry",
+  "invoice",
+  "invoicing_settings",
+] as const;
 export const ChangeKind = z.enum(CHANGE_KINDS);
 export type ChangeKind = z.infer<typeof ChangeKind>;
 
@@ -120,6 +126,11 @@ export const CHANGE_VALIDATION_CODES = [
   "fields_on_delete",
   /** A Self Assessment record with a receipt attached: an agent may not delete it (owner, 10 Dec). */
   "has_receipt",
+  /**
+   * An id field (an invoice's work log entries) names a record staged as an add in the same change
+   * set, which has no id until the commit: not supported yet.
+   */
+  "references_staged_add",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;

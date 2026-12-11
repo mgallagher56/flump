@@ -48,8 +48,9 @@ export interface JsonObject {
 
 /**
  * One staged change of a change set. Nothing live is touched until the user ticks it and saves.
- * `targetId` is the record's id (absent for an add); `baseEtag` and `prior` are what the server
- * read at staging, so review and commit can tell a record that changed since (a conflict).
+ * `targetId` is the record's id (absent for an add; the user's own id for a singleton such as the
+ * invoicing settings, set by the server, never by the agent); `baseEtag` and `prior` are what the
+ * server read at staging, so review and commit can tell a record that changed since (a conflict).
  */
 export interface StagedChange {
   /** The caller's own id for the change (REF). */

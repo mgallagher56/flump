@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
+import { STAGED_REF_PREFIX } from "../../../changes/change-handler";
 import type { ChangeHandler, FieldsRefusal } from "../../../changes/change-handler";
 import { handlerFor } from "../../../changes/change-registry";
 import type { ChangeHandlers } from "../../../changes/change-registry";
@@ -105,10 +106,16 @@ function fieldsError(ref: string, schema: z.ZodType, error: ZodError): ChangeErr
   return { ref, code: "invalid_fields", ...(field !== null && { field }) };
 }
 
-/** A field value as the form would store it: text trimmed, empty text and absence as null. */
+/**
+ * A field value as the form would store it: text trimmed, empty text and absence as null, and a
+ * list of ids (an invoice's work log entries) as the set it names, in any order.
+ */
 const normalise = (value: JsonValue | undefined): JsonValue => {
   if (value === undefined) {
     return null;
+  }
+  if (Array.isArray(value)) {
+    return JSON.stringify([...new Set(value.map(String))].sort());
   }
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -144,10 +151,17 @@ export async function validateChanges(
   const targets = new Set(
     existing.flatMap((c) => (c.targetId ? [targetKey(c.kind, c.targetId)] : [])),
   );
+  // Every add in the change set, staged before or in this call: an id field that names one of them
+  // (by its ref) is refused, since the record has no id until the commit.
+  const stagedAdds = new Set(
+    [...existing, ...incoming].flatMap((c) =>
+      c.action === "add" ? [targetKey(c.kind, c.ref)] : [],
+    ),
+  );
   const accepted: Array<StagedChange> = [];
   const errors: Array<ChangeError> = [];
   for (const row of incoming) {
-    const result = await validateOne(handlers, m, userId, row, refs, targets);
+    const result = await validateOne(handlers, m, userId, row, refs, targets, stagedAdds);
     if ("code" in result) {
       errors.push(result);
       continue;
@@ -168,6 +182,34 @@ const refusalError = (ref: string, refused: FieldsRefusal): ChangeError => ({
   ...(refused.field && { field: refused.field }),
 });
 
+/**
+ * The id field (`workLogEntryIds`) whose list names a record staged as an add in this change set,
+ * by its ref (the MCP adapter marks an id it could not resolve that matches a ref with
+ * STAGED_REF_PREFIX), or null.
+ */
+function stagedAddReference(
+  handler: ChangeHandler,
+  fields: ParsedStageChanges["changes"][number]["fields"],
+  stagedAdds: ReadonlySet<string>,
+): string | null {
+  for (const [field, kind] of Object.entries(handler.idFields ?? {})) {
+    const value = fields?.[field];
+    if (!Array.isArray(value)) {
+      continue;
+    }
+    const named = value.some(
+      (id) =>
+        typeof id === "string" &&
+        id.startsWith(STAGED_REF_PREFIX) &&
+        stagedAdds.has(targetKey(kind, id.slice(STAGED_REF_PREFIX.length))),
+    );
+    if (named) {
+      return field;
+    }
+  }
+  return null;
+}
+
 async function validateOne(
   handlers: ChangeHandlers,
   m: EntityManager,
@@ -175,6 +217,7 @@ async function validateOne(
   row: ParsedStageChanges["changes"][number],
   refs: Set<string>,
   targets: Set<string>,
+  stagedAdds: ReadonlySet<string>,
 ): Promise<StagedChange | ChangeError> {
   const { ref, action } = row;
   if (refs.has(ref)) {
@@ -187,6 +230,10 @@ async function validateOne(
   const kind = handler.kind;
   if (action === "delete" && row.fields !== undefined) {
     return { ref, code: "fields_on_delete" };
+  }
+  const stagedReference = stagedAddReference(handler, row.fields, stagedAdds);
+  if (stagedReference) {
+    return { ref, code: "references_staged_add", field: stagedReference };
   }
 
   if (action === "add") {
@@ -207,12 +254,19 @@ async function validateOne(
     return { ref, kind, action, fields: toJsonObject(parsed.data) };
   }
 
-  if (row.targetId === undefined) {
+  if (handler.singleton && row.targetId !== undefined) {
+    // A singleton is always the user's own record: an id from the agent is never read.
+    return { ref, code: "unknown_field" };
+  }
+  if (!handler.singleton && row.targetId === undefined) {
     return { ref, code: "missing_target" };
   }
   // Not a UUID, missing, or another user's: the same answer, so ids cannot be probed.
-  const targetId = row.targetId.toLowerCase();
-  const load = UUID.test(targetId) ? await handler.loadForStage(m, userId, targetId) : null;
+  const targetId = handler.singleton ? userId : (row.targetId ?? "").toLowerCase();
+  const load =
+    handler.singleton || UUID.test(targetId)
+      ? await handler.loadForStage(m, userId, targetId)
+      : null;
   if (!load) {
     return { ref, code: "target_not_found" };
   }
@@ -325,7 +379,11 @@ export async function previewChanges(
     const possibleDuplicate = parsedAdd?.success
       ? await handler.findDuplicate(m, userId, parsedAdd.data)
       : false;
-    const projection = handler.project(change, check.current);
+    const context =
+      change.action !== "delete" && handler.reviewContext
+        ? await handler.reviewContext(m, userId, change, check.current)
+        : null;
+    const projection = handler.project(change, check.current, context);
     out.push({
       ref: change.ref,
       kind: change.kind,
@@ -423,7 +481,11 @@ export async function applyChanges(
   if (conflicts.length > 0) {
     throw importConflict(conflicts);
   }
-  const ordered = [...ticked].sort((a, b) => ACTION_ORDER[a.action] - ACTION_ORDER[b.action]);
+  const commitOrder = (change: StagedChange) =>
+    requireHandler(handlers, change.kind).commitOrder ?? 0;
+  const ordered = [...ticked].sort(
+    (a, b) => commitOrder(a) - commitOrder(b) || ACTION_ORDER[a.action] - ACTION_ORDER[b.action],
+  );
   const undo: Array<UndoEntry> = [];
   for (const change of ordered) {
     try {
