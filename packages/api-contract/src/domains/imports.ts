@@ -152,6 +152,11 @@ export const CHANGE_VALIDATION_CODES = [
   "month_recorded",
   /** A change to an account another change in the same change set deletes, or the reverse. */
   "deleted_in_set",
+  /**
+   * A balance add or edit for a past month of a bank-connected account: an agent may change only
+   * the current month, as the app does (owner decision pending, recommended option built).
+   */
+  "bank_month_locked",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;

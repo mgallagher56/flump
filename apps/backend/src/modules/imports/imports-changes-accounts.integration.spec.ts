@@ -3,6 +3,7 @@ import { etagFor, MAX_GOALS_PER_USER } from "@flump/api-contract";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { changeRefusalOf } from "../../changes/change-handler";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { writeName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
@@ -11,6 +12,8 @@ import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
+import { balanceHandler } from "../snapshots/balance-change.handler";
+import { londonDate, londonYearMonth, monthKey } from "../snapshots/london-date";
 import { ImportsService } from "./imports.service";
 import type { StageChangesInput } from "./imports.types";
 
@@ -23,6 +26,14 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const OWNER_ID = "owner-account-changes";
 const OTHER_ID = "other-account-changes";
 const DAY = 24 * 60 * 60 * 1000;
+/** The month the app's own Update balance writes: the London calendar month now. */
+const current = londonYearMonth();
+const currentKey = monthKey(current);
+const currentLabel = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+}).format(new Date(Date.UTC(current.year, current.month - 1, 1)));
 
 interface AccountRow {
   id: string;
@@ -147,11 +158,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       month: number,
       value: number,
       source = "manual",
+      asOfDate: string | null = null,
     ): Promise<DetailRow> => {
+      // Month end unless a date is given (a current month's value is dated no later than today).
       await ds.query(
         `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
-         VALUES ($1, $2, $3, $4, $5, make_date($3, $4, 1) + interval '1 month' - interval '1 day', $6)`,
-        [accountId, userId, year, month, value, source],
+         VALUES ($1, $2, $3, $4, $5,
+                 COALESCE($7::date, make_date($3, $4, 1) + interval '1 month' - interval '1 day'), $6)`,
+        [accountId, userId, year, month, value, source, asOfDate],
       );
       return must(
         (await details(accountId)).find((d) => d.year === year && d.month === month),
@@ -713,19 +727,123 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(staged.changeErrors).toEqual([{ ref: "a", code: "month_recorded", field: "month" }]);
       });
 
-      it("edits a bank-connected account's balance as a manual override, but never deletes it", async () => {
+      it("edits a bank-connected account's current month as a manual override, but never deletes it", async () => {
         const now = new Date();
         const bank = await insertAccount(OWNER_ID, { connected: true });
-        const jan = await insertDetail(OWNER_ID, bank.id, 2026, 1, 800, "connected");
+        // This month's value as the sync records it: dated today, on the London calendar.
+        const thisMonth = await insertDetail(
+          OWNER_ID,
+          bank.id,
+          current.year,
+          current.month,
+          800,
+          "connected",
+          londonDate(now),
+        );
         const refused = await stage(
           "bal-connected-delete",
-          [{ ref: "d", kind: "balance", action: "delete", targetId: String(jan.id) }],
+          [{ ref: "d", kind: "balance", action: "delete", targetId: String(thisMonth.id) }],
           now,
         );
         expect(refused.changeErrors).toEqual([{ ref: "d", code: "bank_connected" }]);
         const staged = await stage(
           "bal-connected-edit",
           [
+            {
+              ref: "e",
+              kind: "balance",
+              action: "edit",
+              targetId: String(thisMonth.id),
+              fields: { value: 750 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        // The month stays as it is: shown on both sides, never as "not set" before.
+        expect(preview.changes[0]?.fields.map((f) => [f.name, f.before, f.after])).toEqual([
+          ["month", currentLabel, currentLabel],
+          ["bankBalance", 800, 750],
+        ]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+        expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([[750, "manual"]]);
+        // The undo puts the bank's figure back as it was, so later syncs update it again.
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([
+          [800, "connected"],
+        ]);
+      });
+
+      it("adds a bank-connected account's current month when it has none", async () => {
+        const now = new Date();
+        const bank = await insertAccount(OWNER_ID, { connected: true });
+        const staged = await stage(
+          "bal-connected-add-now",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: bank.id, month: currentKey, value: 640 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+        expect((await details(bank.id)).map((d) => [d.month, d.value])).toEqual([
+          [current.month, 640],
+        ]);
+      });
+
+      it("refuses to add or edit a past month of a bank-connected account at staging", async () => {
+        const now = new Date();
+        const bank = await insertAccount(OWNER_ID, { connected: true });
+        const jan = await insertDetail(OWNER_ID, bank.id, 2026, 1, 800, "connected");
+        const staged = await stage(
+          "bal-connected-past",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: bank.id, month: "2026-02", value: 810 },
+            },
+            {
+              ref: "e",
+              kind: "balance",
+              action: "edit",
+              targetId: String(jan.id),
+              version: etagFor(jan.updatedAt),
+              fields: { value: 750 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "a", code: "bank_month_locked", field: "month" },
+          { ref: "e", code: "bank_month_locked" },
+        ]);
+        expect((await details(bank.id)).map((d) => [d.month, d.value, d.source])).toEqual([
+          [1, 800, "connected"],
+        ]);
+      });
+
+      it("blocks a past-month add or edit at review and commit once the account is connected", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        const jan = await insertDetail(OWNER_ID, saver.id, 2026, 1, 800);
+        const staged = await stage(
+          "bal-connected-later",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id, month: "2026-02", value: 810 },
+            },
             {
               ref: "e",
               kind: "balance",
@@ -737,19 +855,59 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           now,
         );
         expect(staged.changeErrors).toEqual([]);
-        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
-        // The month stays as it is: shown on both sides, never as "not set" before.
-        expect(preview.changes[0]?.fields.map((f) => [f.name, f.before, f.after])).toEqual([
-          ["month", "January 2026", "January 2026"],
-          ["bankBalance", 800, 750],
+        const [c]: Array<{ id: string }> = await ds.query(
+          `INSERT INTO bank_connections (user_id, institution_id) VALUES ($1, 'later-bank') RETURNING id`,
+          [OWNER_ID],
+        );
+        // The balances themselves do not change: only the rule refuses them now.
+        await ds.query(`UPDATE accounts SET connection_id = $2 WHERE id = $1`, [
+          saver.id,
+          must(c, "connection").id,
         ]);
-        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
-        expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([[750, "manual"]]);
-        // The undo puts the bank's figure back as it was, so later syncs update it again.
-        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
-        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
-        expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([
-          [800, "connected"],
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((row) => [row.ref, row.status, row.code])).toEqual([
+          ["a", "conflict", "bank_month_locked"],
+          ["e", "conflict", "bank_month_locked"],
+        ]);
+        const error = await caught(
+          svc.commit(OWNER_ID, staged.batchId, { rows: ["a", "e"] }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          code: "import_conflict",
+          conflicts: [
+            { ref: "a", code: "bank_month_locked" },
+            { ref: "e", code: "bank_month_locked" },
+          ],
+        });
+        expect((await details(saver.id)).map((d) => [d.month, d.value])).toEqual([[1, 800]]);
+      });
+
+      it("refuses a past-month write under the account's lock when the account is connected", async () => {
+        const bank = await insertAccount(OWNER_ID, { connected: true });
+        const jan = await insertDetail(OWNER_ID, bank.id, 2026, 1, 800, "connected");
+        // The writes themselves, past every earlier check: a connection that appears after the
+        // commit's check is still seen here, under the account's row lock.
+        const add = await caught(
+          ds.transaction((em) =>
+            balanceHandler.applyAdd(em, OWNER_ID, {
+              accountId: bank.id,
+              month: "2026-02",
+              value: 810,
+            }),
+          ),
+          ConflictException,
+        );
+        expect(changeRefusalOf(add)).toBe("bank_month_locked");
+        const edit = await caught(
+          ds.transaction((em) =>
+            balanceHandler.applyEdit(em, OWNER_ID, String(jan.id), { value: 750 }, jan.updatedAt),
+          ),
+          ConflictException,
+        );
+        expect(changeRefusalOf(edit)).toBe("bank_month_locked");
+        expect((await details(bank.id)).map((d) => [d.month, d.value, d.source])).toEqual([
+          [1, 800, "connected"],
         ]);
       });
     });

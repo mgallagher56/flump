@@ -38,7 +38,7 @@ export const listBalances = defineFlumpTool({
   name: "list_balances",
   title: "Month-end balances",
   description:
-    "The month-end balances recorded for the user's accounts between fromMonth and toMonth, oldest month first, up to 500: the account's short id, the month, the value as stored (a debt or mortgage is negative) and how it was recorded. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of that month's balance. A month with no row has no balance recorded: propose an add. Balances of a bank-connected account (bankConnected in list_accounts) can be edited but not deleted. For trends use get_balance_history.",
+    "The month-end balances recorded for the user's accounts between fromMonth and toMonth, oldest month first, up to 500: the account's short id, the month, the value as stored (a debt or mortgage is negative) and how it was recorded. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of that month's balance. A month with no row has no balance recorded: propose an add. On a bank-connected account (bankConnected in list_accounts) only the current month's balance can be added or edited, and none deleted. For trends use get_balance_history.",
   input: {
     fromMonth: MONTH.describe("First month, in the form 2025-04"),
     toMonth: MONTH.describe("Last month, in the form 2026-03"),

@@ -36,7 +36,8 @@ export type DomainRefusalCode =
   | "entry_linked"
   | "bank_connected"
   | "has_mortgage"
-  | "month_recorded";
+  | "month_recorded"
+  | "bank_month_locked";
 
 /** The errors marked by withChangeRefusal, with their codes. */
 const changeRefusals = new WeakMap<Error, DomainRefusalCode>();
