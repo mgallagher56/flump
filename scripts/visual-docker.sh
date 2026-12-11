@@ -4,7 +4,8 @@
 # Works on a Mac (OrbStack or Docker Desktop, emulating amd64) and on a Linux host with Docker.
 #
 #   bun run test:visual:docker                 compare with the committed baselines
-#   bun run test:visual:docker:update          rewrite baselines that differ or are missing
+#   bun run test:visual:docker:update          rewrite baselines that differ or are missing, delete
+#                                              story baselines no story takes any more
 #   bun run test:visual:docker -- --stories    only the story screenshots (Vitest, quick)
 #   bun run test:visual:docker -- --pages      only the full-page screenshots (Playwright)
 #   bun run test:visual:docker -- --pages --grep marketing-home   other arguments go to Playwright
@@ -33,7 +34,7 @@ for arg in "$@"; do
     --stories) PAGES=0 ;;
     --pages) STORIES=0 ;;
     -h | --help)
-      sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) PW_ARGS+=("$arg") ;;
@@ -246,12 +247,16 @@ if [[ "$STORIES" == 1 ]]; then
   # The stories import the built workspace packages, as test:storybook's ^build does in CI.
   docker exec "$RUN_NAME" bunx turbo run build --filter='@flump/web^...' --filter='marketing^...' \
     --output-logs=errors-only || STATUS=1
+  STORY_STATUS=0
+  docker exec "$RUN_NAME" rm -f /work/apps/e2e/story-shots.txt
   for theme in light dark; do
     echo "visual-docker: story screenshots, $theme"
     docker exec -w /work/apps/web -e STORYBOOK=true -e STORYBOOK_DISABLE_TELEMETRY=1 \
-      -e STORYBOOK_VISUAL=1 -e "VITE_SB_THEME=$theme" "$RUN_NAME" \
-      bunx vp test run --project storybook $VT_UPDATE || STATUS=1
+      -e STORYBOOK_VISUAL=1 -e "VITE_SB_THEME=$theme" \
+      -e STORY_SHOT_MANIFEST=/work/apps/e2e/story-shots.txt "$RUN_NAME" \
+      bunx vp test run --project storybook $VT_UPDATE || STORY_STATUS=1
   done
+  [[ "$STORY_STATUS" == 0 ]] || STATUS=1
 fi
 if [[ "$PAGES" == 1 ]]; then
   echo "visual-docker: page screenshots"
@@ -269,6 +274,32 @@ docker cp "$RUN_NAME:/work/apps/e2e/test-results-stories" "$E2E/test-results-sto
 # New story baselines are written even without --update (as Playwright does for a new route).
 mkdir -p "$E2E/visual/__stories__"
 docker cp "$RUN_NAME:/work/apps/e2e/visual/__stories__/." "$E2E/visual/__stories__/" >/dev/null 2>&1 || true
+# Baselines no story takes any more (each shot lists its baseline in story-shots.txt, see
+# storyBaselinePath in apps/web/vite.config.mts). Checked only after a clean story run in both
+# themes, because a failed story takes no shot and would look orphaned. --update deletes them;
+# a compare run fails and names them.
+if [[ "$STORIES" == 1 && "${STORY_STATUS:-1}" == 0 ]]; then
+  SHOT_LIST="$(mktemp)"
+  if docker cp "$RUN_NAME:/work/apps/e2e/story-shots.txt" "$SHOT_LIST" >/dev/null 2>&1; then
+    ORPHANS=()
+    while IFS= read -r orphan; do ORPHANS+=("$orphan"); done < <(
+      LC_ALL=C comm -23 \
+        <(cd "$ROOT" && find apps/e2e/visual/__stories__ -type f -name '*.png' | LC_ALL=C sort) \
+        <(LC_ALL=C sort -u "$SHOT_LIST")
+    )
+    if [[ ${#ORPHANS[@]} -gt 0 && "$UPDATE" == 1 ]]; then
+      printf 'visual-docker: deleted a baseline no story takes: %s\n' "${ORPHANS[@]}"
+      (cd "$ROOT" && rm -f -- "${ORPHANS[@]}")
+    elif [[ ${#ORPHANS[@]} -gt 0 ]]; then
+      printf 'visual-docker: baseline no story takes (run with --update to delete): %s\n' "${ORPHANS[@]}" >&2
+      STATUS=1
+    fi
+  else
+    echo "visual-docker: no story shot list came back, so stale baselines were not checked" >&2
+    STATUS=1
+  fi
+  rm -f "$SHOT_LIST"
+fi
 if [[ "$UPDATE" == 1 ]]; then
   docker cp "$RUN_NAME:/work/apps/e2e/visual/__screenshots__/." "$E2E/visual/__screenshots__/" >/dev/null
   echo "visual-docker: baselines written to apps/e2e/visual/__screenshots__ and __stories__. Look at the changed images (git status) before committing."

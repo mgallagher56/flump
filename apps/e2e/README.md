@@ -128,7 +128,15 @@ Two layers (owner, 4 December 2026), both run by `bun run test:visual:docker`:
   ui). The tag is on every story in
   Foundations, Charts, Calculators and Pages (67 files, 274 stories). To cover another story, add
   `"visual"` to its meta's `tags`. Setup: `apps/web/.storybook/visual.setup.ts`; the comparison
-  settings are in `apps/web/vite.config.mts` (the `storybook` project).
+  settings are in `apps/web/vite.config.mts` (the `storybook` project). Each story is shot at its
+  full height, from the top: the viewport grows to the story for the shot, with sizes written in
+  viewport units (`100vh` and the like) held at their 900px values, as a full-page shot keeps them.
+  Before 11 December 2026 a story taller than 900px was shot as one 900px window and blank below.
+  The marketing home stories are the exception, shot as their first screen (`FIRST_SCREEN_ONLY`):
+  the journey reacts to how much of it is on screen, and the marketing-home page shot covers it.
+  CI runs this layer on every pull request that touches what a story renders (the "🖼️ Story
+  screenshots" job), so a UI change with stale baselines goes red; its diffs are the
+  `story-screenshot-diffs` artifact.
 - **Page screenshots** (Playwright, below): the full running app, for what only a whole page shows
   (spacing between sections, a band over another), on a short list of key pages.
 
@@ -201,8 +209,10 @@ and takes a few minutes longer. On a Linux host the stories take about three min
 pages about four; Apple Silicon, which emulates amd64, is slower. Page diffs land in
 `test-results-visual` and the report in `playwright-report-visual`
 (`bunx playwright show-report playwright-report-visual`); story diffs in `test-results-stories`.
-With `:update`, only the changed images are rewritten. A new story gets its baseline on any run; a
-new route needs `:update`.
+With `:update`, only the changed images are rewritten, and story baselines that no story takes any
+more (a removed or renamed story) are deleted; a compare run fails and names them. That check runs
+only after a clean story run in both themes. A new story gets its baseline on any run; a new route
+needs `:update`.
 
 It removes the containers and network it made (named `flump-visual-*`, labelled as AGENTS.md
 section 18 asks) on exit, failure or interrupt, and never touches any other container. To make
