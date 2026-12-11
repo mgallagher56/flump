@@ -17,6 +17,7 @@ import {
   keepReadyTicks,
   ibanCheckDigitsHold,
   looksLikePaymentDetails,
+  vatNumberLooksLikePaymentDetails,
   paymentDetailFields,
   tickedBusinessDetails,
   tickedDeletes,
@@ -309,16 +310,14 @@ describe("payment details in staged text", () => {
     expect(looksLikePaymentDetails("Studio Ltd, Company 09876543")).toBe(false);
     expect(looksLikePaymentDetails("Reg 0987 6543")).toBe(false);
     // A Danish VAT number is DK and 8 digits: not read as an account number in vatNumber only.
-    expect(looksLikePaymentDetails("DK12345678", "vatNumber")).toBe(false);
-    expect(looksLikePaymentDetails("DK12345678", "businessName")).toBe(true);
+    expect(vatNumberLooksLikePaymentDetails("DK12345678")).toBe(false);
     expect(looksLikePaymentDetails("DK12345678")).toBe(true);
-    // An account number with no company words is still flagged, in any field the check reads.
+    // An account number with no company words is still flagged outside a VAT number.
     expect(looksLikePaymentDetails("acc 12345678")).toBe(true);
-    expect(looksLikePaymentDetails("acc 12345678", "businessAddress")).toBe(true);
     // "reg" and "company" only as words: "regular" and "companyx" do not count.
     expect(looksLikePaymentDetails("regular acc 12345678")).toBe(true);
     // Sort codes and account words still count in a VAT number and beside company words.
-    expect(looksLikePaymentDetails("Sort code 123456", "vatNumber")).toBe(true);
+    expect(vatNumberLooksLikePaymentDetails("Sort code 123456")).toBe(true);
     expect(looksLikePaymentDetails("Company 09876543, sort 12-34-56")).toBe(true);
   });
 

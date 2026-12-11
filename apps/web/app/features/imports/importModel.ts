@@ -419,20 +419,32 @@ const ACCOUNT_NUMBER = /(?<!\d[-. ]?)\d{4} ?\d{4}(?![-. ]?\d)/;
  */
 const COMPANY_NUMBER_WORDS = /\b(?:company|reg)\b/i;
 
+/** What to read: the folded text, and whether a bare 8 digit run counts as an account number. */
+interface PaymentDetailsCheck {
+  readonly folded: string;
+  readonly readAccountNumber: boolean;
+}
+
+const matchesPaymentDetails = ({ folded, readAccountNumber }: PaymentDetailsCheck): boolean =>
+  PAYMENT_DETAIL_PATTERNS.some((pattern) => pattern.test(folded)) ||
+  (readAccountNumber && ACCOUNT_NUMBER.test(folded)) ||
+  hasIban(folded);
+
 /**
  * True when the text looks like bank payment details. The bare 8 digit account number is not read
- * in a VAT number (a VAT number such as DK12345678 has 8 digits) or beside the words for a company
- * number; the sort code, IBAN and account words still count there.
+ * beside the words for a company number; the sort code, IBAN and account words still count there.
  */
-export const looksLikePaymentDetails = (text: string, field?: string): boolean => {
+export const looksLikePaymentDetails = (text: string): boolean => {
   const folded = foldForCheck(text);
-  const readAccountNumber = field !== "vatNumber" && !COMPANY_NUMBER_WORDS.test(folded);
-  return (
-    PAYMENT_DETAIL_PATTERNS.some((pattern) => pattern.test(folded)) ||
-    (readAccountNumber && ACCOUNT_NUMBER.test(folded)) ||
-    hasIban(folded)
-  );
+  return matchesPaymentDetails({ folded, readAccountNumber: !COMPANY_NUMBER_WORDS.test(folded) });
 };
+
+/**
+ * The same check for a VAT number, which never reads a bare 8 digits as an account number: a VAT
+ * number such as DK12345678 has 8 digits. The sort code, IBAN and account words still count.
+ */
+export const vatNumberLooksLikePaymentDetails = (text: string): boolean =>
+  matchesPaymentDetails({ folded: foldForCheck(text), readAccountNumber: false });
 
 /** The staged free text fields the payment details check reads, by kind. */
 const PAYMENT_TEXT_FIELDS: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
@@ -449,7 +461,7 @@ export function paymentDetailFields(row: ChangeRow): Array<string> {
   return row.fields.flatMap((f) =>
     names.includes(f.name) &&
     typeof f.after === "string" &&
-    looksLikePaymentDetails(f.after, f.name)
+    (f.name === "vatNumber" ? vatNumberLooksLikePaymentDetails : looksLikePaymentDetails)(f.after)
       ? [f.name]
       : [],
   );
