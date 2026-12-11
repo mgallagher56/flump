@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { AccountExportDocument } from "@flump/api-contract";
+import { AccountExportDocument, TermsStatusResponse } from "@flump/api-contract";
 import { In } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
@@ -10,7 +10,7 @@ import { UserProfile } from "../../src/entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER } from "../../src/identity/identity.adapter";
 import type { WorkOSIdentityAdapter } from "../../src/identity/identity.adapter";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
-import { inForcePair } from "../../src/modules/profile/terms-acceptance.service";
+import { newestPair } from "../../src/modules/profile/terms-acceptance.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
@@ -67,11 +67,16 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   const deletedLogins: Array<string> = [];
   const revokedSessions: Array<string> = [];
 
-  // The pair in force today in LEGAL_PAGES (packages/business-details), by the server's clock:
-  // what a person who has not agreed is shown and may record (terms 0.1 with privacy notice 0.7
-  // from 11 December 2026, terms 0.2 with 0.7 from 25 December). The harness users were seeded
-  // with the newest pair (terms 0.2, privacy notice 0.7).
-  const IN_FORCE = inForcePair(new Date());
+  // The newest pair in LEGAL_PAGES (packages/business-details): terms 0.2 with privacy notice 0.7.
+  // A person with no agreement is shown it, and the harness users were seeded with it.
+  const NEWEST = newestPair();
+  /** The pair GET /user-profile/terms-acceptance shows this caller now: the only one POST records. */
+  const shownTo = async (token: string) => {
+    const status = await h.call("get", "/user-profile/terms-acceptance", token);
+    expect(status.status).toBe(200);
+    const { terms, privacyNotice } = TermsStatusResponse.parse(status.body);
+    return { termsVersion: terms.version, privacyNoticeVersion: privacyNotice.version };
+  };
 
   beforeAll(async () => {
     h = await bootAuthzHarness();
@@ -214,7 +219,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
         key: "POST /user-profile/terms-acceptance",
         method: "post",
         path: "/user-profile/terms-acceptance",
-        body: IN_FORCE,
+        body: NEWEST,
       },
     ];
 
@@ -579,24 +584,28 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     await h.dataSource.getRepository(TermsAcceptance).delete({ userId: USER_B });
     const before = await rows();
 
+    // With no row, B is shown the newest pair, the text the legal pages carry.
+    const shown = await shownTo(h.tokens.b);
+    expect(shown).toEqual(NEWEST);
+
     // B's probe body (A's id and userId) is rejected and records nothing.
     expectProbeRejected(
       await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, {
         ...probeBody(profileAId),
-        ...IN_FORCE,
+        ...shown,
       }),
     );
     expect(await rows()).toEqual(before);
 
-    const first = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, IN_FORCE);
+    const first = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, shown);
     expect(first.status).toBe(200);
-    expect(first.body).toEqual({ ...IN_FORCE, recorded: true });
-    const again = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, IN_FORCE);
+    expect(first.body).toEqual({ ...shown, recorded: true });
+    const again = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, shown);
     expect(again.status).toBe(200);
-    expect(again.body).toEqual({ ...IN_FORCE, recorded: false });
+    expect(again.body).toEqual({ ...shown, recorded: false });
 
     const stale = await h.call("post", "/user-profile/terms-acceptance", h.tokens.b, {
-      ...IN_FORCE,
+      ...shown,
       privacyNoticeVersion: "0.1",
     });
     expect(stale.status).toBe(409);
@@ -606,7 +615,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(after.map((r) => [r.userId, r.termsVersionAgreed, r.privacyNoticeVersionShown])).toEqual(
       [
         [USER_A, "0.2", "0.7"],
-        [USER_B, IN_FORCE.termsVersion, IN_FORCE.privacyNoticeVersion],
+        [USER_B, NEWEST.termsVersion, NEWEST.privacyNoticeVersion],
       ],
     );
     // A's row is untouched by B's calls.
@@ -681,9 +690,29 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     it("can agree, and is then let through", async () => {
       const token = await fresh();
       expect((await h.call("get", "/budget-entries", token)).status).toBe(403);
-      const agreed = await h.call("post", "/user-profile/terms-acceptance", token, IN_FORCE);
+      const agreed = await h.call(
+        "post",
+        "/user-profile/terms-acceptance",
+        token,
+        await shownTo(token),
+      );
       expect(agreed.status).toBe(200);
       expect((await h.call("get", "/budget-entries", token)).status).toBe(200);
+    });
+
+    it("is refused a pair the server does not show them, with 409 and no row written", async () => {
+      const userId = ["user", "no", "terms", "unshown", String(Date.now())].join("_");
+      const token = await h.tokenFor(userId);
+      const shown = await shownTo(token);
+      // Terms 0.1 is never shown to a first-time person: the /terms page carries only the newest
+      // text. Until 25 December 2026 this is also the pair in force (terms 0.1, privacy 0.7).
+      expect(shown.termsVersion).not.toBe("0.1");
+      const unshown = { ...shown, termsVersion: "0.1" };
+      const res = await h.call("post", "/user-profile/terms-acceptance", token, unshown);
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe("terms_version_mismatch");
+      expect(await h.dataSource.getRepository(TermsAcceptance).countBy({ userId })).toBe(0);
+      expect((await h.call("get", "/budget-entries", token)).status).toBe(403);
     });
   });
 

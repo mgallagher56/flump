@@ -288,8 +288,8 @@ export class UserProfileController {
 
   /**
    * Whether the caller must agree to the terms of use before using Flump, and the versions of the
-   * terms and the privacy notice to show (terms acceptance): those in force while they must agree,
-   * otherwise the newest. Reachable without agreeing, as it is how the web and mobile apps learn
+   * terms and the privacy notice to show (terms acceptance): those in force while someone who
+   * agreed before must agree again, otherwise (and the first time) the newest. Reachable without agreeing, as it is how the web and mobile apps learn
    * what to show.
    */
   @Get("user-profile/terms-acceptance")
@@ -301,9 +301,8 @@ export class UserProfileController {
 
   /**
    * Records that the caller agreed to the terms of use, with the privacy notice shown (information,
-   * not consent). The versions sent must be the pair in force or the pair GET answers for this
-   * caller now (an early agreement to newer terms once the terms in force are agreed), by the
-   * server's date: 409 `terms_version_mismatch` otherwise, so a client showing other pages re-reads
+   * not consent). The versions sent must be the pair GET answers for this caller now (which may
+   * be newer terms agreed early), by the server's date: 409 `terms_version_mismatch` otherwise, so a client showing other pages re-reads
    * them rather than recording what it did not show. 200 either way it records (idempotent per
    * pair; `recorded` says whether this call wrote the row). Default write rate limit, as for the
    * other profile writes.

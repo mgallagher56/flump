@@ -534,7 +534,9 @@ describe("Pension", () => {
       );
       await act(async () => jest.advanceTimersByTimeAsync(10_000));
       expect(
-        screen.getByRole("header", { name: "Please agree to our terms on the website" }),
+        screen.getByRole("header", {
+          name: "Please check our terms and privacy notice on the website",
+        }),
       ).toBeOnTheScreen();
     });
 

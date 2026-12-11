@@ -129,7 +129,7 @@ const errorResponsesFor = (route: RouteDefinition) => {
   out["500"] = errorResponse("`internal_error`: an unexpected failure. Quote the requestId.");
   if (route.id === "profile.acceptTerms") {
     out["409"] = errorResponse(
-      "`terms_version_mismatch`: the versions sent are neither the pair in force nor the pair GET /user-profile/terms-acceptance shows the caller now. Read it and ask again.",
+      "`terms_version_mismatch`: the versions sent are not the pair GET /user-profile/terms-acceptance shows the caller now. Read it and ask again.",
     );
   }
   if (route.auth !== "public") {

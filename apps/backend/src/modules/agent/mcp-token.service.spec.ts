@@ -385,8 +385,10 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
         fakeBetaMembership(),
         fakeTermsAcceptance([]),
       );
-      await expect(service.findTokenByHash("h")).rejects.toThrow(
-        "Open Flump and agree to the terms of use to use this AI connection again.",
+      // The whole message, exactly (toThrow with a string would match a part of it).
+      await expect(service.findTokenByHash("h")).rejects.toHaveProperty(
+        "message",
+        "Open Flump to read our updated terms or privacy notice. This AI connection will work again once you have.",
       );
       expect(tokens.update).not.toHaveBeenCalled();
       expect(warn).toHaveBeenCalledWith("mcp_token_denied tokenId=tok_1 reason=terms_not_accepted");

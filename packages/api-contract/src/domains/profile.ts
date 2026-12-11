@@ -414,8 +414,8 @@ export const LegalPageVersionNumber = z.string().regex(/^\d{1,4}\.\d{1,4}$/);
 /**
  * POST /user-profile/terms-acceptance request body. The two versions the person was shown: the
  * terms of use they agree to and the privacy notice they were shown (information, not consent).
- * They must be the pair in force, or the pair GET /user-profile/terms-acceptance answers for this
- * person now (by the server's date), or the request is refused with `terms_version_mismatch`.
+ * They must be the pair GET /user-profile/terms-acceptance answers for this person now (by the
+ * server's date), or the request is refused with `terms_version_mismatch` and nothing is recorded.
  */
 export const AcceptTermsRequest = z.strictObject({
   termsVersion: LegalPageVersionNumber,
@@ -436,8 +436,8 @@ export type AcceptTermsResponse = z.infer<typeof AcceptTermsResponse>;
 
 /**
  * One legal page in GET /user-profile/terms-acceptance: the version to show and to record. While
- * the caller must agree, the version in force (or a newer one they already agreed to); otherwise
- * the newest, which they may agree to early.
+ * a caller who agreed before must agree again, the version in force (or a newer one they already
+ * agreed to); otherwise, and for a first-time caller, the newest, which the legal pages carry.
  */
 export const LegalDocumentStatus = z.strictObject({
   version: LegalPageVersionNumber,
@@ -458,8 +458,9 @@ export type LegalDocumentStatus = z.infer<typeof LegalDocumentStatus>;
  *   `terms_not_accepted` until one is recorded.
  * - `agreed`: the newest versions are already recorded (nothing to show).
  * - `firstTime`: the caller has never agreed to any version.
- * Required: `terms` and `privacyNotice` are the versions in force, never terms not yet in force,
- * so a privacy notice that applies at once does not bring forward a terms change.
+ * Required, having agreed before: `terms` and `privacyNotice` are the versions in force, never
+ * terms not yet in force, so a privacy notice that applies at once does not bring forward a terms
+ * change. Required for the first time: the newest versions, agreed early if not yet in force.
  * Not required and not agreed means a newer version is published but not yet in force: show it,
  * and let the person agree early or carry on.
  */

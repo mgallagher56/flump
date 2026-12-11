@@ -15,9 +15,10 @@ export type TermsAsk = "agree" | "read-privacy";
 
 /**
  * The terms need agreeing to when the person has never agreed or the terms version is new to them;
- * otherwise only the privacy notice changed, which is shown, never agreed to. While the person must
- * agree, the backend lists the terms in force, so a privacy notice that applies at once never asks
- * them to agree to terms not yet in force.
+ * otherwise only the privacy notice changed, which is shown, never agreed to. While a person who
+ * agreed before must agree again, the backend lists the terms in force, so a privacy notice that
+ * applies at once never asks them to agree to terms not yet in force. A first-time person is
+ * shown the newest terms, the text the terms page carries.
  */
 export function termsAsk(status: TermsStatus): TermsAsk {
   return status.firstTime || status.terms.changed ? "agree" : "read-privacy";

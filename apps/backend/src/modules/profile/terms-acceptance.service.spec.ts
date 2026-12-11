@@ -254,25 +254,45 @@ describe("TermsAcceptanceService on 11 December 2026: privacy 0.7 in force, term
     expect(manager.transaction).not.toHaveBeenCalled();
   });
 
-  it("asks a first-time person to agree to terms 0.1 and records it with privacy 0.7", async () => {
-    const { service, builder, manager } = serviceWith([]);
+  it("asks a first-time person to agree to the newest pages, terms 0.2 and privacy 0.7", async () => {
+    // The /terms page carries only the terms 0.2 text, so terms 0.1 is not shown or recorded.
+    const rows: Array<Row> = [];
+    const { service, builder, manager } = serviceWith(rows);
     const status = await service.status("u1", PUBLISHED);
     expect(status).toMatchObject({ required: true, agreed: false, firstTime: true });
-    expect(status.terms).toMatchObject({ version: "0.1", changed: false });
+    expect(status.terms).toEqual({
+      version: "0.2",
+      updated: "11 December 2026",
+      effectiveFrom: "2026-12-25",
+      path: "/terms",
+      changed: false,
+    });
     expect(status.privacyNotice).toMatchObject({ version: "0.7", changed: false });
-    await expect(service.accept("u1", pairOf("0.2", "0.7"), PUBLISHED)).rejects.toBeInstanceOf(
+    await expect(service.accept("u1", pairOf("0.1", "0.7"), PUBLISHED)).rejects.toBeInstanceOf(
       TermsVersionMismatchError,
     );
     expect(manager.transaction).not.toHaveBeenCalled();
-    await service.accept("u1", pairOf("0.1", "0.7"), PUBLISHED);
+    await expect(service.accept("u1", pairOf("0.2", "0.7"), PUBLISHED)).resolves.toEqual({
+      ...pairOf("0.2", "0.7"),
+      recorded: true,
+    });
+    expect(builder.values).toHaveBeenCalledTimes(1);
     expect(builder.values).toHaveBeenCalledWith({
       userId: "u1",
-      termsVersionAgreed: "0.1",
+      termsVersionAgreed: "0.2",
       privacyNoticeVersionShown: "0.7",
     });
+    // Agreed early: that satisfies the pair in force now and from 25 December, so not asked again.
+    rows.push(row("u1", "0.2", "0.7", "2026-12-11T12:00:00Z"));
+    expect(await service.hasAgreedToTermsInForce("u1", PUBLISHED)).toBe(true);
+    expect(await service.hasAgreedToTermsInForce("u1", new Date("2026-12-24T23:59:59Z"))).toBe(
+      true,
+    );
+    expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(true);
+    expect(await service.status("u1", PUBLISHED)).toMatchObject({ required: false, agreed: true });
   });
 
-  it("records what an older client sends, the versions the status lists: the pair in force", async () => {
+  it("records what an older client sends: the versions the status lists", async () => {
     // An older web app posts status.terms.version and status.privacyNotice.version unchanged.
     const { service, builder } = serviceWith([row("u1", "0.1", "0.6", "2026-12-10T10:00:00Z")]);
     const status = await service.status("u1", PUBLISHED);
@@ -313,8 +333,9 @@ describe("TermsAcceptanceService on 11 December 2026: privacy 0.7 in force, term
     ["a terms version that does not exist", pairOf("0.3", "0.7")],
     ["a privacy notice that does not exist", pairOf("0.1", "0.8")],
     ["a much older pair", pairOf("0.1", "0.1")],
+    ["the pair in force, once the screen shows the newer pair", pairOf("0.1", "0.7")],
   ])("refuses %s, writing nothing", async (_label, sent) => {
-    // Agreed to the pair in force, so even the early offer is open: none of these is it.
+    // Agreed to the pair in force, so the screen shows only the newer pair (0.2, 0.7): none of these.
     const { service, manager } = serviceWith([row("u1", "0.1", "0.7", "2026-12-11T09:00:00Z")]);
     await expect(service.accept("u1", sent, PUBLISHED)).rejects.toBeInstanceOf(
       TermsVersionMismatchError,
@@ -366,6 +387,44 @@ describe("TermsAcceptanceService on 25 December 2026: terms 0.2 in force", () =>
       termsVersionAgreed: "0.2",
       privacyNoticeVersionShown: "0.7",
     });
+  });
+});
+
+describe("TermsAcceptanceService across UK midnight into 25 December 2026", () => {
+  // GMT in December, so UK midnight is UTC midnight: 23:59Z is 24 December, 00:00:01Z is 25th.
+  const before = new Date("2026-12-24T23:59:00Z");
+  const after = new Date("2026-12-25T00:00:01Z");
+
+  it("records terms 0.2 for someone who agreed to the pair in force and was shown 0.2", async () => {
+    const { service, builder } = serviceWith([row("u1", "0.1", "0.7", "2026-12-11T12:00:00Z")]);
+    const status = await service.status("u1", before);
+    expect(status).toMatchObject({ required: false, agreed: false });
+    const shown = pairOf(status.terms.version, status.privacyNotice.version);
+    expect(shown).toEqual(pairOf("0.2", "0.7"));
+    // After midnight 0.2 is in force and is what the screen shows them: the same pair.
+    await expect(service.accept("u1", shown, after)).resolves.toEqual({
+      ...pairOf("0.2", "0.7"),
+      recorded: true,
+    });
+    expect(builder.values).toHaveBeenCalledWith({
+      userId: "u1",
+      termsVersionAgreed: "0.2",
+      privacyNoticeVersionShown: "0.7",
+    });
+  });
+
+  it("refuses terms 0.1 from someone who had to agree and was shown 0.1 before midnight", async () => {
+    const { service, manager } = serviceWith([row("u1", "0.1", "0.6", "2026-12-10T10:00:00Z")]);
+    const status = await service.status("u1", before);
+    expect(status).toMatchObject({ required: true, agreed: false });
+    const shown = pairOf(status.terms.version, status.privacyNotice.version);
+    expect(shown).toEqual(pairOf("0.1", "0.7"));
+    // After midnight terms 0.1 no longer satisfies the pair in force: the screen shows 0.2 now.
+    await expect(service.accept("u1", shown, after)).rejects.toBeInstanceOf(
+      TermsVersionMismatchError,
+    );
+    expect(manager.transaction).not.toHaveBeenCalled();
+    expect((await service.status("u1", after)).terms.version).toBe("0.2");
   });
 });
 
