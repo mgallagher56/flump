@@ -1111,6 +1111,44 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(must(await account(saver.id))).toMatchObject({ type: "Saving", balance: 700 });
       });
 
+      it("undoes a type change without saving again the months it left, so an earlier batch's undo still applies", async () => {
+        const now = new Date();
+        // A saver overdrawn by 50 in January, 700 in February.
+        const saver = await insertAccount(OWNER_ID, { type: "Saving", balance: 700 });
+        const jan = await insertDetail(OWNER_ID, saver.id, 2026, 1, -50);
+        await insertDetail(OWNER_ID, saver.id, 2026, 2, 700);
+        // Batch A: January -50 -> -60.
+        const a = await stage("l1-batch-a", [balanceEdit("b", jan, -60)], now);
+        await svc.commit(OWNER_ID, a.batchId, { rows: ["b"] }, now);
+        const janAfterA = must((await details(saver.id)).find((d) => d.month === 1));
+        // Batch B: Saving -> Loan re-signs February only (January is already negative).
+        const b = await stage(
+          "l1-batch-b",
+          [edit("t", must(await account(saver.id)), { type: "Loan" })],
+          now,
+        );
+        expect(b.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, b.batchId, { rows: ["t"] }, now);
+        expect(await values(saver.id)).toEqual([
+          [1, -60],
+          [2, -700],
+        ]);
+        expect(await svc.revert(OWNER_ID, b.batchId, now)).toMatchObject({
+          revert: { restored: 1, removed: 0, kept: 0 },
+        });
+        // B's undo left January as A wrote it, version and all.
+        const janAfterB = must((await details(saver.id)).find((d) => d.month === 1));
+        expect(janAfterB.updatedAt.getTime()).toBe(janAfterA.updatedAt.getTime());
+        // So A's undo still finds January as A left it, and puts -50 back.
+        expect(await svc.revert(OWNER_ID, a.batchId, now)).toMatchObject({
+          revert: { restored: 1, removed: 0, kept: 0 },
+        });
+        expect(await values(saver.id)).toEqual([
+          [1, -50],
+          [2, 700],
+        ]);
+      });
+
       it("undoes a type change with a balance edit of the same month (P10)", async () => {
         const now = new Date();
         const saver = await insertAccount(OWNER_ID, { type: "Saving", balance: 700 });
