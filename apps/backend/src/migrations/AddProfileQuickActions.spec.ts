@@ -1,9 +1,9 @@
 import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
-  AddProfileQuickActions1795800000000,
+  AddProfileQuickActions1797000000000,
   QUICK_ACTIONS_CONSTRAINT,
-} from "./AddProfileQuickActions1795800000000";
+} from "./AddProfileQuickActions1797000000000";
 
 function runner() {
   const query = vi.fn(async () => []);
@@ -14,10 +14,10 @@ function runner() {
 
 const sqlOf = (query: ReturnType<typeof vi.fn>) => query.mock.calls.map(([sql]) => String(sql));
 
-describe("AddProfileQuickActions1795800000000", () => {
+describe("AddProfileQuickActions1797000000000", () => {
   it("up adds a nullable text[] with no default and an at-most-four CHECK, under the migration lock", async () => {
     const { query, runner: qr } = runner();
-    await new AddProfileQuickActions1795800000000().up(qr);
+    await new AddProfileQuickActions1797000000000().up(qr);
     const sql = sqlOf(query);
     expect(sql[0]).toBe("SET LOCAL statement_timeout = 0");
     // No DEFAULT and no NOT NULL, so the add is metadata-only.
@@ -38,7 +38,7 @@ describe("AddProfileQuickActions1795800000000", () => {
 
   it("down drops the constraint before the column", async () => {
     const { query, runner: qr } = runner();
-    await new AddProfileQuickActions1795800000000().down(qr);
+    await new AddProfileQuickActions1797000000000().down(qr);
     const sql = sqlOf(query);
     const constraint = sql.findIndex((s) =>
       s.includes(`DROP CONSTRAINT IF EXISTS "${QUICK_ACTIONS_CONSTRAINT}"`),

@@ -8,8 +8,8 @@ import { takeMigrationLock } from "../config/migration-lock";
  */
 export const QUICK_ACTIONS_CONSTRAINT = "CHK_user_profiles_quick_actions";
 
-export class AddProfileQuickActions1795800000000 implements MigrationInterface {
-  name = "AddProfileQuickActions1795800000000";
+export class AddProfileQuickActions1797000000000 implements MigrationInterface {
+  name = "AddProfileQuickActions1797000000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
