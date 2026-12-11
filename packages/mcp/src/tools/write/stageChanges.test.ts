@@ -1,4 +1,3 @@
-import { MAX_ACCOUNT_KIND_CHANGES } from "@flump/api-contract";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { FLUMP_TOOLS } from "../../server.js";
 import { callResult } from "../../testing/call-result.js";
@@ -150,11 +149,13 @@ describe("stage_changes", () => {
     expect(list?.description).toContain(
       "bankConnected accounts cannot be deleted or change type by an agent",
     );
-    // The stopgap cap on account-kind rows (the figure is the same as in the server's refusal; the
-    // wording differs: "at most 1,000 are ..." here, "At most 1000 ... per change set" there).
+    // One cap for every kind (the figure is the same as in the server's refusal, "At most 5000 rows
+    // per import"): account, balance and savings goal changes commit in batches, with no cap of
+    // their own.
     expect(stage?.description).toContain(
-      `at most ${MAX_ACCOUNT_KIND_CHANGES.toLocaleString("en-GB")} are account, balance and savings_goal changes`,
+      `Up to ${MAX_IMPORT_ROWS.toLocaleString("en-GB")} changes per batch, of any kind,`,
     );
+    expect(stage?.description).not.toMatch(/at most [\d,]+ are account/);
   });
 
   it("tells the agent that edit and delete need id and version", async () => {
