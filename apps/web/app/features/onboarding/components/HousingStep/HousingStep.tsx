@@ -1,6 +1,7 @@
 import { CurrencyInput, controlProps, FormField, RadioCardGroup } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
+import { HOUSING_STATUS_OPTIONS } from "~/features/settings/profileOptions";
 import { optionValue } from "~/utils/optionValue";
 import { ownsHome, STEP_LABELS } from "../../types";
 import type { HousingStatus, OnboardingValues } from "../../types";
@@ -8,12 +9,8 @@ import { StepFrame } from "../StepFrame/StepFrame";
 import { housingStepRecipe } from "./HousingStep.styles";
 
 /** Four answers with equal weight, in a fixed order. None is picked until the person picks one. */
-const HOUSING_OPTIONS: Array<{ value: HousingStatus; label: string }> = [
-  { value: "renting", label: "Renting" },
-  { value: "mortgage", label: "Paying a mortgage" },
-  { value: "own_outright", label: "Own with no mortgage" },
-  { value: "living_with_family", label: "Living with family or friends" },
-];
+const HOUSING_OPTIONS: ReadonlyArray<{ value: HousingStatus; label: string }> =
+  HOUSING_STATUS_OPTIONS;
 
 /** The monthly amount's label for each answer that has one. Own with no mortgage has none. */
 const COST_FIELD: Partial<Record<HousingStatus, { label: string; hint?: string }>> = {

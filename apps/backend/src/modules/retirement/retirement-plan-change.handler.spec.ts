@@ -1,5 +1,8 @@
-import type { EntityManager } from "typeorm";
+import type { EntityManager, FindOperator } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
+import { newChangeScope } from "../../changes/change-handler";
+import { Account } from "../../entities/account.entity";
+import { BudgetEntry } from "../../entities/budget-entry.entity";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
 import { retirementPlanHandler } from "./retirement-plan-change.handler";
 
@@ -17,7 +20,59 @@ const prior: JsonObject = {
   statePensionQualifyingYears: 35,
   growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
   inflationRate: 0.02,
+  excludedAccountIds: [],
 };
+
+const ACC_A = "00000000-0000-4000-8000-0000000000a1";
+const ACC_B = "00000000-0000-4000-8000-0000000000b2";
+const LINE_FOOD = "00000000-0000-4000-8000-00000000f00d";
+const LINE_GYM = "00000000-0000-4000-8000-000000000999";
+const LINE_PAY = "00000000-0000-4000-8000-000000000001";
+const LINE_RENT = "00000000-0000-4000-8000-000000000002";
+const LINE_POT = "00000000-0000-4000-8000-000000000003";
+const LINE_TAKE_HOME = "00000000-0000-4000-8000-000000000004";
+
+/** The user's own records, as the handler reads them through a stub EntityManager. */
+const ACCOUNTS = [
+  { id: ACC_A, name: "Old workplace pension" },
+  { id: ACC_B, name: "Cash ISA" },
+];
+const LINES = [
+  { id: LINE_FOOD, name: "Food shop", isIncome: false, category: "groceries", linkKind: null },
+  { id: LINE_GYM, name: "Gym", isIncome: false, category: "leisure", linkKind: "debt" },
+  { id: LINE_PAY, name: "Side work", isIncome: true, category: "income", linkKind: null },
+  { id: LINE_RENT, name: "Rent", isIncome: false, category: "Housing", linkKind: null },
+  { id: LINE_POT, name: "Rainy day", isIncome: false, category: "savings", linkKind: null },
+  { id: LINE_TAKE_HOME, name: "Pay", isIncome: false, category: "other", linkKind: "take_home" },
+];
+
+/** Rows whose id is in the `In(...)` the handler passes. */
+const named = <T extends { id: string }>(
+  rows: ReadonlyArray<T>,
+  where: { id: FindOperator<Array<string>> },
+) => rows.filter((row) => where.id.value.includes(row.id));
+
+const rowsOf = (entity: unknown) =>
+  entity === Account ? ACCOUNTS : entity === BudgetEntry ? LINES : [];
+
+/** The user's own records, as the handler reads them through a stub EntityManager. */
+const ownRecords: EntityManager = Object.assign(Object.create(null), {
+  getRepository: (entity: unknown) => ({
+    count: async ({ where }: { where: { id: FindOperator<Array<string>> } }) =>
+      named(rowsOf(entity), where).length,
+    find: async ({ where }: { where: { id: FindOperator<Array<string>> } }) =>
+      named(rowsOf(entity), where),
+  }),
+});
+
+const checkOwn = (fields: unknown, before: JsonObject = prior) =>
+  retirementPlanHandler.checkFields?.(ownRecords, "user-1", {
+    action: "edit",
+    targetId: "user-1",
+    fields: schema?.parse(fields) ?? {},
+    expected: new Date(),
+    prior: before,
+  });
 
 const check = (fields: unknown, before: JsonObject = prior) =>
   retirementPlanHandler.checkFields?.(em, "user-1", {
@@ -47,15 +102,28 @@ describe("retirement_plan schema: the plan details form, narrower", () => {
     ]);
   });
 
-  it("refuses a budget line target, which names budget entries by id", () => {
+  it("takes a budget line target as the form's buttons set it, and no other status", () => {
+    const lines = [{ budgetEntryId: LINE_FOOD, status: "stops" }];
+    expect(schema?.safeParse({ target: { kind: "budget", lineSettings: lines } }).success).toBe(
+      true,
+    );
     const issue = schema?.safeParse({
-      target: { kind: "budget", lineSettings: [] },
+      target: {
+        kind: "budget",
+        lineSettings: [{ budgetEntryId: LINE_FOOD, status: { kind: "changes", monthlyAmount: 1 } }],
+      },
     }).error?.issues[0];
     expect(issue?.path?.[0]).toBe("target");
   });
 
+  it("takes the accounts left out of the plan as ids, each once", () => {
+    expect(schema?.safeParse({ excludedAccountIds: [ACC_A] }).success).toBe(true);
+    expect(
+      schema?.safeParse({ excludedAccountIds: [ACC_A, ACC_A] }).error?.issues[0]?.path,
+    ).toEqual(["excludedAccountIds"]);
+  });
+
   it.each([
-    ["excludedAccountIds", ["00000000-0000-4000-8000-000000000001"]],
     ["housingOverride", { kind: "own-outright" }],
     ["cashSavingsNominalRate", 0.03],
     ["realRentGrowthRate", 0.01],
@@ -89,6 +157,41 @@ describe("retirement_plan staging rules", () => {
   });
 });
 
+/** A budget line target in which one line stops. */
+const target = (budgetEntryId: string) => ({
+  target: { kind: "budget", lineSettings: [{ budgetEntryId, status: "stops" }] },
+});
+
+describe("retirement_plan records the plan names", () => {
+  it("takes the user's own accounts, and refuses one that is not theirs", async () => {
+    expect(await checkOwn({ excludedAccountIds: [ACC_A, ACC_B] })).toBeNull();
+    expect(
+      await checkOwn({ excludedAccountIds: [ACC_A, "00000000-0000-4000-8000-0000000000ff"] }),
+    ).toEqual({ field: "excludedAccountIds" });
+    // Emptying the list reads nothing.
+    expect(
+      await check({ excludedAccountIds: [] }, { ...prior, excludedAccountIds: [ACC_A] }),
+    ).toBeNull();
+  });
+
+  it("finds no change in the same accounts sent in another order", async () => {
+    const saved = { ...prior, excludedAccountIds: [ACC_A, ACC_B] };
+    expect(await check({ excludedAccountIds: [ACC_B, ACC_A] }, saved)).toEqual({
+      code: "no_change",
+    });
+  });
+
+  it("takes only the spending lines the form lists for a budget line target", async () => {
+    expect(await checkOwn(target(LINE_FOOD))).toBeNull();
+    // A line linked to a debt is listed too.
+    expect(await checkOwn(target(LINE_GYM))).toBeNull();
+    // Income, housing, savings, a take-home line and a line that is not the user's: refused.
+    for (const id of [LINE_PAY, LINE_RENT, LINE_POT, LINE_TAKE_HOME, ACC_A]) {
+      expect(await checkOwn(target(id)), id).toEqual({ field: "target" });
+    }
+  });
+});
+
 describe("retirement_plan undo snapshot", () => {
   it("keeps the edited fields as they were just before the write", () => {
     const applied = { before: { ...prior, retirementAge: 66 } };
@@ -99,6 +202,13 @@ describe("retirement_plan undo snapshot", () => {
         applied,
       ),
     ).toEqual({ retirementAge: 66, target: { kind: "budget", lineSettings: [] } });
+  });
+
+  it("keeps the accounts left out as they were, to put the list back exactly", () => {
+    const before = { ...prior, excludedAccountIds: [ACC_B] };
+    expect(
+      retirementPlanHandler.editSnapshot(prior, { excludedAccountIds: [ACC_A] }, { before }),
+    ).toEqual({ excludedAccountIds: [ACC_B] });
   });
 
   it("marks a plan the commit created, so the undo removes it", () => {
@@ -141,6 +251,68 @@ describe("retirement_plan review", () => {
     expect(view.fields).toEqual([
       { name: "targetFrom", before: "budget", after: "typed", format: "text" },
       { name: "targetYearlyAmount", before: null, after: 30_000, format: "money" },
+    ]);
+  });
+
+  it("names the budget lines that stop, and the accounts left out, from the live records", async () => {
+    const staged = change({
+      target: {
+        kind: "budget",
+        lineSettings: [
+          { budgetEntryId: LINE_GYM, status: "stops" },
+          { budgetEntryId: LINE_FOOD, status: "continues" },
+        ],
+      },
+      excludedAccountIds: [ACC_B, ACC_A],
+    });
+    const saved = {
+      ...prior,
+      target: { kind: "budget", lineSettings: [{ budgetEntryId: LINE_FOOD, status: "stops" }] },
+      excludedAccountIds: [ACC_A],
+    };
+    const context = await retirementPlanHandler.reviewContext?.(
+      ownRecords,
+      "user-1",
+      staged,
+      saved,
+      newChangeScope([staged]),
+    );
+    const view = retirementPlanHandler.project(staged, saved, context);
+    expect(view.fields).toEqual([
+      { name: "targetStoppingLines", before: "Food shop", after: "Gym", format: "text" },
+      // One per line, in name order.
+      {
+        name: "excludedAccounts",
+        before: "Old workplace pension",
+        after: "Cash ISA\nOld workplace pension",
+        format: "text",
+      },
+    ]);
+  });
+
+  it("names a record no longer saved plainly, and shows an empty list as none", () => {
+    const staged = change({ excludedAccountIds: [] });
+    const saved = { ...prior, excludedAccountIds: [ACC_A] };
+    expect(retirementPlanHandler.project(staged, saved, { accounts: {} }).fields).toEqual([
+      {
+        name: "excludedAccounts",
+        before: "An account no longer saved",
+        after: null,
+        format: "text",
+      },
+    ]);
+  });
+
+  it("shows the typed figure and the lines that stop when the target moves onto budget lines", () => {
+    const typed = { ...prior, target: { kind: "typed", yearlyAmount: 25_000 } };
+    const staged = change({
+      target: { kind: "budget", lineSettings: [{ budgetEntryId: LINE_FOOD, status: "stops" }] },
+    });
+    const context = { budgetLines: { [LINE_FOOD]: "Food shop" } };
+    expect(retirementPlanHandler.project(staged, typed, context).fields).toEqual([
+      { name: "targetFrom", before: "typed", after: "budget", format: "text" },
+      { name: "targetYearlyAmount", before: 25_000, after: null, format: "money" },
+      { name: "targetStoppingLines", before: null, after: "Food shop", format: "text" },
     ]);
   });
 

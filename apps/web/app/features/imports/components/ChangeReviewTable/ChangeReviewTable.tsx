@@ -8,10 +8,10 @@ import {
   CHANGED_BADGE,
   changeReason,
   duplicateNote,
+  emptyValueLabel,
   FIELD_COLUMN,
   reviewFieldLabel,
   kindLabel,
-  NOT_SET,
   NOW_COLUMN,
   requiresNote,
   usedByNote,
@@ -45,7 +45,8 @@ export interface ChangeReviewTableProps {
 
 const value = (kind: string, f: ChangeField, side: "before" | "after") => (
   <span className={valueText()}>
-    {reviewValueLabel(kind, f.name, f[side]) ?? formatReviewValue(f[side], f.format, NOT_SET)}
+    {reviewValueLabel(kind, f.name, f[side]) ??
+      formatReviewValue(f[side], f.format, emptyValueLabel(kind, f.name))}
   </span>
 );
 

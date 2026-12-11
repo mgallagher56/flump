@@ -64,6 +64,8 @@ const DEFAULT_PLAN_DETAILS: McpEditableDetails["retirementPlan"] = {
   planToAge: null,
   targetYearlyGbp: null,
   targetFromBudget: false,
+  targetBudgetLines: null,
+  excludedAccountIds: [],
   statePensionAge: null,
   statePensionAnnualForecastGbp: null,
   statePensionQualifyingYears: null,

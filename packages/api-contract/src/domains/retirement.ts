@@ -87,12 +87,32 @@ export const UpsertRetirementPlanRequest = RetirementPlanFields.refine(agesInOrd
 export type UpsertRetirementPlanRequest = z.infer<typeof UpsertRetirementPlanRequest>;
 
 /**
+ * A budget line target as the plan details form sets it: each spending line continues or stops
+ * in retirement. The form offers no other status, so an agent sets no other.
+ */
+const AgentBudgetTargetSchema = z.strictObject({
+  kind: z.literal("budget"),
+  lineSettings: z
+    .array(
+      z.strictObject({
+        budgetEntryId: Uuid,
+        status: z.enum(["continues", "stops"]),
+      }),
+    )
+    .max(200)
+    .refine((lines) => new Set(lines.map((l) => l.budgetEntryId)).size === lines.length, {
+      message: "Each budget line may appear once.",
+    }),
+});
+
+/**
  * The retirement plan edit an agent may propose in a change set (`retirement_plan`): the plan
- * details form's own fields and rules, narrower in three ways. The target is a typed yearly figure
- * or none, never budget line settings (those name budget entries by id). The accounts left out
- * of the plan are the user's to choose. The housing override, cash savings rate and rent growth
- * are not on the form at all (the form keeps what is saved), so an agent never sets them. Each
- * refused field fails on its own key (`invalid_fields` naming it), never as an unknown key.
+ * details form's own fields and rules. The target is a typed yearly figure, budget lines that
+ * continue or stop (as the form's buttons set them), or none. The accounts left out of the plan
+ * are listed once each. The housing override, cash savings rate and rent growth are not on the
+ * form at all (the form keeps what is saved), so an agent never sets them. Each refused field
+ * fails on its own key (`invalid_fields` naming it), never as an unknown key. Whose budget lines
+ * and accounts the ids name is checked by the change handler.
  */
 export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
   retirementAge: true,
@@ -105,13 +125,22 @@ export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
 })
   .extend({
     target: z
-      .strictObject({ kind: z.literal("typed"), yearlyAmount: Money })
+      .discriminatedUnion("kind", [
+        z.strictObject({ kind: z.literal("typed"), yearlyAmount: Money }),
+        AgentBudgetTargetSchema,
+      ])
       .nullable()
+      .optional(),
+    excludedAccountIds: z
+      .array(Uuid)
+      .max(200)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: "Each account may appear once.",
+      })
       .optional(),
     housingOverride: z.never().optional(),
     cashSavingsNominalRate: z.never().optional(),
     realRentGrowthRate: z.never().optional(),
-    excludedAccountIds: z.never().optional(),
   })
   .refine(agesInOrder, AGE_ORDER);
 export type AgentUpdateRetirementPlanRequest = z.infer<typeof AgentUpdateRetirementPlanRequest>;

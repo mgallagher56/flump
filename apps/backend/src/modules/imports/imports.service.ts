@@ -438,6 +438,11 @@ export class ImportsService {
     return { ...handler?.idFields, ...handler?.refFields };
   }
 
+  /** The ids a kind holds in lists inside its fields (see ChangeHandler.nestedRefs); empty for most. */
+  changeNestedRefs(kind: string) {
+    return handlerFor(this.handlers, kind)?.nestedRefs ?? [];
+  }
+
   async get(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {
     let batch = await findOwned(this.dataSource.manager, userId, id);
     if (!batch) {

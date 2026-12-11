@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { ACCOUNT_CHANGE_ROWS, CHANGE_ROWS, INVOICE_ENTRY_SWAP } from "../../fixtures";
+import {
+  ACCOUNT_CHANGE_ROWS,
+  CHANGE_ROWS,
+  INVOICE_ENTRY_SWAP,
+  PLAN_AND_PROFILE_CHANGE_ROWS,
+} from "../../fixtures";
 import { initialChangeSelection } from "../../importModel";
 import { ChangeReviewTable } from "./ChangeReviewTable";
 import type { ChangeReviewTableProps } from "./ChangeReviewTable";
@@ -104,5 +109,32 @@ export const AccountBalanceAndGoalChanges: Story = {
     await expect(canvas.getByRole("heading", { name: "Savings goals" })).toBeDefined();
     await expect(canvas.getAllByRole("heading", { name: "Edit" })).toHaveLength(3);
     await expect(canvas.getByText("Month-end balance (from your bank)")).toBeDefined();
+  },
+};
+
+/**
+ * A retirement plan edit and a profile edit: named as the plan form, onboarding and Settings name
+ * each field and choice, with "None" for a plan list left empty.
+ */
+export const RetirementPlanAndProfileChanges: Story = {
+  tags: ["visual"],
+  args: {
+    changes: PLAN_AND_PROFILE_CHANGE_ROWS,
+    ticked: initialChangeSelection(PLAN_AND_PROFILE_CHANGE_ROWS),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getAllByRole("heading", { name: "Retirement plan" }).length,
+    ).toBeGreaterThan(0);
+    await expect(canvas.getAllByRole("heading", { name: "Your details" }).length).toBeGreaterThan(
+      0,
+    );
+    await expect(canvas.getByText("Budget lines that stop in retirement")).toBeDefined();
+    await expect(canvas.getByText("Accounts that do not count towards retirement")).toBeDefined();
+    await expect(canvas.getByText("Paying a mortgage")).toBeDefined();
+    await expect(canvas.getByText("Interest only")).toBeDefined();
+    await expect(canvas.getByText("£1,200.00")).toBeDefined();
+    await expect(canvas.getAllByText("None").length).toBeGreaterThan(0);
   },
 };

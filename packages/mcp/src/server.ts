@@ -67,6 +67,7 @@ export function createFlumpMcpServer(options: CreateMcpServerOptions): McpServer
     ...(options.audit && { audit: options.audit }),
     ...(options.fingerprintArgs && { fingerprintArgs: options.fingerprintArgs }),
     ...(options.logger && { logger: options.logger }),
+    ...(options.isToolAvailable && { isToolAvailable: options.isToolAvailable }),
     authorize: (requirement) => hasScopes(options.token.scopes, requirement),
   };
 

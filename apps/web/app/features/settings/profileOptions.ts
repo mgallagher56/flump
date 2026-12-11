@@ -1,7 +1,7 @@
 /**
- * The choices Settings offers for profile facts, shared by its forms and by the change review
- * (which names a staged value as Settings does). Plain data, so the review page does not load the
- * Settings components.
+ * The choices Settings and onboarding offer for profile facts, shared by their forms and by the
+ * change review (which names a staged value as the forms do). Plain data, so the review page does
+ * not load the forms' components.
  */
 
 export const TAX_REGION_OPTIONS = [
@@ -26,4 +26,12 @@ export const EMPLOYMENT_TYPE_OPTIONS = [
   { value: "employed", label: "Employed" },
   { value: "self-employed", label: "Self-employed" },
   { value: "other", label: "Other" },
+] as const;
+
+/** Where the person lives: onboarding's housing step, four answers in a fixed order. */
+export const HOUSING_STATUS_OPTIONS = [
+  { value: "renting", label: "Renting" },
+  { value: "mortgage", label: "Paying a mortgage" },
+  { value: "own_outright", label: "Own with no mortgage" },
+  { value: "living_with_family", label: "Living with family or friends" },
 ] as const;

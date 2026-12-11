@@ -100,7 +100,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "get_profile_and_plan",
     kind: "read",
     description:
-      "The financial details saved in your profile, such as salary, pension contributions, tax region and student loan plan, and your retirement plan details. Your name, email and other settings are never sent.",
+      "The financial details saved in your profile, such as salary, other and rental income, pension contributions, tax region, student loan plan, housing costs and mortgage, and your retirement plan details, including the accounts it leaves out. Your name, email and other settings are never sent.",
   },
   {
     name: "compare_mortgage_overpay_vs_invest",

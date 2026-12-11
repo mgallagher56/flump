@@ -178,12 +178,23 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    */
   idFields?: Readonly<Record<string, ChangeKind>>;
   /**
-   * Fields that hold one id of the user's record of another kind (a balance's or a goal's
-   * account). The MCP adapter resolves the agent's short id in them as in `idFields`, and an id
-   * naming a record staged as an add is refused the same way; unlike `idFields`, many changes may
-   * name the same record.
+   * Fields that hold ids of the user's records of another kind, one id or a list (a balance's or
+   * a goal's account, the accounts a retirement plan leaves out). The MCP adapter resolves the
+   * agent's short ids in them as in `idFields`, and an id naming a record staged as an add is
+   * refused the same way; unlike `idFields`, many changes may name the same record.
    */
   refFields?: Readonly<Record<string, ChangeKind>>;
+  /**
+   * Ids of the user's records of another kind held in a list inside a field, deeper than
+   * `refFields` reach (a retirement plan's budget line target: `target.lineSettings[].budgetEntryId`
+   * names budget entries). The MCP adapter resolves the agent's short ids there as in `refFields`.
+   */
+  nestedRefs?: ReadonlyArray<{
+    readonly field: string;
+    readonly list: string;
+    readonly key: string;
+    readonly kind: ChangeKind;
+  }>;
   /**
    * Optional: the record of another kind this change belongs to (a balance's account), from its
    * fields (an add) or its prior (an edit or delete). Staging refuses a change whose record the

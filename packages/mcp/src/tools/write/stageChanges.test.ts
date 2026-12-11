@@ -1,11 +1,14 @@
 import { MAX_ACCOUNT_KIND_CHANGES } from "@flump/api-contract";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { FLUMP_TOOLS } from "../../server.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import type { TestHarness, ToolArguments } from "../../testing/client.js";
 import { createFakeImports } from "../../testing/fake-imports.js";
 import { emptyUser } from "../../testing/personas.js";
+import { MCP_CHANGE_KINDS } from "../../types.js";
 import { importBatchResult, MAX_IMPORT_ROWS } from "./common.js";
+import { KIND_READ_TOOLS } from "./stageChanges.js";
 
 let seq = 0;
 const key = () => `changes-test-key-${++seq}`;
@@ -389,6 +392,56 @@ describe("stage_changes", () => {
       status: "staged",
       counts: { changes: { add: 1, edit: 0, delete: 1 } },
     });
+  });
+
+  it("refuses a kind whose read tool the host hides from this caller, staging nothing", async () => {
+    // As a host hiding retirement: every retirement tool, the plan's read included.
+    const hidden = new Set(["get_retirement_picture", "simulate_retirement"]);
+    h = await connectTestClient(emptyUser, { isToolAvailable: (name) => !hidden.has(name) });
+    const plan = { ref: "p1", kind: "retirement_plan", action: "edit", fields: {} };
+    const res: unknown = await h.callJson("stage_changes", {
+      idempotencyKey: key(),
+      changes: [ADD, plan],
+    });
+    expect(res).toMatchObject({
+      error: { code: "INVALID_ARGUMENT", field: "changes.1.kind" },
+    });
+    expect(h.imports.stagedChanges).toEqual([]);
+    // The profile's details go with get_profile_and_plan, which this host still shows.
+    const out = await stage({
+      changes: [{ ref: "f1", kind: "profile_finance", action: "edit", fields: {} }],
+    });
+    expect(out.result.counts.changes.edit).toBe(1);
+  });
+
+  it("refuses a kind when the host hides its list tool, and both kinds of get_profile_and_plan", async () => {
+    h = await connectTestClient(emptyUser, {
+      isToolAvailable: (name) => name !== "list_work_log" && name !== "get_profile_and_plan",
+    });
+    for (const change of [
+      ADD,
+      { ref: "p1", kind: "retirement_plan", action: "edit", fields: {} },
+      { ref: "f1", kind: "profile_finance", action: "edit", fields: {} },
+    ]) {
+      const res: unknown = await h.callJson("stage_changes", {
+        idempotencyKey: key(),
+        changes: [change],
+      });
+      expect(res, change.kind).toMatchObject({
+        error: { code: "INVALID_ARGUMENT", field: "changes.0.kind" },
+      });
+    }
+    expect(h.imports.stagedChanges).toEqual([]);
+  });
+
+  it("names a read tool for every kind, each one a tool the server has", () => {
+    const names = new Set(FLUMP_TOOLS.map((t) => t.name));
+    for (const kind of MCP_CHANGE_KINDS) {
+      expect(KIND_READ_TOOLS[kind].length, kind).toBeGreaterThan(0);
+      for (const tool of KIND_READ_TOOLS[kind]) {
+        expect(names.has(tool), `${kind}: ${tool}`).toBe(true);
+      }
+    }
   });
 
   it("is refused without write:stage, before the provider, and the provider refuses too", async () => {

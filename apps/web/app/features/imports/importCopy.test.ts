@@ -18,6 +18,7 @@ import {
   deleteDialogLead,
   deleteDialogTitle,
   duplicateNote,
+  emptyValueLabel,
   expiryLine,
   fieldLabel,
   kindLabel,
@@ -405,6 +406,39 @@ describe("retirement plan and profile change copy", () => {
     expect(profile("studentLoanPlans", "PLAN_1,PLAN_9")).toBeUndefined();
     expect(reviewValueLabel("retirement_plan", "targetFrom", "budget")).toBe("From budget lines");
     expect(reviewValueLabel("retirement_plan", "targetFrom", "typed")).toBe("Typed figure");
+  });
+
+  it("names the newly editable housing, income and plan fields as the app's forms do", () => {
+    expect(
+      [
+        "housingStatus",
+        "monthlyOtherOutgoings",
+        "mortgageType",
+        "propertyOwnershipShare",
+        "rentalIncomeMonthly",
+        "targetStoppingLines",
+        "excludedAccounts",
+      ].map(fieldLabel),
+    ).toEqual([
+      "Your housing",
+      "Other monthly spending (bills, food, travel, subscriptions)",
+      "Repayment type",
+      "Your share of the property (%)",
+      "Rental income each month",
+      "Budget lines that stop in retirement",
+      "Accounts that do not count towards retirement",
+    ]);
+    expect(profile("housingStatus", "own_outright")).toBe("Own with no mortgage");
+    expect(profile("housingStatus", "living_with_family")).toBe("Living with family or friends");
+    expect(profile("mortgageType", "interest-only")).toBe("Interest only");
+    expect(profile("housingStatus", "houseboat")).toBeUndefined();
+  });
+
+  it("says None for an empty list on the plan, and Not set elsewhere", () => {
+    expect(emptyValueLabel("retirement_plan", "excludedAccounts")).toBe("None");
+    expect(emptyValueLabel("retirement_plan", "targetStoppingLines")).toBe("None");
+    expect(emptyValueLabel("retirement_plan", "retirementAge")).toBe("Not set");
+    expect(emptyValueLabel("profile_finance", "monthlyHousingCost")).toBe("Not set");
   });
 
   it("says which record moved on when a plan or profile edit is stale", () => {
