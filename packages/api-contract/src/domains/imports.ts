@@ -15,13 +15,16 @@ import { SnapshotMonth } from "./snapshots.js";
 export const MAX_IMPORT_ROWS = 5000;
 /**
  * The most account, balance and savings goal changes one change set holds (a stopgap, owner
- * review pending). Each saves through the form's own one-record write, a few round trips a row,
- * and the commit and its undo hold the user's lock throughout: past this many, a commit on local
- * Postgres runs beyond the pool's 5 s lock_timeout that other writes of the user wait for. The
- * follow-up is batched writes (per-account bulk claims via unnest, a batch apply call), which
- * would lift it.
+ * review pending). Each saves through the form's own one-record write, about seven queries a row,
+ * and a commit or undo is one transaction. Measured on local Postgres only, not production: 5,000
+ * balance edits took 12.2 s to commit and 8.2 s to undo; 1,500 took 3.8 to 4.6 s to commit; 1,000
+ * is about 3.1 s by linear scaling. The transaction holds the per-user import lock (lockUser),
+ * taken only by import and change-set calls, and row locks on the accounts it writes: the user's
+ * other writes and the bank sync wait up to 5 s (the pool's lock_timeout) on those rows. The real
+ * fix is batched writes (per-account bulk claims via unnest, a batch apply API, one balance sync
+ * per account), which would lift the cap.
  */
-export const MAX_ACCOUNT_KIND_CHANGES = 1500;
+export const MAX_ACCOUNT_KIND_CHANGES = 1000;
 /** Accounts one import batch may hold across all its chunks. */
 export const MAX_IMPORT_ACCOUNTS = 200;
 

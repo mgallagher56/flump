@@ -293,7 +293,7 @@ describe("change set copy", () => {
       "keeps its account type",
     );
     expect(changeReason({ status: "blocked", code: "too_large_to_undo", kind: "account" })).toBe(
-      "This account has more history than a delete that can be undone keeps, so it cannot be deleted here.",
+      "This account has too many balances or linked records for a delete to be undone, so it cannot be deleted here.",
     );
     expect(changeReason({ status: "conflict", code: "retyped_in_set", kind: "savings_goal" })).toBe(
       "Another change in this list makes this account a type that takes no savings goals.",
