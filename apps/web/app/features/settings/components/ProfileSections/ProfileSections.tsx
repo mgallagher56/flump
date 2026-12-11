@@ -21,6 +21,7 @@ import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { TaxRegion, UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import { processImageFile } from "~/utils/avatar";
+import { STUDENT_LOAN_OPTIONS, TAX_REGION_OPTIONS } from "../../profileOptions";
 import {
   avatarActions,
   avatarHelp,
@@ -31,23 +32,6 @@ import {
 } from "./ProfileSections.styles";
 
 const MULTIPLE_PLANS = "MULTIPLE";
-
-const TAX_REGION_OPTIONS = [
-  { value: "", label: "Not set (England, Wales and Northern Ireland rates assumed)" },
-  { value: "ENGLAND", label: "England" },
-  { value: "WALES", label: "Wales" },
-  { value: "SCOTLAND", label: "Scotland" },
-  { value: "NORTHERN_IRELAND", label: "Northern Ireland" },
-] as const;
-
-const STUDENT_LOAN_OPTIONS = [
-  { value: "NONE", label: "None" },
-  { value: "PLAN_1", label: "Plan 1" },
-  { value: "PLAN_2", label: "Plan 2" },
-  { value: "PLAN_4", label: "Plan 4 (Scotland)" },
-  { value: "PLAN_5", label: "Plan 5" },
-  { value: "POSTGRAD", label: "Postgraduate loan" },
-] as const;
 
 /**
  * Where the rest of the profile is edited: text links, not buttons (E16 PR 9). The pension page

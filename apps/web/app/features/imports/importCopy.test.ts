@@ -363,3 +363,61 @@ describe("change set copy", () => {
     expect(changesExpiryLine(1)).toBe("These changes expire in 1 day.");
   });
 });
+
+/** The review's label for a stored profile choice. */
+const profile = (field: string, value: unknown) =>
+  reviewValueLabel("profile_finance", field, value);
+
+describe("retirement plan and profile change copy", () => {
+  it("heads the two kinds and names their fields as the plan form and Settings do", () => {
+    expect(kindLabel("retirement_plan")).toBe("Retirement plan");
+    expect(kindLabel("profile_finance")).toBe("Your details");
+    expect(
+      ["planToAge", "statePensionAnnualForecastGbp", "growthMiddle", "inflationRate"].map(
+        fieldLabel,
+      ),
+    ).toEqual([
+      "How long should your money last?",
+      "State Pension forecast (pounds a year)",
+      "Middle case growth (% a year)",
+      "Inflation (% a year)",
+    ]);
+    expect(
+      ["annualSalary", "taxRegion", "studentLoanPlans", "isSalarySacrificeEmployerNi"].map(
+        fieldLabel,
+      ),
+    ).toEqual([
+      "Yearly salary before tax",
+      "Where do you pay tax?",
+      "Student loan plan",
+      "Employer adds its National Insurance",
+    ]);
+  });
+
+  it("names stored choices as Settings names them", () => {
+    expect(profile("employmentType", "self-employed")).toBe("Self-employed");
+    expect(profile("taxRegion", "NORTHERN_IRELAND")).toBe("Northern Ireland");
+    expect(profile("studentLoanPlans", "PLAN_4,POSTGRAD")).toBe(
+      "Plan 4 (Scotland), Postgraduate loan",
+    );
+    expect(profile("studentLoanPlans", "NONE")).toBe("None");
+    // A code this release does not know falls back to the plain value.
+    expect(profile("studentLoanPlans", "PLAN_1,PLAN_9")).toBeUndefined();
+    expect(reviewValueLabel("retirement_plan", "targetFrom", "budget")).toBe("From budget lines");
+    expect(reviewValueLabel("retirement_plan", "targetFrom", "typed")).toBe("Typed figure");
+  });
+
+  it("says which record moved on when a plan or profile edit is stale", () => {
+    expect(
+      changeReason({ code: "stale_target", status: "conflict", kind: "retirement_plan" }),
+    ).toBe(
+      "Your retirement plan has changed since the change was prepared, so this change cannot be saved.",
+    );
+    expect(
+      changeReason({ code: "stale_target", status: "conflict", kind: "profile_finance" }),
+    ).toBe(
+      "Your details have changed since the change was prepared, so this change cannot be saved.",
+    );
+    expect(changesDescription(1, ["profile_finance"])).toContain("your details");
+  });
+});

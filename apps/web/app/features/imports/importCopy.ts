@@ -4,12 +4,18 @@ import {
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine";
+import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import {
   BUDGET_FREQUENCY_OPTIONS,
   ENTRY_OWNERSHIP_OPTIONS,
   LINK_KIND_LABEL,
 } from "~/features/budget/budgetLabels";
+import {
+  EMPLOYMENT_TYPE_OPTIONS,
+  STUDENT_LOAN_OPTIONS,
+  TAX_REGION_OPTIONS,
+} from "~/features/settings/profileOptions";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
 import {
   categoryShortLabel,
@@ -197,6 +203,8 @@ const KIND_LABEL = new Map([
   ["account", "Accounts"],
   ["balance", "Month-end balances"],
   ["savings_goal", "Savings goals"],
+  ["retirement_plan", "Retirement plan"],
+  ["profile_finance", "Your details"],
 ]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
@@ -285,6 +293,30 @@ const FIELD_LABEL = new Map([
   ["bankBalance", "Month-end balance (from your bank)"],
   ["targetAmount", "Target amount"],
   ["targetDate", "Target date"],
+  // The retirement plan, as the plan details form says.
+  ["retirementAge", "Retirement age"],
+  ["planToAge", PLAN_TO_AGE_LABEL],
+  ["targetFrom", "How the target is set"],
+  ["targetYearlyAmount", "Your yearly target: spending after tax (today's prices)"],
+  ["statePensionAge", "State Pension age"],
+  ["statePensionAnnualForecastGbp", "State Pension forecast (pounds a year)"],
+  ["statePensionQualifyingYears", "National Insurance qualifying years"],
+  ["growthLower", "Lower case growth (% a year)"],
+  ["growthMiddle", "Middle case growth (% a year)"],
+  ["growthHigher", "Higher case growth (% a year)"],
+  ["inflationRate", "Inflation (% a year)"],
+  // Your details, as Settings and the pension details form say.
+  ["birthYear", "Year of birth"],
+  ["employmentType", "Employment type"],
+  ["annualSalary", "Yearly salary before tax"],
+  ["monthlyTakeHome", "Monthly take-home pay"],
+  ["pensionPercent", "Your pension contribution (% of salary)"],
+  ["pensionEmployerPercent", "Employer contribution (% of salary)"],
+  ["isSalarySacrifice", "Paid by salary sacrifice"],
+  ["isSalarySacrificeEmployerNi", "Employer adds its National Insurance"],
+  ["taxRegion", "Where do you pay tax?"],
+  ["studentLoanPlans", "Student loan plan"],
+  ["monthlyHousingCost", "Housing cost each month"],
 ]);
 
 /** A field whose label depends on the kind of record: an account's type is its account type. */
@@ -303,6 +335,13 @@ const fromOptions = (options: ReadonlyArray<{ value: string; label: string }>) =
 const fromRecord = (record: Readonly<Record<string, string>>) => {
   const labels = new Map(Object.entries(record));
   return (value: string) => labels.get(value);
+};
+
+/** Student loan plans as the review sends them (PLAN_1,POSTGRAD, or NONE), named as Settings does. */
+const studentLoanPlansLabel = (value: string) => {
+  const label = fromOptions(STUDENT_LOAN_OPTIONS);
+  const names = value.split(",").map((plan) => label(plan));
+  return names.every((name) => name !== undefined) ? names.join(", ") : undefined;
 };
 
 /** Each kind's choice fields, named as the record's form names its options (the forms' own maps). */
@@ -333,6 +372,18 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
       ["studentLoanPlan", fromOptions(STUDENT_LOAN_PLAN_OPTIONS)],
       ["repaymentType", fromOptions(MORTGAGE_REPAYMENT_OPTIONS)],
       ["ownership", fromOptions(OWNERSHIP_OPTIONS)],
+    ]),
+  ],
+  [
+    "retirement_plan",
+    new Map([["targetFrom", fromRecord({ typed: "Typed figure", budget: "From budget lines" })]]),
+  ],
+  [
+    "profile_finance",
+    new Map([
+      ["employmentType", fromOptions(EMPLOYMENT_TYPE_OPTIONS)],
+      ["taxRegion", fromOptions(TAX_REGION_OPTIONS)],
+      ["studentLoanPlans", studentLoanPlansLabel],
     ]),
   ],
 ]);
@@ -422,6 +473,12 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     // An edit of a field the bank sets: a delete is blocked, an edit is a conflict.
     return "This account is connected to your bank, which sets its type, so this change cannot be saved.";
   }
+  if (row.code === "stale_target" && row.kind === "retirement_plan") {
+    return "Your retirement plan has changed since the change was prepared, so this change cannot be saved.";
+  }
+  if (row.code === "stale_target" && row.kind === "profile_finance") {
+    return "Your details have changed since the change was prepared, so this change cannot be saved.";
+  }
   switch (row.code) {
     case "bank_connected":
       return "This account is connected to your bank, so it cannot be deleted here.";
@@ -474,6 +531,8 @@ const KIND_PLACE = new Map([
   ["account", "your accounts"],
   ["balance", "your balance history"],
   ["savings_goal", "your savings goals"],
+  ["retirement_plan", "your retirement plan"],
+  ["profile_finance", "your details"],
 ]);
 
 export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {
