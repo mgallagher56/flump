@@ -11,8 +11,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 export const FEEDBACK_DOWN_REFUSAL =
   "feedback_reports has rows; reverting would delete what people sent";
 
-export class AddFeedbackReports1797010000000 implements MigrationInterface {
-  name = "AddFeedbackReports1797010000000";
+export class AddFeedbackReports1797110000000 implements MigrationInterface {
+  name = "AddFeedbackReports1797110000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

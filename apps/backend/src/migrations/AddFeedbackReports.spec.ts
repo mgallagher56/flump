@@ -1,9 +1,9 @@
 import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
-  AddFeedbackReports1797010000000,
+  AddFeedbackReports1797110000000,
   FEEDBACK_DOWN_REFUSAL,
-} from "./AddFeedbackReports1797010000000";
+} from "./AddFeedbackReports1797110000000";
 
 function runnerWith(state: { tableExists: boolean; hasRows: boolean }) {
   const query = vi.fn(async (sql: string) => {
@@ -23,11 +23,11 @@ function runnerWith(state: { tableExists: boolean; hasRows: boolean }) {
 const sqlOf = (query: { mock: { calls: Array<[string]> } }) =>
   query.mock.calls.map(([sql]) => String(sql));
 
-describe("AddFeedbackReports1797010000000", () => {
+describe("AddFeedbackReports1797110000000", () => {
   it("up() creates the table with timestamptz columns, the value check and both indexes", async () => {
     const { query, runner } = runnerWith({ tableExists: false, hasRows: false });
 
-    await new AddFeedbackReports1797010000000().up(runner);
+    await new AddFeedbackReports1797110000000().up(runner);
 
     const sqls = sqlOf(query);
     const create = sqls.find((s) => s.includes('CREATE TABLE IF NOT EXISTS "feedback_reports"'));
@@ -47,7 +47,7 @@ describe("AddFeedbackReports1797010000000", () => {
   it("down() drops an empty table", async () => {
     const { query, runner } = runnerWith({ tableExists: true, hasRows: false });
 
-    await new AddFeedbackReports1797010000000().down(runner);
+    await new AddFeedbackReports1797110000000().down(runner);
 
     const sqls = sqlOf(query);
     expect(sqls).toContain(`LOCK TABLE "feedback_reports" IN ACCESS EXCLUSIVE MODE`);
@@ -57,7 +57,7 @@ describe("AddFeedbackReports1797010000000", () => {
   it("down() refuses, dropping nothing, while any report exists", async () => {
     const { query, runner } = runnerWith({ tableExists: true, hasRows: true });
 
-    await expect(new AddFeedbackReports1797010000000().down(runner)).rejects.toThrow(
+    await expect(new AddFeedbackReports1797110000000().down(runner)).rejects.toThrow(
       FEEDBACK_DOWN_REFUSAL,
     );
     expect(sqlOf(query).filter((s) => s.includes("DROP"))).toEqual([]);
@@ -66,7 +66,7 @@ describe("AddFeedbackReports1797010000000", () => {
   it("down() is a no-op drop when the table was never made", async () => {
     const { query, runner } = runnerWith({ tableExists: false, hasRows: true });
 
-    await new AddFeedbackReports1797010000000().down(runner);
+    await new AddFeedbackReports1797110000000().down(runner);
 
     expect(sqlOf(query).some((s) => s.includes("LOCK TABLE"))).toBe(false);
     expect(sqlOf(query).at(-1)).toBe(`DROP TABLE IF EXISTS "feedback_reports"`);
