@@ -592,8 +592,8 @@ describe("UserProfileController account deletion and export (BE-04)", () => {
 
 describe("UserProfileController terms acceptance", () => {
   const user = { id: "user-123" };
-  // The newest versions in LEGAL_PAGES (packages/business-details): terms 0.1, privacy notice 0.6.
-  const newest = { termsVersion: "0.1", privacyNoticeVersion: "0.6" };
+  // The newest versions in LEGAL_PAGES (packages/business-details): terms 0.2, privacy notice 0.7.
+  const newest = { termsVersion: "0.2", privacyNoticeVersion: "0.7" };
   const make = (terms: { accept?: unknown; status?: unknown } = {}) =>
     new UserProfileController({} as never, {} as never, {} as never, terms as never);
 
@@ -607,7 +607,7 @@ describe("UserProfileController terms acceptance", () => {
   });
 
   it.each([
-    ["an older terms version", { ...newest, termsVersion: "0.0" }],
+    ["an older terms version", { ...newest, termsVersion: "0.1" }],
     ["an older privacy notice version", { ...newest, privacyNoticeVersion: "0.1" }],
   ])("answers 409 terms_version_mismatch for %s, writing nothing", async (_label, body) => {
     const accept = vi.fn();

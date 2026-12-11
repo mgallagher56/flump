@@ -3,7 +3,7 @@ app: web
 route: /app/imports
 title: Imports
 auth: required
-purpose: View balance import batches prepared for review (for example by a connected AI assistant) as staged, saved, undone, or expired, and open any batch to review or revisit it. Reached from Settings, Security tab, Imports.
+purpose: View balance imports and change sets prepared for review (for example by a connected AI assistant) as staged, saved, undone, or expired, and open any one to review or revisit it. Reached from Settings, Security tab, Imports.
 route_file: apps/web/app/routes/app.imports._index.tsx
 
 sections:

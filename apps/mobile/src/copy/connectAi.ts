@@ -102,7 +102,7 @@ export const HOW_TO_CONNECT = {
 export const IMPORTS_SECTION = {
   title: "Imports",
   description:
-    "Balances added through a connection wait in Imports until you review and confirm them.",
+    "Balances and changes proposed through a connection wait in Imports until you review and save them.",
   action: "Review imports",
 } as const;
 

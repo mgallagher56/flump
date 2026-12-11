@@ -41,7 +41,7 @@ export const ConnectAiTab: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => 
 
       {canStage ? (
         <PageSection
-          description="Balances added through a connection wait in Imports until you review and confirm them."
+          description="Balances and changes proposed through a connection wait in Imports until you review and save them."
           headingId="settings-imports-heading"
           icon={Inbox}
           id="settings-imports"

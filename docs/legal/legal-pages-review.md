@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                     |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | --------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13    |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | Approved on the second look |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look  |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look |
+| Page                        | Route            | Source                                                             | Verdict                                                          |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 awaits a decider (round 14)        |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14) |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look                                       |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                      |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -96,6 +96,12 @@ Collapsible page sections in the web app can remember whether the person opened 
 ### Round 13: client details in the phone app (privacy notice 0.6)
 
 The phone app gains "Share as PDF" on each invoice (S23 follow-ups ruling 3, 9 December 2026): expo-print renders web's print sheet to a PDF in the cache `Print` folder, the app moves it into the cache `exports` folder, hands it to the share sheet and deletes both files when the sheet closes; both folders are swept on launch, sign-out and deletion, as the CSV exports' folder already was. The invoicing reads stay in memory only and are never written to the sealed offline cache. Privacy notice 0.6 adds one item to "Details about your clients" saying so, with a version line; `data-map.md` gains "Phone app storage". An independent Fable decider, signed `fable-decider`, ruled the wording on 9 December 2026 (ruling 4), conditional on the PDF shipping in the same change with tests proving the removal, the sweep, and that invoicing query keys are never persisted; those tests are in `apps/mobile/src/data` (`invoicingExport.test.ts`, `invoicePdfDevice.test.tsx`, `exportData.test.ts`, `offlineCache.test.ts`) and `apps/mobile/src/auth/deletionWipe.test.tsx`. Not legal advice; Fable is not a solicitor. The notice is dated 10 December 2026; if it deploys later, the date moves to the deploy day in the version line, the registry's `updated` and `effectiveFrom`, and the tests that pin it.
+
+### Round 14: AI connections can propose changes (privacy notice 0.7, terms 0.2)
+
+An AI connection with the opt-in `write:stage` scope can now stage adds, edits and deletes for ten kinds of record through `stage_changes` (`packages/mcp/src/tools/write/stageChanges.ts`), not only imports of balances. Nothing is saved until the user ticks rows and saves them in Flump under a web session; deletes and business details need a warning confirmed; a saved set can be undone for 30 days; staged sets are cleared at 7 days (`IMPORT_EXPIRY_MS`, `CHANGE_UNDO_MS` in `apps/backend/src/modules/imports/imports.types.ts`; retention in `apps/backend/src/jobs/retention.ts`). The pages said an AI app could only send figures to import, and the privacy notice said the AI connection cannot read invoices or work logs, which `list_invoices` and `list_work_log` now do.
+
+Privacy notice 0.7 changes "The AI connection (preview)", two items in "Details about your clients", "Your AI app" under sharing, adds a retention line for staged changes and adds a version line. Terms 0.2 changes the "The AI connection (preview)" list: what the user decides, that the app only proposes, that deletes and business details need a warning, that the user is responsible for the changes they save while Flump stays responsible for saving them as shown, and undo. The terms version applies from 25 December 2026 (14 days' notice); the privacy notice applies on 11 December 2026, as earlier notice versions did. Drafted by an agent on 11 December 2026 from the code at `origin/main` `9f43123d`. Not yet reviewed by a decider, and not legal advice. The owner should email testers about the terms change, as the terms promise for any change that is more than a wording fix.
 
 ## Judgement calls the reviewer made
 

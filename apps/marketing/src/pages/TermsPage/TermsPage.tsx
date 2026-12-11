@@ -113,16 +113,29 @@ export const TermsPage: FC = () => (
           figures.
         </li>
         <li>
-          You decide which AI app to connect and what it can read. That app is run by another
-          company under its own terms, and we are not responsible for what it does with the answers.
+          You decide which AI app to connect, what it can read and whether it can propose changes.
+          That app is run by another company under its own terms, and we are not responsible for
+          what it does with the answers.
         </li>
         <li>
           Answers are calculations from your figures. What the AI app says about them is its own,
           and can be wrong.
         </li>
         <li>
-          If you switch it on, your AI app can also send figures for you to import. Nothing is saved
-          until you confirm it in Flump.
+          If you switch it on, your AI app can also propose changes to your figures and records,
+          including deletes. It only proposes them and cannot save anything itself.
+        </li>
+        <li>
+          Nothing is saved until you tick the changes you want and save them in Flump. Deletes and
+          new business details need you to confirm a warning first.
+        </li>
+        <li>
+          You are responsible for the changes you save, so check each one first. We remain
+          responsible for saving them as Flump showed them to you.
+        </li>
+        <li>
+          You can undo a saved set of changes for 30 days. Anything you have changed since stays as
+          it is. A deleted draft invoice may not come back.
         </li>
         <li>You can remove a connection in Settings at any time.</li>
       </ul>
@@ -241,6 +254,10 @@ export const TermsPage: FC = () => (
         you can delete your account before it applies.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.2, 11 December 2026, applying from 25 December 2026: the AI connection can
+          propose changes, and you are responsible for those you save.
+        </li>
         <li>Version 0.1, 25 November 2026: first version, for the test phase.</li>
       </ul>
     </LegalSection>

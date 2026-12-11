@@ -133,7 +133,7 @@ Mapped pages: 75 | Sections: 502 | Excluded routes: 23
 ### import-review: Review import
 
 - Route: `/app/imports/:id` (auth: `required`, file: `apps/web/app/routes/app.imports.$id.tsx`)
-- Purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone"); an import not confirmed within 7 days shows as expired.
+- Purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone"). For a change set, review the proposed adds, edits and deletes, tick and save rows (deletes and business details need a warning confirmed), or undo the saved set within 30 days. Anything not confirmed within 7 days shows as expired.
 
 | Section               | Component                                                                              | Facts read                                           | Figures |
 | --------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------- |
@@ -148,7 +148,7 @@ Mapped pages: 75 | Sections: 502 | Excluded routes: 23
 ### imports: Imports
 
 - Route: `/app/imports` (auth: `required`, file: `apps/web/app/routes/app.imports._index.tsx`)
-- Purpose: View balance import batches prepared for review (for example by a connected AI assistant) as staged, saved, undone, or expired, and open any batch to review or revisit it. Reached from Settings, Security tab, Imports.
+- Purpose: View balance imports and change sets prepared for review (for example by a connected AI assistant) as staged, saved, undone, or expired, and open any one to review or revisit it. Reached from Settings, Security tab, Imports.
 
 | Section        | Component                                                                      | Facts read | Figures |
 | -------------- | ------------------------------------------------------------------------------ | ---------- | ------- |

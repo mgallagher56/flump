@@ -568,10 +568,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "ai-imports",
         name: "Imports to review",
-        line: "Check suggested balances before anything is saved",
+        line: "Check suggested changes before anything is saved",
         detail: [
-          "An assistant can suggest new balances for you, if you allow it. This is off by default.",
-          "Nothing is saved until you review the changes and confirm them, and you can undo an import.",
+          "If you allow it, an assistant can suggest balances and changes to your records. This is off by default.",
+          "Nothing is saved until you tick the changes you want and save them, and you can undo saved changes for 30 days.",
         ],
         app: { page: "imports" },
         more: { href: `${AI_CONNECTION.path}#more-detail`, ...AI_PAGE },
