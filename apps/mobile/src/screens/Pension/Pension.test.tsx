@@ -1,7 +1,10 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import {
   emptyPensionHousehold,
@@ -14,6 +17,7 @@ import {
 } from "../../features/pension/pensionTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pension } from "./Pension";
@@ -31,7 +35,16 @@ const shellFor = (offline: boolean): Shell => ({
 
 async function pension(
   api: Api,
-  { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
+  {
+    offline = false,
+    scheme = "light",
+    phone,
+  }: {
+    offline?: boolean;
+    scheme?: "light" | "dark";
+    /** A phone that keeps changes made offline (`OutboxProvider`). */
+    phone?: ReturnType<typeof memoryOutboxDevice>;
+  } = {},
 ) {
   const props = {
     onSignOut: jest.fn(),
@@ -41,18 +54,27 @@ async function pension(
     onOpenRetirement: jest.fn(),
   };
   const probe = pageActionsProbe();
-  const { ui } = withApi(
-    probe.wrap(
-      <ThemeProvider scheme={scheme}>
-        <ShellContext.Provider value={shellFor(offline)}>
-          <Pension {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
-        </ShellContext.Provider>
-      </ThemeProvider>,
+  const client = testQueryClient();
+  const page = probe.wrap(
+    <ThemeProvider scheme={scheme}>
+      <ShellContext.Provider value={shellFor(offline)}>
+        <Pension {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+  );
+  const { ui, queryClient } = withApi(
+    phone ? (
+      <OutboxProvider device={phone.device} api={null} queryClient={client} offline={offline}>
+        {page}
+      </OutboxProvider>
+    ) : (
+      page
     ),
     api.client,
+    client,
   );
   await render(ui);
-  return { ...props, probe };
+  return { ...props, probe, queryClient };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -471,6 +493,40 @@ describe("Pension", () => {
       });
       expect(patch?.ifMatch).toBeTruthy();
       expect(screen.queryByTestId("pension-details-form")).toBeNull();
+    });
+
+    it("offline on a phone that keeps changes: the details form saves here and sends nothing", async () => {
+      const h = taperHousehold();
+      const api = fakeApi(
+        routes(h, {
+          "PATCH /user-profile": (body) => Object.assign({}, h.profile, body),
+        }),
+      );
+      const phone = memoryOutboxDevice();
+      const { queryClient } = await pension(api, { offline: true, phone });
+      await screen.findByTestId("pension-hero");
+      await press("pension-details-facts-toggle");
+      await press("pension-details-edit");
+      expect(screen.getByTestId("pension-details-form-later")).toHaveTextContent(
+        OFFLINE_EDITS.formNote,
+      );
+      await fireEvent.changeText(screen.getByTestId("pension-details-form-employee"), "6");
+      await press("pension-details-form-save");
+      await settle();
+      expect(api.calls.some((c) => c.method === "PATCH")).toBe(false);
+      expect(screen.queryByTestId("pension-details-form")).toBeNull();
+      // The kept change carries the typed 6% and the version it was made against.
+      expect(phone.saved()).toEqual([
+        expect.objectContaining({
+          kind: "profile.update",
+          target: "profile",
+          body: expect.objectContaining({ pensionPercent: 6 }),
+          version: h.profile.updatedAt,
+        }),
+      ]);
+      expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
+        pensionPercent: 6,
+      });
     });
   });
 

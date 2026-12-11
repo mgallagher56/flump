@@ -4581,7 +4581,8 @@ browser_storage:
   # flump.auth.cache-owner, and holding the latest time the phone's clock has shown. It copies
   # the last good answers of GET /accounts, /account-details, /user-profile, /snapshots/check-ins and
   # /budget-entries, and (optional, only the Retirement page reads it) /retirement-plan without the
-  # person's id, kept at most 7 days, read back through the same contract parsing as a live
+  # person's id, and (optional, only the work log on Invoicing reads it, owner, 11 December 2026)
+  # /work-logs without rows still waiting to be sent, kept at most 7 days, read back through the same contract parsing as a live
   # answer, and only while restored offline with the app lock open. Wiped with its key at the moments
   # listed above. The server stays the one home of every value in it (O5).
   # Not a storage key, so not an entry: the mobile app's waiting edits (11 December 2026,
@@ -4589,8 +4590,9 @@ browser_storage:
   # (so the system never purges it), sealed with AES-256-GCM under flump.outbox-key and bound to
   # flump.auth.cache-owner. A phone backup may hold the sealed file but never its key, so a restored
   # copy never opens and is removed on first read. It holds only changes
-  # the person made offline to budget entries and accounts, with the values they replaced and the
-  # row versions, until Flump has them. Wiped with its key at the moments listed above, and on a
+  # the person made offline to budget entries, accounts, pay and profile details, the retirement
+  # plan and work log entries (adds and changes), with the values they replaced and the row
+  # versions, until Flump has them. Wiped with its key at the moments listed above, and on a
   # new sign-in. The server stays the one home of every value in it.
   # Not a storage key, so not an entry (the scanner finds keys only): the mobile app's data export
   # (E12 S9, apps/mobile/src/data/exportData.ts) is downloaded to exports/flump-export-<date>.json in

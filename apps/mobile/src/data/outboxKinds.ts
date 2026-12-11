@@ -6,17 +6,27 @@
  */
 import {
   CreateBudgetEntryRequest,
+  CreateWorkLogEntryRequest,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
+  UpdateProfileRequest,
+  UpdateWorkLogEntryRequest,
+  UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
+import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { patchAccount } from "./accountWrites";
 import { AppBudgetEntryList, createBudgetEntry, updateBudgetEntry } from "./budget";
 import type { AppBudgetEntry } from "./budget";
 import { AppAccountList } from "./checkIn";
+import { createWorkLogEntry, fetchAllWorkLogs, patchWorkLogEntry } from "./invoicing";
+import type { AppWorkLogEntry } from "./invoicing";
 import { fieldValues } from "./outbox";
-import type { EditKind, EditKindSpec, QueuedEdit, SavedRow, Sent } from "./outbox";
+import type { EditFields, EditKind, EditKindSpec, QueuedEdit, SavedRow, Sent } from "./outbox";
+import { fetchProfile, patchProfile } from "./profile";
+import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { AppRetirementPlan, fetchRetirementPlan, putRetirementPlan } from "./retirementPlan";
 import { writeAnswer } from "./writeAnswer";
 
 type BudgetRows = ReadonlyArray<AppBudgetEntry>;
@@ -44,7 +54,7 @@ function rewrite<T>(
 }
 
 /** The row's version, as sent back with `If-Match`. */
-const versionOf = (row: { updatedAt?: string }) => row.updatedAt ?? null;
+const versionOf = (row: { updatedAt?: string | null }) => row.updatedAt ?? null;
 
 /** A budget row added offline: the add's body as a row, under its own id until Flump gives one. */
 function addedRow(edit: QueuedEdit): AppBudgetEntry | null {
@@ -207,8 +217,248 @@ const accountUpdate: EditKindSpec = {
   },
 };
 
+type Profile = AppProfile | null;
+const profileKey = queryKeys.userProfile();
+
+/** The profile with `fields` written over it; nothing while no profile is held. */
+function profileWith(queryClient: QueryClient, fields: EditFields, updatedAt?: number) {
+  rewrite<Profile>(
+    queryClient,
+    profileKey,
+    (profile) => (profile ? { ...profile, ...fields } : profile),
+    updatedAt,
+  );
+}
+
+/** Flump's answer to a profile change, over what was read (an older backend's answer leaves fields out). */
+function profileLands(saved: AppProfile) {
+  return (queryClient: QueryClient) =>
+    writeAnswer<Profile>(queryClient, profileKey, (previous) => ({
+      ...(previous ?? {}),
+      ...saved,
+    }));
+}
+
+/**
+ * A change to pay and profile details (`PATCH /user-profile` with `If-Match`), shown in the one
+ * profile read while it waits, so Pay, Pension, Profile and Home follow at once.
+ */
+const profileUpdate: EditKindSpec = {
+  mode: "update",
+  keys: [profileKey],
+  // With no If-Match the backend finds or makes the profile and writes over it unchecked.
+  firstSaveUnchecked: true,
+  async send(api, edit): Promise<Sent> {
+    const saved = await patchProfile(api, UpdateProfileRequest.parse(edit.body), edit.version);
+    return { id: null, version: versionOf(saved), land: profileLands(saved) };
+  },
+  show: (queryClient, edit, updatedAt) => profileWith(queryClient, edit.body, updatedAt),
+  hide: (queryClient, edit) => profileWith(queryClient, edit.base ?? {}),
+  async current(api): Promise<SavedRow | null> {
+    const profile = await fetchProfile(api);
+    return profile
+      ? {
+          fields: fieldValues(profile) ?? {},
+          version: versionOf(profile),
+          land: profileLands(profile),
+        }
+      : null;
+  },
+};
+
+const planKey = queryKeys.retirementPlan();
+
+/**
+ * The plan with `fields` (a change, or the values it replaced) written over it, each field as it
+ * parses on its own: one that does not (a base read as null growth rates) is left as it is, and the
+ * rest are still shown or put back.
+ */
+function planWith(queryClient: QueryClient, fields: EditFields, updatedAt?: number) {
+  let accepted: EditFields = {};
+  for (const [field, value] of Object.entries(fields)) {
+    const next = { ...accepted, [field]: value };
+    if (AppRetirementPlan.safeParse(next).success) {
+      accepted = next;
+    }
+  }
+  const parsed = AppRetirementPlan.safeParse(accepted);
+  if (Object.keys(accepted).length === 0 || !parsed.success) {
+    return;
+  }
+  rewrite<AppRetirementPlan>(
+    queryClient,
+    planKey,
+    (plan) => ({ ...plan, ...parsed.data }),
+    updatedAt,
+  );
+}
+
+/** Flump's answer to a plan save: kept, then read again so the sealed copy follows. */
+function planLands(saved: AppRetirementPlan) {
+  return async (queryClient: QueryClient) => {
+    queryClient.setQueryData<AppRetirementPlan>(planKey, saved);
+    await queryClient.invalidateQueries({ queryKey: planKey, exact: true });
+  };
+}
+
+/**
+ * A change to the retirement plan (`PUT /retirement-plan`, which writes only the fields sent, with
+ * `If-Match` once a plan is saved). Only the fields the person changed are kept, so a field
+ * changed elsewhere and not here is never sent back over.
+ */
+const retirementPlanUpdate: EditKindSpec = {
+  mode: "update",
+  keys: [planKey],
+  // With no If-Match the PUT is a first save, written unchecked.
+  firstSaveUnchecked: true,
+  async send(api, edit): Promise<Sent> {
+    const saved = await putRetirementPlan(
+      api,
+      UpsertRetirementPlanRequest.parse(edit.body),
+      edit.version,
+    );
+    return { id: null, version: versionOf(saved), land: planLands(saved) };
+  },
+  show: (queryClient, edit, updatedAt) => planWith(queryClient, edit.body, updatedAt),
+  hide: (queryClient, edit) => planWith(queryClient, edit.base ?? {}),
+  async current(api): Promise<SavedRow> {
+    const plan = await fetchRetirementPlan(api);
+    return { fields: fieldValues(plan) ?? {}, version: versionOf(plan), land: planLands(plan) };
+  },
+};
+
+type WorkLogRows = ReadonlyArray<AppWorkLogEntry>;
+const workLogsKey = queryKeys.workLogs();
+
+/** Flump's answer to a work log save, written over the row it was for. */
+function workLogSent(edit: QueuedEdit, saved: AppWorkLogEntry): Sent {
+  return {
+    id: saved.id,
+    version: versionOf(saved),
+    land: (queryClient) =>
+      writeAnswer<WorkLogRows>(queryClient, workLogsKey, (rows) =>
+        (rows ?? []).map((row) => (row.id === edit.target ? saved : row)),
+      ),
+  };
+}
+
+/**
+ * A work log row added offline: the add's body as a row under its own id, its amount worked out
+ * as Flump works it out (`calculateWorkLogAmount`, the backend's own), not yet on an invoice.
+ */
+function addedWorkLog(edit: QueuedEdit): AppWorkLogEntry | null {
+  const parsed = CreateWorkLogEntryRequest.safeParse(edit.body);
+  if (!parsed.success) {
+    return null;
+  }
+  const body = parsed.data;
+  return {
+    id: edit.target,
+    date: body.date,
+    description: body.description,
+    hoursWorked: body.hoursWorked,
+    hourlyRate: body.hourlyRate,
+    amount: calculateWorkLogAmount(body.hoursWorked, body.hourlyRate),
+    clientName: body.clientName ?? null,
+    // The server's own default for an add that leaves it out.
+    incomeSource: body.incomeSource ?? "self-employed",
+    invoiceId: null,
+    notes: body.notes ?? null,
+  };
+}
+
+const workLogAdd: EditKindSpec = {
+  mode: "add",
+  keys: [workLogsKey],
+  send: async (api, edit) =>
+    workLogSent(
+      edit,
+      await createWorkLogEntry(
+        api,
+        CreateWorkLogEntryRequest.parse(edit.body),
+        edit.idempotencyKey ?? edit.id,
+      ),
+    ),
+  show(queryClient, edit, updatedAt) {
+    const added = addedWorkLog(edit);
+    if (!added) {
+      return;
+    }
+    rewrite<WorkLogRows>(
+      queryClient,
+      workLogsKey,
+      (rows) =>
+        rows.some((row) => row.id === edit.target)
+          ? rows.map((row) => (row.id === edit.target ? added : row))
+          : [added, ...rows],
+      updatedAt,
+    );
+  },
+  hide(queryClient, edit) {
+    rewrite<WorkLogRows>(queryClient, workLogsKey, (rows) =>
+      rows.filter((row) => row.id !== edit.target),
+    );
+  },
+};
+
+/** The work log row with `fields` written over it, its amount worked out again from both. */
+function workLogWith(
+  queryClient: QueryClient,
+  edit: QueuedEdit,
+  fields: EditFields,
+  updatedAt?: number,
+) {
+  const parsed = UpdateWorkLogEntryRequest.safeParse(fields);
+  if (!parsed.success) {
+    return;
+  }
+  rewrite<WorkLogRows>(
+    queryClient,
+    workLogsKey,
+    (rows) =>
+      rows.map((row) => {
+        if (row.id !== edit.target) {
+          return row;
+        }
+        const next = { ...row, ...parsed.data };
+        return { ...next, amount: calculateWorkLogAmount(next.hoursWorked, next.hourlyRate) };
+      }),
+    updatedAt,
+  );
+}
+
+const workLogUpdate: EditKindSpec = {
+  mode: "update",
+  keys: [workLogsKey],
+  send: async (api, edit) =>
+    workLogSent(
+      edit,
+      await patchWorkLogEntry(
+        api,
+        edit.target,
+        UpdateWorkLogEntryRequest.parse(edit.body),
+        edit.version,
+      ),
+    ),
+  show: (queryClient, edit, updatedAt) => workLogWith(queryClient, edit, edit.body, updatedAt),
+  hide: (queryClient, edit) => workLogWith(queryClient, edit, edit.base ?? {}),
+  async current(api, edit): Promise<SavedRow | null> {
+    const rows = await fetchAllWorkLogs(api);
+    const row = rows.find((candidate) => candidate.id === edit.target);
+    if (!row) {
+      return null;
+    }
+    const { land } = workLogSent(edit, row);
+    return { fields: fieldValues(row) ?? {}, version: versionOf(row), land };
+  },
+};
+
 export const OUTBOX_KINDS: Readonly<Record<EditKind, EditKindSpec>> = {
   "budget.add": budgetAdd,
   "budget.update": budgetUpdate,
   "account.update": accountUpdate,
+  "profile.update": profileUpdate,
+  "retirementPlan.update": retirementPlanUpdate,
+  "workLog.add": workLogAdd,
+  "workLog.update": workLogUpdate,
 };

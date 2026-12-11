@@ -91,6 +91,36 @@ export const workLogListStates = {
     onToggleSelect: noop,
     selectionFull: true,
   },
+  /**
+   * A phone that keeps changes (11 December 2026): one row added and one changed on the phone and
+   * not sent yet, each saying so with no Delete or checkbox; the third row is as ever.
+   */
+  notSent: {
+    entries: [
+      { ...UNBILLED_ENTRY, id: "local-22222222-2222-4222-8222-222222222299" },
+      NO_CLIENT_ENTRY,
+      BILLED_ENTRY,
+    ],
+    billedFilter: "all",
+    onBilledFilterChange: noop,
+    searchText: "",
+    onSearchTextChange: noop,
+    onEdit: noop,
+    onDelete: noop,
+    selectedIds: [],
+    onToggleSelect: noop,
+    notSent: new Set(["local-22222222-2222-4222-8222-222222222299", NO_CLIENT_ENTRY.id]),
+  },
+  /** Offline on a phone that keeps changes: Edit stays, Delete (which needs the connection) goes. */
+  offlineKeepsEdits: {
+    entries: [UNBILLED_ENTRY, NO_CLIENT_ENTRY],
+    billedFilter: "all",
+    onBilledFilterChange: noop,
+    searchText: "",
+    onSearchTextChange: noop,
+    onEdit: noop,
+    notSent: new Set([NO_CLIENT_ENTRY.id]),
+  },
   moreThanEight: {
     entries: Array.from({ length: 10 }, (_, idx) => ({
       ...UNBILLED_ENTRY,

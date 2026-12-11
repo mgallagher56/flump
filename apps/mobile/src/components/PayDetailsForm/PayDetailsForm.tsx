@@ -1,7 +1,7 @@
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import {
   EMPLOYMENT_TYPE_OPTIONS,
   formatPlans,
@@ -68,6 +68,11 @@ export interface PayDetailsFormProps {
   error?: string | null;
   /** The connection dropped: what was typed stays, Save is off and one line says why. */
   offline?: boolean;
+  /**
+   * Offline, but the change is kept on the phone and sent on reconnect (11 December 2026): Save
+   * works, and one line says so.
+   */
+  savesLater?: boolean;
   /** Called with the changed fields only; never called when nothing changed or a field is wrong. */
   onSave: (update: PayDetailsUpdate) => void;
   onCancel: () => void;
@@ -109,6 +114,7 @@ export function PayDetailsForm({
   saving = false,
   error = null,
   offline = false,
+  savesLater = false,
   onSave,
   onCancel,
   elsewhere = [],
@@ -201,6 +207,8 @@ export function PayDetailsForm({
       </Text>
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : savesLater ? (
+        <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       <FormField label={PAY_DETAILS.salary} error={salaryError}>

@@ -3,7 +3,7 @@ app: mobile
 route: /retirement
 title: Your retirement
 auth: required
-purpose: Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details.
+purpose: Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details. Offline, the plan details still save on a phone that keeps changes; only the fields changed are kept until Flump answers.
 route_file: apps/mobile/app/(app)/(tabs)/retirement.tsx
 
 sections:

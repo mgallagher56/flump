@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { FIELD_ERRORS } from "../../copy/accountForms";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { DETAILS, DETAILS_FORM, NOT_SET, salaryYearly } from "../../copy/pension";
 import { SAVE } from "../../copy/settings";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -42,10 +43,12 @@ export interface PensionDetailsProps {
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
   /**
-   * Saves through the profile save (`If-Match`). Left out offline, where nothing can be changed:
-   * then there is no Edit.
+   * Saves through the profile save (`If-Match`). Left out offline when the phone cannot keep
+   * edits, where nothing can be changed: then there is no Edit.
    */
   onSave?: (values: PensionDetailsSaveValues) => Promise<PensionDetailsSaveResult>;
+  /** Offline with edits kept on the phone: the form says a save is kept and sent on reconnect. */
+  savesLater?: boolean;
   /** What is wrong with a typed salary, or null: the account forms' money check. */
   checkSalary?: (value: number | null, text: string) => string | null;
   /** Shown first inside the card: the pots (`PotList`). */
@@ -95,6 +98,7 @@ type FormProps = Pick<
   | "isSalarySacrificeEmployerNi"
   | "onEditingChange"
   | "checkSalary"
+  | "savesLater"
   | "testID"
 > & { onSave: NonNullable<PensionDetailsProps["onSave"]> };
 
@@ -108,6 +112,7 @@ function DetailsForm({
   onEditingChange,
   onSave,
   checkSalary,
+  savesLater = false,
   testID,
 }: FormProps) {
   const theme = useTheme();
@@ -161,6 +166,9 @@ function DetailsForm({
 
   return (
     <View accessibilityLabel={DETAILS_FORM.title} style={styles.form} testID={`${testID}-form`}>
+      {savesLater ? (
+        <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-form-later`} />
+      ) : null}
       {alert ? <InlineAlert message={alert} testID={`${testID}-form-alert`} /> : null}
       <FormField label={DETAILS_FORM.salary} error={shown(errors.salary)}>
         <CurrencyInput
@@ -273,6 +281,7 @@ export function PensionDetails({
   editing,
   onEditingChange,
   onSave,
+  savesLater = false,
   checkSalary,
   children,
   testID = "pension-details",
@@ -326,6 +335,7 @@ export function PensionDetails({
             onEditingChange={onEditingChange}
             onSave={onSave}
             checkSalary={checkSalary}
+            savesLater={savesLater}
             testID={testID}
           />
         ) : (

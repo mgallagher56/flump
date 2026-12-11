@@ -3,7 +3,7 @@ app: mobile
 route: /profile
 title: Profile
 auth: required
-purpose: Standalone Profile page reached from the top row of More and flump://settings/profile. Holds who you are (editable first and last name saved on leaving the field) and your money basics (pay, tax region, year of birth and partner mode). Pay and tax region open Pay's Edit pay details sheet; picture, year of birth and partner mode link to the website; ends with a link to Settings.
+purpose: Standalone Profile page reached from the top row of More and flump://settings/profile. Holds who you are (editable first and last name saved on leaving the field) and your money basics (pay, tax region, year of birth and partner mode). Pay and tax region open Pay's Edit pay details sheet; picture, year of birth and partner mode link to the website; ends with a link to Settings. Offline, the name and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.
 route_file: apps/mobile/app/(app)/profile.tsx
 
 sections:

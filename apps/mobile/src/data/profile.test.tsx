@@ -1,7 +1,9 @@
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { Text } from "../components/Text/Text";
-import { fail, fakeApi, withApi } from "./fakeApi";
+import { memoryOutboxDevice } from "../testing/outboxDevice";
+import { fail, fakeApi, testQueryClient, withApi } from "./fakeApi";
+import { OutboxProvider } from "./OutboxProvider";
 import {
   AppProfile,
   fetchUserEmail,
@@ -352,5 +354,53 @@ describe("parseOnboardingProfile and checklist mutations", () => {
     expect(
       queryClient.getQueryData<AppProfile>(queryKeys.userProfile())?.setupChecklistDismissed,
     ).toBe(true);
+  });
+});
+
+describe("useSaveProfile with changes kept on the phone (11 December 2026)", () => {
+  it("online, a save made while an earlier profile change waits for the person is kept behind it, never sent over it", async () => {
+    const phone = memoryOutboxDevice([
+      {
+        id: "waiting",
+        kind: "profile.update",
+        queuedAt: 0,
+        target: "profile",
+        body: { annualSalary: 42_000 },
+        base: { annualSalary: 40_000 },
+        version: UPDATED_AT,
+        check: { reason: "clash", theirs: { annualSalary: 41_000 }, version: UPDATED_AT },
+      },
+    ]);
+    const api = fakeApi({
+      "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+      "PATCH /user-profile": () => ({ updatedAt: "2026-11-21T10:00:00.000Z" }),
+    });
+    const queryClient = testQueryClient();
+    let save: SaveProfile | undefined;
+    const { ui } = withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={false}
+      >
+        <Harness onSave={(s) => (save = s)} />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    );
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("true"));
+    await waitFor(() => expect(phone.saved()).toHaveLength(1));
+    let result: string | undefined;
+    await act(async () => {
+      result = await save?.({ checkInDay: 4 });
+    });
+    expect(result).toBe("saved");
+    expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    expect(phone.saved().map((edit) => edit.body)).toEqual([
+      { annualSalary: 42_000 },
+      { checkInDay: 4 },
+    ]);
   });
 });

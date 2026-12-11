@@ -260,6 +260,17 @@ describe("RetirementPlanForm", () => {
     ).toBeGreaterThanOrEqual(48);
   });
 
+  it("offline on a phone that keeps changes: one line says Save plan keeps the change here; online none", async () => {
+    const { ui } = renderForm(retirementPlanFormStates.savesLater);
+    await render(ui());
+    expect(screen.getByTestId("retirement-plan-form-later")).toHaveTextContent(
+      "You are offline. Saving keeps this change on your phone and sends it when you reconnect.",
+    );
+    await screen.unmount();
+    await render(renderForm(retirementPlanFormStates.owner).ui());
+    expect(screen.queryByTestId("retirement-plan-form-later")).toBeNull();
+  });
+
   it.each([
     ["light", light],
     ["dark", dark],

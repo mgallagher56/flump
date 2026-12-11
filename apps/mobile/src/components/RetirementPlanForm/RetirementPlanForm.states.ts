@@ -82,4 +82,5 @@ export const retirementPlanFormStates = {
   saving: state({ saving: true }),
   saveError: state({ saveError: PLAN_DETAILS.conflict }),
   saved: state({ saveSuccess: RETIREMENT_PLAN_SAVED }),
+  savesLater: state({ savesLater: true }),
 } satisfies Record<string, RetirementPlanFormProps>;

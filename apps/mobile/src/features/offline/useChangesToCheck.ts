@@ -10,6 +10,7 @@ import { useContext, useMemo } from "react";
 import type { ChangeToCheck, ClashField } from "../../components/ChangesToCheck/ChangesToCheck";
 import { categoryLabel, FREQUENCY_OPTIONS } from "../../copy/budget";
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
+import { EMPLOYMENT_TYPE_OPTIONS, formatPlans, TAX_REGION_OPTIONS } from "../../copy/pay";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { fieldValues } from "../../data/outbox";
 import type { FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
@@ -17,9 +18,64 @@ import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
 import { useHideAmountsChoice } from "../../theme/hideAmounts";
 
-const MONEY_FIELDS = new Set(["amount", "balance", "monthlyContribution", "creditLimit"]);
-const PERCENT_FIELDS = new Set(["interestRate", "sharePercent"]);
-const DATE_FIELDS = new Set(["promoZeroPercentUntil", "fixedRateEndDate"]);
+const MONEY_FIELDS = new Set([
+  "amount",
+  "balance",
+  "monthlyContribution",
+  "creditLimit",
+  "annualSalary",
+  "statePensionAnnualForecastGbp",
+  "hourlyRate",
+]);
+/** Percentages saved as they read (4.5 is 4.5%). */
+const PERCENT_FIELDS = new Set([
+  "interestRate",
+  "sharePercent",
+  "pensionPercent",
+  "pensionEmployerPercent",
+]);
+/** Rates saved as fractions (0.025 is 2.5%): the retirement plan's. */
+const FRACTION_FIELDS = new Set(["inflationRate"]);
+const DATE_FIELDS = new Set(["promoZeroPercentUntil", "fixedRateEndDate", "date"]);
+
+const asPercent = (fraction: number) => formatPercent(fraction * 100, { fractionDigits: 2 });
+
+/** The label a list of choices has in its form, by value. */
+const OPTION_LABELS = new Map<string, ReadonlyArray<{ value: string; label: string }>>([
+  ["employmentType", EMPLOYMENT_TYPE_OPTIONS],
+  ["taxRegion", TAX_REGION_OPTIONS],
+]);
+
+/** A list or group of values, as the person reads it; null when it is not one this knows. */
+function shownSet(field: string, value: FieldValue): string | null {
+  if (Array.isArray(value)) {
+    if (field === "studentLoanPlans") {
+      return value.length === 0 ? OFFLINE_EDITS.none : formatPlans(value.map(String));
+    }
+    if (field === "excludedAccountIds") {
+      return value.length === 0 ? OFFLINE_EDITS.none : OFFLINE_EDITS.accountsLeftOut(value.length);
+    }
+    return null;
+  }
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+  const group = new Map<string, FieldValue>(Object.entries(value));
+  if (field === "growthRates") {
+    const rates = ["lower", "middle", "higher"].map((band) => group.get(band));
+    return rates.every((rate) => typeof rate === "number")
+      ? rates.map((rate) => asPercent(Number(rate))).join(", ")
+      : null;
+  }
+  if (field === "target") {
+    const yearly = group.get("yearlyAmount");
+    if (group.get("kind") === "typed" && typeof yearly === "number") {
+      return formatCurrency(yearly, "GBP", { fractionDigits: 0 });
+    }
+    return group.get("kind") === "budget" ? OFFLINE_EDITS.targetFromBudget : null;
+  }
+  return null;
+}
 
 /** A yes or no field in the words its form uses. */
 function shownChoice(field: string, value: boolean): string {
@@ -40,12 +96,23 @@ export function shownValue(field: string, value: FieldValue | undefined): string
   if (typeof value === "boolean") {
     return shownChoice(field, value);
   }
+  if (typeof value === "object") {
+    // A list or group this does not know is named as changed, never spelt out as code.
+    return shownSet(field, value) ?? OFFLINE_EDITS.otherValue;
+  }
   const number = typeof value === "number" ? value : Number(value);
   if (MONEY_FIELDS.has(field) && Number.isFinite(number)) {
     return formatCurrency(number, "GBP", { fractionDigits: 2 });
   }
   if (PERCENT_FIELDS.has(field) && Number.isFinite(number)) {
     return formatPercent(number, { fractionDigits: 2 });
+  }
+  if (FRACTION_FIELDS.has(field) && Number.isFinite(number)) {
+    return asPercent(number);
+  }
+  const option = OPTION_LABELS.get(field)?.find((candidate) => candidate.value === value);
+  if (option) {
+    return option.label;
   }
   if (DATE_FIELDS.has(field)) {
     return formatDate(String(value), { placeholder: String(value) });
@@ -80,8 +147,23 @@ export function clashFields(edit: QueuedEdit, hidden = false): Array<ClashField>
   });
 }
 
-/** What a change is to: the row's name as this phone has it, else "This budget entry". */
+/** What a change is to: the row's name as this phone has it, else "this budget entry". */
 export function changeName(queryClient: QueryClient, edit: QueuedEdit): string {
+  if (edit.kind === "profile.update") {
+    return OFFLINE_EDITS.thisProfile;
+  }
+  if (edit.kind === "retirementPlan.update") {
+    return OFFLINE_EDITS.thisPlan;
+  }
+  if (edit.kind.startsWith("workLog.")) {
+    const row = queryClient
+      .getQueryData<ReadonlyArray<{ id?: string }>>(queryKeys.workLogs())
+      ?.find((candidate) => candidate.id === edit.target);
+    const description = edit.body.description ?? fieldValues(row)?.description;
+    return typeof description === "string" && description.trim().length > 0
+      ? description.trim()
+      : OFFLINE_EDITS.thisWorkLog;
+  }
   const isBudget = edit.kind.startsWith("budget.");
   const key = isBudget ? queryKeys.budgetEntries() : queryKeys.accounts();
   const row = queryClient
@@ -136,6 +218,13 @@ export function changesToCheck(
         items.push({
           id: edit.id,
           message: OFFLINE_EDITS.gone(what),
+          actions: [{ label: OFFLINE_EDITS.discard, onPress: theirs }],
+        });
+        break;
+      case "unmatched":
+        items.push({
+          id: edit.id,
+          message: OFFLINE_EDITS.unmatched(what),
           actions: [{ label: OFFLINE_EDITS.discard, onPress: theirs }],
         });
         break;

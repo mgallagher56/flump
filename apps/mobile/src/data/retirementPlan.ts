@@ -8,6 +8,12 @@
  * The plan joins the sealed offline cache as an optional read (ruling 1): only this page needs it,
  * so `startQuietPlanRead` fetches it once Home's reads have succeeded, and a phone without it still
  * restores the other reads; offline without it, only the Retirement page shows `Offline`.
+ *
+ * Offline (11 December 2026) a save is kept on the phone and sent when Flump answers again
+ * (`outbox.ts`): the server takes `If-Match` on the PUT, so a plan changed elsewhere meanwhile is
+ * refused (412) and merged field by field. A plan never saved has no version, and the server then
+ * writes the fields sent with no check (its first save, as online): only the fields changed here
+ * are kept, so it can overwrite only those.
  */
 import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
@@ -21,6 +27,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
 import { useApi } from "./ApiProvider";
+import { fieldValues, RETIREMENT_PLAN_ROW, sameValue, valuesReplaced } from "./outbox";
+import type { Outbox } from "./outbox";
+import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
 
@@ -76,7 +85,7 @@ export function useRetirementPlan() {
  */
 export async function putRetirementPlan(
   api: ApiClient | null,
-  body: RetirementPlanSaveBody,
+  body: UpsertRetirementPlanRequest,
   updatedAt: string | null | undefined,
 ): Promise<AppRetirementPlan> {
   const parsed = UpsertRetirementPlanRequest.parse(body);
@@ -105,6 +114,45 @@ export type SaveRetirementPlan = (
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 
 /**
+ * Keeps a plan save on the phone (11 December 2026) to send when Flump answers. The form sends
+ * every field; only those that differ from the plan as this phone has it are kept, since a field
+ * the person left alone and someone changed elsewhere must not be sent back over that change, nor
+ * read as a clash. Nothing changed: nothing to send.
+ */
+async function keepPlanChange(
+  outbox: Outbox,
+  queryClient: QueryClient,
+  body: RetirementPlanSaveBody,
+  updatedAt: string | null | undefined,
+): Promise<SaveRetirementPlanResult> {
+  const parsed = UpsertRetirementPlanRequest.safeParse(body);
+  if (!parsed.success) {
+    return "failed";
+  }
+  const held = fieldValues(queryClient.getQueryData<AppRetirementPlan>(queryKeys.retirementPlan()));
+  const changed = Object.fromEntries(
+    Object.entries(fieldValues(parsed.data) ?? {}).filter(
+      ([field, value]) => !sameValue(value, held?.[field]),
+    ),
+  );
+  if (Object.keys(changed).length === 0) {
+    return "saved";
+  }
+  try {
+    await outbox.update({
+      kind: "retirementPlan.update",
+      target: RETIREMENT_PLAN_ROW,
+      body: changed,
+      base: valuesReplaced(held, changed),
+      version: updatedAt ?? null,
+    });
+    return "saved";
+  } catch {
+    return "failed";
+  }
+}
+
+/**
  * Saves the retirement plan, one save at a time and in order, sending the `updatedAt` version the
  * form was seeded from. After a 412 conflict it reads the plan again (returning `"failed"` if that
  * read fails) and drops any already-queued save as `"conflict"` without sending.
@@ -112,6 +160,8 @@ const isConflict = (error: unknown) => error instanceof BackendError && error.st
 export function useSaveRetirementPlan(): SaveRetirementPlan {
   const api = useApi();
   const queryClient = useQueryClient();
+  const outbox = useOutboxContext();
+  const later = outbox?.offline ? outbox.outbox : null;
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
   const dropQueued = useRef(false);
@@ -122,6 +172,16 @@ export function useSaveRetirementPlan(): SaveRetirementPlan {
       const run = async (): Promise<SaveRetirementPlanResult> => {
         if (dropQueued.current) {
           return "conflict";
+        }
+        // Offline, or with a change to the plan still waiting: kept on the phone and sent in turn.
+        const waiting =
+          later ?? (outbox?.outbox.waitsFor(RETIREMENT_PLAN_ROW) ? outbox.outbox : null);
+        if (waiting) {
+          const result = await keepPlanChange(waiting, queryClient, body, updatedAt);
+          if (!later) {
+            void waiting.flush();
+          }
+          return result;
         }
         try {
           const saved = await putRetirementPlan(api, body, updatedAt);
@@ -151,7 +211,7 @@ export function useSaveRetirementPlan(): SaveRetirementPlan {
       queue.current = result.catch(() => undefined);
       return result;
     },
-    [api, queryClient],
+    [api, later, outbox, queryClient],
   );
 }
 

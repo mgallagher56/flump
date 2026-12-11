@@ -43,6 +43,7 @@ import {
   ZONE,
 } from "../../copy/pension";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useOutboxContext } from "../../data/OutboxProvider";
 import { useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -198,8 +199,13 @@ function Ready({
 }: { page: PensionPage; today: Date } & ReadyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  // Restored offline (E12 S7): no add, edit or details form, since each writes. The what-if stays.
+  // Restored offline (E12 S7): no add or pot edit, since each writes. The what-if stays. With
+  // edits kept on the phone (the outbox), the details form saves through the profile save, which
+  // keeps the change and sends it on reconnect.
   const offline = useContext(ShellContext)?.offline ?? false;
+  const keepsEdits = useOutboxContext() !== null;
+  const savesLater = offline && keepsEdits;
+  const detailsBlocked = offline && !keepsEdits;
   const saveProfile = useSaveProfile();
   const [editingDetails, setEditingDetails] = useState(false);
   const [zoneOpen, setZoneOpen] = useState(false);
@@ -249,7 +255,7 @@ function Ready({
   };
 
   const onSave = (values: PensionDetailsSaveValues) => saveProfile(pensionDetailsSaveBody(values));
-  const openDetailsForm = offline ? undefined : () => setEditingDetails(true);
+  const openDetailsForm = detailsBlocked ? undefined : () => setEditingDetails(true);
 
   if (page.isEmpty) {
     return (
@@ -339,9 +345,10 @@ function Ready({
         isSalarySacrifice={facts.isSalarySacrifice}
         isSalarySacrificeEmployerNi={facts.isSalarySacrificeEmployerNi}
         methodSet={facts.methodSet}
-        editing={editingDetails && !offline}
+        editing={editingDetails && !detailsBlocked}
         onEditingChange={setEditingDetails}
-        onSave={offline ? undefined : onSave}
+        onSave={detailsBlocked ? undefined : onSave}
+        savesLater={savesLater}
         checkSalary={checkSalary}
       >
         <PotList pots={pots} onEdit={offline ? undefined : onEditPot} />

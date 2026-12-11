@@ -31,12 +31,33 @@ import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { CacheStore } from "./cacheStore";
 
-/** The edits that may be made offline (owner's choice, 11 December 2026). */
-const EDIT_KINDS = ["budget.add", "budget.update", "account.update"] as const;
+/**
+ * The edits that may be made offline (owner's choices, 11 December 2026): budget rows and
+ * accounts; then pay and profile details, the retirement plan, and work log adds and changes.
+ */
+const EDIT_KINDS = [
+  "budget.add",
+  "budget.update",
+  "account.update",
+  "profile.update",
+  "retirementPlan.update",
+  "workLog.add",
+  "workLog.update",
+] as const;
 export type EditKind = (typeof EDIT_KINDS)[number];
 
-/** One field's value in an edit: what the contracts' create and update bodies carry. */
-export type FieldValue = string | number | boolean | null;
+/**
+ * One field's value in an edit: what the contracts' create and update bodies carry. Most are
+ * plain values; a few are lists or groups (the student loan plans, the retirement plan's growth
+ * rates and target), each kept and compared whole, as one field.
+ */
+export type FieldValue =
+  | string
+  | number
+  | boolean
+  | null
+  | ReadonlyArray<FieldValue>
+  | { readonly [field: string]: FieldValue };
 /** Fields by name: an edit's body, the values it replaced, or a row's as saved. */
 export type EditFields = Readonly<Record<string, FieldValue>>;
 
@@ -52,7 +73,13 @@ type EditCheck =
   /** Flump turned it down (`kind`): the person fixes or discards it. */
   | { reason: "refused"; kind: BackendErrorKind | "invalid" }
   /** An add whose answer was lost more than a day ago: it may have saved. */
-  | { reason: "maybeSaved" };
+  | { reason: "maybeSaved" }
+  /**
+   * A later change to a row added here, whose add the person said was already with Flump: the id
+   * Flump gave that row is not known here, so the change cannot be sent. Kept for the person to see
+   * and remove, never dropped unseen.
+   */
+  | { reason: "unmatched" };
 
 export interface QueuedEdit {
   /** This edit's own id; for an add, also the id its row shows under until Flump gives one. */
@@ -76,12 +103,6 @@ export interface QueuedEdit {
   check?: EditCheck;
 }
 
-const isFieldValue = (value: unknown): value is FieldValue =>
-  value === null ||
-  typeof value === "string" ||
-  typeof value === "boolean" ||
-  (typeof value === "number" && Number.isFinite(value));
-
 /** An object's own fields by name, or null when it is not an object. */
 function ownFields(value: unknown): ReadonlyMap<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -90,9 +111,32 @@ function ownFields(value: unknown): ReadonlyMap<string, unknown> | null {
   return new Map<string, unknown>(Object.entries(value));
 }
 
+/** How deep a list or group may go: the retirement plan's target is the deepest, at 4. */
+const MAX_DEPTH = 6;
+
+/** A value JSON keeps as it is: a plain value, or a list or group of them, a few levels deep. */
+function isFieldValue(value: unknown, depth = 0): value is FieldValue {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean" ||
+    (typeof value === "number" && Number.isFinite(value))
+  ) {
+    return true;
+  }
+  if (depth >= MAX_DEPTH) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return value.every((item: unknown) => isFieldValue(item, depth + 1));
+  }
+  const fields = ownFields(value);
+  return fields !== null && [...fields.values()].every((item) => isFieldValue(item, depth + 1));
+}
+
 /**
- * The plain values of an object's fields (a row as saved, a parsed body): strings, numbers,
- * booleans and null; any other field (a nested object) is left out. Null when it is no object.
+ * The values of an object's fields (a row as saved, a parsed body) that JSON keeps as they are;
+ * any other field (a date object, undefined) is left out. Null when it is no object.
  */
 export function fieldValues(value: unknown): EditFields | null {
   const fields = ownFields(value);
@@ -127,7 +171,7 @@ function readCheck(value: unknown): EditCheck | null {
   if (!fields) {
     return null;
   }
-  if (reason === "gone" || reason === "maybeSaved") {
+  if (reason === "gone" || reason === "maybeSaved" || reason === "unmatched") {
     return { reason };
   }
   if (reason === "refused") {
@@ -249,6 +293,12 @@ export interface EditKindSpec {
   hide(queryClient: QueryClient, edit: QueuedEdit): void;
   /** An update: the row as Flump has it now, or null when it is gone. */
   current?(api: ApiClient, edit: QueuedEdit): Promise<SavedRow | null>;
+  /**
+   * An update the server writes with no check when sent with no version (its first save: the
+   * profile, the retirement plan). A change kept with no version is then read against `current`
+   * before it goes (`catchUp`), never sent blind over a row saved since.
+   */
+  firstSaveUnchecked?: boolean;
 }
 
 /**
@@ -288,7 +338,8 @@ export interface Outbox {
   /**
    * The person's answer to a clash: "mine" sends the phone's values over what is saved now;
    * "theirs" keeps what is saved for the clashing fields and sends the rest, if any. To a lost add:
-   * "mine" sends it again with a new key (it was not saved), "theirs" drops it (it was).
+   * "mine" sends it again with a new key (it was not saved), "theirs" drops it (it was), and any
+   * later change to its row is kept to check (`unmatched`), since Flump's id for it is not known.
    */
   resolve(id: string, choice: "mine" | "theirs"): Promise<void>;
   /** Sends what waits, in order, until one cannot reach Flump. Never rejects. */
@@ -308,6 +359,11 @@ export interface Outbox {
   /** Drops every edit to the row `target` (the row was deleted here, online). */
   forget(target: string): Promise<void>;
 }
+
+/** What a change to the person's one profile is to: it has no id of its own. */
+export const PROFILE_ROW = "profile";
+/** What a change to the person's one retirement plan is to. */
+export const RETIREMENT_PLAN_ROW = "retirement-plan";
 
 /** The id a row added offline shows under until Flump gives it one. */
 export const localRowId = (editId: string) => `local-${editId}`;
@@ -344,13 +400,36 @@ const asNumber = (value: FieldValue | undefined): number | null => {
   return null;
 };
 
+/** A field holding a list (student loan plans, accounts left out of the plan). */
+function isFieldList(value: FieldValue | undefined): value is ReadonlyArray<FieldValue> {
+  return Array.isArray(value);
+}
+
 /**
  * Whether two saved values are the same: an amount as a number equals the same amount as a
- * decimal string ("1200.00"), and a missing field equals null (both "no value").
+ * decimal string ("1200.00"), and a missing field equals null (both "no value"). Lists are the
+ * same when each item is, in the same order; groups when each of their fields is.
  */
 export function sameValue(a: FieldValue | undefined, b: FieldValue | undefined): boolean {
   if (a === b) {
     return true;
+  }
+  if (isFieldList(a) || isFieldList(b)) {
+    return (
+      isFieldList(a) &&
+      isFieldList(b) &&
+      a.length === b.length &&
+      a.every((item, index) => sameValue(item, b[index]))
+    );
+  }
+  const left = groupFields(a);
+  const right = groupFields(b);
+  if (left || right) {
+    if (!left || !right) {
+      return false;
+    }
+    const names = new Set([...left.keys(), ...right.keys()]);
+    return [...names].every((name) => sameValue(left.get(name), right.get(name)));
   }
   const x = asNumber(a);
   const y = asNumber(b);
@@ -360,8 +439,23 @@ export function sameValue(a: FieldValue | undefined, b: FieldValue | undefined):
   return (a ?? null) === (b ?? null);
 }
 
-/** Why a send failed, in the terms the run acts on. */
-function failureOf(error: unknown): "offline" | "conflict" | "gone" | BackendErrorKind | "invalid" {
+/** A group's fields, or null when the value is not a group. */
+function groupFields(value: FieldValue | undefined): ReadonlyMap<string, FieldValue> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  return new Map<string, FieldValue>(Object.entries(value));
+}
+
+/**
+ * Why a send failed, in the terms the run acts on. A 409 to an add is its key still being handled
+ * (it waits); to a change it is Flump's own rule refusing it (a work log entry now on an invoice),
+ * which sending again can never get past, so the person is asked.
+ */
+function failureOf(
+  error: unknown,
+  mode: EditKindSpec["mode"],
+): "offline" | "conflict" | "gone" | BackendErrorKind | "invalid" {
   if (!(error instanceof BackendError)) {
     // The contract refused the body before anything was sent.
     return "invalid";
@@ -372,8 +466,9 @@ function failureOf(error: unknown): "offline" | "conflict" | "gone" | BackendErr
   if (error.status === 404) {
     return "gone";
   }
-  // 409: the same key is still being handled; 401: the session is being renewed. Both wait.
-  if (error.status === 409 || error.kind === "unauthorised") {
+  // 409 to an add: the same key is still being handled; 401: the session is being renewed. Both
+  // wait.
+  if ((error.status === 409 && mode === "add") || error.kind === "unauthorised") {
     return "offline";
   }
   if (
@@ -609,7 +704,8 @@ export function createOutbox(deps: {
 
   /**
    * The list without `edit`; without an add, the later changes to the row it showed as go too,
-   * since that row will never exist under that id.
+   * since that row will never exist under that id. (An add the person says is already with Flump
+   * is not dropped here: see `resolve`.)
    */
   function withoutEdit(edits: ReadonlyArray<QueuedEdit>, edit: QueuedEdit): Array<QueuedEdit> {
     const isAdd = deps.kinds[edit.kind].mode === "add";
@@ -653,9 +749,22 @@ export function createOutbox(deps: {
       next = choice === "theirs" ? null : edit;
     }
     const chosen = next;
-    await commit((edits) =>
-      chosen ? edits.map((e) => (e.id === id ? chosen : e)) : withoutEdit(edits, edit),
-    ).catch(() => undefined);
+    // "It is already there": the add is dropped, but Flump has the row under an id not known here,
+    // so later changes to it cannot be sent. Each stays, for the person to see and remove.
+    const alreadyThere = check.reason === "maybeSaved" && chosen === null;
+    await commit((edits) => {
+      if (chosen) {
+        return edits.map((e) => (e.id === id ? chosen : e));
+      }
+      if (alreadyThere) {
+        return edits
+          .filter((e) => e.id !== id)
+          .map((e): QueuedEdit =>
+            e.target === edit.target ? { ...e, check: { reason: "unmatched" } } : e,
+          );
+      }
+      return withoutEdit(edits, edit);
+    }).catch(() => undefined);
     if (next === null || choice === "theirs") {
       await unshow(edit);
     }
@@ -687,6 +796,17 @@ export function createOutbox(deps: {
   async function sendOne(api: ApiClient, edit: QueuedEdit, startedAt: number): Promise<boolean> {
     const spec = deps.kinds[edit.kind];
     let current = edit;
+    if (spec.firstSaveUnchecked === true && (current.version ?? null) === null) {
+      // Never sent blind over a row saved since: read it first (`catchUp`).
+      const caught = await catchUp(api, spec, current);
+      if (caught === "offline") {
+        return false;
+      }
+      if (caught === "asked" || caught === "landed") {
+        return true;
+      }
+      current = caught;
+    }
     for (let merges = 0; merges <= MAX_MERGES; merges += 1) {
       if (epoch !== startedAt) {
         // Wiped (sign-out) while this run went on: nothing more leaves the phone.
@@ -715,7 +835,7 @@ export function createOutbox(deps: {
       try {
         sent = await spec.send(api, current);
       } catch (error) {
-        const failure = failureOf(error);
+        const failure = failureOf(error, spec.mode);
         if (failure === "offline") {
           return false;
         }
@@ -760,20 +880,56 @@ export function createOutbox(deps: {
     spec: EditKindSpec,
     edit: QueuedEdit,
   ): Promise<QueuedEdit | "asked" | "landed" | "offline"> {
-    let row: SavedRow | null;
-    try {
-      row = (await spec.current?.(api, edit)) ?? null;
-    } catch (error) {
-      if (failureOf(error) === "gone") {
-        row = null;
-      } else {
-        return "offline";
-      }
+    const row = await readSaved(api, spec, edit);
+    if (row === "offline") {
+      return "offline";
     }
     if (!row) {
       await replace(edit.id, { ...edit, check: { reason: "gone" } });
       return "asked";
     }
+    return mergeWith(row, edit);
+  }
+
+  /** The row as Flump has it now: null when it is gone, "offline" when Flump could not be read. */
+  async function readSaved(
+    api: ApiClient,
+    spec: EditKindSpec,
+    edit: QueuedEdit,
+  ): Promise<SavedRow | null | "offline"> {
+    try {
+      return (await spec.current?.(api, edit)) ?? null;
+    } catch (error) {
+      return failureOf(error, spec.mode) === "gone" ? null : "offline";
+    }
+  }
+
+  /**
+   * A change kept with no version (no profile was held, or no plan was saved, when it was made):
+   * sent with none, the server would write it blind over anything saved since. So the row is read
+   * first and, when Flump has one with a version, the change is merged against it field by field
+   * as after a 412. With nothing saved (or no version) it is a first save, sent as it is.
+   */
+  async function catchUp(
+    api: ApiClient,
+    spec: EditKindSpec,
+    edit: QueuedEdit,
+  ): Promise<QueuedEdit | "asked" | "landed" | "offline"> {
+    const row = await readSaved(api, spec, edit);
+    if (row === "offline") {
+      return "offline";
+    }
+    if (!row || row.version === null) {
+      return edit;
+    }
+    return mergeWith(row, edit);
+  }
+
+  /** `edit` merged field by field with `row` as Flump has it now. */
+  async function mergeWith(
+    row: SavedRow,
+    edit: QueuedEdit,
+  ): Promise<QueuedEdit | "asked" | "landed"> {
     const theirs: Record<string, FieldValue> = {};
     let allMine = true;
     for (const [field, mine] of Object.entries(edit.body)) {

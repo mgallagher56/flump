@@ -30,7 +30,11 @@ export interface ProfileSaves {
   save(group: ProfileGroup, update: ProfileUpdate, failedMessage?: string): Promise<boolean>;
 }
 
-export function useProfileSaves(): ProfileSaves {
+/**
+ * `savedMessage`: what a save that worked says; offline on a phone that keeps changes, that the
+ * change is kept here and sent on reconnect.
+ */
+export function useProfileSaves(savedMessage: string = SAVE.saved): ProfileSaves {
   const saveProfile = useSaveProfile();
   const [pending, setPending] = useState<Partial<ProfileUpdate>>({});
   const [busy, setBusy] = useState<ReadonlySet<ProfileGroup>>(new Set());
@@ -59,14 +63,14 @@ export function useProfileSaves(): ProfileSaves {
       });
       if (result === "saved") {
         saved.current += 1;
-        setToast({ message: SAVE.saved, count: saved.current });
+        setToast({ message: savedMessage, count: saved.current });
         return true;
       }
       setToast(null);
       setErrors((e) => ({ ...e, [group]: result === "conflict" ? SAVE.conflict : failedMessage }));
       return false;
     },
-    [saveProfile],
+    [saveProfile, savedMessage],
   );
 
   return { pending, busy, errors, toast, save };

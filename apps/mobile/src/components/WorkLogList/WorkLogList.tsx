@@ -19,6 +19,7 @@ import {
   WORK_LOG_FILTER_OPTIONS,
   WORK_LOG_LIST,
 } from "../../copy/invoicing";
+import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -40,10 +41,16 @@ export interface WorkLogListProps<T extends InvoicingPageWorkLogEntry = Invoicin
   onBilledFilterChange: (filter: WorkLogBilledFilter) => void;
   searchText: string;
   onSearchTextChange: (text: string) => void;
-  /** Offline hides Edit and Delete controls while keeping rows readable. */
+  /** Offline with nothing kept on the phone: hides every control while keeping rows readable. */
   offline?: boolean;
   onEdit: (entry: T) => void;
-  onDelete: (entry: T) => void;
+  /** Left out where a delete cannot be made (offline, where it needs the connection). */
+  onDelete?: (entry: T) => void;
+  /**
+   * Rows with a change kept on this phone and not sent yet (11 December 2026): each says so, and
+   * offers no Delete and no draft invoice checkbox until it is sent.
+   */
+  notSent?: ReadonlySet<string>;
   /**
    * Ids of the unbilled entries selected for a draft invoice. With `onToggleSelect`, each unbilled
    * row shows a checkbox (hidden offline, as every write).
@@ -82,6 +89,7 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
   offline = false,
   onEdit,
   onDelete,
+  notSent,
   selectedIds = [],
   onToggleSelect,
   selectionFull = false,
@@ -104,6 +112,21 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
       const rate = formatMoneyAmount(entry.hourlyRate);
       const amount = formatMoneyAmount(entry.amount);
       const date = formatEntryDate(entry.date);
+      const waiting = notSent?.has(entry.id) === true;
+      const status = billed ? WORK_LOG_LIST.billed : WORK_LOG_LIST.unbilled;
+      // The row's words as one label, so "Not sent yet" is heard with the row it belongs to. The
+      // "·" is sight only; a screen reader hears commas (as AccountRow).
+      const spoken = [
+        entry.description,
+        status,
+        `${WORK_LOG_LIST.dateHeading}: ${date}`,
+        `${WORK_LOG_LIST.clientHeading}: ${client}`,
+        rowNotes([hours, rate, amount])?.replaceAll(" · ", ", "),
+        billed ? WORK_LOG_LIST.lockedOnInvoice : null,
+        waiting ? OFFLINE_EDITS.notSent : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
 
       return (
         <View
@@ -111,44 +134,57 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
           style={[styles.row, index + offset > 0 ? styles.divided : null]}
           testID={`${testID}-row-${entry.id}`}
         >
-          <View style={styles.headerRow}>
-            <Text textStyle="label.md" wholeWords style={styles.title}>
-              {entry.description}
-            </Text>
-            <StatusBadge
-              label={billed ? WORK_LOG_LIST.billed : WORK_LOG_LIST.unbilled}
-              tone={billed ? "info" : "neutral"}
-              testID={`${testID}-status-${entry.id}`}
-            />
+          <View
+            accessible
+            accessibilityLabel={spoken}
+            style={styles.details}
+            testID={`${testID}-details-${entry.id}`}
+          >
+            <View style={styles.headerRow}>
+              <Text textStyle="label.md" wholeWords style={styles.title}>
+                {entry.description}
+              </Text>
+              <StatusBadge
+                label={status}
+                tone={billed ? "info" : "neutral"}
+                testID={`${testID}-status-${entry.id}`}
+              />
+            </View>
+            <View style={styles.meta}>
+              <Text textStyle="body.sm" color="secondary" tabular>
+                {`${WORK_LOG_LIST.dateHeading}: ${date}`}
+              </Text>
+              <Text textStyle="body.sm" color="secondary">
+                {`${WORK_LOG_LIST.clientHeading}: ${client}`}
+              </Text>
+            </View>
+            <View style={styles.figures}>
+              <Text textStyle="body.sm" color="secondary" tabular style={styles.figure}>
+                {`${hours} · ${rate}`}
+              </Text>
+              <Text
+                textStyle="label.md"
+                tabular
+                style={styles.figure}
+                testID={`${testID}-amount-${entry.id}`}
+              >
+                {amount}
+              </Text>
+            </View>
+            {waiting ? (
+              <Text textStyle="body.sm" color="secondary" testID={`${testID}-not-sent-${entry.id}`}>
+                {OFFLINE_EDITS.notSent}
+              </Text>
+            ) : null}
+            {billed ? (
+              <Text textStyle="body.sm" color="secondary" testID={`${testID}-locked-${entry.id}`}>
+                {WORK_LOG_LIST.lockedOnInvoice}
+              </Text>
+            ) : null}
           </View>
-          <View style={styles.meta}>
-            <Text textStyle="body.sm" color="secondary" tabular>
-              {`${WORK_LOG_LIST.dateHeading}: ${date}`}
-            </Text>
-            <Text textStyle="body.sm" color="secondary">
-              {`${WORK_LOG_LIST.clientHeading}: ${client}`}
-            </Text>
-          </View>
-          <View style={styles.figures}>
-            <Text textStyle="body.sm" color="secondary" tabular style={styles.figure}>
-              {`${hours} · ${rate}`}
-            </Text>
-            <Text
-              textStyle="label.md"
-              tabular
-              style={styles.figure}
-              testID={`${testID}-amount-${entry.id}`}
-            >
-              {amount}
-            </Text>
-          </View>
-          {billed ? (
-            <Text textStyle="body.sm" color="secondary" testID={`${testID}-locked-${entry.id}`}>
-              {WORK_LOG_LIST.lockedOnInvoice}
-            </Text>
-          ) : offline ? null : (
+          {billed || offline ? null : (
             <View style={styles.actions}>
-              {onToggleSelect ? (
+              {onToggleSelect && !waiting ? (
                 <SelectControl
                   checked={selectedIds.includes(entry.id)}
                   disabled={selectionFull && !selectedIds.includes(entry.id)}
@@ -166,14 +202,16 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
                 testID={`${testID}-edit-${entry.id}`}
                 onPress={() => onEdit(entry)}
               />
-              <Button
-                label={WORK_LOG_LIST.delete}
-                accessibilityLabel={`${WORK_LOG_LIST.delete} ${entry.description}`}
-                variant="secondary"
-                size="sm"
-                testID={`${testID}-delete-${entry.id}`}
-                onPress={() => onDelete(entry)}
-              />
+              {onDelete && !waiting ? (
+                <Button
+                  label={WORK_LOG_LIST.delete}
+                  accessibilityLabel={`${WORK_LOG_LIST.delete} ${entry.description}`}
+                  variant="secondary"
+                  size="sm"
+                  testID={`${testID}-delete-${entry.id}`}
+                  onPress={() => onDelete(entry)}
+                />
+              ) : null}
             </View>
           )}
         </View>

@@ -55,4 +55,30 @@ export const workLogEntryFormStates = {
     onSaveAdd: noop,
     onCancel: noop,
   },
+  /** Offline on a phone that keeps changes (11 December 2026): Save works and says when it goes. */
+  addSavesLater: {
+    mode: "add",
+    initial: {
+      date: "2026-11-21",
+      description: "Typed on the train",
+      clientName: "",
+      hoursText: "2",
+      hourlyRateText: "75",
+    },
+    defaultHourlyRate: null,
+    savesLater: true,
+    onSaveAdd: noop,
+    onCancel: noop,
+  },
+  editSavesLater: {
+    mode: "edit",
+    initial: {
+      description: "Frontend accessibility pass",
+      hoursText: "10",
+      hourlyRateText: "62.5",
+    },
+    savesLater: true,
+    onSaveEdit: noop,
+    onCancel: noop,
+  },
 } satisfies Record<string, WorkLogEntryFormProps>;

@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { household, routes } from "../../features/check-in/checkInTestData";
 import { stringProp } from "../../testing/hostTree";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import type { SettingsProfileProps } from "./SettingsProfile";
 import { SettingsProfile } from "./SettingsProfile";
 
@@ -241,6 +244,42 @@ describe("SettingsProfile", () => {
     await fireEvent(screen.getByTestId("settings-firstName"), "blur");
     await settle();
     expect(patch).toHaveBeenCalledWith(expect.objectContaining({ firstName: "Robin" }));
+  });
+
+  it("restored offline on a phone that keeps changes: the saved profile shows and a new name is kept here, unsent", async () => {
+    const h = household(OWNER);
+    // Never called: offline, the change stays on the phone.
+    const patch = jest.fn(() => h.profile);
+    const api = fakeApi(routes(h, { "PATCH /user-profile": patch }));
+    const phone = memoryOutboxDevice();
+    const queryClient = testQueryClient();
+    // As the sealed cache restores it: the profile held, nothing read.
+    queryClient.setQueryData(queryKeys.userProfile(), h.profile);
+    const { ui } = withApi(
+      <OutboxProvider device={phone.device} api={null} queryClient={queryClient} offline>
+        <SettingsProfile {...props({ offline: true })} />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    );
+    await render(ui);
+    await settle();
+    expect(screen.getByTestId("settings-profile-later")).toHaveTextContent(OFFLINE_EDITS.formNote);
+    expect(screen.getByTestId("profile-edit-pay")).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId("settings-firstName"), "Robin");
+    await fireEvent(screen.getByTestId("settings-firstName"), "blur");
+    await settle();
+    expect(patch).not.toHaveBeenCalled();
+    expect(screen.getByTestId("settings-saved")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(screen.getByTestId("settings-firstName").props.value).toBe("Robin");
+    expect(phone.saved()).toEqual([
+      expect.objectContaining({
+        kind: "profile.update",
+        body: { firstName: "Robin" },
+        base: { firstName: h.profile.firstName ?? null },
+        version: h.profile.updatedAt,
+      }),
+    ]);
   });
 
   it("with no profile yet, the way to set up", async () => {

@@ -11,6 +11,7 @@ import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigat
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
 import {
   DebtSectionPage,
+  InvoicingReading,
   MORTGAGE_ESTIMATES_KEY,
   MortgageSectionPage,
   openTool,
@@ -144,15 +145,18 @@ function MorePageBody({
       ) : page?.key === "tax" ? (
         <SelfAssessmentSectionPage />
       ) : page?.key === "invoicing" ? (
-        // Work log and invoicing (E12 S23); client details stay off the phone (ruling 6).
-        <Invoicing
-          onSignOut={shell.signOut}
-          marketingOrigin={shell.marketingOrigin}
-          logRequest={logRequest}
-          onOpenSelfAssessment={() =>
-            router.push({ pathname: "/page/[key]", params: { key: "tax" } })
-          }
-        />
+        // Work log and invoicing (E12 S23); invoice and client details stay off the phone (ruling
+        // 6), the work log list alone is sealed for offline (owner, 11 December 2026).
+        <InvoicingReading>
+          <Invoicing
+            onSignOut={shell.signOut}
+            marketingOrigin={shell.marketingOrigin}
+            logRequest={logRequest}
+            onOpenSelfAssessment={() =>
+              router.push({ pathname: "/page/[key]", params: { key: "tax" } })
+            }
+          />
+        </InvoicingReading>
       ) : page?.key === "tools" ? (
         <Calculators onOpenTool={openTool} />
       ) : page?.key === "connectAi" ? (

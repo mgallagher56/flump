@@ -16,9 +16,10 @@ import { TextField } from "../../components/TextField/TextField";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { TAX_REGION_OPTIONS } from "../../copy/pay";
 import { PROFILE, PROFILE_BASICS, SETTINGS } from "../../copy/settings";
+import { useOutboxContext } from "../../data/OutboxProvider";
 import { classifyApiError } from "../../data/problems";
 import { parseProfileSummary, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
@@ -70,9 +71,11 @@ export function SettingsProfile({
   const skeleton = useDelayedLoading(loading);
 
   // Opened offline it says so; already open when the connection drops, the page stays with what was
-  // typed, and nothing is sent until the connection is back (E12 S7 follow-up).
+  // typed, and nothing is sent until the connection is back (E12 S7 follow-up). A phone that keeps
+  // changes made offline (11 December 2026) shows the saved profile and keeps a change to send later.
   const shownOnline = useShownOnline(offline);
-  if (offline && !shownOnline) {
+  const keepsEdits = useOutboxContext() !== null;
+  if (offline && !shownOnline && !(keepsEdits && profile.data)) {
     return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
   }
   if (profile.isError && profile.data === undefined) {
@@ -136,11 +139,13 @@ function ProfileForm({
   onEditPayDetails: () => void;
   onOpenSettings: () => void;
 }) {
-  const online = useProfileSaves();
-  // Offline every save is held back unsent: a name stays as typed.
-  const saves: ProfileSaves = offline
-    ? { ...online, offline: true, save: async () => false }
-    : online;
+  // Offline on a phone that keeps changes, a save is kept here and sent on reconnect.
+  const keepsEdits = useOutboxContext() !== null;
+  const savesLater = offline && keepsEdits;
+  const online = useProfileSaves(savesLater ? OFFLINE_EDITS.kept : undefined);
+  // Offline otherwise every save is held back unsent: a name stays as typed.
+  const saves: ProfileSaves =
+    offline && !savesLater ? { ...online, offline: true, save: async () => false } : online;
   return (
     <Screen
       edges={EDGES}
@@ -156,7 +161,9 @@ function ProfileForm({
         ) : null
       }
     >
-      {offline ? (
+      {savesLater ? (
+        <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID="settings-profile-later" />
+      ) : offline ? (
         <InlineAlert
           tone="info"
           message={SAVE_NEEDS_CONNECTION}
@@ -164,7 +171,11 @@ function ProfileForm({
         />
       ) : null}
       <Details profile={profile} saves={saves} />
-      <MoneyBasics profile={profile} offline={offline} onEditPayDetails={onEditPayDetails} />
+      <MoneyBasics
+        profile={profile}
+        offline={offline && !savesLater}
+        onEditPayDetails={onEditPayDetails}
+      />
       <View>
         <Text textStyle="body.sm" color="secondary" testID="settings-profile-on-website">
           {PROFILE.moreOnWebsite}

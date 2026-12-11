@@ -45,4 +45,5 @@ export const payDetailsFormStates = {
   },
   saving: { initial: SAVED, saving: true, onSave: noop, onCancel: noop },
   offline: { initial: SAVED, offline: true, onSave: noop, onCancel: noop },
+  savesLater: { initial: SAVED, savesLater: true, onSave: noop, onCancel: noop },
 } satisfies Record<string, PayDetailsFormProps>;

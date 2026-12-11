@@ -13,6 +13,7 @@ import type {
 } from "@flump/finance-engine/retirement";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { PLAN_DETAILS } from "../../copy/retirement";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -42,6 +43,11 @@ export interface RetirementPlanFormProps {
   saveError?: string | null;
   /** The saved confirmation line, cleared as soon as any field changes. */
   saveSuccess?: string | null;
+  /**
+   * Offline on a phone that keeps changes (11 December 2026): Save plan keeps the change here to
+   * send on reconnect, and one line says so.
+   */
+  savesLater?: boolean;
   /** Called with the engine's validated save body when all four checks pass. */
   onSave: (body: RetirementPlanSaveBody) => void | Promise<void>;
   /**
@@ -66,6 +72,7 @@ export function RetirementPlanForm({
   saving = false,
   saveError = null,
   saveSuccess = null,
+  savesLater = false,
   onSave,
   headed = true,
   testID = "retirement-plan-form",
@@ -197,6 +204,9 @@ export function RetirementPlanForm({
           </Text>
           <Text color="secondary">{PLAN_DETAILS.description}</Text>
         </>
+      ) : null}
+      {savesLater ? (
+        <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
 
       <FormField label={PLAN_DETAILS.retirementAge}>

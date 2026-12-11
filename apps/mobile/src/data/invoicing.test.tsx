@@ -1,5 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { memoryOutboxDevice } from "../testing/outboxDevice";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import {
@@ -11,6 +12,8 @@ import {
 } from "./invoicing";
 import type { InvoicingWriteResult } from "./invoicing";
 import { CACHED_READS } from "./offlineCache";
+import type { QueuedEdit } from "./outbox";
+import { OutboxProvider } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 
 const SETTINGS = {
@@ -91,11 +94,12 @@ function setup(routes: Record<string, FakeRoute>) {
 }
 
 describe("invoicing data door", () => {
-  it("never joins the sealed offline cache (CACHED_READS)", () => {
+  it("only the work log list joins the sealed offline cache (CACHED_READS; owner, 11 December 2026)", () => {
     const cachedKeys = Object.values(CACHED_READS).map((entry) => JSON.stringify(entry.key));
     expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.invoicingSettings()));
-    expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.workLogs()));
     expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.invoices()));
+    expect(CACHED_READS.workLogs.key).toEqual(queryKeys.workLogs());
+    expect(CACHED_READS.workLogs.optional).toBe(true);
   });
 
   it("reads settings, follows X-Next-Cursor across pages of work logs and invoices, and ignores unknown fields", async () => {
@@ -609,5 +613,77 @@ describe("invoice writes (S23 PR C)", () => {
       `"${DRAFT_INVOICE.updatedAt}"`,
       '"2026-11-20T09:00:00.000Z"',
     ]);
+  });
+});
+
+/** The work log writes on a phone that keeps changes, holding `saved` already. */
+function setupKept(
+  routes: Record<string, FakeRoute>,
+  saved: ReadonlyArray<QueuedEdit>,
+  offline: boolean,
+) {
+  const api = fakeApi(routes);
+  const queryClient = testQueryClient();
+  const phone = memoryOutboxDevice(saved);
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={offline ? null : api.client}
+        queryClient={queryClient}
+        offline={offline}
+      >
+        {children}
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    ).ui;
+  return { api, queryClient, phone, wrapper };
+}
+
+describe("work log writes with changes kept on the phone (11 December 2026)", () => {
+  it("online, a change to an entry whose earlier change waits for the person is kept behind it, never sent", async () => {
+    const { api, queryClient, phone, wrapper } = setupKept(
+      { [`PATCH /work-logs/${ENTRY_1.id}`]: () => ({ entry: ENTRY_1 }) },
+      [
+        {
+          id: "waiting",
+          kind: "workLog.update",
+          queuedAt: 0,
+          target: ENTRY_1.id,
+          body: { hoursWorked: 3 },
+          base: { hoursWorked: 2 },
+          version: ENTRY_1.updatedAt,
+          check: { reason: "refused", kind: "client" },
+        },
+      ],
+      false,
+    );
+    queryClient.setQueryData(queryKeys.workLogs(), [ENTRY_1]);
+    const { result } = await renderHook(() => useWorkLogWrites(), { wrapper });
+    await waitFor(() => expect(phone.saved()).toHaveLength(1));
+    const outcome = await result.current.update(ENTRY_1.id, {
+      description: "Design review",
+      hoursWorked: 4,
+      hourlyRate: 80,
+    });
+    expect(outcome).toBe("saved");
+    expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    expect(phone.saved().map((edit) => edit.kind)).toEqual(["workLog.update", "workLog.update"]);
+  });
+
+  it("offline, a change to an entry read with no version is refused here, never kept to send without If-Match", async () => {
+    const { api, queryClient, phone, wrapper } = setupKept({}, [], true);
+    const { updatedAt: _version, ...unversioned } = ENTRY_1;
+    queryClient.setQueryData(queryKeys.workLogs(), [unversioned]);
+    const { result } = await renderHook(() => useWorkLogWrites(), { wrapper });
+    const outcome = await result.current.update(ENTRY_1.id, {
+      description: "Design review",
+      hoursWorked: 4,
+      hourlyRate: 80,
+    });
+    expect(outcome).toBe("refused");
+    expect(phone.saved()).toEqual([]);
+    expect(api.calls).toEqual([]);
   });
 });
