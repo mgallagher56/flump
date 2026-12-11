@@ -3,7 +3,7 @@ app: web
 route: /app/imports/:id
 title: Review import
 auth: required
-purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone"). For a change set, review the proposed adds, edits and deletes, tick and save rows (deletes and business details need a warning confirmed), or undo the saved set within 30 days. Anything not confirmed within 7 days shows as expired.
+purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone"). For a change set an AI connection proposed with stage_changes (work log entries, Self Assessment records, budget entries, draft invoices, invoicing settings, accounts, month-end balances, savings goals, the retirement plan and the profile's financial details), review the proposed adds, edits and deletes, tick and save rows (any delete needs the delete warning confirmed; a change to the business name, email, address or VAT number starts unticked and needs the business details warning confirmed), or undo the saved set within 30 days, which puts back only the records not changed since and keeps later changes. Anything not saved within 7 days shows as expired.
 route_file: apps/web/app/routes/app.imports.$id.tsx
 
 sections:
@@ -28,6 +28,18 @@ sections:
       - account-name
       - account-balance
       - balance-history
+
+  - id: change-set-review
+    component: apps/web/app/features/imports/components/ChangeSetReview/ChangeSetReview.tsx
+
+  - id: change-review-table
+    component: apps/web/app/features/imports/components/ChangeReviewTable/ChangeReviewTable.tsx
+
+  - id: delete-warning
+    component: apps/web/app/features/imports/components/DeleteChangesDialog/DeleteChangesDialog.tsx
+
+  - id: business-details-warning
+    component: apps/web/app/features/imports/components/BusinessDetailsDialog/BusinessDetailsDialog.tsx
 
   - id: commit-bar
     component: apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx
