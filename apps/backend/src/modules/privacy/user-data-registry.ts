@@ -678,9 +678,15 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: {
+        userId: USER_ID_IN_ENVELOPE,
+        receiptKey:
+          "the receipt's opaque key in object storage, meaningless outside Flump; the file itself is exported as receiptData",
+        receiptSize:
+          "the receipt file's size, kept for the receipt allowance; the file itself is exported as receiptData",
+      },
       orderBy: ["id"],
-      // receipt_data is up to 5 MB per row.
+      // Each row's receipt file (up to 4 MB) is read from object storage into receiptData.
       batchSize: 5,
     },
     reset: { kind: "financial-clear", reason: "tax records and receipts are financial data" },
@@ -700,7 +706,15 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         receiptData: "tax-records",
         accountId: "tax-records",
       },
-      notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+      notFacts: {
+        id: ROW_ID,
+        userId: OWNER,
+        createdAt: WRITTEN_AT,
+        updatedAt: WRITTEN_AT,
+        receiptKey:
+          "where the receipt file is kept in object storage, an opaque key; the file is the tax-records fact",
+        receiptSize: "the receipt file's size, for the receipt allowance; not a fact about money",
+      },
     },
   }),
   table({
@@ -1203,6 +1217,8 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "proof of erasure: a keyed hash of the user id and timestamps, no user id and no personal data",
   Household:
     "a household's id and creation time only; who is in it lives in household_members (a linked table)",
+  ReceiptObjectDeletion:
+    "the queue of receipt objects to delete from storage: an opaque object key and when, no user id; erasure queues the person's objects here so they are deleted after the rows",
 };
 
 /**

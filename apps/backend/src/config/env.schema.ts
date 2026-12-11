@@ -187,6 +187,16 @@ const backendEnvSchema = z.looseObject({
       .transform(Number),
   ),
 
+  // Receipt storage (Railway Buckets, S3-compatible). Required in production and on Railway
+  // (ReceiptStorageNotConfiguredError); without them elsewhere, receipts go to RECEIPT_STORAGE_DIR.
+  AWS_ENDPOINT_URL: url(HTTP),
+  AWS_ACCESS_KEY_ID: text(),
+  AWS_SECRET_ACCESS_KEY: text(),
+  AWS_S3_BUCKET_NAME: text(),
+  AWS_DEFAULT_REGION: text(),
+  AWS_S3_URL_STYLE: lowerEnum(["virtual", "path"]),
+  RECEIPT_STORAGE_DIR: text(),
+
   // Platform (set by Railway)
   RAILWAY_ENVIRONMENT: text(),
   RAILWAY_ENVIRONMENT_NAME: text(),

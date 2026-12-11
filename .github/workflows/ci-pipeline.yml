@@ -877,6 +877,10 @@ jobs:
             -e DELETION_TOMBSTONE_KEY="$(openssl rand -hex 32)" \
             -e WEB_CLIENT_IP_HMAC_KEY="$(openssl rand -hex 32)" \
             -e WORKOS_API_KEY="sk_ci_$(openssl rand -hex 8)" \
+            -e AWS_ENDPOINT_URL=https://storage.example.invalid \
+            -e AWS_ACCESS_KEY_ID=ci-receipts \
+            -e AWS_SECRET_ACCESS_KEY="$(openssl rand -hex 20)" \
+            -e AWS_S3_BUCKET_NAME=flump-ci-receipts \
             -e BETA_OPEN=true \
             flump-backend-ci
           # BE-07 launch gate: the bank flag must refuse boot until BE-12 flips the gate. Bounded by
