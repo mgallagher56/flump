@@ -10,7 +10,7 @@ import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
 import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
 import { TokenGradient } from "../TokenGradient/TokenGradient";
-import { createStyles, QUICK_ACTIONS_BUTTON_SIZE } from "./QuickActionsButton.styles";
+import { createStyles, QUICK_ACTIONS_BUTTON_SIZE, RIPPLE_ALPHA } from "./QuickActionsButton.styles";
 
 export interface QuickActionsButtonProps {
   /** The page's own main actions, shown under "On this page". */
@@ -162,9 +162,15 @@ export function QuickActionsButton({
         accessibilityLabel={QUICK_ACTIONS_MENU.button}
         accessibilityState={{ expanded: open }}
         testID="quick-actions-button"
-        // Bounded, as the primary Button's. A borderless ripple has no mask, so Android projects it
-        // onto a parent, and with it the whole background layer it sits in: the plus lost its fill.
-        android_ripple={{ color: theme.colors["primary.hover"] }}
+        // Not borderless: with no mask Android projects the ripple onto a parent, and with it the
+        // whole background layer it sits in, so the plus lost its fill. Not in the background
+        // either: its mask is square, and the background is not clipped to the circle, so it lit
+        // the corners. Drawn over the face instead, where the plus's own clip keeps it round.
+        android_ripple={{
+          color: theme.colors["primary.foreground"],
+          alpha: RIPPLE_ALPHA,
+          foreground: true,
+        }}
         style={({ pressed }) => [
           styles.plus,
           { right, bottom },
