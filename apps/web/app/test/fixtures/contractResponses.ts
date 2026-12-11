@@ -305,7 +305,7 @@ const success = { success: true };
  * A contract-valid body for `method path` (path with the `/v1` prefix, no query), for tests that
  * stub `fetch` and only care which calls are made. Unknown routes answer `{ success: true }`.
  */
-export function contractBody(method: string, path: string): unknown {
+export function contractBody(method: string, path: string) {
   const p = path.replace(/^\/(v1|api)(?=\/)/, "");
   const m = method.toUpperCase();
   if (m === "DELETE") {
