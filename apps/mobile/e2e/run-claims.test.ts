@@ -32,6 +32,14 @@ function holdLive(claims: string, name: string) {
   writeFileSync(join(claims, name, "owner"), owner);
 }
 
+/** One run claiming a device and ports, then holding them until both runs have written theirs. */
+function claimingRun(mine: string) {
+  return `source "${claimsScript}"; id="$(claim_device android "" emulator-5554 emulator-5556)"
+claims_record_device android "$id"; claim_ports
+echo "$id $METRO_PORT $FIXTURE_PORT" > "$OUT/${mine}.tmp"; mv "$OUT/${mine}.tmp" "$OUT/${mine}"
+for _ in $(seq 1 200); do [ -f "$OUT/a" ] && [ -f "$OUT/b" ] && break; sleep 0.1; done`;
+}
+
 describe("run-claims.sh", () => {
   it("claims the first booted device no live run holds, and lets go on release", () => {
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
@@ -133,13 +141,8 @@ release_claims
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
     // Two shells claim together. Each stays alive, holding its claims, until both have written what
     // they claimed: a holder that exited first would leave a claim the other may rightly take over.
-    const one = (mine: string) => `id="$(claim_device android "" emulator-5554 emulator-5556)"
-claims_record_device android "$id"; claim_ports
-echo "$id $METRO_PORT $FIXTURE_PORT" > "$OUT/${mine}.tmp"; mv "$OUT/${mine}.tmp" "$OUT/${mine}"
-for _ in $(seq 1 200); do [ -f "$OUT/a" ] && [ -f "$OUT/b" ] && break; sleep 0.1; done`;
-    const script = (mine: string) => `source "${claimsScript}"; ${one(mine)}`;
-    writeFileSync(join(claims, "a.sh"), script("a"));
-    writeFileSync(join(claims, "b.sh"), script("b"));
+    writeFileSync(join(claims, "a.sh"), claimingRun("a"));
+    writeFileSync(join(claims, "b.sh"), claimingRun("b"));
     const both = spawnSync(
       "bash",
       ["-c", `bash "$OUT/a.sh" & bash "$OUT/b.sh" & wait; cat "$OUT/a" "$OUT/b"`],
