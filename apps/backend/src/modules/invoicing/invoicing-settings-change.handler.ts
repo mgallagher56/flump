@@ -1,6 +1,7 @@
 import {
   AgentUpdateInvoicingSettingsRequest,
   etagFor,
+  INVOICING_BUSINESS_DETAIL_FIELDS,
   parseEtag,
   UpdateInvoicingSettingsRequest,
 } from "@flump/api-contract";
@@ -62,11 +63,17 @@ const FIELD_FORMATS: ReadonlyArray<[keyof Edit & string, ReviewField["format"]]>
 const NoSnapshot = z.never();
 
 /**
- * The settings as staging keeps them for review and undo: only the fields an agent may edit, so the
- * business name, email, address and VAT number are never copied into a staged change set.
+ * The settings as staging keeps them for review and undo: every field of the form. The business
+ * name, email, address and VAT number are the user's own free text; they go into the staged change
+ * set (blanked at commit and expiry) and an edit's undo data (30 days), and only the review page
+ * shows them. No MCP output carries them.
  */
 const toPrior = (row: InvoicingSettings | null): JsonObject => ({
   defaultHourlyRate: row?.defaultHourlyRate == null ? null : Number(row.defaultHourlyRate),
+  businessName: row?.businessName ?? null,
+  businessEmail: row?.businessEmail ?? null,
+  businessAddress: row?.businessAddress ?? null,
+  vatNumber: row?.vatNumber ?? null,
   invoicePrefix: row?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX,
   nextInvoiceSequence: row ? Number(row.nextInvoiceSequence) : DEFAULT_NEXT_SEQUENCE,
   defaultPaymentTermsDays: row ? Number(row.defaultPaymentTermsDays) : DEFAULT_PAYMENT_TERMS_DAYS,
@@ -154,11 +161,13 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
   // First in a commit: a draft invoice added in the same change set takes its number from the
   // settings as edited, and saving it moves them on after the edit, not before it.
   commitOrder: -1,
+  // An edit of the business name, email, address or VAT number changes what every invoice prints,
+  // issued ones included: the row starts unticked and is saved only with the user's confirmation
+  // of a warning (owner decision, 11 December 2026).
+  confirmFields: { fields: INVOICING_BUSINESS_DETAIL_FIELDS, confirm: "business_details" },
   actions: ["edit"],
   addSchema: null,
-  // Agents may not change the business name, email, address or VAT number yet. The owner decided
-  // on 11 Dec that they may, with a warning; that is built in a later change. Until then, this is
-  // the one schema to swap.
+  // The form's own schema and rules, the business details included (owner decision, 11 Dec).
   editSchema: AgentUpdateInvoicingSettingsRequest,
   snapshotSchema: NoSnapshot,
 

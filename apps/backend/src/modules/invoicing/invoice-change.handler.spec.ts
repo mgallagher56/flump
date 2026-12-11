@@ -2,7 +2,7 @@ import { etagFor } from "@flump/api-contract";
 import { PreconditionFailedException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { newChangeScope } from "../../changes/change-handler";
+import { confirmationOf, newChangeScope } from "../../changes/change-handler";
 import { ABSENT_VERSION } from "../../changes/change-handler";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
@@ -327,17 +327,56 @@ const em = (row: InvoicingSettings | null) => {
 };
 
 describe("invoicingSettingsHandler", () => {
+  it("takes an agent's edit of the business details with the form's rules (owner, 11 Dec)", () => {
+    expect(
+      invoicingSettingsHandler.editSchema?.parse({
+        businessName: "  Studio North Ltd ",
+        businessEmail: "billing@studio.example",
+        businessAddress: "1 Mill Lane, Leeds",
+        vatNumber: null,
+      }),
+    ).toEqual({
+      businessName: "Studio North Ltd",
+      businessEmail: "billing@studio.example",
+      businessAddress: "1 Mill Lane, Leeds",
+      vatNumber: null,
+    });
+    const bad = invoicingSettingsHandler.editSchema?.safeParse({ businessEmail: "not an email" });
+    expect(bad?.error?.issues[0]?.path).toEqual(["businessEmail"]);
+  });
+
   it.each(["businessName", "businessEmail", "businessAddress", "vatNumber"])(
-    "refuses an agent's edit of %s on its own key (invalid_fields), even to clear it",
+    "needs the business details confirmation for an edit of %s, even to clear it",
     (key) => {
+      expect(invoicingSettingsHandler.confirmFields?.confirm).toBe("business_details");
       for (const value of ["Studio Ltd", null]) {
-        const parsed = invoicingSettingsHandler.editSchema?.safeParse({ [key]: value });
-        expect(parsed?.success).toBe(false);
-        expect(parsed?.error?.issues[0]?.path).toEqual([key]);
-        expect(parsed?.error?.issues[0]?.code).not.toBe("unrecognized_keys");
+        expect(
+          confirmationOf(invoicingSettingsHandler, {
+            action: "edit",
+            fields: { invoicePrefix: "A-", [key]: value },
+          }),
+        ).toBe("business_details");
       }
     },
   );
+
+  it("needs no confirmation for an edit of the rate, numbering or terms alone", () => {
+    expect(
+      confirmationOf(invoicingSettingsHandler, {
+        action: "edit",
+        fields: {
+          defaultHourlyRate: 50,
+          invoicePrefix: "A-",
+          nextInvoiceSequence: 9,
+          defaultPaymentTermsDays: 14,
+        },
+      }),
+    ).toBeNull();
+    // Another kind with no confirm fields never needs one, whatever its fields are called.
+    expect(
+      confirmationOf(invoiceHandler, { action: "edit", fields: { businessName: "x" } }),
+    ).toBeNull();
+  });
 
   it("takes an agent's edit of the rate, numbering and payment terms", () => {
     const fields = {
@@ -371,9 +410,12 @@ describe("invoicingSettingsHandler", () => {
     const load = await invoicingSettingsHandler.loadForStage(manager, OWNER, OWNER);
     expect(load).toEqual({
       etag: etagFor(ABSENT_VERSION),
-      // Only the fields an agent may edit: business details are never copied into staged data.
       prior: {
         defaultHourlyRate: null,
+        businessName: null,
+        businessEmail: null,
+        businessAddress: null,
+        vatNumber: null,
         invoicePrefix: "INV-",
         nextInvoiceSequence: 1,
         defaultPaymentTermsDays: 30,
@@ -381,13 +423,17 @@ describe("invoicingSettingsHandler", () => {
     });
   });
 
-  it("keeps business details out of the staged prior of saved settings", async () => {
+  it("keeps every field of saved settings in the staged prior, the business details too", async () => {
     const { manager } = em(
       settingsRow({ businessEmail: "studio@example.test", vatNumber: "GB123456789" }),
     );
     const load = await invoicingSettingsHandler.loadForStage(manager, OWNER, OWNER);
     expect(load?.prior).toEqual({
       defaultHourlyRate: 45,
+      businessName: "Studio",
+      businessEmail: "studio@example.test",
+      businessAddress: null,
+      vatNumber: "GB123456789",
       invoicePrefix: "INV-",
       nextInvoiceSequence: 3,
       defaultPaymentTermsDays: 30,
@@ -449,6 +495,22 @@ describe("invoicingSettingsHandler", () => {
       expect(invoicingSettingsHandler.editSnapshot(prior, { defaultPaymentTermsDays: 14 })).toEqual(
         { defaultPaymentTermsDays: 30 },
       );
+    });
+
+    it("keeps the prior business details an edit changes, and only those", () => {
+      const prior = {
+        businessName: "Studio",
+        businessEmail: null,
+        businessAddress: "1 Mill Lane",
+        vatNumber: "GB123456789",
+        invoicePrefix: "INV-",
+      };
+      expect(
+        invoicingSettingsHandler.editSnapshot(prior, {
+          businessName: "New Ltd",
+          businessEmail: "new@example.test",
+        }),
+      ).toEqual({ businessName: "Studio", businessEmail: null });
     });
 
     it.each([

@@ -1,4 +1,4 @@
-import type { ChangeAction, ChangeKind } from "@flump/api-contract";
+import type { ChangeAction, ChangeConfirmation, ChangeKind } from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
 import type { EntityManager } from "typeorm";
 import type { z } from "zod";
@@ -208,6 +208,17 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * default is a UUID; a kind keyed by an integer (a month-end balance) says so here.
    */
   isTargetId?(id: string): boolean;
+  /**
+   * Optional: fields whose edit needs the user to confirm a warning in Flump before it is saved
+   * (the invoicing settings' business details, which every invoice prints), and the confirmation
+   * it needs. Such a row starts unticked at review, and the commit refuses it ticked without the
+   * matching confirm flag, before anything is written. The fields are also ones an agent cannot
+   * read, so staging never refuses an edit of them as `no_change` (that would confirm a guess).
+   */
+  confirmFields?: {
+    readonly fields: ReadonlyArray<string>;
+    readonly confirm: ChangeConfirmation;
+  };
   actions: ReadonlyArray<ChangeAction>;
   addSchema: z.ZodType<Add> | null;
   editSchema: z.ZodType<Edit> | null;
@@ -367,4 +378,20 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     current: JsonObject | null,
     context?: JsonObject | null,
   ): ReviewProjection;
+}
+
+/**
+ * The confirmation a staged change needs before it is saved (see ChangeHandler.confirmFields), or
+ * null: an edit that names any of the handler's confirm fields.
+ */
+export function confirmationOf(
+  handler: Pick<ChangeHandler, "confirmFields">,
+  change: Pick<StagedChange, "action" | "fields">,
+): ChangeConfirmation | null {
+  const rule = handler.confirmFields;
+  if (!rule || change.action !== "edit" || !change.fields) {
+    return null;
+  }
+  const fields = change.fields;
+  return rule.fields.some((name) => Object.hasOwn(fields, name)) ? rule.confirm : null;
 }

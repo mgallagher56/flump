@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "~/services/backend-error";
 import {
+  BUSINESS_DETAILS_PREVIEW,
   CHANGE_COMMITTED_BATCH,
   CHANGE_EXPIRED_BATCH,
   CHANGE_PREVIEW,
@@ -50,6 +51,8 @@ const renderPage = (props: Partial<ChangeSetReviewProps> = {}) => {
   return actions;
 };
 
+const openWithBusiness = () => renderPage({ initialPreview: BUSINESS_DETAILS_PREVIEW });
+
 const tick = (ref: string) => screen.getByTestId<HTMLInputElement>(`change-tick-${ref}`);
 
 const conflictError = () => {
@@ -79,7 +82,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], false);
+    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {});
     expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
     expect(document.activeElement?.id).toBe("import-result");
   });
@@ -99,8 +102,131 @@ describe("ChangeSetReview", () => {
       }),
     );
     expect(actions.commitChanges).toHaveBeenCalledTimes(1);
-    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6"], true);
+    expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6"], {
+      deletes: true,
+      businessDetails: false,
+    });
     expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
+  });
+
+  describe("a change to the business details (owner decision, 11 December 2026)", () => {
+    it("starts unticked, and saving without it needs no business details warning", async () => {
+      const user = userEvent.setup();
+      const actions = openWithBusiness();
+      expect(tick("s1").checked).toBe(false);
+      await user.click(tick("c5"));
+      await user.click(tick("c6"));
+      await user.click(screen.getByTestId("import-commit"));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3"], {});
+    });
+
+    it("asks before saving it, and only the warning's confirm sends confirmBusinessDetails", async () => {
+      const user = userEvent.setup();
+      const actions = openWithBusiness();
+      await user.click(tick("c5"));
+      await user.click(tick("c6"));
+      await user.click(tick("s1"));
+      await user.click(screen.getByTestId("import-commit"));
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Change your business details?",
+      });
+      expect(within(dialog).getByText(/including ones already issued or sent/)).toBeDefined();
+      expect(within(dialog).getByText("North Studio Ltd")).toBeDefined();
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      expect(actions.commitChanges).not.toHaveBeenCalled();
+      await user.click(screen.getByTestId("import-commit"));
+      await user.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", {
+          name: "Change and save",
+        }),
+      );
+      expect(actions.commitChanges).toHaveBeenCalledTimes(1);
+      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "s1"], {
+        businessDetails: true,
+      });
+      expect(await screen.findByRole("heading", { name: "Changes saved" })).toBeDefined();
+    });
+
+    it("with deletes ticked too, asks about the business details, then the deletes", async () => {
+      const user = userEvent.setup();
+      const actions = openWithBusiness();
+      await user.click(tick("s1"));
+      await user.click(screen.getByTestId("import-commit"));
+      await user.click(
+        within(
+          await screen.findByRole("alertdialog", { name: "Change your business details?" }),
+        ).getByRole("button", { name: "Change and save" }),
+      );
+      expect(actions.commitChanges).not.toHaveBeenCalled();
+      const deletes = await screen.findByRole("alertdialog", {
+        name: "Delete 2 work log entries?",
+      });
+      await user.click(within(deletes).getByRole("button", { name: "Delete and save" }));
+      expect(actions.commitChanges).toHaveBeenCalledTimes(1);
+      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6", "s1"], {
+        deletes: true,
+        businessDetails: true,
+      });
+    });
+
+    it("drops the business details confirmation when the delete warning is cancelled", async () => {
+      const user = userEvent.setup();
+      const actions = openWithBusiness();
+      await user.click(tick("s1"));
+      await user.click(screen.getByTestId("import-commit"));
+      await user.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", {
+          name: "Change and save",
+        }),
+      );
+      await user.click(
+        within(
+          await screen.findByRole("alertdialog", { name: "Delete 2 work log entries?" }),
+        ).getByRole("button", { name: "Cancel" }),
+      );
+      // Saving again asks about the business details first, again.
+      await user.click(screen.getByTestId("import-commit"));
+      await user.click(
+        within(
+          await screen.findByRole("alertdialog", { name: "Change your business details?" }),
+        ).getByRole("button", { name: "Cancel" }),
+      );
+      await user.click(tick("s1"));
+      await user.click(screen.getByTestId("import-commit"));
+      await user.click(
+        within(
+          await screen.findByRole("alertdialog", { name: "Delete 2 work log entries?" }),
+        ).getByRole("button", { name: "Delete and save" }),
+      );
+      // The business details change is no longer ticked, so its confirmation is not sent.
+      expect(actions.commitChanges).toHaveBeenCalledWith(["c1", "c3", "c5", "c6"], {
+        deletes: true,
+        businessDetails: false,
+      });
+    });
+
+    it("shows a failed save inside the business details warning", async () => {
+      const user = userEvent.setup();
+      renderPage({
+        initialPreview: BUSINESS_DETAILS_PREVIEW,
+        actions: makeActions({
+          commitChanges: vi.fn(async () => {
+            throw new BackendError("server", "/imports/x/commit", 500);
+          }),
+        }),
+      });
+      await user.click(tick("c5"));
+      await user.click(tick("c6"));
+      await user.click(tick("s1"));
+      await user.click(screen.getByTestId("import-commit"));
+      const dialog = await screen.findByRole("alertdialog");
+      await user.click(within(dialog).getByRole("button", { name: "Change and save" }));
+      expect((await within(dialog).findByRole("alert")).textContent).toContain(
+        "your records are as they were",
+      );
+      expect(screen.queryByTestId("import-error")).toBeNull();
+    });
   });
 
   it("on a conflict checks again and marks the changes that changed", async () => {
@@ -167,7 +293,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c5"));
     await user.click(tick("c6"));
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], false);
+    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {});
   });
 
   it("says so when a refused commit unticks a draft that needs a work log change not ticked", async () => {
@@ -189,7 +315,7 @@ describe("ChangeSetReview", () => {
     await user.click(tick("c6"));
     expect([tick("i1").checked, tick("c2").checked]).toEqual([true, false]);
     await user.click(screen.getByTestId("import-commit"));
-    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], false);
+    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], {});
     const notice = await screen.findByTestId("change-conflict");
     expect(notice.textContent).toContain(
       "Nothing was saved. A draft invoice could not be saved without the work log change it uses, so it is no longer ticked. Tick it again to save both.",

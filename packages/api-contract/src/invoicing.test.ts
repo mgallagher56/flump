@@ -5,6 +5,7 @@ import {
   CreateWorkLogEntryRequest,
   InvoiceDto,
   InvoiceListQuery,
+  INVOICING_BUSINESS_DETAIL_FIELDS,
   InvoicingSettingsDto,
   MarkInvoicePaidRequest,
   UpdateInvoiceRequest,
@@ -49,17 +50,57 @@ describe("invoicing contract schemas (E37 S1)", () => {
     );
   });
 
-  it.each(["businessName", "businessEmail", "businessAddress", "vatNumber"])(
-    "refuses %s in an agent's settings edit on its own key, and null too",
-    (key) => {
-      for (const value of ["Studio Ltd", null]) {
-        const parsed = AgentUpdateInvoicingSettingsRequest.safeParse({ [key]: value });
-        expect(parsed.success).toBe(false);
-        expect(parsed.error?.issues[0]?.path).toEqual([key]);
-        expect(parsed.error?.issues[0]?.code).not.toBe("unrecognized_keys");
-      }
-    },
-  );
+  it("takes an agent's edit of the business details with the form's own rules (owner, 11 Dec)", () => {
+    expect(INVOICING_BUSINESS_DETAIL_FIELDS).toEqual([
+      "businessName",
+      "businessEmail",
+      "businessAddress",
+      "vatNumber",
+    ]);
+    expect(
+      AgentUpdateInvoicingSettingsRequest.parse({
+        businessName: "  Studio Ltd  ",
+        businessEmail: " billing@studio.example ",
+        businessAddress: " 12 High Street, London ",
+        vatNumber: " GB123456789 ",
+      }),
+    ).toEqual({
+      businessName: "Studio Ltd",
+      businessEmail: "billing@studio.example",
+      businessAddress: "12 High Street, London",
+      vatNumber: "GB123456789",
+    });
+    // null clears a detail, as the form does.
+    expect(AgentUpdateInvoicingSettingsRequest.parse({ vatNumber: null })).toEqual({
+      vatNumber: null,
+    });
+  });
+
+  it.each([
+    ["businessName", "", "too_small"],
+    ["businessName", "x".repeat(201), "too_big"],
+    ["businessAddress", "   ", "too_small"],
+    ["businessAddress", "x".repeat(501), "too_big"],
+    ["businessEmail", "not an email", "invalid_format"],
+    ["vatNumber", "x".repeat(33), "too_big"],
+  ])("refuses an agent's %s outside the form's limits on its own key", (key, value, code) => {
+    const parsed = AgentUpdateInvoicingSettingsRequest.safeParse({ [key]: value });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.path).toEqual([key]);
+    expect(parsed.error?.issues[0]?.code).toBe(code);
+    // The limits are the form's own: the same value fails the form's schema too.
+    expect(UpdateInvoicingSettingsRequest.safeParse({ [key]: value }).success).toBe(false);
+  });
+
+  it("takes a business detail at the form's limits", () => {
+    expect(
+      AgentUpdateInvoicingSettingsRequest.safeParse({
+        businessName: "x".repeat(200),
+        businessAddress: "x".repeat(500),
+        vatNumber: "x".repeat(32),
+      }).success,
+    ).toBe(true);
+  });
 
   it("takes an agent's edit of the numbering, rate and terms, and stays strict", () => {
     expect(

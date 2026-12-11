@@ -3,8 +3,10 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import {
   ACCOUNT_CHANGE_ROWS,
+  BUSINESS_DETAILS_ROW,
   CHANGE_ROWS,
   INVOICE_ENTRY_SWAP,
+  INVOICE_NOTES_WITH_IBAN,
   PLAN_AND_PROFILE_CHANGE_ROWS,
 } from "../../fixtures";
 import { initialChangeSelection } from "../../importModel";
@@ -139,5 +141,27 @@ export const RetirementPlanAndProfileChanges: Story = {
     await expect(canvas.getByText("4.5625")).toBeDefined();
     await expect(canvas.getByText("£1,200.00")).toBeDefined();
     await expect(canvas.getAllByText("None").length).toBeGreaterThan(0);
+  },
+};
+
+const BUSINESS_ROWS = [BUSINESS_DETAILS_ROW, INVOICE_NOTES_WITH_IBAN];
+
+/**
+ * A change to the business details (owner decision, 11 December 2026): it starts unticked with a
+ * note that saving it needs a warning confirmed. Its address and a draft's notes look like bank
+ * details, so both carry the note to check payment details.
+ */
+export const BusinessDetailsChange: Story = {
+  tags: ["visual"],
+  args: {
+    changes: BUSINESS_ROWS,
+    ticked: initialChangeSelection(BUSINESS_ROWS),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId<HTMLInputElement>("change-tick-s1").checked).toBe(false);
+    await expect(canvas.getByTestId<HTMLInputElement>("change-tick-i9").checked).toBe(true);
+    await expect(canvas.getByText(/business details on every invoice/)).toBeDefined();
+    await expect(canvas.getAllByText(/looks like it has bank details in it/)).toHaveLength(2);
   },
 };

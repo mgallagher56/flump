@@ -25,6 +25,7 @@ describe("ErrorResponse", () => {
     expect(ErrorResponse.safeParse(conflict).success).toBe(true);
     expect(ERROR_CODES).toContain("import_conflict");
     expect(ERROR_CODES).toContain("delete_confirmation_required");
+    expect(ERROR_CODES).toContain("business_details_confirmation_required");
     const withValue = { ...conflict, conflicts: [{ ref: "wl-1", code: "locked", title: "x" }] };
     expect(ErrorResponse.safeParse(withValue).success).toBe(false);
     const textRef = { ...conflict, conflicts: [{ ref: "my work", code: "locked" }] };

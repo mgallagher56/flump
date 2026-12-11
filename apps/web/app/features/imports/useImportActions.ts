@@ -4,6 +4,12 @@ import { useRevalidator } from "react-router";
 import { apiFetch } from "~/services/api-client";
 import type { AccountMap, ImportBatch, ImportPreview } from "./importModel";
 
+/** The warnings the user confirmed before a change set commit. */
+export interface CommitConfirmations {
+  deletes?: boolean;
+  businessDetails?: boolean;
+}
+
 export interface ImportActions {
   /** Dry run of the commit for this account map. Writes nothing. */
   preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
@@ -12,10 +18,11 @@ export interface ImportActions {
   /** Dry run of a change set: each staged change and whether it can be saved now. */
   previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
   /**
-   * Commits the ticked changes of a change set, then reloads the route's data. `confirmDeletes`
-   * is sent only from the delete warning; a 409 `import_conflict` writes nothing and is thrown.
+   * Commits the ticked changes of a change set, then reloads the route's data. `confirm.deletes`
+   * is set only from the delete warning and `confirm.businessDetails` only from the business
+   * details warning; a 409 `import_conflict` writes nothing and is thrown.
    */
-  commitChanges: (rows: Array<string>, confirmDeletes: boolean) => Promise<ImportBatch>;
+  commitChanges: (rows: Array<string>, confirm: CommitConfirmations) => Promise<ImportBatch>;
   /** Batch-level undo, then reloads the route's data. */
   revert: () => Promise<ImportBatch>;
 }
@@ -53,11 +60,15 @@ export function useImportActions(batchId: string): ImportActions {
           body: {},
           signal,
         }),
-      commitChanges: async (rows, confirmDeletes) => {
+      commitChanges: async (rows, confirm) => {
         const done = await apiFetch(`/imports/${id}/commit`, {
           method: "POST",
           schema: ImportBatchResponse,
-          body: confirmDeletes ? { rows, confirmDeletes: true } : { rows },
+          body: {
+            rows,
+            ...(confirm.deletes === true && { confirmDeletes: true }),
+            ...(confirm.businessDetails === true && { confirmBusinessDetails: true }),
+          },
           timeoutMs: 60_000,
         });
         void revalidator.revalidate();

@@ -29,6 +29,7 @@ export const ERROR_CODES = [
   "terms_version_mismatch",
   "account_deletion_unavailable",
   "delete_confirmation_required",
+  "business_details_confirmation_required",
   "import_conflict",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

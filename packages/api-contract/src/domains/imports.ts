@@ -103,7 +103,22 @@ export const CommitImportRequest = z.strictObject({
    * without it is refused with 400 `delete_confirmation_required` before anything is written.
    */
   confirmDeletes: z.literal(true).optional(),
+  /**
+   * Change sets only: sent by the business details warning dialog alone. A commit that ticks a
+   * change to the business name, email, address or VAT number in the invoicing settings without
+   * it is refused with 400 `business_details_confirmation_required` before anything is written.
+   */
+  confirmBusinessDetails: z.literal(true).optional(),
 });
+
+/**
+ * Why a staged change needs the user to confirm a warning before it is saved, on top of ticking
+ * it: `business_details` is an edit of the invoicing settings' business name, email, address or
+ * VAT number, which every invoice prints. Such a row starts unticked on the review page.
+ */
+export const CHANGE_CONFIRMATIONS = ["business_details"] as const;
+export const ChangeConfirmation = z.enum(CHANGE_CONFIRMATIONS);
+export type ChangeConfirmation = z.infer<typeof ChangeConfirmation>;
 
 /** What a change set can change. Each kind gets its handler in its own release. */
 export const CHANGE_KINDS = [
@@ -360,6 +375,11 @@ const ChangePreviewRow = z.strictObject({
    * ticked without them (`requires_change` in `import_conflict`). An older backend sends none.
    */
   requires: z.array(ImportRef).default([]),
+  /**
+   * Present when saving this row needs a warning the user confirms (see CHANGE_CONFIRMATIONS):
+   * the row starts unticked, and the commit needs the matching confirm flag.
+   */
+  confirm: ChangeConfirmation.optional(),
   title: z.string(),
   fields: z.array(
     z.strictObject({

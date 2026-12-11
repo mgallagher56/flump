@@ -615,6 +615,25 @@ export const andMore = (n: number) => `and ${formatCount(n)} more`;
 
 export const DELETE_CONFIRM_LABEL = "Delete and save";
 
+/** The note on a change to the business details (owner decision, 11 December 2026). */
+export const BUSINESS_DETAILS_NOTE =
+  "This changes the business details on every invoice. It is not ticked, so it is skipped unless you tick it. You confirm a warning before it is saved.";
+
+/** The note on a staged business address or invoice note that looks like bank details. */
+export const PAYMENT_DETAILS_NOTE =
+  "This text looks like it has bank details in it. Check any payment details carefully before you save it.";
+
+export const BUSINESS_DIALOG_TITLE = "Change your business details?";
+
+export const BUSINESS_DIALOG_LEAD =
+  "An AI connection proposed new business details. Once saved, every invoice, including ones already issued or sent, prints the new business name, email, address or VAT number.";
+
+export const BUSINESS_DIALOG_CHECK = "Check each value before you save:";
+
+export const BUSINESS_TABLE_CAPTION = "Business details, now and after";
+
+export const BUSINESS_CONFIRM_LABEL = "Change and save";
+
 export const CHANGES_SAVED_TITLE = "Changes saved";
 export const CHANGES_UNDONE_TITLE = "Changes undone";
 

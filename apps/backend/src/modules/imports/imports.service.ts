@@ -12,6 +12,7 @@ import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { confirmationOf } from "../../changes/change-handler";
 import { CHANGE_HANDLERS, handlerFor } from "../../changes/change-registry";
 import type { ChangeHandlers } from "../../changes/change-registry";
 import { parseRows } from "../../common/parse-rows";
@@ -612,6 +613,9 @@ export class ImportsService {
       if (input?.rows !== undefined || input?.confirmDeletes !== undefined) {
         throw new BadRequestException("rows and confirmDeletes are for change sets");
       }
+      if (input?.confirmBusinessDetails !== undefined) {
+        throw new BadRequestException("confirmBusinessDetails is for change sets");
+      }
 
       const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
 
@@ -963,6 +967,18 @@ export class ImportsService {
       throw new BadRequestException({
         code: "delete_confirmation_required",
         message: "Confirm the deletes in Flump before saving them.",
+      });
+    }
+    if (
+      ticked.some((c) => {
+        const handler = handlerFor(this.handlers, c.kind);
+        return handler !== undefined && confirmationOf(handler, c) === "business_details";
+      }) &&
+      input?.confirmBusinessDetails !== true
+    ) {
+      throw new BadRequestException({
+        code: "business_details_confirmation_required",
+        message: "Confirm the new business details in Flump before saving them.",
       });
     }
 

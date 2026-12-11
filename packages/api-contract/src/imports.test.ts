@@ -207,6 +207,28 @@ describe("change set contract (agent change sets PR A)", () => {
     ).toBe(false);
     const badFormat = { ...row, fields: [{ ...row.fields[0], format: "percent" }] };
     expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [badFormat] }).ok).toBe(false);
+    const business = { ...row, confirm: "business_details" };
+    expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [business] }).ok).toBe(true);
+    const otherConfirm = { ...row, confirm: "deletes" };
+    expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [otherConfirm] }).ok).toBe(false);
+  });
+
+  it("takes confirmBusinessDetails only as the literal true", () => {
+    expect(
+      checkAgainst(CommitImportRequest, { rows: ["r1"], confirmBusinessDetails: true }).ok,
+    ).toBe(true);
+    expect(
+      checkAgainst(CommitImportRequest, {
+        rows: ["r1"],
+        confirmDeletes: true,
+        confirmBusinessDetails: true,
+      }).ok,
+    ).toBe(true);
+    for (const value of [false, "true", 1]) {
+      expect(
+        checkAgainst(CommitImportRequest, { rows: ["r1"], confirmBusinessDetails: value }).ok,
+      ).toBe(false);
+    }
   });
 
   it("takes ticked refs and confirmDeletes only as the literal true", () => {
