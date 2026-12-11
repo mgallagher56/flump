@@ -8,7 +8,7 @@ import { ORB_GROUP_BOX } from "../OrbGroup/OrbGroup.styles";
  */
 export const HEADER_MAX_SHARE = 0.25;
 
-/** `side`: the room either side of the page's column (`useWindowPageSide`, theme/pageColumn.ts). */
+/** `side`: the room either side of the page's column (`useWindowPageSides`, theme/pageColumn.ts). */
 export const createStyles = (theme: Theme, side: number = theme.spacing["page.gutter.sm"]) =>
   StyleSheet.create({
     // The header stays put while the page scrolls under it, so its lower edge takes web's sticky

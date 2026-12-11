@@ -239,8 +239,6 @@ export function Screen({
   // (most pages fill it, so nothing moves) and a sheet the phone gutter.
   const { width: windowWidth } = useWindowDimensions();
   const [laidOutWidth, setLaidOutWidth] = useState<number | null>(null);
-  const side = pageSide(theme, laidOutWidth ?? (sheet ? 0 : windowWidth));
-  const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   const onPageLayout = useCallback((event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.width;
     setLaidOutWidth((now) => (now === next ? now : next));
@@ -264,6 +262,17 @@ export function Screen({
     () => (statusBarTop ? overlayEdges : withBar),
     [statusBarTop, overlayEdges, withBar],
   );
+  const insets = useContext(SafeAreaInsetsContext);
+  // The measured width includes the left and right safe areas this page pads (a side camera
+  // cutout, iPhone Duo's rail): the column is centred in what is left between them.
+  const paddedSides =
+    (pageEdges.includes("left") ? (insets?.left ?? 0) : 0) +
+    (pageEdges.includes("right") ? (insets?.right ?? 0) : 0);
+  const side = pageSide(
+    theme,
+    Math.max(0, (laidOutWidth ?? (sheet ? 0 : windowWidth)) - paddedSides),
+  );
+  const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   // Under a held header the page's top space is already above the header: the content starts
   // the same gap below the header's rule as the header ends above it, not the page's top again.
   const content = [
@@ -344,7 +353,6 @@ export function Screen({
   // What already sits under this page's content and so under the keyboard too: the tab bar
   // (its height includes the bottom safe area) on a tab page, or the bottom safe area this page
   // pads. Only the rest of the keyboard covers the content.
-  const insets = useContext(SafeAreaInsetsContext);
   const bottomInset = insets?.bottom ?? 0;
   // Android tells the keyboard's height above the system bars (React Native's root view reports the
   // IME inset less the navigation bar), but edge to edge the window runs under the navigation bar,
