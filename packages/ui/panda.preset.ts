@@ -9,8 +9,10 @@ import {
   letterSpacings,
   lineHeights,
   MEDIUM_DEPTH_KEYS,
+  marketingDeviceColors,
   marketingDurations,
   marketingEasings,
+  marketingPhoneShadow,
   materialGradients,
   motionKeyframes,
   navConditions,
@@ -123,8 +125,10 @@ export const flumpPreset = {
 } satisfies Preset;
 /**
  * The marketing site's calm motion scale (STYLE-GUIDE 11), as `durations.marketing.*` and
- * `easings.marketing.*`. Only `apps/marketing` adds this preset: the web app never gets the calm
- * scale (UX-GUIDELINES M2), so its generated token types and CSS variables never include it.
+ * `easings.marketing.*`, and the phone drawn round the app's captures, as `colors.device.*` and
+ * `shadows.phone` (owner, 11 Dec 2026). Only `apps/marketing` adds this preset: the web app never
+ * gets the calm scale (UX-GUIDELINES M2) or the phone, so its generated token types and CSS
+ * variables never include them.
  */
 export const flumpMarketingPreset = {
   name: "@flump/ui/marketing",
@@ -134,6 +138,10 @@ export const flumpMarketingPreset = {
         durations: { marketing: marketingDurations },
         easings: { marketing: marketingEasings },
       },
+      semanticTokens: withSystemDark({
+        colors: { device: marketingDeviceColors },
+        shadows: { phone: marketingPhoneShadow },
+      }),
     },
   },
 } satisfies Preset;

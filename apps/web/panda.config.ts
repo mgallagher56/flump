@@ -1,5 +1,10 @@
 import { defineConfig } from "@pandacss/dev";
-import { appLookTheme, colorSchemeConditions, flumpPreset } from "@repo/ui/preset";
+import {
+  appLookTheme,
+  colorSchemeConditions,
+  flumpMarketingPreset,
+  flumpPreset,
+} from "@repo/ui/preset";
 import { orbGroupGlobalCss } from "../../packages/ui/src/patterns/OrbGroup/OrbGroup.styles";
 import { areaInkGlobalCss } from "../../packages/ui/src/primitives/IconTile/IconTile.areaInk";
 import { orbImageGlobalCss } from "../../packages/ui/src/primitives/OrbImage/OrbImage.styles";
@@ -24,8 +29,15 @@ export default defineConfig({
   // Files to exclude
   exclude: [],
 
-  // Utilize the shared preset
-  presets: ["@pandacss/preset-base", "@pandacss/preset-panda", flumpPreset],
+  // Utilize the shared preset. Storybook also gets the marketing preset, so the marketing stories
+  // it renders find their own tokens (the calm motion scale, the phone's colours and shadow); the
+  // web app build never carries them (UX-GUIDELINES M2).
+  presets: [
+    "@pandacss/preset-base",
+    "@pandacss/preset-panda",
+    flumpPreset,
+    ...(process.env.STORYBOOK === "true" ? [flumpMarketingPreset] : []),
+  ],
 
   // Useful for theme customization
   conditions: {

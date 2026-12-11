@@ -29,15 +29,15 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     );
   });
 
-  it("shows greyed store badges and Join the waitlist in the hero, and no store link", () => {
+  it("shows the store badges and Join the waitlist in the hero, and no store link", () => {
     renderPage();
     const badges = screen.getByTestId("mobile-app-hero-badges");
     const stores = within(badges).getByRole("list", { name: "App stores" });
     expect(
       within(stores)
-        .getAllByRole("listitem")
-        .map((li) => li.textContent),
-    ).toEqual(["Coming soon toApp Store", "Coming soon toGoogle Play"]);
+        .getAllByRole("img")
+        .map((img) => img.getAttribute("alt")),
+    ).toEqual(["App Store, coming soon", "Google Play, coming soon"]);
     const main = screen.getByRole("main");
     const hrefs = within(main)
       .getAllByRole("link")
@@ -46,7 +46,7 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     expect(hrefs.join(" ")).not.toMatch(/apple\.com|play\.google/);
   });
 
-  it("lists what the app does today, six facts, beside the Home sample in a phone outline", () => {
+  it("lists what the app does today, six facts, beside the app's Home screen in a phone", () => {
     const { container } = renderPage();
     const facts = screen.getByRole("list", { name: "What the app does" });
     expect(
@@ -56,7 +56,7 @@ describe("MobileAppPage (feature review, 9 Dec 2026)", () => {
     ).toEqual(["same-figures", "five-areas", "hide-amounts", "app-lock", "offline", "calculators"]);
     expect(facts.textContent).toContain("Hide amounts");
     expect(facts.textContent).toContain("App lock");
-    expect(container.querySelector('[data-phone-frame] [data-sample="picture"]')).not.toBeNull();
+    expect(container.querySelector("[data-app-phone] [data-phone-frame] img")).not.toBeNull();
   });
 
   it("claims no store release and no download, and keeps the page rules", () => {

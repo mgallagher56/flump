@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { PhoneFrame } from "./PhoneFrame";
 
 describe("PhoneFrame", () => {
-  it("shows its sample for reading, and hides only the decorative speaker slot", () => {
+  it("shows its screen for reading, and hides only the decorative keys and camera", () => {
     const { container } = render(
       <PhoneFrame>
         <p>Net worth</p>
@@ -13,8 +13,9 @@ describe("PhoneFrame", () => {
     const frame = container.querySelector("[data-phone-frame]");
     expect(frame?.getAttribute("aria-hidden")).toBeNull();
     const hidden = Array.from(container.querySelectorAll("[aria-hidden=true]"));
-    expect(hidden).toHaveLength(1);
-    expect(hidden[0]?.textContent).toBe("");
+    expect(hidden).toHaveLength(3);
+    expect(hidden.every((part) => part.hasAttribute("data-phone-part"))).toBe(true);
+    expect(hidden.map((part) => part.textContent).join("")).toBe("");
   });
 
   it("adds a class it is given to its own", () => {

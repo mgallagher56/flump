@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-import { StillMotionProvider } from "../../context/StillMotionContext";
-import { JourneySample } from "../JourneySample/JourneySample";
 import { PhoneFrame } from "./PhoneFrame";
 
 const meta: Meta<typeof PhoneFrame> = {
@@ -9,14 +7,8 @@ const meta: Meta<typeof PhoneFrame> = {
   tags: ["visual"],
   component: PhoneFrame,
   parameters: { layout: "centered" },
-  decorators: [
-    (Story) => (
-      <StillMotionProvider>
-        <Story />
-      </StillMotionProvider>
-    ),
-  ],
-  args: { children: <JourneySample stop="picture" /> },
+  // An empty screen: AppPhone's own story shows the frame with the app's captures in it.
+  args: { children: <p>Screen</p> },
 };
 
 export default meta;
@@ -24,7 +16,7 @@ type Story = StoryObj<typeof PhoneFrame>;
 
 const assertFrame: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByText("Your Home page")).toBeVisible();
+  await expect(canvas.getByText("Screen")).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertFrame };

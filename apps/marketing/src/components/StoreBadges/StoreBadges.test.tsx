@@ -5,19 +5,25 @@ import { StoreBadges } from "./StoreBadges";
 vi.mock("../../utils/url", () => ({ getAppUrl: () => "https://app.example.test" }));
 
 describe("StoreBadges", () => {
-  it("shows both stores as greyed 'Coming soon' badges that are not links or buttons", () => {
+  it("shows the stores' own badges, Apple's first, as pictures that are not links or buttons", () => {
     render(<StoreBadges />);
     const list = screen.getByRole("list", { name: "App stores" });
     const items = within(list).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "Coming soon toApp Store",
-      "Coming soon toGoogle Play",
+    const pictures = within(list).getAllByRole("img");
+    expect(pictures.map((img) => img.getAttribute("alt"))).toEqual([
+      "App Store, coming soon",
+      "Google Play, coming soon",
+    ]);
+    // Both at one height: Google's badge may not be smaller than Apple's (Google Play guidelines).
+    expect(pictures.map((img) => img.className)).toEqual([
+      pictures[0]?.className,
+      pictures[0]?.className,
     ]);
     expect(items.map((item) => item.getAttribute("data-store"))).toEqual([
       "app-store",
       "google-play",
     ]);
-    // Nothing to press until the app is in the stores (owner, 9 Dec 2026).
+    // Nothing to press until the app is in the stores (owner, 9 and 11 Dec 2026).
     expect(within(list).queryAllByRole("link")).toHaveLength(0);
     expect(within(list).queryAllByRole("button")).toHaveLength(0);
   });
@@ -36,8 +42,12 @@ describe("StoreBadges", () => {
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("claims no store availability and no download", () => {
+  it("claims no store availability in its words, and credits both stores' trademarks", () => {
     const { container } = render(<StoreBadges />);
     expect(container.textContent).not.toMatch(/download|get it on|available on/i);
+    expect(container.textContent).toContain("App Store is a service mark of Apple Inc.");
+    expect(container.textContent).toContain(
+      "Google Play and the Google Play logo are trademarks of Google LLC.",
+    );
   });
 });

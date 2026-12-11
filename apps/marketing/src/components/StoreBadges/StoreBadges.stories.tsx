@@ -15,6 +15,8 @@ type Story = StoryObj<typeof StoreBadges>;
 const assertBadges: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("list", { name: "App stores" })).toBeVisible();
+  await expect(canvas.getByRole("img", { name: "App Store, coming soon" })).toBeVisible();
+  await expect(canvas.getByRole("img", { name: "Google Play, coming soon" })).toBeVisible();
   await expect(canvas.getByRole("link", { name: "Join the waitlist" })).toBeVisible();
 };
 

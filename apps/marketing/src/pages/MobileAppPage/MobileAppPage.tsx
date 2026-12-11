@@ -1,16 +1,15 @@
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
+import { AppPhone } from "../../components/AppPhone/AppPhone";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
 import { Header } from "../../components/Header/Header";
 import { HeroBand } from "../../components/HeroBand/HeroBand";
-import { JourneySample } from "../../components/JourneySample/JourneySample";
 import { MarketingBand } from "../../components/MarketingBand/MarketingBand";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
-import { PhoneFrame } from "../../components/PhoneFrame/PhoneFrame";
 import { SoftCard } from "../../components/SoftCard/SoftCard";
 import { StillHeroOrbs } from "../../components/StillHeroOrbs/StillHeroOrbs";
 import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs";
@@ -62,9 +61,7 @@ const Facts: FC = () => {
           ))}
         </ul>
         <div className={splitPhone} data-arrive-item="">
-          <PhoneFrame>
-            <JourneySample stop="picture" />
-          </PhoneFrame>
+          <AppPhone />
         </div>
       </div>
     </MarketingBand>
