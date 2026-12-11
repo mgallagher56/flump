@@ -118,6 +118,16 @@ export const validateReceipt = (fields: {
 };
 
 /**
+ * The raw request body of a receipt upload as bytes. The raw body parser hands over a Buffer only
+ * for a receipt content type; for anything else the body can be a parsed string, array or object,
+ * so nothing outside a byte array is read as the file (it becomes empty, which is refused).
+ */
+export const receiptBytes = (body: unknown): Buffer =>
+  body instanceof Uint8Array
+    ? Buffer.from(body.buffer, body.byteOffset, body.byteLength)
+    : Buffer.alloc(0);
+
+/**
  * Checks an uploaded receipt (`PUT tax-records/:id/receipt`): the declared Content-Type must be an
  * allowed one, the bytes must start like that type, and the size must be within the type's cap.
  * Returns the checked type.

@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  receiptBytes,
   RECEIPT_MAX_BYTES,
   sniffReceiptMime,
   validateReceipt,
@@ -164,5 +165,20 @@ describe("validateReceiptFilename", () => {
 describe("sniffReceiptMime", () => {
   it("returns null for unknown content", () => {
     expect(sniffReceiptMime(Buffer.from("hello"))).toBeNull();
+  });
+});
+
+describe("receiptBytes", () => {
+  it("reads a raw byte body as the same bytes, without copying", () => {
+    const body = Buffer.from("%PDF-1.7 x");
+    const bytes = receiptBytes(body);
+    expect(bytes.equals(body)).toBe(true);
+    expect(bytes.buffer).toBe(body.buffer);
+  });
+
+  it("reads anything else (a parsed string, array or object) as no bytes", () => {
+    for (const body of ["%PDF-1.7", ["%PDF"], { length: 5 }, undefined, null]) {
+      expect(receiptBytes(body)).toHaveLength(0);
+    }
   });
 });
