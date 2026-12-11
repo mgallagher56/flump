@@ -184,6 +184,7 @@ describe("AuthGuard", () => {
     it("gives the same message for a malformed header as for a bad token", async () => {
       // One generic message for every 401, so a caller cannot tell which check failed.
       const malformed = await rejection(run({ authorization: "Basic abc" }), Error);
+      const missing = await rejection(run({}), Error);
       const rejecting: TokenVerifier = {
         verify: async () => {
           throw new Error("bad");
@@ -194,6 +195,7 @@ describe("AuthGuard", () => {
         Error,
       );
       expect(malformed.message).toBe("Authentication failed");
+      expect(missing.message).toBe("Authentication failed");
       expect(badToken.message).toBe("Authentication failed");
     });
   });

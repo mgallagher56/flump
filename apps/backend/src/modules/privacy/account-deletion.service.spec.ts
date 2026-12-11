@@ -4,7 +4,7 @@ import { InMemoryIdentityAdapter, WorkOSIdentityAdapter } from "../../identity/i
 import { at } from "../../testing/must";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
-import { TOMBSTONE_KEY_ENV_VAR } from "./tombstone-key";
+import { TOMBSTONE_KEY_ENV_VAR, tombstoneSubjectHash } from "./tombstone-key";
 import {
   DATA_LOCK_STATEMENT,
   DATA_LOCK_WAIT_RESET_STATEMENT,
@@ -114,6 +114,18 @@ describe("AccountDeletionService", () => {
       process.env[TOMBSTONE_KEY_ENV_VAR] = saved;
     }
   });
+
+  /** The service over the fake data source, as one process sees it. */
+  const onFake = (f: ReturnType<typeof fakeDataSource>) =>
+    new AccountDeletionService(f.ds as never, identity, new LoggingBankConsentRevoker());
+
+  /** The service over a stand-in data source that only answers the tombstone read. */
+  const overExists = (exists: () => Promise<boolean>) =>
+    new AccountDeletionService(
+      { getRepository: () => ({ exists }) } as never,
+      identity,
+      new LoggingBankConsentRevoker(),
+    );
 
   it("deletes every registry table in order, then the login, and logs counts only", async () => {
     const f = fakeDataSource();
@@ -268,16 +280,8 @@ describe("AccountDeletionService", () => {
     const f = fakeDataSource();
     // The account is erased through one instance; a second instance (another process) has an
     // empty cache and must find the tombstone in the database once, then answer from memory.
-    await new AccountDeletionService(
-      f.ds as never,
-      identity,
-      new LoggingBankConsentRevoker(),
-    ).deleteAccount("user_A");
-    const other = new AccountDeletionService(
-      f.ds as never,
-      identity,
-      new LoggingBankConsentRevoker(),
-    );
+    await onFake(f).deleteAccount("user_A");
+    const other = onFake(f);
     f.tombstoneRepo.exists.mockClear();
 
     await expect(other.isErased("user_A")).resolves.toBe(true);
@@ -287,15 +291,50 @@ describe("AccountDeletionService", () => {
     expect(f.tombstoneRepo.exists).toHaveBeenCalledTimes(1);
   });
 
+  it("never caches a no: an erasure by another process is seen on the very next lookup", async () => {
+    const f = fakeDataSource();
+    const service = onFake(f);
+    await expect(service.isErased("user_A")).resolves.toBe(false);
+    // Still no, from the table each time: a no is never remembered.
+    await expect(service.isErased("user_A")).resolves.toBe(false);
+    expect(f.tombstoneRepo.exists).toHaveBeenCalledTimes(2);
+    // Another instance (another process) erases the account.
+    await onFake(f).deleteAccount("user_A");
+    await expect(service.isErased("user_A")).resolves.toBe(true);
+  });
+
+  it("erasedLookup: the keyed hash to read, a cached yes once remembered, and the read keyed by that hash", async () => {
+    // A configured key, so the hash below is worked out independently of the service.
+    const configured = "k".repeat(64);
+    process.env[TOMBSTONE_KEY_ENV_VAR] = configured;
+    const exists = vi.fn(async () => false);
+    const service = overExists(exists);
+    const subjectHash = tombstoneSubjectHash(configured, "user_A");
+    expect(service.erasedLookup("user_A")).toEqual({ subjectHash });
+    await service.isErased("user_A");
+    expect(exists).toHaveBeenCalledWith({ where: { subjectHash } });
+    service.rememberErased("user_A");
+    expect(service.erasedLookup("user_A")).toEqual({ erased: true });
+    expect(service.erasedLookup("user_B")).toEqual({
+      subjectHash: tombstoneSubjectHash(configured, "user_B"),
+    });
+  });
+
+  it("with no tombstone key, answers not erased without any read", async () => {
+    process.env.NODE_ENV = "production";
+    delete process.env[TOMBSTONE_KEY_ENV_VAR];
+    // A read would say erased: the answer must come from the missing key, not the table.
+    const exists = vi.fn(async () => true);
+    const service = overExists(exists);
+    expect(service.erasedLookup("user_A")).toEqual({ erased: false });
+    await expect(service.isErased("user_A")).resolves.toBe(false);
+    expect(exists).not.toHaveBeenCalled();
+  });
+
   it("keeps at most 10,000 erased ids in memory and starts the cache again when it is full", async () => {
     // Every id has a tombstone here, so every lookup that reaches the database answers true.
     const exists = vi.fn(async () => true);
-    const ds = { getRepository: () => ({ exists }) };
-    const service = new AccountDeletionService(
-      ds as never,
-      identity,
-      new LoggingBankConsentRevoker(),
-    );
+    const service = overExists(exists);
 
     // 10,000 distinct ids: the cache holds 0, 1, ... 9,999 before each add, never 10,000, so it
     // is never cleared and ends up holding all 10,000.

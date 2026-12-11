@@ -44,11 +44,14 @@ describe("AuthGateService.answer", () => {
     });
     expect(query).toHaveBeenCalledTimes(1);
     const [sql, params] = query.mock.calls[0] ?? [];
-    expect(sql).toContain('FROM "account_deletion_tombstones" WHERE "subject_hash" = $1');
-    expect(sql).toContain('FROM "beta_members" WHERE "user_id" = $2 AND "removed_at" IS NULL');
-    expect(sql).toContain('FROM "terms_acceptances" WHERE "user_id" = $2');
-    expect(sql).toContain('"terms_version" = ANY($3::varchar[])');
-    expect(sql).toContain('"privacy_notice_version" = ANY($4::varchar[])');
+    // The whole statement: one SELECT, a column per question, nothing else.
+    expect(sql).toBe(
+      [
+        'SELECT EXISTS (SELECT 1 FROM "account_deletion_tombstones" WHERE "subject_hash" = $1) AS "erased",',
+        '       EXISTS (SELECT 1 FROM "beta_members" WHERE "user_id" = $2 AND "removed_at" IS NULL) AS "member",',
+        '       EXISTS (SELECT 1 FROM "terms_acceptances" WHERE "user_id" = $2 AND "terms_version" = ANY($3::varchar[]) AND "privacy_notice_version" = ANY($4::varchar[])) AS "termsAgreed"',
+      ].join("\n"),
+    );
     // The user id is sent once and shared by the two clauses keyed on it.
     expect(params).toEqual([HASH, USER, ["0.2"], ["0.7"]]);
   });
@@ -110,6 +113,16 @@ describe("AuthGateService.answer", () => {
     expect(sql).not.toContain("account_deletion_tombstones");
     expect(sql).not.toContain("terms_acceptances");
     expect(params).toEqual([USER]);
+  });
+
+  it("leaves the terms out when not asked, answering false even with a cached yes", async () => {
+    const { gate, query, terms } = gateWith({ terms: { agreed: true }, row: { member: true } });
+    await expect(
+      gate.answer(USER, { erased: true, member: true, terms: false }, NOW),
+    ).resolves.toEqual({ erased: false, member: true, termsAgreed: false });
+    expect(terms.termsLookup).not.toHaveBeenCalled();
+    const [sql] = query.mock.calls[0] ?? [];
+    expect(sql).not.toContain("terms_acceptances");
   });
 
   it("never asks the beta for an empty user id", async () => {

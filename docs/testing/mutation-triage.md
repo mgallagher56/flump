@@ -4449,3 +4449,47 @@ Review round (recorded rows only, per-month difference): `--mutate src/snapshot-
 | L757, L763                            | ConditionalExpression `balanceAtFixEndGbp !== null`, `termYears !== null` → `true`                     | Equivalent        | `selectRateChange` sets a fix-end date only with its balance; `null > 0` is false                                                                                                            |
 | L852, L954                            | ConditionalExpression `propertyPriceGbp === null` → `false`                                            | Equivalent        | `!(null > 0)` is true, so the price prompt and refusal still follow                                                                                                                          |
 | L884, L885                            | OptionalChaining `fromEstimate.low?.status` → `.status`                                                | Equivalent        | Reached only once both ends have a result, so neither is null                                                                                                                                |
+
+## AuthGate: one round trip for the AuthGuard (11 December 2026)
+
+Measured with `bunx stryker run --force --mutate "src/auth/auth.guard.ts,src/auth/auth-gate.ts,src/auth/beta-access.ts,src/modules/profile/auth-gate.service.ts,src/modules/privacy/account-deletion.service.ts,src/modules/profile/terms-acceptance.service.ts,src/modules/agent/mcp-token.service.ts"` in `apps/backend` (unit project only). Only the lines this change added or moved are listed. `beta-access.ts` has no surviving fault. The `mcp-token.service.ts` survivors on L41 to L52 and L90 sit on lines this change did not touch.
+
+#### `src/auth/auth-gate.ts`
+
+| Line | Fault                                  | Class      | Reason                                                                                                                                             |
+| ---- | -------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L34  | StringLiteral `""` (`AUTH_GATE` token) | Equivalent | A Nest injection token: the provider, `@Inject` and `moduleRef.get` all use the exported constant, and no other provider is registered under `""`. |
+
+#### `src/auth/auth.guard.ts`
+
+| Line | Fault                                                 | Class      | Reason                                                                                                                                            |
+| ---- | ----------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L21  | ObjectLiteral `{}`; BooleanLiteral `true` (`NO_GATE`) | Equivalent | With no gate, a route that needs the terms answers 503 before `termsAgreed` is read, and an empty object's missing fields are falsy like `false`. |
+| L45  | OptionalChaining `this.moduleRef.get` (gate lookup)   | Equivalent | Without a ModuleRef the call throws, the catch sets the gate to null, which is what the `?.` path gives.                                          |
+| L61  | OptionalChaining `scheme.toLowerCase`                 | Equivalent | `split` always returns at least one element, so `scheme` is always a string.                                                                      |
+
+#### `src/modules/profile/auth-gate.service.ts`
+
+| Line           | Fault                                                          | Class      | Reason                                                                                                                                  |
+| -------------- | -------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| L95; L99; L100 | OptionalChaining `row.erased`, `row.member`, `row.termsAgreed` | Equivalent | A `SELECT` of expressions with no `FROM` always returns exactly one row, so `row` is never undefined (`auth-gate.integration.spec.ts`). |
+
+#### `src/modules/profile/terms-acceptance.service.ts`
+
+| Line | Fault                                                            | Class             | Reason                                                                                                                              |
+| ---- | ---------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| L129 | ConditionalExpression `true` (the `until !== undefined` operand) | Equivalent        | `undefined > n` is false, so a user with no cached yes still gets the versions to read.                                             |
+| L132 | CallExpression (the expired entry's `delete` removed)            | Not worth killing | Only memory and eviction order change: an expired entry is never answered from, and `rememberAgreed` sets it again on the next yes. |
+| L143 | ConditionalExpression `true` (`oldest !== undefined`)            | Equivalent        | Reached only when the cache holds 10,000 entries, so the first key always exists.                                                   |
+
+#### `src/modules/privacy/account-deletion.service.ts`
+
+| Line         | Fault                                    | Class             | Reason                                                                                                                                            |
+| ------------ | ---------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L118 to L134 | Every fault in `isErasedForWrite` (NoCo) | Not worth killing | Needs a fenced transaction on real Postgres; `user-data-write-fence.integration.spec.ts` covers it in the db project, which Stryker does not run. |
+
+#### `src/modules/agent/mcp-token.service.ts`
+
+| Line | Fault                                               | Class      | Reason                                                                                        |
+| ---- | --------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| L63  | ConditionalExpression `true` (`expiresAt !== null`) | Equivalent | `new Date(null)` is the epoch, which is never after now, so the token is not live either way. |

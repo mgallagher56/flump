@@ -371,18 +371,26 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
     }
   });
 
+  // A fixed clock, so "at its expiry" is the exact instant (not live: `>` not `>=`).
+  const CLOCK = new Date("2026-12-11T12:00:00.000Z");
   it.each([
-    ["revoked", { revokedAt: new Date(Date.now() - 1000) }],
-    ["expired", { expiresAt: new Date(Date.now() - 1000) }],
-  ])("leaves a %s token to its own refusal, never asking to agree", async (_label, over) => {
-    const gate = fakeAuthGate({ agreed: [] });
-    const service = new McpTokenService(
-      { findOne: vi.fn().mockResolvedValue({ ...row, ...over }) } as never,
-      gate,
-    );
-    expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
-    // The terms were not asked at all.
-    expect(gate.asked.map(({ ask }) => ask.terms)).toEqual([false]);
+    ["revoked", { revokedAt: new Date(CLOCK.getTime() - 1000) }],
+    ["expired", { expiresAt: new Date(CLOCK.getTime() - 1000) }],
+    ["at its expiry instant", { expiresAt: CLOCK }],
+  ])("leaves a token %s to its own refusal, never asking to agree", async (_label, over) => {
+    vi.useFakeTimers({ now: CLOCK, toFake: ["Date"] });
+    try {
+      const gate = fakeAuthGate({ agreed: [] });
+      const service = new McpTokenService(
+        { findOne: vi.fn().mockResolvedValue({ ...row, ...over }) } as never,
+        gate,
+      );
+      expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
+      // The terms were not asked at all.
+      expect(gate.asked.map(({ ask }) => ask.terms)).toEqual([false]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns the token of an owner who has agreed", async () => {

@@ -1500,7 +1500,7 @@
     "apps/backend/src/modules/invoicing/invoicing-versioned-writes.integration.spec.ts": 3,
     "apps/backend/src/modules/invoicing/invoicing.service.spec.ts": 19,
     "apps/backend/src/modules/module-boot.spec.ts": 4,
-    "apps/backend/src/modules/privacy/account-deletion.service.spec.ts": 15,
+    "apps/backend/src/modules/privacy/account-deletion.service.spec.ts": 14,
     "apps/backend/src/modules/privacy/account-deletion.service.ts": 1,
     "apps/backend/src/modules/privacy/account-export.service.spec.ts": 2,
     "apps/backend/src/modules/privacy/account-export.service.ts": 2,
