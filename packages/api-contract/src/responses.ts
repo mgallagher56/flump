@@ -72,3 +72,4 @@ export {
   TaxRecordListResponse,
   TaxRecordResponse,
 } from "./domains/tax.js";
+export { WorkspaceResponse } from "./domains/workspace.js";

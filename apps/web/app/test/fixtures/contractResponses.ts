@@ -127,6 +127,14 @@ export const taxRecordFixture = {
   updatedAt: "2026-01-11T08:30:00.000Z",
 };
 
+/** GET /workspace: the same rows as the list fixtures, each list complete (no next cursor). */
+export const workspaceFixture = {
+  profile: profileFixture,
+  accounts: { items: [accountWithDetailsFixture], nextCursor: null },
+  budgetEntries: { items: [budgetEntryFixture], nextCursor: null },
+  taxRecords: { items: [taxRecordFixture], nextCursor: null },
+};
+
 export const bankConnectionFixture = {
   id: "0b7e9d10-2c4f-4a8b-b1d2-3e4f5a6b7c8d",
   institutionId: "monzo",

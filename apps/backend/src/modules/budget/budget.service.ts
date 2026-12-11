@@ -7,6 +7,7 @@ import type {
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { withVersionClaim } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
@@ -43,8 +44,13 @@ export class BudgetService {
   ) {}
 
   /** One keyset page of the user's entries; the entity's numeric transformer returns `amount` as a number. */
-  async listEntries(userId: string, page: PageRequest): Promise<Page<BudgetEntry>> {
-    const qb = this.budgetEntryRepository
+  /** One keyset page of the user's entries; `manager` runs it inside a caller's transaction. */
+  async listEntries(
+    userId: string,
+    page: PageRequest,
+    manager?: EntityManager,
+  ): Promise<Page<BudgetEntry>> {
+    const qb = (manager?.getRepository(BudgetEntry) ?? this.budgetEntryRepository)
       .createQueryBuilder("b")
       .where("b.userId = :userId", { userId });
     return keysetPage(qb, BUDGET_ORDER, page);

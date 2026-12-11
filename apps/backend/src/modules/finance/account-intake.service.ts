@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
@@ -178,20 +179,22 @@ export class AccountIntakeService implements IAccountIntake {
   /**
    * One page of the user's accounts (BE-09, M-API1), each with the monthly history `details` asks
    * for (system audit slice 9, DB-12): `all` every month oldest first (the default), `latest` the
-   * newest recorded month only, `none` no history and no second query.
+   * newest recorded month only, `none` no history and no second query. `manager` runs the reads
+   * inside a caller's transaction (the workspace read, `modules/workspace`).
    */
   async listAccounts(
     userId: string,
     page: PageRequest,
     details: AccountDetailsOption = "all",
+    manager?: EntityManager,
   ): Promise<Page<AccountWithDetails>> {
-    const qb = this.accountRepository
-      .createQueryBuilder("a")
-      .where("a.userId = :userId", { userId });
+    const accounts = manager?.getRepository(Account) ?? this.accountRepository;
+    const qb = accounts.createQueryBuilder("a").where("a.userId = :userId", { userId });
     const { items, nextCursor } = await keysetPage(qb, ACCOUNT_ORDER, page);
     const rows = await this.historyFor(
       items.map((a) => a.id),
       details,
+      manager?.getRepository(AccountDetail) ?? this.accountDetailRepository,
     );
     const byAccount = new Map<string, Array<AccountDetail>>();
     for (const d of rows) {
@@ -211,17 +214,18 @@ export class AccountIntakeService implements IAccountIntake {
   private async historyFor(
     accountIds: Array<string>,
     details: AccountDetailsOption,
+    detailRepository: Repository<AccountDetail>,
   ): Promise<Array<AccountDetail>> {
     if (accountIds.length === 0 || details === "none") {
       return [];
     }
     if (details === "all") {
-      return this.accountDetailRepository.find({
+      return detailRepository.find({
         where: { accountId: In(accountIds) },
         order: { year: "ASC", month: "ASC" },
       });
     }
-    return this.accountDetailRepository
+    return detailRepository
       .createQueryBuilder("d")
       .distinctOn(["d.accountId"])
       .where("d.accountId IN (:...accountIds)", { accountIds })

@@ -14,6 +14,7 @@ import {
   jsonResponse,
   profileFixture,
   taxRecordFixture,
+  workspaceFixture,
 } from "~/test/fixtures/contractResponses";
 import {
   backendFetch,
@@ -91,6 +92,9 @@ const routeBackend = (url: string): Promise<Response> => {
   if (url.includes("/v1/bank-connections")) {
     return Promise.resolve(jsonResponse([bankConnectionFixture]));
   }
+  if (url.includes("/v1/workspace")) {
+    return Promise.resolve(jsonResponse(workspaceFixture));
+  }
   return Promise.resolve(new Response("Not found", { status: 404 }));
 };
 
@@ -102,6 +106,8 @@ const profileCalls = () =>
       ([url, init]) =>
         String(url).endsWith("/v1/user-profile") && (init?.method ?? "GET") === "GET",
     );
+/** Every URL the stubbed fetch has been called with. */
+const fetchedUrls = () => vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url));
 const readProfile = () =>
   backendFetch("/user-profile", { accessToken: "test_token_123", schema: UserProfileResponse });
 
@@ -145,13 +151,14 @@ describe("backend-client.server", () => {
     const calls = () => vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url));
     const count = (path: string) => calls().filter((u) => u.includes(`/v1${path}`)).length;
 
-    it("reads each table once, returns the rows and builds the picture from them", async () => {
+    it("reads every table in one workspace call, returns the rows and builds the picture from them", async () => {
       const result = await loadWorkspacePicture(loaderArgs());
 
-      expect(count("/accounts")).toBe(1);
-      expect(count("/user-profile")).toBe(1);
-      expect(count("/budget-entries")).toBe(1);
-      expect(count("/tax-records")).toBe(1);
+      expect(count("/workspace")).toBe(1);
+      expect(count("/accounts")).toBe(0);
+      expect(count("/user-profile")).toBe(0);
+      expect(count("/budget-entries")).toBe(0);
+      expect(count("/tax-records")).toBe(0);
       expect(count("/bank-connections")).toBe(0);
       expect(count("/account-details")).toBe(0);
       // The contract fills defaults (ownership, sharePercent), so compare the fixture fields.
@@ -344,7 +351,7 @@ describe("backend-client.server", () => {
       globalThis.fetch = vi.fn().mockImplementation((url: string) => routeBackend(url));
     });
 
-    it("answers the root loader and the picture page from one call, even one after the other", async () => {
+    it("makes two calls for a picture page: the shell's profile and the workspace", async () => {
       const args = loaderArgs();
       await runWithRequestId("req-page-1", async () => {
         // The gates and root loader read first (middleware runs before loaders) ...
@@ -354,6 +361,10 @@ describe("backend-client.server", () => {
         expect(page.userProfile).toEqual(rootProfile);
       });
       expect(profileCalls()).toHaveLength(1);
+      // The whole page: the shell's profile and the picture's one workspace read, nothing else.
+      expect(
+        vi.mocked(globalThis.fetch).mock.calls.map(([url]) => new URL(String(url)).pathname),
+      ).toEqual(["/v1/user-profile", "/v1/workspace"]);
     });
 
     it("reads again after a write in the same request", async () => {
@@ -482,13 +493,16 @@ describe("backend-client.server", () => {
         receiptMimeType: "application/pdf",
         hasReceipt: true,
       };
-      globalThis.fetch = vi
-        .fn()
-        .mockImplementation((url: string) =>
-          url.includes("/v1/tax-records")
-            ? Promise.resolve(jsonResponse([record]))
-            : routeBackend(url),
-        );
+      globalThis.fetch = vi.fn().mockImplementation((url: string) =>
+        url.includes("/v1/workspace")
+          ? Promise.resolve(
+              jsonResponse({
+                ...workspaceFixture,
+                taxRecords: { items: [record], nextCursor: null },
+              }),
+            )
+          : routeBackend(url),
+      );
       const result = await loadWorkspacePicture(args());
       expect(result.taxRecords[0]).toMatchObject({
         notes: "Letting agent statement",
@@ -519,17 +533,80 @@ describe("backend-client.server", () => {
       globalThis.fetch = vi
         .fn()
         .mockImplementation((url: string) =>
-          Promise.resolve(
-            url.includes("/v1/budget-entries")
-              ? new Response("boom", { status: 500 })
-              : url.includes("/v1/user-profile")
-                ? jsonResponse(profileFixture)
-                : jsonResponse([]),
-          ),
+          url.includes("/v1/workspace")
+            ? Promise.resolve(new Response("boom", { status: 500 }))
+            : routeBackend(url),
         );
       const err = await routeErrorOf(loadWorkspacePicture(args()));
       expect(err.init?.status).toBe(502);
-      expect(err.data.endpoint).toBe("/budget-entries");
+      expect(err.data.endpoint).toBe("/workspace");
+    });
+
+    describe("a list over its page size", () => {
+      const second = { ...accountWithDetailsFixture, id: "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a" };
+      const secondEntry = { ...budgetEntryFixture, id: "8e7d6c5b-4a39-4281-8f6e-5d4c3b2a1908" };
+      const secondRecord = { ...taxRecordFixture, id: "7d6c5b4a-3928-4170-8e5d-4c3b2a190807" };
+      const overflowing = {
+        ...workspaceFixture,
+        accounts: { items: [accountWithDetailsFixture], nextCursor: "acc-c2" },
+        budgetEntries: { items: [budgetEntryFixture], nextCursor: "bud-c2" },
+        taxRecords: { items: [taxRecordFixture], nextCursor: "tax-c2" },
+      };
+
+      it("reads the rest of each from its list route, from the workspace's cursor, in order", async () => {
+        globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+          if (url.includes("/v1/workspace")) {
+            return Promise.resolve(jsonResponse(overflowing));
+          }
+          if (url.includes("/v1/accounts?cursor=acc-c2")) {
+            return Promise.resolve(jsonResponse([second]));
+          }
+          if (url.includes("/v1/budget-entries?cursor=bud-c2")) {
+            return Promise.resolve(jsonResponse([secondEntry]));
+          }
+          if (url.includes("/v1/tax-records?cursor=tax-c2")) {
+            return Promise.resolve(jsonResponse([secondRecord]));
+          }
+          return Promise.resolve(new Response("Not found", { status: 404 }));
+        });
+        const result = await loadWorkspacePicture(args());
+        expect(result.accounts.map((a: { id: string }) => a.id)).toEqual([
+          accountWithDetailsFixture.id,
+          second.id,
+        ]);
+        // Both accounts' monthly rows: the fixture's one each.
+        expect(result.accountDetails).toHaveLength(2);
+        expect(result.budgetEntries.map((e: { id: string }) => e.id)).toEqual([
+          budgetEntryFixture.id,
+          secondEntry.id,
+        ]);
+        expect(result.taxRecords.map((r: { id: string }) => r.id)).toEqual([
+          taxRecordFixture.id,
+          secondRecord.id,
+        ]);
+        // One workspace call, then one page from each list route (accounts read once).
+        expect(fetchedUrls().filter((u) => u.includes("/v1/workspace"))).toHaveLength(1);
+        expect(fetchedUrls().filter((u) => u.includes("/v1/accounts"))).toHaveLength(1);
+        expect(fetchedUrls().filter((u) => u.includes("/v1/budget-entries"))).toHaveLength(1);
+        expect(fetchedUrls().filter((u) => u.includes("/v1/tax-records"))).toHaveLength(1);
+      });
+
+      it("fails the page, never shows a short list, when the rest cannot be read", async () => {
+        globalThis.fetch = vi
+          .fn()
+          .mockImplementation((url: string) =>
+            Promise.resolve(
+              url.includes("/v1/workspace")
+                ? jsonResponse(overflowing)
+                : url.includes("/v1/budget-entries")
+                  ? new Response("boom", { status: 500 })
+                  : jsonResponse([]),
+            ),
+          );
+        const err = await routeErrorOf(loadWorkspacePicture(args()));
+        expect(err.init?.status).toBe(502);
+        expect(err.data.endpoint).toBe("/budget-entries");
+      });
     });
   });
 });

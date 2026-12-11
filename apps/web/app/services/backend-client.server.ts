@@ -7,6 +7,7 @@ import {
   SnapshotCheckInsResponse,
   TaxRecordListResponse,
   UserProfileResponse,
+  WorkspaceResponse,
 } from "@flump/api-contract";
 import { loadFinancialPicture } from "@flump/finance-engine";
 import type {
@@ -544,33 +545,56 @@ export interface WorkspacePicture extends WorkspaceSnapshot {
   picture: FinancialPicture | null;
 }
 
+/** A workspace list with the rest of its rows, read from its list route when there are more. */
+async function complete<T>(
+  list: { items: Array<T>; nextCursor?: string | null },
+  rest: (cursor: string) => Promise<Array<T>>,
+): Promise<Array<T>> {
+  return list.nextCursor ? [...list.items, ...(await rest(list.nextCursor))] : list.items;
+}
+
 /**
  * The rows the picture is built from, read from the backend with the caller's own token, so the
- * backend scopes every list to that user. Accounts carry their monthly rows (M24), so the
- * details come from the same response and the accounts are fetched once. The profile is the
- * request's one read (`DEDUPED_GETS`): the gates and the root loader have usually made it already.
+ * backend scopes every list to that user. One call, `GET /workspace`: the profile and every list
+ * from one read-only transaction, so the rows agree with each other. Each list is its list route's
+ * first page; when the backend says there is more (`nextCursor`), the rest comes from that list
+ * route, so a user over a page size never gets a short list. Accounts carry their monthly rows
+ * (M24), so the details come from the same response.
  */
 function backendPictureSource(accessToken: string, signal: AbortSignal): PictureRowSource {
+  let workspace: Promise<WorkspaceResponse> | undefined;
+  const read = () =>
+    (workspace ??= backendFetch("/workspace", { accessToken, signal, schema: WorkspaceResponse }));
+  const opts = { accessToken, signal };
   let accounts: Promise<AccountListResponse> | undefined;
-  const loadAccounts = () => {
-    accounts ??= backendFetchAll("/accounts", { accessToken, signal, schema: AccountListResponse });
-    return accounts;
-  };
+  const loadAccounts = () =>
+    (accounts ??= read().then(({ accounts: list }) =>
+      complete(list, (cursor) =>
+        backendFetchAll("/accounts", { ...opts, schema: AccountListResponse, query: { cursor } }),
+      ),
+    ));
   const source: PictureRowSource = {
-    profile: () =>
-      backendFetch("/user-profile", { accessToken, signal, schema: UserProfileResponse }),
+    profile: async () => (await read()).profile,
     accounts: loadAccounts,
     accountDetails: async () => (await loadAccounts()).flatMap((a) => a.details || []),
-    budgetEntries: () =>
-      backendFetchAll("/budget-entries", { accessToken, signal, schema: BudgetEntryListResponse }),
+    budgetEntries: async () =>
+      complete((await read()).budgetEntries, (cursor) =>
+        backendFetchAll("/budget-entries", {
+          ...opts,
+          schema: BudgetEntryListResponse,
+          query: { cursor },
+        }),
+      ),
     // The contract infers its nullable fields as optional; the engine row holds null for each.
     taxRecords: async () =>
       (
-        await backendFetchAll("/tax-records", {
-          accessToken,
-          signal,
-          schema: TaxRecordListResponse,
-        })
+        await complete((await read()).taxRecords, (cursor) =>
+          backendFetchAll("/tax-records", {
+            ...opts,
+            schema: TaxRecordListResponse,
+            query: { cursor },
+          }),
+        )
       ).map((record) => ({
         ...record,
         endDate: record.endDate ?? null,

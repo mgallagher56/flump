@@ -11,5 +11,7 @@ import { BudgetService } from "./budget.service";
   imports: [TypeOrmModule.forFeature([BudgetEntry, UserProfile, Account])],
   controllers: [BudgetController],
   providers: [BudgetService],
+  // Read by the workspace read (modules/workspace), inside its transaction.
+  exports: [BudgetService],
 })
 export class BudgetModule {}

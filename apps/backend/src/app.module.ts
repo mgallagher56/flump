@@ -40,6 +40,7 @@ import { balanceHandler } from "./modules/snapshots/balance-change.handler";
 import { SnapshotsModule } from "./modules/snapshots/snapshots.module";
 import { taxRecordHandler } from "./modules/tax/tax-record-change.handler";
 import { TaxModule } from "./modules/tax/tax.module";
+import { WorkspaceModule } from "./modules/workspace/workspace.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
 import { NoStoreInterceptor } from "./security/no-store.interceptor";
@@ -90,6 +91,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     RetirementModule,
     BudgetModule,
     TaxModule,
+    WorkspaceModule,
     InvoicingModule,
     SnapshotsModule,
     ImportsModule,

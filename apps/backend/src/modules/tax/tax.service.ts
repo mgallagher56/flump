@@ -9,6 +9,7 @@ import { decryptReceiptData, encryptReceiptData, isEncryptedToken } from "@flump
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { withVersionClaim } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
@@ -157,9 +158,13 @@ export class TaxService {
     });
   }
 
-  /** One keyset page of the user's records. */
-  async listRecords(userId: string, page: PageRequest): Promise<Page<TaxRecord>> {
-    const qb = this.taxRecordRepository
+  /** One keyset page of the user's records; `manager` runs it inside a caller's transaction. */
+  async listRecords(
+    userId: string,
+    page: PageRequest,
+    manager?: EntityManager,
+  ): Promise<Page<TaxRecord>> {
+    const qb = (manager?.getRepository(TaxRecord) ?? this.taxRecordRepository)
       .createQueryBuilder("t")
       .where("t.userId = :userId", { userId });
     return keysetPage(qb, TAX_ORDER, page);

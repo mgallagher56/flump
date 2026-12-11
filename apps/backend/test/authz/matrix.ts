@@ -21,7 +21,8 @@ export type MatrixRow =
         | "snapshots"
         | "imports"
         | "beta"
-        | "household";
+        | "household"
+        | "workspace";
     }
   | { status: "public"; reason: string; spec?: "mcp" };
 
@@ -35,6 +36,7 @@ const snapshots = { status: "covered", spec: "snapshots" } as const;
 const imports = { status: "covered", spec: "imports" } as const;
 const beta = { status: "covered", spec: "beta" } as const;
 const household = { status: "covered", spec: "household" } as const;
+const workspace = { status: "covered", spec: "workspace" } as const;
 const mcpTransport = {
   status: "public",
   reason: "MCP transport, authenticates with a PAT itself (authz.mcp.spec.ts)",
@@ -173,6 +175,9 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /household/sharing": household,
   "POST /household/leave": household,
   "GET /household/joint-summary": household,
+
+  // The picture's rows in one read (profile, accounts, budget, tax): the caller's own only.
+  "GET /workspace": workspace,
 };
 
 /** Routes allowed to carry no AuthGuard. Anything else without one fails the meta-test. */

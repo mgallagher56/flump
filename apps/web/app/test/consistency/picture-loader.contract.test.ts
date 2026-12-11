@@ -4,7 +4,7 @@
  * halves, and together they say the AI and the web pages cannot drift apart.
  *
  * - This file, web half: for every persona, the web's real `loadWorkspacePicture`, reading the
- *   persona's rows as backend JSON through a stubbed `fetch` and parsing them with the strict
+ *   persona's rows as backend JSON (GET /workspace) through a stubbed `fetch` and parsing them with the strict
  *   `@flump/api-contract` schemas, builds exactly the picture the engine's `loadFinancialPicture`
  *   builds from an in-memory source over the same rows at the same `asOf`.
  * - packages/mcp/src/__tests__/consistency.test.ts, MCP half: every AI read tool and the context
@@ -254,11 +254,21 @@ function toContractTaxRecords(p: PersonaFixture) {
 
 /** A `fetch` stub that serves one persona as the v1 backend would. */
 function personaFetch(p: PersonaFixture) {
-  const bodies: Record<string, unknown> = {
+  const lists = {
     "/v1/accounts": toContractAccounts(p),
-    "/v1/user-profile": toContractProfile(p),
     "/v1/budget-entries": toContractBudget(p),
     "/v1/tax-records": toContractTaxRecords(p),
+  };
+  const bodies: Record<string, unknown> = {
+    ...lists,
+    "/v1/user-profile": toContractProfile(p),
+    // The picture's one read: the same rows, each list whole.
+    "/v1/workspace": {
+      profile: toContractProfile(p),
+      accounts: { items: lists["/v1/accounts"], nextCursor: null },
+      budgetEntries: { items: lists["/v1/budget-entries"], nextCursor: null },
+      taxRecords: { items: lists["/v1/tax-records"], nextCursor: null },
+    },
   };
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(
