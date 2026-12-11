@@ -84,9 +84,9 @@ export function OutboxProvider({
       if (showing || event.type !== "updated" || event.action.type !== "success") {
         return;
       }
-      // Matched by hash: the cache's event carries its key untyped.
-      const hash: string = event.query.queryHash;
-      const queryKey = outbox.shownKeys().find((key) => hashKey(key) === hash);
+      // Looked up by the cache's own key hash: the event carries its key untyped.
+      const shown = new Map(outbox.shownKeys().map((key) => [hashKey(key), key]));
+      const queryKey = shown.get(event.query.queryHash);
       if (!queryKey) {
         return;
       }
