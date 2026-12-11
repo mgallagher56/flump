@@ -68,6 +68,9 @@ export const USER_DATA_TABLES = [
   // their first sign-in, so no agreement is recorded that a person did not make.
   "terms_acceptances",
   "mcp_tokens",
+  // Send feedback notes (user_id is a plain column, no foreign key). Cleared so a reseed starts
+  // with an empty feedback inbox.
+  "feedback_reports",
   // BE-09 stored create responses for Idempotency-Key retries (they echo the rows they created).
   "idempotency_keys",
   "work_log_entries",

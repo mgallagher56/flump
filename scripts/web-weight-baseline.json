@@ -70,7 +70,7 @@
     "routes/app.feedback": {
       "baseline": {
         "firstLoadJsGzip": 281480,
-        "cssGzip": 45236
+        "cssGzip": 41406
       }
     },
     "routes/app.imports._index": {
