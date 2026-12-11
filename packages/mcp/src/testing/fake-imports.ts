@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { WRITE_STAGE_SCOPE } from "../auth/scopes.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { FlumpToolError } from "../errors.js";
-import { MAX_IMPORT_ROWS } from "../tools/write/common.js";
+import { MAX_ACCOUNT_CHANGES, MAX_IMPORT_ROWS } from "../tools/write/common.js";
 import type {
   McpImportBatch,
   McpImportProvider,
@@ -288,6 +288,12 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       }
       if (changes.size > MAX_IMPORT_ROWS) {
         throw new FlumpToolError("LIMIT_EXCEEDED", `At most ${MAX_IMPORT_ROWS} rows per import.`);
+      }
+      if ([...changes.values()].filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
+        throw new FlumpToolError(
+          "LIMIT_EXCEEDED",
+          `At most ${MAX_ACCOUNT_CHANGES} account edits and deletes per import.`,
+        );
       }
       batch.changes = changes;
       batch.keys.add(input.idempotencyKey);

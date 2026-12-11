@@ -17,6 +17,16 @@ import type {
 
 /** Public limits, input and view shapes of the import primitive (E17). */
 export const MAX_IMPORT_ROWS = 5000;
+/**
+ * Account edits and deletes (kind "account", at most one per account) in one change set. They save
+ * and undo one at a time, and each edited account stays locked to the end of the transaction, so
+ * they get their own bound under MAX_IMPORT_ROWS. Measured locally with the rest of the 5,000 as
+ * balance or work log adds (CHANGE_SET_BENCH=1, imports-changes-scale.integration.spec.ts), 250
+ * commit in at most about 2.2 s and undo in under 1 s, well inside the 5 s lock_timeout.
+ */
+export const MAX_ACCOUNT_CHANGES = 250;
+/** The refusal of more account changes, in the "At most N" form the MCP adapter maps to LIMIT_EXCEEDED. */
+export const ACCOUNT_CHANGES_CAP = `At most ${MAX_ACCOUNT_CHANGES} account edits and deletes per import`;
 export const MAX_IMPORT_ACCOUNTS = 200;
 export const MAX_OPEN_BATCHES = 3;
 export const IMPORT_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;

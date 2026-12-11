@@ -420,6 +420,119 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       },
     );
 
+    /**
+     * `accounts` account changes (all edits or all deletes), filled to 5,000 changes with balance
+     * adds over twenty other accounts or with one balance add and work log adds: commits and
+     * undoes them, and reports how long the first balance's account stayed locked each time.
+     * Account changes (commitOrder -1) save and undo one at a time, so they set the change set's
+     * worst case, and the bound MAX_ACCOUNT_CHANGES.
+     */
+    const runAccounts = async (
+      accounts: number,
+      action: "edit" | "delete",
+      filler: "balance" | "work_log",
+    ) => {
+      const userId = `owner-accounts-${action}-${accounts}-${filler}`;
+      const savers: Array<{ id: string }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         SELECT $1, 'Saver ' || n, 'Saving', 900, 'GBP' FROM generate_series(1, $2::int) AS n
+         RETURNING id`,
+        [userId, filler === "balance" ? ACCOUNTS : 1],
+      );
+      const others: Array<{ id: string; updatedAt: Date }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         SELECT $1, 'Other ' || n, 'Saving', 100, 'GBP' FROM generate_series(1, $2::int) AS n
+         RETURNING id, updated_at AS "updatedAt"`,
+        [userId, accounts],
+      );
+      const balances = filler === "balance" ? 5000 - accounts : 1;
+      const workLogs = 5000 - accounts - balances;
+      const input: Array<StagedRow> = [
+        // Balance i goes to saver i % 20, in month i / 20 from January 2000 on.
+        ...Array.from({ length: balances }, (_, i): StagedRow => {
+          const month = Math.floor(i / savers.length);
+          const year = 2000 + Math.floor(month / 12);
+          return {
+            ref: `b${i}`,
+            kind: "balance",
+            action: "add",
+            fields: {
+              accountId: must(savers[i % savers.length], "saver").id,
+              month: `${year}-${String((month % 12) + 1).padStart(2, "0")}`,
+              value: 700,
+            },
+          };
+        }),
+        ...others.map((other, i): StagedRow =>
+          action === "edit"
+            ? {
+                ref: `acc${i}`,
+                kind: "account",
+                action: "edit",
+                targetId: other.id,
+                version: etagFor(other.updatedAt),
+                fields: { interestRate: 3 },
+              }
+            : {
+                ref: `acc${i}`,
+                kind: "account",
+                action: "delete",
+                targetId: other.id,
+                version: etagFor(other.updatedAt),
+              },
+        ),
+        ...Array.from({ length: workLogs }, (_, i): StagedRow => ({
+          ref: `w${i}`,
+          kind: "work_log",
+          action: "add",
+          fields: { date: "2026-01-05", description: `Work ${i}`, hoursWorked: 1, hourlyRate: 50 },
+        })),
+      ];
+      const staging = await measure(userId, async (m) => {
+        const { accepted, errors } = await validateChanges(
+          CHANGE_HANDLERS_FOR_TESTS,
+          m,
+          userId,
+          [],
+          input,
+        );
+        expect(errors).toEqual([]);
+        return accepted;
+      });
+      const probed = must(savers[0], "saver").id;
+      const commit = await measureHeld(userId, probed, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
+      );
+      const undo = await measureHeld(userId, probed, (m) =>
+        revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+      );
+      expect(undo.result).toEqual({ restored: accounts, removed: balances + workLogs, kept: 0 });
+      return { commit, undo };
+    };
+
+    it.runIf(BENCH).each([
+      [100, "edit", "balance"],
+      [200, "edit", "balance"],
+      [250, "edit", "balance"],
+      [100, "delete", "balance"],
+      [200, "delete", "balance"],
+      [250, "delete", "balance"],
+      [250, "edit", "work_log"],
+      [500, "edit", "work_log"],
+      [250, "delete", "work_log"],
+      [500, "delete", "work_log"],
+    ] as const)(
+      "measures %i account %ss with %s adds to 5,000",
+      async (accounts, action, filler) => {
+        const { commit, undo } = await runAccounts(accounts, action, filler);
+        process.stderr.write(
+          `CHANGE_SET_BENCH accounts (${accounts} ${action}s, ${filler} adds): ` +
+            `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
+            `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms\n`,
+        );
+      },
+    );
+
     it.runIf(BENCH)(
       "measures one balance add with 4,999 account edits, and the account's lock",
       async () => {

@@ -399,6 +399,13 @@ describe("validateChanges", () => {
   });
 });
 
+/** An account change for the cap test: edits and deletes in turn. */
+const accountChange = (i: number) => ({
+  ref: `a${i}`,
+  kind: "account",
+  action: i % 2 === 0 ? ("edit" as const) : ("delete" as const),
+});
+
 describe("parseStageChanges", () => {
   const change = { ref: "r", kind: "work_log", action: "add" as const };
 
@@ -410,6 +417,19 @@ describe("parseStageChanges", () => {
     expect(() =>
       parseStageChanges({ idempotencyKey: "key-12345", changes: [...at, change] }),
     ).toThrow(new BadRequestException("At most 5000 rows per import"));
+  });
+
+  it("refuses more than 250 account changes with their cap message, and allows 250", () => {
+    // 250 account changes and 4,750 others: the most a change set takes of each.
+    const others = Array.from({ length: 4750 }, (_, i) => ({ ...change, ref: `r${i}` }));
+    const at = [...Array.from({ length: 250 }, (_, i) => accountChange(i)), ...others];
+    expect(parseStageChanges({ idempotencyKey: "key-12345", changes: at }).changes).toHaveLength(
+      5000,
+    );
+    const over = [...Array.from({ length: 251 }, (_, i) => accountChange(i)), ...others.slice(1)];
+    expect(() => parseStageChanges({ idempotencyKey: "key-12345", changes: over })).toThrow(
+      new BadRequestException("At most 250 account edits and deletes per import"),
+    );
   });
 
   it("answers a batch id that is not a UUID as a missing import", () => {

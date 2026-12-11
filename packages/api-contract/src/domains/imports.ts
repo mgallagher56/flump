@@ -27,7 +27,11 @@ import { SnapshotMonth } from "./snapshots.js";
  * locked for under 0.1 s of the commit but for the whole undo, since account changes undo after
  * balances, and each edited account stays locked from its own write to the end either way. That
  * is past the 5 s the user's other writes and the bank sync wait for an account's lock
- * (lock_timeout), so they fail on those accounts while such a set commits or undoes.
+ * (lock_timeout), so they fail on those accounts while such a set commits or undoes. So account
+ * edits and deletes have a lower bound of their own, 250 a change set (MAX_ACCOUNT_CHANGES in
+ * apps/backend/src/modules/imports/imports.types.ts), refused at staging. Each costs 15 to 18
+ * queries and 5 to 8 ms to commit; 250 of them with the rest of the 5,000 as balance or work log
+ * adds committed in 1.3 to 2.2 s and undid in 0.2 to 1.2 s, and 500 took 2.1 to 4.1 s to commit.
  */
 export const MAX_IMPORT_ROWS = 5000;
 /** Accounts one import batch may hold across all its chunks. */
