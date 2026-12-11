@@ -88,6 +88,14 @@ export interface SessionDeps {
    * no cache ever outlives the session that saved it. Must not throw.
    */
   clearCache?(): Promise<void>;
+  /**
+   * Forgets the edits waiting to sync (`data/outbox.ts`, 11 December 2026). Runs with every wipe
+   * above, on a launch with no stored session, before every new sign-in, and when Flump says the
+   * person is not invited or the account is erased. Not when new terms wait to be accepted, nor when
+   * a re-sign-in brings back someone else: the session they belong to is still this one, and the
+   * file is sealed for its person. Must not throw.
+   */
+  clearEdits?(): Promise<void>;
 }
 
 export interface Session {
@@ -173,10 +181,20 @@ export function createSession(deps: SessionDeps): Session {
   /** Then the rest of what the device keeps for this person. Its failure stops nothing. */
   async function wipeRest() {
     await clearCache();
+    await clearEdits();
     try {
       await deps.wipeDevice?.();
     } catch {
       // The tokens are gone already; a flag or file left behind is swept on the next launch.
+    }
+  }
+
+  /** The waiting edits. Their failure stops nothing: the key is gone or the file never opens. */
+  async function clearEdits() {
+    try {
+      await deps.clearEdits?.();
+    } catch {
+      // A stand-in might throw; the real one never does.
     }
   }
 
@@ -265,6 +283,10 @@ export function createSession(deps: SessionDeps): Session {
   async function leaveData(event: SessionEvent) {
     dispatch(event);
     await clearCache();
+    // New terms to accept: the edits wait for the person, who is still this session's.
+    if (event.type !== "TERMS_REQUIRED") {
+      await clearEdits();
+    }
   }
 
   function refresh(): Promise<RefreshOutcome> {
@@ -335,6 +357,7 @@ export function createSession(deps: SessionDeps): Session {
     if (!stored) {
       // Nobody is signed in: a cache left by a wipe that failed, or a restored backup, goes now.
       await clearCache();
+      await clearEdits();
       return dispatch({ type: "NO_SESSION" });
     }
     const outcome = await refresh();
@@ -351,8 +374,9 @@ export function createSession(deps: SessionDeps): Session {
       return;
     }
     dispatch({ type: "SIGN_IN_STARTED" });
-    // Every sign-in starts with no saved figures, whoever signed in last.
+    // Every sign-in starts with no saved figures and no waiting edits, whoever signed in last.
     await clearCache();
+    await clearEdits();
     const startedAt = epoch;
     try {
       const { verifier, challenge } = await createPkce(deps.crypto);

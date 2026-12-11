@@ -15,6 +15,7 @@ import {
 import {
   cacheDirectory,
   deleteAsync,
+  documentDirectory,
   EncodingType,
   makeDirectoryAsync,
   moveAsync,
@@ -37,13 +38,27 @@ export const CACHE_FILE = "reads.sealed";
 /** IV then ciphertext then tag: 12 and 16 bytes, stated rather than left to the defaults. */
 export const SEALED_LAYOUT = { ivLength: 12, tagLength: 16 } as const;
 
+/**
+ * The edits waiting to sync (`outbox.ts`): under the app's documents folder, which the system never
+ * empties to make space, since an edit lost there is lost for good. A device backup may carry the
+ * file, but its key is "this device only", so it opens nowhere else.
+ */
+const OUTBOX_FOLDER = "outbox/";
+const OUTBOX_FILE = "edits.sealed";
+/** Bound into the edits' seal, so their file never opens as the read cache, nor the other way. */
+const OUTBOX_PURPOSE = "Flump waiting edits, format 1";
+
 /** Where the sealed file goes, under `cacheDirectory`; null when the platform gives none. */
-export function cacheFileUri(directory: string | null | undefined): string | null {
+export function cacheFileUri(
+  directory: string | null | undefined,
+  folder = CACHE_FOLDER,
+  file = CACHE_FILE,
+): string | null {
   if (!directory) {
     return null;
   }
   const base = directory.endsWith("/") ? directory : `${directory}/`;
-  return `${base}${CACHE_FOLDER}${CACHE_FILE}`;
+  return `${base}${folder}${file}`;
 }
 
 /**
@@ -114,4 +129,23 @@ export function createDeviceCacheStore(
     return null;
   }
   return createCacheStore({ box, file: createCacheFile(uri), store, accessible });
+}
+
+/** The waiting edits' sealed store, or null when the platform gives no documents folder. */
+export function createDeviceOutboxStore(
+  store: SecureStoreLike,
+  accessible: number,
+): CacheStore | null {
+  const uri = cacheFileUri(documentDirectory, OUTBOX_FOLDER, OUTBOX_FILE);
+  if (!uri) {
+    return null;
+  }
+  return createCacheStore({
+    box: createAesBox(),
+    file: createCacheFile(uri),
+    store,
+    accessible,
+    keyOf: "edits",
+    purpose: OUTBOX_PURPOSE,
+  });
 }

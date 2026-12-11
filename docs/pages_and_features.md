@@ -219,7 +219,8 @@ An Expo Router app for iOS and Android, rebuilt from late November to early Dece
 
 - **Hide amounts**: a switch on this phone, off by default, that draws a mask in place of every amount on Home and the Accounts list, and with them whether a figure is below zero (the labels, colours and test ids that would say so are neutral too). Other pages still show their figures.
 - **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher. On iOS the switcher snapshot is always covered. On Android, screenshots and the recents card are blocked while app lock or Hide amounts is on, or while a new AI connection token is on screen.
-- **Offline reading**: restored without a connection, most pages show the saved figures with their age and no editing. Self Assessment, Connect AI and onboarding need a connection.
+- **Offline reading**: restored without a connection, most pages show the saved figures with their age. Self Assessment, Connect AI and onboarding need a connection.
+- **Offline edits** (11 December 2026): offline, changes to budget entries (add and change) and to accounts (the quick balance update and the edit form) are kept sealed on the phone, marked "Not sent yet", and sent in the order made once Flump answers. A row changed on another device too is merged field by field; only the same field changed both ways shows in "Changes to check" with both values and a choice. Deletes, new accounts and the other pages still need a connection. Signing out says how many changes would be lost.
 - **Not on the phone yet**: linked and joint budget entries, imports review, invoicing, households and the AI connection's setup page open the website or are not offered.
 
 ---

@@ -5,6 +5,7 @@ import {
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
   OFFLINE_CACHE_KEY,
+  OUTBOX_KEY,
   SECTION_OPEN_KEY,
   THEME_KEY,
 } from "../device/storageKeys";
@@ -106,6 +107,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
       [MOTION_KEY, { keychainAccessible: 7 }],
       [DEVICE_LOCK_KEY, { keychainAccessible: 7 }],
       [OFFLINE_CACHE_KEY, { keychainAccessible: 7 }],
+      [OUTBOX_KEY, { keychainAccessible: 7 }],
       [HIDE_AMOUNTS_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 7 }],

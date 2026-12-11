@@ -46,7 +46,7 @@ import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberI
 import { ACCOUNT_FORM, DELETE_ACCOUNT } from "../../copy/accountForms";
 import { ACCOUNT, ACCOUNTS, TYPE_LABEL } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useAccounts } from "../../data/checkIn";
 import { useProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -207,6 +207,11 @@ interface AccountFormProps {
    * and Delete are off, and one line says saving needs a connection.
    */
   offline?: boolean;
+  /**
+   * Offline, with edits kept on the phone (11 December 2026): an edit of an account (not a home,
+   * whose save is one request for two rows, nor an add or a delete) saves and is sent on reconnect.
+   */
+  savesLater?: boolean;
   /** The stack header with the form's title (the route's `Stack.Screen`). */
   header?: (title: string) => ReactNode;
 }
@@ -226,7 +231,7 @@ function AccountForm(props: AccountFormProps) {
     return isHomeFormAccountType(mode.account.type) ? (
       <HomeAccountForm {...props} homeMode={{ kind: "edit", account: mode.account }} />
     ) : (
-      <TypedAccountForm {...props} />
+      <TypedAccountForm {...props} offline={props.offline === true && !props.savesLater} />
     );
   }
   if (addType === HOME_FORM_TYPE || addType === "Mortgage") {
@@ -273,9 +278,13 @@ function TypedAccountForm({
   onDeleted,
   onCancel,
   offline = false,
+  savesLater = false,
   header = () => null,
   onChooseHome,
 }: AccountFormProps & { onChooseHome?: (name: string) => void }) {
+  // Only an edit is kept to send later; an add offline still waits for the connection.
+  const later = savesLater && mode.kind === "edit";
+  const noSave = offline || (savesLater && !later);
   const form = useAccountForm({ mode, accounts, partnerMode, onSaved, onDeleted });
   const [confirming, setConfirming] = useState(false);
   const screenRef = useRef<ScreenHandle>(null);
@@ -290,8 +299,10 @@ function TypedAccountForm({
     <>
       {header(form.editing ? ACCOUNT_FORM.editTitle : ACCOUNT_FORM.addTitle)}
       <Screen edges={EDGES} keyboardAware ref={screenRef} testID="account-form">
-        {offline ? (
+        {noSave ? (
           <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID="account-form-offline" />
+        ) : later ? (
+          <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID="account-form-later" />
         ) : null}
         {form.alert ? (
           // useAccountForm reads it out on both platforms.
@@ -301,10 +312,10 @@ function TypedAccountForm({
         <Button
           label={form.editing ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
           pending={form.busy === "saving"}
-          disabled={offline}
+          disabled={noSave}
           testID="account-form-save"
           onPress={() => {
-            if (!offline) {
+            if (!noSave) {
               void form.save();
             }
           }}
@@ -320,7 +331,7 @@ function TypedAccountForm({
             label={ACCOUNT_FORM.delete}
             variant="dangerSubtle"
             pending={form.busy === "deleting"}
-            disabled={offline}
+            disabled={offline || savesLater}
             testID="account-form-delete"
             onPress={() => setConfirming(true)}
           />
@@ -336,7 +347,7 @@ function TypedAccountForm({
         tone="destructive"
         onConfirm={() => {
           setConfirming(false);
-          if (!offline) {
+          if (!offline && !savesLater) {
             void form.remove();
           }
         }}

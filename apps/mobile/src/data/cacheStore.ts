@@ -14,7 +14,7 @@
  */
 
 import type { SecureStoreLike } from "../auth/tokenStore";
-import { OFFLINE_CACHE_KEY } from "../device/storageKeys";
+import { OFFLINE_CACHE_KEY, OUTBOX_KEY } from "../device/storageKeys";
 
 /** AES-256-GCM over a base64 key (expo-crypto's AES calls in the app). */
 export interface SealingBox {
@@ -55,7 +55,33 @@ export interface CacheStore {
  * sealed for another purpose, an older format or another person does not open, even if every step
  * of a wipe had failed and the same key were still there.
  */
-const associatedFor = (owner: string) => utf8Encode(`Flump offline cache, format 2, ${owner}`);
+const associatedFor = (purpose: string, owner: string) => utf8Encode(`${purpose}, ${owner}`);
+
+/**
+ * One sealed file's AES key in the secure store. Each key is named in its own calls, not passed in
+ * as a string, so the value map's scanner (`scripts/lib/value-map-sources.ts`) finds where each is
+ * written: a key that arrives as a parameter cannot be followed.
+ */
+function sealingKey(
+  store: SecureStoreLike,
+  which: "reads" | "edits",
+  options: { keychainAccessible: number },
+) {
+  return which === "edits"
+    ? {
+        get: () => store.getItemAsync(OUTBOX_KEY, options),
+        set: (value: string) => store.setItemAsync(OUTBOX_KEY, value, options),
+        remove: () => store.deleteItemAsync(OUTBOX_KEY, options),
+      }
+    : {
+        get: () => store.getItemAsync(OFFLINE_CACHE_KEY, options),
+        set: (value: string) => store.setItemAsync(OFFLINE_CACHE_KEY, value, options),
+        remove: () => store.deleteItemAsync(OFFLINE_CACHE_KEY, options),
+      };
+}
+
+/** The read cache's purpose; the waiting edits (`outbox.ts`) seal under their own. */
+const READ_CACHE_PURPOSE = "Flump offline cache, format 2";
 
 export function createCacheStore(deps: {
   box: SealingBox;
@@ -63,8 +89,17 @@ export function createCacheStore(deps: {
   store: SecureStoreLike;
   /** expo-secure-store's WHEN_UNLOCKED_THIS_DEVICE_ONLY. */
   accessible: number;
+  /**
+   * Which sealed file this is, so which secure store key holds its AES key: the read cache's
+   * (`flump.offline-cache-key`) unless the waiting edits' (`flump.outbox-key`) is named.
+   */
+  keyOf?: "reads" | "edits";
+  /** Bound into every seal, so a file made for one purpose never opens as another. */
+  purpose?: string;
 }): CacheStore {
   const options = { keychainAccessible: deps.accessible };
+  const aesKey = sealingKey(deps.store, deps.keyOf ?? "reads", options);
+  const purpose = deps.purpose ?? READ_CACHE_PURPOSE;
   let queue: Promise<unknown> = Promise.resolve();
 
   /** Runs `step` after every call made before it, whatever they came to. */
@@ -76,12 +111,12 @@ export function createCacheStore(deps: {
 
   async function removeKey(): Promise<boolean> {
     try {
-      await deps.store.deleteItemAsync(OFFLINE_CACHE_KEY, options);
+      await aesKey.remove();
       return true;
     } catch {
       // As the refresh token: an empty value reads as no key.
       try {
-        await deps.store.setItemAsync(OFFLINE_CACHE_KEY, "", options);
+        await aesKey.set("");
         return true;
       } catch {
         return false;
@@ -107,7 +142,7 @@ export function createCacheStore(deps: {
   async function readNow(owner: string): Promise<string | null> {
     let key: string | null;
     try {
-      key = (await deps.store.getItemAsync(OFFLINE_CACHE_KEY, options)) || null;
+      key = (await aesKey.get()) || null;
     } catch {
       // A locked iPhone: nothing can be read now, and nothing is thrown away.
       return null;
@@ -127,7 +162,7 @@ export function createCacheStore(deps: {
       return null;
     }
     try {
-      return utf8Decode(await deps.box.open(key, sealed, associatedFor(owner)));
+      return utf8Decode(await deps.box.open(key, sealed, associatedFor(purpose, owner)));
     } catch {
       // Changed, truncated or sealed with another key: drop both.
       await wipeNow();
@@ -136,12 +171,14 @@ export function createCacheStore(deps: {
   }
 
   async function writeNow(text: string, owner: string): Promise<void> {
-    let key = (await deps.store.getItemAsync(OFFLINE_CACHE_KEY, options)) || null;
+    let key = (await aesKey.get()) || null;
     if (!key) {
       key = await deps.box.generateKey();
-      await deps.store.setItemAsync(OFFLINE_CACHE_KEY, key, options);
+      await aesKey.set(key);
     }
-    await deps.file.write(await deps.box.seal(key, utf8Encode(text), associatedFor(owner)));
+    await deps.file.write(
+      await deps.box.seal(key, utf8Encode(text), associatedFor(purpose, owner)),
+    );
   }
 
   return {

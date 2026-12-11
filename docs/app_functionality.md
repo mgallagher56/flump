@@ -58,7 +58,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 ### 1.9 Mobile app
 
-- `apps/mobile` is an Expo app for iOS and Android with the tabs Home, Accounts, Budget, Pay and More, covering the same pages as the web app (Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Mortgage estimates, Connect AI, Calculators, onboarding, the check-in and Settings). It adds phone-only choices: Hide amounts and App lock, and it shows saved figures offline. See section 4 of the catalog.
+- `apps/mobile` is an Expo app for iOS and Android with the tabs Home, Accounts, Budget, Pay and More, covering the same pages as the web app (Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Mortgage estimates, Connect AI, Calculators, onboarding, the check-in and Settings). It adds phone-only choices: Hide amounts and App lock, and it shows saved figures offline and keeps budget and account changes made offline, sending them when it reconnects. See section 4 of the catalog.
 
 ---
 

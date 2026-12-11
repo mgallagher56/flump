@@ -1,0 +1,841 @@
+/**
+ * Edits made offline (owner, 11 December 2026: "save offline edits locally and then re-sync when
+ * they come back online"). An edit made while the phone has no connection is kept here, sealed on
+ * this phone, shown at once in the screens that read it, and sent in the order made once Flump
+ * answers again.
+ *
+ * Rules it keeps:
+ * - Kept in a sealed file of its own (`cacheStore.ts`, its own key and purpose), never in the read
+ *   cache: that one is rewritten on every read and dropped after 7 days, and an edit must not be.
+ *   Cleared with the read cache on sign-out, session end, deletion and a new sign-in, so no edit
+ *   outlives the session that made it.
+ * - Sent one at a time, in the order made. A send that cannot reach Flump stops the run; the rest
+ *   wait for the next one. Nothing is retried in a loop.
+ * - A change to a row (`update`) carries the version the phone last read and the values it
+ *   replaced (`base`). The server refuses it (412) when the row changed elsewhere since. The row
+ *   is then read again and the edit merged field by field (owner's choice, 11 December 2026: "Merge,
+ *   ask only on a real clash"): a field nobody else changed, or changed to the same value, goes
+ *   through with the new version; only a field changed to something else on both sides stops the
+ *   edit and asks the person (`check`).
+ * - An add carries one idempotency key from the moment it was made, so a send whose answer was
+ *   lost is replayed by the server, never saved twice. The server forgets a key after 24 hours
+ *   (`IDEMPOTENCY_KEY_TTL_HOURS`), so an add whose first send left the phone longer ago than that
+ *   is never sent blind again: it asks the person (`maybeSaved`), with the list read again beside it.
+ * - Edits to a row wait behind an earlier edit to the same row that needs the person.
+ * - An edit to a row added offline and not sent yet is folded into that add.
+ * - Nothing here logs, and the file holds only what the person typed and the values it replaced.
+ */
+import { BACKEND_ERROR_KINDS, BackendError } from "@flump/api-client";
+import type { ApiClient, BackendErrorKind } from "@flump/api-client";
+import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { CacheStore } from "./cacheStore";
+
+/** The edits that may be made offline (owner's choice, 11 December 2026). */
+const EDIT_KINDS = ["budget.add", "budget.update", "account.update"] as const;
+export type EditKind = (typeof EDIT_KINDS)[number];
+
+/** One field's value in an edit: what the contracts' create and update bodies carry. */
+export type FieldValue = string | number | boolean | null;
+/** Fields by name: an edit's body, the values it replaced, or a row's as saved. */
+export type EditFields = Readonly<Record<string, FieldValue>>;
+
+/** Why an edit waits for the person. */
+type EditCheck =
+  /**
+   * The same field changed elsewhere to something else: `theirs` holds those fields as saved, and
+   * `version` the row's version then, so either answer is sent against what the person saw.
+   */
+  | { reason: "clash"; theirs: EditFields; version: string | null }
+  /** The row was deleted elsewhere. */
+  | { reason: "gone" }
+  /** Flump turned it down (`kind`): the person fixes or discards it. */
+  | { reason: "refused"; kind: BackendErrorKind | "invalid" }
+  /** An add whose answer was lost more than a day ago: it may have saved. */
+  | { reason: "maybeSaved" };
+
+export interface QueuedEdit {
+  /** This edit's own id; for an add, also the id its row shows under until Flump gives one. */
+  id: string;
+  kind: EditKind;
+  /** When it was made, on the phone's clock: for the order and the words only. */
+  queuedAt: number;
+  /** The row changed (an update), or the add's own id. */
+  target: string;
+  /** What is sent: the contract's create or update body. */
+  body: EditFields;
+  /** An update: each changed field's value as the phone last read it. */
+  base?: EditFields;
+  /** An update: the row's version (`updatedAt`) the phone last read; sent as `If-Match`. */
+  version?: string | null;
+  /** An add: the one idempotency key, from the moment it was made. */
+  idempotencyKey?: string;
+  /** An add: when a send of it first left the phone (its answer may have been lost). */
+  sentAt?: number;
+  /** Set when the edit needs the person; it is not sent until they choose. */
+  check?: EditCheck;
+}
+
+const isFieldValue = (value: unknown): value is FieldValue =>
+  value === null ||
+  typeof value === "string" ||
+  typeof value === "boolean" ||
+  (typeof value === "number" && Number.isFinite(value));
+
+/** An object's own fields by name, or null when it is not an object. */
+function ownFields(value: unknown): ReadonlyMap<string, unknown> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  return new Map<string, unknown>(Object.entries(value));
+}
+
+/**
+ * The plain values of an object's fields (a row as saved, a parsed body): strings, numbers,
+ * booleans and null; any other field (a nested object) is left out. Null when it is no object.
+ */
+export function fieldValues(value: unknown): EditFields | null {
+  const fields = ownFields(value);
+  if (!fields) {
+    return null;
+  }
+  const out: Record<string, FieldValue> = {};
+  for (const [field, item] of fields) {
+    if (isFieldValue(item)) {
+      out[field] = item;
+    }
+  }
+  return out;
+}
+
+/** Fields that are all plain values, or null: a saved edit with anything else is not used. */
+function onlyFieldValues(value: unknown): EditFields | null {
+  const fields = ownFields(value);
+  if (!fields || [...fields.values()].some((item) => !isFieldValue(item))) {
+    return null;
+  }
+  return fieldValues(value);
+}
+
+/** The kinds a refused edit may carry: Flump's error kinds, or a body the contract refused. */
+const isRefusedKind = (value: unknown): value is BackendErrorKind | "invalid" =>
+  value === "invalid" || BACKEND_ERROR_KINDS.some((kind) => kind === value);
+
+function readCheck(value: unknown): EditCheck | null {
+  const fields = ownFields(value);
+  const reason = fields?.get("reason");
+  if (!fields) {
+    return null;
+  }
+  if (reason === "gone" || reason === "maybeSaved") {
+    return { reason };
+  }
+  if (reason === "refused") {
+    const kind = fields.get("kind");
+    return isRefusedKind(kind) ? { reason, kind } : null;
+  }
+  if (reason === "clash") {
+    const theirs = onlyFieldValues(fields.get("theirs"));
+    const version = fields.get("version");
+    return theirs && (version === null || typeof version === "string")
+      ? { reason, theirs, version }
+      : null;
+  }
+  return null;
+}
+
+const isKind = (value: unknown): value is EditKind =>
+  typeof value === "string" && (EDIT_KINDS as ReadonlyArray<string>).includes(value);
+
+/** One saved edit as this build reads it, or null when it does not fit (the file is then dropped). */
+function readEdit(value: unknown): QueuedEdit | null {
+  const fields = ownFields(value);
+  if (!fields) {
+    return null;
+  }
+  const id = fields.get("id");
+  const kind = fields.get("kind");
+  const queuedAt = fields.get("queuedAt");
+  const target = fields.get("target");
+  const body = onlyFieldValues(fields.get("body"));
+  const rawBase = fields.get("base");
+  const base = rawBase === undefined ? undefined : onlyFieldValues(rawBase);
+  const version = fields.get("version");
+  const idempotencyKey = fields.get("idempotencyKey");
+  const sentAt = fields.get("sentAt");
+  const rawCheck = fields.get("check");
+  const check = rawCheck === undefined ? undefined : readCheck(rawCheck);
+  if (
+    typeof id !== "string" ||
+    id.length === 0 ||
+    !isKind(kind) ||
+    typeof queuedAt !== "number" ||
+    typeof target !== "string" ||
+    target.length === 0 ||
+    !body ||
+    base === null ||
+    !(version === undefined || version === null || typeof version === "string") ||
+    !(idempotencyKey === undefined || typeof idempotencyKey === "string") ||
+    !(sentAt === undefined || typeof sentAt === "number") ||
+    check === null
+  ) {
+    return null;
+  }
+  return { id, kind, queuedAt, target, body, base, version, idempotencyKey, sentAt, check };
+}
+
+/** Bumped when the file's shape changes; a file of any other format is dropped. */
+export const OUTBOX_FORMAT = 1;
+
+/** The saved edits, or null when the file is of another format or any edit does not fit. */
+export function readOutboxFile(text: string): Array<QueuedEdit> | null {
+  let fields: ReadonlyMap<string, unknown> | null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    fields = ownFields(parsed);
+  } catch {
+    return null;
+  }
+  const saved = fields?.get("edits");
+  if (!fields || fields.get("format") !== OUTBOX_FORMAT || !Array.isArray(saved)) {
+    return null;
+  }
+  const edits: Array<QueuedEdit> = [];
+  for (const item of saved) {
+    const edit = readEdit(item);
+    if (!edit) {
+      return null;
+    }
+    edits.push(edit);
+  }
+  return edits;
+}
+
+/** Flump's answer to a send, as the run needs it. */
+export interface Sent {
+  /** The row's id, given by Flump to an add. */
+  id: string | null;
+  /** The row's new version (`updatedAt`). */
+  version: string | null;
+  /** Writes the answer into the cached reads, or fetches them again. */
+  land: (queryClient: QueryClient) => Promise<void>;
+}
+
+/** A row read past the cache when a change was refused (412). */
+export interface SavedRow {
+  fields: EditFields;
+  version: string | null;
+  /** Shows the row as saved, when the change turns out to be there already. */
+  land: (queryClient: QueryClient) => Promise<void>;
+}
+
+/** How one kind of edit is sent and shown. Each lives with its data (`outboxKinds.ts`). */
+export interface EditKindSpec {
+  /** An add (POST with its key) or a change to a row (sent with `If-Match`, merged on 412). */
+  mode: "add" | "update";
+  /** The cached reads the edit shows in while it waits. */
+  keys: ReadonlyArray<QueryKey>;
+  /** Sends it; rejects with a BackendError, or any error when the body no longer parses. */
+  send(api: ApiClient, edit: QueuedEdit): Promise<Sent>;
+  /**
+   * Shows the waiting edit in its cached reads, keeping `updatedAt` when given (a read that just
+   * landed). Gives the same result applied twice.
+   */
+  show(queryClient: QueryClient, edit: QueuedEdit, updatedAt?: number): void;
+  /**
+   * Takes the edit back out of its cached reads (a dropped add's row removed, a change's fields put
+   * back to `base`), so a dropped edit leaves the screens at once, offline too.
+   */
+  hide(queryClient: QueryClient, edit: QueuedEdit): void;
+  /** An update: the row as Flump has it now, or null when it is gone. */
+  current?(api: ApiClient, edit: QueuedEdit): Promise<SavedRow | null>;
+}
+
+/**
+ * The phone's side of the waiting edits (`authDeps.ts`): the sealed store, whose file it is, new
+ * ids, and word when the session cleared them (sign-out and the other wipes), so memory follows.
+ */
+export interface EditsDevice {
+  store: CacheStore;
+  /** Null with nobody signed in; rejects while the secure store cannot be read (a locked iPhone). */
+  owner(): Promise<string | null>;
+  newId(): string;
+  subscribeCleared(listener: () => void): () => void;
+}
+
+/** What the outbox tells the screens. */
+export interface OutboxState {
+  /** Every edit not yet with Flump, in the order made. */
+  edits: ReadonlyArray<QueuedEdit>;
+  /** A run is sending now. */
+  sending: boolean;
+}
+
+export interface Outbox {
+  getState(): OutboxState;
+  subscribe(listener: (state: OutboxState) => void): () => void;
+  /** Reads the sealed file into memory, once per session; a second call waits for the first. */
+  load(): Promise<void>;
+  /** Keeps a new edit and shows it in the cached reads. Rejects when it could not be kept. */
+  add(edit: Omit<QueuedEdit, "queuedAt">): Promise<void>;
+  /**
+   * Keeps a change to a row: folded into the waiting add when the row was added offline, or into a
+   * waiting change of the same row (each field keeps its first `base`).
+   */
+  update(edit: Omit<QueuedEdit, "queuedAt" | "id">): Promise<void>;
+  /** Drops an edit (the person chose not to keep it); its reads are put right. */
+  discard(id: string): Promise<void>;
+  /**
+   * The person's answer to a clash: "mine" sends the phone's values over what is saved now;
+   * "theirs" keeps what is saved for the clashing fields and sends the rest, if any. To a lost add:
+   * "mine" sends it again with a new key (it was not saved), "theirs" drops it (it was).
+   */
+  resolve(id: string, choice: "mine" | "theirs"): Promise<void>;
+  /** Sends what waits, in order, until one cannot reach Flump. Never rejects. */
+  flush(): Promise<void>;
+  /** The reads some waiting edit shows in: `showIn` puts the edits back after one is fetched. */
+  shownKeys(): ReadonlyArray<QueryKey>;
+  /** Shows every waiting edit in `key`'s cached read again (after it was fetched or restored). */
+  showIn(key: QueryKey, updatedAt?: number): void;
+  /** Forgets every edit, in memory and on the phone. Never rejects. */
+  wipe(): Promise<void>;
+  /** Sends with this client from now on (the session made a new one, or has none). */
+  setApi(api: ApiClient | null): void;
+}
+
+/** The id a row added offline shows under until Flump gives it one. */
+export const localRowId = (editId: string) => `local-${editId}`;
+/** Whether a row shown is one added offline and not yet given an id by Flump. */
+export const isLocalRow = (id: unknown) => typeof id === "string" && id.startsWith("local-");
+
+/** The values a change replaces: each field of `body` as `row` held it (null when it had none). */
+export function valuesReplaced(row: EditFields | null | undefined, body: EditFields): EditFields {
+  return Object.fromEntries(Object.keys(body).map((field) => [field, row?.[field] ?? null]));
+}
+
+/** `fields` without the named ones. */
+function without(fields: EditFields | undefined, names: ReadonlyArray<string>): EditFields {
+  return Object.fromEntries(
+    Object.entries(fields ?? {}).filter(([field]) => !names.includes(field)),
+  );
+}
+
+const DAY_MS = IDEMPOTENCY_KEY_TTL_HOURS * 60 * 60 * 1000;
+/** An add sent first this long ago may have been saved and forgotten by the server. */
+export const LOST_ADD_AFTER_MS = DAY_MS - 60 * 60 * 1000;
+/** A row merged and sent again this many times in one run is left to the next run. */
+const MAX_MERGES = 3;
+
+const sameKey = (a: QueryKey, b: QueryKey) => JSON.stringify(a) === JSON.stringify(b);
+
+const asNumber = (value: FieldValue | undefined): number | null => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) {
+    return Number(value);
+  }
+  return null;
+};
+
+/**
+ * Whether two saved values are the same: an amount as a number equals the same amount as a
+ * decimal string ("1200.00"), and a missing field equals null (both "no value").
+ */
+export function sameValue(a: FieldValue | undefined, b: FieldValue | undefined): boolean {
+  if (a === b) {
+    return true;
+  }
+  const x = asNumber(a);
+  const y = asNumber(b);
+  if (x !== null && y !== null) {
+    return x === y;
+  }
+  return (a ?? null) === (b ?? null);
+}
+
+/** Why a send failed, in the terms the run acts on. */
+function failureOf(error: unknown): "offline" | "conflict" | "gone" | BackendErrorKind | "invalid" {
+  if (!(error instanceof BackendError)) {
+    // The contract refused the body before anything was sent.
+    return "invalid";
+  }
+  if (error.status === 412) {
+    return "conflict";
+  }
+  if (error.status === 404) {
+    return "gone";
+  }
+  // 409: the same key is still being handled; 401: the session is being renewed. Both wait.
+  if (error.status === 409 || error.kind === "unauthorised") {
+    return "offline";
+  }
+  if (
+    error.kind === "unavailable" ||
+    error.kind === "server" ||
+    error.kind === "rate-limited" ||
+    error.kind === "bad-response"
+  ) {
+    // `bad-response`: an answer that did not parse; the edit may have landed, so the next run sends
+    // it again (an add replays under its key; an update merges as already applied).
+    return "offline";
+  }
+  return error.kind;
+}
+
+export function createOutbox(deps: {
+  store: CacheStore;
+  /** The hashed person the file is sealed for; null when there is none (nothing is kept). */
+  owner: () => Promise<string | null>;
+  /** The client to send with, until `setApi` gives another; null sends nothing. */
+  api: ApiClient | null;
+  queryClient: QueryClient;
+  kinds: Readonly<Record<EditKind, EditKindSpec>>;
+  now: () => number;
+  /** A new random id (expo-crypto's UUID in the app). */
+  newId: () => string;
+}): Outbox {
+  let state: OutboxState = { edits: [], sending: false };
+  let loading: Promise<void> | null = null;
+  /** The file has been read this session: only then may it be written, or saved edits are lost. */
+  let loaded = false;
+  let running: Promise<void> | null = null;
+  let epoch = 0;
+  let client = deps.api;
+  const listeners = new Set<(next: OutboxState) => void>();
+
+  function set(next: Partial<OutboxState>) {
+    state = { ...state, ...next };
+    for (const listener of listeners) {
+      listener(state);
+    }
+  }
+
+  async function save(edits: ReadonlyArray<QueuedEdit>): Promise<void> {
+    if (!loaded) {
+      throw new Error("The waiting edits have not been read yet");
+    }
+    const owner = await deps.owner();
+    if (!owner) {
+      throw new Error("No one to keep the edit for");
+    }
+    if (edits.length === 0) {
+      await deps.store.wipe();
+      return;
+    }
+    await deps.store.write(JSON.stringify({ format: OUTBOX_FORMAT, edits }), owner);
+  }
+
+  /** Replaces the list on the phone, then in memory: a list that could not be kept is not used. */
+  async function commit(edits: ReadonlyArray<QueuedEdit>): Promise<void> {
+    await save(edits);
+    set({ edits });
+  }
+
+  function showEdit(edit: QueuedEdit) {
+    deps.kinds[edit.kind].show(deps.queryClient, edit);
+  }
+
+  const showsIn = (edit: QueuedEdit, key: QueryKey) =>
+    deps.kinds[edit.kind].keys.some((k) => sameKey(k, key));
+
+  function shownKeys(): ReadonlyArray<QueryKey> {
+    const keys: Array<QueryKey> = [];
+    for (const edit of state.edits) {
+      for (const key of deps.kinds[edit.kind].keys) {
+        if (!keys.some((known) => sameKey(known, key))) {
+          keys.push(key);
+        }
+      }
+    }
+    return keys;
+  }
+
+  function showIn(key: QueryKey, updatedAt?: number) {
+    for (const edit of state.edits) {
+      if (showsIn(edit, key)) {
+        deps.kinds[edit.kind].show(deps.queryClient, edit, updatedAt);
+      }
+    }
+  }
+
+  /** Puts `edit`'s reads right after it is dropped: read again, with what still waits shown. */
+  async function unshow(edit: QueuedEdit) {
+    const spec = deps.kinds[edit.kind];
+    spec.hide(deps.queryClient, edit);
+    // What else still waits for the same reads stays shown.
+    for (const key of spec.keys) {
+      showIn(key);
+    }
+    for (const key of spec.keys) {
+      await deps.queryClient
+        .invalidateQueries({ queryKey: key, exact: true })
+        .catch(() => undefined);
+    }
+  }
+
+  function load(): Promise<void> {
+    if (!loading) {
+      const startedAt = epoch;
+      loading = (async () => {
+        let owner: string | null;
+        try {
+          owner = await deps.owner();
+        } catch {
+          // Cannot be read now: try again on the next call, and write nothing until then.
+          loading = null;
+          return;
+        }
+        const text = owner ? await deps.store.read(owner).catch(() => null) : null;
+        if (epoch !== startedAt) {
+          return;
+        }
+        loaded = true;
+        if (text === null) {
+          return;
+        }
+        const saved = readOutboxFile(text);
+        if (!saved) {
+          // A file from another format or that no longer parses: it can never be sent safely.
+          await deps.store.wipe();
+          return;
+        }
+        // Edits made since launch, before the file was read, go after the saved ones.
+        const known = new Set(saved.map((edit) => edit.id));
+        const edits = [...saved, ...state.edits.filter((e) => !known.has(e.id))];
+        set({ edits });
+        for (const edit of edits) {
+          showEdit(edit);
+        }
+      })();
+    }
+    return loading;
+  }
+
+  async function add(edit: Omit<QueuedEdit, "queuedAt">) {
+    await load();
+    const kept: QueuedEdit = { ...edit, queuedAt: deps.now() };
+    await commit([...state.edits, kept]);
+    showEdit(kept);
+  }
+
+  async function update(edit: Omit<QueuedEdit, "queuedAt" | "id">) {
+    await load();
+    const spec = deps.kinds[edit.kind];
+    const pendingAdd = state.edits.find(
+      (e) => e.target === edit.target && deps.kinds[e.kind].mode === "add" && !e.check,
+    );
+    if (pendingAdd && pendingAdd.sentAt === undefined) {
+      // Never sent: the add itself carries the new values.
+      const folded = { ...pendingAdd, body: { ...pendingAdd.body, ...edit.body } };
+      await commit(state.edits.map((e) => (e.id === pendingAdd.id ? folded : e)));
+      showEdit(folded);
+      return;
+    }
+    const waiting = state.edits.find(
+      (e) => e.kind === edit.kind && e.target === edit.target && !e.check && spec.mode === "update",
+    );
+    if (waiting) {
+      // One change per row: later values win, each field keeps the value first replaced.
+      const merged: QueuedEdit = {
+        ...waiting,
+        body: { ...waiting.body, ...edit.body },
+        base: { ...edit.base, ...waiting.base },
+      };
+      await commit(state.edits.map((e) => (e.id === waiting.id ? merged : e)));
+      showEdit(merged);
+      return;
+    }
+    const kept: QueuedEdit = { ...edit, id: deps.newId(), queuedAt: deps.now() };
+    await commit([...state.edits, kept]);
+    showEdit(kept);
+  }
+
+  async function discard(id: string) {
+    await load();
+    const edit = state.edits.find((e) => e.id === id);
+    if (!edit) {
+      return;
+    }
+    await commit(withoutEdit(edit)).catch(() => undefined);
+    await unshow(edit);
+  }
+
+  /**
+   * The list without `edit`; without an add, the later changes to the row it showed as go too,
+   * since that row will never exist under that id.
+   */
+  function withoutEdit(edit: QueuedEdit): Array<QueuedEdit> {
+    const isAdd = deps.kinds[edit.kind].mode === "add";
+    return state.edits.filter((e) => e.id !== edit.id && !(isAdd && e.target === edit.target));
+  }
+
+  async function resolve(id: string, choice: "mine" | "theirs") {
+    await load();
+    const edit = state.edits.find((e) => e.id === id);
+    if (!edit?.check) {
+      return;
+    }
+    const check = edit.check;
+    let next: QueuedEdit | null;
+    if (check.reason === "clash") {
+      if (choice === "mine") {
+        // Sent over what the person saw saved: its base becomes that, and its version that row's,
+        // so a further change elsewhere since is merged (or asked about) again, never overwritten.
+        next = {
+          ...edit,
+          base: { ...edit.base, ...check.theirs },
+          version: check.version,
+          check: undefined,
+        };
+      } else {
+        const clashing = Object.keys(check.theirs);
+        const body = without(edit.body, clashing);
+        const base = without(edit.base, clashing);
+        next =
+          Object.keys(body).length > 0
+            ? { ...edit, body, base, version: check.version, check: undefined }
+            : null;
+      }
+    } else if (check.reason === "maybeSaved") {
+      next =
+        choice === "mine"
+          ? { ...edit, idempotencyKey: deps.newId(), sentAt: undefined, check: undefined }
+          : null;
+    } else {
+      // A refused or gone edit is only discarded or changed by the person, never resent as it is.
+      next = choice === "theirs" ? null : edit;
+    }
+    const chosen = next;
+    const edits = chosen ? state.edits.map((e) => (e.id === id ? chosen : e)) : withoutEdit(edit);
+    await commit(edits).catch(() => undefined);
+    if (next === null || choice === "theirs") {
+      await unshow(edit);
+    }
+    void flush();
+  }
+
+  /** Replaces one edit (by id) in memory and on the phone; a missing one stays missing. */
+  async function replace(id: string, next: QueuedEdit | null) {
+    const edits = next
+      ? state.edits.map((e) => (e.id === id ? next : e))
+      : state.edits.filter((e) => e.id !== id);
+    await commit(edits).catch(() => undefined);
+  }
+
+  /**
+   * An add has landed: later changes to the row it showed as (made after its first send, so not
+   * folded in) now name the id Flump gave it and the version it answered with.
+   */
+  async function retarget(localId: string, sent: Sent) {
+    const { id, version } = sent;
+    if (id === null || !state.edits.some((e) => e.target === localId)) {
+      return;
+    }
+    await commit(
+      state.edits.map((e) => (e.target === localId ? { ...e, target: id, version } : e)),
+    ).catch(() => undefined);
+  }
+
+  /** One edit: true to go on to the next, false when Flump could not be reached. */
+  async function sendOne(api: ApiClient, edit: QueuedEdit, startedAt: number): Promise<boolean> {
+    const spec = deps.kinds[edit.kind];
+    let current = edit;
+    for (let merges = 0; merges <= MAX_MERGES; merges += 1) {
+      if (epoch !== startedAt) {
+        // Wiped (sign-out) while this run went on: nothing more leaves the phone.
+        return false;
+      }
+      if (spec.mode === "add") {
+        if (current.sentAt !== undefined && deps.now() - current.sentAt > LOST_ADD_AFTER_MS) {
+          await replace(current.id, { ...current, check: { reason: "maybeSaved" } });
+          for (const key of spec.keys) {
+            await deps.queryClient
+              .invalidateQueries({ queryKey: key, exact: true })
+              .catch(() => undefined);
+          }
+          return true;
+        }
+        if (current.sentAt === undefined) {
+          current = { ...current, sentAt: deps.now() };
+          // Kept before the send: an answer lost after this point is known to be lost.
+          await replace(current.id, current);
+          if (epoch !== startedAt) {
+            return false;
+          }
+        }
+      }
+      let sent: Sent;
+      try {
+        sent = await spec.send(api, current);
+      } catch (error) {
+        const failure = failureOf(error);
+        if (failure === "offline") {
+          return false;
+        }
+        if (failure === "conflict" && spec.mode === "update" && spec.current) {
+          const merged = await merge(api, spec, current);
+          if (merged === "offline") {
+            return false;
+          }
+          if (merged === "asked" || merged === "landed") {
+            return true;
+          }
+          current = merged;
+          continue;
+        }
+        const check: EditCheck =
+          failure === "gone" || failure === "conflict"
+            ? { reason: "gone" }
+            : { reason: "refused", kind: failure === "invalid" ? "invalid" : failure };
+        await replace(current.id, { ...current, check });
+        return true;
+      }
+      if (epoch !== startedAt) {
+        return false;
+      }
+      await replace(current.id, null);
+      if (spec.mode === "add") {
+        await retarget(current.target, sent);
+      }
+      await sent.land(deps.queryClient).catch(() => undefined);
+      return true;
+    }
+    // Changed elsewhere again and again while this run sent it: the next run tries again.
+    return false;
+  }
+
+  /**
+   * A change refused because the row changed elsewhere: read the row again and merge field by
+   * field. Gives the edit to send again, or what became of it.
+   */
+  async function merge(
+    api: ApiClient,
+    spec: EditKindSpec,
+    edit: QueuedEdit,
+  ): Promise<QueuedEdit | "asked" | "landed" | "offline"> {
+    let row: SavedRow | null;
+    try {
+      row = (await spec.current?.(api, edit)) ?? null;
+    } catch (error) {
+      if (failureOf(error) === "gone") {
+        row = null;
+      } else {
+        return "offline";
+      }
+    }
+    if (!row) {
+      await replace(edit.id, { ...edit, check: { reason: "gone" } });
+      return "asked";
+    }
+    const theirs: Record<string, FieldValue> = {};
+    let allMine = true;
+    for (const [field, mine] of Object.entries(edit.body)) {
+      const saved = row.fields[field];
+      if (!sameValue(saved, mine)) {
+        allMine = false;
+      }
+      const base = edit.base?.[field];
+      if (!sameValue(saved, base) && !sameValue(saved, mine)) {
+        theirs[field] = saved ?? null;
+      }
+    }
+    if (allMine) {
+      // Already there (an earlier send landed and its answer was lost, or the same change was made
+      // elsewhere): nothing to send.
+      await replace(edit.id, null);
+      await row.land(deps.queryClient).catch(() => undefined);
+      return "landed";
+    }
+    const { version } = row;
+    if (Object.keys(theirs).length > 0) {
+      await replace(edit.id, { ...edit, check: { reason: "clash", theirs, version } });
+      return "asked";
+    }
+    const next = { ...edit, version };
+    await replace(edit.id, next);
+    return next;
+  }
+
+  async function run(): Promise<void> {
+    await load();
+    const startedAt = epoch;
+    set({ sending: true });
+    try {
+      const blocked = new Set<string>();
+      // The list as it stands now: sends replace it, never change it in place.
+      const queue = state.edits;
+      for (const queued of queue) {
+        if (epoch !== startedAt) {
+          return;
+        }
+        const api = client;
+        if (!api) {
+          return;
+        }
+        // Re-read: an earlier send may have changed or dropped it.
+        const edit = state.edits.find((e) => e.id === queued.id);
+        if (!edit) {
+          continue;
+        }
+        if (edit.check || blocked.has(edit.target)) {
+          blocked.add(edit.target);
+          continue;
+        }
+        const reached = await sendOne(api, edit, startedAt);
+        if (!reached) {
+          return;
+        }
+        if (state.edits.find((e) => e.id === edit.id)?.check) {
+          blocked.add(edit.target);
+        }
+      }
+    } finally {
+      if (epoch === startedAt) {
+        set({ sending: false });
+      }
+    }
+  }
+
+  function flush(): Promise<void> {
+    if (!running) {
+      running = run()
+        .catch(() => undefined)
+        .finally(() => {
+          running = null;
+        });
+    }
+    return running;
+  }
+
+  async function wipe() {
+    epoch += 1;
+    loading = null;
+    loaded = false;
+    running = null;
+    set({ edits: [], sending: false });
+    await deps.store.wipe().catch(() => false);
+  }
+
+  return {
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    load,
+    add,
+    update,
+    discard,
+    resolve,
+    flush,
+    shownKeys,
+    showIn,
+    setApi(next) {
+      client = next;
+    },
+    wipe,
+  };
+}

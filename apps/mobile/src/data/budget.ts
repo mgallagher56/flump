@@ -23,6 +23,8 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
+import { fieldValues, localRowId, valuesReplaced } from "./outbox";
+import { useOutboxContext } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 import { writeAnswer } from "./writeAnswer";
 
@@ -157,7 +159,7 @@ export async function createBudgetEntry(
 }
 
 /** `PATCH /budget-entries/:id` with the version last read as `If-Match`. */
-async function updateBudgetEntry(
+export async function updateBudgetEntry(
   api: ApiClient | null,
   id: string,
   update: BudgetEntryUpdate,
@@ -204,10 +206,16 @@ export interface BudgetWrites {
  * The Budget tab's three writes. Each answer is written into the one cached list, so the figures,
  * Home's strip and the next screen follow at once. A 412 reads the list again, so the next try
  * sends the current version (web's `updateEntry`); the caller keeps what was typed.
+ *
+ * Offline (11 December 2026) an add or a change is kept on the phone and shown at once, and sent
+ * when Flump answers again (`outbox.ts`). A delete still needs a connection, except of a row added
+ * offline and not sent yet, which is simply not sent.
  */
 export function useBudgetWrites(): BudgetWrites {
   const api = useApi();
   const queryClient = useQueryClient();
+  const outbox = useOutboxContext();
+  const later = outbox?.offline ? outbox.outbox : null;
   const setRows = useCallback(
     (change: (rows: BudgetEntries) => BudgetEntries) =>
       writeAnswer<BudgetEntries>(queryClient, key, (rows) => change(rows ?? [])),
@@ -215,6 +223,20 @@ export function useBudgetWrites(): BudgetWrites {
   );
   const add = useCallback(
     async (entry: NewBudgetEntry, idempotencyKey: string): Promise<BudgetWriteResult> => {
+      if (later) {
+        try {
+          await later.add({
+            id: idempotencyKey,
+            kind: "budget.add",
+            target: localRowId(idempotencyKey),
+            body: CreateBudgetEntryRequest.parse(entry),
+            idempotencyKey,
+          });
+          return "saved";
+        } catch {
+          return "failed";
+        }
+      }
       try {
         const created = await createBudgetEntry(api, entry, idempotencyKey);
         await setRows((rows) => [...rows, created]);
@@ -223,11 +245,26 @@ export function useBudgetWrites(): BudgetWrites {
         return "failed";
       }
     },
-    [api, setRows],
+    [api, later, setRows],
   );
   const update = useCallback(
     async (id: string, change: BudgetEntryUpdate): Promise<BudgetWriteResult> => {
       const current = queryClient.getQueryData<BudgetEntries>(key)?.find((row) => row.id === id);
+      if (later) {
+        try {
+          const body = UpdateBudgetEntryRequest.parse(change);
+          await later.update({
+            kind: "budget.update",
+            target: id,
+            body,
+            base: valuesReplaced(fieldValues(current), body),
+            version: current?.updatedAt ?? null,
+          });
+          return "saved";
+        } catch {
+          return "failed";
+        }
+      }
       try {
         const saved = await updateBudgetEntry(api, id, change, current?.updatedAt);
         await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
@@ -240,10 +277,21 @@ export function useBudgetWrites(): BudgetWrites {
         return "conflict";
       }
     },
-    [api, queryClient, setRows],
+    [api, later, queryClient, setRows],
   );
   const remove = useCallback(
     async (id: string): Promise<BudgetWriteResult> => {
+      const waitingAdd = outbox?.outbox
+        .getState()
+        .edits.find((edit) => edit.kind === "budget.add" && edit.target === id);
+      if (waitingAdd && waitingAdd.sentAt === undefined) {
+        // Never sent: dropping it is the whole delete, online or not.
+        await outbox?.outbox.discard(waitingAdd.id);
+        return "saved";
+      }
+      if (later) {
+        return "failed";
+      }
       try {
         await deleteBudgetEntry(api, id);
       } catch {
@@ -253,7 +301,7 @@ export function useBudgetWrites(): BudgetWrites {
       await setRows((rows) => rows.filter((row) => row.id !== id));
       return "saved";
     },
-    [api, setRows],
+    [api, later, outbox, setRows],
   );
   return { add, update, remove };
 }

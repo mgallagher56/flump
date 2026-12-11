@@ -32,6 +32,14 @@ export const HIDE_AMOUNTS_KEY = "flump.hide-amounts";
 export const OFFLINE_CACHE_KEY = "flump.offline-cache-key";
 
 /**
+ * The AES-256 key of the edits waiting to sync (`data/outbox.ts`, 11 December 2026), base64. "When
+ * unlocked, this device only", as the offline cache's. Cleared, with its file, on sign-out, session
+ * end, deletion, a new sign-in, a launch with no session and the reinstall wipe; kept through the
+ * quiet reconnect that sends the edits.
+ */
+export const OUTBOX_KEY = "flump.outbox-key";
+
+/**
  * "on" while the monthly check-in day reminder is switched on. Kept on this phone only and
  * cleared on sign-out, session end, account deletion, financial data reset and reinstall.
  */

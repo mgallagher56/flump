@@ -4,6 +4,7 @@ import { AppState } from "react-native";
 import type { ApiClient } from "../data/apiClient";
 import type { UpdateCheck } from "../data/clientPolicy";
 import type { OfflineCache } from "../data/offlineCache";
+import type { EditsDevice } from "../data/outbox";
 import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
@@ -37,6 +38,8 @@ export interface AppSession {
   screenCaptureGuard?: ScreenCaptureGuard;
   /** The sealed offline cache (E12 S7); absent where the platform gives no cache folder. */
   offlineCache?: OfflineCache;
+  /** The edits waiting to sync (11 December 2026); absent where the platform gives no folder. */
+  edits?: EditsDevice;
   /**
    * The phone's connection signal (E12 S7 follow-up): a drop moves a signed-in session offline at
    * once and a return reconnects at once. Absent where the build has no expo-network module, which

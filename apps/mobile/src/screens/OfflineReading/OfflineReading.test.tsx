@@ -1,11 +1,17 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { useState } from "react";
 import { Text } from "../../components/Text/Text";
 import { TextField } from "../../components/TextField/TextField";
 import { OFFLINE_HEADING } from "../../copy/auth";
-import { SAVED_FIGURES } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVED_FIGURES } from "../../copy/offline";
+import { testQueryClient } from "../../data/fakeApi";
+import type { QueuedEdit } from "../../data/outbox";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OfflineReading } from "./OfflineReading";
 
@@ -189,5 +195,91 @@ describe("OfflineReading when the connection drops mid-session (E12 S7 follow-up
     await act(async () => rerender(tree(base)));
     expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
     expect(screen.getByLabelText("Name").props.value).toBe("Water");
+  });
+});
+
+describe("OfflineReading with changes kept on this phone (11 December 2026)", () => {
+  const gymId = "11111111-1111-4111-8111-111111111111";
+  const waitingEdit = (over: Partial<QueuedEdit> = {}): QueuedEdit => ({
+    id: "e1",
+    kind: "budget.update",
+    queuedAt: NOW,
+    target: gymId,
+    body: { amount: 40 },
+    base: { amount: 35 },
+    version: "2026-11-26T10:00:00.000Z",
+    ...over,
+  });
+
+  async function withEdits(over: Partial<Shell>, saved: ReadonlyArray<QueuedEdit>) {
+    const phone = memoryOutboxDevice(saved);
+    const queryClient = testQueryClient();
+    queryClient.setQueryData(queryKeys.budgetEntries(), [{ id: gymId, name: "Gym", amount: 35 }]);
+    const shell: Shell = {
+      offline: false,
+      signOut: jest.fn(),
+      retry: jest.fn(),
+      marketingOrigin: "https://m.test.invalid",
+      webAppOrigin: null,
+      ...over,
+    };
+    await render(
+      <ThemeProvider scheme="light">
+        <QueryClientProvider client={queryClient}>
+          <OutboxProvider
+            device={phone.device}
+            api={null}
+            queryClient={queryClient}
+            offline={shell.offline}
+          >
+            <ShellContext.Provider value={shell}>
+              <OfflineReading now={() => NOW}>
+                <Text>£9,876</Text>
+              </OfflineReading>
+            </ShellContext.Provider>
+          </OutboxProvider>
+        </QueryClientProvider>
+      </ThemeProvider>,
+    );
+    return phone;
+  }
+
+  it("offline, the notice says changes are kept and how many wait, in place of 'Changes need a connection'", async () => {
+    await withEdits({ offline: true, saved: { savedAt: NOW - 3_600_000 } }, [waitingEdit()]);
+    const notice = await screen.findByText(OFFLINE_EDITS.waiting(1), { exact: false });
+    expect(notice).toHaveTextContent(
+      `${SAVED_FIGURES.lastUpdated("1 hour ago")} ${OFFLINE_EDITS.someKept} ${OFFLINE_EDITS.waiting(1)}`,
+    );
+  });
+
+  it("offline with nothing waiting, the notice says only that changes are kept", async () => {
+    await withEdits({ offline: true, saved: { savedAt: NOW - 3_600_000 } }, []);
+    expect(screen.getByTestId("saved-figures-notice")).toHaveTextContent(
+      `${SAVED_FIGURES.lastUpdated("1 hour ago")} ${OFFLINE_EDITS.someKept}`,
+    );
+  });
+
+  it("a clash shows above the page online too, by the row's name, and 'Keep the saved one' drops it", async () => {
+    const phone = await withEdits({}, [
+      waitingEdit({ check: { reason: "clash", theirs: { amount: 38 }, version: null } }),
+    ]);
+    expect(await screen.findByText(OFFLINE_EDITS.clash("Gym"))).toBeOnTheScreen();
+    // No notice online: the box stands alone above the screen.
+    expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
+    expect(
+      screen.getByLabelText(
+        `Amount. ${OFFLINE_EDITS.onThisPhone}: £40.00. ${OFFLINE_EDITS.savedElsewhere}: £38.00.`,
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText(OFFLINE_EDITS.keepTheirs));
+    await waitFor(() => expect(screen.queryByTestId("changes-to-check")).toBeNull());
+    // Only the amount changed, and that was the clash: nothing is left to send.
+    expect(phone.saved()).toEqual([]);
+  });
+
+  it("an edit that needs nothing shows no box", async () => {
+    await withEdits({}, [waitingEdit()]);
+    await act(async () => {});
+    expect(screen.queryByTestId("changes-to-check")).toBeNull();
   });
 });

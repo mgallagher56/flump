@@ -62,9 +62,12 @@ import {
 } from "../../copy/budget";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { useBudgetEntriesQuery, useBudgetWrites } from "../../data/budget";
 import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
+import { isLocalRow } from "../../data/outbox";
+import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useChecklistMutations } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -327,9 +330,18 @@ function Ready({
   // switches, since each writes; the notice above already says changes need a connection. Read
   // softly: tests render no shell. The what-if zone stays, as it sends nothing. A sheet already
   // open when the connection drops stays open with what was typed (E12 S7 follow-up).
-  const offline = useContext(ShellContext)?.offline ?? false;
+  const shellOffline = useContext(ShellContext)?.offline ?? false;
+  // Since 11 December 2026 an add or a change to a row is kept on the phone offline and sent on
+  // reconnect, so Edit budget and the add sheet stay open offline; the wizard and deletes do not.
+  const keepsEdits = useOutboxContext() !== null;
+  const savesLater = shellOffline && keepsEdits;
+  const offline = shellOffline && !keepsEdits;
+  const waiting = useWaitingRows();
   const [chosenView, setView] = useState<PageView>("budget");
-  const view = offline ? "budget" : chosenView;
+  const view =
+    offline || (shellOffline && (chosenView === "wizardSetup" || chosenView === "wizardAdd"))
+      ? "budget"
+      : chosenView;
   const { markStep } = useChecklistMutations();
   // What the wizard matches common items on; a row with no name matches none.
   const savedRows = useMemo(
@@ -346,7 +358,7 @@ function Ready({
   // Web's header button "Add common budget items" (only while some common item is missing, never
   // offline) is the page's own action in the quick actions plus menu ("On this page").
   usePageActions(
-    missingCommon && !offline && view === "budget" && !page.isEmpty
+    missingCommon && !shellOffline && view === "budget" && !page.isEmpty
       ? [
           {
             id: "add-common",
@@ -377,8 +389,8 @@ function Ready({
   const [wizardRequest, setWizardRequest] = useState(false);
   if (openWizard !== wizardRequest) {
     setWizardRequest(openWizard);
-    // Offline nothing saves, so the request is dropped rather than opening the wizard later.
-    if (openWizard && !offline) {
+    // Offline the wizard does not save, so the request is dropped rather than opening it later.
+    if (openWizard && !shellOffline) {
       setView(page.isEmpty ? "wizardSetup" : "wizardAdd");
     }
   }
@@ -449,6 +461,7 @@ function Ready({
           {page.isEmpty ? null : <Overview page={page} links={links} onAddSalary={onAddSalary} />}
           <Editor
             data={data}
+            waiting={waiting}
             onEdit={(id, row) => setSheet({ mode: "edit", id, row })}
             onAdd={(category) =>
               setSheet({ mode: "add", category, requestKey: Crypto.randomUUID() })
@@ -463,7 +476,7 @@ function Ready({
           description={EMPTY.description}
           // The wizard writes, so offline it is not offered; the notice says changes need a connection.
           actions={
-            offline
+            shellOffline
               ? []
               : [
                   {
@@ -489,7 +502,7 @@ function Ready({
                 id: entry.id,
                 name: entry.name,
                 figure,
-                source: linkedSourceText(source),
+                source: withNotSent(linkedSourceText(source), waiting.has(entry.id)),
               })),
             }))}
             metaFor={(c) => (c === "housing" ? housingTenureLabel(housingStatus) : undefined)}
@@ -527,6 +540,7 @@ function Ready({
       <EntrySheet
         sheet={sheet}
         offline={offline}
+        savesLater={savesLater}
         categories={categoryChoices(page.rows, customCategories)}
         onClose={() => setSheet(null)}
         onDone={(message) => {
@@ -645,12 +659,15 @@ function Overview({
 /** The editor in place of the read view's lists, as web's "Edit budget". */
 function Editor({
   data,
+  waiting,
   onEdit,
   onAdd,
   onOpenWebsite,
   onFinish,
 }: {
   data: ReadyData;
+  /** Rows with a change kept on this phone and not sent yet. */
+  waiting: ReadonlySet<string>;
   onEdit: (id: string, row: AppBudgetEntry) => void;
   onAdd: (category: string) => void;
   onOpenWebsite: () => void;
@@ -677,17 +694,19 @@ function Editor({
           amount: notSet ? null : own ? own.amount : row.amount,
           frequency: own ? own.frequency : row.frequency,
           editable: own !== null,
-          note:
+          note: withNotSent(
             "linked" in row && row.linked
               ? linkedSourceText(
                   page.categories.flatMap((c) => c.entries).find((e) => e.entry.id === row.id)
                     ?.source ?? null,
                 )
               : undefined,
+            waiting.has(row.id),
+          ),
         };
       }),
     }));
-  }, [page, saved, customCategories, order]);
+  }, [page, saved, customCategories, order, waiting]);
   return (
     <BudgetEditor
       sections={sections}
@@ -729,6 +748,7 @@ function useReduceMotion(): boolean {
 function EntrySheet({
   sheet,
   offline,
+  savesLater,
   categories,
   onClose,
   onDone,
@@ -736,6 +756,8 @@ function EntrySheet({
   sheet: Sheet;
   /** The connection dropped: the form stays with what was typed, and nothing is sent. */
   offline: boolean;
+  /** Offline, and a save is kept on the phone to send on reconnect (11 December 2026). */
+  savesLater: boolean;
   categories: ReadonlyArray<string>;
   onClose: () => void;
   onDone: (message: string) => void;
@@ -755,7 +777,7 @@ function EntrySheet({
   const finish = (result: BudgetWriteResult, failed: string, message: string) => {
     setSaving(false);
     if (result === "saved") {
-      onDone(message);
+      onDone(savesLater ? OFFLINE_EDITS.kept : message);
     } else {
       setError(result === "conflict" ? EDITOR.conflict : failed);
     }
@@ -858,12 +880,19 @@ function EntrySheet({
             saving={saving}
             error={error}
             offline={offline}
+            savesLater={savesLater}
             onSave={(values) => void save(values)}
             onTry={() => setError(null)}
             checkAmount={budgetAmountProblem}
             onInvalid={() => sheetScroll.current?.scrollToTop()}
             onCancel={onClose}
-            onDelete={() => setConfirming(true)}
+            // Offline a delete still needs a connection, except of a row added offline and not
+            // sent yet, which is then simply not sent.
+            onDelete={
+              savesLater && sheet.mode === "edit" && !isLocalRow(sheet.id)
+                ? undefined
+                : () => setConfirming(true)
+            }
           />
           {sheet.mode === "edit" ? (
             <ConfirmDialog
@@ -1029,4 +1058,10 @@ function Runway({ page }: { page: BudgetPageState }) {
       </FormField>
     </ScenarioZone>
   );
+}
+
+/** A row's note with "Not sent yet" after it while a change to it is kept on this phone. */
+function withNotSent(note: string | undefined | null, waiting: boolean): string | undefined {
+  const parts = [note ?? undefined, waiting ? OFFLINE_EDITS.notSent : undefined].filter(Boolean);
+  return parts.length > 0 ? parts.join(". ") : undefined;
 }

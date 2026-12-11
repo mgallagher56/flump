@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { addToLabel, categoryLabel, EDITOR, FREQUENCY_OPTIONS } from "../../copy/budget";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
@@ -41,6 +41,11 @@ export interface BudgetEntryFormProps {
    * still be changed, Save and Delete are off, and one line says saving needs a connection.
    */
   offline?: boolean;
+  /**
+   * Offline, but this change is kept on the phone and sent on reconnect (11 December 2026): Save
+   * works, and one line says so. Delete stays off unless the screen passes one that works offline.
+   */
+  savesLater?: boolean;
   onSave: (values: ValidEntryValues) => void;
   /** Every press of Save, before the checks: the screen clears the last save's error. */
   onTry?: () => void;
@@ -75,6 +80,7 @@ export function BudgetEntryForm({
   saving = false,
   error = null,
   offline = false,
+  savesLater = false,
   onSave,
   onTry,
   checkAmount,
@@ -127,6 +133,8 @@ export function BudgetEntryForm({
       </Text>
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : savesLater ? (
+        <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {invalid ? <InlineAlert message={EDITOR.fixFields} testID={`${testID}-fix`} /> : null}

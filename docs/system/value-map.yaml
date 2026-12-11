@@ -4561,6 +4561,13 @@ browser_storage:
       path: apps/mobile/src/device/storageKeys.ts,
       note: "mobile app (E12 S7): the random AES-256 key that seals the offline cache file; iOS Keychain when unlocked, this device only, Android Keystore-encrypted and out of Auto Backup, so a backup or copied file cannot be read; deleted on sign-out, session end, deletion, every new sign-in, a re-sign-in as someone else, a launch with no session and a reinstall",
     }
+  - {
+      key: flump.outbox-key,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/storageKeys.ts,
+      note: "mobile app (offline edits, 11 December 2026): the random AES-256 key that seals the waiting edits file, apart from the offline cache's key; same keychain and Keystore settings; deleted on sign-out, session end, deletion, every new sign-in, a launch with no session and a reinstall",
+    }
   # Not storage keys, so not entries: the phone's HTTP caches (E12 S7). React Native's networking
   # kept API answers, balances and names included, in plain files: on Android OkHttp's cache,
   # http-cache/ in the app's cache folder; on iOS the shared URL cache, Cache.db (with -wal, -shm)
@@ -4577,6 +4584,14 @@ browser_storage:
   # person's id, kept at most 7 days, read back through the same contract parsing as a live
   # answer, and only while restored offline with the app lock open. Wiped with its key at the moments
   # listed above. The server stays the one home of every value in it (O5).
+  # Not a storage key, so not an entry: the mobile app's waiting edits (11 December 2026,
+  # apps/mobile/src/data/outbox.ts) are one file, outbox/edits.sealed in the app's documents folder
+  # (so the system never purges it), sealed with AES-256-GCM under flump.outbox-key and bound to
+  # flump.auth.cache-owner. A phone backup may hold the sealed file but never its key, so a restored
+  # copy never opens and is removed on first read. It holds only changes
+  # the person made offline to budget entries and accounts, with the values they replaced and the
+  # row versions, until Flump has them. Wiped with its key at the moments listed above, and on a
+  # new sign-in. The server stays the one home of every value in it.
   # Not a storage key, so not an entry (the scanner finds keys only): the mobile app's data export
   # (E12 S9, apps/mobile/src/data/exportData.ts) is downloaded to exports/flump-export-<date>.json in
   # the app's cache folder (out of backups, never shared storage), holds every figure the person
