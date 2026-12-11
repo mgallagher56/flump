@@ -167,7 +167,7 @@ export async function validateChanges(
       c.action === "add" ? [targetKey(c.kind, c.ref)] : [],
     ),
   );
-  const links: Links = { claimed: new Set(), deleted: new Set() };
+  const links: Links = { claimed: new Set(), deleted: new Set(), parents: new Set() };
   for (const change of existing) {
     noteLinks(handlers, change, links);
   }
@@ -198,6 +198,14 @@ export async function validateChanges(
 interface Links {
   claimed: Set<string>;
   deleted: Set<string>;
+  /** The records changes of the set belong to (see ChangeHandler.parentOf). */
+  parents: Set<string>;
+}
+
+/** The `kind:id` key of the record a change belongs to, or null. */
+function parentKey(handlers: ChangeHandlers, change: StagedChange): string | null {
+  const parent = handlerFor(handlers, change.kind)?.parentOf?.(change);
+  return parent ? targetKey(parent.kind, parent.id) : null;
 }
 
 /** The `kind:id` keys a change's id fields name, with the field naming each. */
@@ -223,6 +231,10 @@ function noteLinks(handlers: ChangeHandlers, change: StagedChange, links: Links)
   }
   if (change.action === "delete" && change.targetId) {
     links.deleted.add(targetKey(change.kind, change.targetId));
+  }
+  const parent = parentKey(handlers, change);
+  if (parent) {
+    links.parents.add(parent);
   }
 }
 
@@ -252,6 +264,19 @@ function linkError(
   ) {
     return { ref: change.ref, code: "locked" };
   }
+  // A change to a record the set deletes (a balance of a deleted account), or the reverse: the
+  // commit applies one kind before the other, so it could never save both.
+  const parent = parentKey(handlers, change);
+  if (parent && links.deleted.has(parent)) {
+    return { ref: change.ref, code: "deleted_in_set" };
+  }
+  if (
+    change.action === "delete" &&
+    change.targetId &&
+    links.parents.has(targetKey(change.kind, change.targetId))
+  ) {
+    return { ref: change.ref, code: "deleted_in_set" };
+  }
   return null;
 }
 
@@ -272,8 +297,9 @@ function stagedAddReference(
   fields: ParsedStageChanges["changes"][number]["fields"],
   stagedAdds: ReadonlySet<string>,
 ): string | null {
-  for (const [field, kind] of Object.entries(handler.idFields ?? {})) {
-    const value = fields?.[field];
+  for (const [field, kind] of Object.entries({ ...handler.idFields, ...handler.refFields })) {
+    const raw = fields?.[field];
+    const value = typeof raw === "string" ? [raw] : raw;
     if (!Array.isArray(value)) {
       continue;
     }
@@ -343,8 +369,9 @@ async function validateOne(
   }
   // Not a UUID, missing, or another user's: the same answer, so ids cannot be probed.
   const targetId = handler.singleton ? userId : (row.targetId ?? "").toLowerCase();
+  const isTargetId = handler.isTargetId ?? ((id: string) => UUID.test(id));
   const load =
-    handler.singleton || UUID.test(targetId)
+    handler.singleton || isTargetId(targetId)
       ? await handler.loadForStage(m, userId, targetId)
       : null;
   if (!load) {
@@ -772,7 +799,9 @@ async function revertOne(
 ): Promise<RevertStep> {
   if (entry.action === "delete") {
     const restored = await handler.restore(m, userId, handler.snapshotSchema.parse(entry.snapshot));
-    return { outcome: restored === "restored" ? "restored" : "kept", moved: [] };
+    return typeof restored === "string"
+      ? { outcome: restored, moved: [] }
+      : { outcome: "restored", moved: restored.moved };
   }
   const written = parseEtag(entry.writtenEtag ?? "");
   if (!written) {

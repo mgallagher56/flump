@@ -1,3 +1,4 @@
+import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import type { RawAccount } from "@flump/finance-engine";
 import { z } from "zod";
@@ -17,6 +18,10 @@ const result = z.object({
   accounts: z.array(
     z.object({
       id: z.string(),
+      /** The version stage_changes sends back with an edit or delete of this account. */
+      version: z.string().optional(),
+      /** True when the bank keeps it up to date: stage_changes cannot delete it. */
+      bankConnected: z.boolean(),
       label: z.string(),
       category: z.enum(CATEGORIES),
       balanceGbp: z.number(),
@@ -41,6 +46,21 @@ const result = z.object({
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The stored row's version for stage_changes, or undefined when it has no valid timestamp. */
+function versionOf(raw: RawAccount | undefined): string | undefined {
+  const at = raw?.updatedAt;
+  if (!(at instanceof Date) && typeof at !== "string") {
+    return undefined;
+  }
+  const time = new Date(at);
+  return Number.isNaN(time.getTime()) ? undefined : etagFor(time);
+}
+
+const versionField = (raw: RawAccount | undefined) => {
+  const version = versionOf(raw);
+  return version === undefined ? {} : { version };
+};
+
 /** Stored mortgage terms, validated: anything malformed is reported as not stored (null). */
 function mortgageDetails(raw: RawAccount | undefined) {
   const term = Number(raw?.termMonths);
@@ -55,7 +75,7 @@ export const listAccounts = defineFlumpTool({
   name: "list_accounts",
   title: "List accounts",
   description:
-    "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Institution names are replaced with generic labels unless the token has full read access.",
+    "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Each account has the version stage_changes takes to propose an edit or delete; bankConnected accounts cannot be deleted by an agent. Institution names are replaced with generic labels unless the token has full read access.",
   input: {
     category: z
       .enum(CATEGORIES)
@@ -76,6 +96,8 @@ export const listAccounts = defineFlumpTool({
       .filter((a) => !category || a.category === category)
       .map((a) => ({
         id: m.idOf("acc", a.id),
+        ...versionField(stored.get(a.id)),
+        bankConnected: stored.get(a.id)?.connectionId != null,
         label: m.labelOf(a),
         category: a.category,
         balanceGbp: round2(a.nominalBalance),

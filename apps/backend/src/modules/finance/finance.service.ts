@@ -33,12 +33,11 @@ import { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { AccountGoalService } from "./account-goal.service";
 import { AccountIntakeService } from "./account-intake.service";
 import type {
-  CreateAccountDto,
   CreateMortgageWithPropertyDto,
   DeleteHomePairDto,
   SaveHomePairDto,
-  UpdateAccountDto,
 } from "./account-intake.service";
+import type { CreateAccountDto, UpdateAccountDto } from "./account-writes";
 
 /** GET /bank-connections order: newest first, id as tiebreak (keyset pagination). */
 const CONNECTION_ORDER: KeysetOrder = {

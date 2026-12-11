@@ -107,6 +107,9 @@ const handlers: ChangeHandlers = {
   budget_entry: fake,
   invoice: fake,
   invoicing_settings: fake,
+  account: fake,
+  balance: fake,
+  savings_goal: fake,
 };
 
 /** A manager whose `transaction` runs the work on itself, as a savepoint would. */
@@ -258,7 +261,7 @@ describe("validateChanges", () => {
     ],
     [
       "kind_not_available for a kind with no handler",
-      { ref: "r", kind: "account", action: "add", fields: {} },
+      { ref: "r", kind: "transaction", action: "add", fields: {} },
       { code: "kind_not_available" },
     ],
     [

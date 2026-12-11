@@ -11,7 +11,8 @@ import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { accountRow } from "../../testing/account-row";
 import { fakeRepository } from "../../testing/fake-repository";
-import { AccountGoalService, toPublicGoal } from "./account-goal.service";
+import { AccountGoalService } from "./account-goal.service";
+import { toPublicGoal } from "./goal-writes";
 
 const makeGoalRow = (overrides: Partial<AccountGoal> = {}): AccountGoal => ({
   id: "g-1",

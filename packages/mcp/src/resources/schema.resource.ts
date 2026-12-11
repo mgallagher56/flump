@@ -64,7 +64,10 @@ export const SCHEMA_DOCUMENT = {
     get_financial_snapshot: "Current totals, or totals as at a past month (asOfMonth).",
     get_balance_history: "Balances over time by account, category or total.",
     get_data_coverage: "Which months have recorded balances, per account.",
-    list_accounts: "Accounts with balances and stored terms.",
+    list_accounts:
+      "Accounts with balances and stored terms, with the version stage_changes takes and whether each is bank-connected.",
+    list_balances: "Month-end balances in a range, with the id and version stage_changes takes.",
+    list_savings_goals: "Savings goals, with the id and version stage_changes takes.",
     get_budget_summary: "Monthly budget totals.",
     list_budget_entries: "Budget entries as stored, with the id and version stage_changes takes.",
     get_debt_overview: "Debts, APRs and minimum payments.",

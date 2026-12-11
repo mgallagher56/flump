@@ -100,6 +100,9 @@ export const CHANGE_KINDS = [
   "budget_entry",
   "invoice",
   "invoicing_settings",
+  "account",
+  "balance",
+  "savings_goal",
 ] as const;
 export const ChangeKind = z.enum(CHANGE_KINDS);
 export type ChangeKind = z.infer<typeof ChangeKind>;
@@ -136,6 +139,19 @@ export const CHANGE_VALIDATION_CODES = [
    * change set names it too: an entry is on one invoice at most.
    */
   "entry_linked",
+  /**
+   * An account connected to a bank, or a month-end balance of one: an agent may not delete it
+   * (owner, 10 Dec). Its balances come from the bank.
+   */
+  "bank_connected",
+  /** A property with a mortgage linked to it: the mortgage is deleted first, as the home form asks. */
+  "has_mortgage",
+  /** A property or mortgage keeps its type: the home form has no type to change. */
+  "home_pair_type",
+  /** A balance add for a month that already has a value: an edit changes it. */
+  "month_recorded",
+  /** A change to an account another change in the same change set deletes, or the reverse. */
+  "deleted_in_set",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;

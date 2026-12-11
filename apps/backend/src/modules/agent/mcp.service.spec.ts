@@ -52,6 +52,7 @@ function agentData(
   invoicingSettings: ConstructorParameters<typeof AgentDataService>[10] = {
     findOne: async () => null,
   },
+  goals: ConstructorParameters<typeof AgentDataService>[11] = { find: async () => [] },
 ): AgentDataService {
   const picture = new FinancialPictureService(budget, tax, finance, profile);
   return new AgentDataService(
@@ -66,6 +67,7 @@ function agentData(
     budgetEntries,
     invoices,
     invoicingSettings,
+    goals,
   );
 }
 

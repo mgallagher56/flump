@@ -151,6 +151,47 @@ export interface McpBudgetEntryPage {
 }
 
 /**
+ * One month-end balance as the MCP reads it (`account_details`), for list_balances: the id and
+ * version stage_changes needs to propose an edit or delete. Signed as stored (liabilities
+ * negative).
+ */
+export interface McpBalance {
+  id: string;
+  accountId: string;
+  year: number;
+  month: number;
+  value: number;
+  source: string;
+  /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
+  updatedAt: string;
+}
+
+/** The most month-end balances one read returns (list_balances). */
+export const MAX_BALANCE_ROWS = 500;
+
+/** A page of balances: at most `limit` of them, and how many the range holds in all. */
+export interface McpBalancePage {
+  balances: Array<McpBalance>;
+  total: number;
+}
+
+/**
+ * One savings goal as the MCP reads it (`account_goals`). `label` is the user's own text, which
+ * the tool returns sanitised, and never to an anonymised token.
+ */
+export interface McpSavingsGoal {
+  id: string;
+  accountId: string;
+  targetAmount: number | null;
+  targetDate: string | null;
+  label: string | null;
+  updatedAt: string;
+}
+
+/** The most goals one read returns (list_savings_goals): the per-user cap. */
+export const MAX_SAVINGS_GOAL_ROWS = 100;
+
+/**
  * One user's saved rows for the context pack, plus the financial picture built from those same
  * rows by the engine's one assembler (`loadFinancialPicture`). The read tools report the
  * picture's figures and never rebuild it.
@@ -222,6 +263,18 @@ export interface McpUserDataProvider {
     userId: string,
     options: { status?: McpInvoice["status"]; limit: number },
   ): Promise<McpInvoicePage>;
+  /**
+   * Month-end balances of the user's accounts for months between `fromMonth` and `toMonth`
+   * ("YYYY-MM", inclusive), oldest first, then by account. `accountIds` narrows to those of the
+   * user's accounts; ids the user does not own match nothing. Returns at most `limit` rows (never
+   * more than MAX_BALANCE_ROWS), with `total` counting every match.
+   */
+  getBalances(
+    userId: string,
+    range: MonthRange & { accountIds?: ReadonlyArray<string>; limit: number },
+  ): Promise<McpBalancePage>;
+  /** The user's savings goals, oldest first (at most MAX_SAVINGS_GOAL_ROWS, the per-user cap). */
+  getSavingsGoals(userId: string): Promise<Array<McpSavingsGoal>>;
 }
 
 /** One account row of a staged import. `ref` is the caller's own id; `name` is never echoed back. */

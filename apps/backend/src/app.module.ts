@@ -20,7 +20,9 @@ import { RetentionModule } from "./jobs/retention.module";
 import { AgentModule } from "./modules/agent/agent.module";
 import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler";
 import { BudgetModule } from "./modules/budget/budget.module";
+import { accountHandler } from "./modules/finance/account-change.handler";
 import { FinanceModule } from "./modules/finance/finance.module";
+import { savingsGoalHandler } from "./modules/finance/savings-goal-change.handler";
 import { HouseholdModule } from "./modules/household/household.module";
 import { ImportsModule } from "./modules/imports/imports.module";
 import { invoiceHandler } from "./modules/invoicing/invoice-change.handler";
@@ -32,6 +34,7 @@ import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write
 import { ProfileModule } from "./modules/profile/profile.module";
 import { RetirementModule } from "./modules/retirement/retirement.module";
 import { SessionModule } from "./modules/session/session.module";
+import { balanceHandler } from "./modules/snapshots/balance-change.handler";
 import { SnapshotsModule } from "./modules/snapshots/snapshots.module";
 import { taxRecordHandler } from "./modules/tax/tax-record-change.handler";
 import { TaxModule } from "./modules/tax/tax.module";
@@ -51,6 +54,9 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   budget_entry: budgetEntryHandler,
   invoice: invoiceHandler,
   invoicing_settings: invoicingSettingsHandler,
+  account: accountHandler,
+  balance: balanceHandler,
+  savings_goal: savingsGoalHandler,
 };
 
 /**

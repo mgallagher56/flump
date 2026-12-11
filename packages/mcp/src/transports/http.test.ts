@@ -53,6 +53,8 @@ const noDataProvider: McpUserDataProvider = {
   getBudgetEntries: notUsed,
   getInvoices: notUsed,
   getWorkLogEntries: notUsed,
+  getBalances: notUsed,
+  getSavingsGoals: notUsed,
 };
 
 const newHandler = () => new HttpMcpHandler({ dataProvider: noDataProvider });

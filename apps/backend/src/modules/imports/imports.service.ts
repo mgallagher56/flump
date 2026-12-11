@@ -29,7 +29,7 @@ import type {
   RevertRow,
   StagedBalance,
 } from "../../entities/import-batch.entity";
-import { newAccountFields } from "../finance/account-intake.service";
+import { newAccountFields } from "../finance/account-writes";
 import { syncBalancesToNewestRecord } from "../snapshots/balance-rule";
 import { londonYearMonth } from "../snapshots/london-date";
 import { checkSnapshotMonth, isValidSnapshotValue } from "../snapshots/snapshot-rules";
@@ -417,10 +417,12 @@ export class ImportsService {
 
   /**
    * The fields of a kind that hold ids of the user's records of another kind (an invoice's work
-   * log entries), for the MCP adapter to resolve the agent's short ids in them; empty for most.
+   * log entries, a balance's account), as a list or one id, for the MCP adapter to resolve the
+   * agent's short ids in them; empty for most.
    */
   changeIdFields(kind: string): Readonly<Record<string, string>> {
-    return handlerFor(this.handlers, kind)?.idFields ?? {};
+    const handler = handlerFor(this.handlers, kind);
+    return { ...handler?.idFields, ...handler?.refFields };
   }
 
   async get(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {

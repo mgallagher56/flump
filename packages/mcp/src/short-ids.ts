@@ -3,7 +3,7 @@ import type { VerifiedToken } from "./auth/token-verifier.js";
 
 /**
  * E17-N9: short, opaque ids for accounts, debts, tax records, work log entries (`wl`), budget
- * entries (`bud`) and invoices (`inv`). The agent sees these instead of database UUIDs.
+ * entries (`bud`), invoices (`inv`), month-end balances (`bal`) and savings goals (`goal`). The agent sees these instead of database UUIDs.
  *
  * `HMAC-SHA256(key = tokenId, message = "<kind>:<uuid>")`, truncated. It is recomputed on every
  * request, so there is no server state: the same token always gets the same id for the same record,
@@ -15,7 +15,7 @@ import type { VerifiedToken } from "./auth/token-verifier.js";
  * owner env step). Resolving an id means recomputing it over the user's
  * own records (see `resolveShortId`), so an id can never name a record the user does not own.
  */
-export type ShortIdKind = "acc" | "debt" | "tax" | "wl" | "bud" | "inv";
+export type ShortIdKind = "acc" | "debt" | "tax" | "wl" | "bud" | "inv" | "bal" | "goal";
 
 const ID_HEX_CHARS = 12;
 

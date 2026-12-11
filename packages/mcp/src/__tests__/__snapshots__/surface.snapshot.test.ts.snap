@@ -47,8 +47,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tool names 1`] = `
   "get_retirement_picture",
   "get_tax_year_position",
   "list_accounts",
+  "list_balances",
   "list_budget_entries",
   "list_invoices",
+  "list_savings_goals",
   "list_tax_records",
   "list_work_log",
   "project_net_worth",
@@ -1045,7 +1047,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Institution names are replaced with generic labels unless the token has full read access.",
+    "description": "Lists the user's accounts with a short opaque id, a label, category and balance. A joint account's balance is the user's share, given as sharePercent. Debts, mortgages and student loans show the amount owed as a positive number, with isLiability true. Mortgages add the remaining term and fixed-rate end date, and pensions the monthly contribution, when stored (null when not). Each account has the version stage_changes takes to propose an edit or delete; bankConnected accounts cannot be deleted by an agent. Institution names are replaced with generic labels unless the token has full read access.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -1185,6 +1187,9 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                   "balanceGbp": {
                     "type": "number",
                   },
+                  "bankConnected": {
+                    "type": "boolean",
+                  },
                   "category": {
                     "enum": [
                       "cash",
@@ -1235,9 +1240,13 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "null",
                     ],
                   },
+                  "version": {
+                    "type": "string",
+                  },
                 },
                 "required": [
                   "id",
+                  "bankConnected",
                   "label",
                   "category",
                   "balanceGbp",
@@ -1304,6 +1313,461 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "type": "object",
     },
     "title": "List accounts",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "The month-end balances recorded for the user's accounts between fromMonth and toMonth, oldest month first, up to 500: the account's short id, the month, the value as stored (a debt or mortgage is negative) and how it was recorded. rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of that month's balance. A month with no row has no balance recorded: propose an add. Balances of a bank-connected account (bankConnected in list_accounts) can be edited but not deleted. For trends use get_balance_history.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "accountIds": {
+          "description": "Only these accounts (short ids from list_accounts)",
+          "items": {
+            "maxLength": 40,
+            "type": "string",
+          },
+          "maxItems": 50,
+          "type": "array",
+        },
+        "fromMonth": {
+          "description": "First month, in the form 2025-04",
+          "pattern": "^(19|2[01])\\d{2}-(0[1-9]|1[0-2])$",
+          "type": "string",
+        },
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+        "toMonth": {
+          "description": "Last month, in the form 2026-03",
+          "pattern": "^(19|2[01])\\d{2}-(0[1-9]|1[0-2])$",
+          "type": "string",
+        },
+      },
+      "required": [
+        "fromMonth",
+        "toMonth",
+      ],
+      "type": "object",
+    },
+    "name": "list_balances",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "const": "GBP",
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "rowCount": {
+              "type": "number",
+            },
+            "rows": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "month": {
+                    "type": "string",
+                  },
+                  "source": {
+                    "type": "string",
+                  },
+                  "valueGbp": {
+                    "type": "number",
+                  },
+                  "version": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "accountId",
+                  "month",
+                  "valueGbp",
+                  "source",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "rowsTruncated": {
+              "type": "boolean",
+            },
+          },
+          "required": [
+            "rows",
+            "rowCount",
+            "rowsTruncated",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Month-end balances",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only with full read access, and stage_changes never sets it.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "list_savings_goals",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "const": "GBP",
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "rowCount": {
+              "type": "number",
+            },
+            "rows": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "targetAmountGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "targetDate": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "version": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "accountId",
+                  "targetAmountGbp",
+                  "targetDate",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+          },
+          "required": [
+            "rows",
+            "rowCount",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Savings goals",
   },
   {
     "_meta": undefined,
@@ -6262,6 +6726,11 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "has_receipt",
                       "references_staged_add",
                       "entry_linked",
+                      "bank_connected",
+                      "has_mortgage",
+                      "home_pair_type",
+                      "month_recorded",
+                      "deleted_in_set",
                     ],
                     "type": "string",
                   },
@@ -6518,7 +6987,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": false,
     },
-    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change the business name, email, address or VAT number in the invoicing settings. A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change the business name, email, address or VAT number in the invoicing settings. A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. balance is one month-end balance: a month that already has one takes an edit, and a bank-connected account's balances can be edited but not deleted. Names and goal labels are the user's to set. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -6544,7 +7013,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               },
               "fields": {
                 "additionalProperties": {},
-                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). Leave out for a delete",
+                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). account (edit): type, accountSubtype, interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value in pounds, as stored (a debt is negative); an edit takes value only. savings_goal: accountId, targetAmount in pounds, targetDate; an edit leaves out accountId. Leave out for a delete",
                 "propertyNames": {
                   "type": "string",
                 },
@@ -6563,6 +7032,9 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                   "budget_entry",
                   "invoice",
                   "invoicing_settings",
+                  "account",
+                  "balance",
+                  "savings_goal",
                 ],
                 "type": "string",
               },
@@ -6724,6 +7196,11 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "has_receipt",
                       "references_staged_add",
                       "entry_linked",
+                      "bank_connected",
+                      "has_mortgage",
+                      "home_pair_type",
+                      "month_recorded",
+                      "deleted_in_set",
                     ],
                     "type": "string",
                   },
@@ -7123,6 +7600,11 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "has_receipt",
                       "references_staged_add",
                       "entry_linked",
+                      "bank_connected",
+                      "has_mortgage",
+                      "home_pair_type",
+                      "month_recorded",
+                      "deleted_in_set",
                     ],
                     "type": "string",
                   },
@@ -7386,8 +7868,10 @@ exports[`per-tool output size (E17-N1) > calls every registered tool and pins th
   "get_retirement_picture": 2500,
   "get_tax_year_position": 2500,
   "list_accounts": 1000,
+  "list_balances": 500,
   "list_budget_entries": 500,
   "list_invoices": 500,
+  "list_savings_goals": 500,
   "list_tax_records": 1000,
   "list_work_log": 500,
   "project_net_worth": 2000,

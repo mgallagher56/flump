@@ -17,8 +17,8 @@ vi.mock("../../audit/audit-events", () => ({ recordAuditEvent }));
 const newAccountFields = vi.hoisted(() => ({
   spy: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
-vi.mock("../finance/account-intake.service", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../finance/account-intake.service")>();
+vi.mock("../finance/account-writes", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../finance/account-writes")>();
   newAccountFields.spy = vi.fn(actual.newAccountFields);
   return { ...actual, newAccountFields: newAccountFields.spy };
 });

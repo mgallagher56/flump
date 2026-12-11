@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { BetaModule } from "../../beta/beta.module";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
@@ -31,6 +32,7 @@ import { McpService } from "./mcp.service";
     TypeOrmModule.forFeature([
       Account,
       AccountDetail,
+      AccountGoal,
       AgentAuditEvent,
       BudgetEntry,
       Invoice,

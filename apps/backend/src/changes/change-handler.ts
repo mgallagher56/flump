@@ -28,11 +28,15 @@ export interface StageLoad {
    * A rule refuses a delete of it now, though an edit may go ahead (for example a Self Assessment
    * record with a receipt attached, which an agent may not delete).
    */
-  refusesDelete?: "has_receipt";
+  refusesDelete?: "has_receipt" | "bank_connected" | "has_mortgage";
 }
 
 /** The refusal codes a domain write can name itself (see withChangeRefusal). */
-export type DomainRefusalCode = "entry_linked";
+export type DomainRefusalCode =
+  | "entry_linked"
+  | "bank_connected"
+  | "has_mortgage"
+  | "month_recorded";
 
 /** The errors marked by withChangeRefusal, with their codes. */
 const changeRefusals = new WeakMap<Error, DomainRefusalCode>();
@@ -59,7 +63,7 @@ export function changeRefusalOf(error: unknown): DomainRefusalCode | null {
  */
 export interface FieldsRefusal {
   field?: string;
-  code?: "stale_target" | "locked" | DomainRefusalCode;
+  code?: "stale_target" | "locked" | "home_pair_type" | DomainRefusalCode;
 }
 
 /**
@@ -143,6 +147,25 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * (`references_staged_add`), since it has no id until the commit.
    */
   idFields?: Readonly<Record<string, ChangeKind>>;
+  /**
+   * Fields that hold one id of the user's record of another kind (a balance's or a goal's
+   * account). The MCP adapter resolves the agent's short id in them as in `idFields`, and an id
+   * naming a record staged as an add is refused the same way; unlike `idFields`, many changes may
+   * name the same record.
+   */
+  refFields?: Readonly<Record<string, ChangeKind>>;
+  /**
+   * Optional: the record of another kind this change belongs to (a balance's account), from its
+   * fields (an add) or its prior (an edit or delete). Staging refuses a change whose record the
+   * same change set deletes, and the delete of a record another change of the set belongs to
+   * (`deleted_in_set`), since the commit could save only one of them.
+   */
+  parentOf?(change: StagedChange): { kind: ChangeKind; id: string } | null;
+  /**
+   * Optional: whether a target id has the shape of this kind's ids, checked before any read. The
+   * default is a UUID; a kind keyed by an integer (a month-end balance) says so here.
+   */
+  isTargetId?(id: string): boolean;
   actions: ReadonlyArray<ChangeAction>;
   addSchema: z.ZodType<Add> | null;
   editSchema: z.ZodType<Edit> | null;
@@ -230,8 +253,15 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * read the commit's own writes as a change made since.
    */
   settleUndo?(em: EntityManager, userId: string, entry: UndoEntry): Promise<UndoEntry>;
-  /** Puts a deleted record back with its id and creation time; `kept` when the id exists again. */
-  restore(em: EntityManager, userId: string, snapshot: Snap): Promise<"restored" | "kept">;
+  /**
+   * Puts a deleted record back with its id and creation time; `kept` when the id exists again.
+   * `moved`: other records the restore saved again (see MovedRecord), as an undo step reports them.
+   */
+  restore(
+    em: EntityManager,
+    userId: string,
+    snapshot: Snap,
+  ): Promise<"restored" | "kept" | { outcome: "restored"; moved: ReadonlyArray<MovedRecord> }>;
   /**
    * Optional: figures the review page shows that the staged fields alone cannot give (an invoice's
    * totals from the work log entries it names). Reads the user's own records only; never writes.
