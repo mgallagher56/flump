@@ -87,8 +87,9 @@ export async function putReceiptObject(
 }
 
 /**
- * The decrypted file stored under `key` for this record, or null when there is no object. Throws
- * when the object does not decrypt for this record (another record's object, a wrong key, damage).
+ * The decrypted file stored under `key` for this record, or null when there is no object or it
+ * does not decrypt for this record (another record's object, a wrong key, damage). A store failure
+ * (the bucket down or timing out) is thrown, never turned into null: the file may well be there.
  */
 export async function getReceiptObject(
   store: ReceiptObjectStore,
@@ -96,5 +97,12 @@ export async function getReceiptObject(
   recordId: string,
 ): Promise<Buffer | null> {
   const sealed = await store.get(key);
-  return sealed ? decryptReceiptBytes(sealed, recordId) : null;
+  if (!sealed) {
+    return null;
+  }
+  try {
+    return decryptReceiptBytes(sealed, recordId);
+  } catch {
+    return null;
+  }
 }
