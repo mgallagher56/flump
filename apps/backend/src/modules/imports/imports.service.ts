@@ -68,12 +68,14 @@ import {
   toView,
 } from "./import-helpers";
 import {
+  ACCOUNT_CHANGES_CAP,
   CHANGE_UNDO_MS,
   CommitImportInput,
   IMPORT_EXPIRY_MS,
   ImportBatchView,
   ImportPreviewView,
   ImportValidationError,
+  MAX_ACCOUNT_CHANGES,
   MAX_ERRORS_LISTED,
   MAX_IMPORT_ACCOUNTS,
   MAX_IMPORT_ROWS,
@@ -345,6 +347,9 @@ export class ImportsService {
       const all = [...existing, ...accepted];
       if (all.length > MAX_IMPORT_ROWS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
+      }
+      if (all.filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
+        throw new BadRequestException(ACCOUNT_CHANGES_CAP);
       }
 
       const payload: ImportPayload = {

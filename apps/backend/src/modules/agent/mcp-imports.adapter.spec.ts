@@ -633,6 +633,7 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
   it.each([
     [new ConflictException("This import holds accounts and balances, not changes"), "CONFLICT"],
     [new BadRequestException("At most 5000 rows per import"), "LIMIT_EXCEEDED"],
+    [new BadRequestException("At most 250 account edits and deletes per import"), "LIMIT_EXCEEDED"],
     [new ConflictException("At most 3 open imports"), "LIMIT_EXCEEDED"],
     [new NotFoundException("Import not found"), "NOT_FOUND"],
     [new ServiceUnavailableException(), "UNAVAILABLE"],

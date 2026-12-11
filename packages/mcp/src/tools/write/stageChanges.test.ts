@@ -6,7 +6,7 @@ import type { TestHarness, ToolArguments } from "../../testing/client.js";
 import { createFakeImports } from "../../testing/fake-imports.js";
 import { emptyUser } from "../../testing/personas.js";
 import { MCP_CHANGE_KINDS } from "../../types.js";
-import { importBatchResult, MAX_IMPORT_ROWS } from "./common.js";
+import { importBatchResult, MAX_ACCOUNT_CHANGES, MAX_IMPORT_ROWS } from "./common.js";
 import { KIND_READ_TOOLS } from "./stageChanges.js";
 
 let seq = 0;
@@ -150,12 +150,15 @@ describe("stage_changes", () => {
       "bankConnected accounts cannot be deleted or change type by an agent",
     );
     // One cap for every kind (the figure is the same as in the server's refusal, "At most 5000 rows
-    // per import"): account, balance and savings goal changes commit in batches, with no cap of
-    // their own.
+    // per import"), and a lower one for account edits and deletes, which save one at a time (the
+    // server's "At most 250 account edits and deletes per import").
     expect(stage?.description).toContain(
       `Up to ${MAX_IMPORT_ROWS.toLocaleString("en-GB")} changes per batch, of any kind,`,
     );
-    expect(stage?.description).not.toMatch(/at most [\d,]+ are account/);
+    expect(MAX_ACCOUNT_CHANGES).toBe(250);
+    expect(stage?.description).toContain(
+      "Of those 5,000 changes, at most 250 can be account edits and deletes.",
+    );
   });
 
   it("tells the agent that edit and delete need id and version", async () => {

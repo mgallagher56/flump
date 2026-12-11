@@ -26,7 +26,10 @@ import { importReviewUrl } from "../imports/review-url";
 import { runAsUserRequest } from "../privacy/user-data-lock";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Cap messages from ImportsService ("At most N ... per import", "At most N open imports"). */
+/**
+ * Cap messages from ImportsService ("At most N ... per import", among them the account edits and
+ * deletes of a change set, and "At most N open imports").
+ */
 const CAP_MESSAGE = /^At most \d+ /;
 /**
  * The target sent for a short id that names none of the user's records. It is not a UUID, so the

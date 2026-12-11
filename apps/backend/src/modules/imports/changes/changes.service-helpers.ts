@@ -39,7 +39,7 @@ import type {
 } from "../../../entities/import-batch.entity";
 import { UUID } from "../../snapshots/snapshot-rules";
 import { NOT_FOUND } from "../import-helpers";
-import { MAX_IMPORT_ROWS } from "../imports.types";
+import { ACCOUNT_CHANGES_CAP, MAX_ACCOUNT_CHANGES, MAX_IMPORT_ROWS } from "../imports.types";
 import type { ChangeError, ChangePreview, StageChangesInput } from "../imports.types";
 
 /** Staging, review, commit and undo of change sets, behind ImportsService (spec sections 1, 4). */
@@ -52,7 +52,8 @@ export interface ParsedStageChanges {
 
 /**
  * Re-validates the staging input (the adapter parses it too). The row cap comes first, with the
- * cap message the adapter maps to LIMIT_EXCEEDED. Messages name a path, never a value.
+ * cap message the adapter maps to LIMIT_EXCEEDED, and the account change cap after the parse, with
+ * its own. Messages name a path, never a value.
  */
 export function parseStageChanges(input: StageChangesInput): ParsedStageChanges {
   const raw: unknown = input;
@@ -79,6 +80,9 @@ export function parseStageChanges(input: StageChangesInput): ParsedStageChanges 
     const issue = parsed.error.issues[0];
     const path = issue?.path.join(".") ?? "";
     throw new BadRequestException(`Invalid change set input${path ? ` at ${path}` : ""}`);
+  }
+  if (parsed.data.changes.filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
+    throw new BadRequestException(ACCOUNT_CHANGES_CAP);
   }
   return {
     key: parsed.data.idempotencyKey,
