@@ -4,52 +4,19 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import type { Repository } from "typeorm";
 import { accountDeletedException } from "../../auth/recent-login";
-import { claimVersion, preconditionFailed } from "../../contract/etag";
+import { preconditionFailed } from "../../contract/etag";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
+import {
+  AGE_ORDER_MESSAGE,
+  createPlanIn,
+  DEFAULT_GROWTH_RATES,
+  defaultPlanFields,
+  updatePlanIn,
+} from "./retirement-plan-writes";
+import type { PlanFields } from "./retirement-plan-writes";
 
-const DEFAULT_GROWTH_RATES = {
-  lower: 0.02,
-  middle: 0.05,
-  higher: 0.08,
-} as const;
-
-const AGE_ORDER_MESSAGE = "planToAge must be greater than retirementAge.";
 const AGE_CHECK_CONSTRAINT = "CHK_retirement_plans_ages";
-
-/** The columns a PUT may set; a request writes only the ones it carries. */
-const PLAN_FIELDS = [
-  "retirementAge",
-  "planToAge",
-  "target",
-  "housingOverride",
-  "statePensionAge",
-  "statePensionAnnualForecastGbp",
-  "statePensionQualifyingYears",
-  "growthRates",
-  "inflationRate",
-  "cashSavingsNominalRate",
-  "realRentGrowthRate",
-  "excludedAccountIds",
-] as const satisfies ReadonlyArray<keyof UpsertRetirementPlanRequest & keyof RetirementPlan>;
-
-type PlanFields = Pick<RetirementPlan, (typeof PLAN_FIELDS)[number]>;
-
-/** The plan a person has before saving anything (and the base of their first saved row). */
-const defaultPlanFields = (): PlanFields => ({
-  retirementAge: null,
-  planToAge: null,
-  target: null,
-  housingOverride: null,
-  statePensionAge: null,
-  statePensionAnnualForecastGbp: null,
-  statePensionQualifyingYears: null,
-  growthRates: { ...DEFAULT_GROWTH_RATES },
-  inflationRate: 0.02,
-  cashSavingsNominalRate: null,
-  realRentGrowthRate: 0,
-  excludedAccountIds: [],
-});
 
 export interface RetirementPlanView {
   plan: RetirementPlanDto;
@@ -83,23 +50,6 @@ const isUniqueViolation = (err: unknown): boolean => driverCode(err).code === "2
 function isAgeCheckViolation(err: unknown): boolean {
   const { code, constraint } = driverCode(err);
   return code === "23514" && (constraint === undefined || constraint === AGE_CHECK_CONSTRAINT);
-}
-
-function assertAgeOrder(retirementAge: number | null, planToAge: number | null): void {
-  if (retirementAge !== null && planToAge !== null && planToAge <= retirementAge) {
-    throw new BadRequestException(AGE_ORDER_MESSAGE);
-  }
-}
-
-/** Only the fields the request carries (`undefined` means "leave as saved"). */
-function presentFields(input: UpsertRetirementPlanRequest): Partial<PlanFields> {
-  const patch: Record<string, unknown> = {};
-  for (const field of PLAN_FIELDS) {
-    if (input[field] !== undefined) {
-      patch[field] = input[field];
-    }
-  }
-  return patch;
 }
 
 function formatFields(userId: string, row: PlanFields) {
@@ -188,9 +138,8 @@ export class RetirementService {
     input: UpsertRetirementPlanRequest,
     expectedVersion?: Date,
   ): Promise<RetirementPlanView> {
-    const patch = presentFields(input);
     try {
-      const updated = await this.updateExisting(userId, patch, expectedVersion);
+      const updated = await this.updateExisting(userId, input, expectedVersion);
       if (updated) {
         return view(updated);
       }
@@ -198,7 +147,7 @@ export class RetirementService {
       if (expectedVersion) {
         throw preconditionFailed();
       }
-      return view(await this.createPlan(userId, patch));
+      return view(await this.createPlan(userId, input));
     } catch (error) {
       if (isAgeCheckViolation(error)) {
         throw new BadRequestException(AGE_ORDER_MESSAGE);
@@ -207,63 +156,32 @@ export class RetirementService {
     }
   }
 
-  /** Locked read-check-write of the saved row; null when the user has no row. */
+  /** The versioned or locked read-check-write of the saved row; null when the user has no row. */
   private updateExisting(
     userId: string,
-    patch: Partial<PlanFields>,
+    input: UpsertRetirementPlanRequest,
     expectedVersion: Date | undefined,
   ): Promise<RetirementPlan | null> {
-    return this.retirementPlanRepository.manager.transaction(async (em) => {
-      const repo = em.getRepository(RetirementPlan);
-      const current = await repo.findOne({
-        where: { userId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!current) {
-        return null;
-      }
-      if (expectedVersion) {
-        // The owner column, "user_id" (claimVersion also maps property names to columns).
-        const claim = await claimVersion(
-          repo,
-          { id: current.id, user_id: userId },
-          expectedVersion,
-        );
-        if (claim !== "updated") {
-          throw preconditionFailed();
-        }
-      }
-      assertAgeOrder(
-        patch.retirementAge !== undefined ? patch.retirementAge : current.retirementAge,
-        patch.planToAge !== undefined ? patch.planToAge : current.planToAge,
-      );
-      if (Object.keys(patch).length > 0) {
-        await repo.update({ id: current.id, userId }, patch);
-      }
-      const row = await repo.findOneBy({ id: current.id });
-      if (!row) {
-        throw preconditionFailed();
-      }
-      return row;
-    });
+    return this.retirementPlanRepository.manager.transaction(
+      async (em) => (await updatePlanIn(em, userId, input, expectedVersion))?.saved ?? null,
+    );
   }
 
   /** The first PUT. A concurrent first PUT that won the insert is updated instead. */
-  private async createPlan(userId: string, patch: Partial<PlanFields>): Promise<RetirementPlan> {
+  private async createPlan(
+    userId: string,
+    input: UpsertRetirementPlanRequest,
+  ): Promise<RetirementPlan> {
     if (await this.accountDeletion.isErased(userId)) {
       throw accountDeletedException();
     }
-    const fields = { ...defaultPlanFields(), ...patch };
-    assertAgeOrder(fields.retirementAge, fields.planToAge);
     try {
-      return await this.retirementPlanRepository.save(
-        this.retirementPlanRepository.create({ userId, ...fields }),
-      );
+      return await createPlanIn(this.retirementPlanRepository.manager, userId, input);
     } catch (error) {
       if (!isUniqueViolation(error)) {
         throw error;
       }
-      const winner = await this.updateExisting(userId, patch, undefined);
+      const winner = await this.updateExisting(userId, input, undefined);
       if (!winner) {
         throw error;
       }

@@ -116,6 +116,8 @@ const handlers: ChangeHandlers = {
   account: fake,
   balance: fake,
   savings_goal: fake,
+  retirement_plan: fake,
+  profile_finance: fake,
 };
 
 /** A manager whose `transaction` runs the work on itself, as a savepoint would. */
