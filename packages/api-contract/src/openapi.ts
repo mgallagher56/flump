@@ -86,7 +86,7 @@ const isRateLimitExempt = (route: RouteDefinition): boolean =>
  */
 const errorResponsesFor = (route: RouteDefinition) => {
   const out: Partial<Record<string, ReturnType<typeof errorResponse>>> = {};
-  if (route.params || route.query || route.body) {
+  if (route.params || route.query || route.body || route.rawBody) {
     out["400"] = errorResponse("`validation_failed`: the request does not match the contract.");
   }
   if (route.auth !== "public") {
@@ -115,6 +115,17 @@ const errorResponsesFor = (route: RouteDefinition) => {
   }
   if (route.body) {
     out["413"] = errorResponse("`payload_too_large`: the request body is over the size limit.");
+  }
+  if (route.rawBody) {
+    out["409"] = errorResponse(
+      "`receipt_allowance_full`: the file would take the person past their receipt space.",
+    );
+    out["413"] = errorResponse(
+      "`receipt_too_large` or `payload_too_large`: the file is over the size limit for its type.",
+    );
+    out["415"] = errorResponse(
+      "`unsupported_media_type`: the Content-Type is not one this route takes, or the bytes are not that type.",
+    );
   }
   if (route.body) {
     out["422"] = errorResponse(
@@ -203,7 +214,7 @@ interface OperationObject {
   description?: string;
   responses: Partial<Record<string, ResponseObject>>;
   parameters?: Array<JsonObject>;
-  requestBody?: { required: boolean; content: { "application/json": { schema: JsonObject } } };
+  requestBody?: { required: boolean; content: Record<string, { schema: JsonObject }> };
   security?: Array<Partial<Record<string, Array<never>>>>;
 }
 
@@ -225,6 +236,13 @@ const operationFor = (route: RouteDefinition) => {
     operation.requestBody = {
       required: true,
       content: { "application/json": { schema: toJsonSchema(route.body) } },
+    };
+  }
+  if (route.rawBody) {
+    const schema = { type: "string", format: "binary", maxLength: route.rawBody.maxBytes };
+    operation.requestBody = {
+      required: true,
+      content: Object.fromEntries(route.rawBody.contentTypes.map((type) => [type, { schema }])),
     };
   }
   operation.security =

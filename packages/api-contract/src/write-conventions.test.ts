@@ -164,6 +164,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       "retirementPlan.upsert",
       "snapshots.upsert",
       "tax.update",
+      "tax.uploadReceipt",
     ]);
     for (const route of allRoutes.filter((r) => r.etag === "conditional")) {
       const op = operation(route);
