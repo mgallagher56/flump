@@ -88,7 +88,7 @@ describe("the deletion states", () => {
 
 describe.each([
   ["notInvited", "This account has not been invited yet"],
-  ["termsRequired", "Please agree to our terms on the website"],
+  ["termsRequired", "Please check our terms and privacy notice on the website"],
 ] as const)("data rights on the %s screen", (status, heading) => {
   it("offers download and delete; delete opens in place and Cancel comes back", async () => {
     const app = fakeApp({ status });

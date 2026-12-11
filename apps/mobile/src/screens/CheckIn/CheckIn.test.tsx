@@ -533,7 +533,9 @@ describe("CheckIn loading, failure and empty", () => {
     );
     await render(ui);
     expect(
-      await screen.findByRole("header", { name: "Please agree to our terms on the website" }),
+      await screen.findByRole("header", {
+        name: "Please check our terms and privacy notice on the website",
+      }),
     ).toBeOnTheScreen();
     expect(screen.queryByText("We could not load your accounts")).toBeNull();
     agreed = true;

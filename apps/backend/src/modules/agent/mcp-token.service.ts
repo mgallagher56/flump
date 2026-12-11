@@ -76,7 +76,7 @@ export class McpTokenService implements McpTokenStoreAdapter {
     if (live && !(await this.termsAcceptance.hasAgreedToTermsInForce(found.userId))) {
       this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=terms_not_accepted`);
       throw new AuthenticationError(
-        "Open Flump and agree to the terms of use to use this AI connection again.",
+        "Open Flump to read our updated terms or privacy notice. This AI connection will work again once you have.",
       );
     }
     // S2: a row without an expiry is refused here as well as in the verifier.

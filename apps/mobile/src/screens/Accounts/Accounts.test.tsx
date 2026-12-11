@@ -402,7 +402,9 @@ describe("Accounts", () => {
       }),
     );
     expect(
-      await screen.findByRole("header", { name: "Please agree to our terms on the website" }),
+      await screen.findByRole("header", {
+        name: "Please check our terms and privacy notice on the website",
+      }),
     ).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Sign out" }));
     expect(props.onSignOut).toHaveBeenCalledTimes(1);

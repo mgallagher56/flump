@@ -11,7 +11,7 @@ appId: app.flump.mobile
 - runFlow:
     file: ../subflows/sign-in.yaml
     env:
-      AFTER: "Please agree to our terms on the website"
+      AFTER: "Please check our terms and privacy notice on the website"
 # The welcome panel sits above the terms card (A6), so on a short screen the buttons are below
 # the fold.
 - scrollUntilVisible:

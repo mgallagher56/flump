@@ -40,14 +40,15 @@ export const MISCONFIGURED_BODY = "It cannot sign in. Install a build from the F
 export const LOADING_LABEL = "Loading";
 
 /**
- * Terms not agreed (PR #939): the API refuses every request until the terms in force are agreed,
- * which happens on the website. The last sentence is web's (`apps/web/app/features/legal`).
+ * Terms not agreed (PR #939): the API refuses every request until the terms in force are agreed
+ * (or, for a privacy-only change, the new privacy notice is read), which happens on the website.
+ * The body names the screen's Try again button (TRY_AGAIN).
  */
-export const TERMS_REQUIRED_HEADING = "Please agree to our terms on the website";
+export const TERMS_REQUIRED_HEADING = "Please check our terms and privacy notice on the website";
 export const TERMS_REQUIRED_BODY =
-  "You need to agree to our terms of use before you carry on. Sign in on the Flump website to read and agree to them, then come back and select Try again.";
+  "Our terms of use or privacy notice need a look before you carry on. Sign in on the Flump website and follow the steps there, then come back and select Try again.";
 export const TERMS_REQUIRED_NOTE =
-  "If you do not agree, you cannot use Flump. You can still download your data or delete your account.";
+  "If you would rather not continue, you can still download your data or delete your account.";
 export const OPEN_WEBSITE = "Open the Flump website";
 
 /** The version gate (plan section 4.9). No store link until the app has a listing (S19). */

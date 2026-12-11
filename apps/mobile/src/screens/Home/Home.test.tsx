@@ -408,7 +408,9 @@ describe("Home", () => {
     });
     const { onSignOut } = await home(api);
     expect(
-      await screen.findByRole("header", { name: "Please agree to our terms on the website" }),
+      await screen.findByRole("header", {
+        name: "Please check our terms and privacy notice on the website",
+      }),
     ).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalledTimes(1);
@@ -869,7 +871,9 @@ describe("Home's two-figure strip (S5b)", () => {
       ),
     );
     expect(
-      await screen.findByRole("header", { name: "Please agree to our terms on the website" }),
+      await screen.findByRole("header", {
+        name: "Please check our terms and privacy notice on the website",
+      }),
     ).toBeOnTheScreen();
   });
 
