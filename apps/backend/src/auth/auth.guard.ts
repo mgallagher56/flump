@@ -8,116 +8,45 @@ import {
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import { ALLOW_UNINVITED } from "./allow-uninvited";
-import { BETA_MEMBERSHIP_CHECK, isBetaUserAllowedByEnv } from "./beta-access";
-import type { BetaMembershipCheck } from "./beta-access";
-import { ALLOW_ERASED, ERASED_ACCOUNT_CHECK } from "./erased-account";
-import type { ErasedAccountCheck } from "./erased-account";
+import { accessCheckUnavailableException, AUTH_GATE } from "./auth-gate";
+import type { AuthGate, AuthGateAnswers } from "./auth-gate";
+import { isBetaUserAllowedByEnv } from "./beta-access";
+import { ALLOW_ERASED } from "./erased-account";
 import { accountDeletedException } from "./recent-login";
-import {
-  ALLOW_WITHOUT_TERMS,
-  TERMS_ACCEPTANCE_CHECK,
-  termsCheckUnavailableException,
-  termsNotAcceptedException,
-} from "./terms-acceptance";
-import type { TermsAcceptanceCheck } from "./terms-acceptance";
+import { ALLOW_WITHOUT_TERMS, termsNotAcceptedException } from "./terms-acceptance";
 import { TOKEN_VERIFIER } from "./token-verifier";
-import type { AuthenticatedUser, TokenVerifier } from "./token-verifier";
+import type { TokenVerifier } from "./token-verifier";
+
+/** With no gate wired (some unit tests): nobody is erased, nobody is a member, terms are 503. */
+const NO_GATE: AuthGateAnswers = { erased: false, member: false, termsAgreed: false };
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  private erasedCheck: ErasedAccountCheck | null | undefined;
-  private membershipCheck: BetaMembershipCheck | null | undefined;
-  private termsCheck: TermsAcceptanceCheck | null | undefined;
+  private gate: AuthGate | null | undefined;
 
   constructor(
     @Inject(TOKEN_VERIFIER) private readonly verifier: TokenVerifier,
     @Optional() private readonly moduleRef?: ModuleRef,
-    @Optional() @Inject(ERASED_ACCOUNT_CHECK) erasedCheck?: ErasedAccountCheck,
-    @Optional() @Inject(BETA_MEMBERSHIP_CHECK) membershipCheck?: BetaMembershipCheck,
-    @Optional() @Inject(TERMS_ACCEPTANCE_CHECK) termsCheck?: TermsAcceptanceCheck,
+    @Optional() @Inject(AUTH_GATE) gate?: AuthGate,
   ) {
-    this.erasedCheck = erasedCheck;
-    this.membershipCheck = membershipCheck;
-    this.termsCheck = termsCheck;
+    this.gate = gate;
   }
 
   /**
-   * The terms acceptance lookup, resolved lazily from the whole app (the profile module provides
-   * it), once. Null when absent, and then every route that needs the terms answers 503: a missing
-   * provider must never let a caller through.
+   * The AuthGate, resolved lazily from the whole app (ProfileModule provides it), once. Null when
+   * absent: then nobody counts as erased or as a beta member, and every route that needs the terms
+   * answers 503, so a missing provider never lets a caller past the beta or the terms.
    */
-  private resolveTermsCheck(): TermsAcceptanceCheck | null {
-    if (this.termsCheck !== undefined) {
-      return this.termsCheck;
+  private resolveGate(): AuthGate | null {
+    if (this.gate !== undefined) {
+      return this.gate;
     }
     try {
-      this.termsCheck =
-        this.moduleRef?.get<TermsAcceptanceCheck>(TERMS_ACCEPTANCE_CHECK, { strict: false }) ??
-        null;
+      this.gate = this.moduleRef?.get<AuthGate>(AUTH_GATE, { strict: false }) ?? null;
     } catch {
-      this.termsCheck = null;
+      this.gate = null;
     }
-    return this.termsCheck;
-  }
-
-  /** Fails closed: no provider, or a failed read, is 503; not agreed is 403. */
-  private async assertTermsAgreed(userId: string): Promise<void> {
-    const check = this.resolveTermsCheck();
-    if (!check) {
-      throw termsCheckUnavailableException();
-    }
-    let agreed: boolean;
-    try {
-      agreed = await check.hasAgreedToTermsInForce(userId);
-    } catch {
-      throw termsCheckUnavailableException();
-    }
-    if (!agreed) {
-      throw termsNotAcceptedException();
-    }
-  }
-
-  /**
-   * The beta_members lookup, resolved lazily from the whole app (the beta module provides it),
-   * once. Null when absent (some unit tests): nobody counts as a member then.
-   */
-  private resolveMembershipCheck(): BetaMembershipCheck | null {
-    if (this.membershipCheck !== undefined) {
-      return this.membershipCheck;
-    }
-    try {
-      this.membershipCheck =
-        this.moduleRef?.get<BetaMembershipCheck>(BETA_MEMBERSHIP_CHECK, { strict: false }) ?? null;
-    } catch {
-      this.membershipCheck = null;
-    }
-    return this.membershipCheck;
-  }
-
-  /** Resolved lazily from the whole app (AppModule provides it), once; null when absent. */
-  private resolveErasedCheck(): ErasedAccountCheck | null {
-    if (this.erasedCheck !== undefined) {
-      return this.erasedCheck;
-    }
-    try {
-      this.erasedCheck =
-        this.moduleRef?.get<ErasedAccountCheck>(ERASED_ACCOUNT_CHECK, { strict: false }) ?? null;
-    } catch {
-      this.erasedCheck = null;
-    }
-    return this.erasedCheck;
-  }
-
-  /**
-   * Admin, env allowlist or open beta first (no database read); otherwise one primary-key read of
-   * beta_members. Never cached, so removing a member refuses their very next request.
-   */
-  private async isBetaAllowed(user: AuthenticatedUser): Promise<boolean> {
-    if (isBetaUserAllowedByEnv(process.env, user)) {
-      return true;
-    }
-    const membership = this.resolveMembershipCheck();
-    return membership ? membership.isActiveMember(user.id) : false;
+    return this.gate;
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -139,24 +68,45 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException("Authentication failed");
     }
     const handler = typeof context.getHandler === "function" ? context.getHandler() : undefined;
+    const allowErased = handler ? Reflect.getMetadata(ALLOW_ERASED, handler) === true : false;
+    const allowUninvited = handler ? Reflect.getMetadata(ALLOW_UNINVITED, handler) === true : false;
+    const allowWithoutTerms = handler
+      ? typeof Reflect.getMetadata(ALLOW_WITHOUT_TERMS, handler) === "string"
+      : false;
+
+    // The three questions go to the AuthGate together: one database round trip at most, with the
+    // beta left out when the env already allows the caller (admin, allowlist or open beta: no read)
+    // or the route lets an uninvited caller in, and the terms on a route that does not need them.
+    // The answers are then applied in the order below. A failed read is 503: never a pass.
+    const ask = {
+      erased: true,
+      member: !allowUninvited && !isBetaUserAllowedByEnv(process.env, request.user),
+      terms: !allowWithoutTerms,
+    };
+    const gate = this.resolveGate();
+    let answers: AuthGateAnswers;
+    try {
+      answers = gate ? await gate.answer(request.user.id, ask) : NO_GATE;
+    } catch {
+      throw accessCheckUnavailableException();
+    }
+
     // BE-04: an erased account's access token stays cryptographically valid until it expires (and
     // a re-sign-in is possible while the WorkOS step is pending). Refuse it everywhere except the
     // deletion route itself, so no write can recreate data for the erased user. /mcp is not behind
     // this guard: its PATs are deleted with the account, which revokes them. Checked before the
     // beta: erasure removes an invited person's membership, and a retried deletion must still get
     // through, and every other route must answer 410 (finish the deletion), not "not invited".
-    const allowErased = handler ? Reflect.getMetadata(ALLOW_ERASED, handler) === true : false;
-    const check = this.resolveErasedCheck();
-    if (check && (await check.isErased(request.user.id))) {
+    if (answers.erased) {
       if (allowErased) {
         return true;
       }
       throw accountDeletedException();
     }
     // Closed beta (E19 A7, invite links): a valid sign-in is not enough while the beta is
-    // invite-only. Only the redeem route lets an uninvited caller through, so they can join.
-    const allowUninvited = handler ? Reflect.getMetadata(ALLOW_UNINVITED, handler) === true : false;
-    if (!allowUninvited && !(await this.isBetaAllowed(request.user))) {
+    // invite-only. Only the redeem route lets an uninvited caller through, so they can join. The
+    // membership is never cached, so removing a member refuses their very next request.
+    if (ask.member && !answers.member) {
       throw new ForbiddenException({
         statusCode: 403,
         error: "not_invited",
@@ -166,12 +116,15 @@ export class AuthGuard implements CanActivate {
     // Terms acceptance: a caller must have agreed to the terms of use in force (with the privacy
     // notice in force shown). Checked after the beta, so an uninvited person is told they are not
     // invited rather than asked to agree. A route marked @AllowWithoutTerms (reading and recording
-    // the agreement, the data export, account deletion, invite redemption) skips it.
-    const allowWithoutTerms = handler
-      ? typeof Reflect.getMetadata(ALLOW_WITHOUT_TERMS, handler) === "string"
-      : false;
-    if (!allowWithoutTerms) {
-      await this.assertTermsAgreed(request.user.id);
+    // the agreement, the data export, account deletion, invite redemption) skips it. With no gate
+    // the terms cannot be checked: 503, never a pass.
+    if (ask.terms) {
+      if (!gate) {
+        throw accessCheckUnavailableException();
+      }
+      if (!answers.termsAgreed) {
+        throw termsNotAcceptedException();
+      }
     }
     return true;
   }

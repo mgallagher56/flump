@@ -5,8 +5,8 @@ import { Test } from "@nestjs/testing";
 import { getRepositoryToken, TypeOrmModule } from "@nestjs/typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { AppModule } from "../app.module";
+import { AUTH_GATE } from "../auth/auth-gate";
 import { AuthModule } from "../auth/auth.module";
-import { ERASED_ACCOUNT_CHECK } from "../auth/erased-account";
 import { TOKEN_VERIFIER } from "../auth/token-verifier";
 import { ChangeHandlersModule } from "../changes/change-registry";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
@@ -37,6 +37,7 @@ import { InvoicingService } from "./invoicing/invoicing.service";
 import { AccountDeletionService } from "./privacy/account-deletion.service";
 import { AccountExportService } from "./privacy/account-export.service";
 import { PrivacyModule } from "./privacy/privacy.module";
+import { AuthGateService } from "./profile/auth-gate.service";
 import { ProfileModule } from "./profile/profile.module";
 import { UserProfileController } from "./profile/user-profile.controller";
 import { UserProfileService } from "./profile/user-profile.service";
@@ -126,20 +127,19 @@ function reachableModules(root: unknown, seen = new Set<unknown>()): Set<unknown
   return seen;
 }
 
-describe("the erased-account port stays wired (BE-04)", () => {
-  // AuthGuard resolves ERASED_ACCOUNT_CHECK lazily and lets requests through when it is absent,
-  // so losing the PrivacyModule import would silently switch the check off.
-  it("AppModule reaches a module that provides and exports ERASED_ACCOUNT_CHECK", () => {
+describe("the AuthGate port stays wired (BE-04)", () => {
+  // AuthGuard resolves AUTH_GATE lazily and treats nobody as erased when it is absent, so losing
+  // the ProfileModule import would silently switch the erased-account check off.
+  it("AppModule reaches exactly one module that provides and exports AUTH_GATE", () => {
     const providing = [...reachableModules(AppModule)].filter((m) => {
       const providers: Array<unknown> = Reflect.getMetadata("providers", m as object) ?? [];
       const exportsList: Array<unknown> = Reflect.getMetadata("exports", m as object) ?? [];
       const provides = providers.some(
-        (p) =>
-          typeof p === "object" && (p as { provide?: unknown }).provide === ERASED_ACCOUNT_CHECK,
+        (p) => typeof p === "object" && (p as { provide?: unknown }).provide === AUTH_GATE,
       );
-      return provides && exportsList.includes(ERASED_ACCOUNT_CHECK);
+      return provides && exportsList.includes(AUTH_GATE);
     });
-    expect(providing).toEqual([PrivacyModule]);
+    expect(providing).toEqual([ProfileModule]);
   });
 });
 
@@ -175,7 +175,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
     ["imports", ImportsModule, [ImportsController], [changeHandlers]],
     ["finance", FinanceModule, [FinanceController, FinanceService]],
     ["privacy", PrivacyModule, [AccountDeletionService, AccountExportService]],
-    ["profile", ProfileModule, [UserProfileController, UserProfileService]],
+    ["profile", ProfileModule, [UserProfileController, UserProfileService, AuthGateService]],
     ["agent", AgentModule, [McpController, FinancialPictureService], [changeHandlers]],
   ];
 

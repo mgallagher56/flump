@@ -15,9 +15,8 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { BETA_MEMBERSHIP_CHECK } from "../../auth/beta-access";
-import { ERASED_ACCOUNT_CHECK } from "../../auth/erased-account";
-import { TERMS_ACCEPTANCE_CHECK } from "../../auth/terms-acceptance";
+import { AUTH_GATE } from "../../auth/auth-gate";
+import type { AuthGateAnswers, AuthGateQuestions } from "../../auth/auth-gate";
 import { createTestJwks } from "../../auth/testing/test-jwks";
 import { TOKEN_VERIFIER } from "../../auth/token-verifier";
 import { WorkOsJwtVerifier } from "../../auth/workos-jwt.verifier";
@@ -152,8 +151,10 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
   let sign: (claims: object, opts?: { expiresIn?: string }) => Promise<string>;
   let db: ReturnType<typeof fakeDataSource>;
   const revoke = vi.fn<(payload: { sessionId: string }) => Promise<void>>();
-  const termsAgreed = vi.fn(async (_userId: string) => false);
-  const erased = vi.fn(async (_userId: string) => false);
+  const NOTHING: AuthGateAnswers = { erased: false, member: false, termsAgreed: false };
+  const gateAnswer = vi.fn(
+    async (_userId: string, _ask: AuthGateQuestions): Promise<AuthGateAnswers> => NOTHING,
+  );
   const savedAllowed = process.env.BETA_ALLOWED_USER_IDS;
 
   const revoked = () => revoke.mock.calls.map(([payload]) => payload.sessionId);
@@ -177,9 +178,7 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
         { provide: TOKEN_VERIFIER, useValue: new WorkOsJwtVerifier(jwt) },
         { provide: USER_IDENTITY_ADAPTER, useValue: identity },
         { provide: DataSource, useValue: db.dataSource },
-        { provide: ERASED_ACCOUNT_CHECK, useValue: { isErased: erased } },
-        { provide: BETA_MEMBERSHIP_CHECK, useValue: { isActiveMember: async () => false } },
-        { provide: TERMS_ACCEPTANCE_CHECK, useValue: { hasAgreedToTermsInForce: termsAgreed } },
+        { provide: AUTH_GATE, useValue: { answer: gateAnswer } },
       ],
     }).compile();
     app = moduleRef.createNestApplication();
@@ -199,9 +198,8 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
   beforeEach(() => {
     revoke.mockReset();
     revoke.mockResolvedValue(undefined);
-    termsAgreed.mockClear();
-    erased.mockReset();
-    erased.mockResolvedValue(false);
+    gateAnswer.mockReset();
+    gateAnswer.mockResolvedValue(NOTHING);
     db.inserts.length = 0;
   });
 
@@ -219,8 +217,8 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
     expect(res.text).toBe("");
     expect(revoked()).toEqual([sampleSession("mine")]);
     expect(db.inserts.map((row) => row.action)).toEqual(["session.signed_out"]);
-    // Exempt from the terms check: the guard never asked.
-    expect(termsAgreed).not.toHaveBeenCalled();
+    // Exempt from the terms check and the beta: the guard asked only about erasure.
+    expect(gateAnswer).toHaveBeenCalledWith(CALLER, { erased: true, member: false, terms: false });
   });
 
   it("ignores a session or user named in the body, the query or a header: only the token's sid is ended", async () => {
@@ -274,11 +272,11 @@ describe("POST /session/sign-out (HTTP, real guard)", { timeout: 15_000 }, () =>
   });
 
   it("an erased account gets the guard's usual 410 and nothing is ended", async () => {
-    erased.mockResolvedValue(true);
+    gateAnswer.mockResolvedValue({ ...NOTHING, erased: true });
     const res = await post(await sign({ sub: CALLER, sid: sampleSession("mine") }));
     expect(res.status).toBe(410);
     expect(res.body.code).toBe("account_deleted");
-    expect(erased).toHaveBeenCalledWith(CALLER);
+    expect(gateAnswer.mock.calls.map(([userId]) => userId)).toEqual([CALLER]);
     expect(revoke).not.toHaveBeenCalled();
     expect(db.inserts).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isBetaInviteOnly, isBetaUserAllowedByEnv, isBetaUserIdAllowed } from "./beta-access";
+import { isBetaInviteOnly, isBetaUserAllowedByEnv, isBetaUserIdAllowedByEnv } from "./beta-access";
 import { isProductionLike } from "./mcp-access";
 
 describe("isBetaInviteOnly: the one open-or-invite-only rule", () => {
@@ -25,17 +25,17 @@ describe("isBetaInviteOnly: the one open-or-invite-only rule", () => {
     expect(isBetaInviteOnly({ BETA_ALLOWED_EMAILS: "a@b.c", BETA_OPEN: "true" })).toBe(true);
   });
 
-  it("by user id: admin, id list or member; an email list alone refuses (fail closed)", async () => {
-    const none = { isActiveMember: async () => false };
+  it("by user id without a read: open beta, admin or id list; an email list alone refuses", () => {
     const env = { BETA_ALLOWED_EMAILS: "a@b.c" };
-    expect(await isBetaUserIdAllowed(env, "user_a", none)).toBe(false);
-    expect(
-      await isBetaUserIdAllowed({ ...env, BETA_ALLOWED_USER_IDS: "user_a" }, "user_a", none),
-    ).toBe(true);
-    expect(await isBetaUserIdAllowed({ BETA_ADMIN_USER_IDS: "user_a" }, "user_a", none)).toBe(true);
-    const member = { isActiveMember: async (id: string) => id === "user_m" };
-    expect(await isBetaUserIdAllowed({ BETA_ADMIN_USER_IDS: "x" }, "user_m", member)).toBe(true);
-    expect(await isBetaUserIdAllowed({ BETA_ADMIN_USER_IDS: "x" }, "user_m", null)).toBe(false);
+    expect(isBetaUserIdAllowedByEnv(env, "user_a")).toBe(false);
+    expect(isBetaUserIdAllowedByEnv({ ...env, BETA_ALLOWED_USER_IDS: "user_a" }, "user_a")).toBe(
+      true,
+    );
+    expect(isBetaUserIdAllowedByEnv({ BETA_ADMIN_USER_IDS: "user_a" }, "user_a")).toBe(true);
+    // Invite-only (an admin is set) and not the admin: only a membership could let them in.
+    expect(isBetaUserIdAllowedByEnv({ BETA_ADMIN_USER_IDS: "x" }, "user_m")).toBe(false);
+    // A local run with nothing set is an open beta.
+    expect(isBetaUserIdAllowedByEnv({ NODE_ENV: "test" }, "user_m")).toBe(true);
   });
 });
 

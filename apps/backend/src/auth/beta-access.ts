@@ -62,50 +62,28 @@ export function isBetaInviteOnly(env: Env): boolean {
   return isProductionLike(env) || hasBetaAdmins(env);
 }
 
-/** Allowed without a database read: open beta, an admin, or on an env allowlist. */
-export function isBetaUserAllowedByEnv(env: Env, user: AuthenticatedUser): boolean {
+/**
+ * A caller known only by user id (an AI connection token carries no email), allowed without a
+ * database read: open beta, an admin, or on `BETA_ALLOWED_USER_IDS`. Otherwise only an active
+ * `beta_members` row lets them in (the AuthGate's `member` question). An email allowlist cannot
+ * be matched without an email, so with only an email list and no id match, and no membership, the
+ * token is refused (fail closed).
+ */
+export function isBetaUserIdAllowedByEnv(env: Env, userId: string): boolean {
   if (!isBetaInviteOnly(env)) {
     return true;
   }
-  if (isBetaAdmin(env, user.id)) {
-    return true;
-  }
-  if (parseList(env.BETA_ALLOWED_USER_IDS, false).includes(user.id)) {
+  return isBetaAdmin(env, userId) || parseList(env.BETA_ALLOWED_USER_IDS, false).includes(userId);
+}
+
+/**
+ * Allowed without a database read: open beta, an admin, or on an env allowlist. Otherwise only an
+ * active `beta_members` row lets them in (the AuthGate's `member` question).
+ */
+export function isBetaUserAllowedByEnv(env: Env, user: AuthenticatedUser): boolean {
+  if (isBetaUserIdAllowedByEnv(env, user.id)) {
     return true;
   }
   const email = user.email?.trim().toLowerCase();
   return !!email && parseList(env.BETA_ALLOWED_EMAILS, true).includes(email);
-}
-
-/**
- * Port for the `beta_members` lookup (the AuthGuard resolves it lazily; AI tokens and Retirement
- * inject it). Provided by the beta module, so the auth layer does not depend on the database. One
- * primary-key read; never cached, so a removal takes effect on the very next request.
- */
-export interface BetaMembershipCheck {
-  isActiveMember(userId: string): Promise<boolean>;
-}
-
-export const BETA_MEMBERSHIP_CHECK = "BETA_MEMBERSHIP_CHECK";
-
-/**
- * A caller known only by user id (an AI connection token carries no email): an admin, on
- * `BETA_ALLOWED_USER_IDS`, or an active member. An email allowlist cannot be matched without an
- * email, so with only an email list and no id match the token is refused (fail closed).
- */
-export async function isBetaUserIdAllowed(
-  env: Env,
-  userId: string,
-  membership: BetaMembershipCheck | null,
-): Promise<boolean> {
-  if (!isBetaInviteOnly(env)) {
-    return true;
-  }
-  if (isBetaAdmin(env, userId)) {
-    return true;
-  }
-  if (parseList(env.BETA_ALLOWED_USER_IDS, false).includes(userId)) {
-    return true;
-  }
-  return membership ? membership.isActiveMember(userId) : false;
 }

@@ -7,11 +7,10 @@ import { IsNull } from "typeorm";
 import type { Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../../audit/consents";
-import { BETA_MEMBERSHIP_CHECK, isBetaUserIdAllowed } from "../../auth/beta-access";
-import type { BetaMembershipCheck } from "../../auth/beta-access";
+import { AUTH_GATE } from "../../auth/auth-gate";
+import type { AuthGate } from "../../auth/auth-gate";
+import { isBetaUserIdAllowedByEnv } from "../../auth/beta-access";
 import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
-import { TERMS_ACCEPTANCE_CHECK } from "../../auth/terms-acceptance";
-import type { TermsAcceptanceCheck } from "../../auth/terms-acceptance";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, PageRequest } from "../../contract/pagination";
 import { McpToken } from "../../entities/mcp-token.entity";
@@ -33,8 +32,7 @@ export class McpTokenService implements McpTokenStoreAdapter {
   constructor(
     @InjectRepository(McpToken)
     private readonly mcpTokenRepository: McpTokenRepo,
-    @Inject(BETA_MEMBERSHIP_CHECK) private readonly betaMembership: BetaMembershipCheck,
-    @Inject(TERMS_ACCEPTANCE_CHECK) private readonly termsAcceptance: TermsAcceptanceCheck,
+    @Inject(AUTH_GATE) private readonly gate: AuthGate,
   ) {}
 
   // --- McpTokenStoreAdapter implementation ---
@@ -55,25 +53,33 @@ export class McpTokenService implements McpTokenStoreAdapter {
       this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=mcp_allowlist`);
       return null;
     }
+    // The membership and the terms are asked of the AuthGate together: one round trip after the
+    // token read, none when the env allows the owner and the terms answer is cached. A failed read
+    // throws, so the request fails rather than passing.
+    // Terms only for a live token: a revoked or expired one keeps its own refusal (the
+    // verifier's), so the message never sends someone to agree for a token that would fail anyway.
+    const live =
+      found.revokedAt === null &&
+      found.expiresAt !== null &&
+      new Date(found.expiresAt).getTime() > Date.now();
+    const allowedByEnv = isBetaUserIdAllowedByEnv(process.env, found.userId);
+    const answers = await this.gate.answer(found.userId, {
+      erased: false,
+      member: !allowedByEnv,
+      terms: live,
+    });
     // BE-15 S1, invite links: while the beta is invite-only a token works only while its owner is
     // allowed by user id (an admin, BETA_ALLOWED_USER_IDS or an active member), checked on every
     // request, so removing a member stops their tokens at once (refused, not revoked). A token
     // carries no email, so an owner known only to the email list is refused (fail closed).
-    if (!(await isBetaUserIdAllowed(process.env, found.userId, this.betaMembership))) {
+    if (!allowedByEnv && !answers.member) {
       this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=beta_allowlist`);
       return null;
     }
     // Terms acceptance: a token works only while its owner has agreed to the terms in force,
     // checked on every request. A new terms version coming into force stops the token until the
     // owner agrees in Flump; the token is refused, not revoked. The message says where to agree.
-    // A failed read throws, so the request fails rather than passing.
-    // Only for a live token: a revoked or expired one keeps its own refusal (the verifier's), so
-    // the message never sends someone to agree for a token that would fail anyway.
-    const live =
-      found.revokedAt === null &&
-      found.expiresAt !== null &&
-      new Date(found.expiresAt).getTime() > Date.now();
-    if (live && !(await this.termsAcceptance.hasAgreedToTermsInForce(found.userId))) {
+    if (live && !answers.termsAgreed) {
       this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=terms_not_accepted`);
       throw new AuthenticationError(
         "Open Flump to read our updated terms or privacy notice. This AI connection will work again once you have.",
