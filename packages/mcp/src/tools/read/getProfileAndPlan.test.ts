@@ -41,7 +41,6 @@ const data: InMemoryDataSet = {
       housingStatus: "mortgage",
       monthlyHousingCost: 950,
       hasMortgage: true,
-      mortgageType: "interest-only",
       propertyOwnershipShare: 50,
       monthlyOtherOutgoings: 1100,
       updatedAt: PROFILE_UPDATED,
@@ -99,7 +98,6 @@ describe("get_profile_and_plan", () => {
         housingStatus: "mortgage",
         monthlyHousingCostGbp: 950,
         hasMortgage: true,
-        mortgageType: "interest-only",
         propertyOwnershipShare: 50,
         monthlyOtherOutgoingsGbp: 1100,
       },
@@ -142,7 +140,7 @@ describe("get_profile_and_plan", () => {
     });
   });
 
-  it("never passes on a housing answer or mortgage type it does not know", async () => {
+  it("never passes on a housing answer it does not know", async () => {
     const details = data.editableDetails;
     if (!details?.profile) {
       throw new Error("fixture has a profile");
@@ -151,11 +149,15 @@ describe("get_profile_and_plan", () => {
       ...data,
       editableDetails: {
         ...details,
-        profile: { ...details.profile, housingStatus: "houseboat", mortgageType: "offset" },
+        profile: { ...details.profile, housingStatus: "houseboat" },
       },
     });
     expect(out.result.profile?.housingStatus).toBeNull();
-    expect(out.result.profile?.mortgageType).toBe("repayment");
+  });
+
+  it("never sends the profile's mortgage type: nothing reads it, the mortgage account holds it", async () => {
+    const out = await call(data);
+    expect(Object.keys(out.result.profile ?? {})).not.toContain("mortgageType");
   });
 
   it("answers an anonymised token the same: figures and choices only, no names", async () => {

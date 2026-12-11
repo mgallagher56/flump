@@ -1513,7 +1513,7 @@
     "apps/backend/src/modules/profile/user-profile.controller.spec.ts": 28,
     "apps/backend/src/modules/profile/user-profile.service.spec.ts": 4,
     "apps/backend/src/modules/profile/user-profile.service.ts": 2,
-    "apps/backend/src/modules/retirement/retirement.service.spec.ts": 47,
+    "apps/backend/src/modules/retirement/retirement.service.spec.ts": 25,
     "apps/backend/src/modules/session/session.controller.spec.ts": 6,
     "apps/backend/src/modules/snapshots/balance-rule.integration.spec.ts": 2,
     "apps/backend/src/modules/snapshots/liability-sign.golden.spec.ts": 1,

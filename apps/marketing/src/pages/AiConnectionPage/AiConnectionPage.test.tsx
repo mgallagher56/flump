@@ -154,6 +154,16 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     expect(screen.getByText(/short for Model Context Protocol/)).toBeDefined();
     expect(screen.getByText(/The steps to connect are in the Flump app/)).toBeDefined();
     expect(document.body.textContent).toContain("Flump MCP tools have no payment feature");
+    // Staging tools propose deletes, so the page never says no tool deletes data.
+    expect(document.body.textContent).toContain(
+      "No Flump MCP tool saves, changes or deletes your data by itself. A staging tool can propose a change or a delete, and you confirm it in Flump.",
+    );
+    expect(document.body.textContent).not.toContain("No Flump MCP tool deletes data");
+  });
+
+  it("names the year of birth among what get_profile_and_plan reads", () => {
+    const tool = MCP_TOOLS.find((t) => t.name === "get_profile_and_plan");
+    expect(tool?.description).toContain("year of birth");
   });
 
   it("lists exactly the tools packages/mcp registers, with the right count", () => {

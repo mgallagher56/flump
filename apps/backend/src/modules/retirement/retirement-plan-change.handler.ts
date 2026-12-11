@@ -7,12 +7,17 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import type { RetirementGrowthRates, RetirementTargetDto } from "@flump/api-contract";
-import { isHousingBudgetLine } from "@flump/finance-engine";
+import { isHousingBudgetLine, isPlanListedAccountType } from "@flump/finance-engine";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { ABSENT_VERSION } from "../../changes/change-handler";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type {
+  ChangeHandler,
+  FieldsRefusal,
+  ReviewField,
+  ReviewValue,
+} from "../../changes/change-handler";
 import { preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
@@ -147,22 +152,32 @@ const isPlanSpendingLine = (entry: Pick<BudgetEntry, "isIncome" | "category" | "
   (entry.linkKind === null || entry.linkKind === "debt");
 
 /**
- * The first id field an edit names a record in that is not the user's own (an account left out
- * of the plan, or a budget line of the target), or null. The MCP adapter has already swapped the
- * agent's short ids for the user's own records' ids; this holds for any other caller too.
+ * The first id field an edit names a record in that the form would not offer, or null: an account
+ * left out of the plan that is not the user's own (or, newly left out, not of a type the plan
+ * details form lists: `account_not_countable`), or a budget line of the target that is not one of
+ * the user's spending lines. An account already left out in the saved plan stays, as the form
+ * keeps it when it saves the whole list. The MCP adapter has already swapped the agent's short
+ * ids for the user's own records' ids; this holds for any other caller too. Run at staging, and
+ * again at review and commit (recheck), since the records can change after staging.
  */
 async function foreignReference(
   em: EntityManager,
   userId: string,
   fields: Edit,
-): Promise<"excludedAccountIds" | "target" | null> {
-  const accountIds = fields.excludedAccountIds ?? [];
+  prior: JsonObject,
+): Promise<FieldsRefusal | null> {
+  const accountIds = [...new Set(fields.excludedAccountIds ?? [])];
   if (accountIds.length > 0) {
-    const owned = await em
-      .getRepository(Account)
-      .count({ where: { userId, id: In([...new Set(accountIds)]) } });
-    if (owned !== new Set(accountIds).size) {
-      return "excludedAccountIds";
+    const accounts = await em.getRepository(Account).find({
+      where: { userId, id: In(accountIds) },
+      select: { id: true, type: true },
+    });
+    if (accounts.length !== accountIds.length) {
+      return { field: "excludedAccountIds" };
+    }
+    const saved = new Set(sortedIds(prior.excludedAccountIds));
+    if (accounts.some((a) => !saved.has(a.id) && !isPlanListedAccountType(a.type))) {
+      return { code: "account_not_countable", field: "excludedAccountIds" };
     }
   }
   const lineIds = fields.target?.kind === "budget" ? fields.target.lineSettings : [];
@@ -172,11 +187,35 @@ async function foreignReference(
       select: { id: true, isIncome: true, category: true, linkKind: true },
     });
     if (entries.length !== lineIds.length || !entries.every(isPlanSpendingLine)) {
-      return "target";
+      return { field: "target" };
     }
   }
   return null;
 }
+
+/** A budget line's own monthly amount in retirement (`changes`), by line, in a target. */
+const ownAmounts = (value: JsonValue | undefined): Map<string, number> => {
+  const target = targetOf(value);
+  const amounts = new Map<string, number>();
+  if (target?.kind === "budget") {
+    for (const line of target.lineSettings) {
+      if (typeof line.status === "object") {
+        amounts.set(line.budgetEntryId, line.status.monthlyAmount);
+      }
+    }
+  }
+  return amounts;
+};
+
+/**
+ * Whether every line the edit sends with an amount of its own (`changes`) has that very amount in
+ * the saved plan. The form never sets one, so an agent may only send a saved one back unchanged
+ * (to resend a whole target), never a new amount.
+ */
+const ownAmountsAsSaved = (edited: JsonValue | undefined, saved: JsonValue | undefined) => {
+  const savedAmounts = ownAmounts(saved);
+  return [...ownAmounts(edited)].every(([id, amount]) => savedAmounts.get(id) === amount);
+};
 
 /** Valid UUIDs among these ids, each once: a stored list is read only for real ids. */
 const uuidsOf = (ids: ReadonlyArray<string>) =>
@@ -265,9 +304,32 @@ const stoppingLineIds = (value: JsonValue | undefined): Array<string> => {
     : [];
 };
 
+const POUNDS = new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: "GBP",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * The lines a budget line target counts at an amount of their own, one per line in name order,
+ * each with its amount ("Food shop: £120.00 a month"); null when there are none.
+ */
+const ownAmountLines = (value: JsonValue | undefined, names: JsonValue | undefined) => {
+  const byId = names !== null && typeof names === "object" && !Array.isArray(names) ? names : {};
+  const lines = [...ownAmounts(value)].map(([id, amount]) => {
+    const name = byId[id];
+    const shown = typeof name === "string" && name.trim() !== "" ? name.trim() : MISSING_LINE;
+    return `${shown}: ${POUNDS.format(amount)} a month`;
+  });
+  return lines.length === 0 ? null : lines.sort((a, b) => a.localeCompare(b, "en-GB")).join("\n");
+};
+
 /**
  * The review rows for the target: where it comes from when that changes, the typed figure when
- * either side is typed, and the budget lines that stop when either side reads budget lines.
+ * either side is typed, and, when either side reads budget lines, the lines that stop and the
+ * lines counted at an amount of their own, each when it differs. So a line's own amount that the
+ * edit replaces (a line left out continues) always shows.
  */
 function targetRows(
   before: JsonValue | undefined,
@@ -302,14 +364,23 @@ function targetRows(
   }
   const stoppingBefore = namesValue(stoppingLineIds(before), context?.budgetLines, MISSING_LINE);
   const stoppingAfter = namesValue(stoppingLineIds(after), context?.budgetLines, MISSING_LINE);
-  // Shown when the lines that stop differ, or when it is all there is to show.
-  if (stoppingBefore !== stoppingAfter || rows.length === 0) {
-    rows.push({
-      name: "targetStoppingLines",
-      before: stoppingBefore,
-      after: stoppingAfter,
-      format: "text",
-    });
+  const ownBefore = ownAmountLines(before, context?.budgetLines);
+  const ownAfter = ownAmountLines(after, context?.budgetLines);
+  const stopping: ReviewField = {
+    name: "targetStoppingLines",
+    before: stoppingBefore,
+    after: stoppingAfter,
+    format: "text",
+  };
+  if (stoppingBefore !== stoppingAfter) {
+    rows.push(stopping);
+  }
+  if (ownBefore !== ownAfter) {
+    rows.push({ name: "targetChangingLines", before: ownBefore, after: ownAfter, format: "text" });
+  }
+  // The lines that stop when nothing else would show.
+  if (rows.length === 0) {
+    rows.push(stopping);
   }
   return rows;
 }
@@ -394,9 +465,22 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
     if (editedKeys(fields).every((key) => unchanged(key, fields[key], prior[key]))) {
       return { code: "no_change" };
     }
-    // Only the user's own accounts, and only the spending lines the form lists, by id.
-    const foreign = await foreignReference(em, userId, fields);
-    return foreign ? { field: foreign } : null;
+    // A line's own amount only as saved: the form never sets a new one.
+    if (!ownAmountsAsSaved(fields.target, prior.target)) {
+      return { field: "target" };
+    }
+    // Only the user's own accounts of the types the form lists, and its spending lines, by id.
+    return foreignReference(em, userId, fields, prior);
+  },
+
+  async recheck(em, userId, change) {
+    // The accounts and budget lines may have been deleted, retyped or recategorised since
+    // staging: the same rule again, before review shows the row as ready and before the commit.
+    if (change.action !== "edit") {
+      return null;
+    }
+    const parsed = AgentUpdateRetirementPlanRequest.safeParse(change.fields ?? {});
+    return parsed.success ? foreignReference(em, userId, parsed.data, change.prior ?? {}) : null;
   },
 
   async findDuplicate() {

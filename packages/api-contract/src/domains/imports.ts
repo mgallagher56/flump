@@ -168,7 +168,7 @@ export const CHANGE_VALIDATION_CODES = [
   "deleted_in_set",
   /**
    * A balance add or edit for a past month of a bank-connected account: an agent may change only
-   * the current month, as the app does (owner decision pending, recommended option built).
+   * the current month, as the app does (owner decision, 11 Dec 2026: this month only).
    */
   "bank_month_locked",
   /**
@@ -181,6 +181,12 @@ export const CHANGE_VALIDATION_CODES = [
    * goals or links than an undo keeps. The delete is refused rather than made permanent.
    */
   "too_large_to_undo",
+  /**
+   * A retirement plan edit leaves out an account the plan details form does not list (a current
+   * account, property, a debt, a mortgage or a student loan): such an account never counts
+   * towards retirement, so there is nothing to leave out.
+   */
+  "account_not_countable",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;

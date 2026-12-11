@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IsoDateTime, Money, ResponseMoney, Uuid } from "../primitives.js";
+import { IsoDateTime, Money, MoneyNonNegative, ResponseMoney, Uuid } from "../primitives.js";
 
 export const RetirementGrowthRatesSchema = z.strictObject({
   lower: z.number().finite().min(0).max(1),
@@ -88,7 +88,9 @@ export type UpsertRetirementPlanRequest = z.infer<typeof UpsertRetirementPlanReq
 
 /**
  * A budget line target as the plan details form sets it: each spending line continues or stops
- * in retirement. The form offers no other status, so an agent sets no other.
+ * in retirement. The form sets no amount of a line's own (`changes`), so an agent never sets a
+ * new one; a line saved with one may be sent back with the same amount, which the change handler
+ * checks against the saved plan, so a whole target read from get_profile_and_plan can be resent.
  */
 const AgentBudgetTargetSchema = z.strictObject({
   kind: z.literal("budget"),
@@ -96,7 +98,10 @@ const AgentBudgetTargetSchema = z.strictObject({
     .array(
       z.strictObject({
         budgetEntryId: Uuid,
-        status: z.enum(["continues", "stops"]),
+        status: z.union([
+          z.enum(["continues", "stops"]),
+          z.strictObject({ kind: z.literal("changes"), monthlyAmount: Money }),
+        ]),
       }),
     )
     .max(200)
@@ -118,15 +123,16 @@ export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
   retirementAge: true,
   planToAge: true,
   statePensionAge: true,
-  statePensionAnnualForecastGbp: true,
   statePensionQualifyingYears: true,
   growthRates: true,
   inflationRate: true,
 })
   .extend({
+    // The form's amount parser (parseRetirementAmount) keeps a figure of 0 or more only.
+    statePensionAnnualForecastGbp: MoneyNonNegative.nullable().optional(),
     target: z
       .discriminatedUnion("kind", [
-        z.strictObject({ kind: z.literal("typed"), yearlyAmount: Money }),
+        z.strictObject({ kind: z.literal("typed"), yearlyAmount: MoneyNonNegative }),
         AgentBudgetTargetSchema,
       ])
       .nullable()

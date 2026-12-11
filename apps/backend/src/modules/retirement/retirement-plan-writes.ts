@@ -1,8 +1,10 @@
 import type { UpsertRetirementPlanRequest } from "@flump/api-contract";
 import { BadRequestException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
+import { accountDeletedException } from "../../auth/recent-login";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
+import { isErasedIn } from "../privacy/erased-in";
 
 /**
  * The retirement plan's writes, each in the caller's transaction (`em`), so the plan details form
@@ -139,12 +141,17 @@ export async function updatePlanIn(
  * The user's first saved plan: the default plan with the request's fields on top. A plan saved
  * for the user first fails the unique index (`UQ_retirement_plans_user_id`); the caller decides
  * what that means (the form saves the fields on it instead, a change set's commit is a conflict).
+ * Never for an erased account (410): the form's first save and a change set's commit both create
+ * the row here, so neither brings a plan back for a user whose data was deleted.
  */
 export async function createPlanIn(
   em: EntityManager,
   userId: string,
   input: UpsertRetirementPlanRequest,
 ): Promise<RetirementPlan> {
+  if (await isErasedIn(em, userId)) {
+    throw accountDeletedException();
+  }
   const repo = em.getRepository(RetirementPlan);
   const fields = { ...defaultPlanFields(), ...presentFields(input) };
   assertAgeOrder(fields.retirementAge, fields.planToAge);

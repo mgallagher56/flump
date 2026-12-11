@@ -133,7 +133,10 @@ export const RetirementPlanAndProfileChanges: Story = {
     await expect(canvas.getByText("Budget lines that stop in retirement")).toBeDefined();
     await expect(canvas.getByText("Accounts that do not count towards retirement")).toBeDefined();
     await expect(canvas.getByText("Paying a mortgage")).toBeDefined();
-    await expect(canvas.getByText("Interest only")).toBeDefined();
+    // The profile's mortgage type is never staged: the mortgage account holds the repayment type.
+    await expect(canvas.queryByText("Repayment type")).toBeNull();
+    // A rate reads as saved, to 4 places, so a small change never shows as no change.
+    await expect(canvas.getByText("4.5625")).toBeDefined();
     await expect(canvas.getByText("£1,200.00")).toBeDefined();
     await expect(canvas.getAllByText("None").length).toBeGreaterThan(0);
   },

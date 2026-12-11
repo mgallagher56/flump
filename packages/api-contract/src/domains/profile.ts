@@ -141,13 +141,14 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
  * - studentLoanPlans: the student loan repayments taken from pay.
  * - housingStatus, monthlyHousingCost: where the person lives and what they pay for it, which the
  *   budget's housing line, breathing room and the retirement housing figures read.
- * - hasMortgage, mortgageType, propertyOwnershipShare: the mortgage answer and the share of a
- *   property the person owns, which the property tax figures read.
+ * - hasMortgage, propertyOwnershipShare: the mortgage answer and the share of a property the
+ *   person owns, which the property tax figures read.
  * - monthlyOtherOutgoings: other spending each month, before it is split into budget lines.
  * Never names, the email, the picture, the currency or country, page and phone preferences,
  * custom budget categories, the check-in day, onboarding, partner mode or the net worth choices
- * (display settings: what the net worth figure counts, not financial data), and nothing about
- * sign-in, security, the household or consent.
+ * (display settings: what the net worth figure counts, not financial data), never the profile's
+ * mortgage type (unused: the mortgage account holds the repayment type the mortgage page reads
+ * and writes), and nothing about sign-in, security, the household or consent.
  */
 export const PROFILE_FINANCE_FIELDS = [
   "birthYear",
@@ -166,7 +167,6 @@ export const PROFILE_FINANCE_FIELDS = [
   "housingStatus",
   "monthlyHousingCost",
   "hasMortgage",
-  "mortgageType",
   "propertyOwnershipShare",
   "monthlyOtherOutgoings",
 ] as const satisfies ReadonlyArray<keyof typeof UpdateProfileRequest.shape>;
@@ -195,6 +195,8 @@ const REFUSED_PROFILE_FIELDS = {
   checkInDay: refused,
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
+  // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
+  mortgageType: refused,
   partnerMode: refused,
   phoneTabs: refused,
   quickActions: refused,
@@ -226,7 +228,6 @@ export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
   housingStatus: true,
   monthlyHousingCost: true,
   hasMortgage: true,
-  mortgageType: true,
   propertyOwnershipShare: true,
   monthlyOtherOutgoings: true,
 } satisfies Record<ProfileFinanceField, true>)

@@ -12,7 +12,6 @@ import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
-import type { AccountDeletionService } from "../privacy/account-deletion.service";
 import { RetirementService } from "../retirement/retirement.service";
 import { ImportsService } from "./imports.service";
 import type { StageChangesInput } from "./imports.types";
@@ -137,10 +136,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       await ds.runMigrations();
       svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
-      const notErased: AccountDeletionService = Object.assign(Object.create(null), {
-        isErased: async () => false,
-      });
-      retirement = new RetirementService(ds.getRepository(RetirementPlan), notErased);
+      retirement = new RetirementService(ds.getRepository(RetirementPlan));
     });
 
     afterEach(async () => {
@@ -350,7 +346,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
                 housingStatus: "mortgage",
                 monthlyHousingCost: 1200,
                 hasMortgage: true,
-                mortgageType: "interest-only",
                 propertyOwnershipShare: 50,
                 hasRentalIncome: true,
                 rentalIncomeMonthly: 650,
@@ -374,7 +369,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           housingStatus: "mortgage",
           monthlyHousingCost: 1200,
           hasMortgage: true,
-          mortgageType: "interest-only",
+          // Never changed: the mortgage account holds the repayment type.
+          mortgageType: "repayment",
           propertyOwnershipShare: 50,
           hasRentalIncome: true,
           rentalIncomeMonthly: 650,
@@ -830,6 +826,77 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
         expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
         expect(await plan()).toMatchObject({ retirementAge: 67, planToAge: 95 });
+      });
+
+      it("keeps a plan the change set created when the user saved it since, on undo", async () => {
+        const now = new Date();
+        const staged = await stage(
+          "rp-created-then-saved",
+          [{ ref: "r", kind: "retirement_plan", action: "edit", fields: { retirementAge: 66 } }],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        await new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        });
+        // The user saves the plan the commit created: the undo must not delete their save.
+        await retirement.upsertPlan(OWNER_ID, { planToAge: 95 });
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(await plan()).toMatchObject({ retirementAge: 66, planToAge: 95 });
+      });
+
+      it("leaves out only accounts the plan form lists, and rechecks them at review and commit", async () => {
+        const now = new Date();
+        const pension = await insertAccount(OWNER_ID, "Old pension");
+        const [current]: Array<{ id: string }> = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           VALUES ($1, 'Everyday', 'Current', 500, 'GBP') RETURNING id`,
+          [OWNER_ID],
+        );
+        const refused = await stage(
+          "rp-current",
+          [
+            {
+              ref: "r",
+              kind: "retirement_plan",
+              action: "edit",
+              fields: { excludedAccountIds: [must(current, "current").id] },
+            },
+          ],
+          now,
+        );
+        expect(refused.changeErrors).toEqual([
+          { ref: "r", code: "account_not_countable", field: "excludedAccountIds" },
+        ]);
+        const staged = await stage(
+          "rp-recheck",
+          [
+            {
+              ref: "r",
+              kind: "retirement_plan",
+              action: "edit",
+              fields: { retirementAge: 66, excludedAccountIds: [pension] },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        // After staging, the pension becomes a current account in Flump.
+        await ds.query(`UPDATE accounts SET type = 'Current' WHERE id = $1`, [pension]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]).toMatchObject({
+          status: "conflict",
+          code: "account_not_countable",
+        });
+        const error = await caught(
+          svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          conflicts: [{ ref: "r", code: "account_not_countable" }],
+        });
+        expect(await plan()).toBeUndefined();
       });
 
       it("refuses another user's preview, commit and undo, and never touches their plan", async () => {

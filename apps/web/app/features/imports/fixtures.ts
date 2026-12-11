@@ -341,7 +341,7 @@ export const PLAN_AND_PROFILE_CHANGE_ROWS: Array<ChangeRow> = [
       { name: "targetYearlyAmount", before: 24_000, after: null, format: "money" },
       { name: "targetStoppingLines", before: null, after: "Commuting\nGym", format: "text" },
       { name: "excludedAccounts", before: "Cash ISA", after: null, format: "text" },
-      { name: "growthMiddle", before: 5, after: 4.5, format: "number" },
+      { name: "growthMiddle", before: 5, after: 4.5625, format: "number" },
     ],
   },
   {
@@ -359,7 +359,6 @@ export const PLAN_AND_PROFILE_CHANGE_ROWS: Array<ChangeRow> = [
       { name: "housingStatus", before: "renting", after: "mortgage", format: "text" },
       { name: "monthlyHousingCost", before: 950, after: 1200, format: "money" },
       { name: "hasMortgage", before: false, after: true, format: "text" },
-      { name: "mortgageType", before: "repayment", after: "interest-only", format: "text" },
       { name: "studentLoanPlans", before: "PLAN_2", after: "NONE", format: "text" },
     ],
   },

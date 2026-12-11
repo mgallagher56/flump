@@ -2,6 +2,7 @@ import { PROFILE_FINANCE_FIELDS, UpdateProfileRequest } from "@flump/api-contrac
 import type { EntityManager } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
+import { accountHandler } from "../finance/account-change.handler";
 import { profileFinanceHandler } from "./profile-finance-change.handler";
 
 const schema = profileFinanceHandler.editSchema;
@@ -26,7 +27,6 @@ const prior: JsonObject = {
   housingStatus: "renting",
   monthlyHousingCost: 950,
   hasMortgage: false,
-  mortgageType: "repayment",
   propertyOwnershipShare: 100,
   monthlyOtherOutgoings: 1100,
 };
@@ -68,6 +68,8 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ["country", "FR"],
     ["netWorthCountsStudentLoan", false],
     ["dashboardWidgetOrder", ["debt"]],
+    // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
+    ["mortgageType", "interest-only"],
   ])("refuses %s on its own key, never as an unknown key", (key, value) => {
     const issue = schema?.safeParse({ [key]: value }).error?.issues[0];
     expect(issue?.path).toEqual([key]);
@@ -78,8 +80,8 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     const refused = Object.keys(UpdateProfileRequest.shape).filter(
       (key) => !(PROFILE_FINANCE_FIELDS as ReadonlyArray<string>).includes(key),
     );
-    // Hand count: UpdateProfileRequest has 35 keys (profile.ts), 19 of them allowed, so 16 refused.
-    expect(refused).toHaveLength(16);
+    // Hand count: UpdateProfileRequest has 35 keys (profile.ts), 18 of them allowed, so 17 refused.
+    expect(refused).toHaveLength(17);
     for (const key of refused) {
       expect(schema?.safeParse({ [key]: null }).error?.issues[0]?.path).toEqual([key]);
     }
@@ -100,7 +102,6 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ).toBe(true);
     for (const [key, value] of [
       ["housingStatus", "houseboat"],
-      ["mortgageType", "offset"],
       ["propertyOwnershipShare", 0],
       ["propertyOwnershipShare", 100.5],
       ["monthlyOtherOutgoings", -5],
@@ -181,15 +182,13 @@ describe("profile_finance rules across fields, as the app's forms keep them", ()
     expect(await edit({ housingStatus: null, monthlyHousingCost: null })).toBeNull();
   });
 
-  it("keeps paying a mortgage and having one together, and a type for a mortgage there is", async () => {
+  it("keeps paying a mortgage and having one together", async () => {
     expect(await edit({ housingStatus: "mortgage", monthlyHousingCost: 1200 })).toEqual({
       field: "hasMortgage",
     });
     const paying = { ...prior, housingStatus: "mortgage", hasMortgage: true };
     expect(await edit({ hasMortgage: false }, paying)).toEqual({ field: "hasMortgage" });
-    expect(await edit({ mortgageType: "interest-only" })).toEqual({ field: "mortgageType" });
-    expect(await edit({ mortgageType: "interest-only" }, paying)).toBeNull();
-    expect(await edit({ hasMortgage: true, mortgageType: "interest-only" })).toBeNull();
+    expect(await edit({ hasMortgage: true }, paying)).toBeNull();
     // A renter may still have a mortgage (a buy-to-let).
     expect(await edit({ hasMortgage: true })).toBeNull();
   });
@@ -209,7 +208,6 @@ describe("profile_finance rules across fields, as the app's forms keep them", ()
       monthlyHousingCost: 400,
       hasRentalIncome: false,
       rentalIncomeMonthly: 500,
-      mortgageType: "interest-only",
     };
     expect(
       await edit({ secondIncomeMonthly: 200, monthlyOtherOutgoings: 1000 }, legacy),
@@ -280,7 +278,6 @@ describe("profile_finance review", () => {
         housingStatus: "mortgage",
         monthlyHousingCost: 1200,
         hasMortgage: true,
-        mortgageType: "interest-only",
         propertyOwnershipShare: 50,
         hasRentalIncome: true,
         rentalIncomeMonthly: 650,
@@ -296,7 +293,6 @@ describe("profile_finance review", () => {
       { name: "housingStatus", before: "renting", after: "mortgage", format: "text" },
       { name: "monthlyHousingCost", before: 950, after: 1200, format: "money" },
       { name: "hasMortgage", before: false, after: true, format: "text" },
-      { name: "mortgageType", before: "repayment", after: "interest-only", format: "text" },
       { name: "propertyOwnershipShare", before: 100, after: 50, format: "number" },
       { name: "monthlyOtherOutgoings", before: 1100, after: 900, format: "money" },
     ]);
@@ -311,6 +307,13 @@ describe("profile_finance review", () => {
       { name: "birthYear", before: "1988", after: "1990", format: "text" },
       { name: "studentLoanPlans", before: "PLAN_2,POSTGRAD", after: "NONE", format: "text" },
     ]);
+  });
+});
+
+describe("profile_finance commit order", () => {
+  it("is applied after account changes, so a Student Loan account edit's plan comes first", () => {
+    // The integration suite (imports-changes-profile) shows the outcome; this pins the order.
+    expect(profileFinanceHandler.commitOrder ?? 0).toBeGreaterThan(accountHandler.commitOrder ?? 0);
   });
 });
 

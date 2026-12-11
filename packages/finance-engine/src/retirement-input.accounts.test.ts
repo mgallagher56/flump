@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { RawAccount } from "./portfolio.js";
-import { buildRetirementPlanInput } from "./retirement-input.js";
+import { buildRetirementPlanInput, isPlanListedAccountType } from "./retirement-input.js";
 import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "./retirement-input.js";
 
 // Born 1981, so 45 in 2026.
@@ -181,6 +181,25 @@ describe("buildRetirementPlanInput: countable accounts", () => {
     expect(built.countableAccounts[1]).toEqual(
       expect.objectContaining({ id: "bonds", name: "Premium bonds", type: "", balanceGbp: 1000 }),
     );
+  });
+});
+
+describe("isPlanListedAccountType: the accounts the plan details form lists", () => {
+  it("lists savings, investments, pensions and other accounts, and never cash or a debt", () => {
+    // By category: savings, investments, pensions and other (an IOU, an untyped account) listed;
+    // a current account (cash), property (RD8), debts, mortgages and student loans never.
+    const listed = ["Saving", "ISA", "Pension", "Owed", null, "Something new"];
+    const never = ["Current", "Property", "Credit Card", "Loan", "Mortgage", "Student Loan"];
+    expect(listed.map(isPlanListedAccountType)).toEqual(listed.map(() => true));
+    expect(never.map(isPlanListedAccountType)).toEqual(never.map(() => false));
+  });
+
+  it("is the rule the countable accounts list is built by", () => {
+    const types = ["Current", "Saving", "Owed", "Mortgage", "Property", "Pension"];
+    const built = build({
+      accounts: types.map((type, i) => ({ id: `a${i}`, name: type, type, balance: 100 })),
+    });
+    expect(built.countableAccounts.map((a) => a.type)).toEqual(["Saving", "Owed", "Pension"]);
   });
 });
 

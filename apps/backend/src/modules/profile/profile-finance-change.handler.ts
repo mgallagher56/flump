@@ -25,10 +25,10 @@ import { updateProfileIn } from "./profile-writes";
  *
  * A Student Loan account edit in the same change set can give the profile the account's plan
  * (PP-7, account-change.handler.ts), which moves the profile's version. Profile changes are
- * applied after account changes (commitOrder), and the account edit reports the profile as a
- * record it saved again (MovedRecord), so the profile edit is claimed at the version that write
- * left, and its undo puts back the values the profile had just before it (the account's plan),
- * which the account edit's own undo then takes out.
+ * applied after account changes (the account handler's commitOrder of -1), and the account edit
+ * reports the profile as a record it saved again (MovedRecord), so the profile edit is claimed at
+ * the version that write left, and its undo puts back the values the profile had just before it
+ * (the account's plan), which the account edit's own undo then takes out.
  */
 
 type Edit = z.infer<typeof AgentUpdateProfileFinanceRequest>;
@@ -51,7 +51,6 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
   housingStatus: true,
   monthlyHousingCost: true,
   hasMortgage: true,
-  mortgageType: true,
   propertyOwnershipShare: true,
   monthlyOtherOutgoings: true,
 } satisfies Record<ProfileFinanceField, true>);
@@ -100,7 +99,6 @@ function toPrior(row: UserProfile): JsonObject {
     housingStatus: row.housingStatus ?? null,
     monthlyHousingCost: numberOrNull(row.monthlyHousingCost),
     hasMortgage: Boolean(row.hasMortgage),
-    mortgageType: row.mortgageType ?? "repayment",
     propertyOwnershipShare: numberOrNull(row.propertyOwnershipShare) ?? 100,
     monthlyOtherOutgoings: numberOrNull(row.monthlyOtherOutgoings),
   };
@@ -178,7 +176,7 @@ const positive = (value: JsonValue): boolean => typeof value === "number" && val
  *   the edit says the amount too. Own with no mortgage has no housing payment. A housing amount
  *   needs an answer to where the person lives (the budget would otherwise presume renting).
  * - The mortgage (onboarding saves a mortgage answer whenever the person pays one): paying a
- *   mortgage means there is a mortgage, and a mortgage type is for a mortgage there is.
+ *   mortgage means there is a mortgage.
  * - Rental income: a monthly figure is for someone with rental income.
  */
 function crossFieldRefusal(
@@ -201,15 +199,9 @@ function crossFieldRefusal(
     return { field: "housingStatus" };
   }
   const hasMortgage = merged(fields, prior, "hasMortgage");
-  const mortgageEdited =
-    fields.housingStatus !== undefined ||
-    fields.hasMortgage !== undefined ||
-    fields.mortgageType !== undefined;
+  const mortgageEdited = fields.housingStatus !== undefined || fields.hasMortgage !== undefined;
   if (mortgageEdited && status === "mortgage" && hasMortgage !== true) {
     return { field: "hasMortgage" };
-  }
-  if (fields.mortgageType !== undefined && hasMortgage !== true) {
-    return { field: "mortgageType" };
   }
   const rentalEdited =
     fields.hasRentalIncome !== undefined || fields.rentalIncomeMonthly !== undefined;
@@ -229,9 +221,9 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   kind: "profile_finance",
   shortIdKind: null,
   singleton: true,
-  // After the account changes: a Student Loan account edit can give the profile its plan, and
-  // reports that write (MovedRecord), so the profile edit is claimed at the version it left.
-  commitOrder: 1,
+  // No commitOrder of its own (0): account changes already go first (-1), so a Student Loan
+  // account edit that gives the profile its plan, and reports that write (MovedRecord), comes
+  // before the profile edit, which is claimed at the version it left.
   actions: ["edit"],
   addSchema: null,
   editSchema: AgentUpdateProfileFinanceRequest,

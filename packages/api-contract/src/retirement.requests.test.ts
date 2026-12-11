@@ -65,15 +65,15 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
     ];
     expect(plan({ target: { kind: "budget", lineSettings: lines } }).success).toBe(true);
     expect(plan({ target: { kind: "budget", lineSettings: [] } }).success).toBe(true);
-    // The form offers no "changes" status, and a line named twice is not an answer.
-    expect(
-      plan({
-        target: {
-          kind: "budget",
-          lineSettings: [{ budgetEntryId: UUID_A, status: { kind: "changes", monthlyAmount: 5 } }],
-        },
-      }).success,
-    ).toBe(false);
+    // A line's own amount comes in the saved shape (the change handler takes only the saved
+    // amount); any other status, and a line named twice, is not an answer.
+    const status = (s: unknown) =>
+      plan({ target: { kind: "budget", lineSettings: [{ budgetEntryId: UUID_A, status: s }] } })
+        .success;
+    expect(status({ kind: "changes", monthlyAmount: 5 })).toBe(true);
+    expect(status({ kind: "changes" })).toBe(false);
+    expect(status({ kind: "changes", monthlyAmount: 5, note: "x" })).toBe(false);
+    expect(status("pauses")).toBe(false);
     expect(plan({ target: { kind: "budget", lineSettings: [lines[0], lines[0]] } }).success).toBe(
       false,
     );
@@ -88,6 +88,16 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
     expect(plan({ excludedAccountIds: [] }).success).toBe(true);
     expect(plan({ excludedAccountIds: [UUID_A, UUID_A] }).success).toBe(false);
     expect(plan({ excludedAccountIds: ["unresolved"] }).success).toBe(false);
+  });
+
+  it("refuses a negative forecast or yearly target, as the form's amount parser does", () => {
+    // parseRetirementAmount keeps n >= 0 only: -0.01 fails, 0 is kept.
+    expect(plan({ statePensionAnnualForecastGbp: -0.01 }).error?.issues[0]?.path).toEqual([
+      "statePensionAnnualForecastGbp",
+    ]);
+    expect(plan({ statePensionAnnualForecastGbp: 0 }).success).toBe(true);
+    expect(plan({ target: { kind: "typed", yearlyAmount: -0.01 } }).success).toBe(false);
+    expect(plan({ target: { kind: "typed", yearlyAmount: 0 } }).success).toBe(true);
   });
 
   it("refuses the fields the plan form does not show, each on its own key", () => {
@@ -107,7 +117,6 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
         hasRentalIncome: true,
         rentalIncomeMonthly: 900,
         hasMortgage: true,
-        mortgageType: "interest-only",
         propertyOwnershipShare: 50,
         housingStatus: "mortgage",
         monthlyHousingCost: 1200,
@@ -115,7 +124,6 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       }).success,
     ).toBe(true);
     expect(profile({ housingStatus: "castle" }).success).toBe(false);
-    expect(profile({ mortgageType: "offset" }).success).toBe(false);
     expect(profile({ propertyOwnershipShare: 101 }).success).toBe(false);
     // A share of nothing is never saved by the app; every other share in Flump starts at 1%.
     expect(profile({ propertyOwnershipShare: 0 }).success).toBe(false);
@@ -134,6 +142,8 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ["partnerMode", true],
       ["netWorthCountsProperty", false],
       ["netWorthCountsStudentLoan", false],
+      // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
+      ["mortgageType", "interest-only"],
     ] as const) {
       expect(PROFILE_FINANCE_FIELDS).not.toContain(key);
       expect(
