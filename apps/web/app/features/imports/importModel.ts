@@ -457,8 +457,9 @@ const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
  * A staged value as the review page shows it, en-GB. Money keeps its pence (a person reconciles
- * exact amounts here); a calendar date reads "5 April 2027"; text is returned as it was staged and
- * rendered as plain text. `notSet` is the copy for an empty value.
+ * exact amounts here); a number shows up to 4 places, so a rate reads as saved; a calendar date
+ * reads "5 April 2027"; text is returned as it was staged and rendered as plain text. `notSet` is
+ * the copy for an empty value.
  */
 export function formatReviewValue(
   value: ReviewValue | undefined,
@@ -480,7 +481,9 @@ export function formatReviewValue(
     }).format(value);
   }
   if (format === "number" && typeof value === "number") {
-    return new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(value);
+    // Up to 4 places: rates are sent as percentages to 4 places (3.2206), and rounding them to 2
+    // would show a change of 3.22 to 3.2206 as "3.22 to 3.22". Ages, hours and shares are unchanged.
+    return new Intl.NumberFormat("en-GB", { maximumFractionDigits: 4 }).format(value);
   }
   if (format === "date" && typeof value === "string") {
     return calendarDate(value);

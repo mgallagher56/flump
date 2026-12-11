@@ -114,8 +114,8 @@ function monthLabel(key: string): string {
 }
 
 /**
- * The one place the bank month rule lives (owner decision pending; the recommended option is
- * built, 11 Dec 2026). On a bank-connected account an agent may add or edit only the current
+ * The one place the bank month rule lives (owner decision, 11 Dec 2026: connected accounts, this
+ * month only). On a bank-connected account an agent may add or edit only the current
  * month's balance, the month the account page's Update balance writes (`upsertCurrentMonthHistory`
  * in `account-writes.ts`), on the London calendar. Past months come from the bank, as the check-in
  * and History show them read-only. To allow every month in the History window, return false here.

@@ -183,7 +183,9 @@ export const AiConnectionPage: FC = () => (
                   </li>
                   <li>
                     The tools that read your data carry <code>readOnlyHint: true</code>. No Flump
-                    MCP tool deletes data. Flump MCP tools have no payment feature.
+                    MCP tool saves, changes or deletes your data by itself. A staging tool can
+                    propose a change or a delete, and you confirm it in Flump. Flump MCP tools have
+                    no payment feature.
                   </li>
                   <li>Institution names are replaced with generic labels by default.</li>
                   <li>

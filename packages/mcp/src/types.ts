@@ -214,8 +214,6 @@ export interface McpProfileDetails {
   housingStatus: string | null;
   monthlyHousingCost: number | null;
   hasMortgage: boolean;
-  /** repayment or interest-only. */
-  mortgageType: string;
   /** The share of a property the person owns, 1 to 100. */
   propertyOwnershipShare: number;
   monthlyOtherOutgoings: number | null;

@@ -156,8 +156,9 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
   commitOrder: -1,
   actions: ["edit"],
   addSchema: null,
-  // Agents may not change the business name, email, address or VAT number (owner decision
-  // pending, the recommended option). The one schema to swap back to reverse it.
+  // Agents may not change the business name, email, address or VAT number yet. The owner decided
+  // on 11 Dec that they may, with a warning; that is built in a later change. Until then, this is
+  // the one schema to swap.
   editSchema: AgentUpdateInvoicingSettingsRequest,
   snapshotSchema: NoSnapshot,
 

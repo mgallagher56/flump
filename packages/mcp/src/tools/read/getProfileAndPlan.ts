@@ -10,7 +10,6 @@ const TAX_REGIONS = ["ENGLAND", "WALES", "SCOTLAND", "NORTHERN_IRELAND"] as cons
 const EMPLOYMENT_TYPES = ["employed", "self-employed", "other"] as const;
 const STUDENT_LOAN_PLANS = ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"] as const;
 const HOUSING_STATUSES = ["renting", "mortgage", "own_outright", "living_with_family"] as const;
-const MORTGAGE_TYPES = ["repayment", "interest-only"] as const;
 
 const bandSchema = z.object({ lower: z.number(), middle: z.number(), higher: z.number() });
 
@@ -38,7 +37,6 @@ const result = z.object({
       housingStatus: z.enum(HOUSING_STATUSES).nullable(),
       monthlyHousingCostGbp: z.number().nullable(),
       hasMortgage: z.boolean(),
-      mortgageType: z.enum(MORTGAGE_TYPES),
       /** The share of a property the person owns, as a percentage (50 is half). */
       propertyOwnershipShare: z.number(),
       monthlyOtherOutgoingsGbp: z.number().nullable(),
@@ -102,7 +100,6 @@ function profileOut(p: McpProfileDetails) {
     housingStatus: oneOf(HOUSING_STATUSES, p.housingStatus),
     monthlyHousingCostGbp: money(p.monthlyHousingCost),
     hasMortgage: p.hasMortgage,
-    mortgageType: oneOf(MORTGAGE_TYPES, p.mortgageType) ?? "repayment",
     propertyOwnershipShare: p.propertyOwnershipShare,
     monthlyOtherOutgoingsGbp: money(p.monthlyOtherOutgoings),
   };
@@ -142,7 +139,7 @@ export const getProfileAndPlan = defineFlumpTool({
   name: "get_profile_and_plan",
   title: "Profile and retirement plan details",
   description:
-    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, the mortgage answer and type, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
+    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
   input: {},
   result,
   // Up to 200 budget lines and 200 left-out accounts, each a short id (the plan's own caps).

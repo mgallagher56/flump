@@ -209,12 +209,23 @@ function mapAccounts(
   return out;
 }
 
+/**
+ * Whether the plan details form lists an account of this type, to count or leave out: one that
+ * can count towards retirement (never property, a debt, a mortgage or a student loan), and not a
+ * current account. The one rule for the form's list and for what an agent may leave out.
+ */
+export function isPlanListedAccountType(type: string | null | undefined): boolean {
+  return (
+    doesAccountCountTowardsRetirement({ type: type ?? undefined, countsTowardsRetirement: true }) &&
+    categorizeAccountType(type) !== "cash"
+  );
+}
+
 function countableAccounts(
   mapped: ReadonlyArray<RetirementPotAccountInput & { id: string }>,
 ): Array<RetirementCountableAccount> {
   return mapped.flatMap((a) =>
-    doesAccountCountTowardsRetirement({ type: a.type, countsTowardsRetirement: true }) &&
-    categorizeAccountType(a.type) !== "cash"
+    isPlanListedAccountType(a.type)
       ? [
           {
             id: a.id,

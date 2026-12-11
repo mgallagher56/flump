@@ -903,7 +903,6 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         "monthlyHousingCost",
         "monthlyOtherOutgoings",
         "monthlyTakeHome",
-        "mortgageType",
         "pensionEmployerPercent",
         "pensionPercent",
         "propertyOwnershipShare",

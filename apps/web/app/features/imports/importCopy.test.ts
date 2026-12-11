@@ -299,6 +299,11 @@ describe("change set copy", () => {
     expect(changeReason({ status: "conflict", code: "retyped_in_set", kind: "savings_goal" })).toBe(
       "Another change in this list makes this account a type that takes no savings goals.",
     );
+    expect(
+      changeReason({ status: "conflict", code: "account_not_countable", kind: "retirement_plan" }),
+    ).toBe(
+      "This change leaves out an account that never counts towards retirement, so it cannot be saved.",
+    );
     expect(changeReason({ status: "conflict", code: "month_recorded" })).toBe(
       "This month already has a balance. Edit that balance instead.",
     );
@@ -413,7 +418,6 @@ describe("retirement plan and profile change copy", () => {
       [
         "housingStatus",
         "monthlyOtherOutgoings",
-        "mortgageType",
         "propertyOwnershipShare",
         "rentalIncomeMonthly",
         "targetStoppingLines",
@@ -422,7 +426,6 @@ describe("retirement plan and profile change copy", () => {
     ).toEqual([
       "Your housing",
       "Other monthly spending (bills, food, travel, subscriptions)",
-      "Repayment type",
       "Your share of the property (%)",
       "Rental income each month",
       "Budget lines that stop in retirement",
@@ -430,13 +433,16 @@ describe("retirement plan and profile change copy", () => {
     ]);
     expect(profile("housingStatus", "own_outright")).toBe("Own with no mortgage");
     expect(profile("housingStatus", "living_with_family")).toBe("Living with family or friends");
-    expect(profile("mortgageType", "interest-only")).toBe("Interest only");
     expect(profile("housingStatus", "houseboat")).toBeUndefined();
   });
 
   it("says None for an empty list on the plan, and Not set elsewhere", () => {
     expect(emptyValueLabel("retirement_plan", "excludedAccounts")).toBe("None");
     expect(emptyValueLabel("retirement_plan", "targetStoppingLines")).toBe("None");
+    expect(emptyValueLabel("retirement_plan", "targetChangingLines")).toBe("None");
+    expect(fieldLabel("targetChangingLines")).toBe(
+      "Budget lines with their own amount in retirement",
+    );
     expect(emptyValueLabel("retirement_plan", "retirementAge")).toBe("Not set");
     expect(emptyValueLabel("profile_finance", "monthlyHousingCost")).toBe("Not set");
   });

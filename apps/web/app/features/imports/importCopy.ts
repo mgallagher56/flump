@@ -307,6 +307,7 @@ const FIELD_LABEL = new Map([
   ["growthHigher", "Higher case growth (% a year)"],
   ["inflationRate", "Inflation (% a year)"],
   ["targetStoppingLines", "Budget lines that stop in retirement"],
+  ["targetChangingLines", "Budget lines with their own amount in retirement"],
   ["excludedAccounts", "Accounts that do not count towards retirement"],
   // Your details, as Settings and the pension details form say.
   ["birthYear", "Year of birth"],
@@ -325,7 +326,6 @@ const FIELD_LABEL = new Map([
   ["housingStatus", "Your housing"],
   ["monthlyHousingCost", "Housing cost each month"],
   ["hasMortgage", "Has a mortgage"],
-  ["mortgageType", "Repayment type"],
   ["propertyOwnershipShare", "Your share of the property (%)"],
   ["monthlyOtherOutgoings", "Other monthly spending (bills, food, travel, subscriptions)"],
 ]);
@@ -396,14 +396,13 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
       ["taxRegion", fromOptions(TAX_REGION_OPTIONS)],
       ["studentLoanPlans", studentLoanPlansLabel],
       ["housingStatus", fromOptions(HOUSING_STATUS_OPTIONS)],
-      ["mortgageType", fromOptions(MORTGAGE_REPAYMENT_OPTIONS)],
     ]),
   ],
 ]);
 
 /** Rows whose empty value means an empty list, so the page says "None" rather than "Not set". */
 const EMPTY_LIST_FIELDS = new Map([
-  ["retirement_plan", new Set(["targetStoppingLines", "excludedAccounts"])],
+  ["retirement_plan", new Set(["targetStoppingLines", "targetChangingLines", "excludedAccounts"])],
 ]);
 
 /** The copy for an empty value in one kind's review table. */
@@ -513,6 +512,8 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
       return "Past months on a bank-connected account come from your bank, so they cannot be changed here.";
     case "too_large_to_undo":
       return "This account has too many balances or linked records for a delete to be undone, so it cannot be deleted here.";
+    case "account_not_countable":
+      return "This change leaves out an account that never counts towards retirement, so it cannot be saved.";
     case "retyped_in_set":
       return "Another change in this list makes this account a type that takes no savings goals.";
     case "month_recorded":

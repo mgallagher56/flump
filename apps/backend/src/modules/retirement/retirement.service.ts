@@ -3,10 +3,8 @@ import type { RetirementSavedPlanInput } from "@flump/finance-engine";
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import type { Repository } from "typeorm";
-import { accountDeletedException } from "../../auth/recent-login";
 import { preconditionFailed } from "../../contract/etag";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
-import { AccountDeletionService } from "../privacy/account-deletion.service";
 import {
   AGE_ORDER_MESSAGE,
   createPlanIn,
@@ -116,7 +114,6 @@ export class RetirementService {
   constructor(
     @InjectRepository(RetirementPlan)
     private readonly retirementPlanRepository: RetirementPlanRepo,
-    private readonly accountDeletion: AccountDeletionService,
   ) {}
 
   /** The saved plan, or the default plan without writing anything when none is saved. */
@@ -167,14 +164,14 @@ export class RetirementService {
     );
   }
 
-  /** The first PUT. A concurrent first PUT that won the insert is updated instead. */
+  /**
+   * The first PUT. A concurrent first PUT that won the insert is updated instead. createPlanIn
+   * refuses an erased account (410), for this form and a change set's commit alike.
+   */
   private async createPlan(
     userId: string,
     input: UpsertRetirementPlanRequest,
   ): Promise<RetirementPlan> {
-    if (await this.accountDeletion.isErased(userId)) {
-      throw accountDeletedException();
-    }
     try {
       return await createPlanIn(this.retirementPlanRepository.manager, userId, input);
     } catch (error) {

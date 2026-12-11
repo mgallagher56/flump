@@ -78,6 +78,7 @@ export interface FieldsRefusal {
     | "home_pair_type"
     | "no_change"
     | "retyped_in_set"
+    | "account_not_countable"
     | DomainRefusalCode;
 }
 

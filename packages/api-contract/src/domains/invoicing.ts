@@ -66,7 +66,8 @@ export type UpdateInvoicingSettingsRequest = z.infer<typeof UpdateInvoicingSetti
 /**
  * The invoicing settings an agent may propose changes to in a change set: the form's own schema
  * with the business name, email, address and VAT number refused. Those say who the user is on
- * every invoice, so only the user changes them (owner decision pending; the recommended option).
+ * every invoice, so only the user changes them for now (the owner decided on 11 Dec that an agent
+ * may, with a warning; built in a later change).
  * A refused field fails on its own key (`invalid_fields` naming it), never as an unknown key.
  * To let agents change them, use UpdateInvoicingSettingsRequest in its place.
  */

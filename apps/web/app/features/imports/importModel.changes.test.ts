@@ -168,9 +168,18 @@ describe("formatReviewValue", () => {
     expect(formatReviewValue(45, "money", "Not set")).toBe("£45.00");
   });
 
-  it("formats numbers en-GB up to 2 places", () => {
-    expect(formatReviewValue(1234.567, "number", "Not set")).toBe("1,234.57");
+  it("formats numbers en-GB up to 4 places, so a rate reads as saved", () => {
+    // A rate of 3.2206% saved over 3.22% must not read "3.22 to 3.22".
+    expect(formatReviewValue(3.2206, "number", "Not set")).toBe("3.2206");
+    expect(formatReviewValue(3.22, "number", "Not set")).toBe("3.22");
+    expect(formatReviewValue(1234.567, "number", "Not set")).toBe("1,234.567");
     expect(formatReviewValue(6.5, "number", "Not set")).toBe("6.5");
+    // The backend sends rates to 4 places; a fifth is rounded (0.12345 to 0.1235).
+    expect(formatReviewValue(0.123456, "number", "Not set")).toBe("0.1235");
+  });
+
+  it("keeps money at 2 places", () => {
+    expect(formatReviewValue(3.2206, "money", "Not set")).toBe("£3.22");
   });
 
   it("reads a calendar date in full, without a time zone shift", () => {

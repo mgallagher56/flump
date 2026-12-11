@@ -9559,7 +9559,8 @@
                                 "deleted_in_set",
                                 "bank_month_locked",
                                 "retyped_in_set",
-                                "too_large_to_undo"
+                                "too_large_to_undo",
+                                "account_not_countable"
                               ],
                               "type": "string"
                             },
@@ -10063,7 +10064,8 @@
                               "deleted_in_set",
                               "bank_month_locked",
                               "retyped_in_set",
-                              "too_large_to_undo"
+                              "too_large_to_undo",
+                              "account_not_countable"
                             ],
                             "type": "string"
                           },
@@ -10496,7 +10498,8 @@
                               "deleted_in_set",
                               "bank_month_locked",
                               "retyped_in_set",
-                              "too_large_to_undo"
+                              "too_large_to_undo",
+                              "account_not_countable"
                             ],
                             "type": "string"
                           },
@@ -10951,7 +10954,8 @@
                               "deleted_in_set",
                               "bank_month_locked",
                               "retyped_in_set",
-                              "too_large_to_undo"
+                              "too_large_to_undo",
+                              "account_not_countable"
                             ],
                             "type": "string"
                           },
@@ -11483,7 +11487,8 @@
                               "deleted_in_set",
                               "bank_month_locked",
                               "retyped_in_set",
-                              "too_large_to_undo"
+                              "too_large_to_undo",
+                              "account_not_countable"
                             ],
                             "type": "string"
                           },
@@ -11862,7 +11867,8 @@
                               "deleted_in_set",
                               "bank_month_locked",
                               "retyped_in_set",
-                              "too_large_to_undo"
+                              "too_large_to_undo",
+                              "account_not_countable"
                             ],
                             "type": "string"
                           },

@@ -4690,7 +4690,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, the mortgage answer and type, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
+    "description": "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -4882,13 +4882,6 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                         "null",
                       ],
                     },
-                    "mortgageType": {
-                      "enum": [
-                        "repayment",
-                        "interest-only",
-                      ],
-                      "type": "string",
-                    },
                     "pensionEmployerPercent": {
                       "type": [
                         "number",
@@ -4974,7 +4967,6 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "housingStatus",
                     "monthlyHousingCostGbp",
                     "hasMortgage",
-                    "mortgageType",
                     "propertyOwnershipShare",
                     "monthlyOtherOutgoingsGbp",
                   ],
@@ -7219,6 +7211,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "bank_month_locked",
                       "retyped_in_set",
                       "too_large_to_undo",
+                      "account_not_countable",
                     ],
                     "type": "string",
                   },
@@ -7501,7 +7494,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               },
               "fields": {
                 "additionalProperties": {},
-                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). account (edit): type, accountSubtype, interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value in pounds, as stored (a debt is negative); an edit takes value only. savings_goal: accountId, targetAmount in pounds, targetDate; an edit leaves out accountId. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount} in pounds, {kind: "budget", lineSettings: [{budgetEntryId, status: continues or stops}]}, or null; a line left out continues), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal, excludedAccountIds (the whole list of accounts left out). profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, monthlyTakeHome, secondIncomeMonthly, hasRentalIncome, rentalIncomeMonthly (only with rental income), pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), housingStatus (renting, mortgage, own_outright or living_with_family; a new answer needs monthlyHousingCost in the same change, own_outright takes 0 or null), monthlyHousingCost, hasMortgage (true when housingStatus is mortgage), mortgageType (repayment or interest-only; only with a mortgage), propertyOwnershipShare (1 to 100), monthlyOtherOutgoings; amounts are pounds a month and never negative; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete",
+                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). account (edit): type, accountSubtype, interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value in pounds, as stored (a debt is negative); an edit takes value only. savings_goal: accountId, targetAmount in pounds, targetDate; an edit leaves out accountId. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount} in pounds, {kind: "budget", lineSettings: [{budgetEntryId, status: continues or stops}]}, or null; a line left out continues; a line get_profile_and_plan shows as changes may be sent back only unchanged, as status {kind: "changes", monthlyAmount} with the same amount), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal, excludedAccountIds (the whole list of accounts left out; only savings, investment, pension and other accounts, never current accounts, property or debts). profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, monthlyTakeHome, secondIncomeMonthly, hasRentalIncome, rentalIncomeMonthly (only with rental income), pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), housingStatus (renting, mortgage, own_outright or living_with_family; a new answer needs monthlyHousingCost in the same change, own_outright takes 0 or null), monthlyHousingCost, hasMortgage (true when housingStatus is mortgage), propertyOwnershipShare (1 to 100), monthlyOtherOutgoings; amounts are pounds a month and never negative; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete",
                 "propertyNames": {
                   "type": "string",
                 },
@@ -7694,6 +7687,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "bank_month_locked",
                       "retyped_in_set",
                       "too_large_to_undo",
+                      "account_not_countable",
                     ],
                     "type": "string",
                   },
@@ -8101,6 +8095,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "bank_month_locked",
                       "retyped_in_set",
                       "too_large_to_undo",
+                      "account_not_countable",
                     ],
                     "type": "string",
                   },
