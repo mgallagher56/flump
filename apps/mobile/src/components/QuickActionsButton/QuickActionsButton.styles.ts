@@ -1,5 +1,5 @@
 import { zIndex } from "@flump/tokens/native";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The plus's size (build spec: 56 points), over the 48 point target. */
@@ -18,6 +18,12 @@ export const quickActionsGap = (theme: Theme) => theme.spacing["3"];
 export const quickActionsRoom = (theme: Theme) =>
   QUICK_ACTIONS_BUTTON_SIZE + quickActionsGap(theme);
 
+/**
+ * The Android ripple over the plus's face: its ink at a quarter strength, so it lightens the dark
+ * face while pressed and the plus stays readable through it.
+ */
+export const RIPPLE_ALPHA = 0.24;
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     layer: { ...StyleSheet.absoluteFill, zIndex: zIndex.overlay },
@@ -35,6 +41,10 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.radii.full,
+      // Android: clips the ripple drawn over the face to the circle; the shadow is part of the
+      // background, drawn before the clip, so it stays. iOS has no ripple, and clipping there
+      // would cut off the shadow.
+      ...(Platform.OS === "android" ? { overflow: "hidden" as const } : null),
       backgroundColor: theme.colors["primary.solid"],
       boxShadow: theme.shadows.buttonPrimary,
     },

@@ -1,4 +1,4 @@
-import { light } from "@flump/tokens/native";
+import { light, radii } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, BackHandler, processColor } from "react-native";
 import { onPlatform } from "../../testing/platformOs";
@@ -55,16 +55,28 @@ describe("QuickActionsButton", () => {
     expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
   });
 
-  it("ripples inside its own face on Android, so its fill stays drawn (phone look, PR 1214)", async () => {
+  it("ripples over its face, clipped to the circle, on Android (phone look, PR 1214)", async () => {
     // A borderless ripple has no mask, and Android then projects the plus's whole background layer,
-    // its primary fill with it, onto a parent: the plus showed with no fill.
+    // its primary fill with it, onto a parent: the plus showed with no fill. A bounded one in the
+    // background has a square mask that nothing clips: it lit the corners around the circle.
     await onPlatform("android", async () => {
       await render(renderButton().ui);
-      expect(plus().props.nativeBackgroundAndroid).toMatchObject({
+      expect(plus().props.nativeForegroundAndroid).toEqual({
         type: "RippleAndroid",
-        color: processColor(light.colors["primary.hover"]),
+        color: processColor(light.colors["primary.foreground"]),
         borderless: false,
+        rippleRadius: undefined,
+        alpha: 0.24,
       });
+      expect(plus().props.nativeBackgroundAndroid).toBeUndefined();
+      expect(plus()).toHaveStyle({ overflow: "hidden", borderRadius: radii.full });
+    });
+  });
+
+  it("does not clip on iOS, where there is no ripple and a clip would cut off the shadow", async () => {
+    await onPlatform("ios", async () => {
+      await render(renderButton().ui);
+      expect(plus()).not.toHaveStyle({ overflow: "hidden" });
     });
   });
 
