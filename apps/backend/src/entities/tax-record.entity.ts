@@ -60,13 +60,26 @@ export class TaxRecord {
   receiptMimeType: string | null;
 
   /**
-   * Versioned AES-256-GCM ciphertext (`v<n>:iv:tag:ct`, bound to `id` via AAD, SEC-D / L4) of
-   * the receipt base64 data URL. `select: false` keeps it out of every default read (lists,
-   * detail, the MCP provider); read it only through the receipt route, which asks for it
-   * explicitly (E20-N15).
+   * LEGACY: versioned AES-256-GCM ciphertext (`v<n>:iv:tag:ct`, bound to `id` via AAD, SEC-D / L4)
+   * of the receipt base64 data URL, from before receipts moved to object storage. Nothing writes
+   * a receipt here any more: `bun run receipts:to-object-storage` moves each one to the bucket and
+   * clears it. `select: false` keeps it out of every default read (E20-N15).
    */
   @Column({ name: "receipt_data", type: "text", nullable: true, select: false })
   receiptData: string | null;
+
+  /**
+   * The receipt's object key in receipt storage (`receipts/<32 hex>`, random, never a user id or
+   * file name). The object holds encryptReceiptBytes of the file, bound to `id`. Changing or
+   * clearing it (or deleting the row) queues the old object for deletion through a trigger
+   * (ReceiptObjectStorage1797100000000). `select: false`: storage bookkeeping, read explicitly.
+   */
+  @Column({ name: "receipt_key", type: "varchar", length: 64, nullable: true, select: false })
+  receiptKey: string | null;
+
+  /** The receipt file's size in bytes (before encryption), for the per-person allowance. */
+  @Column({ name: "receipt_size", type: "integer", nullable: true, select: false })
+  receiptSize: number | null;
 
   /**
    * The account the record describes (system audit slice 7): a rental Property or its mortgage

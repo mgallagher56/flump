@@ -20,6 +20,7 @@ import { ImportBatch } from "../entities/import-batch.entity";
 import { Invoice } from "../entities/invoice.entity";
 import { InvoicingSettings } from "../entities/invoicing-settings.entity";
 import { McpToken } from "../entities/mcp-token.entity";
+import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
@@ -60,6 +61,7 @@ export const ENTITIES: Array<Function> = [
   Household,
   HouseholdMember,
   HouseholdInvitation,
+  ReceiptObjectDeletion,
 ];
 
 // Relative to this file so it resolves under both `bun src/...` (ts) and dist/ (js).

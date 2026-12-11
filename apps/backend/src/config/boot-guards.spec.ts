@@ -5,13 +5,23 @@ import {
   ContractModeNotEnforcedError,
   HouseholdGateError,
   OpenBetaNotConfirmedError,
+  ReceiptStorageNotConfiguredError,
   validateBootEnv,
 } from "./boot-guards";
 import { EnvValidationError } from "./env.schema";
 import { HOUSEHOLD_LAUNCH_CONDITIONS_MET, isHouseholdEnabled } from "./household-gate";
 import { BANK_LAUNCH_GATE_PASSED } from "./launch-gate";
 
+/** The receipt bucket's variables, as Railway sets them on a service that references a bucket. */
+const BUCKET = {
+  AWS_ENDPOINT_URL: "https://storage.example.invalid",
+  AWS_ACCESS_KEY_ID: "access-id",
+  AWS_SECRET_ACCESS_KEY: "s".repeat(40),
+  AWS_S3_BUCKET_NAME: "receipts-bucket",
+};
+
 const PROD = {
+  ...BUCKET,
   NODE_ENV: "production",
   DATABASE_URL: "postgres://u:p@db.internal:5432/flump",
   CORS_ALLOWED_ORIGINS: "https://app.example.invalid",
@@ -46,6 +56,7 @@ describe("open beta guard (M12, D8)", () => {
     }
     expect(() =>
       assertBootGuards({
+        ...BUCKET,
         NODE_ENV: "development",
         RAILWAY_ENVIRONMENT: "staging",
         BETA_OPEN: "true",
@@ -83,6 +94,36 @@ describe("open beta guard (M12, D8)", () => {
     expect(error.name).toBe("OpenBetaNotConfirmedError");
     expect(error.message).toContain("BETA_OPEN=true");
     expect(error.message).toContain("BETA_ADMIN_USER_IDS");
+  });
+});
+
+describe("receipt storage guard", () => {
+  it("refuses production without each bucket variable, naming the missing ones only", () => {
+    for (const name of Object.keys(BUCKET)) {
+      const env = { ...PROD, [name]: " " };
+      expect(() => assertBootGuards(env), name).toThrow(ReceiptStorageNotConfiguredError);
+      expect(() => assertBootGuards(env), name).toThrow(new RegExp(`set ${name} \\(`));
+    }
+    expect(() => assertBootGuards(PROD)).not.toThrow();
+  });
+
+  it("refuses Railway without the bucket whatever NODE_ENV says", () => {
+    const railway = { BETA_OPEN: "true", NODE_ENV: "development", RAILWAY_ENVIRONMENT: "staging" };
+    expect(() => assertBootGuards(railway)).toThrow(ReceiptStorageNotConfiguredError);
+    expect(() => assertBootGuards({ ...railway, ...BUCKET })).not.toThrow();
+  });
+
+  it("allows a local process without a bucket (the development directory store)", () => {
+    expect(() => assertBootGuards({ NODE_ENV: "development" })).not.toThrow();
+    expect(() => assertBootGuards({ NODE_ENV: "test" })).not.toThrow();
+  });
+
+  it("names every missing variable, never a value, with a stable error name", () => {
+    const error = new ReceiptStorageNotConfiguredError(["AWS_ENDPOINT_URL", "AWS_S3_BUCKET_NAME"]);
+    expect(error.name).toBe("ReceiptStorageNotConfiguredError");
+    expect(error.message).toBe(
+      "Production and Railway need the receipt bucket: set AWS_ENDPOINT_URL, AWS_S3_BUCKET_NAME (reference them from the Railway bucket)",
+    );
   });
 });
 

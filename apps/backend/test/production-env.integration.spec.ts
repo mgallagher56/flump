@@ -30,6 +30,14 @@ const dbMode = resolveDbTestMode(process.env);
 // Built at runtime: the repository is public, so no key-shaped literals.
 const runtimeValue = (seed: string) => seed.repeat(48);
 
+/** The receipt bucket (the harness keeps the objects in memory; no request reaches this host). */
+const RECEIPT_BUCKET_ENV = {
+  AWS_ENDPOINT_URL: "https://storage.example.invalid",
+  AWS_ACCESS_KEY_ID: ["access", "id"].join("-"),
+  AWS_SECRET_ACCESS_KEY: runtimeValue("s"),
+  AWS_S3_BUCKET_NAME: "receipts",
+};
+
 /** Every PRODUCTION_REQUIRED variable (DATABASE_URL and WORKOS_CLIENT_ID come from the harness). */
 const PRODUCTION_ENV: Record<string, string | undefined> = {
   NODE_ENV: "production",
@@ -38,6 +46,7 @@ const PRODUCTION_ENV: Record<string, string | undefined> = {
   MCP_AUDIT_HMAC_KEY: runtimeValue("m"),
   BANKING_TOKEN_ENCRYPTION_KEY: runtimeValue("b"),
   RECEIPT_ENCRYPTION_KEY: runtimeValue("r"),
+  ...RECEIPT_BUCKET_ENV,
   CORS_ALLOWED_ORIGINS: "https://example.invalid",
   BETA_OPEN: "true",
   // Production closes AI connections to an allow-list (MCP_OPEN_ACCESS defaults to false there).
@@ -264,6 +273,8 @@ describe.skipIf(dbMode === "skip")(
           BANKING_TOKEN_ENCRYPTION_KEY: runtimeValue("b"),
           MCP_AUDIT_HMAC_KEY: runtimeValue("m"),
           DELETION_TOMBSTONE_KEY: undefined,
+          // Railway processes refuse to boot without the receipt bucket.
+          ...RECEIPT_BUCKET_ENV,
         },
         likeMain: true,
       });

@@ -1,5 +1,6 @@
 import { hasBetaAdmins, isBetaOpen, isBetaRestricted } from "../auth/beta-access";
 import { isProductionLike } from "../auth/mcp-access";
+import { missingBucketVariables } from "../receipts/receipt-object-store";
 import { isProduction, parseBackendEnv } from "./env.schema";
 import type { BackendEnv } from "./env.schema";
 import {
@@ -55,6 +56,20 @@ export class HouseholdGateError extends Error {
   }
 }
 
+/**
+ * A production-like process (NODE_ENV=production or Railway) without the receipt bucket's
+ * variables. Receipts live only in object storage, so without a bucket every upload and download
+ * would fail; the local directory fallback is for development and CI only.
+ */
+export class ReceiptStorageNotConfiguredError extends Error {
+  override readonly name = "ReceiptStorageNotConfiguredError";
+  constructor(missing: ReadonlyArray<string>) {
+    super(
+      `Production and Railway need the receipt bucket: set ${missing.join(", ")} (reference them from the Railway bucket)`,
+    );
+  }
+}
+
 export interface BootGuardOptions {
   /** Injected so tests can prove the gate opens; production always uses the constant. */
   bankLaunchGatePassed?: boolean;
@@ -76,6 +91,10 @@ export function assertBootGuards(env: Raw, options: BootGuardOptions = {}): void
   // can never boot into the local "open with no variables" branch: NODE_ENV=production or Railway.
   if (isProductionLike(env) && !isBetaRestricted(env) && !hasBetaAdmins(env) && !isBetaOpen(env)) {
     throw new OpenBetaNotConfirmedError();
+  }
+  const missingBucket = missingBucketVariables(env);
+  if (isProductionLike(env) && missingBucket.length > 0) {
+    throw new ReceiptStorageNotConfiguredError(missingBucket);
   }
   if (!isProduction(env)) {
     return;
