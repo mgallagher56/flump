@@ -274,11 +274,13 @@ describe("AuthGuard", () => {
       await expect(run({ id: "anyone" })).resolves.toBe(true);
     });
 
-    it("treats nobody as a member when the gate cannot be resolved (403 before the terms 503)", async () => {
+    it("fails closed with 503 when the gate cannot be resolved", async () => {
       local();
       process.env.BETA_ADMIN_USER_IDS = ADMIN_ID;
       const guard = new RealAuthGuard(verifierFor({ id: "user_member" }));
-      await refusal(guard.canActivate(withHandler(() => {})));
+      expect(status(await caught(guard.canActivate(withHandler(() => {})), HttpException))).toBe(
+        503,
+      );
     });
 
     it("lets an uninvited caller through only on a handler marked AllowUninvited", async () => {
@@ -449,21 +451,32 @@ describe("AuthGuard erased-account check (BE-04)", () => {
     );
   });
 
-  it("with no gate, lets an exempt route through and looks the gate up only once", async () => {
+  it("with no gate, answers 503 even on an exempt route", async () => {
     const moduleRef = {
       get: vi.fn(() => {
         throw new Error("not provided");
       }),
     };
     const guard = new RealAuthGuard(new DevBypassVerifier(), moduleRef as never);
-    // A local run (open beta) on a route that needs no terms: nothing left to refuse.
-    await expect(guard.canActivate(on(signedIn(), Routes.prototype.termsStatus))).resolves.toBe(
-      true,
-    );
-    await expect(guard.canActivate(on(signedIn(), Routes.prototype.termsStatus))).resolves.toBe(
-      true,
-    );
-    expect(moduleRef.get).toHaveBeenCalledTimes(1);
+    for (const route of [Routes.prototype.termsStatus, plain]) {
+      expect(status(await caught(guard.canActivate(on(signedIn(), route)), HttpException))).toBe(
+        503,
+      );
+    }
+  });
+
+  it("retries resolving a missing gate on the next request, then keeps it", async () => {
+    const gate = fakeAuthGate();
+    const moduleRef = { get: vi.fn() as ReturnType<typeof vi.fn> };
+    moduleRef.get.mockImplementationOnce(() => {
+      throw new Error("not provided");
+    });
+    moduleRef.get.mockImplementation(() => gate);
+    const guard = new RealAuthGuard(new DevBypassVerifier(), moduleRef as never);
+    expect(status(await caught(guard.canActivate(on(signedIn(), plain)), HttpException))).toBe(503);
+    await expect(guard.canActivate(on(signedIn(), plain))).resolves.toBe(true);
+    await expect(guard.canActivate(on(signedIn(), plain))).resolves.toBe(true);
+    expect(moduleRef.get).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -531,7 +544,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
     });
   });
 
-  it("fails closed with 503 when no gate is provided, looking it up once", async () => {
+  it("fails closed with 503 when no gate is provided, looking it up on each request", async () => {
     const moduleRef = {
       get: vi.fn((token: string) => {
         throw new Error(`${token} not provided`);
@@ -543,7 +556,7 @@ describe("AuthGuard terms check (terms acceptance)", () => {
         503,
       );
     }
-    expect(moduleRef.get).toHaveBeenCalledTimes(1);
+    expect(moduleRef.get).toHaveBeenCalledTimes(2);
   });
 
   it("answers not_invited before asking an uninvited caller to agree", async () => {
