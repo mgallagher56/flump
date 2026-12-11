@@ -97,6 +97,12 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
       "Your estimated yearly retirement income in today's prices from counted accounts, State Pension details, and saved housing details, beside your own yearly target.",
   },
   {
+    name: "get_profile_and_plan",
+    kind: "read",
+    description:
+      "The financial details saved in your profile, such as salary, pension contributions, tax region and student loan plan, and your retirement plan details. Your name, email and other settings are never sent.",
+  },
+  {
     name: "compare_mortgage_overpay_vs_invest",
     kind: "calculate",
     description:
@@ -130,7 +136,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "stage_changes",
     kind: "stage",
     description:
-      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries, draft invoices, month-end balances and savings goals, changes to your accounts and invoicing settings, and deleting accounts, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot rename an account, delete a bank-connected account, or issue, send, mark paid or void an invoice.",
+      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries, draft invoices, month-end balances and savings goals, changes to your accounts, invoicing settings, retirement plan and the financial details in your profile, and deleting accounts, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot change your name, email or picture, rename an account, delete a bank-connected account, or issue, send, mark paid or void an invoice.",
   },
   {
     name: "get_import_status",
