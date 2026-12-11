@@ -1,11 +1,21 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** `side`: the room either side of the page's column (`useWindowPageSide`, theme/pageColumn.ts). */
-export const createStyles = (theme: Theme, side: number = theme.spacing["page.gutter.sm"]) =>
+/**
+ * `sides`: from the window's edges to the page's column, safe areas included (`useWindowPageSides`,
+ * theme/pageColumn.ts). The notice sits outside the page's safe-area padding, so it pads both.
+ */
+export const createStyles = (
+  theme: Theme,
+  sides: { readonly left: number; readonly right: number } = {
+    left: theme.spacing["page.gutter.sm"],
+    right: theme.spacing["page.gutter.sm"],
+  },
+) =>
   StyleSheet.create({
     box: {
-      marginHorizontal: side,
+      marginLeft: sides.left,
+      marginRight: sides.right,
       marginTop: theme.spacing["3"],
       padding: theme.spacing["3"],
       gap: theme.spacing["2"],

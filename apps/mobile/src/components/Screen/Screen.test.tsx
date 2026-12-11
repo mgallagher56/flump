@@ -3,7 +3,15 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
 import { useContext, useEffect } from "react";
 import type { ReactNode } from "react";
-import { Animated, Keyboard, Modal, Platform, StatusBar, TextInput } from "react-native";
+import {
+  Animated,
+  Dimensions,
+  Keyboard,
+  Modal,
+  Platform,
+  StatusBar,
+  TextInput,
+} from "react-native";
 import type { ScrollViewProps, StyleProp, ViewInstance, ViewStyle } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
@@ -214,6 +222,10 @@ describe("Screen", () => {
   });
 
   it("scrolls by default with the phone gutter, and can stop scrolling", async () => {
+    // A phone's width (the test window is 750 wide, a small tablet's).
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
     await render(
       <ThemeProvider scheme="light">
         <Screen testID="s">
@@ -243,6 +255,7 @@ describe("Screen", () => {
       paddingHorizontal: 16,
       justifyContent: "center",
     });
+    jest.restoreAllMocks();
   });
 
   describe("on a tablet (tablet plan, piece 1)", () => {
@@ -273,6 +286,20 @@ describe("Screen", () => {
       expect(side()).toBe(spacing["page.gutter.md"]);
       await layOut(375);
       expect(side()).toBe(spacing["page.gutter.sm"]);
+    });
+
+    it("centres the column between the side safe areas it pads (a side cutout, iPhone Duo's rail)", async () => {
+      await render(
+        <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 0, left: 84, right: 0 }}>
+          <ThemeProvider scheme="light">
+            <Screen testID="s">
+              <Text>Railed</Text>
+            </Screen>
+          </ThemeProvider>
+        </SafeAreaInsetsContext.Provider>,
+      );
+      await layOut(1376);
+      expect(1376 - 84 - 2 * side()).toBe(720);
     });
 
     it("a pinned header's canvas still runs the page's full width", async () => {

@@ -1,4 +1,3 @@
-import { breakpoints } from "@flump/tokens/native";
 import { useContext } from "react";
 import { useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
@@ -13,12 +12,19 @@ import type { Theme } from "./ThemeProvider/ThemeProvider";
  */
 export const PAGE_COLUMN_MAX = 720;
 
-/** The page gutter for a width, stepped at the web's breakpoints as `PageBody` steps it. */
+/**
+ * The mobile app's own width steps (docs/ux/CROSS-PLATFORM.md, Breakpoints): from 600 a tablet
+ * (Android's sw600dp line, which TabletOrientation.kt uses too, and the iPad mini in portrait),
+ * from 840 a wide tablet window.
+ */
+export const MOBILE_WIDTH_STEPS = { tablet: 600, wide: 840 } as const;
+
+/** The page gutter for a width: web's small, medium and large page gutters at the mobile steps. */
 export function pageGutter(theme: Pick<Theme, "spacing">, width: number): number {
-  if (width >= breakpoints.lg) {
+  if (width >= MOBILE_WIDTH_STEPS.wide) {
     return theme.spacing["page.gutter.lg"];
   }
-  if (width >= breakpoints.md) {
+  if (width >= MOBILE_WIDTH_STEPS.tablet) {
     return theme.spacing["page.gutter.md"];
   }
   return theme.spacing["page.gutter.sm"];
@@ -34,13 +40,26 @@ export function pageSide(theme: Pick<Theme, "spacing">, width: number): number {
   return Math.max(gutter, Math.floor((width - PAGE_COLUMN_MAX) / 2));
 }
 
+export interface WindowPageSides {
+  /** The room either side of the column inside the left and right safe areas. */
+  readonly side: number;
+  /** From the window's left edge to the column: the left safe area plus `side`. */
+  readonly left: number;
+  /** From the window's right edge to the column: the right safe area plus `side`. */
+  readonly right: number;
+}
+
 /**
- * `pageSide` for something drawn across the whole window inside the left and right safe areas
- * (a header, a notice above the page), so it lines up with the column of a page under it.
+ * Where a page's column sits across the whole window, for something drawn above the page (a
+ * header, a notice) so it lines up with the column of the page under it. A page pads the left and
+ * right safe areas, so the column is centred in what is left between them.
  */
-export function useWindowPageSide(theme: Theme): number {
+export function useWindowPageSides(theme: Pick<Theme, "spacing">): WindowPageSides {
   const { width } = useWindowDimensions();
   // Read from the context (null outside a provider, as in some tests) rather than the hook, which throws.
   const insets = useContext(SafeAreaInsetsContext);
-  return pageSide(theme, Math.max(0, width - (insets?.left ?? 0) - (insets?.right ?? 0)));
+  const insetLeft = insets?.left ?? 0;
+  const insetRight = insets?.right ?? 0;
+  const side = pageSide(theme, Math.max(0, width - insetLeft - insetRight));
+  return { side, left: insetLeft + side, right: insetRight + side };
 }
