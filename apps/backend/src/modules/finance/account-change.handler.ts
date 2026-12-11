@@ -565,9 +565,14 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
         ? {
             balanceBefore: locked.balance,
             balanceAfter,
+            // Only the months the edit saved again (a new version): a month it left is not the
+            // edit's, and saving it again on undo would move its version, so an undo of an
+            // earlier change set that wrote it would read that as a change made since.
             details: [...statesAfter].flatMap(([detailId, state]) => {
               const before = statesBefore.get(detailId);
-              return before ? [{ id: detailId, value: before.value, version: state.version }] : [];
+              return before && before.version !== state.version
+                ? [{ id: detailId, value: before.value, version: state.version }]
+                : [];
             }),
           }
         : null;
@@ -634,17 +639,37 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
       );
     }
     if (resign) {
-      // Each month goes back to its value before the type change, while it still holds the
-      // version the edit wrote: a month changed since is the user's, and keeps the re-sign the
+      // Each month the type change saved goes back to its value before it, while it still holds
+      // the version the edit wrote: a month changed since is the user's, and keeps the re-sign the
       // write above gave it. The balance goes back while it still holds what the edit left.
+      const statesWritten = await detailStates(em, userId, id);
+      const listed = new Set(resign.details.map((detail) => detail.id));
       for (const detail of resign.details) {
         if (statesBefore.get(detail.id)?.version !== detail.version) {
+          continue;
+        }
+        // The write above may have given it the value already: written once, not twice.
+        if (Number(statesWritten.get(detail.id)?.value) === Number(detail.value)) {
           continue;
         }
         await em.query(
           `UPDATE "account_details" SET "value" = $3::numeric, "updated_at" = now()
             WHERE "id" = $1 AND "user_id" = $2`,
           [detail.id, userId, detail.value],
+        );
+      }
+      // A month the type change left is not the edit's: the write above may re-sign it (a negative
+      // month on a loan made a saver again), so it goes back exactly as it was, value and version,
+      // and an undo of an earlier change set that wrote it still finds it as that set left it.
+      for (const [detailId, before] of statesBefore) {
+        const written = statesWritten.get(detailId);
+        if (listed.has(detailId) || !written || written.version === before.version) {
+          continue;
+        }
+        await em.query(
+          `UPDATE "account_details" SET "value" = $3::numeric, "updated_at" = $4::timestamptz
+            WHERE "id" = $1 AND "user_id" = $2`,
+          [detailId, userId, before.value, before.version],
         );
       }
       if (locked && Number(locked.balance) === Number(resign.balanceAfter)) {
