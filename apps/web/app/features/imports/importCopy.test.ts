@@ -14,6 +14,7 @@ import {
   refusedCommitNotice,
   requiresChangeLine,
   usedByNote,
+  deleteDialogAccountsLine,
   deleteDialogLead,
   deleteDialogTitle,
   duplicateNote,
@@ -22,6 +23,7 @@ import {
   kindLabel,
   planSentence,
   replaceLabel,
+  reviewFieldLabel,
   reviewValueLabel,
   reviewDescription,
   savedSentence,
@@ -79,7 +81,8 @@ describe("change set copy", () => {
     expect(kindLabel("budget_entry")).toBe("Budget");
     expect(kindLabel("invoice")).toBe("Draft invoices");
     expect(kindLabel("invoicing_settings")).toBe("Invoicing settings");
-    expect(kindLabel("account")).toBe("Other records");
+    expect(kindLabel("account")).toBe("Accounts");
+    expect(kindLabel("transaction")).toBe("Other records");
     expect(
       ["name", "source", "frequency", "endDate", "isEssential", "sharePercent", "linkKind"].map(
         fieldLabel,
@@ -235,6 +238,60 @@ describe("change set copy", () => {
     expect(changeReason({ status: "conflict", code: "locked", kind: "invoicing_settings" })).toBe(
       "These invoice number settings would give a number an invoice already has.",
     );
+  });
+
+  it("names account, balance and savings goal fields and choices as their forms do", () => {
+    expect(reviewFieldLabel("account", "type")).toBe("Account type");
+    expect(reviewFieldLabel("tax_record", "type")).toBe("Type");
+    expect(reviewFieldLabel("balance", "value")).toBe("Month-end balance");
+    expect(reviewFieldLabel("balance", "bankBalance")).toBe("Month-end balance (from your bank)");
+    expect(
+      ["interestRate", "studentLoanPlan", "historyMonths", "goalCount", "targetDate"].map((n) =>
+        fieldLabel(n),
+      ),
+    ).toEqual([
+      "Interest rate (%)",
+      "Repayment plan",
+      "Months of balance history",
+      "Savings goals",
+      "Target date",
+    ]);
+    expect(reviewValueLabel("account", "studentLoanPlan", "PLAN_4")).toBe("Plan 4 (Scotland)");
+    expect(reviewValueLabel("account", "repaymentType", "interest-only")).toBe("Interest only");
+    expect(reviewValueLabel("account", "accountSubtype", "cash_isa")).toBe("Cash ISA");
+    expect(reviewValueLabel("account", "ownership", "sole")).toBe("Sole (yours only)");
+    expect(changesDescription(2, ["balance"])).toBe(
+      "2 changes prepared for your balance history. Nothing is saved until you confirm.",
+    );
+    expect(deleteDialogTitle(1, ["account"])).toBe("Delete 1 account?");
+    expect(deleteDialogAccountsLine(1)).toBe(
+      "Deleting an account also deletes its balance history and savings goals. Undo brings them back.",
+    );
+  });
+
+  it("says plainly why an account, balance or goal change cannot be saved", () => {
+    expect(changeReason({ status: "blocked", code: "bank_connected", kind: "account" })).toBe(
+      "This account is connected to your bank, so it cannot be deleted here.",
+    );
+    expect(changeReason({ status: "blocked", code: "bank_connected", kind: "balance" })).toBe(
+      "This balance comes from your bank, so it cannot be deleted here.",
+    );
+    expect(changeReason({ status: "blocked", code: "has_mortgage", kind: "account" })).toBe(
+      "A mortgage is linked to this property. Delete the mortgage first.",
+    );
+    expect(changeReason({ status: "conflict", code: "home_pair_type" })).toContain(
+      "keeps its account type",
+    );
+    expect(changeReason({ status: "conflict", code: "month_recorded" })).toBe(
+      "This month already has a balance. Edit that balance instead.",
+    );
+    expect(changeReason({ status: "conflict", code: "deleted_in_set" })).toContain(
+      "deletes the account",
+    );
+    expect(changeReason({ status: "conflict", code: "locked", kind: "savings_goal" })).toContain(
+      "as many savings goals",
+    );
+    expect(duplicateNote("savings_goal")).toContain("same target amount and date");
   });
 
   it("describes the outcome of a commit, a refused commit and an undo", () => {

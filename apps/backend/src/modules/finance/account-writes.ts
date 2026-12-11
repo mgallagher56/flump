@@ -94,10 +94,11 @@ function validateIsoDate(value: unknown, fieldName: string): string | null | und
   // No regex on user input: a 10-character string that survives the UTC round trip unchanged is
   // exactly a real YYYY-MM-DD date (toISOString always writes that form for years 0000-9999).
   if (typeof value === "string" && value.length === 10) {
-    const parsed = new Date(`${value}T00:00:00.000Z`);
+    const midnight = `${value}T00:00:00.000Z`;
+    const parsed = new Date(midnight);
     if (
       !Number.isNaN(parsed.getTime()) &&
-      parsed.toISOString().slice(0, 10) === value &&
+      parsed.toISOString() === midnight &&
       parsed.getUTCFullYear() >= 1
     ) {
       return value;
@@ -220,7 +221,7 @@ export async function assertLinkTarget(
           where: { id: linkedAccountId, userId },
           lock: { mode: "pessimistic_read" },
         });
-  if (!target || target.type !== "Property") {
+  if (target?.type !== "Property") {
     throw new BadRequestException("linkedAccountId must be one of your Property accounts");
   }
 }
@@ -472,7 +473,7 @@ export function upsertCurrentMonthHistory(
 ): Promise<InsertResult> {
   // One clock reading for year, month and date, so the row always satisfies the month CHECK.
   const asOfDate = londonDate();
-  const [year, month] = asOfDate.split("-").map(Number) as [number, number];
+  const [year = Number.NaN, month = Number.NaN] = asOfDate.split("-").map(Number);
   // A balance edit or check-in is a manual snapshot value (E30): it also sticks against sync.
   // Clearing import_batch_id hands the row back to the user: an import revert no longer owns it.
   return details.upsert(
@@ -631,7 +632,7 @@ export function updateAccountIn(
 const StoredText = z.object({ id: z.string(), value: z.string().nullable() });
 
 /** One monthly value of a deleted account, as stored. */
-export interface DeletedAccountDetail {
+interface DeletedAccountDetail {
   id: number;
   year: number;
   month: number;
@@ -643,7 +644,7 @@ export interface DeletedAccountDetail {
 }
 
 /** One goal of a deleted account, with its label as stored (ciphertext when encryption is on). */
-export interface DeletedAccountGoal {
+interface DeletedAccountGoal {
   id: string;
   targetAmount: number | null;
   targetDate: string | null;
@@ -938,8 +939,8 @@ export async function restoreAccountIn(
     await em.query(
       `INSERT INTO "account_details" ("id", "account_id", "user_id", "year", "month", "value",
          "as_of_date", "source", "import_batch_id", "updated_at")
-       SELECT t.id, $1, $2, t.y, t.m, t.v, t.d, t.s,
-              (SELECT b."id" FROM "import_batches" b WHERE b."id" = t.b AND b."user_id" = $2),
+       SELECT t.id, $1::uuid, $2::varchar, t.y, t.m, t.v, t.d, t.s,
+              (SELECT b."id" FROM "import_batches" b WHERE b."id" = t.b AND b."user_id" = $2::varchar),
               t.u
        FROM unnest($3::int[], $4::int[], $5::int[], $6::numeric[], $7::date[], $8::varchar[],
                    $9::uuid[], $10::timestamptz[]) AS t(id, y, m, v, d, s, b, u)`,

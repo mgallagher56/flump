@@ -26,6 +26,19 @@ export const TwoDeletes: Story = {
   },
 };
 
+const firstDelete = CHANGE_ROWS.filter((c) => c.action === "delete" && c.status === "ready")[0];
+
+export const AccountDelete: Story = {
+  args: {
+    deletes: firstDelete ? [{ ...firstDelete, kind: "account", title: "Rainy day saver" }] : [],
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(body.getByText("Delete 1 account?")).toBeDefined();
+    await expect(body.getByText(/balance history and savings goals/)).toBeDefined();
+  },
+};
+
 export const ManyDeletes: Story = {
   args: { deletes: MANY_DELETES_PREVIEW.changes },
   play: async ({ canvasElement }) => {

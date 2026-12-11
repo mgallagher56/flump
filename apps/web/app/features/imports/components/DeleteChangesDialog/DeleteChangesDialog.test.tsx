@@ -7,6 +7,15 @@ import { DeleteChangesDialog } from "./DeleteChangesDialog";
 
 const DELETES = CHANGE_ROWS.filter((c) => c.action === "delete" && c.status === "ready");
 
+/** A ready account delete titled with the account's live name. */
+const account = (ref: string, title: string): ChangeRow => {
+  const base = DELETES[0];
+  if (!base) {
+    throw new Error("the fixtures hold a ready delete");
+  }
+  return { ...base, ref, kind: "account", title };
+};
+
 const renderDialog = (deletes: ReadonlyArray<ChangeRow> = DELETES) => {
   const onConfirm = vi.fn();
   const onOpenChange = vi.fn();
@@ -51,6 +60,26 @@ describe("DeleteChangesDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     await user.click(screen.getByRole("button", { name: "Delete and save" }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the accounts it deletes and says their history comes back on undo", () => {
+    renderDialog([account("a1", "Rainy day"), account("a2", "Old ISA")]);
+    expect(screen.getByRole("alertdialog", { name: "Delete 2 accounts?" })).toBeDefined();
+    const list = within(screen.getByTestId("delete-changes-list"));
+    expect(list.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Rainy day",
+      "Old ISA",
+    ]);
+    expect(
+      screen.getByText(
+        "Deleting accounts also deletes their balance history and savings goals. Undo brings them back.",
+      ),
+    ).toBeDefined();
+  });
+
+  it("says nothing about account history when no account is deleted", () => {
+    renderDialog();
+    expect(screen.queryByText(/balance history/)).toBeNull();
   });
 
   it("uses the single-item title for one delete", () => {

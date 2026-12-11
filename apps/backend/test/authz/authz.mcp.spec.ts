@@ -764,6 +764,65 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       ).toEqual([]);
     });
 
+    it("getBalances and getSavingsGoals return the caller's rows only, bounded, with versions", async () => {
+      const a1 = await createAccount(h.tokens.a, { name: "a1", type: "Saving", balance: 1 });
+      const b1 = await createAccount(h.tokens.b, { name: "b1", type: "Saving", balance: 1 });
+      await insertDetails(a1, USER_A, [
+        [2025, 1, 100, "manual"],
+        [2025, 2, 110, "connected"],
+        [2025, 3, 120, "manual"],
+      ]);
+      await insertDetails(b1, USER_B, [[2025, 2, 999, "manual"]]);
+      // A row mislabelled with A's user id but pointing at B's account must not come back for A.
+      await insertMislabelled(b1, USER_A, [[2025, 1, 888, "manual"]]);
+
+      const page = await provider().getBalances(USER_A, {
+        from: "2025-01",
+        to: "2025-02",
+        limit: 1,
+      });
+      // Two of A's rows match; the limit of 1 returns the oldest and counts both.
+      expect(page.total).toBe(2);
+      expect(page.balances).toEqual([
+        expect.objectContaining({ accountId: a1, year: 2025, month: 1, value: 100 }),
+      ]);
+      expect(page.balances[0]?.id).toMatch(/^\d+$/);
+      expect(Number.isNaN(Date.parse(page.balances[0]?.updatedAt ?? ""))).toBe(false);
+      expect(
+        await provider().getBalances(USER_B, {
+          from: "2025-01",
+          to: "2025-12",
+          accountIds: [a1],
+          limit: 500,
+        }),
+      ).toEqual({ balances: [], total: 0 });
+      expect(
+        (
+          await provider().getBalances(USER_A, {
+            from: "2025-01",
+            to: "2025-12",
+            accountIds: [b1],
+            limit: 500,
+          })
+        ).balances,
+      ).toEqual([]);
+
+      await h.dataSource.query(
+        `INSERT INTO account_goals (user_id, account_id, target_amount, label)
+         VALUES ($1, $2, 500, 'Holiday'), ($3, $4, 900, 'Theirs')`,
+        [USER_A, a1, USER_B, b1],
+      );
+      const goals = await provider().getSavingsGoals(USER_A);
+      expect(goals).toEqual([
+        expect.objectContaining({
+          accountId: a1,
+          targetAmount: 500,
+          targetDate: null,
+          label: "Holiday",
+        }),
+      ]);
+    });
+
     it("getDataCoverage reports gaps and sources per owned account", async () => {
       const a1 = await createAccount(h.tokens.a, {
         name: "a1",

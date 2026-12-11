@@ -18,8 +18,9 @@ import { writeSnapshotRows } from "./snapshot-write";
 import { storedBalance } from "./stored-balance";
 
 /**
- * The month-end balance writes. SnapshotsService wraps `upsertMonthIn` as `PUT /snapshots/:month`
- * always ran it; a change-set commit calls the `*In(em)` forms inside its one transaction, so a
+ * The month-end balance writes. SnapshotsService runs `checkMonthWrite` then `writeMonthIn` for
+ * `PUT /snapshots/:month`, as it always ran that write; a change-set commit calls the `*In(em)`
+ * forms (which run the same two steps) inside its one transaction, so a
  * balance saved from a change set obeys exactly the rules of the History page and the check-in.
  */
 
@@ -83,7 +84,7 @@ const MONTH_ERRORS = {
  * figure, else the whole request is a 412 and nothing is written. `now` is the time of the
  * write and the version (`updated_at`) of every row it stores.
  */
-export async function upsertMonthIn(
+async function upsertMonthIn(
   manager: EntityManager,
   userId: string,
   monthParam: string,
@@ -262,6 +263,11 @@ export async function writeMonthIn(
   };
 }
 
+/** A money value in whole pence, for comparing stored and sent values to the penny. */
+const toPence = (v: number) => Math.round(v * 100);
+/** As `toPence`, ignoring the sign. */
+const absPence = (v: number) => Math.round(Math.abs(v) * 100);
+
 /**
  * The `If-Match` check (BE-16). Locks the month's existing rows for the request's accounts, so
  * a concurrent write waits and is then checked against what this one stored. A row is stale
@@ -307,7 +313,6 @@ async function checkVersions(
     ),
   );
   const versions = new Set(expected.map((d) => d.toISOString()));
-  const pence = (v: number) => Math.round(v * 100);
   for (const stored of existing) {
     if (versions.has(stored.version)) {
       continue;
@@ -315,7 +320,7 @@ async function checkVersions(
     const row = rows.find((r) => r.accountId === stored.account_id);
     const same =
       row !== undefined &&
-      pence(Number(stored.value)) === pence(row.value) &&
+      toPence(Number(stored.value)) === toPence(row.value) &&
       (!row.asOfDateGiven || stored.as_of_date === row.asOfDate) &&
       stored.source === row.source;
     if (!same) {
@@ -342,7 +347,7 @@ async function checkCalculatedValues(
   if (calculated.length === 0) {
     return;
   }
-  const [year, monthNumber] = month.split("-").map(Number) as [number, number];
+  const [year = Number.NaN, monthNumber = Number.NaN] = month.split("-").map(Number);
   const bases = parseRows(
     "snapshots.calculated.bases",
     BaseRow,
@@ -366,13 +371,12 @@ async function checkCalculatedValues(
       [userId, calculated.map((r) => r.accountId), year, monthNumber],
     ),
   );
-  const pence = (v: number) => Math.round(Math.abs(v) * 100);
   for (const r of calculated) {
     const same = existing.find(
       (e) =>
         e.account_id === r.accountId &&
         e.source === "calculated" &&
-        pence(Number(e.value)) === pence(r.value),
+        absPence(Number(e.value)) === absPence(r.value),
     );
     if (same) {
       continue;
@@ -476,7 +480,7 @@ export async function findBalanceForMonth(
   accountId: string,
   month: string,
 ): Promise<AccountDetail | null> {
-  const [year, monthNumber] = month.split("-").map(Number) as [number, number];
+  const [year = Number.NaN, monthNumber = Number.NaN] = month.split("-").map(Number);
   return em
     .getRepository(AccountDetail)
     .findOne({ where: { accountId, userId, year, month: monthNumber } });
@@ -596,7 +600,7 @@ export async function putBackBalanceIn(
   stored: StoredBalance,
   expected?: Date,
 ): Promise<"restored" | "kept"> {
-  const batch = `(SELECT b."id" FROM "import_batches" b WHERE b."id" = $6 AND b."user_id" = $2)`;
+  const batch = `(SELECT b."id" FROM "import_batches" b WHERE b."id" = $6::uuid AND b."user_id" = $2::varchar)`;
   if (expected) {
     await claimBalance(em, userId, stored.id, expected);
     await em.query(

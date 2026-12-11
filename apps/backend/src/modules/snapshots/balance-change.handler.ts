@@ -70,8 +70,8 @@ const MONTH_NAMES = [
 ] as const;
 
 /** "March 2026" for "2026-03": a calendar month, so no clock or time zone is read. */
-export function monthLabel(key: string): string {
-  const [year, month] = key.split("-").map(Number) as [number, number];
+function monthLabel(key: string): string {
+  const [year = Number.NaN, month = Number.NaN] = key.split("-").map(Number);
   return `${MONTH_NAMES[month - 1] ?? ""} ${year}`;
 }
 
@@ -258,7 +258,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
 
   editSnapshot(prior) {
     const stored = PriorShape.parse(prior);
-    const [year, month] = stored.month.split("-").map(Number) as [number, number];
+    const [year = Number.NaN, month = Number.NaN] = stored.month.split("-").map(Number);
     return {
       accountId: stored.accountId,
       year,

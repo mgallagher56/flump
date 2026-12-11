@@ -420,7 +420,7 @@ export class ImportsService {
    * log entries, a balance's account), as a list or one id, for the MCP adapter to resolve the
    * agent's short ids in them; empty for most.
    */
-  changeIdFields(kind: string): Readonly<Record<string, string>> {
+  changeIdFields(kind: string) {
     const handler = handlerFor(this.handlers, kind);
     return { ...handler?.idFields, ...handler?.refFields };
   }

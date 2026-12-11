@@ -51,9 +51,9 @@ export const listBalances = defineFlumpTool({
   result,
   maxTokens: 30_000,
   async handler(input, ctx) {
-    const from = parseMonth(input.fromMonth) as number;
-    const to = parseMonth(input.toMonth) as number;
-    if (from > to) {
+    const from = parseMonth(input.fromMonth);
+    const to = parseMonth(input.toMonth);
+    if (from === null || to === null || from > to) {
       throw new FlumpToolError("INVALID_ARGUMENT", "fromMonth is after toMonth.", {
         field: "fromMonth",
         hint: "Give fromMonth on or before toMonth.",
@@ -67,14 +67,15 @@ export const listBalances = defineFlumpTool({
       // Only the user's own accounts resolve; a truncated-hash collision is never guessed.
       const index = shortIdIndex(key, "acc", ids);
       accountIds = input.accountIds.map((short) => {
-        const matches = index.get(short);
-        if (matches?.length !== 1) {
+        const matches = index.get(short) ?? [];
+        const [match] = matches;
+        if (matches.length !== 1 || match === undefined) {
           throw new FlumpToolError("NOT_FOUND", "An account id was not recognised.", {
             field: "accountIds",
             hint: "Use the short ids returned by list_accounts.",
           });
         }
-        return matches[0] as string;
+        return match;
       });
     }
     const page = await ctx.dataProvider.getBalances(ctx.token.userId, {

@@ -1,0 +1,724 @@
+import "reflect-metadata";
+import { etagFor } from "@flump/api-contract";
+import { ConflictException, NotFoundException } from "@nestjs/common";
+import { DataSource } from "typeorm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
+import { writeName } from "../../security/name-cipher";
+import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { caught } from "../../testing/caught";
+import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
+import { resolveDbTestMode } from "../../testing/dbTestMode";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import { must } from "../../testing/must";
+import { ImportsService } from "./imports.service";
+import type { StageChangesInput } from "./imports.types";
+
+// Agent change sets PR G: staging, review, commit and undo of account, month-end balance and
+// savings goal changes against real Postgres, through the same writes as the forms. This suite
+// DROPs the public schema:
+//   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/flump_g_test \
+//     bunx vitest run src/modules/imports/imports-changes-accounts.integration.spec.ts
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const OWNER_ID = "owner-account-changes";
+const OTHER_ID = "other-account-changes";
+const DAY = 24 * 60 * 60 * 1000;
+
+interface AccountRow {
+  id: string;
+  name: string;
+  type: string;
+  balance: number;
+  interestRate: number | null;
+  connectionId: string | null;
+  linkedAccountId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface GoalRow {
+  id: string;
+  targetAmount: number | null;
+  targetDate: string | null;
+  label: string | null;
+  createdAt: Date;
+}
+
+interface DetailRow {
+  id: number;
+  year: number;
+  month: number;
+  value: number;
+  source: string;
+  updatedAt: Date;
+}
+
+describe.skipIf(resolveDbTestMode(process.env) === "skip")(
+  "agent change sets over accounts, balances and savings goals (real Postgres)",
+  { timeout: 60_000 },
+  () => {
+    let ds: DataSource;
+    let svc: ImportsService;
+
+    beforeEach(async () => {
+      assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
+      const options = typeOrmOptionsFromEnv({ NODE_ENV: "test", DATABASE_URL: TEST_DATABASE_URL });
+      if (options.type !== "postgres") {
+        throw new Error("the test database is Postgres");
+      }
+      ds = new DataSource({
+        ...options,
+        type: "postgres",
+        migrations: await discoverMigrations(),
+        synchronize: false,
+        migrationsRun: false,
+      });
+      await ds.initialize();
+      await ds.query("DROP SCHEMA public CASCADE");
+      await ds.query("CREATE SCHEMA public");
+      await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+      await ds.runMigrations();
+      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+    });
+
+    afterEach(async () => {
+      vi.unstubAllEnvs();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
+    });
+
+    const account = async (id: string): Promise<AccountRow | undefined> => {
+      const rows: Array<AccountRow> = await ds.query(
+        `SELECT id, name, type, balance::float AS balance, interest_rate::float AS "interestRate",
+                connection_id AS "connectionId", linked_account_id AS "linkedAccountId",
+                created_at AS "createdAt", updated_at AS "updatedAt"
+         FROM accounts WHERE id = $1`,
+        [id],
+      );
+      return rows[0];
+    };
+
+    const details = async (accountId: string): Promise<Array<DetailRow>> =>
+      await ds.query(
+        `SELECT id, year, month, value::float AS value, source, updated_at AS "updatedAt"
+         FROM account_details WHERE account_id = $1 ORDER BY year, month`,
+        [accountId],
+      );
+
+    const insertAccount = async (
+      userId: string,
+      over: {
+        name?: string;
+        type?: string;
+        balance?: number;
+        connected?: boolean;
+        linkedAccountId?: string;
+      } = {},
+    ): Promise<AccountRow> => {
+      let connectionId: string | null = null;
+      if (over.connected) {
+        const [c]: Array<{ id: string }> = await ds.query(
+          `INSERT INTO bank_connections (user_id, institution_id)
+           VALUES ($1, 'test-bank-' || gen_random_uuid()) RETURNING id`,
+          [userId],
+        );
+        connectionId = must(c, "connection").id;
+      }
+      const [row]: Array<{ id: string }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency, connection_id, linked_account_id, created_at)
+         VALUES ($1, $2, $3, $4, 'GBP', $5, $6, now() - interval '40 days') RETURNING id`,
+        [
+          userId,
+          over.name ?? "Easy saver",
+          over.type ?? "Saving",
+          over.balance ?? 1000,
+          connectionId,
+          over.linkedAccountId ?? null,
+        ],
+      );
+      return must(await account(must(row, "inserted row").id), "inserted account");
+    };
+
+    const insertDetail = async (
+      userId: string,
+      accountId: string,
+      year: number,
+      month: number,
+      value: number,
+      source = "manual",
+    ): Promise<DetailRow> => {
+      await ds.query(
+        `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+         VALUES ($1, $2, $3, $4, $5, make_date($3, $4, 1) + interval '1 month' - interval '1 day', $6)`,
+        [accountId, userId, year, month, value, source],
+      );
+      return must(
+        (await details(accountId)).find((d) => d.year === year && d.month === month),
+        "inserted detail",
+      );
+    };
+
+    const insertGoal = async (userId: string, accountId: string, target: number) => {
+      const [row]: Array<{ id: string; updatedAt: Date; createdAt: Date }> = await ds.query(
+        `INSERT INTO account_goals (user_id, account_id, target_amount, target_date, label, created_at)
+         VALUES ($1, $2, $3, '2027-06-30', 'Holiday', now() - interval '20 days')
+         RETURNING id, created_at AS "createdAt", updated_at AS "updatedAt"`,
+        [userId, accountId, target],
+      );
+      return must(row, "inserted goal");
+    };
+
+    const goals = async (accountId: string): Promise<Array<GoalRow>> =>
+      await ds.query(
+        `SELECT id, target_amount::float AS "targetAmount", target_date::text AS "targetDate",
+                label, created_at AS "createdAt"
+         FROM account_goals WHERE account_id = $1 ORDER BY created_at`,
+        [accountId],
+      );
+
+    const stage = (key: string, changes: StageChangesInput["changes"], now: Date) =>
+      svc.stageChanges(OWNER_ID, { idempotencyKey: key, changes }, now);
+
+    describe("account", () => {
+      it("previews and commits an edit through the account form's rules, and undoes it", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { name: "Easy saver" });
+        const staged = await stage(
+          "acc-edit",
+          [
+            {
+              ref: "e",
+              kind: "account",
+              action: "edit",
+              targetId: saver.id,
+              version: etagFor(saver.updatedAt),
+              fields: { interestRate: 4.25, ownership: "joint", sharePercent: 40 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes.map((c) => [c.ref, c.status, c.title])).toEqual([
+          ["e", "ready", "Easy saver"],
+        ]);
+        expect(preview.changes[0]?.fields.map((f) => [f.name, f.before, f.after])).toEqual([
+          ["interestRate", null, 4.25],
+          ["ownership", "sole", "joint"],
+          ["sharePercent", null, 40],
+        ]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+        expect(must(await account(saver.id)).interestRate).toBe(4.25);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        const after = must(await account(saver.id));
+        expect(after.interestRate).toBeNull();
+        expect(after.name).toBe("Easy saver");
+      });
+
+      it("never takes a name, balance, link or bank field in an edit", async () => {
+        const now = new Date();
+        const forbidden = [
+          { name: "Renamed" },
+          { balance: 5 },
+          { linkedAccountId: "8a7b6c5d-0000-4000-8000-000000000001" },
+          { externalAccountId: "x" },
+          { currency: "USD" },
+          { isCurrent: false },
+        ];
+        const ids: Array<string> = [];
+        for (const _ of forbidden) {
+          ids.push((await insertAccount(OWNER_ID)).id);
+        }
+        const staged = await stage(
+          "acc-fields",
+          forbidden.map((fields, i) => ({
+            ref: `e${i}`,
+            kind: "account",
+            action: "edit",
+            targetId: must(ids[i], "account id"),
+            fields,
+          })),
+          now,
+        );
+        expect(staged.changeErrors.map((e) => [e.ref, e.code])).toEqual(
+          forbidden.map((_, i) => [`e${i}`, "unknown_field"]),
+        );
+        for (const id of ids) {
+          expect(must(await account(id))).toMatchObject({ name: "Easy saver", balance: 1000 });
+        }
+      });
+
+      it("refuses a property or mortgage type change and a student loan with no plan", async () => {
+        const now = new Date();
+        const home = await insertAccount(OWNER_ID, { type: "Property", balance: 300_000 });
+        const card = await insertAccount(OWNER_ID, { type: "Credit Card", balance: -200 });
+        const staged = await stage(
+          "acc-types",
+          [
+            {
+              ref: "p",
+              kind: "account",
+              action: "edit",
+              targetId: home.id,
+              fields: { type: "Saving" },
+            },
+            {
+              ref: "s",
+              kind: "account",
+              action: "edit",
+              targetId: card.id,
+              fields: { type: "Student Loan" },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "p", code: "home_pair_type", field: "type" },
+          { ref: "s", code: "invalid_fields", field: "studentLoanPlan" },
+        ]);
+      });
+
+      it("refuses to stage, show as ready or delete a bank-connected account", async () => {
+        const now = new Date();
+        const bank = await insertAccount(OWNER_ID, { connected: true });
+        const staged = await stage(
+          "acc-connected",
+          [{ ref: "d", kind: "account", action: "delete", targetId: bank.id }],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([{ ref: "d", code: "bank_connected" }]);
+
+        // Connected after staging: review blocks it and commit refuses it, writing nothing.
+        const manual = await insertAccount(OWNER_ID);
+        const later = await stage(
+          "acc-connected-later",
+          [{ ref: "d", kind: "account", action: "delete", targetId: manual.id }],
+          now,
+        );
+        expect(later.changeErrors).toEqual([]);
+        const [c]: Array<{ id: string }> = await ds.query(
+          `INSERT INTO bank_connections (user_id, institution_id) VALUES ($1, 'later-bank') RETURNING id`,
+          [OWNER_ID],
+        );
+        await ds.query(`UPDATE accounts SET connection_id = $2 WHERE id = $1`, [
+          manual.id,
+          must(c, "connection").id,
+        ]);
+        const preview = await svc.preview(OWNER_ID, later.batchId, {}, now);
+        expect(preview.changes.map((x) => [x.status, x.code])).toEqual([
+          ["blocked", "bank_connected"],
+        ]);
+        const error = await caught(
+          svc.commit(OWNER_ID, later.batchId, { rows: ["d"], confirmDeletes: true }, now),
+          ConflictException,
+        );
+        expect(error.getResponse()).toMatchObject({
+          code: "import_conflict",
+          conflicts: [{ ref: "d", code: "bank_connected" }],
+        });
+        expect(await account(manual.id)).toBeDefined();
+      });
+
+      it("refuses to delete a property while a mortgage is on it", async () => {
+        const now = new Date();
+        const home = await insertAccount(OWNER_ID, { type: "Property", balance: 300_000 });
+        await insertAccount(OWNER_ID, {
+          type: "Mortgage",
+          balance: -200_000,
+          linkedAccountId: home.id,
+        });
+        const staged = await stage(
+          "acc-home",
+          [{ ref: "d", kind: "account", action: "delete", targetId: home.id }],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([{ ref: "d", code: "has_mortgage" }]);
+      });
+
+      it("deletes an account with its history and goals, and undo restores all of it", async () => {
+        vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+        vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+        vi.stubEnv("NAME_ENCRYPTION_KEY", "e".repeat(40));
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { name: "Rainy day" });
+        const d1 = await insertDetail(OWNER_ID, saver.id, 2026, 1, 800);
+        const d2 = await insertDetail(OWNER_ID, saver.id, 2026, 2, 900, "connected");
+        const goal = await insertGoal(OWNER_ID, saver.id, 5000);
+        // Encrypt the name and label in place, as the subscriber writes them.
+        await ds.query(`UPDATE accounts SET name = $2 WHERE id = $1`, [
+          saver.id,
+          writeName("accounts", "name", saver.id, "Rainy day"),
+        ]);
+        await ds.query(`UPDATE account_goals SET label = $2 WHERE id = $1`, [
+          goal.id,
+          writeName("account_goals", "label", goal.id, "Holiday"),
+        ]);
+        const storedName: Array<{ name: string }> = await ds.query(
+          `SELECT name FROM accounts WHERE id = $1`,
+          [saver.id],
+        );
+        expect(must(storedName[0]).name).toMatch(/^v1:/);
+        const [budget]: Array<{ id: string }> = await ds.query(
+          `INSERT INTO budget_entries (user_id, category, name, amount, link_kind, link_account_id)
+           VALUES ($1, 'savings', 'To saver', 0, 'savings', $2) RETURNING id`,
+          [OWNER_ID, saver.id],
+        );
+        const [tax]: Array<{ id: string }> = await ds.query(
+          `INSERT INTO tax_records (user_id, type, source, category, name, amount, frequency, date, account_id)
+           VALUES ($1, 'income', 'savings', 'savings_interest', 'Interest', 12, 'one-off', '2026-05-10', $2)
+           RETURNING id`,
+          [OWNER_ID, saver.id],
+        );
+        const before = must(await account(saver.id));
+
+        const staged = await stage(
+          "acc-delete",
+          [
+            {
+              ref: "d",
+              kind: "account",
+              action: "delete",
+              targetId: saver.id,
+              version: etagFor(before.updatedAt),
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]).toMatchObject({ status: "ready", title: "Rainy day" });
+        expect(
+          Object.fromEntries((preview.changes[0]?.fields ?? []).map((f) => [f.name, f.before])),
+        ).toMatchObject({ historyMonths: 2, goalCount: 1 });
+
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        expect(await account(saver.id)).toBeUndefined();
+        expect(await details(saver.id)).toEqual([]);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        const restored = must(await account(saver.id));
+        expect(restored.createdAt).toEqual(before.createdAt);
+        expect(restored.connectionId).toBeNull();
+        const loaded = await ds.getRepository("Account").findOneByOrFail({ id: saver.id });
+        expect(loaded.name).toBe("Rainy day");
+        expect(
+          (await details(saver.id)).map((d) => [d.id, d.year, d.month, d.value, d.source]),
+        ).toEqual([
+          [d1.id, 2026, 1, 800, "manual"],
+          [d2.id, 2026, 2, 900, "connected"],
+        ]);
+        const [g] = await goals(saver.id);
+        expect(g).toMatchObject({ id: goal.id, targetAmount: 5000, targetDate: "2027-06-30" });
+        expect(must(g).createdAt).toEqual(goal.createdAt);
+        const loadedGoal = await ds.getRepository("AccountGoal").findOneByOrFail({ id: goal.id });
+        expect(loadedGoal.label).toBe("Holiday");
+        const links: Array<{ b: string | null; t: string | null }> = await ds.query(
+          `SELECT (SELECT link_account_id FROM budget_entries WHERE id = $1) AS b,
+                  (SELECT account_id FROM tax_records WHERE id = $2) AS t`,
+          [must(budget).id, must(tax).id],
+        );
+        expect(links).toEqual([{ b: saver.id, t: saver.id }]);
+      });
+
+      it("allows the account delete undo until the last millisecond of day 30", async () => {
+        const committedAt = new Date();
+        const one = async (key: string) => {
+          const a = await insertAccount(OWNER_ID, { name: `Saver ${key}` });
+          const staged = await stage(
+            `acc-day30-${key}`,
+            [{ ref: "d", kind: "account", action: "delete", targetId: a.id }],
+            committedAt,
+          );
+          await svc.commit(
+            OWNER_ID,
+            staged.batchId,
+            { rows: ["d"], confirmDeletes: true },
+            committedAt,
+          );
+          return { batchId: staged.batchId, id: a.id };
+        };
+        const inside = await one("inside");
+        const edge = await one("edge");
+        await expect(
+          svc.revert(OWNER_ID, inside.batchId, new Date(committedAt.getTime() + 30 * DAY - 1)),
+        ).resolves.toMatchObject({ revert: { restored: 1 } });
+        await expect(
+          svc.revert(OWNER_ID, edge.batchId, new Date(committedAt.getTime() + 30 * DAY)),
+        ).rejects.toThrow(ConflictException);
+        expect(await account(inside.id)).toBeDefined();
+        expect(await account(edge.id)).toBeUndefined();
+      });
+
+      it("keeps a deleted account when its id is back by undo time", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        const staged = await stage(
+          "acc-kept",
+          [{ ref: "d", kind: "account", action: "delete", targetId: saver.id }],
+          now,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+        await ds.query(
+          `INSERT INTO accounts (id, user_id, name, type, balance, currency)
+           VALUES ($1, $2, 'Someone new', 'Current', 1, 'GBP')`,
+          [saver.id, OTHER_ID],
+        );
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(must(await account(saver.id)).name).toBe("Someone new");
+      });
+
+      it("refuses a balance or goal change on an account deleted in the same set", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        const staged = await stage(
+          "acc-in-set",
+          [
+            { ref: "d", kind: "account", action: "delete", targetId: saver.id },
+            {
+              ref: "b",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id, month: "2026-03", value: 10 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          expect.objectContaining({ ref: "b", code: "deleted_in_set" }),
+        ]);
+      });
+    });
+
+    describe("balance", () => {
+      it("adds, edits and deletes month-end balances, and undoes each", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { balance: 900 });
+        const jan = await insertDetail(OWNER_ID, saver.id, 2026, 1, 800);
+        const feb = await insertDetail(OWNER_ID, saver.id, 2026, 2, 900);
+        const staged = await stage(
+          "bal-mixed",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id, month: "2026-03", value: 950 },
+            },
+            {
+              ref: "e",
+              kind: "balance",
+              action: "edit",
+              targetId: String(jan.id),
+              version: etagFor(jan.updatedAt),
+              fields: { value: 810 },
+            },
+            { ref: "d", kind: "balance", action: "delete", targetId: String(feb.id) },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { rows: ["a", "e", "d"], confirmDeletes: true },
+          now,
+        );
+        expect((await details(saver.id)).map((d) => [d.month, d.value, d.source])).toEqual([
+          [1, 810, "manual"],
+          [3, 950, "manual"],
+        ]);
+        // The account's balance follows its newest month, as the History page keeps it.
+        expect(must(await account(saver.id)).balance).toBe(950);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 2, removed: 1, kept: 0 });
+        expect((await details(saver.id)).map((d) => [d.id, d.month, d.value])).toEqual([
+          [jan.id, 1, 800],
+          [feb.id, 2, 900],
+        ]);
+        expect(must(await account(saver.id)).balance).toBe(900);
+      });
+
+      it("refuses an add for a month that already has a balance", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        await insertDetail(OWNER_ID, saver.id, 2026, 1, 800);
+        const staged = await stage(
+          "bal-recorded",
+          [
+            {
+              ref: "a",
+              kind: "balance",
+              action: "add",
+              fields: { accountId: saver.id, month: "2026-01", value: 1 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([{ ref: "a", code: "month_recorded", field: "month" }]);
+      });
+
+      it("edits a bank-connected account's balance as a manual override, but never deletes it", async () => {
+        const now = new Date();
+        const bank = await insertAccount(OWNER_ID, { connected: true });
+        const jan = await insertDetail(OWNER_ID, bank.id, 2026, 1, 800, "connected");
+        const refused = await stage(
+          "bal-connected-delete",
+          [{ ref: "d", kind: "balance", action: "delete", targetId: String(jan.id) }],
+          now,
+        );
+        expect(refused.changeErrors).toEqual([{ ref: "d", code: "bank_connected" }]);
+        const staged = await stage(
+          "bal-connected-edit",
+          [
+            {
+              ref: "e",
+              kind: "balance",
+              action: "edit",
+              targetId: String(jan.id),
+              fields: { value: 750 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]?.fields.map((f) => f.name)).toContain("bankBalance");
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+        expect((await details(bank.id)).map((d) => [d.value, d.source])).toEqual([[750, "manual"]]);
+      });
+    });
+
+    describe("savings_goal", () => {
+      it("adds, edits and deletes goals, and undo restores a deleted goal's id and label", async () => {
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID);
+        const goal = await insertGoal(OWNER_ID, saver.id, 5000);
+        const other = await insertGoal(OWNER_ID, saver.id, 800);
+        const staged = await stage(
+          "goal-mixed",
+          [
+            {
+              ref: "a",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: saver.id, targetAmount: 1200, targetDate: "2027-01-31" },
+            },
+            {
+              ref: "e",
+              kind: "savings_goal",
+              action: "edit",
+              targetId: goal.id,
+              version: etagFor(goal.updatedAt),
+              fields: { targetAmount: 6000 },
+            },
+            { ref: "d", kind: "savings_goal", action: "delete", targetId: other.id },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { rows: ["a", "e", "d"], confirmDeletes: true },
+          now,
+        );
+        expect((await goals(saver.id)).map((g) => [g.targetAmount, g.label])).toEqual([
+          [6000, "Holiday"],
+          [1200, null],
+        ]);
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 2, removed: 1, kept: 0 });
+        const back = await goals(saver.id);
+        expect(back.map((g) => [g.id, g.targetAmount, g.label])).toEqual([
+          [goal.id, 5000, "Holiday"],
+          [other.id, 800, "Holiday"],
+        ]);
+        expect(must(back[1]).createdAt).toEqual(other.createdAt);
+      });
+    });
+
+    it("never stages, shows, saves or undoes another user's accounts, balances, goals or batch", async () => {
+      const now = new Date();
+      const theirs = await insertAccount(OTHER_ID, { name: "Their saver" });
+      const theirDetail = await insertDetail(OTHER_ID, theirs.id, 2026, 1, 500);
+      const theirGoal = await insertGoal(OTHER_ID, theirs.id, 100);
+      const mine = await insertAccount(OWNER_ID);
+      const staged = await stage(
+        "idor-account-changes",
+        [
+          {
+            ref: "ae",
+            kind: "account",
+            action: "edit",
+            targetId: theirs.id,
+            fields: { interestRate: 1 },
+          },
+          { ref: "ad", kind: "account", action: "delete", targetId: theirs.id },
+          {
+            ref: "be",
+            kind: "balance",
+            action: "edit",
+            targetId: String(theirDetail.id),
+            fields: { value: 1 },
+          },
+          { ref: "bd", kind: "balance", action: "delete", targetId: String(theirDetail.id) },
+          {
+            ref: "ba",
+            kind: "balance",
+            action: "add",
+            fields: { accountId: theirs.id, month: "2026-03", value: 1 },
+          },
+          {
+            ref: "ge",
+            kind: "savings_goal",
+            action: "edit",
+            targetId: theirGoal.id,
+            fields: { targetAmount: 1 },
+          },
+          { ref: "gd", kind: "savings_goal", action: "delete", targetId: theirGoal.id },
+          {
+            ref: "ga",
+            kind: "savings_goal",
+            action: "add",
+            fields: { accountId: theirs.id, targetAmount: 1 },
+          },
+          {
+            ref: "ok",
+            kind: "account",
+            action: "edit",
+            targetId: mine.id,
+            fields: { interestRate: 2 },
+          },
+        ],
+        now,
+      );
+      expect(staged.changeErrors.map((e) => [e.ref, e.code])).toEqual([
+        ["ae", "target_not_found"],
+        ["ad", "target_not_found"],
+        ["be", "target_not_found"],
+        ["bd", "target_not_found"],
+        ["ba", "invalid_fields"],
+        ["ge", "target_not_found"],
+        ["gd", "target_not_found"],
+        ["ga", "invalid_fields"],
+      ]);
+      await expect(svc.preview(OTHER_ID, staged.batchId, {}, now)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(svc.commit(OTHER_ID, staged.batchId, { rows: ["ok"] }, now)).rejects.toThrow(
+        NotFoundException,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["ok"] }, now);
+      await expect(svc.revert(OTHER_ID, staged.batchId, now)).rejects.toThrow(NotFoundException);
+      expect(must(await account(theirs.id)).interestRate).toBeNull();
+      expect((await details(theirs.id)).map((d) => d.value)).toEqual([500]);
+      expect((await goals(theirs.id)).map((g) => g.targetAmount)).toEqual([100]);
+    });
+  },
+);

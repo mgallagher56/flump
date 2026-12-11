@@ -9,7 +9,7 @@ import {
   changeReason,
   duplicateNote,
   FIELD_COLUMN,
-  fieldLabel,
+  reviewFieldLabel,
   kindLabel,
   NOT_SET,
   NOW_COLUMN,
@@ -75,7 +75,7 @@ const FieldTable: FC<{
         <TBody>
           {fields.map((f) => (
             <Tr key={f.name}>
-              <Th scope="row">{fieldLabel(f.name)}</Th>
+              <Th scope="row">{reviewFieldLabel(kind, f.name)}</Th>
               {showNow ? <Td label={NOW_COLUMN}>{value(kind, f, "before")}</Td> : null}
               {showAfter ? <Td label={afterLabel}>{value(kind, f, "after")}</Td> : null}
             </Tr>

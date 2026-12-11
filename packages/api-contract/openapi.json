@@ -9551,7 +9551,12 @@
                                 "fields_on_delete",
                                 "has_receipt",
                                 "references_staged_add",
-                                "entry_linked"
+                                "entry_linked",
+                                "bank_connected",
+                                "has_mortgage",
+                                "home_pair_type",
+                                "month_recorded",
+                                "deleted_in_set"
                               ],
                               "type": "string"
                             },
@@ -10047,7 +10052,12 @@
                               "fields_on_delete",
                               "has_receipt",
                               "references_staged_add",
-                              "entry_linked"
+                              "entry_linked",
+                              "bank_connected",
+                              "has_mortgage",
+                              "home_pair_type",
+                              "month_recorded",
+                              "deleted_in_set"
                             ],
                             "type": "string"
                           },
@@ -10472,7 +10482,12 @@
                               "fields_on_delete",
                               "has_receipt",
                               "references_staged_add",
-                              "entry_linked"
+                              "entry_linked",
+                              "bank_connected",
+                              "has_mortgage",
+                              "home_pair_type",
+                              "month_recorded",
+                              "deleted_in_set"
                             ],
                             "type": "string"
                           },
@@ -10919,7 +10934,12 @@
                               "fields_on_delete",
                               "has_receipt",
                               "references_staged_add",
-                              "entry_linked"
+                              "entry_linked",
+                              "bank_connected",
+                              "has_mortgage",
+                              "home_pair_type",
+                              "month_recorded",
+                              "deleted_in_set"
                             ],
                             "type": "string"
                           },
@@ -11443,7 +11463,12 @@
                               "fields_on_delete",
                               "has_receipt",
                               "references_staged_add",
-                              "entry_linked"
+                              "entry_linked",
+                              "bank_connected",
+                              "has_mortgage",
+                              "home_pair_type",
+                              "month_recorded",
+                              "deleted_in_set"
                             ],
                             "type": "string"
                           },
@@ -11476,7 +11501,10 @@
                               "tax_record",
                               "budget_entry",
                               "invoice",
-                              "invoicing_settings"
+                              "invoicing_settings",
+                              "account",
+                              "balance",
+                              "savings_goal"
                             ],
                             "type": "string"
                           },
@@ -11809,7 +11837,12 @@
                               "fields_on_delete",
                               "has_receipt",
                               "references_staged_add",
-                              "entry_linked"
+                              "entry_linked",
+                              "bank_connected",
+                              "has_mortgage",
+                              "home_pair_type",
+                              "month_recorded",
+                              "deleted_in_set"
                             ],
                             "type": "string"
                           },

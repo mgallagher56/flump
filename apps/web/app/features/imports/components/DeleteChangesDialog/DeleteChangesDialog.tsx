@@ -4,6 +4,7 @@ import {
   andMore,
   DELETE_CONFIRM_LABEL,
   DELETE_DIALOG_UNDO,
+  deleteDialogAccountsLine,
   deleteDialogLead,
   deleteDialogTitle,
   UNTITLED,
@@ -40,6 +41,7 @@ export const DeleteChangesDialog: FC<DeleteChangesDialogProps> = ({
 }) => {
   const n = deletes.length;
   const kinds = [...new Set(deletes.map((d) => d.kind))];
+  const accounts = deletes.filter((d) => d.kind === "account").length;
   const { shown, more } = firstOf(deletes, MAX_LISTED_DELETES);
   return (
     <ConfirmDialog
@@ -54,6 +56,7 @@ export const DeleteChangesDialog: FC<DeleteChangesDialogProps> = ({
             ))}
             {more > 0 ? <li>{andMore(more)}</li> : null}
           </ul>
+          {accounts > 0 ? <p className={line()}>{deleteDialogAccountsLine(accounts)}</p> : null}
           <p className={line()}>{DELETE_DIALOG_UNDO}</p>
         </div>
       }
