@@ -17,12 +17,9 @@ import { ALLOW_WITHOUT_TERMS, termsNotAcceptedException } from "./terms-acceptan
 import { TOKEN_VERIFIER } from "./token-verifier";
 import type { TokenVerifier } from "./token-verifier";
 
-/** With no gate wired (some unit tests): nobody is erased, nobody is a member, terms are 503. */
-const NO_GATE: AuthGateAnswers = { erased: false, member: false, termsAgreed: false };
-
 @Injectable()
 export class AuthGuard implements CanActivate {
-  private gate: AuthGate | null | undefined;
+  private gate: AuthGate | undefined;
 
   constructor(
     @Inject(TOKEN_VERIFIER) private readonly verifier: TokenVerifier,
@@ -33,20 +30,19 @@ export class AuthGuard implements CanActivate {
   }
 
   /**
-   * The AuthGate, resolved lazily from the whole app (ProfileModule provides it), once. Null when
-   * absent: then nobody counts as erased or as a beta member, and every route that needs the terms
-   * answers 503, so a missing provider never lets a caller past the beta or the terms.
+   * The AuthGate, resolved lazily from the whole app (ProfileModule provides it) and kept once
+   * found. Null when absent: a miss is never remembered, so the next request tries again.
    */
   private resolveGate(): AuthGate | null {
-    if (this.gate !== undefined) {
+    if (this.gate) {
       return this.gate;
     }
     try {
-      this.gate = this.moduleRef?.get<AuthGate>(AUTH_GATE, { strict: false }) ?? null;
+      this.gate = this.moduleRef?.get<AuthGate>(AUTH_GATE, { strict: false });
     } catch {
-      this.gate = null;
+      this.gate = undefined;
     }
-    return this.gate;
+    return this.gate ?? null;
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -83,10 +79,15 @@ export class AuthGuard implements CanActivate {
       member: !allowUninvited && !isBetaUserAllowedByEnv(process.env, request.user),
       terms: !allowWithoutTerms,
     };
+    // With no gate the erasure, beta and terms cannot be checked: 503 on every route (exempt ones
+    // included), never a pass.
     const gate = this.resolveGate();
+    if (!gate) {
+      throw accessCheckUnavailableException();
+    }
     let answers: AuthGateAnswers;
     try {
-      answers = gate ? await gate.answer(request.user.id, ask) : NO_GATE;
+      answers = await gate.answer(request.user.id, ask);
     } catch {
       throw accessCheckUnavailableException();
     }
@@ -116,15 +117,9 @@ export class AuthGuard implements CanActivate {
     // Terms acceptance: a caller must have agreed to the terms of use in force (with the privacy
     // notice in force shown). Checked after the beta, so an uninvited person is told they are not
     // invited rather than asked to agree. A route marked @AllowWithoutTerms (reading and recording
-    // the agreement, the data export, account deletion, invite redemption) skips it. With no gate
-    // the terms cannot be checked: 503, never a pass.
-    if (ask.terms) {
-      if (!gate) {
-        throw accessCheckUnavailableException();
-      }
-      if (!answers.termsAgreed) {
-        throw termsNotAcceptedException();
-      }
+    // the agreement, the data export, account deletion, invite redemption) skips it.
+    if (ask.terms && !answers.termsAgreed) {
+      throw termsNotAcceptedException();
     }
     return true;
   }
