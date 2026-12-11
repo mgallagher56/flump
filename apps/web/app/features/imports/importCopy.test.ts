@@ -11,6 +11,9 @@ import {
   changesUndoneSentence,
   commitButtonLabel,
   conflictNotice,
+  refusedCommitNotice,
+  requiresChangeLine,
+  usedByNote,
   deleteDialogLead,
   deleteDialogTitle,
   duplicateNote,
@@ -239,6 +242,26 @@ describe("change set copy", () => {
     expect(changesSavedSentence(1, 0)).toBe("1 change saved.");
     expect(conflictNotice(1)).toContain("1 entry has changed");
     expect(conflictNotice(2)).toContain("2 entries have changed");
+  });
+
+  it("says when a refused commit unticked drafts that need a change not ticked", () => {
+    expect(refusedCommitNotice(0, ["invoice"])).toBe(
+      "Nothing was saved. A draft invoice could not be saved without the work log change it uses, so it is no longer ticked. Tick it again to save both.",
+    );
+    expect(refusedCommitNotice(2, ["invoice", "invoice"])).toBe(
+      `${conflictNotice(2)} 2 draft invoices could not be saved without the work log changes they use, so they are no longer ticked. Tick them again to save them with those changes.`,
+    );
+    expect(refusedCommitNotice(1, [])).toBe(conflictNotice(1));
+    expect(requiresChangeLine(1, ["budget_entry"])).toBe(
+      "A change could not be saved without another change it uses, so it is no longer ticked. Tick it again to save both.",
+    );
+    expect(requiresChangeLine(3, ["invoice", "budget_entry"])).toContain("3 changes could not");
+    expect(usedByNote(["invoice"])).toBe(
+      "A draft invoice in this list uses this change, so unticking it also unticks the draft.",
+    );
+    expect(usedByNote(["budget_entry"])).toBe(
+      "Another change in this list uses this change, so unticking it also unticks that change.",
+    );
     expect(changesUndoneSentence({ restored: 3, removed: 1, kept: 0 })).toBe(
       "Changes undone: 3 restored, 1 deleted.",
     );

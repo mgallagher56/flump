@@ -323,6 +323,37 @@ export const requiresNote = (kind: string) =>
     ? "These totals use a work log change in this list, so this draft is saved only with that change."
     : "This change uses another change in this list, so it is saved only with that change.";
 
+/** The note on a change that other changes in the list use (their `requires`). */
+export const usedByNote = (kinds: ReadonlyArray<string>) =>
+  kinds.includes("invoice")
+    ? "A draft invoice in this list uses this change, so unticking it also unticks the draft."
+    : "Another change in this list uses this change, so unticking it also unticks that change.";
+
+/**
+ * After a commit refused because a ticked draft needed a change that was not ticked
+ * (`requires_change`): the drafts are no longer ticked, and the page says so.
+ */
+export function requiresChangeLine(n: number, kinds: ReadonlyArray<string>): string {
+  const invoices = kinds.every((kind) => kind === "invoice");
+  if (n === 1) {
+    return invoices
+      ? "A draft invoice could not be saved without the work log change it uses, so it is no longer ticked. Tick it again to save both."
+      : "A change could not be saved without another change it uses, so it is no longer ticked. Tick it again to save both.";
+  }
+  return invoices
+    ? `${formatCount(n)} draft invoices could not be saved without the work log changes they use, so they are no longer ticked. Tick them again to save them with those changes.`
+    : `${formatCount(n)} changes could not be saved without other changes they use, so they are no longer ticked. Tick them again to save them with those changes.`;
+}
+
+/** The notice after a refused commit: what changed since the page opened, and what was unticked. */
+export function refusedCommitNotice(changed: number, unticked: ReadonlyArray<string>): string {
+  const lines = [
+    changed > 0 ? conflictNotice(changed) : "Nothing was saved.",
+    unticked.length > 0 ? requiresChangeLine(unticked.length, unticked) : null,
+  ];
+  return lines.filter((line) => line !== null).join(" ");
+}
+
 /** Why a conflict or blocked change cannot be saved, in plain words. */
 export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: string }): string {
   if (row.code === "locked" && row.kind === "invoice") {

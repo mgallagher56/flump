@@ -20,6 +20,17 @@ const renderTable = (
 
 const tick = (ref: string) => screen.getByTestId<HTMLInputElement>(`change-tick-${ref}`);
 
+/** A ready work log edit. */
+const workLogEdit = (ref: string): ChangeRow => ({
+  ref,
+  kind: "work_log",
+  action: "edit",
+  status: "ready",
+  title: ref,
+  possibleDuplicate: false,
+  fields: [],
+});
+
 describe("ChangeReviewTable", () => {
   it("shows the kind, then Add, Edit and Delete in that order", () => {
     renderTable();
@@ -202,6 +213,26 @@ describe("ChangeReviewTable", () => {
       ),
     ).toBeDefined();
     expect(within(screen.getByTestId("change-row-i6")).queryByText(/saved only with/)).toBeNull();
+  });
+
+  it("notes on a work log change that a ready draft in the list uses it", () => {
+    const draft: ChangeRow = {
+      ref: "i5",
+      kind: "invoice",
+      action: "add",
+      status: "ready",
+      title: "Acme Ltd",
+      possibleDuplicate: false,
+      requires: ["w1"],
+      fields: [],
+    };
+    // i6 uses w2 but is a conflict, so w2 gets no note.
+    const blocked: ChangeRow = { ...draft, ref: "i6", status: "conflict", requires: ["w2"] };
+    renderTable([draft, blocked, workLogEdit("w1"), workLogEdit("w2")], new Set(["i5", "w1"]));
+    const note =
+      "A draft invoice in this list uses this change, so unticking it also unticks the draft.";
+    expect(within(screen.getByTestId("change-row-w1")).getByText(note)).toBeDefined();
+    expect(within(screen.getByTestId("change-row-w2")).queryByText(note)).toBeNull();
   });
 
   it("says a blocked invoice is no longer a draft", () => {

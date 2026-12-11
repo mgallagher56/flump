@@ -660,6 +660,28 @@ describe("revertChanges", () => {
       expect(fake.undoEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T4);
     });
 
+    it("does not chain a second move that starts from a version the first did not leave", async () => {
+      const T5 = new Date("2026-12-05T10:00:00.000Z");
+      // The first step moved record 5 from T2 to T3; the second found it at T4 (changed outside
+      // the undo in between), not T3, so the chain back to the commit's T2 is broken.
+      fake.applyDelete
+        .mockResolvedValueOnce({
+          snapshot: { id: uuid(4) },
+          moved: [{ kind: "work_log", id: uuid(5), from: T2, to: T3 }],
+        })
+        .mockResolvedValueOnce({
+          snapshot: { id: uuid(6) },
+          moved: [{ kind: "work_log", id: uuid(5), from: T4, to: T5 }],
+        });
+      await revertChanges(handlers, m, OWNER, [
+        entry({ ref: "e", action: "edit", targetId: uuid(5), snapshot: { hours: 3 } }),
+        entry({ ref: "b", action: "add", targetId: uuid(6) }),
+        entry({ ref: "a", action: "add", targetId: uuid(4) }),
+      ]);
+      // The edit is compared with the version the commit wrote, so the outside change is kept.
+      expect(fake.undoEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T2);
+    });
+
     it("keeps the commit's version when the record had another one before the step (a change outside the commit), and ignores other records and kinds", async () => {
       fake.applyDelete.mockResolvedValueOnce({
         snapshot: { id: uuid(4) },

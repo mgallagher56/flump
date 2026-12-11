@@ -33,11 +33,13 @@ type Edit = z.infer<typeof UpdateInvoicingSettingsRequest>;
 /**
  * An edit's undo data: the prior values of the edited fields (through the form's own schema), and,
  * when new drafts in the same commit took numbers after the edit, the next number they left and
- * the prefix they took it under (see settleUndo).
+ * the prefix they took it under (see settleUndo). `editedSequence` is the next number the edit
+ * itself wrote: editSnapshot keeps it for settleUndo, which takes it out again.
  */
 const SettingsUndoSnapshot = UpdateInvoicingSettingsRequest.extend({
   sequenceFloor: z.number().int().min(1).optional(),
   floorPrefix: z.string().min(1).max(20).optional(),
+  editedSequence: z.number().int().min(1).optional(),
 });
 
 /** The lowest next number an undo may put back under a prefix: numbers below it were handed out. */
@@ -206,34 +208,46 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
     for (const key of Object.keys(edited)) {
       snapshot[key] = prior[key] ?? null;
     }
+    if (edited.nextInvoiceSequence !== undefined) {
+      snapshot.editedSequence = edited.nextInvoiceSequence;
+    }
     return snapshot;
   },
 
   async settleUndo(em, userId, entry) {
-    // A new draft in the same commit saves the settings again after this edit (it moves the next
-    // number on), so the version the edit wrote is gone by the end of the commit, and the undo
-    // would keep the edit as changed since. Nothing outside the commit can write the row while it
-    // runs (the per-user lock), so the version at its end is the one the undo checks.
+    // A new draft in the same commit saves the settings again after this edit and moves the next
+    // number on past the one it took. The undo must never put the next number back below that
+    // number, even once it has removed the draft (a removed draft's number is never handed out
+    // again), so the floor is the next number at the end of the commit, under its prefix. It
+    // applies only when a draft moved the number on, read from the next number the edit wrote:
+    // the version does not tell, because now() is fixed within the commit's transaction, so the
+    // draft's save writes the same updated_at as the edit.
     const row = await em.getRepository(InvoicingSettings).findOne({ where: { userId } });
-    const written = parseEtag(entry.writtenEtag ?? "");
-    if (!row || !written || row.updatedAt.getTime() === written.getTime()) {
-      return entry;
-    }
     // Prior values saved before the form's limits (payment terms over 365 days, a prefix over 20
     // characters) do not parse. Such an undo is refused by undoEdit's parse anyway (kept), so the
     // entry stays as it is rather than failing the whole commit here.
     const parsed = SettingsUndoSnapshot.safeParse(entry.snapshot);
-    if (!parsed.success) {
+    if (!row || !parsed.success) {
       return entry;
     }
-    const snapshot = parsed.data;
+    const { editedSequence, ...snapshot } = parsed.data;
+    const movedOn =
+      editedSequence !== undefined && Number(row.nextInvoiceSequence) !== editedSequence;
+    // Defensive: nothing outside the commit can write the row while it runs (the per-user lock),
+    // and versions do not move within one transaction, so the version at its end is the one the
+    // edit wrote. Were it ever not, the undo checks the end-of-commit version.
+    const written = parseEtag(entry.writtenEtag ?? "");
+    const writtenEtag =
+      written && row.updatedAt.getTime() !== written.getTime()
+        ? etagFor(row.updatedAt)
+        : entry.writtenEtag;
     return {
       ...entry,
-      writtenEtag: etagFor(row.updatedAt),
+      writtenEtag,
       snapshot: {
         ...snapshot,
         // Only an edited next number is put back, so only then does the floor apply.
-        ...(snapshot.nextInvoiceSequence !== undefined && {
+        ...(movedOn && {
           sequenceFloor: Number(row.nextInvoiceSequence),
           floorPrefix: row.invoicePrefix,
         }),

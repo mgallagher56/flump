@@ -170,6 +170,45 @@ describe("ChangeSetReview", () => {
     expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], false);
   });
 
+  it("says so when a refused commit unticks a draft that needs a work log change not ticked", async () => {
+    const user = userEvent.setup();
+    // At opening the draft used no change in the list; by the commit it uses c2 (unticked).
+    const draft = { ...INVOICE_ENTRY_SWAP, ref: "i1" };
+    const actions = renderPage({
+      initialPreview: changePreview([draft, ...CHANGE_ROWS]),
+      actions: makeActions({
+        commitChanges: vi.fn(async () => {
+          throw conflictError();
+        }),
+        previewChanges: vi.fn(async () =>
+          changePreview([{ ...draft, requires: ["c2"] }, ...CHANGE_ROWS]),
+        ),
+      }),
+    });
+    await user.click(tick("c5"));
+    await user.click(tick("c6"));
+    expect([tick("i1").checked, tick("c2").checked]).toEqual([true, false]);
+    await user.click(screen.getByTestId("import-commit"));
+    expect(actions.commitChanges).toHaveBeenCalledWith(["i1", "c1", "c3"], false);
+    const notice = await screen.findByTestId("change-conflict");
+    expect(notice.textContent).toContain(
+      "Nothing was saved. A draft invoice could not be saved without the work log change it uses, so it is no longer ticked. Tick it again to save both.",
+    );
+    await waitFor(() => expect(document.activeElement?.id).toBe("change-conflict"));
+    expect(screen.queryByTestId("import-error")).toBeNull();
+    expect([tick("i1").checked, tick("c2").checked]).toEqual([false, false]);
+    // The work log row says the draft uses it.
+    expect(
+      within(screen.getByTestId("change-row-c2")).getByText(
+        "A draft invoice in this list uses this change, so unticking it also unticks the draft.",
+        { exact: false },
+      ),
+    ).toBeDefined();
+    // Ticking the draft again ticks both.
+    await user.click(tick("i1"));
+    expect([tick("i1").checked, tick("c2").checked]).toEqual([true, true]);
+  });
+
   it("disables saving when nothing is ticked", async () => {
     const user = userEvent.setup();
     renderPage();

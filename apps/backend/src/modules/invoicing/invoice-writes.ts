@@ -411,17 +411,17 @@ export async function updateSettingsIn(
   expected?: Date,
 ): Promise<InvoicingSettings> {
   const repo = em.getRepository(InvoicingSettings);
-  const existing = await repo.findOne({ where: { userId } });
 
+  // The claim comes before the read: it moves updated_at, and a row read before it would save
+  // its old version back, so a versioned write would leave the version where it was (and a later
+  // write with the same ETag would not get its 412). With no row there is nothing to claim: 412.
   if (expected) {
-    if (!existing) {
-      throw preconditionFailed();
-    }
-    const claim = await claimVersion(repo, { id: existing.id, userId }, expected);
+    const claim = await claimVersion(repo, { userId }, expected);
     if (claim !== "updated") {
       throw preconditionFailed();
     }
   }
+  const existing = await repo.findOne({ where: { userId } });
 
   const target =
     existing ??
