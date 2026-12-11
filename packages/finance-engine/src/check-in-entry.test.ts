@@ -36,6 +36,8 @@ describe("the check-in entry", () => {
       "netWorthBasisFromProfile",
       "countsTowardNetWorth",
       "categorizeAccountType",
+      "isLiabilityCategory",
+      "isDebtAccountType",
       "getUkCalendarDate",
     ]) {
       expect(typeof (entry as Record<string, unknown>)[name]).toBe("function");

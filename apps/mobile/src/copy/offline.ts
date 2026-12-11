@@ -31,6 +31,13 @@ export const OFFLINE_EDITS = {
   /** On a form opened offline: Save works and keeps the change here. */
   formNote:
     "You are offline. Saving keeps this change on your phone and sends it when you reconnect.",
+  /**
+   * On the check-in opened offline. Its own words: it saves several answers, and "keep" is already
+   * the check-in's word for leaving a figure as it is.
+   */
+  checkInNote: "You are offline. Your answers are saved on this phone and sent when you reconnect.",
+  /** On the finished check-in while its answers are still on this phone. */
+  checkInWaiting: "Your answers are saved on this phone. They are sent when you reconnect.",
   /** Beside a row with a change not sent yet. */
   notSent: "Not sent yet",
   /** The toast after an offline save. */
@@ -73,6 +80,8 @@ export const OFFLINE_EDITS = {
   thisProfile: "your pay and profile details",
   thisPlan: "your retirement plan",
   thisWorkLog: "this work log entry",
+  /** `month` as "November 2026". */
+  thisCheckIn: (month: string | null) => (month ? `your ${month} check-in` : "your check-in"),
   /** The accounts left out of the retirement plan, as a clash shows them: how many. */
   accountsLeftOut: (count: number) => (count === 1 ? "1 account" : `${count} accounts`),
   /** A list or group of values a clash cannot spell out. */

@@ -139,13 +139,23 @@ export function useCheckInQueries(): CheckInQueries {
   };
 }
 
-/** `PUT /snapshots/:month` with an engine-built payload. Throws a BackendError on failure. */
-export async function putSnapshot(api: ApiClient | null, month: string, payload: SnapshotPayload) {
+/**
+ * `PUT /snapshots/:month` with an engine-built payload, and with `ifMatch` (the ETags of the month's
+ * rows read, BE-16) when given: Flump then refuses (412) a row changed since. Throws a BackendError
+ * on failure.
+ */
+export async function putSnapshot(
+  api: ApiClient | null,
+  month: string,
+  payload: SnapshotPayload,
+  ifMatch?: string,
+) {
   const body = UpsertSnapshotRequest.parse(payload);
   return need(api).request(`/snapshots/${encodeURIComponent(month)}`, {
     method: "PUT",
     body,
     schema: UpsertSnapshotResponse,
+    ...(ifMatch && { ifMatch }),
   });
 }
 

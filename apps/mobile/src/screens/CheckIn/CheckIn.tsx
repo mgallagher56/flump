@@ -32,6 +32,9 @@ import {
   statementPromptText,
   typeLabel,
 } from "../../copy/checkIn";
+import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
+import { checkInTarget, isAccountField } from "../../data/checkInEdit";
+import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useCheckInFlow } from "../../features/check-in/checkInFlow";
 import type { CheckInFlow } from "../../features/check-in/checkInFlow";
@@ -43,6 +46,30 @@ import { CheckInDone } from "../CheckInDone/CheckInDone";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./CheckIn.styles";
+
+/** The accounts whose figure for `month` is kept on this phone and not sent yet. */
+function useNotSent(month: string): ReadonlySet<string> {
+  const { edits } = useOutboxState();
+  return useMemo(() => {
+    const target = checkInTarget(month);
+    const ids = new Set<string>();
+    for (const edit of edits) {
+      if (edit.kind === "checkIn.save" && edit.target === target) {
+        for (const field of Object.keys(edit.body).filter(isAccountField)) {
+          ids.add(field);
+        }
+      }
+    }
+    return ids;
+  }, [edits, month]);
+}
+
+/** Whether a check-in of `month` is kept on this phone and not sent yet (a finish alone too). */
+function useMonthWaiting(month: string): boolean {
+  const { edits } = useOutboxState();
+  const target = checkInTarget(month);
+  return edits.some((edit) => edit.kind === "checkIn.save" && edit.target === target);
+}
 
 /** Under the stack header, which already clears the top edge. */
 const EDGES = ["bottom", "left", "right"] as const;
@@ -131,6 +158,12 @@ function Walkthrough({
 }) {
   const saver = useSaveCheckIn(inputs.month);
   const flow = useCheckInFlow(inputs, saver);
+  // On a phone that keeps changes to send later (11 December 2026) the check-in works offline and
+  // each answer is kept here; otherwise saving is off and says why.
+  const keepsEdits = useOutboxContext() !== null;
+  const savesLater = offline && keepsEdits;
+  const blocked = offline && !keepsEdits;
+  const waiting = useMonthWaiting(inputs.month);
 
   if (flow.steps.length === 0) {
     return (
@@ -154,20 +187,36 @@ function Walkthrough({
         summary={flow.summary}
         onDone={onClose}
         onChangeBalance={flow.reopen}
+        waiting={waiting}
       />
     );
   }
-  return <Cards flow={flow} inputs={inputs} offline={offline} />;
+  return (
+    <Cards
+      flow={flow}
+      inputs={inputs}
+      offline={blocked}
+      savesLater={savesLater}
+      waiting={waiting}
+    />
+  );
 }
 
 function Cards({
   flow,
   inputs,
   offline,
+  savesLater,
+  waiting,
 }: {
   flow: CheckInFlow;
   inputs: CheckInInputs;
+  /** Offline with nowhere to keep a change: saving is off. */
   offline: boolean;
+  /** Offline, and each answer is kept on this phone until it reconnects. */
+  savesLater: boolean;
+  /** Some answer of this month is saved on this phone and not sent yet. */
+  waiting: boolean;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -178,6 +227,10 @@ function Cards({
   const done = flow.isDone(step.accountId);
   const next = position < total ? position : flow.nextOpen(index);
   const keepCount = flow.keepable.length;
+  // An answer saved on this phone since the cards opened (not one left from before).
+  const notSentCount = useNotSent(flow.month).size;
+  const [notSentAtOpen] = useState(notSentCount);
+  const savedHere = waiting && notSentCount > notSentAtOpen;
 
   // The new position is said without moving focus (plan 9.6 acceptance 11), never on first open.
   const firstCard = useRef(true);
@@ -196,6 +249,14 @@ function Cards({
       </Text>
       {index === 0 ? <Text color="secondary">{CHECK_IN.description}</Text> : null}
       {offline ? <InlineAlert tone="info" message={CHECK_IN.offline} /> : null}
+      {savesLater ? (
+        <InlineAlert tone="info" message={OFFLINE_EDITS.checkInNote} testID="check-in-later" />
+      ) : null}
+      {/* Said once an answer is saved here offline, as the other forms' toast after a save. */}
+      <Toast
+        message={savesLater && savedHere ? OFFLINE_EDITS.kept : null}
+        testID="check-in-saved-here"
+      />
       {keepCount >= 2 ? (
         <Button
           label={keepRestLabel(keepCount, keepCount === total)}
@@ -268,6 +329,15 @@ function StepCard({
   const draft = flow.draft(id);
   const figure = flow.figure(id);
   const done = flow.isDone(id);
+  const notSent = useNotSent(flow.month).has(id);
+  // While it saves, the answer is on its way: "Not sent yet" waits for the save to end.
+  const waiting = notSent && !saving;
+  const status =
+    done && figure
+      ? saving
+        ? CHECK_IN.saving
+        : doneText(doneKind(step, figure), figure.value)
+      : null;
   const outside = !countsTowardNetWorth(categorizeAccountType(step.type), inputs.basis);
   const fieldLabel = step.isLiability ? CHECK_IN.owedNow : CHECK_IN.newBalance;
   const type = typeLabel(step.type, step.name);
@@ -323,9 +393,24 @@ function StepCard({
 
       {done && figure ? (
         <View style={styles.actions}>
-          <Text testID="check-in-done-status" tabular>
-            {saving ? CHECK_IN.saving : doneText(doneKind(step, figure), figure.value)}
-          </Text>
+          {/* The answer and "Not sent yet" as one label, so the note is heard with its answer. */}
+          <View
+            accessible
+            accessibilityLabel={rowNotes([
+              status,
+              waiting ? OFFLINE_EDITS.notSent : null,
+            ])?.replaceAll(" · ", ", ")}
+            testID="check-in-done-group"
+          >
+            <Text testID="check-in-done-status" tabular>
+              {status}
+            </Text>
+            {waiting ? (
+              <Text color="secondary" testID="check-in-not-sent">
+                {OFFLINE_EDITS.notSent}
+              </Text>
+            ) : null}
+          </View>
           <Button
             label={CHECK_IN.change}
             accessibilityLabel={`${CHECK_IN.change} ${step.name}`}

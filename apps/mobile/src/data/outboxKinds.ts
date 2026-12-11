@@ -18,7 +18,20 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { patchAccount } from "./accountWrites";
 import { AppBudgetEntryList, createBudgetEntry, updateBudgetEntry } from "./budget";
 import type { AppBudgetEntry } from "./budget";
-import { AppAccountList } from "./checkIn";
+import { AppAccountDetailList, AppAccountList, AppCheckIns, putSnapshot } from "./checkIn";
+import {
+  CHECK_IN_KEYS,
+  checkInMonthOf,
+  hideCheckIn,
+  isSourceField,
+  monthFigures,
+  monthFlags,
+  monthVersion,
+  showCheckIn,
+  snapshotIfMatch,
+  snapshotRequest,
+  withoutDeleted,
+} from "./checkInEdit";
 import { createWorkLogEntry, fetchAllWorkLogs, patchWorkLogEntry } from "./invoicing";
 import type { AppWorkLogEntry } from "./invoicing";
 import { fieldValues } from "./outbox";
@@ -453,6 +466,57 @@ const workLogUpdate: EditKindSpec = {
   },
 };
 
+/** Once a check-in is with Flump: the months, balances and check-in months are read again. */
+async function checkInLanded(queryClient: QueryClient) {
+  await Promise.all(
+    CHECK_IN_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey, exact: true })),
+  );
+}
+
+/**
+ * A monthly check-in (`PUT /snapshots/:month`, `checkInEdit.ts`): one per month, each account's
+ * figure a field, sent with the `If-Match` list of the month's rows this phone had read, and merged
+ * account by account on a 412.
+ */
+const checkInSave: EditKindSpec = {
+  mode: "update",
+  keys: CHECK_IN_KEYS,
+  // With no If-Match the PUT writes over whatever is saved for the month, unchecked.
+  firstSaveUnchecked: true,
+  async send(api, edit): Promise<Sent> {
+    const month = checkInMonthOf(edit.target) ?? "";
+    await putSnapshot(api, month, snapshotRequest(edit.body), snapshotIfMatch(edit.version));
+    return { id: null, version: null, land: checkInLanded };
+  },
+  // A kept version that is no list of Flump's ETags is sent as none: so it is read first.
+  sentVersion: (edit) => snapshotIfMatch(edit.version) ?? null,
+  // How each figure was given is not in the month as read.
+  unread: isSourceField,
+  show: (queryClient, edit, updatedAt) => showCheckIn(queryClient, edit, updatedAt !== undefined),
+  hide: (queryClient, edit) => hideCheckIn(queryClient, edit),
+  async current(api, edit): Promise<SavedRow> {
+    const month = checkInMonthOf(edit.target) ?? "";
+    const [rows, checkIns] = await Promise.all([
+      api.request("/account-details", { schema: AppAccountDetailList }),
+      api.request("/snapshots/check-ins", { schema: AppCheckIns }),
+    ]);
+    return {
+      // The flags too, so a check-in already there in full is dropped as landed, not sent again.
+      fields: { ...monthFigures(rows, month), ...monthFlags(checkIns, month) },
+      version: monthVersion(rows, month),
+      land: checkInLanded,
+    };
+  },
+  // An account deleted elsewhere (Flump answers 404 for the whole month): the rest still go.
+  async withoutGone(api, edit) {
+    const accounts = await api.request("/accounts", {
+      schema: AppAccountList,
+      query: { details: "none" },
+    });
+    return withoutDeleted(edit, accounts);
+  },
+};
+
 export const OUTBOX_KINDS: Readonly<Record<EditKind, EditKindSpec>> = {
   "budget.add": budgetAdd,
   "budget.update": budgetUpdate,
@@ -461,4 +525,5 @@ export const OUTBOX_KINDS: Readonly<Record<EditKind, EditKindSpec>> = {
   "retirementPlan.update": retirementPlanUpdate,
   "workLog.add": workLogAdd,
   "workLog.update": workLogUpdate,
+  "checkIn.save": checkInSave,
 };

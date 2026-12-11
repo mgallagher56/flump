@@ -4,9 +4,14 @@
  * stand-in (`cacheStore.test.ts` tests the real one); Flump is the fake `/v1` with the real
  * contract schemas, so a body the backend would refuse fails here too.
  */
+import { BackendError } from "@flump/api-client";
+import { MAX_ETAG_LIST, parseEtagList, UpsertSnapshotRequest } from "@flump/api-contract";
+import type { SnapshotPayload } from "@flump/finance-engine/check-in";
 import type { QueryClient } from "@tanstack/react-query";
 import type { AppBudgetEntry } from "./budget";
 import type { CacheStore } from "./cacheStore";
+import type { AppAccountDetailList } from "./checkIn";
+import { checkInEdit, landSnapshot, monthVersion } from "./checkInEdit";
 import { fail, fakeApi, testQueryClient } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import {
@@ -1377,5 +1382,574 @@ describe("work log adds and changes (owner, 11 December 2026)", () => {
     await outbox.flush();
     expect(api.calls).toEqual([]);
     expect(outbox.getState().edits[0]?.check).toEqual({ reason: "refused", kind: "invalid" });
+  });
+});
+
+// The monthly check-ins (11 December 2026).
+const MONTH = "2026-11";
+const PUT = `PUT /snapshots/${MONTH}`;
+const CURRENT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const CARD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const ISA = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const row = (
+  accountId: string,
+  month: number,
+  value: number,
+  updatedAt = V1,
+  source = "manual",
+) => ({
+  id: month * 10 + accountId.charCodeAt(0),
+  accountId,
+  year: 2026,
+  month,
+  value,
+  asOfDate: `2026-${String(month).padStart(2, "0")}-28`,
+  source,
+  importBatchId: null,
+  updatedAt,
+});
+const step = (accountId: string, isLiability = false) => ({ accountId, isLiability });
+const STEPS = [step(CURRENT), step(CARD, true), step(ISA)];
+const ACCOUNTS = [
+  { id: CURRENT, type: "Current", balance: 1204 },
+  { id: CARD, type: "Credit Card", balance: -650 },
+  { id: ISA, type: "Investment", balance: 15_500 },
+];
+/** November is started: the current account and the card have a figure, read at V1. */
+const READ = [
+  row(CURRENT, 10, 1100),
+  row(CURRENT, 11, 1204),
+  row(CARD, 11, -650),
+  row(ISA, 10, 15_500),
+];
+const answer = (values: SnapshotPayload["values"], complete?: boolean): SnapshotPayload => ({
+  values,
+  checkIn: true,
+  ...(complete && { complete: true }),
+});
+const answered = (queryClient: QueryClient) => ({
+  details: queryClient.getQueryData<Array<{ accountId: string; month: number; value: number }>>(
+    queryKeys.accountDetails(),
+  ),
+  accounts: queryClient.getQueryData<Array<{ id: string; balance: number }>>(queryKeys.accounts()),
+});
+const figure = (queryClient: QueryClient, accountId: string) =>
+  answered(queryClient).details?.find((r) => r.accountId === accountId && r.month === 11)?.value;
+/** Flump's answer to a PUT, as `PUT /snapshots/:month` sends it. */
+const saved = (body: unknown) => {
+  const request = UpsertSnapshotRequest.parse(body);
+  return {
+    month: MONTH,
+    values: request.values.map((v) => ({
+      accountId: v.accountId,
+      value: v.value,
+      asOfDate: "2026-11-30",
+      source: v.source ?? "manual",
+    })),
+    completed: request.complete === true,
+  };
+};
+
+/** The calls Flump has had so far, the latest last: a route reads the `If-Match` it was sent. */
+type Calls = ReadonlyArray<{ ifMatch?: string }>;
+
+function seeded(
+  given: Record<string, FakeRoute> | ((calls: Calls) => Record<string, FakeRoute>) = {},
+) {
+  // The fake looks a route up when it is called, so routes that read the calls go in once made.
+  const routes: Record<string, FakeRoute> = typeof given === "function" ? {} : given;
+  const ctx = setup(routes);
+  if (typeof given === "function") {
+    Object.assign(routes, given(ctx.api.calls));
+  }
+  ctx.queryClient.setQueryData(queryKeys.accountDetails(), READ);
+  ctx.queryClient.setQueryData(queryKeys.accounts(), ACCOUNTS);
+  ctx.queryClient.setQueryData(queryKeys.checkIns(), {
+    latestCompletedMonth: "2026-10",
+    latestStartedMonth: "2026-11",
+  });
+  return ctx;
+}
+
+/**
+ * Flump's month as `PUT /snapshots/:month` keeps it (`balance-writes.ts`): an account that is not
+ * the person's is 404, before any version check. With `If-Match`, a list that does not parse is
+ * refused, and so is a stored row of a named account whose version is not in the list, unless it
+ * already holds the same figure and source (a repeat). A save writes its rows at V3. With no
+ * `If-Match` the write is unchecked, as on the server.
+ */
+function flumpMonth(
+  rows: ReadonlyArray<ReturnType<typeof row>>,
+  options: { accounts?: ReadonlyArray<string>; latestStartedMonth?: string } = {},
+) {
+  const held = [...rows];
+  const accounts = options.accounts ?? ACCOUNTS.map((a) => a.id);
+  return (calls: Calls) => ({
+    [PUT]: (body: unknown) => {
+      const request = UpsertSnapshotRequest.parse(body);
+      if (request.values.some((v) => !accounts.includes(v.accountId))) {
+        fail("not-found", 404);
+      }
+      // This PUT is the latest call.
+      const ifMatch = calls.at(-1)?.ifMatch;
+      if (ifMatch !== undefined) {
+        const read = parseEtagList(ifMatch);
+        if (!read) {
+          fail("client", 412, "precondition_failed");
+        }
+        const versions = new Set(read.map((date) => date.toISOString()));
+        for (const value of request.values) {
+          const stored = held.find((r) => r.accountId === value.accountId && r.month === 11);
+          const repeat =
+            stored?.value === value.value && stored.source === (value.source ?? "manual");
+          if (stored && !versions.has(stored.updatedAt) && !repeat) {
+            fail("client", 412, "precondition_failed");
+          }
+        }
+      }
+      for (const value of request.values) {
+        const at = held.findIndex((r) => r.accountId === value.accountId && r.month === 11);
+        const next = row(value.accountId, 11, value.value, V3, value.source ?? "manual");
+        held.splice(at === -1 ? held.length : at, at === -1 ? 0 : 1, next);
+      }
+      return saved(body);
+    },
+    "GET /account-details": () => held,
+    "GET /accounts": () => ACCOUNTS.filter((a) => accounts.includes(a.id)),
+    "GET /snapshots/check-ins": () => ({
+      latestCompletedMonth: "2026-10",
+      latestStartedMonth: options.latestStartedMonth ?? MONTH,
+    }),
+  });
+}
+
+describe("monthly check-ins (11 December 2026)", () => {
+  it("a save is kept with each figure as Flump stores it, the figures it replaced and the month's version", () => {
+    const { queryClient } = seeded();
+    const edit = checkInEdit(
+      queryClient,
+      MONTH,
+      answer([
+        { accountId: CURRENT, value: 1500, source: "manual" },
+        // A card is answered as what is owed and stored as minus it.
+        { accountId: CARD, value: 700, source: "manual" },
+        { accountId: ISA, value: 15_500, source: "confirmed" },
+      ]),
+      STEPS,
+    );
+    expect(edit).toEqual({
+      kind: "checkIn.save",
+      target: "check-in-2026-11",
+      body: {
+        [CURRENT]: 1500,
+        [`source:${CURRENT}`]: "manual",
+        [CARD]: -700,
+        [`source:${CARD}`]: "manual",
+        [ISA]: 15_500,
+        [`source:${ISA}`]: "confirmed",
+        checkIn: true,
+      },
+      // The ISA had no November figure: nothing replaced.
+      base: { [CURRENT]: 1204, [CARD]: -650, [ISA]: null },
+      // Only November's rows, each version once.
+      version: `"${V1}"`,
+    });
+  });
+
+  it("a month with no figure read has no version", () => {
+    const { queryClient } = seeded();
+    queryClient.setQueryData(queryKeys.accountDetails(), [row(ISA, 10, 15_500)]);
+    const edit = checkInEdit(
+      queryClient,
+      MONTH,
+      answer([{ accountId: ISA, value: 1, source: "manual" }]),
+      STEPS,
+    );
+    expect(edit.version).toBeNull();
+  });
+
+  it("shows at once in the month's figures, the balances and the check-in months", async () => {
+    const { outbox, queryClient } = seeded();
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer(
+          [
+            { accountId: CARD, value: 700, source: "manual" },
+            { accountId: ISA, value: 16_000, source: "manual" },
+          ],
+          true,
+        ),
+        STEPS,
+      ),
+    );
+    expect(figure(queryClient, CARD)).toBe(-700);
+    // A new November row for the ISA, the newest month, so its balance follows.
+    expect(figure(queryClient, ISA)).toBe(16_000);
+    expect(answered(queryClient).accounts?.map((a) => a.balance)).toEqual([1204, -700, 16_000]);
+    expect(queryClient.getQueryData(queryKeys.checkIns())).toEqual({
+      latestCompletedMonth: MONTH,
+      latestStartedMonth: MONTH,
+    });
+  });
+
+  it("a figure for an older month under a newer one leaves the balance alone", async () => {
+    const { outbox, queryClient } = seeded();
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        "2026-10",
+        answer([{ accountId: CURRENT, value: 900, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    expect(
+      answered(queryClient).details?.find((r) => r.accountId === CURRENT && r.month === 10)?.value,
+    ).toBe(900);
+    expect(answered(queryClient).accounts?.[0]?.balance).toBe(1204);
+  });
+
+  it("several saves of one month fold into one kept change; the first replaced figures and the finish stay", async () => {
+    const { outbox, queryClient } = seeded();
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CURRENT, value: 1500, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CARD, value: 700, source: "manual" }], true),
+        STEPS,
+      ),
+    );
+    // Changed again: the latest figure goes, against the figure first replaced.
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CURRENT, value: 1600, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    const { edits } = outbox.getState();
+    expect(edits).toHaveLength(1);
+    expect(edits[0]?.body).toMatchObject({ [CURRENT]: 1600, [CARD]: -700, complete: true });
+    expect(edits[0]?.base).toEqual({ [CURRENT]: 1204, [CARD]: -650 });
+  });
+
+  it("goes with the month's If-Match list; the reads are fetched again once it lands", async () => {
+    const { outbox, api, queryClient } = seeded({ [PUT]: saved });
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CARD, value: 700, source: "manual" }], true),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls).toEqual([
+      expect.objectContaining({
+        method: "PUT",
+        path: `/snapshots/${MONTH}`,
+        ifMatch: `"${V1}"`,
+        body: {
+          values: [{ accountId: CARD, value: -700, source: "manual" }],
+          checkIn: true,
+          complete: true,
+        },
+      }),
+    ]);
+    expect(outbox.getState().edits).toEqual([]);
+    expect(queryClient.getQueryState(queryKeys.accountDetails())?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(queryKeys.checkIns())?.isInvalidated).toBe(true);
+  });
+
+  it("412: an account changed only elsewhere keeps its figure, the phone's go through with the new versions", async () => {
+    // Elsewhere: the card changed to the same figure as here, and the ISA got a November figure.
+    const { outbox, api, queryClient } = seeded(
+      flumpMonth([
+        row(CURRENT, 11, 1204),
+        // The same figure, given another way: not a repeat of this save, so it is refused.
+        row(CARD, 11, -700, V2, "confirmed"),
+        row(ISA, 11, 16_000, V2),
+      ]),
+    );
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([
+          { accountId: CURRENT, value: 1500, source: "manual" },
+          { accountId: CARD, value: 700, source: "manual" },
+        ]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    const puts = api.calls.filter((call) => call.method === "PUT");
+    expect(puts.map((call) => call.ifMatch)).toEqual([`"${V1}"`, `"${V1}", "${V2}"`]);
+    // The ISA, changed only elsewhere, is never sent over.
+    expect(puts[1]?.body).toEqual({
+      values: [
+        { accountId: CURRENT, value: 1500, source: "manual" },
+        { accountId: CARD, value: -700, source: "manual" },
+      ],
+      checkIn: true,
+    });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("412: only an account changed both ways to different figures asks, with the saved figure", async () => {
+    const { outbox, api, queryClient } = seeded(
+      flumpMonth([row(CURRENT, 11, 1300, V2), row(CARD, 11, -650)]),
+    );
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([
+          { accountId: CURRENT, value: 1500, source: "manual" },
+          { accountId: CARD, value: 700, source: "manual" },
+        ]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    expect(outbox.getState().edits[0]?.check).toEqual({
+      reason: "clash",
+      theirs: { [CURRENT]: 1300 },
+      version: `"${V2}", "${V1}"`,
+    });
+  });
+
+  it("'theirs' keeps the saved figure for the clashing account and sends the rest", async () => {
+    const { outbox, api, queryClient } = seeded(
+      flumpMonth([row(CURRENT, 11, 1300, V2), row(CARD, 11, -650)]),
+    );
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([
+          { accountId: CURRENT, value: 1500, source: "manual" },
+          { accountId: CARD, value: 700, source: "manual" },
+        ]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    const [kept] = outbox.getState().edits;
+    await outbox.resolve(kept?.id ?? "", "theirs");
+    await outbox.flush();
+    const puts = api.calls.filter((call) => call.method === "PUT");
+    expect(puts).toHaveLength(2);
+    expect(puts[1]?.body).toEqual({
+      values: [{ accountId: CARD, value: -700, source: "manual" }],
+      checkIn: true,
+    });
+    expect(puts[1]?.ifMatch).toBe(`"${V2}", "${V1}"`);
+  });
+
+  it("kept with no version, a month Flump has figures for: read first and merged, never written blind", async () => {
+    const { outbox, api, queryClient } = seeded(flumpMonth([row(CURRENT, 11, 1300, V2)]));
+    queryClient.setQueryData(queryKeys.accountDetails(), []);
+    const edit = checkInEdit(
+      queryClient,
+      MONTH,
+      answer([{ accountId: CURRENT, value: 1500, source: "manual" }]),
+      STEPS,
+    );
+    expect(edit.version).toBeNull();
+    await outbox.update(edit);
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "GET"]);
+    expect(outbox.getState().edits[0]?.check).toEqual({
+      reason: "clash",
+      theirs: { [CURRENT]: 1300 },
+      version: `"${V2}"`,
+    });
+  });
+
+  it("kept with no version, a month with no figure anywhere: a first save, sent with no If-Match", async () => {
+    const { outbox, api, queryClient } = seeded(flumpMonth([row(CURRENT, 10, 1100)]));
+    queryClient.setQueryData(queryKeys.accountDetails(), []);
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CURRENT, value: 1500, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "GET", "PUT"]);
+    expect(api.calls[2]?.ifMatch).toBeUndefined();
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a kept version that is no list of Flump's ETags is read as none: the month is read and merged, never written blind", async () => {
+    const { outbox, api, queryClient } = seeded(flumpMonth([row(CURRENT, 11, 1300, V2)]));
+    const edit = checkInEdit(
+      queryClient,
+      MONTH,
+      answer([{ accountId: CURRENT, value: 1500, source: "manual" }]),
+      STEPS,
+    );
+    // One more ETag than an If-Match list may carry (MAX_ETAG_LIST).
+    const tooLong = Array.from({ length: MAX_ETAG_LIST + 1 }, () => `"${V1}"`).join(", ");
+    await outbox.update({ ...edit, version: tooLong });
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "GET"]);
+    expect(outbox.getState().edits[0]?.check).toEqual({
+      reason: "clash",
+      theirs: { [CURRENT]: 1300 },
+      version: `"${V2}"`,
+    });
+  });
+
+  it("the fake month refuses a list that names none of its rows' versions, and an empty one", async () => {
+    // The guard on the tests above: a wrong or empty If-Match list never passes for a right one.
+    const calls: Array<{ ifMatch?: string }> = [];
+    const routes = flumpMonth([row(CURRENT, 11, 1204)])(calls);
+    const body = { values: [{ accountId: CURRENT, value: 1500, source: "manual" }] };
+    calls.push({ ifMatch: `"${V2}"` });
+    expect(() => routes[PUT](body)).toThrow(BackendError);
+    calls.push({ ifMatch: "" });
+    expect(() => routes[PUT](body)).toThrow(BackendError);
+    calls.push({ ifMatch: `"${V1}"` });
+    expect(routes[PUT](body)).toMatchObject({ month: MONTH });
+  });
+
+  it("404 for an account deleted elsewhere: that account is dropped and the others are sent", async () => {
+    const { outbox, api, queryClient } = seeded(flumpMonth(READ, { accounts: [CURRENT, CARD] }));
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([
+          { accountId: CURRENT, value: 1500, source: "manual" },
+          { accountId: CARD, value: 700, source: "manual" },
+          { accountId: ISA, value: 16_000, source: "manual" },
+        ]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    const puts = api.calls.filter((call) => call.method === "PUT");
+    expect(puts).toHaveLength(2);
+    expect(puts[1]?.body).toEqual({
+      values: [
+        { accountId: CURRENT, value: 1500, source: "manual" },
+        { accountId: CARD, value: -700, source: "manual" },
+      ],
+      checkIn: true,
+    });
+    expect(puts[1]?.ifMatch).toBe(`"${V1}"`);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("404 with every account in it deleted elsewhere: nothing is left, so it asks", async () => {
+    const { outbox, api, queryClient } = seeded(flumpMonth(READ, { accounts: [CURRENT, CARD] }));
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: ISA, value: 16_000, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "gone" });
+  });
+
+  it("a check-in whose every figure Flump already holds is dropped as landed, not sent again", async () => {
+    // Its first send landed and the answer was lost: November holds the phone's figure.
+    const { outbox, api, queryClient } = seeded(flumpMonth([row(CURRENT, 11, 1500, V3)]));
+    queryClient.setQueryData(queryKeys.accountDetails(), []);
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CURRENT, value: 1500, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "GET"]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("the same figures, but a finish Flump does not have yet: still sent", async () => {
+    const { outbox, api, queryClient } = seeded(flumpMonth([row(CURRENT, 11, 1500, V3)]));
+    queryClient.setQueryData(queryKeys.accountDetails(), []);
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CURRENT, value: 1500, source: "manual" }], true),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "GET", "PUT"]);
+    expect(api.calls[2]?.ifMatch).toBe(`"${V3}"`);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a student loan is kept as minus the balance given, as Flump stores it", () => {
+    const { queryClient } = seeded();
+    const edit = checkInEdit(
+      queryClient,
+      MONTH,
+      answer([{ accountId: ISA, value: 41_500, source: "manual" }]),
+      [{ accountId: ISA, isLiability: false, type: "Student Loan" }],
+    );
+    expect(edit.body[ISA]).toBe(-41_500);
+  });
+
+  it("discarded: each figure goes back to the one it replaced, and a row it added goes", async () => {
+    const { outbox, queryClient } = seeded();
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([
+          { accountId: CURRENT, value: 1500, source: "manual" },
+          { accountId: ISA, value: 16_000, source: "manual" },
+        ]),
+        STEPS,
+      ),
+    );
+    await outbox.discard(outbox.getState().edits[0]?.id ?? "");
+    expect(figure(queryClient, CURRENT)).toBe(1204);
+    expect(figure(queryClient, ISA)).toBeUndefined();
+    expect(answered(queryClient).accounts?.map((a) => a.balance)).toEqual([1204, -650, 15_500]);
+  });
+
+  it("an online save's answer is written into the month's figures, without a version it does not know", () => {
+    const { queryClient } = seeded();
+    landSnapshot(queryClient, {
+      month: MONTH,
+      values: [{ accountId: CURRENT, value: 1500, asOfDate: "2026-11-30", source: "manual" }],
+      completed: false,
+    });
+    const rows = queryClient.getQueryData<ReturnType<typeof AppAccountDetailList.parse>>(
+      queryKeys.accountDetails(),
+    );
+    const november = rows?.find((r) => r.accountId === CURRENT && r.month === 11);
+    expect(november).toMatchObject({ value: 1500, source: "manual" });
+    expect(november?.updatedAt).toBeUndefined();
+    // A later keep of the card sends only the versions it still knows.
+    expect(monthVersion(rows, MONTH)).toBe(`"${V1}"`);
+    expect(answered(queryClient).accounts?.[0]?.balance).toBe(1500);
   });
 });

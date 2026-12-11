@@ -10,6 +10,11 @@ export const OVERDRAWABLE_ACCOUNT_TYPES = ["Current"] as const;
 const DEBT = new Set<string>(DEBT_ACCOUNT_TYPES);
 const OVERDRAWABLE = new Set<string>(OVERDRAWABLE_ACCOUNT_TYPES);
 
+/** True for a debt type, stored as minus the amount owed whatever sign was given. */
+export function isDebtAccountType(type: string | null | undefined): boolean {
+  return DEBT.has(type ?? "");
+}
+
 /** True for an asset type whose balance can go below zero (Current). */
 export function isOverdrawableAccountType(type: string | null | undefined): boolean {
   return OVERDRAWABLE.has(type ?? "");

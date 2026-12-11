@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   DEBT_ACCOUNT_TYPES,
+  isDebtAccountType,
   OVERDRAWABLE_ACCOUNT_TYPES,
   typeChangeFlipsSign,
 } from "./account-type-change.js";
@@ -43,5 +44,16 @@ describe("typeChangeFlipsSign", () => {
 
   it("lists Current as the only overdrawable asset type", () => {
     expect([...OVERDRAWABLE_ACCOUNT_TYPES]).toEqual(["Current"]);
+  });
+});
+
+describe("isDebtAccountType", () => {
+  it("is true for each type stored as minus what is owed, and for nothing else", () => {
+    for (const type of ["Mortgage", "Credit Card", "Loan", "Student Loan"]) {
+      expect(isDebtAccountType(type)).toBe(true);
+    }
+    for (const type of ["Current", "Saving", "Owed", "credit card", "", null, undefined]) {
+      expect(isDebtAccountType(type)).toBe(false);
+    }
   });
 });
