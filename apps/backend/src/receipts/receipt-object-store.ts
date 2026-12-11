@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { isProductionLike } from "../auth/mcp-access";
 
@@ -221,9 +221,12 @@ function bunS3Client(): S3ClientConstructor | null {
   return "Bun" in globalThis ? (Bun?.S3Client ?? null) : null;
 }
 
-/** Directory for the development store: RECEIPT_STORAGE_DIR, else a folder in the temp dir. */
+/**
+ * Directory for the development store: RECEIPT_STORAGE_DIR, else `~/.flump/receipts-dev`. Never the
+ * shared temp dir, where another local user could create the folder first and read the files.
+ */
 const developmentReceiptDir = (env: Env): string =>
-  value(env, "RECEIPT_STORAGE_DIR") || join(tmpdir(), "flump-receipts-dev");
+  value(env, "RECEIPT_STORAGE_DIR") || join(homedir(), ".flump", "receipts-dev");
 
 export type ReceiptStoreChoice =
   | { kind: "bucket"; options: S3ClientOptions }

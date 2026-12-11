@@ -1,5 +1,5 @@
 import { mkdtemp, readdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
@@ -199,7 +199,7 @@ describe("choosing the store", () => {
     });
     expect(chooseReceiptStore({ NODE_ENV: "test" })).toEqual({
       kind: "directory",
-      dir: join(tmpdir(), "flump-receipts-dev"),
+      dir: join(homedir(), ".flump", "receipts-dev"),
     });
     expect(() => chooseReceiptStore({ NODE_ENV: "production" })).toThrow(/AWS_ENDPOINT_URL/);
     expect(() =>
