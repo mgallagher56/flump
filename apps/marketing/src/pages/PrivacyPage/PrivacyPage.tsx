@@ -143,13 +143,14 @@ export const PrivacyPage: FC = () => (
         version and whether you used the web, iOS or Android app. The note is linked to your
         account. Nothing else is sent with it: no figures, screenshots or other details from the
         app. We read notes with your sign-in email address so that we can reply to you. Please leave
-        out account numbers and amounts unless they help explain it. Lawful basis: our legitimate
-        interest in finding and fixing faults and improving Flump.
+        out account numbers and amounts unless they help explain it, and leave out health details or
+        anything else sensitive. Lawful basis: our legitimate interest in finding and fixing faults
+        and improving Flump.
       </p>
       <p>
-        We may write a short summary of a note in our own list of planned work, which may be public.
-        The summary never includes your name, your email address or anything else that identifies
-        you.
+        We may copy the words of a note, or a summary of it, into our list of planned work. We keep
+        that list on GitHub (GitHub, Inc., a US company) and may later keep it on a public board. We
+        first take out your name, your email address and anything else that identifies you.
       </p>
 
       <h3>What we do not hold</h3>
@@ -312,7 +313,8 @@ export const PrivacyPage: FC = () => (
         </li>
         <li>
           <strong>Notes you send from the app:</strong> until we delete them or you delete your
-          account. Deleting your financial data does not delete them.
+          account. Deleting your financial data does not delete them. A copy already in our list of
+          planned work stays, as it does not identify you.
         </li>
       </ul>
     </LegalSection>
