@@ -18,6 +18,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
 import { useApi } from "./ApiProvider";
 import { queryKeys } from "./queryKeys";
+import { writeAnswer } from "./writeAnswer";
 
 /**
  * The profile fields the app reads, taken from the contract's own definitions, each allowed to be
@@ -276,7 +277,7 @@ export function useSaveProfile(): SaveProfile {
         try {
           const saved = await patchProfile(api, update, current?.updatedAt);
           // Fields an older backend leaves out of its answer keep what was read.
-          queryClient.setQueryData<AppProfile | null>(key, (previous) => ({
+          await writeAnswer<AppProfile | null>(queryClient, key, (previous) => ({
             ...(previous ?? {}),
             ...saved,
           }));
@@ -327,7 +328,7 @@ export function useChecklistMutations(): ChecklistMutations {
   const apply = useCallback(
     async (update: UpdateChecklistRequest): Promise<void> => {
       const saved = await patchChecklist(api, update);
-      queryClient.setQueryData<AppProfile | null>(key, (previous) => ({
+      await writeAnswer<AppProfile | null>(queryClient, key, (previous) => ({
         ...(previous ?? {}),
         ...saved,
       }));

@@ -26,6 +26,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
 import { queryKeys } from "./queryKeys";
+import { writeAnswer } from "./writeAnswer";
 
 /**
  * A tax record as the app reads it: what the engine needs to place and count it is required; the
@@ -246,7 +247,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
   const queryClient = useQueryClient();
   const setRows = useCallback(
     (change: (rows: Array<AppTaxRecord>) => Array<AppTaxRecord>) =>
-      queryClient.setQueryData<Array<AppTaxRecord>>(key, (rows) => change(rows ?? [])),
+      writeAnswer<Array<AppTaxRecord>>(queryClient, key, (rows) => change(rows ?? [])),
     [queryClient],
   );
   const add = useCallback(
@@ -254,7 +255,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       try {
         const created = await createTaxRecord(api, values, idempotencyKey);
         // A retry of an add that landed answers with the same record: it replaces, never doubles.
-        setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
+        await setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
         return "saved";
       } catch {
         // A POST that timed out or lost its answer may still have landed: read the list again so
@@ -272,7 +273,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         ?.find((row) => row.id === id);
       try {
         const saved = await updateTaxRecord(api, id, values, current?.updatedAt);
-        setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
+        await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
         return "saved";
       } catch (error) {
         if (!isConflict(error)) {
@@ -292,7 +293,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         // The record stays: the server still has it.
         return "failed";
       }
-      setRows((rows) => rows.filter((row) => row.id !== id));
+      await setRows((rows) => rows.filter((row) => row.id !== id));
       // A record made from an invoice clears that invoice's link on the server; reading the
       // invoices again brings "Add to Self Assessment" back on its card.
       void queryClient.invalidateQueries({ queryKey: queryKeys.invoices() }).catch(() => undefined);
