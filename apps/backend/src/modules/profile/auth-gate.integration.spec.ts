@@ -19,6 +19,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { must } from "../../testing/must";
+import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import {
@@ -84,6 +85,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
       ds,
       new InMemoryIdentityAdapter(),
       new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
     );
     const terms = new TermsAcceptanceService(ds.getRepository(TermsAcceptance));
     return { gate: new AuthGateService(ds, deletion, terms), deletion, terms };
