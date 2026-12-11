@@ -75,6 +75,18 @@ interface BaseCallOptions {
   idempotencyKey?: string | false;
   /** Sent as `If-Match` (the `ETag` last seen) on conditional updates. */
   ifMatch?: string;
+  /**
+   * Raw bytes sent as the request body in place of JSON (a receipt upload), with their
+   * `Content-Type` and any headers the route reads beside them. Not with `body`.
+   */
+  upload?: RawUpload;
+}
+
+/** A raw-bytes request body: `bytes` go as they are, under `contentType`. */
+export interface RawUpload {
+  bytes: Blob | ArrayBuffer;
+  contentType: string;
+  headers?: Record<string, string>;
 }
 
 /** A JSON endpoint: the body is required and must match `schema`. */
@@ -274,7 +286,13 @@ export async function callBackend<T>(
     } catch (error) {
       throw new BackendError("unavailable", endpoint, undefined, { cause: error });
     }
-    if (body !== undefined) {
+    if (body !== undefined && opts.upload) {
+      throw new TypeError("callBackend takes a JSON body or an upload, not both");
+    }
+    if (opts.upload) {
+      Object.assign(headers, opts.upload.headers);
+      headers["Content-Type"] = opts.upload.contentType;
+    } else if (body !== undefined) {
       headers["Content-Type"] = "application/json";
     }
     if (method === "POST" && opts.idempotencyKey !== false) {
@@ -290,7 +308,11 @@ export async function callBackend<T>(
       res = await doFetch(`${base}${target}`, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: opts.upload
+          ? opts.upload.bytes
+          : body === undefined
+            ? undefined
+            : JSON.stringify(body),
         signal: controller.signal,
         ...(cfg.credentials && { credentials: cfg.credentials }),
       });

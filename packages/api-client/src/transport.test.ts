@@ -201,6 +201,43 @@ describe("write conventions", () => {
     expect(init.headers["If-Match"]).toBe('"2026-04-06T09:15:00.000Z"');
     expect(init.headers["Content-Type"]).toBe("application/json");
   });
+
+  it("sends an upload's bytes as they are, under their type, with its headers", async () => {
+    const { cfg, fetchMock } = setup();
+    fetchMock.mockResolvedValue(json(200, recorded.budgetEntry));
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]).buffer;
+    await callBackend(cfg, "/tax-records/x/receipt", {
+      method: "PUT",
+      schema: BudgetEntryResponse,
+      upload: {
+        bytes,
+        contentType: "application/pdf",
+        headers: { "X-Receipt-Filename": "r.pdf", "Content-Type": "text/plain" },
+      },
+      ifMatch: '"v1"',
+    });
+    const [, init] = firstCall(fetchMock.mock.calls);
+    expect(init.body).toBe(bytes);
+    const headers = plainHeaders(init);
+    // The upload's own type wins over one passed among its headers.
+    expect(headers["Content-Type"]).toBe("application/pdf");
+    expect(headers["X-Receipt-Filename"]).toBe("r.pdf");
+    expect(headers["If-Match"]).toBe('"v1"');
+    expect(headers.Authorization).toBe("Bearer tok");
+  });
+
+  it("refuses a call with both a JSON body and an upload, before any request", async () => {
+    const { cfg, fetchMock } = setup();
+    await expect(
+      callBackend(cfg, "/x", {
+        method: "PUT",
+        schema: anyJson,
+        body: { a: 1 },
+        upload: { bytes: new ArrayBuffer(1), contentType: "image/png" },
+      }),
+    ).rejects.toThrow("callBackend takes a JSON body or an upload, not both");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("error envelope", () => {

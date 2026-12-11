@@ -34,6 +34,7 @@ export {
   type MaybeEmptyCallOptions,
   parseResponse,
   type QueryValue,
+  type RawUpload,
   type SchemaCallOptions,
   stringField,
   type TransportConfig,
