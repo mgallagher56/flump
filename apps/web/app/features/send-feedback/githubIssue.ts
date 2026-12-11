@@ -15,7 +15,7 @@ const TITLE_MAX = 80;
 
 /**
  * GitHub answers 414 to very long addresses. The link is kept under this length by shortening
- * the body; the owner can paste the rest from the inbox.
+ * the body; the owner can finish it on GitHub.
  */
 export const GITHUB_ISSUE_LINK_MAX = 7500;
 
@@ -27,12 +27,13 @@ function linkFor(title: string, body: string): string {
 }
 
 /**
- * A prefilled "new issue" link from a note's kind and message only: never the sender's email,
- * id, source page or app version, since the repository may be public. The title is the kind and
- * the message's first line (cut to 80 characters); the body is the message.
+ * A prefilled "new issue" link from a note's kind and the owner's own public summary only (owner,
+ * 11 Dec 2026): never the sender's words, email, id, source page or app version, since the
+ * repository may be public. The title is the kind and the summary's first line (cut to 80
+ * characters); the body is the summary.
  */
-export function githubIssueLink(kind: FeedbackKind, message: string): string {
-  const text = message.trim();
+export function githubIssueLink(kind: FeedbackKind, summary: string): string {
+  const text = summary.trim();
   const firstLine = text.split(/\r?\n/, 1)[0]?.trim() ?? "";
   const shortLine =
     firstLine.length > TITLE_MAX

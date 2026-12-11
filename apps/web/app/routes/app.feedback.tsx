@@ -122,7 +122,7 @@ const FeedbackRoute = (): ReactElement => {
         title="Feedback"
       />
       <PageSection
-        description="Newest first. Make a GitHub issue to copy a note into a new issue you can edit."
+        description="Newest first. Write a public summary to make a GitHub issue. The issue never carries the note or who sent it."
         icon={MessageSquare}
         title="Inbox"
       >

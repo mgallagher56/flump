@@ -46,7 +46,10 @@ export interface RetentionPolicy {
   clear?: string;
 }
 
-/** Ruling D4: audit records 13 months, import batches 30 days, inactive accounts 24 months. */
+/**
+ * Ruling D4: audit records 13 months, import batches 30 days, inactive accounts 24 months.
+ * Feedback notes 12 months (owner, 11 Dec 2026).
+ */
 export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
   {
     name: "audit_events",
@@ -131,8 +134,15 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
     reason:
       "a household invitation link works for 48 hours; once expired it is unusable and is deleted (E34 C3, G4)",
   },
-  // feedback_reports: no timed purge (owner, 11 Dec 2026). A note stays until the owner deletes it
-  // or the account is erased, as privacy notice 0.8 says.
+  {
+    name: "feedback_reports",
+    table: "feedback_reports",
+    // Owner, 11 Dec 2026: a fixed period replaces "kept until the owner deletes it". The owner can
+    // still delete one sooner, and erasure deletes them all (USER_DATA_REGISTRY).
+    where: `"created_at" < $1::timestamptz - interval '12 months'`,
+    reason:
+      "a note sent with Send feedback is kept 12 months after it was sent, then deleted (privacy notice 0.8)",
+  },
   {
     name: "account_deletion_tombstones",
     table: "account_deletion_tombstones",

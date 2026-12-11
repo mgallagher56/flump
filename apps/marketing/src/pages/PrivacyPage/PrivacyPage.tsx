@@ -148,9 +148,9 @@ export const PrivacyPage: FC = () => (
         and improving Flump.
       </p>
       <p>
-        We may copy the words of a note, or a summary of it, into our list of planned work. We keep
-        that list on GitHub (GitHub, Inc., a US company) and may later keep it on a public board. We
-        first take out your name, your email address and anything else that identifies you.
+        We may write our own summary of a note in our list of planned work. We keep that list on
+        GitHub (GitHub, Inc., a US company) and may later keep it on a public board. We first take
+        out your name, your email address and anything else that identifies you.
       </p>
 
       <h3>What we do not hold</h3>
@@ -312,9 +312,9 @@ export const PrivacyPage: FC = () => (
           keep a record of what we did.
         </li>
         <li>
-          <strong>Notes you send from the app:</strong> until we delete them or you delete your
-          account. Deleting your financial data does not delete them. A copy already in our list of
-          planned work stays, as it does not identify you.
+          <strong>Notes you send from the app:</strong> 12 months after you send them, or sooner if
+          we delete them or you delete your account. Deleting your financial data does not delete
+          them. A copy already in our list of planned work stays, as it does not identify you.
         </li>
       </ul>
     </LegalSection>

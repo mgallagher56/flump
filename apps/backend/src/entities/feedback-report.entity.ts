@@ -12,7 +12,8 @@ import {
 /**
  * A note a signed-in person sent with "Send feedback" (AddFeedbackReports1797110000000). Only what
  * they typed plus kind, source, app version and platform: never figures, screenshots, app state or
- * device ids. Read by the owner in the admin inbox; deleted with the account (USER_DATA_REGISTRY).
+ * device ids. Read by the owner in the admin inbox; deleted 12 months after `created_at` by the
+ * retention purge (`jobs/retention.ts`), or sooner by the owner or with the account (USER_DATA_REGISTRY).
  */
 @Entity("feedback_reports")
 @Index("IDX_feedback_reports_user_created", ["userId", "createdAt"])

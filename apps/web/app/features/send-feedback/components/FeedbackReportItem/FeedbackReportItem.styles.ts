@@ -57,3 +57,22 @@ export const reportActions = cva({
 export const reportLinksForm = cva({
   base: { display: "flex", flexDirection: "column", gap: "3" },
 });
+
+/** The note as sent beside the owner's public summary: side by side from md up. */
+export const reportSummaryGrid = cva({
+  base: {
+    display: "grid",
+    gap: "3",
+    alignItems: "start",
+    gridTemplateColumns: { base: "1fr", md: "repeat(2, minmax(0, 1fr))" },
+  },
+});
+
+export const reportNote = cva({
+  base: { display: "flex", flexDirection: "column", gap: "1.5" },
+});
+
+/** Matches the field labels beside it. */
+export const reportNoteLabel = cva({
+  base: { textStyle: "label.md", color: "text.primary", fontWeight: "semibold", margin: "0" },
+});

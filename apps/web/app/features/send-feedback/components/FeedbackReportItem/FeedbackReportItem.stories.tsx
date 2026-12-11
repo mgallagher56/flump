@@ -39,8 +39,8 @@ type Story = StoryObj<typeof FeedbackReportItem>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const link = canvas.getByRole("link", { name: /Make GitHub issue/ });
-    await expect(link).toHaveAttribute("target", "_blank");
+    // Off until the owner writes a public summary.
+    await expect(canvas.getByRole("button", { name: /^Make GitHub issue/ })).toBeDisabled();
     await userEvent.type(canvas.getByLabelText(/GitHub issue link/), "https://example.com");
     await expect(
       canvas.getByRole("combobox", { name: "Status Bug note, 11 Dec 2026" }),
@@ -52,6 +52,20 @@ export const Default: Story = {
     await expect(
       canvas.getByText("Enter a link like https://github.com/owner/repo/issues/12"),
     ).toBeInTheDocument();
+  },
+};
+
+/** The owner has written a public summary: Make GitHub issue opens a new issue from it alone. */
+export const WithSummary: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: /^Public summary/ }),
+      "Budget page keeps loading after sign-in on mobile web",
+    );
+    const link = canvas.getByRole("link", { name: /Make GitHub issue/ });
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link.getAttribute("href")).not.toContain("spinning");
   },
 };
 

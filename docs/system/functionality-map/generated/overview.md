@@ -105,7 +105,7 @@ Mapped pages: 77 | Sections: 510 | Excluded routes: 24
 ### feedback-inbox: Feedback
 
 - Route: `/app/feedback` (auth: `admin`, file: `apps/web/app/routes/app.feedback.tsx`)
-- Purpose: Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, open a prefilled GitHub issue (kind and message only) and delete a note.
+- Purpose: Read notes sent with Send feedback, newest first with a status filter, set each one's status, link a GitHub issue and a Trello card, write a public summary beside the note as sent (not stored), open a prefilled GitHub issue from the kind and that summary only (off until a summary is written; never the sender or their words) and delete a note. Notes are also deleted 12 months after they are sent.
 
 | Section  | Component                                                                                  | Facts read | Figures |
 | -------- | ------------------------------------------------------------------------------------------ | ---------- | ------- |

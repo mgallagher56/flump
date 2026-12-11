@@ -96,6 +96,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "beta_members",
         "beta_invites",
         "household_invitations",
+        "feedback_reports",
         "rate_limit_buckets",
         "retention_runs",
       ]);
@@ -313,6 +314,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [`household-hash-${n}`, `${OWNER_ID}_${n}`],
         );
       }
+      // Feedback notes are kept 12 months after created_at. The run is at 2026-11-14T03:15:00Z, so
+      // the cutoff is 2025-11-14T03:15:00Z: a note sent one second before it goes; one sent exactly
+      // at it (not strictly older) and one sent on 1 Jan 2026 stay.
+      for (const [n, sentAt] of [
+        ["old", "2025-11-14T03:14:59Z"],
+        ["edge", "2025-11-14T03:15:00Z"],
+        ["recent", "2026-01-01T00:00:00Z"],
+      ] as const) {
+        await ds.query(
+          `INSERT INTO feedback_reports (user_id, kind, message, source, app_version, platform, created_at)
+           VALUES ($1, 'bug', $2, 'app.budget', '1.0.0', 'web', $3::timestamptz)`,
+          [OWNER_ID, `note-${n}`, sentAt],
+        );
+      }
       // The slice 9 column-drop before-image is kept 30 days: one row past it and one inside it.
       const backfillAges: Array<[string, string]> = [
         ["31 days", "monthly_savings_target"],
@@ -367,6 +382,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           // Its freed invite, the old cancelled and expired links, and the old erased user's link.
           beta_invites_closed: 4,
           household_invitations_expired: 1,
+          feedback_reports: 1,
           account_deletion_tombstones: 1,
           liability_sign_backfill: 1,
           pension_rates_backfill: 1,
@@ -429,6 +445,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await count("beta_members")).toBe(2);
       expect(await count("beta_invites")).toBe(6);
       expect(await count("household_invitations")).toBe(1);
+      const notes: Array<{ message: string }> = await ds.query(
+        "SELECT message FROM feedback_reports ORDER BY created_at",
+      );
+      expect(notes.map((r) => r.message)).toEqual(["note-edge", "note-recent"]);
       // Inactive accounts are reported, never erased by the purge.
       expect(await count("user_profiles")).toBe(2);
     });
@@ -483,7 +503,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         last_trigger: "schedule",
         inactive_accounts_due: 1,
       });
-      expect(row.last_deleted).toMatchObject({ audit_events: 1, rate_limit_buckets_expired: 1 });
+      expect(row.last_deleted).toMatchObject({
+        audit_events: 1,
+        feedback_reports: 1,
+        rate_limit_buckets_expired: 1,
+      });
       // A later command run replaces the one row.
       await runRetentionPurge(runner, at(DAY_MS));
       expect(await lastRun()).toEqual([

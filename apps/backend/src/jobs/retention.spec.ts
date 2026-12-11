@@ -38,6 +38,20 @@ describe("retention policies (BE-06, D4)", () => {
     expect(clears[0]?.clear).toContain(`"status" = 'expired'`);
   });
 
+  it("deletes a feedback note 12 months after it was sent (owner, 11 Dec 2026)", () => {
+    const policy = RETENTION_POLICIES.find((p) => p.name === "feedback_reports");
+    // A plain DELETE on created_at, strictly older than 12 months: a note sent at
+    // 2025-11-14T03:15:00Z is kept by a run at 2026-11-14T03:15:00Z and goes at the next run
+    // (the integration spec checks both sides of that edge against Postgres).
+    expect(policy).toEqual({
+      name: "feedback_reports",
+      table: "feedback_reports",
+      where: `"created_at" < $1::timestamptz - interval '12 months'`,
+      reason:
+        "a note sent with Send feedback is kept 12 months after it was sent, then deleted (privacy notice 0.8)",
+    });
+  });
+
   it("names are unique and every policy says why", () => {
     const names = RETENTION_POLICIES.map((p) => p.name);
     expect(new Set(names).size).toBe(names.length);

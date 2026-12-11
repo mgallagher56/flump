@@ -3,11 +3,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 import {
+  DELETE_DESCRIPTION,
   DELETE_ERROR,
   FEEDBACK_INBOX_ACTION,
   FeedbackReportItem,
   GITHUB_LINK_ERROR,
   LINKS_SAVE_ERROR,
+  PUBLIC_SUMMARY_HINT,
   STATUS_SAVE_ERROR,
   TRELLO_LINK_ERROR,
 } from "./FeedbackReportItem";
@@ -62,6 +64,10 @@ const renderItem = (report: FeedbackReportDto = REPORT) =>
     </ul>,
   );
 
+/** Make GitHub issue while it is a disabled button (no summary yet). */
+const issueButton = () =>
+  screen.getByRole<HTMLButtonElement>("button", { name: /^Make GitHub issue/ });
+
 describe("<FeedbackReportItem />", () => {
   let submit: Mock<(...args: Array<unknown>) => void>;
   beforeEach(() => {
@@ -93,6 +99,11 @@ describe("<FeedbackReportItem />", () => {
     expect(screen.getByRole("button", { name: `Save status ${note}` })).toBeDefined();
     expect(screen.getByRole("button", { name: `Save links ${note}` })).toBeDefined();
     expect(screen.getByRole("button", { name: `Delete ${note}` })).toBeDefined();
+    expect(screen.getByRole("textbox", { name: `Public summary ${note}` })).toBeDefined();
+    expect(screen.getByRole("button", { name: `Make GitHub issue ${note}` })).toBeDefined();
+    fireEvent.change(screen.getByRole("textbox", { name: /^Public summary/ }), {
+      target: { value: "Budget page fails to load" },
+    });
     expect(
       screen.getByRole("link", { name: `Make GitHub issue ${note} (opens in a new tab)` }),
     ).toBeDefined();
@@ -169,16 +180,54 @@ describe("<FeedbackReportItem />", () => {
     expect(select.value).toBe("accepted");
   });
 
-  it("opens a prefilled GitHub issue in a new tab without the sender's email", () => {
+  it("shows the note as sent beside an empty public summary, labelled for reference", () => {
     renderItem();
+    expect(screen.getByText(/The budget page does not load/).getAttribute("aria-labelledby")).toBe(
+      `feedback-${REPORT.id}-note`,
+    );
+    expect(screen.getByText("Note as sent")).toBeDefined();
+    const summary = screen.getByRole<HTMLTextAreaElement>("textbox", { name: /^Public summary/ });
+    expect(summary.value).toBe("");
+    expect(summary.getAttribute("aria-describedby")).toBe(`feedback-${REPORT.id}-summary-hint`);
+    expect(screen.getByText(PUBLIC_SUMMARY_HINT)).toBeDefined();
+  });
+
+  it("keeps Make GitHub issue off until a summary is written, and off again when it is cleared", () => {
+    renderItem();
+    expect(issueButton().disabled).toBe(true);
+    expect(screen.queryByRole("link", { name: /Make GitHub issue/ })).toBeNull();
+    const summary = screen.getByRole("textbox", { name: /^Public summary/ });
+    // Spaces alone are not a summary.
+    fireEvent.change(summary, { target: { value: "   " } });
+    expect(issueButton().disabled).toBe(true);
+    fireEvent.change(summary, { target: { value: "Budget page fails to load" } });
+    expect(screen.getByRole("link", { name: /Make GitHub issue/ })).toBeDefined();
+    fireEvent.change(summary, { target: { value: "" } });
+    expect(issueButton().disabled).toBe(true);
+  });
+
+  it("builds the GitHub issue from the kind and summary only: never the sender or their words", () => {
+    renderItem();
+    fireEvent.change(screen.getByRole("textbox", { name: /^Public summary/ }), {
+      target: { value: " Budget page fails to load\nSeen on web. " },
+    });
     const link = screen.getByRole("link", { name: /Make GitHub issue/ });
     const href = link.getAttribute("href") ?? "";
     expect(href.startsWith("https://github.com/mgallagher56/flump/issues/new?")).toBe(true);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    const params = new URL(href).searchParams;
+    expect(params.get("title")).toBe("Bug: Budget page fails to load");
+    expect(params.get("body")).toBe("Budget page fails to load\nSeen on web.");
+    // No identity.
     expect(href).not.toContain("sam");
     expect(href).not.toContain("example.com");
-    expect(new URL(href).searchParams.get("body")).toBe(REPORT.message);
+    // None of the note's own text, raw or encoded.
+    const decoded = decodeURIComponent(href.replaceAll("+", " "));
+    for (const words of [REPORT.message, "The budget page does not load", "It spins."]) {
+      expect(decoded).not.toContain(words);
+      expect(href).not.toContain(encodeURIComponent(words));
+    }
   });
 
   it("refuses links that are not a GitHub issue or a Trello card", () => {
@@ -235,6 +284,8 @@ describe("<FeedbackReportItem />", () => {
       fireEvent.click(screen.getByRole("button", { name: /^Delete/ }));
       expect(submit).not.toHaveBeenCalled();
       expect(screen.getByRole("alertdialog", { name: "Delete this feedback?" })).toBeDefined();
+      expect(screen.getByText(DELETE_DESCRIPTION)).toBeDefined();
+      expect(DELETE_DESCRIPTION).toContain("deleted 12 months after they are sent");
       // The confirm button arms after a short delay so a double press cannot confirm.
       await act(async () => {
         vi.advanceTimersByTime(500);
