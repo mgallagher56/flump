@@ -16,7 +16,8 @@ import type {
 } from "@flump/finance-engine";
 import type { LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
-import { getRequestId, withRequestIdHeader } from "~/security/request-id.server";
+import { getRequestId, getRequestMemo, withRequestIdHeader } from "~/security/request-id.server";
+import type { RequestMemoEntry } from "~/security/request-id.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { withClientIpHeaders } from "./client-ip.server";
 import { throwRouteError } from "./route-error.server";
@@ -86,26 +87,23 @@ const transport = (accessToken: string): TransportConfig => ({
 });
 
 /**
- * GETs answered once per incoming request (root loader and child loaders all read the profile):
- * concurrent callers in the same request share one call. Keyed on `getRequestId()`, so nothing is
- * shared outside a request or between requests; an entry is removed when its call settles, and
- * any write in the same request clears the request's entries first.
+ * GETs answered once per incoming request: the gates, the root loader and the page loaders all
+ * read the profile, and every caller in the same request after the first gets that first answer,
+ * whether it is still in flight or already back. The memo is the request's own
+ * (`getRequestMemo()`), so nothing is shared outside a request or between requests. Any write in
+ * the request clears it first, so a read after a write is fresh; a failed read is dropped, so a
+ * later caller tries again.
  */
 const DEDUPED_GETS = new Set(["/user-profile"]);
-interface InFlight {
-  accessToken: string;
-  schema: unknown;
-  promise: Promise<unknown>;
-}
-const inFlight = new Map<string, InFlight>();
+const MEMO_PREFIX = "GET ";
 
-function clearRequestMemo(requestId: string | undefined) {
-  if (!requestId) {
+function clearRequestMemo(memo: Map<string, RequestMemoEntry> | undefined) {
+  if (!memo) {
     return;
   }
-  for (const key of inFlight.keys()) {
-    if (key.startsWith(`${requestId} `)) {
-      inFlight.delete(key);
+  for (const key of memo.keys()) {
+    if (key.startsWith(MEMO_PREFIX)) {
+      memo.delete(key);
     }
   }
 }
@@ -133,16 +131,16 @@ export async function backendFetch<T>(
   opts: BackendFetchOptions<T>,
 ): Promise<T | undefined> {
   const method = opts.method ?? "GET";
-  const requestId = getRequestId();
+  const memo = getRequestMemo();
   if (method !== "GET") {
-    clearRequestMemo(requestId);
+    clearRequestMemo(memo);
     return runWithRetries(endpoint, opts);
   }
-  if (!requestId || !DEDUPED_GETS.has(endpoint) || opts.query) {
+  if (!memo || !DEDUPED_GETS.has(endpoint) || opts.query) {
     return runWithRetries(endpoint, opts);
   }
-  const key = `${requestId} ${endpoint}`;
-  const existing = inFlight.get(key);
+  const key = `${MEMO_PREFIX}${endpoint}`;
+  const existing = memo.get(key);
   if (existing && existing.accessToken === opts.accessToken && existing.schema === opts.schema) {
     // The shared body was parsed by this same schema; parsing it again types it without a cast
     // (the deduped schemas have no transforms, so a second parse is a pure check).
@@ -153,20 +151,19 @@ export async function backendFetch<T>(
     const parsed = opts.schema.safeParse(shared);
     if (!parsed.success) {
       const error = new BackendError("bad-response", endpoint);
-      error.requestId = requestId;
+      error.requestId = getRequestId();
       throw error;
     }
     return parsed.data;
   }
   const promise = runWithRetries(endpoint, opts);
-  const entry: InFlight = { accessToken: opts.accessToken, schema: opts.schema, promise };
-  inFlight.set(key, entry);
-  const forget = () => {
-    if (inFlight.get(key) === entry) {
-      inFlight.delete(key);
+  const entry: RequestMemoEntry = { accessToken: opts.accessToken, schema: opts.schema, promise };
+  memo.set(key, entry);
+  promise.catch(() => {
+    if (memo.get(key) === entry) {
+      memo.delete(key);
     }
-  };
-  promise.then(forget, forget);
+  });
   return promise;
 }
 
@@ -550,7 +547,8 @@ export interface WorkspacePicture extends WorkspaceSnapshot {
 /**
  * The rows the picture is built from, read from the backend with the caller's own token, so the
  * backend scopes every list to that user. Accounts carry their monthly rows (M24), so the
- * details come from the same response and the accounts are fetched once.
+ * details come from the same response and the accounts are fetched once. The profile is the
+ * request's one read (`DEDUPED_GETS`): the gates and the root loader have usually made it already.
  */
 function backendPictureSource(accessToken: string, signal: AbortSignal): PictureRowSource {
   let accounts: Promise<AccountListResponse> | undefined;

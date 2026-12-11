@@ -22,6 +22,7 @@ import {
   loadWorkspaceSnapshot,
 } from "./backend-client.server";
 import { CLIENT_IP_HEADER, CLIENT_IP_KEY_ENV, CLIENT_IP_SIG_HEADER } from "./client-ip.server";
+import { loadRootProfile } from "./root-profile.server";
 
 /** Loader arguments for a request; the workspace loaders read only `request`. */
 const loaderArgs = (request = new Request("http://x/")): LoaderFunctionArgs => ({
@@ -92,6 +93,17 @@ const routeBackend = (url: string): Promise<Response> => {
   }
   return Promise.resolve(new Response("Not found", { status: 404 }));
 };
+
+/** The GET /v1/user-profile calls the stubbed fetch has seen. */
+const profileCalls = () =>
+  vi
+    .mocked(globalThis.fetch)
+    .mock.calls.filter(
+      ([url, init]) =>
+        String(url).endsWith("/v1/user-profile") && (init?.method ?? "GET") === "GET",
+    );
+const readProfile = () =>
+  backendFetch("/user-profile", { accessToken: "test_token_123", schema: UserProfileResponse });
 
 describe("backend-client.server", () => {
   const originalFetch = globalThis.fetch;
@@ -325,6 +337,65 @@ describe("backend-client.server", () => {
     });
     const after = vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url));
     expect(after.filter((u) => u.endsWith("/v1/user-profile"))).toHaveLength(2);
+  });
+
+  describe("one profile read per page load", () => {
+    beforeEach(() => {
+      globalThis.fetch = vi.fn().mockImplementation((url: string) => routeBackend(url));
+    });
+
+    it("answers the root loader and the picture page from one call, even one after the other", async () => {
+      const args = loaderArgs();
+      await runWithRequestId("req-page-1", async () => {
+        // The gates and root loader read first (middleware runs before loaders) ...
+        const rootProfile = await loadRootProfile(args.context, "test_token_123");
+        // ... then the page builds its picture, which needs the profile too.
+        const page = await loadWorkspacePicture(args);
+        expect(page.userProfile).toEqual(rootProfile);
+      });
+      expect(profileCalls()).toHaveLength(1);
+    });
+
+    it("reads again after a write in the same request", async () => {
+      await runWithRequestId("req-write-1", async () => {
+        await readProfile();
+        await backendFetch("/user-profile", {
+          accessToken: "test_token_123",
+          method: "PATCH",
+          body: {},
+          schema: null,
+          allowEmpty: true,
+        });
+        await readProfile();
+      });
+      expect(profileCalls()).toHaveLength(2);
+    });
+
+    it("tries again after a failed read instead of keeping the failure", async () => {
+      globalThis.fetch = vi
+        .fn()
+        .mockImplementationOnce(() => Promise.resolve(jsonResponse({ message: "no" }, 404)))
+        .mockImplementation((url: string) => routeBackend(url));
+      await runWithRequestId("req-fail-1", async () => {
+        await expect(readProfile()).rejects.toMatchObject({ kind: "not-found" });
+        await expect(readProfile()).resolves.toEqual(profileFixture);
+      });
+      expect(profileCalls()).toHaveLength(2);
+    });
+
+    it("never shares a read between two requests, even with the same request id", async () => {
+      await runWithRequestId("req-same-id", readProfile);
+      await runWithRequestId("req-same-id", readProfile);
+      expect(profileCalls()).toHaveLength(2);
+    });
+
+    it("does not share between different access tokens", async () => {
+      await runWithRequestId("req-tokens-1", async () => {
+        await readProfile();
+        await backendFetch("/user-profile", { accessToken: "other", schema: UserProfileResponse });
+      });
+      expect(profileCalls()).toHaveLength(2);
+    });
   });
 
   it("returns the empty snapshot without fetching when there is no user", async () => {

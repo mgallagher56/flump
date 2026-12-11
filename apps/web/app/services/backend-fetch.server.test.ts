@@ -392,15 +392,19 @@ describe("backendFetch retries and shared reads", () => {
   it("clears only the writing request's shared reads", async () => {
     const release = heldAnswers({ firstName: "Sam" });
     // Every call reaches fetch synchronously, so all are queued before anything is released.
-    const otherFirst = inRequest("req-other", () => profileRead());
-    const write = inRequest("req-writer", () =>
-      backendFetch("/accounts", { accessToken: "t", schema: anyJson, method: "POST", body: {} }),
-    );
-    const otherSecond = inRequest("req-other", () => profileRead());
+    let write: Promise<unknown> = Promise.resolve();
+    const other = inRequest("req-other", () => {
+      const first = profileRead();
+      write = inRequest("req-writer", () =>
+        backendFetch("/accounts", { accessToken: "t", schema: anyJson, method: "POST", body: {} }),
+      );
+      const second = profileRead();
+      return Promise.all([first, second]);
+    });
     for (const go of release) {
       go();
     }
-    await Promise.all([otherFirst, write, otherSecond]);
+    await Promise.all([other, write]);
     // The other request's two reads shared one call; the write did not clear it.
     expect(calledFor("/user-profile")).toBe(1);
   });
@@ -432,12 +436,15 @@ describe("backendFetch retries and shared reads", () => {
     expect(calledFor("/user-profile")).toBe(4);
   });
 
-  it("does not reuse a read once it has settled, even in the same request", async () => {
+  it("reuses a settled read later in the same request, never in another request", async () => {
     fetchMock.mockImplementation(async () => json({ firstName: "Sam" }));
     await inRequest("req-later", async () => {
       await profileRead();
-      await profileRead();
+      expect(await profileRead()).toEqual({ firstName: "Sam" });
     });
+    expect(calledFor("/user-profile")).toBe(1);
+    // A new request with the same (client-supplied) id has a memo of its own.
+    await inRequest("req-later", () => profileRead());
     expect(calledFor("/user-profile")).toBe(2);
   });
 

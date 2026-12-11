@@ -32,6 +32,13 @@ export function resolveRequestId(headers: HeaderBag): string {
   return randomUUID();
 }
 
+/** One shared backend read of the current request (`services/backend-client.server.ts`). */
+export interface RequestMemoEntry {
+  accessToken: string;
+  schema: unknown;
+  promise: Promise<unknown>;
+}
+
 interface RequestContext {
   requestId: string;
   /**
@@ -39,6 +46,12 @@ interface RequestContext {
    * signed client-IP header on backend calls (BE-07, M9; `services/client-ip.server.ts`).
    */
   clientIp?: string;
+  /**
+   * Backend reads answered once per incoming request (`services/backend-client.server.ts`). It
+   * lives in the request's own store, so it goes when the request ends and is never shared with
+   * another request, even one that sent the same `x-request-id`.
+   */
+  memo: Map<string, RequestMemoEntry>;
 }
 
 /**
@@ -66,7 +79,15 @@ export function runWithRequestId<T>(
   fn: () => T,
   extra: { clientIp?: string } = {},
 ): T {
-  return storage().run({ requestId, ...(extra.clientIp && { clientIp: extra.clientIp }) }, fn);
+  return storage().run(
+    { requestId, memo: new Map(), ...(extra.clientIp && { clientIp: extra.clientIp }) },
+    fn,
+  );
+}
+
+/** The current request's memo of backend reads, or `undefined` outside a request. */
+export function getRequestMemo(): Map<string, RequestMemoEntry> | undefined {
+  return storage().getStore()?.memo;
 }
 
 /** The current request's client address, or `undefined` outside a request or when unknown. */
