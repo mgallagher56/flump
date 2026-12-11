@@ -9550,7 +9550,8 @@
                                 "kind_not_available",
                                 "fields_on_delete",
                                 "has_receipt",
-                                "references_staged_add"
+                                "references_staged_add",
+                                "entry_linked"
                               ],
                               "type": "string"
                             },
@@ -10045,7 +10046,8 @@
                               "kind_not_available",
                               "fields_on_delete",
                               "has_receipt",
-                              "references_staged_add"
+                              "references_staged_add",
+                              "entry_linked"
                             ],
                             "type": "string"
                           },
@@ -10469,7 +10471,8 @@
                               "kind_not_available",
                               "fields_on_delete",
                               "has_receipt",
-                              "references_staged_add"
+                              "references_staged_add",
+                              "entry_linked"
                             ],
                             "type": "string"
                           },
@@ -10915,7 +10918,8 @@
                               "kind_not_available",
                               "fields_on_delete",
                               "has_receipt",
-                              "references_staged_add"
+                              "references_staged_add",
+                              "entry_linked"
                             ],
                             "type": "string"
                           },
@@ -11438,7 +11442,8 @@
                               "kind_not_available",
                               "fields_on_delete",
                               "has_receipt",
-                              "references_staged_add"
+                              "references_staged_add",
+                              "entry_linked"
                             ],
                             "type": "string"
                           },
@@ -11453,7 +11458,7 @@
                                   "type": ["string", "number", "boolean", "null"]
                                 },
                                 "format": {
-                                  "enum": ["text", "money", "date", "number"],
+                                  "enum": ["text", "money", "date", "number", "entries"],
                                   "type": "string"
                                 },
                                 "name": {
@@ -11794,7 +11799,8 @@
                               "kind_not_available",
                               "fields_on_delete",
                               "has_receipt",
-                              "references_staged_add"
+                              "references_staged_add",
+                              "entry_linked"
                             ],
                             "type": "string"
                           },

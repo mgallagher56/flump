@@ -63,6 +63,23 @@ export const UpdateInvoicingSettingsRequest = z.strictObject({
 });
 export type UpdateInvoicingSettingsRequest = z.infer<typeof UpdateInvoicingSettingsRequest>;
 
+/**
+ * The invoicing settings an agent may propose changes to in a change set: the form's own schema
+ * with the business name, email, address and VAT number refused. Those say who the user is on
+ * every invoice, so only the user changes them (owner decision pending; the recommended option).
+ * A refused field fails on its own key (`invalid_fields` naming it), never as an unknown key.
+ * To let agents change them, use UpdateInvoicingSettingsRequest in its place.
+ */
+export const AgentUpdateInvoicingSettingsRequest = UpdateInvoicingSettingsRequest.extend({
+  businessName: z.never().optional(),
+  businessAddress: z.never().optional(),
+  businessEmail: z.never().optional(),
+  vatNumber: z.never().optional(),
+});
+export type AgentUpdateInvoicingSettingsRequest = z.infer<
+  typeof AgentUpdateInvoicingSettingsRequest
+>;
+
 export const WorkLogEntryDto = z.strictObject({
   id: Uuid,
   date: IsoDate,

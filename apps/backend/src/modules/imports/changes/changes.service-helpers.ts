@@ -9,11 +9,15 @@ import {
 } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z, ZodError } from "zod";
-import { STAGED_REF_PREFIX } from "../../../changes/change-handler";
-import type { ChangeHandler, FieldsRefusal } from "../../../changes/change-handler";
+import {
+  changeRefusalOf,
+  newChangeScope,
+  STAGED_REF_PREFIX,
+} from "../../../changes/change-handler";
+import type { ChangeHandler, ChangeScope, FieldsRefusal } from "../../../changes/change-handler";
 import { handlerFor } from "../../../changes/change-registry";
 import type { ChangeHandlers } from "../../../changes/change-registry";
-import { isIntegrityViolation } from "../../../changes/dry-run";
+import { isIntegrityViolation, isUniqueViolation } from "../../../changes/dry-run";
 import type {
   JsonObject,
   JsonValue,
@@ -158,10 +162,15 @@ export async function validateChanges(
       c.action === "add" ? [targetKey(c.kind, c.ref)] : [],
     ),
   );
+  const links: Links = { claimed: new Set(), deleted: new Set() };
+  for (const change of existing) {
+    noteLinks(handlers, change, links);
+  }
   const accepted: Array<StagedChange> = [];
   const errors: Array<ChangeError> = [];
   for (const row of incoming) {
-    const result = await validateOne(handlers, m, userId, row, refs, targets, stagedAdds);
+    const valid = await validateOne(handlers, m, userId, row, refs, targets, stagedAdds);
+    const result = "code" in valid ? valid : (linkError(handlers, valid, links) ?? valid);
     if ("code" in result) {
       errors.push(result);
       continue;
@@ -170,9 +179,75 @@ export async function validateChanges(
     if (result.targetId) {
       targets.add(targetKey(result.kind, result.targetId));
     }
+    noteLinks(handlers, result, links);
     accepted.push(result);
   }
   return { accepted, errors };
+}
+
+/**
+ * The records the change set's id fields name (`work_log:<id>` for an invoice's entries) and the
+ * records it deletes. A record is named by one change at most (an entry is on one invoice), and a
+ * record the set deletes is never named, since the commit saves the delete first.
+ */
+interface Links {
+  claimed: Set<string>;
+  deleted: Set<string>;
+}
+
+/** The `kind:id` keys a change's id fields name, with the field naming each. */
+function namedLinks(
+  handlers: ChangeHandlers,
+  change: StagedChange,
+): Array<{ key: string; field: string }> {
+  if (change.action === "delete") {
+    return [];
+  }
+  const handler = handlerFor(handlers, change.kind);
+  return Object.entries(handler?.idFields ?? {}).flatMap(([field, kind]) => {
+    const value = change.fields?.[field];
+    return Array.isArray(value)
+      ? [...new Set(value.map(String))].map((id) => ({ key: targetKey(kind, id), field }))
+      : [];
+  });
+}
+
+function noteLinks(handlers: ChangeHandlers, change: StagedChange, links: Links): void {
+  for (const { key } of namedLinks(handlers, change)) {
+    links.claimed.add(key);
+  }
+  if (change.action === "delete" && change.targetId) {
+    links.deleted.add(targetKey(change.kind, change.targetId));
+  }
+}
+
+/**
+ * The row error for an accepted change that clashes with another change of the set over a linked
+ * record: a second claim of an entry (entry_linked), a claim of an entry the set deletes
+ * (invalid_fields, as the commit would refuse it), or the delete of an entry the set claims
+ * (locked: the entry would be on an invoice). Null when there is no clash.
+ */
+function linkError(
+  handlers: ChangeHandlers,
+  change: StagedChange,
+  links: Links,
+): ChangeError | null {
+  for (const { key, field } of namedLinks(handlers, change)) {
+    if (links.claimed.has(key)) {
+      return { ref: change.ref, code: "entry_linked", field };
+    }
+    if (links.deleted.has(key)) {
+      return { ref: change.ref, code: "invalid_fields", field };
+    }
+  }
+  if (
+    change.action === "delete" &&
+    change.targetId &&
+    links.claimed.has(targetKey(change.kind, change.targetId))
+  ) {
+    return { ref: change.ref, code: "locked" };
+  }
+  return null;
 }
 
 /** The row error for a domain refusal of a change's fields. */
@@ -334,9 +409,14 @@ async function checkChange(
   userId: string,
   handler: ChangeHandler,
   change: StagedChange,
+  scope: ChangeScope,
 ): Promise<ChangeStatus> {
   if (change.action === "add" || !change.targetId) {
-    return { status: "ready", current: null };
+    const refused =
+      change.action === "add" ? await recheckOf(m, userId, handler, change, scope) : null;
+    return refused
+      ? { status: "conflict", code: refused.code ?? "invalid_fields", current: null }
+      : { status: "ready", current: null };
   }
   const load = await handler.loadForStage(m, userId, change.targetId);
   if (!load) {
@@ -351,7 +431,23 @@ async function checkChange(
   if (change.action === "delete" && load.refusesDelete) {
     return { status: "blocked", code: load.refusesDelete, current: load.prior };
   }
+  const refused =
+    change.action === "edit" ? await recheckOf(m, userId, handler, change, scope) : null;
+  if (refused) {
+    return { status: "conflict", code: refused.code ?? "invalid_fields", current: load.prior };
+  }
   return { status: "ready", current: load.prior };
+}
+
+/** A rule checked at staging that no longer holds (see ChangeHandler.recheck), or null. */
+async function recheckOf(
+  m: EntityManager,
+  userId: string,
+  handler: ChangeHandler,
+  change: StagedChange,
+  scope: ChangeScope,
+): Promise<FieldsRefusal | null> {
+  return handler.recheck ? handler.recheck(m, userId, change, scope) : null;
 }
 
 const requireHandler = (handlers: ChangeHandlers, kind: string): ChangeHandler => {
@@ -371,18 +467,20 @@ export async function previewChanges(
   changes: ReadonlyArray<StagedChange>,
 ): Promise<Array<ChangePreview>> {
   const out: Array<ChangePreview> = [];
+  // Every row of the set, as the page shows them all (the user ticks some): a draft's totals read
+  // the set's work log edits, and a second claim of an entry is flagged.
+  const scope = newChangeScope(changes);
   for (const change of changes) {
     const handler = requireHandler(handlers, change.kind);
-    const check = await checkChange(m, userId, handler, change);
+    const check = await checkChange(m, userId, handler, change, scope);
     // An add whose fields no longer parse is refused at commit (invalid_fields), not here.
     const parsedAdd = change.action === "add" ? handler.addSchema?.safeParse(change.fields) : null;
     const possibleDuplicate = parsedAdd?.success
       ? await handler.findDuplicate(m, userId, parsedAdd.data)
       : false;
-    const context =
-      change.action !== "delete" && handler.reviewContext
-        ? await handler.reviewContext(m, userId, change, check.current)
-        : null;
+    const context = handler.reviewContext
+      ? await handler.reviewContext(m, userId, change, check.current, scope)
+      : null;
     const projection = handler.project(change, check.current, context);
     out.push({
       ref: change.ref,
@@ -416,8 +514,17 @@ function refusalCode(error: unknown): ChangeValidationCode | null {
   if (error instanceof NotFoundException) {
     return "target_not_found";
   }
+  // A work log entry another invoice took between the check and the write.
+  const marked = changeRefusalOf(error);
+  if (marked) {
+    return marked;
+  }
   if (error instanceof ConflictException) {
     return "locked";
+  }
+  // Another request saved a row with the same unique value first (an invoice number): a race.
+  if (isUniqueViolation(error)) {
+    return "stale_target";
   }
   // A domain rule the staging check passed refuses the fields now (another line took the link).
   if (error instanceof ZodError || error instanceof BadRequestException) {
@@ -472,8 +579,15 @@ export async function applyChanges(
   ticked: ReadonlyArray<StagedChange>,
 ): Promise<Array<UndoEntry>> {
   const conflicts: Array<{ ref: string; code: ChangeValidationCode }> = [];
+  const scope = newChangeScope(ticked);
   for (const change of ticked) {
-    const check = await checkChange(m, userId, requireHandler(handlers, change.kind), change);
+    const check = await checkChange(
+      m,
+      userId,
+      requireHandler(handlers, change.kind),
+      change,
+      scope,
+    );
     if (check.status !== "ready") {
       conflicts.push({ ref: change.ref, code: check.code });
     }
@@ -498,7 +612,14 @@ export async function applyChanges(
       throw importConflict([{ ref: change.ref, code }]);
     }
   }
-  return undo;
+  // Once every write is done: a record a later change of the commit wrote again takes its version
+  // from the end of the commit, so its undo does not read the commit's own writes as a change.
+  const settled: Array<UndoEntry> = [];
+  for (const entry of undo) {
+    const handler = requireHandler(handlers, entry.kind);
+    settled.push(handler.settleUndo ? await handler.settleUndo(m, userId, entry) : entry);
+  }
+  return settled;
 }
 
 /**

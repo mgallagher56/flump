@@ -209,7 +209,11 @@ export function daysLeft(expiresAt: string, now: Date = new Date()): number {
 export type ChangeAction = "add" | "edit" | "delete";
 type ChangeStatus = "ready" | "conflict" | "blocked";
 export type ReviewValue = string | number | boolean | null;
-export type ReviewFormat = "text" | "money" | "date" | "number";
+/**
+ * `entries`: a draft invoice's work log entries, one per line, each a YYYY-MM-DD date, a space and
+ * the start of the entry's description.
+ */
+export type ReviewFormat = "text" | "money" | "date" | "number" | "entries";
 
 export interface ChangeField {
   name: string;
@@ -396,9 +400,25 @@ export function formatReviewValue(
     return new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(value);
   }
   if (format === "date" && typeof value === "string") {
-    const m = CALENDAR_DATE.exec(value);
-    const month = m ? MONTH_NAMES[Number(m[2]) - 1] : undefined;
-    return m && month ? `${Number(m[3])} ${month} ${m[1]}` : value;
+    return calendarDate(value);
+  }
+  if (format === "entries" && typeof value === "string") {
+    // One entry per line (the cell keeps line breaks): its date in full, then its description.
+    return value
+      .split("\n")
+      .map((line) => {
+        const [date = "", ...words] = line.split(" ");
+        const description = words.join(" ");
+        return CALENDAR_DATE.test(date) ? `${calendarDate(date)}: ${description}` : line;
+      })
+      .join("\n");
   }
   return String(value);
+}
+
+/** A YYYY-MM-DD date in full (5 April 2027), read without a time zone; other text as it is. */
+function calendarDate(value: string): string {
+  const m = CALENDAR_DATE.exec(value);
+  const month = m ? MONTH_NAMES[Number(m[2]) - 1] : undefined;
+  return m && month ? `${Number(m[3])} ${month} ${m[1]}` : value;
 }

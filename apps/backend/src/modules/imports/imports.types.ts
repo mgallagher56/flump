@@ -142,7 +142,7 @@ export interface ChangePreview {
     name: string;
     before: string | number | boolean | null;
     after: string | number | boolean | null;
-    format: "text" | "money" | "date" | "number";
+    format: "text" | "money" | "date" | "number" | "entries";
   }>;
 }
 

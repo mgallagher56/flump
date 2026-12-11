@@ -76,7 +76,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "list_invoices",
     kind: "read",
     description:
-      "Your invoices: number, status, dates, totals and the work log entries on each. Client email addresses and postal addresses are never sent.",
+      "Your invoices: number, status, dates, VAT rate, totals and the work log entries on each. Client names are sent only with full read access. Client email addresses, postal addresses and notes are never sent.",
   },
   {
     name: "get_retirement_picture",
@@ -118,7 +118,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "stage_changes",
     kind: "stage",
     description:
-      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries and draft invoices, and changes to your invoicing settings, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot issue, send or mark an invoice paid.",
+      "Proposes adding, changing or deleting your work log entries, Self Assessment records, budget entries and draft invoices, and changes to your invoicing settings, for you to review. It saves nothing: you tick the changes and save them in Flump, and you confirm any delete yourself. It cannot issue, send, mark paid or void an invoice.",
   },
   {
     name: "get_import_status",

@@ -144,6 +144,42 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
   return out;
 }
 
+const trimmedText = (value: JsonValue | undefined) =>
+  typeof value === "string" ? value.trim() : null;
+
+/** A work log entry's values as a staged edit would leave them. */
+export interface StagedWorkLogValues {
+  date: string | null;
+  description: string | null;
+  hoursWorked: number;
+  amount: number;
+}
+
+/**
+ * The values a staged work log edit leaves on its entry, as the write would store them (the
+ * amount worked out again from the hours and rate when either is edited, as the form does), or
+ * null for a change that is not a work log edit. A draft invoice's review totals read these for an
+ * entry the same change set edits, since the commit saves work log changes before invoices.
+ */
+export function stagedWorkLogValues(change: StagedChange): StagedWorkLogValues | null {
+  if (change.kind !== "work_log" || change.action !== "edit" || !change.targetId) {
+    return null;
+  }
+  const fields = change.fields ?? {};
+  const prior = change.prior ?? {};
+  const hoursWorked = numberOr(fields.hoursWorked, prior.hoursWorked);
+  const amount =
+    "hoursWorked" in fields || "hourlyRate" in fields
+      ? calculateWorkLogAmount(hoursWorked, numberOr(fields.hourlyRate, prior.hourlyRate))
+      : numberOr(prior.amount, 0);
+  return {
+    date: trimmedText(fields.date ?? prior.date),
+    description: trimmedText(fields.description ?? prior.description),
+    hoursWorked,
+    amount,
+  };
+}
+
 export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
   kind: "work_log",
   shortIdKind: "wl",

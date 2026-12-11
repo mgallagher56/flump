@@ -2,7 +2,12 @@ import type { ChangeAction, ChangeKind } from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
 import type { EntityManager } from "typeorm";
 import type { z } from "zod";
-import type { JsonObject, JsonValue, StagedChange } from "../entities/import-batch.entity";
+import type {
+  JsonObject,
+  JsonValue,
+  StagedChange,
+  UndoEntry,
+} from "../entities/import-batch.entity";
 
 /**
  * Marks an id in an id field (see `ChangeHandler.idFields`) that the MCP adapter could not resolve
@@ -26,15 +31,48 @@ export interface StageLoad {
   refusesDelete?: "has_receipt";
 }
 
+/** The refusal codes a domain write can name itself (see withChangeRefusal). */
+export type DomainRefusalCode = "entry_linked";
+
+/** The errors marked by withChangeRefusal, with their codes. */
+const changeRefusals = new WeakMap<Error, DomainRefusalCode>();
+
+/**
+ * Marks a domain error with the change-set refusal code it means, so a commit can tell the user
+ * why (a work log entry another invoice holds) instead of the generic `locked`. The error stays
+ * the same class with the same HTTP body: the route's answer does not change.
+ */
+export function withChangeRefusal<E extends Error>(error: E, code: DomainRefusalCode): E {
+  changeRefusals.set(error, code);
+  return error;
+}
+
+/** The refusal code withChangeRefusal put on an error, or null. */
+export function changeRefusalOf(error: unknown): DomainRefusalCode | null {
+  return error instanceof Error ? (changeRefusals.get(error) ?? null) : null;
+}
+
 /**
  * A domain rule that refuses an add's or an edit's fields; `field` is a schema key, never a value.
- * `code` is the row error when it is not `invalid_fields`: the record moved on (stale_target) or a
- * rule holds it now (locked).
+ * `code` is the row error when it is not `invalid_fields`: the record moved on (stale_target), a
+ * rule holds it now (locked), or a work log entry it names is on another invoice (entry_linked).
  */
 export interface FieldsRefusal {
   field?: string;
-  code?: "stale_target" | "locked";
+  code?: "stale_target" | "locked" | DomainRefusalCode;
 }
+
+/**
+ * What review and commit share across the rows of one call: every change being reviewed (or
+ * committed). Built afresh for each call and used only before anything is written, so a handler
+ * may key reads its rows share on the scope object (the invoicing settings read once, every work
+ * log entry the invoices name read in one query).
+ */
+export interface ChangeScope {
+  readonly changes: ReadonlyArray<StagedChange>;
+}
+
+export const newChangeScope = (changes: ReadonlyArray<StagedChange>): ChangeScope => ({ changes });
 
 export type ReviewValue = string | number | boolean | null;
 
@@ -42,7 +80,7 @@ export interface ReviewField {
   name: string;
   before: ReviewValue;
   after: ReviewValue;
-  format: "text" | "money" | "date" | "number";
+  format: "text" | "money" | "date" | "number" | "entries";
 }
 
 interface ReviewProjection {
@@ -105,6 +143,18 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
       | { action: "add"; fields: Add }
       | { action: "edit"; targetId: string; fields: Edit; expected: Date; prior: JsonObject },
   ): Promise<FieldsRefusal | null>;
+  /**
+   * Optional: a rule staging checked that can stop holding after it, because it reads other rows
+   * (a work log entry put on another invoice since, or named by two invoices of the change set).
+   * Review and commit call it for adds and edits, before anything is written, so review flags the
+   * row and the commit refuses it up front rather than failing part way. Reads only.
+   */
+  recheck?(
+    em: EntityManager,
+    userId: string,
+    change: StagedChange,
+    scope: ChangeScope,
+  ): Promise<FieldsRefusal | null>;
   /** True when the user already has a record that looks like this add. */
   findDuplicate(em: EntityManager, userId: string, fields: Add): Promise<boolean>;
   applyAdd(
@@ -143,18 +193,27 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
     id: string,
     expected: Date,
   ): Promise<{ snapshot: Snap }>;
+  /**
+   * Optional: called on each of this kind's undo entries once the commit's last write is done, in
+   * the commit's transaction. A record that later changes of the same commit write again (saving
+   * a new draft moves the invoicing settings on) takes its version from here, so its undo does not
+   * read the commit's own writes as a change made since.
+   */
+  settleUndo?(em: EntityManager, userId: string, entry: UndoEntry): Promise<UndoEntry>;
   /** Puts a deleted record back with its id and creation time; `kept` when the id exists again. */
   restore(em: EntityManager, userId: string, snapshot: Snap): Promise<"restored" | "kept">;
   /**
    * Optional: figures the review page shows that the staged fields alone cannot give (an invoice's
    * totals from the work log entries it names). Reads the user's own records only; never writes.
-   * Called for adds and edits when the review page is built, and passed to `project`.
+   * Called for every change when the review page is built, and passed to `project`; reads shared
+   * by the rows are keyed on the scope.
    */
   reviewContext?(
     em: EntityManager,
     userId: string,
     change: StagedChange,
     current: JsonObject | null,
+    scope: ChangeScope,
   ): Promise<JsonObject | null>;
   /** The review page's view of a change; a delete's title comes from the live record. */
   project(

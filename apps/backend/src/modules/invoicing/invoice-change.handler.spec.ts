@@ -2,10 +2,12 @@ import { etagFor } from "@flump/api-contract";
 import { PreconditionFailedException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { newChangeScope } from "../../changes/change-handler";
 import type { StagedChange } from "../../entities/import-batch.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { invoiceHandler } from "./invoice-change.handler";
-import { numberWouldRepeat } from "./invoice-writes";
+import { defaultDueDate, numberWouldRepeat } from "./invoice-writes";
 import { ABSENT_VERSION, invoicingSettingsHandler } from "./invoicing-settings-change.handler";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -16,6 +18,13 @@ const validAdd = {
   clientName: "Acme Ltd",
   issueDate: "2026-02-01",
 };
+
+describe("draft invoice commit order", () => {
+  it("saves drafts after work log changes (0) and after the invoicing settings", () => {
+    expect(invoiceHandler.commitOrder).toBeGreaterThan(0);
+    expect(invoicingSettingsHandler.commitOrder ?? 0).toBeLessThan(invoiceHandler.commitOrder ?? 0);
+  });
+});
 
 describe("draft invoice change schemas (the app's own strict request schemas)", () => {
   it.each(["userId", "status", "invoiceNumber", "paidDate", "taxRecordId", "total"])(
@@ -42,6 +51,18 @@ describe("draft invoice change schemas (the app's own strict request schemas)", 
   it("names the work log ids an agent sends as an id field of the work log kind", () => {
     expect(invoiceHandler.idFields).toEqual({ workLogEntryIds: "work_log" });
     expect(invoiceHandler.shortIdKind).toBe("inv");
+  });
+});
+
+describe("defaultDueDate (calendar arithmetic, no clock)", () => {
+  it.each([
+    // [issue date, terms, due date], by hand on the calendar
+    ["2026-02-01", 30, "2026-03-03"], // February 2026 has 28 days: 27 left + 3 into March
+    ["2026-12-15", 30, "2027-01-14"], // 16 days to 31 Dec, 14 into January
+    ["2028-02-28", 1, "2028-02-29"], // 2028 is a leap year
+    ["2026-03-29", 0, "2026-03-29"], // no terms: the issue date (also the day the clocks change)
+  ] as const)("%s plus %i days is %s", (issue, terms, due) => {
+    expect(defaultDueDate(issue, terms)).toBe(due);
   });
 });
 
@@ -115,6 +136,47 @@ describe("invoiceHandler.project", () => {
     ]);
   });
 
+  it("shows the entries a draft holds before and after an edit that swaps one, at the same count", () => {
+    const change: StagedChange = {
+      ref: "e",
+      kind: "invoice",
+      action: "edit",
+      targetId: uuid(9),
+      fields: { workLogEntryIds: [uuid(1), uuid(3)] },
+      prior: live,
+    };
+    const out = invoiceHandler.project(change, live, {
+      entriesBefore: "2026-01-20 Design work\n2026-01-21 Logo sketches",
+      entriesAfter: "2026-01-20 Design work\n2026-02-03 Build the API",
+      lineCount: 2,
+      subtotal: 427.75,
+      vatAmount: 0,
+      total: 427.75,
+    });
+    expect(out.fields.slice(0, 2)).toEqual([
+      {
+        name: "workLogEntries",
+        before: "2026-01-20 Design work\n2026-01-21 Logo sketches",
+        after: "2026-01-20 Design work\n2026-02-03 Build the API",
+        format: "entries",
+      },
+      { name: "lineCount", before: 2, after: 2, format: "number" },
+    ]);
+    const deleted = invoiceHandler.project(
+      { ...change, action: "delete", fields: undefined },
+      live,
+      {
+        entriesBefore: "2026-01-20 Design work",
+      },
+    );
+    expect(deleted.fields.find((f) => f.name === "workLogEntries")).toEqual({
+      name: "workLogEntries",
+      before: "2026-01-20 Design work",
+      after: null,
+      format: "entries",
+    });
+  });
+
   it("leaves totals out of an edit that changes neither entries nor VAT", () => {
     const change: StagedChange = {
       ref: "e",
@@ -127,6 +189,113 @@ describe("invoiceHandler.project", () => {
     expect(invoiceHandler.project(change, live, null).fields).toEqual([
       { name: "notes", before: null, after: "Pay by transfer", format: "text" },
     ]);
+  });
+});
+
+const workLog = (n: number, hoursWorked: number, amount: number) =>
+  Object.assign(new WorkLogEntry(), {
+    id: uuid(n),
+    invoiceId: null,
+    hoursWorked,
+    amount,
+    date: "2026-01-20",
+    description: `Entry ${n}`,
+  });
+
+const addOf = (ref: string, ids: Array<string>): StagedChange => ({
+  ref,
+  kind: "invoice",
+  action: "add",
+  fields: { workLogEntryIds: ids, clientName: "Acme Ltd", issueDate: "2026-02-01" },
+});
+
+describe("invoiceHandler.reviewContext (one scope per review)", () => {
+  it("reads the entries of every invoice row in one query and the settings once", async () => {
+    const rows = [workLog(1, 2, 80), workLog(2, 1.5, 60), workLog(3, 1, 40)];
+    const find = vi.fn(async () => rows);
+    const findOne = vi.fn(async () => settingsRow({ defaultPaymentTermsDays: 14 }));
+    const getRepository = vi.fn((entity: unknown) =>
+      entity === InvoicingSettings ? { findOne } : entity === WorkLogEntry ? { find } : {},
+    );
+    const manager: EntityManager = Object.assign(Object.create(null), { getRepository });
+    const adds: Array<StagedChange> = [1, 2, 3].map((n) => ({
+      ref: `a${n}`,
+      kind: "invoice",
+      action: "add",
+      fields: { workLogEntryIds: [uuid(n)], clientName: "Acme Ltd", issueDate: "2026-02-01" },
+    }));
+    const scope = newChangeScope(adds);
+    const contexts = [];
+    for (const change of adds) {
+      contexts.push(await invoiceHandler.reviewContext?.(manager, OWNER, change, null, scope));
+    }
+    expect(find).toHaveBeenCalledTimes(1);
+    expect(findOne).toHaveBeenCalledTimes(1);
+    // By hand: 1 Feb 2026 + 14 days of payment terms = 15 Feb 2026; each draft holds one entry.
+    expect(contexts.map((c) => [c?.dueDate, c?.subtotal, c?.entriesAfter])).toEqual([
+      ["2026-02-15", 80, "2026-01-20 Entry 1"],
+      ["2026-02-15", 60, "2026-01-20 Entry 2"],
+      ["2026-02-15", 40, "2026-01-20 Entry 3"],
+    ]);
+  });
+
+  it("rechecks entries at review and commit: gone, on another invoice, or named by an earlier row", async () => {
+    const free = workLog(1, 1, 10);
+    const taken = Object.assign(workLog(2, 1, 10), { invoiceId: uuid(50) });
+    const find = vi.fn(async () => [free, taken]);
+    const getRepository = vi.fn(() => ({ find }));
+    const manager: EntityManager = Object.assign(Object.create(null), { getRepository });
+    const rows = [
+      addOf("first", [uuid(1)]),
+      addOf("second", [uuid(1)]),
+      addOf("other", [uuid(2)]),
+      addOf("gone", [uuid(3)]),
+    ];
+    const scope = newChangeScope(rows);
+    const out = [];
+    for (const row of rows) {
+      out.push(await invoiceHandler.recheck?.(manager, OWNER, row, scope));
+    }
+    expect(out).toEqual([
+      null,
+      { field: "workLogEntryIds", code: "entry_linked" },
+      { field: "workLogEntryIds", code: "entry_linked" },
+      { field: "workLogEntryIds" },
+    ]);
+    // An edit of the draft that already holds the entry is fine.
+    const own: StagedChange = {
+      ref: "own",
+      kind: "invoice",
+      action: "edit",
+      targetId: uuid(50),
+      fields: { workLogEntryIds: [uuid(2)] },
+    };
+    expect(await invoiceHandler.recheck?.(manager, OWNER, own, newChangeScope([own]))).toBeNull();
+  });
+
+  it("cuts a long description and keeps each entry on one line", async () => {
+    const long = Object.assign(workLog(1, 1, 10), {
+      description: "Design\nwork for the new   website, phase two of three",
+    });
+    const find = vi.fn(async () => [long]);
+    const getRepository = vi.fn(() => ({ find, findOne: vi.fn(async () => null) }));
+    const manager: EntityManager = Object.assign(Object.create(null), { getRepository });
+    const change: StagedChange = {
+      ref: "a",
+      kind: "invoice",
+      action: "add",
+      fields: { workLogEntryIds: [uuid(1)], clientName: "Acme Ltd", issueDate: "2026-02-01" },
+    };
+    const context = await invoiceHandler.reviewContext?.(
+      manager,
+      OWNER,
+      change,
+      null,
+      newChangeScope([change]),
+    );
+    // Spaces collapse to one: "Design work for the new website, phase two of three" (51
+    // characters). Its first 39 end "phase " (the trailing space dropped), then an ellipsis.
+    expect(context?.entriesAfter).toBe("2026-01-20 Design work for the new website, phase…");
   });
 });
 
@@ -157,6 +326,28 @@ const em = (row: InvoicingSettings | null) => {
 };
 
 describe("invoicingSettingsHandler", () => {
+  it.each(["businessName", "businessEmail", "businessAddress", "vatNumber"])(
+    "refuses an agent's edit of %s on its own key (invalid_fields), even to clear it",
+    (key) => {
+      for (const value of ["Studio Ltd", null]) {
+        const parsed = invoicingSettingsHandler.editSchema?.safeParse({ [key]: value });
+        expect(parsed?.success).toBe(false);
+        expect(parsed?.error?.issues[0]?.path).toEqual([key]);
+        expect(parsed?.error?.issues[0]?.code).not.toBe("unrecognized_keys");
+      }
+    },
+  );
+
+  it("takes an agent's edit of the rate, numbering and payment terms", () => {
+    const fields = {
+      defaultHourlyRate: 50,
+      invoicePrefix: "ACME-",
+      nextInvoiceSequence: 9,
+      defaultPaymentTermsDays: 14,
+    };
+    expect(invoicingSettingsHandler.editSchema?.parse(fields)).toEqual(fields);
+  });
+
   it("is a singleton, edit only, applied first in a commit", () => {
     expect(invoicingSettingsHandler.singleton).toBe(true);
     expect(invoicingSettingsHandler.actions).toEqual(["edit"]);
@@ -199,7 +390,7 @@ describe("invoicingSettingsHandler", () => {
         manager,
         OWNER,
         OWNER,
-        { businessName: "New" },
+        { defaultPaymentTermsDays: 14 },
         ABSENT_VERSION,
       ),
     ).rejects.toBeInstanceOf(PreconditionFailedException);

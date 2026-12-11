@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { CHANGE_ROWS } from "../../fixtures";
+import { CHANGE_ROWS, INVOICE_ENTRY_SWAP } from "../../fixtures";
 import { initialChangeSelection } from "../../importModel";
 import { ChangeReviewTable } from "./ChangeReviewTable";
 import type { ChangeReviewTableProps } from "./ChangeReviewTable";
@@ -59,5 +59,14 @@ export const ChangedSinceOpened: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Changed since you opened this page")).toBeDefined();
+  },
+};
+
+/** A draft invoice edit that swaps an entry at the same count: the entries row shows the swap. */
+export const InvoiceEntrySwap: Story = {
+  args: { changes: [INVOICE_ENTRY_SWAP], ticked: new Set(["i3"]) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/3 February 2026: Build the API/)).toBeDefined();
   },
 };
