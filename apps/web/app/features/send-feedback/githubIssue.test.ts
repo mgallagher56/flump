@@ -5,7 +5,7 @@ import { GITHUB_ISSUE_LINK_MAX, GITHUB_NEW_ISSUE_URL, githubIssueLink } from "./
 const params = (link: string) => new URL(link).searchParams;
 
 describe("githubIssueLink", () => {
-  it("opens the repository's new issue page with the kind and message prefilled", () => {
+  it("opens the repository's new issue page with the kind and the owner's summary prefilled", () => {
     const link = githubIssueLink("bug", "The budget page does not load\nIt spins for ever.");
     expect(link.startsWith(`${GITHUB_NEW_ISSUE_URL}?`)).toBe(true);
     expect(GITHUB_NEW_ISSUE_URL).toBe("https://github.com/mgallagher56/flump/issues/new");
@@ -29,7 +29,7 @@ describe("githubIssueLink", () => {
     );
   });
 
-  it("uses the kind alone when the message is blank, and skips leading blank lines", () => {
+  it("uses the kind alone when the summary is blank, and skips leading blank lines", () => {
     expect(params(githubIssueLink("idea", "   ")).get("title")).toBe("Idea");
     expect(params(githubIssueLink("idea", "\n\nSecond line")).get("title")).toBe(
       "Idea: Second line",
@@ -38,15 +38,15 @@ describe("githubIssueLink", () => {
 
   it("keeps the link under the length GitHub accepts by shortening the body", () => {
     // 4,000 characters that each encode to 9 bytes (a three-byte character): far over the limit.
-    const message = "€".repeat(4000);
-    const link = githubIssueLink("bug", message);
+    const summary = "€".repeat(4000);
+    const link = githubIssueLink("bug", summary);
     expect(link.length).toBeLessThanOrEqual(GITHUB_ISSUE_LINK_MAX);
     const body = params(link).get("body") ?? "";
     expect(body.endsWith("…")).toBe(true);
     expect(body.length).toBeGreaterThan(100);
   });
 
-  it("leaves a short message whole", () => {
+  it("leaves a short summary whole", () => {
     expect(params(githubIssueLink("bug", "x".repeat(500))).get("body")).toBe("x".repeat(500));
   });
 });

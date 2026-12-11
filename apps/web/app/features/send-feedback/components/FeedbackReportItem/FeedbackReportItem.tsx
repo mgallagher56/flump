@@ -22,6 +22,7 @@ import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
 import { formatInviteDate } from "~/features/invites/inviteFormat";
 import { FEEDBACK_KIND_LABEL, githubIssueLink } from "../../githubIssue";
+import { sendFeedbackMessage } from "../SendFeedbackForm/SendFeedbackForm.styles";
 import {
   reportActions,
   reportControls,
@@ -31,7 +32,10 @@ import {
   reportLinksForm,
   reportMessage,
   reportMeta,
+  reportNote,
+  reportNoteLabel,
   reportSender,
+  reportSummaryGrid,
 } from "./FeedbackReportItem.styles";
 
 /** The inbox route, whose action sets the status and links and deletes a note. */
@@ -56,6 +60,12 @@ export const STATUS_SAVE_ERROR = "We could not save the status. Nothing has chan
 export const LINKS_SAVE_ERROR = "We could not save the links. Nothing has changed. Try again.";
 export const DELETE_ERROR = "We could not delete this feedback. It is still here. Try again.";
 
+export const PUBLIC_SUMMARY_HINT =
+  "Write it in your own words. Make GitHub issue uses only this and the kind, never the note or who sent it.";
+
+export const DELETE_DESCRIPTION =
+  "It is removed from the inbox for good. Notes are also deleted 12 months after they are sent. A linked GitHub issue or Trello card stays.";
+
 interface ActionResult {
   success: boolean;
   error?: string;
@@ -67,8 +77,9 @@ export interface FeedbackReportItemProps {
 
 /**
  * One note in the owner's inbox: what was sent, who sent it (their sign-in email, so he can reply
- * himself), its status, a prefilled GitHub "new issue" link (kind and message only) and the
- * GitHub issue and Trello card it is linked to. Each change sends the version it read (If-Match).
+ * himself), its status, a public summary he writes beside the note, a prefilled GitHub "new issue"
+ * link (kind and his summary only, never the sender's words: owner, 11 Dec 2026) and the GitHub
+ * issue and Trello card it is linked to. The summary is not stored: it lives in this row only. Each change sends the version it read (If-Match).
  * The status is sent only when Save status is pressed, so arrow keys on the closed select cannot
  * send several changes. Every control's name carries the note's kind and date, as each row has
  * the same controls.
@@ -83,6 +94,7 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
   const [trello, setTrello] = useState(report.trelloCardUrl ?? "");
   const [triedLinks, setTriedLinks] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [summary, setSummary] = useState("");
 
   // A saved change (here or elsewhere) reloads the inbox: show the status and links as saved. Adjusted
   // while rendering, as React advises for state that follows a prop, not in an effect.
@@ -130,6 +142,9 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
   const statusId = `feedback-${report.id}-status`;
   const githubId = `feedback-${report.id}-github`;
   const trelloId = `feedback-${report.id}-trello`;
+  const summaryId = `feedback-${report.id}-summary`;
+  const noteLabelId = `feedback-${report.id}-note`;
+  const summaryValue = summary.trim();
   const forThisNote = <VisuallyHidden>{` ${kind} note, ${date}`}</VisuallyHidden>;
 
   const saveStatus = (event: FormEvent) => {
@@ -175,7 +190,29 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
         </span>
       </div>
       <p className={reportSender()}>{report.senderEmail ?? "No email on record"}</p>
-      <p className={reportMessage()}>{report.message}</p>
+      <div className={reportSummaryGrid()}>
+        <div className={reportNote()}>
+          <p className={reportNoteLabel()} id={noteLabelId}>
+            Note as sent
+          </p>
+          <p aria-labelledby={noteLabelId} className={reportMessage()}>
+            {report.message}
+          </p>
+        </div>
+        <FormField hint={PUBLIC_SUMMARY_HINT} id={summaryId} label="Public summary">
+          {(field) => (
+            <textarea
+              aria-describedby={field.describedBy}
+              aria-labelledby={named(`${summaryId}-label`)}
+              className={sendFeedbackMessage()}
+              id={field.id}
+              rows={4}
+              value={summary}
+              onChange={(event) => setSummary(event.target.value)}
+            />
+          )}
+        </FormField>
+      </div>
 
       <form className={reportLinksForm()} noValidate onSubmit={saveStatus}>
         <div className={reportControls()}>
@@ -238,17 +275,32 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
             {saving ? "Saving…" : "Save links"}
             {forThisNote}
           </Button>
-          <Button asChild size="sm" variant="outline">
-            <a
-              href={githubIssueLink(report.kind, report.message)}
-              rel="noopener noreferrer"
-              target="_blank"
+          {summaryValue ? (
+            <Button asChild size="sm" variant="outline">
+              <a
+                href={githubIssueLink(report.kind, summaryValue)}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Make GitHub issue
+                <VisuallyHidden>{` ${kind} note, ${date} (opens in a new tab)`}</VisuallyHidden>
+                <Icon icon={ExternalLink} size="sm" />
+              </a>
+            </Button>
+          ) : (
+            // Off until the owner writes a public summary: the link never carries the note itself.
+            <Button
+              aria-describedby={`${summaryId}-hint`}
+              disabled
+              size="sm"
+              type="button"
+              variant="outline"
             >
               Make GitHub issue
-              <VisuallyHidden>{` ${kind} note, ${date} (opens in a new tab)`}</VisuallyHidden>
+              {forThisNote}
               <Icon icon={ExternalLink} size="sm" />
-            </a>
-          </Button>
+            </Button>
+          )}
           <Button size="sm" type="button" variant="dangerSubtle" onClick={() => setDeleting(true)}>
             <Icon icon={Trash2} size="sm" stamp="small" />
             Delete
@@ -259,7 +311,7 @@ export const FeedbackReportItem: FC<FeedbackReportItemProps> = ({ report }) => {
 
       <ConfirmDialog
         confirmLabel="Delete"
-        description="It is removed from the inbox for good. A linked GitHub issue or Trello card stays."
+        description={DELETE_DESCRIPTION}
         error={removeError}
         id={`delete-feedback-${report.id}`}
         open={deleting}

@@ -147,7 +147,7 @@ describe("PrivacyPage", () => {
       "Please leave out account numbers and amounts unless they help explain it, and leave out health details or anything else sensitive.",
     );
     expect(what).toContain(
-      "We may copy the words of a note, or a summary of it, into our list of planned work. We keep that list on GitHub (GitHub, Inc., a US company) and may later keep it on a public board. We first take out your name, your email address and anything else that identifies you.",
+      "We may write our own summary of a note in our list of planned work. We keep that list on GitHub (GitHub, Inc., a US company) and may later keep it on a public board. We first take out your name, your email address and anything else that identifies you.",
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain("invite records and notes you send from the app.");
@@ -183,10 +183,11 @@ describe("PrivacyPage", () => {
     expect(kept).toContain(
       "Invite records: for as long as you are in the test phase, then 30 days.",
     );
-    // Privacy notice 0.8 (owner, 11 December 2026): kept until the owner deletes a note or the
-    // account is erased; a financial reset keeps it (USER_DATA_REGISTRY reset "keep").
+    // Privacy notice 0.8 (owner, 11 December 2026, revised 11:15 PM): the retention purge deletes a
+    // note 12 months after created_at (retention.ts feedback_reports); the owner or erasure may
+    // delete it sooner; a financial reset keeps it (USER_DATA_REGISTRY reset "keep").
     expect(kept).toContain(
-      "Notes you send from the app: until we delete them or you delete your account. Deleting your financial data does not delete them. A copy already in our list of planned work stays, as it does not identify you.",
+      "Notes you send from the app: 12 months after you send them, or sooner if we delete them or you delete your account. Deleting your financial data does not delete them. A copy already in our list of planned work stays, as it does not identify you.",
     );
     expect(kept).toContain("Backups: any backup of the database is kept for a limited period.");
     expect(kept).not.toContain("35 days");
