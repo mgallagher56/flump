@@ -257,9 +257,11 @@ export const FLOWS: Array<Flow> = [
       // The dialog stays open for the next record, on the same source, with the focus on Name
       // (E38 S2); the second record is an expense, so its type changes.
       await actor.press(record.getByRole("button", { name: "Add and start another" }));
-      await expect(record.getByRole("status")).toHaveText(
-        "Design work added. Add the next record.",
-      );
+      // The dialog has two live regions (this saved line and the receipt picker's), so pick the
+      // saved line by its words; the exact text is still asserted.
+      await expect(
+        record.getByRole("status").filter({ hasText: "Add the next record." }),
+      ).toHaveText("Design work added. Add the next record.");
       await actor.typeFocused(record.getByRole("textbox", { name: "Name" }), "Software");
       await actor.type(record.getByRole("textbox", { name: "Amount" }), "30");
       await actor.choose(record.getByRole("combobox", { name: "Type" }), "Expense");
