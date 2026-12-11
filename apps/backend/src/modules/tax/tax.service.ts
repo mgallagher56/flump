@@ -33,6 +33,7 @@ import {
   reserveReceiptKey,
 } from "../../receipts/receipt-objects";
 import {
+  receiptBytes,
   sniffReceiptMime,
   validateReceipt,
   validateReceiptFilename,
@@ -279,7 +280,7 @@ export class TaxService {
    * object whose save failed (or never ran) is deleted by the clean-up.
    */
   async uploadReceipt(userId: string, id: string, upload: ReceiptUpload): Promise<TaxRecord> {
-    const bytes = Buffer.isBuffer(upload.body) ? upload.body : Buffer.alloc(0);
+    const bytes = receiptBytes(upload.body);
     const mimeType = validateReceiptUpload(bytes, upload.contentType);
     const filename = receiptFilenameFrom(upload.filenameHeader, mimeType);
     const manager = this.taxRecordRepository.manager;

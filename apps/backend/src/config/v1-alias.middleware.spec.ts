@@ -15,7 +15,7 @@ const makeApp = () => {
       original: req.originalUrl,
       query: req.query,
       bodyLen: JSON.stringify(req.body ?? {}).length,
-      rawLen: Buffer.isBuffer(req.body) ? req.body.length : null,
+      rawLen: req.body instanceof Uint8Array ? req.body.byteLength : null,
     }),
   );
   return app;
