@@ -659,6 +659,14 @@ export async function previewChanges(
 
 const ACTION_ORDER = { add: 0, edit: 1, delete: 2 } as const;
 
+/** The commitOrder of a change's or undo entry's kind (default 0). */
+const commitOrderOf = (handlers: ChangeHandlers, record: { kind: string }): number =>
+  requireHandler(handlers, record.kind).commitOrder ?? 0;
+
+/** 1 for a kind that locks shared rows before its first write (ChangeHandler.lockForWrites). */
+const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =>
+  requireHandler(handlers, record.kind).lockForWrites ? 1 : 0;
+
 /**
  * The order a commit saves its ticked changes in: lower commitOrder first, then adds, edits and
  * deletes. Within one commitOrder and action, the changes of a kind with a batch hook for that
@@ -666,24 +674,30 @@ const ACTION_ORDER = { add: 0, edit: 1, delete: 2 } as const;
  * (balance adds alternating with work log adds would otherwise break into one run a row). Every
  * other change keeps the order it was staged in.
  *
- * Moving a batch kind's changes ahead of the other kinds' changes of its order and action is
- * safe because no write or undo of either reads what the other writes (ChangeHandler.applyAdds
- * states the rule). For balances, at commitOrder 0, checked against every handler at that order
- * (savings_goal, budget_entry, tax_record, retirement_plan, profile_finance, work_log; the guard
- * test in changes.service-helpers.spec.ts fails when one is added): a balance write reads and
- * writes only month-end values and the account's balance and version. None of those kinds writes
- * either, and the ones that read an account read only its id, type, subtype or name, which a
- * balance write never changes. A balance write reports only account moves (MovedRecord), and no
- * kind at order 0 claims an account's version. `uses` (requires_change) is checked before any
- * write and so does not depend on the order. The undo entries come out in the same order, and an
- * undo is its reverse, so the same holds there.
+ * A kind that locks shared rows for its writes (ChangeHandler.lockForWrites: balances lock their
+ * accounts, which the bank sync and the user's own writes wait on) goes after all of that, last
+ * in the commit, by commitOrder, then action. It takes its locks at its first run (see
+ * applyChanges), so they are held for its own batches only, never while thousands of one-row
+ * writes of other kinds run. That moves it only past kinds at its commitOrder or later: one at a
+ * lower order (accounts, at -1, which a balance add can need) still goes first.
+ *
+ * Both moves are safe because no write or undo of a moved kind reads what the kinds it passes
+ * write, nor writes what they read (ChangeHandler.applyAdds and lockForWrites state the rule).
+ * Balances, at commitOrder 0, pass every kind at order 0 or later (savings_goal, budget_entry,
+ * tax_record, retirement_plan, profile_finance, work_log, invoice; the guard test in
+ * changes.service-helpers.spec.ts fails when one is added): a balance write reads and writes only
+ * month-end values and the account's balance and version. None of those kinds writes either, and
+ * the ones that read an account read only its id, type, subtype or name, which a balance write
+ * never changes. A balance write reports only account moves (MovedRecord), and none of those
+ * kinds claims an account's version. Work log adds, the other batch, pass the adds of the kinds
+ * at order 0, none of which reads or writes a work log entry (only invoices do, at order 1).
+ * `uses` (requires_change) is checked before any write and so does not depend on the order. The
+ * undo moves the same kinds past the same kinds (orderForUndo), so the same holds there.
  */
 export function orderForCommit(
   handlers: ChangeHandlers,
   ticked: ReadonlyArray<StagedChange>,
 ): Array<StagedChange> {
-  const commitOrder = (change: StagedChange) =>
-    requireHandler(handlers, change.kind).commitOrder ?? 0;
   // A batch kind's changes before the rest, by kind so two batch kinds never interleave.
   const batchKind = (change: StagedChange): string | null =>
     batchesAction(requireHandler(handlers, change.kind), change.action) ? change.kind : null;
@@ -700,25 +714,58 @@ export function orderForCommit(
   // Array.prototype.sort is stable: equal changes keep the order they were staged in.
   return [...ticked].sort(
     (a, b) =>
-      commitOrder(a) - commitOrder(b) ||
+      locksRows(handlers, a) - locksRows(handlers, b) ||
+      commitOrderOf(handlers, a) - commitOrderOf(handlers, b) ||
       ACTION_ORDER[a.action] - ACTION_ORDER[b.action] ||
       byBatch(a, b),
   );
 }
 
 /**
- * Lets each kind of `records` take the row locks its writes will take, once and in a fixed
- * order, before anything is written (see ChangeHandler.lockForWrites).
+ * The order an undo takes a committed set's entries in: the reverse of the commit, except that
+ * the entries of a kind that locks shared rows (balances) come after every entry of their
+ * commitOrder or a higher one, just before the entries of a lower order (account changes, whose
+ * undo can delete an account a balance add needed). So the locks are taken at the last moment
+ * an undo can take them, as the commit takes them (orderForCommit says why the move is safe).
+ * Entries of a set committed before this order existed (balances in their commitOrder among the
+ * rest) come out the same way.
  */
-async function lockForWrites(
+export function orderForUndo(
   handlers: ChangeHandlers,
-  m: EntityManager,
-  userId: string,
-  kinds: ReadonlyArray<{ kind: string }>,
-  records: { changes: ReadonlyArray<StagedChange> } | { entries: ReadonlyArray<UndoEntry> },
-): Promise<void> {
-  for (const kind of new Set(kinds.map((one) => one.kind))) {
-    await handlerFor(handlers, kind)?.lockForWrites?.(m, userId, records);
+  entries: ReadonlyArray<UndoEntry>,
+): Array<UndoEntry> {
+  // Array.prototype.sort is stable: equal entries keep the reverse of the commit.
+  return [...entries]
+    .reverse()
+    .sort(
+      (a, b) =>
+        commitOrderOf(handlers, b) - commitOrderOf(handlers, a) ||
+        locksRows(handlers, a) - locksRows(handlers, b),
+    );
+}
+
+/**
+ * Takes, once per kind, the row locks a kind's writes will take (ChangeHandler.lockForWrites),
+ * just before that kind's first run, for every change or entry of the commit or undo.
+ */
+class LocksForWrites {
+  private readonly taken = new Set<string>();
+
+  constructor(
+    private readonly m: EntityManager,
+    private readonly userId: string,
+    private readonly records:
+      | { changes: ReadonlyArray<StagedChange> }
+      | { entries: ReadonlyArray<UndoEntry> },
+  ) {}
+
+  /** Before a run of `handler`'s kind: its locks, the first time only. */
+  async before(handler: ChangeHandler): Promise<void> {
+    if (!handler.lockForWrites || this.taken.has(handler.kind)) {
+      return;
+    }
+    this.taken.add(handler.kind);
+    await handler.lockForWrites(this.m, this.userId, this.records);
   }
 }
 
@@ -1053,8 +1100,8 @@ export async function applyChanges(
   staged: ReadonlyArray<StagedChange> = ticked,
 ): Promise<Array<UndoEntry>> {
   const conflicts: Array<{ ref: string; code: CommitConflictCode }> = [];
-  // The rows every write will lock, locked once in a fixed order before the checks read them.
-  await lockForWrites(handlers, m, userId, ticked, { changes: ticked });
+  // The checks read without the write locks: every write checks again under them (a version claim,
+  // the bank month rule, a month recorded since), so a change made after a check is refused there.
   const scope = newChangeScope(ticked);
   await preloadChanges(handlers, m, userId, ticked, scope);
   for (const change of ticked) {
@@ -1078,11 +1125,13 @@ export async function applyChanges(
   const moves = new RecordMoves();
   // One clock reading for every batch's rules and writes (the bank month rule, the month window).
   const context = { now: new Date() };
+  const locks = new LocksForWrites(m, userId, { changes: ticked });
   for (let at = 0; at < ordered.length;) {
     const change = must(ordered[at]);
     const handler = requireHandler(handlers, change.kind);
     let end = at + 1;
     let applied: Array<AppliedChange>;
+    await locks.before(handler);
     if (batchesAction(handler, change.action)) {
       // The kind's changes of this order and action are together (orderForCommit): one batch.
       while (
@@ -1108,10 +1157,37 @@ export async function applyChanges(
   }
   // Once every write is done: a record a later change of the commit wrote again takes its version
   // from the end of the commit, so its undo does not read the commit's own writes as a change.
-  const settled: Array<UndoEntry> = [];
-  for (const entry of undo) {
-    const handler = requireHandler(handlers, entry.kind);
-    settled.push(handler.settleUndo ? await handler.settleUndo(m, userId, entry) : entry);
+  return settleUndos(handlers, m, userId, undo);
+}
+
+/**
+ * Each undo entry as its kind settles it at the end of the commit (ChangeHandler.settleUndo), in
+ * the same order: a kind with settleUndos in one call for all its entries, else one at a time.
+ */
+async function settleUndos(
+  handlers: ChangeHandlers,
+  m: EntityManager,
+  userId: string,
+  undo: ReadonlyArray<UndoEntry>,
+): Promise<Array<UndoEntry>> {
+  const settled: Array<UndoEntry> = [...undo];
+  for (const kind of new Set(undo.map((entry) => entry.kind))) {
+    const handler = requireHandler(handlers, kind);
+    const at = undo.flatMap((entry, i) => (entry.kind === kind ? [i] : []));
+    if (handler.settleUndos) {
+      const entries = at.map((i) => must(undo[i]));
+      const out = await handler.settleUndos(m, userId, entries);
+      if (out.length !== entries.length) {
+        throw new Error("A batch settle returned another number of entries");
+      }
+      at.forEach((i, n) => {
+        settled[i] = must(out[n]);
+      });
+    } else if (handler.settleUndo) {
+      for (const i of at) {
+        settled[i] = await handler.settleUndo(m, userId, must(undo[i]));
+      }
+    }
   }
   return settled;
 }
@@ -1160,7 +1236,7 @@ class RecordMoves {
 }
 
 /**
- * Undoes a committed change set, last change first. Each change is undone only while its record is
+ * Undoes a committed change set, last change first (in orderForUndo's order). Each change is undone only while its record is
  * still as the commit left it (its version is the one written), each in a savepoint, so a record
  * changed since, a domain refusal, or a database integrity error (a link that no longer holds)
  * keeps it and leaves no trace. An add is deleted, an edit gets
@@ -1179,20 +1255,26 @@ export async function revertChanges(
 ): Promise<{ restored: number; removed: number; kept: number }> {
   const result = { restored: 0, removed: 0, kept: 0 };
   const moves = new RecordMoves();
-  // The rows every undo step will lock, locked once in a fixed order before any step runs.
-  await lockForWrites(handlers, m, userId, entries, { entries });
-  const reversed = [...entries].reverse();
+  // A kind's write locks, for all its entries, just before its first step (orderForUndo puts it
+  // as late as it can go).
+  const locks = new LocksForWrites(m, userId, { entries });
+  const reversed = orderForUndo(handlers, entries);
   for (let at = 0; at < reversed.length;) {
     const entry = must(reversed[at]);
     const handler = requireHandler(handlers, entry.kind);
+    const batches = (one: UndoEntry | undefined) =>
+      handler.revertBatch !== undefined &&
+      one?.kind === entry.kind &&
+      (handler.revertsInBatch ?? ["add", "edit", "delete"]).includes(one.action);
     let end = at + 1;
-    if (handler.revertBatch) {
-      while (end < reversed.length && reversed[end]?.kind === entry.kind) {
+    if (batches(entry)) {
+      while (end < reversed.length && batches(reversed[end])) {
         end++;
       }
     }
     const run = reversed.slice(at, end);
-    const batched = handler.revertBatch ? await revertRun(m, userId, handler, run, moves) : null;
+    await locks.before(handler);
+    const batched = batches(entry) ? await revertRun(m, userId, handler, run, moves) : null;
     const steps: Array<RevertStep> = batched ?? [];
     if (batched === null) {
       for (const one of run) {

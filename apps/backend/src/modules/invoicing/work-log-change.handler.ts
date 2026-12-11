@@ -8,14 +8,18 @@ import {
   WorkLogIncomeSource,
 } from "@flump/api-contract";
 import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
+import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { ChangeBatchFallback } from "../../changes/change-handler";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import {
   createWorkLogIn,
+  createWorkLogsIn,
+  deleteAddedWorkLogsIn,
   deleteWorkLogIn,
   isWorkLogLocked,
   undoWorkLogEditIn,
@@ -225,6 +229,34 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
     return { id: saved.id, updatedAt: saved.updatedAt };
   },
 
+  async applyAdds(em, userId, adds) {
+    // One INSERT a thousand entries rather than one an entry: a change set can hold 5,000.
+    return createWorkLogsIn(
+      em,
+      userId,
+      adds.map((add) => add.fields),
+    );
+  },
+
+  // Only adds undo in a batch (deleteAddedWorkLogsIn); edits and deletes one at a time.
+  revertsInBatch: ["add"],
+
+  async revertBatch(em, userId, entries) {
+    if (entries.some(({ entry }) => entry.action !== "add")) {
+      throw new ChangeBatchFallback("A work log batch undo takes adds only");
+    }
+    // An add with no version written is kept, as one at a time (revertOne) keeps it.
+    const removable = entries.flatMap(({ entry, written }) =>
+      written ? [{ id: entry.targetId, written }] : [],
+    );
+    const removed = await deleteAddedWorkLogsIn(em, userId, removable);
+    let at = 0;
+    return entries.map(({ written }) => ({
+      outcome: written && removed[at++] ? "removed" : "kept",
+      moved: [],
+    }));
+  },
+
   async applyEdit(em, userId, id, fields, expected) {
     const saved = await updateWorkLogIn(em, userId, id, fields, expected);
     return { updatedAt: saved.updatedAt };
@@ -267,6 +299,26 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
       return entry;
     }
     return { ...entry, writtenEtag: etagFor(row.updatedAt) };
+  },
+
+  async settleUndos(em, userId, entries) {
+    // settleUndo for every entry in one read: the versions of the added and edited entries.
+    const ids = entries.flatMap((entry) => (entry.action === "delete" ? [] : [entry.targetId]));
+    const rows =
+      ids.length === 0
+        ? []
+        : await em.getRepository(WorkLogEntry).find({
+            where: { id: In(ids), userId },
+            select: { id: true, updatedAt: true },
+          });
+    const versions = new Map(rows.map((row) => [row.id, etagFor(row.updatedAt)]));
+    return entries.map((entry) => {
+      const version =
+        entry.action === "delete" ? undefined : versions.get(entry.targetId.toLowerCase());
+      return version === undefined || version === entry.writtenEtag
+        ? entry
+        : { ...entry, writtenEtag: version };
+    });
   },
 
   async restore(em, userId, raw) {

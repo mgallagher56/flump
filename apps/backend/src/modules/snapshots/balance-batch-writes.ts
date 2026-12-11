@@ -51,8 +51,8 @@ const moneyText = (value: number | string): string => Number(value).toFixed(2);
 /**
  * Locks the user's accounts with these ids (FOR UPDATE, in id order) and reads them. An id that
  * is not a UUID or not the user's is left out. A commit or undo locks every account its balance
- * writes touch once, up front (ChangeHandler.lockForWrites), so each batch here takes again only
- * locks the transaction already holds.
+ * writes touch once, just before its first balance batch (ChangeHandler.lockForWrites), so each
+ * batch here takes again only locks the transaction already holds.
  */
 export async function lockBalanceAccountsIn(
   em: EntityManager,

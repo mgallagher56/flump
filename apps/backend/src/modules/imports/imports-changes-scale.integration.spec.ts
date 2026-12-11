@@ -324,6 +324,161 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       },
     );
 
+    /**
+     * Runs `work` in one transaction (as measure does) while another connection tries, every
+     * 5 ms and without waiting, to lock `accountId` as the bank sync would. Returns how long the
+     * account was held: from the first try refused to the end of the transaction.
+     */
+    const measureHeld = async <T>(
+      userId: string,
+      accountId: string,
+      work: (m: DataSource["manager"]) => Promise<T>,
+    ) => {
+      let firstRefused: number | null = null;
+      let running = true;
+      const probe = (async () => {
+        while (running) {
+          try {
+            await ds.query(`SELECT id FROM accounts WHERE id = $1 FOR NO KEY UPDATE NOWAIT`, [
+              accountId,
+            ]);
+          } catch {
+            firstRefused ??= performance.now();
+          }
+          await new Promise((resolve) => {
+            setTimeout(resolve, 5);
+          });
+        }
+      })();
+      try {
+        const measured = await measure(userId, work);
+        const ended = performance.now();
+        return {
+          ...measured,
+          heldMs: firstRefused === null ? 0 : Math.round(ended - firstRefused),
+        };
+      } finally {
+        running = false;
+        await probe;
+      }
+    };
+
+    /**
+     * One balance add and 4,999 work log adds, the balance staged first or last: commits and
+     * undoes them, and reports how long the account stayed locked each time.
+     */
+    const runMixed = async (balanceAt: "first" | "last") => {
+      const userId = `owner-mixed-${balanceAt}`;
+      const [account] = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         VALUES ($1, 'Saver', 'Saving', 900, 'GBP') RETURNING id`,
+        [userId],
+      );
+      const balance: StagedRow = {
+        ref: "b0",
+        kind: "balance",
+        action: "add",
+        fields: { accountId: account.id, month: "2020-01", value: 700 },
+      };
+      const workLogs: Array<StagedRow> = Array.from({ length: 4999 }, (_, i) => ({
+        ref: `w${i}`,
+        kind: "work_log",
+        action: "add",
+        fields: { date: "2026-01-05", description: `Work ${i}`, hoursWorked: 1, hourlyRate: 50 },
+      }));
+      const input = balanceAt === "first" ? [balance, ...workLogs] : [...workLogs, balance];
+      const staging = await measure(userId, async (m) => {
+        const { accepted, errors } = await validateChanges(
+          CHANGE_HANDLERS_FOR_TESTS,
+          m,
+          userId,
+          [],
+          input,
+        );
+        expect(errors).toEqual([]);
+        return accepted;
+      });
+      const commit = await measureHeld(userId, account.id, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
+      );
+      const undo = await measureHeld(userId, account.id, (m) =>
+        revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+      );
+      expect(undo.result).toEqual({ restored: 0, removed: 5000, kept: 0 });
+      return { commit, undo };
+    };
+
+    it.runIf(BENCH).each(["first", "last"] as const)(
+      "measures one balance add staged %s with 4,999 work log adds, and the account's lock",
+      async (balanceAt) => {
+        const { commit, undo } = await runMixed(balanceAt);
+        process.stderr.write(
+          `CHANGE_SET_BENCH mixed (balance ${balanceAt}): ` +
+            `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
+            `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms\n`,
+        );
+      },
+    );
+
+    it.runIf(BENCH)(
+      "measures one balance add with 4,999 account edits, and the account's lock",
+      async () => {
+        // The undo's worst case: account changes (commitOrder -1) undo one at a time, after the
+        // balances (orderForUndo), so the balance's account stays locked while they run.
+        const userId = "owner-mixed-accounts";
+        const [account] = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           VALUES ($1, 'Saver', 'Saving', 900, 'GBP') RETURNING id`,
+          [userId],
+        );
+        const others: Array<{ id: string; updatedAt: Date }> = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           SELECT $1, 'Other ' || n, 'Saving', 100, 'GBP' FROM generate_series(1, 4999) AS n
+           RETURNING id, updated_at AS "updatedAt"`,
+          [userId],
+        );
+        const input: Array<StagedRow> = [
+          {
+            ref: "b0",
+            kind: "balance",
+            action: "add",
+            fields: { accountId: account.id, month: "2020-01", value: 700 },
+          },
+          ...others.map((other, i): StagedRow => ({
+            ref: `acc${i}`,
+            kind: "account",
+            action: "edit",
+            targetId: other.id,
+            version: etagFor(other.updatedAt),
+            fields: { interestRate: 3 },
+          })),
+        ];
+        const staging = await measure(userId, async (m) => {
+          const { accepted, errors } = await validateChanges(
+            CHANGE_HANDLERS_FOR_TESTS,
+            m,
+            userId,
+            [],
+            input,
+          );
+          expect(errors).toEqual([]);
+          return accepted;
+        });
+        const commit = await measureHeld(userId, account.id, (m) =>
+          applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
+        );
+        const undo = await measureHeld(userId, account.id, (m) =>
+          revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+        );
+        expect(undo.result).toEqual({ restored: 4999, removed: 1, kept: 0 });
+        process.stderr.write(
+          `CHANGE_SET_BENCH mixed (balance and account edits): ` +
+            `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
+            `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms\n`,
+        );
+      },
+    );
+
     it.runIf(BENCH).each([100, 1000, 5000])("measures %i balance changes", async (rows) => {
       const figures = await run(rows);
       process.stderr.write(`CHANGE_SET_BENCH ${report(figures)}\n`);

@@ -24,6 +24,7 @@ import type { ChangeError } from "../imports.types";
 import {
   applyChanges,
   orderForCommit,
+  orderForUndo,
   parseStageChanges,
   previewChanges,
   revertChanges,
@@ -1113,7 +1114,7 @@ const row = (
 });
 
 describe("orderForCommit", () => {
-  it("saves a batch kind's changes of one order and action together, the rest as staged", () => {
+  it("saves a batch kind's changes of one order and action together, balances last", () => {
     // An agent alternating balance adds with work log adds, a goal add and edits among them.
     const ticked = [
       row("b1", "balance", "add"),
@@ -1129,48 +1130,53 @@ describe("orderForCommit", () => {
       row("bd1", "balance", "delete"),
       row("inv", "invoice", "add"),
     ];
-    // The account edit first (order -1); at order 0 the adds, the balances together ahead of
-    // the work log and goal adds in the order staged, then the edits likewise, then the delete;
-    // the invoice last (order 1).
+    // The account edit first (order -1); at order 0 the adds, the work log adds together ahead of
+    // the goal add, then the work log edit; the invoice (order 1); and last the balances, which
+    // lock their accounts, in their own adds, edits and deletes, each as staged.
     expect(orderForCommit(CHANGE_HANDLERS_FOR_TESTS, ticked).map((c) => c.ref)).toEqual([
       "acc",
-      "b1",
-      "b2",
-      "b3",
       "w1",
       "w2",
       "g1",
+      "we1",
+      "inv",
+      "b1",
+      "b2",
+      "b3",
       "be1",
       "be2",
-      "we1",
       "bd1",
-      "inv",
     ]);
   });
 
   it("leaves a set with no batch kind in the order staged within each order and action", () => {
     const ticked = [
-      row("w2", "work_log", "edit"),
+      row("g2", "savings_goal", "edit"),
+      row("t1", "tax_record", "add"),
       row("g1", "savings_goal", "add"),
-      row("w1", "work_log", "add"),
     ];
     expect(orderForCommit(CHANGE_HANDLERS_FOR_TESTS, ticked).map((c) => c.ref)).toEqual([
+      "t1",
       "g1",
-      "w1",
-      "w2",
+      "g2",
     ]);
   });
 
-  it("moves balances only among the kinds checked to share nothing with their writes", () => {
-    // orderForCommit moves balance changes ahead of the other kinds' changes of commitOrder 0.
-    // That is safe only while no write or undo of those kinds reads or writes month-end values
-    // or an account's balance or version (see orderForCommit). A kind added at order 0, or a
-    // batch hook on another kind, must be checked against that rule before this list grows.
+  it("moves balances and work log adds only past the kinds checked to share nothing with them", () => {
+    // orderForCommit moves balance changes after every kind at commitOrder 0 or later, and work
+    // log adds ahead of the other adds at order 0; orderForUndo moves balance entries the same
+    // way. That is safe only while no write or undo of the kinds passed reads or writes
+    // month-end values or an account's balance or version, or (for work log adds) a work log
+    // entry (see orderForCommit). A kind added at those orders, a lock on another kind, or a
+    // batch hook on another kind, must be checked against that rule before these lists grow.
     const handlers = Object.values(CHANGE_HANDLERS_FOR_TESTS);
-    const atZero = handlers.filter((h) => (h.commitOrder ?? 0) === 0).map((h) => h.kind);
-    expect(atZero.sort()).toEqual([
+    const locking = handlers.filter((h) => h.lockForWrites).map((h) => h.kind);
+    expect(locking).toEqual(["balance"]);
+    const passed = handlers.filter((h) => (h.commitOrder ?? 0) >= 0).map((h) => h.kind);
+    expect(passed.sort()).toEqual([
       "balance",
       "budget_entry",
+      "invoice",
       "profile_finance",
       "retirement_plan",
       "savings_goal",
@@ -1179,7 +1185,65 @@ describe("orderForCommit", () => {
     ]);
     const batching = handlers
       .filter((h) => h.applyAdds || h.applyEdits || h.applyDeletes || h.revertBatch)
-      .map((h) => h.kind);
-    expect(batching).toEqual(["balance"]);
+      .map((h) => h.kind)
+      .sort();
+    expect(batching).toEqual(["balance", "work_log"]);
+    const workLog = CHANGE_HANDLERS_FOR_TESTS.work_log;
+    expect([!!workLog?.applyAdds, !!workLog?.applyEdits, !!workLog?.applyDeletes]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(workLog?.revertsInBatch).toEqual(["add"]);
+  });
+});
+
+/** An undo entry as orderForUndo reads it: its ref, kind and action. */
+const undoEntry = (
+  ref: string,
+  kind: UndoEntry["kind"],
+  action: UndoEntry["action"],
+): UndoEntry => ({ ref, kind, action, targetId: ref, writtenEtag: null, snapshot: null });
+
+/** The refs of `entries` in the order the undo takes them. */
+const refs = (entries: Array<UndoEntry>) =>
+  orderForUndo(CHANGE_HANDLERS_FOR_TESTS, entries).map((e) => e.ref);
+
+describe("orderForUndo", () => {
+  it("undoes in reverse, the balances after every kind at their order or later", () => {
+    // As this commit saves them (orderForCommit): balances last. The undo takes the invoice,
+    // then order 0 in reverse, then the balances in reverse, and the account edit (order -1),
+    // which a balance add on its account can need, after them.
+    const committed = [
+      undoEntry("acc", "account", "edit"),
+      undoEntry("w1", "work_log", "add"),
+      undoEntry("g1", "savings_goal", "add"),
+      undoEntry("inv", "invoice", "add"),
+      undoEntry("b1", "balance", "add"),
+      undoEntry("bd1", "balance", "delete"),
+    ];
+    expect(refs(committed)).toEqual(["inv", "g1", "w1", "bd1", "b1", "acc"]);
+  });
+
+  it("puts the balances of a set committed in the earlier order at the same place", () => {
+    // Before balances went last, a commit saved them first among their order and action.
+    const committed = [
+      undoEntry("acc", "account", "edit"),
+      undoEntry("b1", "balance", "add"),
+      undoEntry("w1", "work_log", "add"),
+      undoEntry("be1", "balance", "edit"),
+      undoEntry("we1", "work_log", "edit"),
+      undoEntry("inv", "invoice", "add"),
+    ];
+    expect(refs(committed)).toEqual(["inv", "we1", "w1", "be1", "b1", "acc"]);
+  });
+
+  it("keeps the reverse of a set with no kind that locks", () => {
+    const committed = [
+      undoEntry("acc", "account", "edit"),
+      undoEntry("w1", "work_log", "add"),
+      undoEntry("g1", "savings_goal", "edit"),
+    ];
+    expect(refs(committed)).toEqual(["g1", "w1", "acc"]);
   });
 });

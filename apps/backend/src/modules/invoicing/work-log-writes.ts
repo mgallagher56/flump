@@ -2,6 +2,7 @@ import type { CreateWorkLogEntryRequest, UpdateWorkLogEntryRequest } from "@flum
 import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Invoice } from "../../entities/invoice.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
@@ -78,8 +79,96 @@ export async function createWorkLogIn(
   input: CreateWorkLogEntryRequest,
 ): Promise<WorkLogEntry> {
   const workLogRepo = em.getRepository(WorkLogEntry);
+  return workLogRepo.save(workLogRepo.create(newWorkLogRow(userId, input)));
+}
+
+/** What the INSERT returns for each entry. */
+const InsertedRows = z.array(z.object({ id: z.string(), updated_at: z.date() }));
+
+/** At most this many entries an INSERT: 10 parameters each, well inside Postgres's 65,535. */
+const INSERT_CHUNK = 1000;
+
+/**
+ * Creates the entries, in order, as createWorkLogIn creates each (the same row), in one INSERT a
+ * thousand entries. The change-set commit's batch of work log adds. Returns each entry's id and
+ * version, in the same order.
+ */
+export async function createWorkLogsIn(
+  em: EntityManager,
+  userId: string,
+  inputs: ReadonlyArray<CreateWorkLogEntryRequest>,
+): Promise<Array<{ id: string; updatedAt: Date }>> {
+  const out: Array<{ id: string; updatedAt: Date }> = [];
+  for (let at = 0; at < inputs.length; at += INSERT_CHUNK) {
+    const rows = inputs.slice(at, at + INSERT_CHUNK).map((input) => newWorkLogRow(userId, input));
+    const result = await em
+      .getRepository(WorkLogEntry)
+      .createQueryBuilder()
+      .insert()
+      .values(rows)
+      .returning(["id", "updated_at"])
+      .execute();
+    const inserted = InsertedRows.parse(result.raw);
+    // Postgres returns the rows of a multi-row VALUES in the order given.
+    out.push(...inserted.map((row) => ({ id: row.id, updatedAt: row.updated_at })));
+  }
+  return out;
+}
+
+/**
+ * Deletes, for the change-set undo of a batch of work log adds, each entry still at `written`
+ * whose invoice is void or gone, as deleteWorkLogIn would delete it one at a time with that
+ * version, and keeps the rest: an entry deleted since (deleteWorkLogIn's 404), saved since (412),
+ * or attached since to an invoice that is not void (409). Locks the entries first, so no invoice
+ * can claim one between the check and the delete. Returns, in order, whether each was removed.
+ */
+export async function deleteAddedWorkLogsIn(
+  em: EntityManager,
+  userId: string,
+  entries: ReadonlyArray<{ id: string; written: Date }>,
+): Promise<Array<boolean>> {
+  const ids = [...new Set(entries.map((entry) => entry.id.toLowerCase()))];
+  const rows: Array<{ id: string; version: string; locked: boolean }> =
+    ids.length === 0
+      ? []
+      : await em.query(
+          `SELECT "w"."id",
+                  to_char(date_trunc('milliseconds', "w"."updated_at") AT TIME ZONE 'UTC',
+                          'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "version",
+                  ("w"."invoice_id" IS NOT NULL
+                    AND "i"."status" IS DISTINCT FROM 'void') AS "locked"
+             FROM "work_log_entries" "w"
+             LEFT JOIN "invoices" "i" ON "i"."id" = "w"."invoice_id" AND "i"."user_id" = $1
+            WHERE "w"."user_id" = $1 AND "w"."id" = ANY($2::uuid[])
+            ORDER BY "w"."id"
+              FOR UPDATE OF "w"`,
+          [userId, ids],
+        );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const removed = new Set<string>();
+  const out = entries.map((entry) => {
+    const id = entry.id.toLowerCase();
+    const row = byId.get(id);
+    // A second entry for an id already removed finds it gone, as one at a time would.
+    if (!row || removed.has(id) || row.locked || row.version !== entry.written.toISOString()) {
+      return false;
+    }
+    removed.add(id);
+    return true;
+  });
+  if (removed.size > 0) {
+    await em.query(
+      `DELETE FROM "work_log_entries" WHERE "user_id" = $1 AND "id" = ANY($2::uuid[])`,
+      [userId, [...removed]],
+    );
+  }
+  return out;
+}
+
+/** The row createWorkLogIn saves for `input`: trimmed text, the amount from hours and rate. */
+function newWorkLogRow(userId: string, input: CreateWorkLogEntryRequest) {
   const amount = calculateWorkLogAmount(input.hoursWorked, input.hourlyRate);
-  const created = workLogRepo.create({
+  return {
     userId,
     date: input.date,
     description: input.description.trim(),
@@ -90,8 +179,7 @@ export async function createWorkLogIn(
     incomeSource: input.incomeSource ?? "self-employed",
     invoiceId: null,
     notes: input.notes?.trim() || null,
-  });
-  return workLogRepo.save(created);
+  };
 }
 
 export async function updateWorkLogIn(
