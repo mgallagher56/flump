@@ -19,7 +19,8 @@
     "liability-signs:dry-run": "bun src/scripts/liability-signs-dry-run.ts",
     "name-encryption:dry-run": "bun src/scripts/name-encryption-dry-run.ts",
     "account-orphans:report": "bun src/scripts/account-orphans-report.ts",
-    "retention:purge": "bun src/jobs/retention-purge.ts"
+    "retention:purge": "bun src/jobs/retention-purge.ts",
+    "receipts:to-object-storage": "bun src/scripts/receipts-to-object-storage.ts"
   },
   "dependencies": {
     "@flump/api-contract": "workspace:*",
