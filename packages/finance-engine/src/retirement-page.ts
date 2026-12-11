@@ -326,8 +326,9 @@ const HOUSING_LABELS: Record<RetirementHousingKind, string> = {
   custom: "Your own housing figure",
 };
 
-/** Field label for the age your retirement money should last until (owner decision, 5 Dec 2026). */
-export const PLAN_TO_AGE_LABEL = "How long should your money last?";
+// The plan-to-age field label lives in a plain strings file, so web's change review can name the
+// field without loading this module's sums.
+export { PLAN_TO_AGE_LABEL } from "./retirement-labels.js";
 
 /** Leading prefix shown inside the age input ("Until age 95"). */
 export const UNTIL_AGE_PREFIX = "Until age";
