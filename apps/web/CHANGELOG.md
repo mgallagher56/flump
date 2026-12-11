@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.65.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.64.0...flump/web-v1.65.0) (2026-12-11)
+
+
+### Features ✨
+
+* **api:** one GET /v1/workspace read for the web's financial picture ([2fdf5cd](https://github.com/mgallagher56/flump/commit/2fdf5cd5428b613c1ce0201faadd91e63fa6f194))
+* **marketing:** the real app in an Android phone, with the stores' badges ([cea5dd6](https://github.com/mgallagher56/flump/commit/cea5dd678c25d88676e21b7feb9df461d9e2e241))
+* **web:** call the backend over the private network when BACKEND_INTERNAL_URL is set ([e016550](https://github.com/mgallagher56/flump/commit/e01655092cc762554c202ebfb3c5cf844ddf8778))
+* **web:** shrink receipt images in the browser and upload raw bytes ([53a7980](https://github.com/mgallagher56/flump/commit/53a7980b7b0d4afafc5f5af077851a6189f948df))
+
+
+### Bug Fixes 🪲
+
+* **web:** a record saved without its receipt closes the editor ([6eaa620](https://github.com/mgallagher56/flump/commit/6eaa62037cc26986ac719ec0f4ff98589d16f985))
+* **web:** drop reads memoised during a write, require https for a public BACKEND_INTERNAL_URL ([7c99a77](https://github.com/mgallagher56/flump/commit/7c99a7704f43c312c9db69bf8dd8004ef24b0d44))
+* **web:** read the profile once per request, not once per caller ([636cfc8](https://github.com/mgallagher56/flump/commit/636cfc89bc4582952a74b5b523e44c9b6883ab0a))
+* **web:** receipt picker drops stale picks, announces and moves focus ([5273c74](https://github.com/mgallagher56/flump/commit/5273c746bd555eafb4ced571b43c85fb0d14b7d7))
+* **web:** receipt space copy says the file would take you past it ([5c82e6f](https://github.com/mgallagher56/flump/commit/5c82e6f3adbbc64a944d63601fdcea807d3c7ad9))
+
+
+### Tests 🧪
+
+* **web:** answer GET /workspace in the contract fixtures ([0331759](https://github.com/mgallagher56/flump/commit/0331759570c9fade475098c3cdd8d4217f6f4da8))
+* **web:** let contractBody infer its return type ([f811bbf](https://github.com/mgallagher56/flump/commit/f811bbf4477d61f589c5e398811bbe3da2ea0d0b))
+
+
+### Miscellaneous 🙃
+
+* satisfy the lint ratchet and dead-code check for the review fixes ([7c88405](https://github.com/mgallagher56/flump/commit/7c884058468a34959296f45bb8f46b62964a9212))
+
 ## [1.64.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.63.1...flump/web-v1.64.0) (2026-12-11)
 
 
