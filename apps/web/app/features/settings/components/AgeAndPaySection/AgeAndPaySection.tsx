@@ -36,6 +36,7 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import { optionValue } from "~/utils/optionValue";
+import { EMPLOYMENT_TYPE_OPTIONS } from "../../profileOptions";
 import {
   ageAndPayAnchor,
   numericField,
@@ -54,12 +55,6 @@ const PENSION_HREF = "/app/pension";
 const PENSION_FIELD_IDS = new Set(["pension-percent-input", "pension-employer-percent-input"]);
 
 type EmploymentType = NonNullable<UserProfile["employmentType"]>;
-const EMPLOYMENT_TYPE_OPTIONS = [
-  { value: "", label: "Not set" },
-  { value: "employed", label: "Employed" },
-  { value: "self-employed", label: "Self-employed" },
-  { value: "other", label: "Other" },
-] as const;
 
 /** The year in the UK today, so a birth year is checked against the London calendar. */
 const ukCalendarYear = (now: Date = new Date()): number =>
