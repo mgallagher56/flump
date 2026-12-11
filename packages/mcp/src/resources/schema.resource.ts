@@ -79,6 +79,8 @@ export const SCHEMA_DOCUMENT = {
       "Invoices with totals, with the id and version stage_changes takes, and the invoicing settings version.",
     get_retirement_picture:
       "Retirement plan estimate in today's prices, State Pension, housing in retirement, and monthly counted-pots series.",
+    get_profile_and_plan:
+      "The profile's financial details and the retirement plan details, with the versions stage_changes takes.",
     simulate_debt_payoff: "Debt payoff timeline under a given strategy and extra payment.",
     project_net_worth: "Net worth estimate at a given return, with optional events.",
     simulate_retirement:

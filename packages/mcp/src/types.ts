@@ -192,6 +192,52 @@ export interface McpSavingsGoal {
 export const MAX_SAVINGS_GOAL_ROWS = 100;
 
 /**
+ * The financial details on the user's profile that stage_changes can edit (`profile_finance`),
+ * with the profile's version. Never a name, the email, the picture or any preference.
+ */
+export interface McpProfileDetails {
+  birthYear: number | null;
+  employmentType: string | null;
+  annualSalary: number | null;
+  monthlyTakeHome: number | null;
+  pensionPercent: number | null;
+  pensionEmployerPercent: number | null;
+  isSalarySacrifice: boolean | null;
+  isSalarySacrificeEmployerNi: boolean;
+  taxRegion: string | null;
+  /** null: not answered; []: no student loan. */
+  studentLoanPlans: Array<string> | null;
+  monthlyHousingCost: number | null;
+  /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
+  updatedAt: string;
+}
+
+/**
+ * The retirement plan's details that stage_changes can edit (`retirement_plan`), or the default
+ * plan when none is saved (`updatedAt` null). Rates are decimals (0.05 is 5%).
+ */
+export interface McpRetirementPlanDetails {
+  retirementAge: number | null;
+  planToAge: number | null;
+  /** The typed yearly target, or null when none is typed. */
+  targetYearlyGbp: number | null;
+  /** True when the target comes from budget lines (the user's to set), not a typed figure. */
+  targetFromBudget: boolean;
+  statePensionAge: number | null;
+  statePensionAnnualForecastGbp: number | null;
+  statePensionQualifyingYears: number | null;
+  growthRates: { lower: number; middle: number; higher: number };
+  inflationRate: number;
+  updatedAt: string | null;
+}
+
+/** What get_profile_and_plan reads: the profile is null when the user has no profile row yet. */
+export interface McpEditableDetails {
+  profile: McpProfileDetails | null;
+  retirementPlan: McpRetirementPlanDetails;
+}
+
+/**
  * One user's saved rows for the context pack, plus the financial picture built from those same
  * rows by the engine's one assembler (`loadFinancialPicture`). The read tools report the
  * picture's figures and never rebuild it.
@@ -275,6 +321,11 @@ export interface McpUserDataProvider {
   ): Promise<McpBalancePage>;
   /** The user's savings goals, oldest first (at most MAX_SAVINGS_GOAL_ROWS, the per-user cap). */
   getSavingsGoals(userId: string): Promise<Array<McpSavingsGoal>>;
+  /**
+   * The profile's financial details and the retirement plan, as stage_changes edits them, each
+   * with its version. Reads only the listed columns: never a name, the email or the picture.
+   */
+  getEditableDetails(userId: string): Promise<McpEditableDetails>;
 }
 
 /** One account row of a staged import. `ref` is the caller's own id; `name` is never echoed back. */

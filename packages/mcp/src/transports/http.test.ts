@@ -55,6 +55,7 @@ const noDataProvider: McpUserDataProvider = {
   getWorkLogEntries: notUsed,
   getBalances: notUsed,
   getSavingsGoals: notUsed,
+  getEditableDetails: notUsed,
 };
 
 const newHandler = () => new HttpMcpHandler({ dataProvider: noDataProvider });

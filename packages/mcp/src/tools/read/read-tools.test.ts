@@ -45,7 +45,7 @@ const savedPayAndRent = {
 };
 
 describe("read tools v2: registration", () => {
-  it("registers the fourteen read tools in a fixed order", () => {
+  it("registers the fifteen read tools in a fixed order", () => {
     expect(READ_TOOLS.map((t) => t.name)).toEqual([
       "get_financial_snapshot",
       "get_balance_history",
@@ -61,6 +61,7 @@ describe("read tools v2: registration", () => {
       "list_work_log",
       "list_invoices",
       "get_retirement_picture",
+      "get_profile_and_plan",
     ]);
   });
 });

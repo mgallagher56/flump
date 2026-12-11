@@ -866,6 +866,57 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       ]);
     });
 
+    it("getEditableDetails reads the caller's profile and plan only, never a name", async () => {
+      await h.dataSource.query(`DELETE FROM "user_profiles" WHERE "user_id" IN ($1, $2)`, [
+        USER_A,
+        USER_B,
+      ]);
+      await h.dataSource.query(
+        `INSERT INTO "user_profiles" ("user_id", "first_name", "last_name", "annual_salary",
+                                      "student_loan_plans", "tax_region")
+         VALUES ($1, 'Ada', 'Lovelace', 41000, '', 'WALES'),
+                ($2, 'Bea', 'Other', 99000, 'PLAN_1', 'SCOTLAND')`,
+        [USER_A, USER_B],
+      );
+      await h.dataSource.query(
+        `INSERT INTO "retirement_plans" ("user_id", "retirement_age", "target")
+         VALUES ($1, 61, '{"kind":"typed","yearlyAmount":50000}')`,
+        [USER_B],
+      );
+
+      const mine = await provider().getEditableDetails(USER_A);
+      expect(mine.profile).toMatchObject({
+        annualSalary: 41_000,
+        taxRegion: "WALES",
+        // '' is "no student loan".
+        studentLoanPlans: [],
+      });
+      expect(Object.keys(mine.profile ?? {}).sort()).toEqual([
+        "annualSalary",
+        "birthYear",
+        "employmentType",
+        "isSalarySacrifice",
+        "isSalarySacrificeEmployerNi",
+        "monthlyHousingCost",
+        "monthlyTakeHome",
+        "pensionEmployerPercent",
+        "pensionPercent",
+        "studentLoanPlans",
+        "taxRegion",
+        "updatedAt",
+      ]);
+      expect(JSON.stringify(mine)).not.toMatch(/Ada|Lovelace|Bea/);
+      // A has no plan: the default one, with no version; B's plan never comes back.
+      expect(mine.retirementPlan).toMatchObject({
+        retirementAge: null,
+        targetYearlyGbp: null,
+        updatedAt: null,
+      });
+      const theirs = await provider().getEditableDetails(USER_B);
+      expect(theirs.retirementPlan).toMatchObject({ retirementAge: 61, targetYearlyGbp: 50_000 });
+      expect(theirs.profile?.annualSalary).toBe(99_000);
+    });
+
     it("getDataCoverage reports gaps and sources per owned account", async () => {
       const a1 = await createAccount(h.tokens.a, {
         name: "a1",

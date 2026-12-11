@@ -12,6 +12,7 @@ import type {
   McpBudgetEntry,
   McpFinancialData,
   McpInvoice,
+  McpEditableDetails,
   McpSavingsGoal,
   McpTaxRecord,
   McpUserDataProvider,
@@ -53,6 +54,22 @@ export type InMemoryDataSet = BuildContextPackInput & {
   invoices?: ReadonlyArray<McpInvoice>;
   invoicingSettingsUpdatedAt?: string | null;
   savingsGoals?: ReadonlyArray<McpSavingsGoal>;
+  /** What get_profile_and_plan reads; without it, no profile row and the default plan. */
+  editableDetails?: McpEditableDetails;
+};
+
+/** The default retirement plan, as the backend reads it for a user who has not saved one. */
+const DEFAULT_PLAN_DETAILS: McpEditableDetails["retirementPlan"] = {
+  retirementAge: null,
+  planToAge: null,
+  targetYearlyGbp: null,
+  targetFromBudget: false,
+  statePensionAge: null,
+  statePensionAnnualForecastGbp: null,
+  statePensionQualifyingYears: null,
+  growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
+  inflationRate: 0.02,
+  updatedAt: null,
 };
 
 /**
@@ -279,6 +296,12 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
       return ((await load(userId)).savingsGoals ?? [])
         .slice(0, MAX_SAVINGS_GOAL_ROWS)
         .map((g) => ({ ...g }));
+    },
+    async getEditableDetails(userId) {
+      const details = (await load(userId)).editableDetails;
+      return structuredClone(
+        details ?? { profile: null, retirementPlan: { ...DEFAULT_PLAN_DETAILS } },
+      );
     },
   };
 }

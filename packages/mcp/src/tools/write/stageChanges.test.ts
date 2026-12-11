@@ -266,6 +266,34 @@ describe("stage_changes", () => {
     expect(h.imports.stagedChanges).toEqual([]);
   });
 
+  it.each(["retirement_plan", "profile_finance"])(
+    "takes a %s edit with no id and refuses an add, a delete or an id at the schema",
+    async (kind) => {
+      h = await connectTestClient(emptyUser);
+      const out = await stage({
+        changes: [{ ref: "e1", kind, action: "edit", fields: { retirementAge: 66 } }],
+      });
+      expect(out.result.counts.changes.edit).toBe(1);
+      expect(h.imports.stagedChanges[0]?.input.changes.map((c) => [c.kind, c.id])).toEqual([
+        [kind, undefined],
+      ]);
+      // The result carries refs, codes and counts only, never the staged fields.
+      expect(JSON.stringify(out.result)).not.toContain("retirementAge");
+      for (const change of [
+        { ref: "e2", kind, action: "add", fields: { retirementAge: 66 } },
+        { ref: "e3", kind, action: "delete", version: '"v"' },
+        { ref: "e4", kind, action: "edit", id: "acc_0123456789ab", fields: {} },
+      ]) {
+        const res = await h.client.callTool({
+          name: "stage_changes",
+          arguments: { idempotencyKey: key(), changes: [change] },
+        });
+        expect(res.isError, JSON.stringify(change)).toBe(true);
+      }
+      expect(h.imports.stagedChanges).toHaveLength(1);
+    },
+  );
+
   it("passes a draft invoice's work log ids to the server as data, never echoed", async () => {
     h = await connectTestClient(emptyUser);
     const invoice = {
