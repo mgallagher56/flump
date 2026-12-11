@@ -16,7 +16,7 @@ import { cva } from "@repo/ui/styled-system/css";
  * padded band arrive 96 to 128px shorter than reserved, and the page shrank as it was read). The journey reserves its still height (the plain list: reduced motion,
  * no JavaScript, paused); live, it pins each stop for a screen and a half and runs about 8,500px,
  * so its real size replaces the reserve as it nears the screen, below the viewport. The order
- * follows `HomePage.tsx`: features, journey, rough figures, try it, security, the mobile app, the pair, the close. `useGsapMoment` refreshes ScrollTrigger when
+ * follows `HomePage.tsx`: features, journey, rough figures, the mobile app, try it, security, the pair, the close; the bands that have moved (11 Dec 2026) are keyed by id, so a move needs no renumbering. `useGsapMoment` refreshes ScrollTrigger when
  * a band's real size arrives.
  */
 export const mainContent = cva({
@@ -54,12 +54,23 @@ export const mainContent = cva({
       "@media (min-width: 60rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 535px" },
       "@media (min-width: 75rem)": { containIntrinsicSize: "auto 532px" },
     },
+    // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
+    // phone beside the words from there. Content height (less the band's padding), measured on the
+    // production build in CI's Chromium (the Playwright image of apps/e2e/visual/visual.Dockerfile):
+    // 1154.0px at 390, 684.6 to 698.0 from 768 to 1023, 698.0 to 722.9 from 1024 to 1439 (713.4 at
+    // 1280), 723.0 at 1440.
+    "& > #mobile-app": {
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1154px" },
+      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 692px" },
+      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 713px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 723px" },
+    },
     // "Try it with ballpark figures" (4 Dec 2026, in place of the pay rise tool): the five fields
     // stack below 60rem, then sit in one row whose hints wrap less as the page widens. Measured on
     // the production build with reduced motion: 1461.3px at 390, 841.2px at 768, 687.8px at 1000,
     // 668.0px at 1100 and 669.2px at 1280 and 1440. Later on 4 Dec 2026 investments joined the
     // first field and left the second field's hint, which no longer wraps at 390: 1440.3px there.
-    "& > :nth-child(5)": {
+    "& > #where-you-stand": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1440px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 841px" },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 688px" },
@@ -69,21 +80,10 @@ export const mainContent = cva({
     // picture went from 300x210 to 300x212, drawn 280px wide at every width (+2 * 280/300 =
     // +1.87px: 462 to 464, 260 to 262, 284 to 286). Measured on the production build at 390px:
     // 463.8px.
-    "& > :nth-child(6)": {
+    "& > #security": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 464px" },
       "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 262px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
-    },
-    // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
-    // phone beside the words from there. Content height (less the band's padding), measured on the
-    // production build in CI's Chromium (the Playwright image of apps/e2e/visual/visual.Dockerfile):
-    // 1154.0px at 390, 684.6 to 698.0 from 768 to 1023, 698.0 to 722.9 from 1024 to 1439 (713.4 at
-    // 1280), 723.0 at 1440.
-    "& > :nth-child(7)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1154px" },
-      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 692px" },
-      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 713px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 723px" },
     },
     "& > :nth-child(8)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1412px" },

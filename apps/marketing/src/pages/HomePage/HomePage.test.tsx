@@ -59,9 +59,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "features",
       "journey",
       "rough-figures",
+      "mobile-app",
       "where-you-stand",
       "security",
-      "mobile-app",
       "DIV",
       "get-started",
     ]);
@@ -80,7 +80,8 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       .slice(1)
       .filter((el) => el.id !== "journey")
       .map((el) => el.getAttribute("data-tone-band") ?? "pair");
-    // Prototype 11: security, More detail and the close follow its tones, not strict alternation.
+    // Prototype 11's tones, then the owner's move of the mobile app above "Try it" (11 Dec 2026):
+    // from Start in minutes on the bands alternate, More detail and the questions as a card pair.
     expect(tones).toEqual(["card", "card", "canvas", "card", "canvas", "pair", "canvas"]);
     // The owner's rulings: no solid mint band, no dark closing band, no tinted band.
     expect(main().querySelector('[data-tone-band="hero"], [data-tone-band="contrast"]')).toBeNull();
@@ -95,9 +96,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "One picture",
       "Five areas",
       "Start in minutes",
+      "Mobile app",
       "Try it",
       "Security",
-      "Mobile app",
       "More detail",
       "Questions",
       "Get started",

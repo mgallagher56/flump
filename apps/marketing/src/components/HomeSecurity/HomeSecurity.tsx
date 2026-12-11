@@ -34,7 +34,7 @@ export function securityMoment({ gsap }: GsapKit, root: HTMLElement): undefined 
 
 /**
  * Security and privacy on the home page (ROLLOUT-PLAN M1, from prototype 11): a glass card like its
- * neighbours on the card band, never a solid band, with the security document picture beside one
+ * neighbours on the canvas band (card until the mobile app moved above it, 11 Dec 2026), never a solid band, with the security document picture beside one
  * sentence of facts and a link to `/security`, which holds the detail. It promises no feature that
  * does not exist today.
  */
@@ -44,13 +44,13 @@ export const HomeSecurity: FC = () => {
 
   return (
     <MarketingBand
-      bubbles="a"
+      bubbles="d"
       data-testid="security-privacy-section"
       id="security"
       labelledBy="security-title"
       size="compact"
       stop="Security"
-      tone="card"
+      tone="canvas"
     >
       <div data-testid="security-card" ref={cardRef}>
         <Card className={securityCard} material="glass" padding="none">

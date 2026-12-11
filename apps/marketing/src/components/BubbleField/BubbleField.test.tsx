@@ -31,7 +31,8 @@ describe("BubbleField", () => {
     expect(BUBBLE_LAYOUTS.a.map((b) => b.size)).toEqual([260, 120, 70]);
     expect(BUBBLE_LAYOUTS.b.map((b) => b.size)).toEqual([300, 96, 54]);
     expect(BUBBLE_LAYOUTS.c.map((b) => b.size)).toEqual([180, 80]);
-    for (const layout of ["a", "b", "c"] as const) {
+    expect(BUBBLE_LAYOUTS.d.map((b) => b.size)).toEqual([240, 110, 60]);
+    for (const layout of ["a", "b", "c", "d"] as const) {
       expect(BUBBLE_PLACES[layout]).toHaveLength(BUBBLE_LAYOUTS[layout].length);
     }
   });

@@ -531,7 +531,7 @@ Mapped pages: 75 | Sections: 502 | Excluded routes: 23
 ### home: Flump: finance without the fog
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
-- Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture), show the four Start in minutes steps, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ, and open the interactive preview or sign in with an invite link.
+- Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture), show the four Start in minutes steps, show the mobile app coming to Android and iOS, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), read the FAQ, and open the interactive preview or sign in with an invite link.
 
 | Section            | Component                                                               | Facts read | Figures |
 | ------------------ | ----------------------------------------------------------------------- | ---------- | ------- |
@@ -540,9 +540,9 @@ Mapped pages: 75 | Sections: 502 | Excluded routes: 23
 | `features`         | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`           | -          | -       |
 | `journey`          | `apps/marketing/src/components/HomeJourney/HomeJourney.tsx`             | -          | -       |
 | `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx`   | -          | -       |
+| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`         | -          | -       |
 | `where-you-stand`  | `apps/marketing/src/components/HomeWhereYouStand/HomeWhereYouStand.tsx` | -          | -       |
 | `security`         | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`           | -          | -       |
-| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`         | -          | -       |
 | `more-detail`      | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`       | -          | -       |
 | `faq`              | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                     | -          | -       |
 | `get-started`      | `apps/marketing/src/components/HomeClose/HomeClose.tsx`                 | -          | -       |

@@ -50,6 +50,20 @@ export const Dark: Story = {
   play: assertField,
 };
 
+/** Layout d, a's sizes turned round, so neighbouring bands differ (owner, 11 Dec 2026). */
+export const LayoutDLight: Story = {
+  args: { layout: "d" },
+  globals: { theme: "light" },
+  play: assertField,
+};
+
+export const LayoutDDark: Story = {
+  args: { layout: "d" },
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  play: assertField,
+};
+
 /** Each orb colour set on its own, for pages that use one. */
 export const SkyTealLight: Story = {
   args: { layout: "a", sets: "skyTeal" },
