@@ -109,9 +109,16 @@ export const USER_DATA_TABLES = [
 
 /**
  * Public tables that hold no user data and are kept as they are on a reseed: TypeORM's migration
- * history, and the retention purge's one-row last-run record (times and counts only, D5 revised).
+ * history, the retention purge's one-row last-run record (times and counts only, D5 revised), and
+ * the receipt object deletion queue (random object keys, no user id). The queue must be kept: the
+ * reseed's DELETE of tax_records queues each receipt's object there, and the clean-up job then
+ * removes those files from the bucket. Clearing it would leave them behind.
  */
-const OPERATIONAL_TABLES: ReadonlySet<string> = new Set(["migrations", "retention_runs"]);
+const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
+  "migrations",
+  "retention_runs",
+  "receipt_object_deletions",
+]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;
 export type SeedCounts = Record<(typeof USER_DATA_TABLES)[number], number>;
