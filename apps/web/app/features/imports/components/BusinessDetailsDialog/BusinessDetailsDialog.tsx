@@ -6,14 +6,15 @@ import {
   BUSINESS_DIALOG_CHECK,
   BUSINESS_DIALOG_LEAD,
   BUSINESS_DIALOG_TITLE,
+  BUSINESS_DIALOG_UNDO,
   BUSINESS_TABLE_CAPTION,
-  DELETE_DIALOG_UNDO,
   emptyValueLabel,
   FIELD_COLUMN,
   NOW_COLUMN,
+  paymentDetailsNote,
   reviewFieldLabel,
 } from "../../importCopy";
-import { businessDetailFields, formatReviewValue } from "../../importModel";
+import { businessDetailFields, formatReviewValue, paymentDetailFields } from "../../importModel";
 import type { ChangeField, ChangeRow } from "../../importModel";
 import { body, fieldTable, line, valueText } from "./BusinessDetailsDialog.styles";
 
@@ -26,6 +27,8 @@ export interface BusinessDetailsDialogProps {
   onConfirm: () => void | Promise<void>;
   pending?: boolean;
   error?: string | null;
+  /** Where focus goes when the dialog closes and its opener is gone (see ConfirmDialog). */
+  returnFocusTo?: () => HTMLElement | null;
 }
 
 const value = (kind: string, f: ChangeField, side: "before" | "after") => (
@@ -38,7 +41,7 @@ const value = (kind: string, f: ChangeField, side: "before" | "after") => (
  * The warning before a change set that changes the business name, email, address or VAT number
  * is saved (owner decision, 11 December 2026): every invoice prints them, issued and sent ones
  * included, and an AI connection proposed the change. It shows each value now and after, as
- * plain text.
+ * plain text, and repeats the review page's note when a staged value looks like bank details.
  */
 export const BusinessDetailsDialog: FC<BusinessDetailsDialogProps> = ({
   open,
@@ -47,6 +50,7 @@ export const BusinessDetailsDialog: FC<BusinessDetailsDialogProps> = ({
   onConfirm,
   pending = false,
   error,
+  returnFocusTo,
 }) => (
   <ConfirmDialog
     cancelLabel="Cancel"
@@ -57,6 +61,9 @@ export const BusinessDetailsDialog: FC<BusinessDetailsDialogProps> = ({
         <p className={line()}>{BUSINESS_DIALOG_CHECK}</p>
         {changes.map((row) => (
           <div className={fieldTable()} key={row.ref}>
+            {paymentDetailFields(row).length > 0 ? (
+              <p className={line()}>{paymentDetailsNote(paymentDetailFields(row))}</p>
+            ) : null}
             <Table caption={BUSINESS_TABLE_CAPTION} stacked>
               <THead>
                 <Tr>
@@ -77,7 +84,7 @@ export const BusinessDetailsDialog: FC<BusinessDetailsDialogProps> = ({
             </Table>
           </div>
         ))}
-        <p className={line()}>{DELETE_DIALOG_UNDO}</p>
+        <p className={line()}>{BUSINESS_DIALOG_UNDO}</p>
       </div>
     }
     error={error}
@@ -87,6 +94,7 @@ export const BusinessDetailsDialog: FC<BusinessDetailsDialogProps> = ({
     open={open}
     pending={pending}
     pendingLabel="Saving…"
+    returnFocusTo={returnFocusTo}
     scope="bulk"
     title={BUSINESS_DIALOG_TITLE}
     tone="danger"

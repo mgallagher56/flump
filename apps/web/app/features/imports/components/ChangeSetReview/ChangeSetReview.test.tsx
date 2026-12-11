@@ -170,6 +170,34 @@ describe("ChangeSetReview", () => {
       });
     });
 
+    it("returns focus to the save button when either warning is cancelled (WCAG 2.4.3)", async () => {
+      const user = userEvent.setup();
+      openWithBusiness();
+      await user.click(tick("s1"));
+      await user.click(screen.getByTestId("import-commit"));
+      await user.click(
+        within(
+          await screen.findByRole("alertdialog", { name: "Change your business details?" }),
+        ).getByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("import-commit")));
+      // Chained: the delete warning opens from the business details warning, which is gone by
+      // the time it closes, yet focus still lands on the save button, never the page body.
+      await user.click(screen.getByTestId("import-commit"));
+      await user.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", {
+          name: "Change and save",
+        }),
+      );
+      await user.click(
+        within(
+          await screen.findByRole("alertdialog", { name: "Delete 2 work log entries?" }),
+        ).getByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("import-commit")));
+    });
+
     it("drops the business details confirmation when the delete warning is cancelled", async () => {
       const user = userEvent.setup();
       const actions = openWithBusiness();

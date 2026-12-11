@@ -25,6 +25,8 @@ export interface DeleteChangesDialogProps {
   onConfirm: () => void | Promise<void>;
   pending?: boolean;
   error?: string | null;
+  /** Where focus goes when the dialog closes and its opener is gone (see ConfirmDialog). */
+  returnFocusTo?: () => HTMLElement | null;
 }
 
 /**
@@ -38,6 +40,7 @@ export const DeleteChangesDialog: FC<DeleteChangesDialogProps> = ({
   onConfirm,
   pending = false,
   error,
+  returnFocusTo,
 }) => {
   const n = deletes.length;
   const kinds = [...new Set(deletes.map((d) => d.kind))];
@@ -67,6 +70,7 @@ export const DeleteChangesDialog: FC<DeleteChangesDialogProps> = ({
       open={open}
       pending={pending}
       pendingLabel="Saving…"
+      returnFocusTo={returnFocusTo}
       scope={n === 1 ? "single" : "bulk"}
       title={deleteDialogTitle(n, kinds)}
       tone="danger"

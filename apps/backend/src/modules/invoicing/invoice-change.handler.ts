@@ -400,6 +400,9 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   // draft's totals are worked out from the edited amounts. Settings (-1) still come first.
   commitOrder: 1,
   idFields: { workLogEntryIds: "work_log" },
+  // list_invoices never returns a draft's client email, client address or notes, so staging
+  // never answers no_change to a guess at them, and a staged edit keeps them only when it edits them.
+  unreadFields: ["clientEmail", "clientAddress", "notes"],
   actions: ["add", "edit", "delete"],
   addSchema: CreateInvoiceRequest,
   editSchema: UpdateInvoiceRequest,

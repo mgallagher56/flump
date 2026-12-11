@@ -209,8 +209,14 @@ describe("change set contract (agent change sets PR A)", () => {
     expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [badFormat] }).ok).toBe(false);
     const business = { ...row, confirm: "business_details" };
     expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [business] }).ok).toBe(true);
-    const otherConfirm = { ...row, confirm: "deletes" };
-    expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [otherConfirm] }).ok).toBe(false);
+    // A confirmation a newer backend adds still parses, so the whole review never fails on it:
+    // the client keeps that row unticked and the backend refuses it ticked without its flag.
+    const newerConfirm = { ...row, confirm: "deletes" };
+    expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [newerConfirm] }).ok).toBe(true);
+    for (const confirm of [true, 1, "x".repeat(65)]) {
+      const bad = { ...row, confirm };
+      expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [bad] }).ok).toBe(false);
+    }
   });
 
   it("takes confirmBusinessDetails only as the literal true", () => {

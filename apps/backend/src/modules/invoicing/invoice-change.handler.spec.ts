@@ -2,7 +2,12 @@ import { etagFor } from "@flump/api-contract";
 import { PreconditionFailedException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { confirmationOf, newChangeScope } from "../../changes/change-handler";
+import {
+  confirmationOf,
+  namesUnreadField,
+  newChangeScope,
+  priorForEdit,
+} from "../../changes/change-handler";
 import { ABSENT_VERSION } from "../../changes/change-handler";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
@@ -388,6 +393,29 @@ describe("invoicingSettingsHandler", () => {
     expect(invoicingSettingsHandler.editSchema?.parse(fields)).toEqual(fields);
   });
 
+  it("marks the business details as fields an agent cannot read, and a draft's client email, address and notes", () => {
+    expect(invoicingSettingsHandler.unreadFields).toEqual([
+      "businessName",
+      "businessEmail",
+      "businessAddress",
+      "vatNumber",
+    ]);
+    expect(invoiceHandler.unreadFields).toEqual(["clientEmail", "clientAddress", "notes"]);
+    expect(namesUnreadField(invoiceHandler, { clientName: "Acme", notes: "x" })).toBe(true);
+    expect(namesUnreadField(invoiceHandler, { clientName: "Acme" })).toBe(false);
+  });
+
+  it("keeps an unread field in a staged edit's prior values only when the edit names it", () => {
+    const prior = { businessName: "Studio", vatNumber: "GB123456789", invoicePrefix: "INV-" };
+    expect(priorForEdit(invoicingSettingsHandler, prior, { invoicePrefix: "A-" })).toEqual({
+      invoicePrefix: "INV-",
+    });
+    expect(priorForEdit(invoicingSettingsHandler, prior, { vatNumber: null })).toEqual({
+      vatNumber: "GB123456789",
+      invoicePrefix: "INV-",
+    });
+  });
+
   it("is a singleton, edit only, applied first in a commit", () => {
     expect(invoicingSettingsHandler.singleton).toBe(true);
     expect(invoicingSettingsHandler.actions).toEqual(["edit"]);
@@ -423,7 +451,7 @@ describe("invoicingSettingsHandler", () => {
     });
   });
 
-  it("keeps every field of saved settings in the staged prior, the business details too", async () => {
+  it("reads every field of saved settings, the business details too (staging keeps only the edited ones)", async () => {
     const { manager } = em(
       settingsRow({ businessEmail: "studio@example.test", vatNumber: "GB123456789" }),
     );
@@ -495,6 +523,32 @@ describe("invoicingSettingsHandler", () => {
       expect(invoicingSettingsHandler.editSnapshot(prior, { defaultPaymentTermsDays: 14 })).toEqual(
         { defaultPaymentTermsDays: 30 },
       );
+    });
+
+    it("moves the next number to compare with on to the one a draft of the commit left", async () => {
+      const { manager } = em(settingsRow({ updatedAt: written, nextInvoiceSequence: 11 }));
+      const entry = undo({
+        nextInvoiceSequence: 3,
+        editedSequence: 10,
+        written: { nextInvoiceSequence: 10 },
+      });
+      expect(await settle(manager, entry)).toEqual({
+        ...undo({}),
+        snapshot: {
+          nextInvoiceSequence: 3,
+          written: { nextInvoiceSequence: 11 },
+          sequenceFloor: 11,
+          floorPrefix: "INV-",
+        },
+      });
+    });
+
+    it("keeps the values the edit wrote, for the undo to compare field by field", () => {
+      const prior = { businessName: "Studio", invoicePrefix: "INV-" };
+      const written = { businessName: "New Ltd" };
+      expect(
+        invoicingSettingsHandler.editSnapshot(prior, { businessName: "New Ltd" }, { written }),
+      ).toEqual({ businessName: "Studio", written });
     });
 
     it("keeps the prior business details an edit changes, and only those", () => {

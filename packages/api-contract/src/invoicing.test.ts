@@ -92,6 +92,37 @@ describe("invoicing contract schemas (E37 S1)", () => {
     expect(UpdateInvoicingSettingsRequest.safeParse({ [key]: value }).success).toBe(false);
   });
 
+  it.each([
+    ["businessName", "North\u200BStudio Ltd", "a zero-width space"],
+    ["businessName", "Studio \u202Edtl\u202C", "a right-to-left override"],
+    ["businessEmail", "billing\u2060@north.example", "a word joiner"],
+    ["businessAddress", "2 Canal Street\u0000Leeds", "a NUL"],
+    ["businessAddress", "2 Canal Street\tLeeds", "a tab"],
+    ["businessAddress", "2 Canal Street\u0085Leeds", "a C1 next line"],
+    ["vatNumber", "GB123\u00AD456789", "a soft hyphen"],
+    ["businessName", "\uFEFFStudio Ltd", "a byte order mark the trim would drop"],
+  ])("refuses an agent's %s holding %s on its key, never its value", (key, value) => {
+    const parsed = AgentUpdateInvoicingSettingsRequest.safeParse({ [key]: value });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.path).toEqual([key]);
+    expect(JSON.stringify(parsed.error?.issues)).not.toContain(value);
+  });
+
+  it("takes line breaks in an agent's business address only", () => {
+    expect(
+      AgentUpdateInvoicingSettingsRequest.parse({
+        businessAddress: "2 Canal Street\r\nLeeds\nLS1 4DL",
+      }),
+    ).toEqual({ businessAddress: "2 Canal Street\r\nLeeds\nLS1 4DL" });
+    expect(
+      AgentUpdateInvoicingSettingsRequest.safeParse({ businessName: "North\nStudio" }).success,
+    ).toBe(false);
+    // The form itself still takes what the user types: the refusal is for agents only.
+    expect(
+      UpdateInvoicingSettingsRequest.safeParse({ businessName: "North\u200BStudio" }).success,
+    ).toBe(true);
+  });
+
   it("takes a business detail at the form's limits", () => {
     expect(
       AgentUpdateInvoicingSettingsRequest.safeParse({

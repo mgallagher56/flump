@@ -76,6 +76,13 @@ const isImportConflict = (error: unknown) =>
   error instanceof BackendError && error.status === 409 && error.code === "import_conflict";
 
 /**
+ * The save button, where focus returns when a warning closes. The delete warning can open from
+ * the business details warning, which is gone by the time the delete warning closes, so its own
+ * opener cannot take focus back (WCAG 2.4.3).
+ */
+const commitButton = () => document.getElementById("import-commit");
+
+/**
  * The review, commit and undo flow for a change set (adds, edits and deletes prepared by an AI
  * connection). Nothing is written until the user confirms. A ticked change to the business
  * details goes through the business details warning first, whose confirm alone sends
@@ -398,6 +405,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         onOpenChange={setBusinessOpen}
         open={businessOpen}
         pending={committing}
+        returnFocusTo={commitButton}
       />
 
       <DeleteChangesDialog
@@ -407,6 +415,7 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         onOpenChange={setDeleteOpen}
         open={deleteOpen}
         pending={committing}
+        returnFocusTo={commitButton}
       />
     </PageBody>
   );

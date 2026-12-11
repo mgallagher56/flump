@@ -70,3 +70,8 @@ export const fieldTable = cva({
 export const valueText = cva({
   base: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 });
+
+/** One note under a change's title: each starts on its own line. */
+export const noteLine = cva({
+  base: { display: "block" },
+});

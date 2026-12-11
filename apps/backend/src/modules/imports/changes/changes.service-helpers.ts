@@ -12,7 +12,9 @@ import { z, ZodError } from "zod";
 import {
   changeRefusalOf,
   confirmationOf,
+  namesUnreadField,
   newChangeScope,
+  priorForEdit,
   STAGED_REF_PREFIX,
 } from "../../../changes/change-handler";
 import type {
@@ -439,9 +441,13 @@ async function validateOne(
     return fieldsError(ref, handler.editSchema, parsed.error);
   }
   const fields = toJsonObject(parsed.data);
-  // An edit naming a field the agent cannot read (a business detail) is never refused as
-  // no_change: that answer would tell the agent its guess matches what is saved.
-  const unread = confirmationOf(handler, { action, fields }) !== null;
+  const separate = separateChangeField(handler, fields);
+  if (separate !== null) {
+    return { ref, code: "separate_change", field: separate };
+  }
+  // An edit naming a field the agent cannot read (a business detail, an invoice's client email)
+  // is never refused as no_change: that answer would tell the agent its guess matches what is saved.
+  const unread = namesUnreadField(handler, fields);
   if (Object.keys(fields).length === 0 || (!unread && isNoChange(fields, load.prior))) {
     return { ref, code: "no_change" };
   }
@@ -463,7 +469,19 @@ async function validateOne(
   if (refused) {
     return refusalError(ref, refused);
   }
-  return { ref, kind, action, targetId, baseEtag: load.etag, fields, prior: load.prior };
+  const prior = priorForEdit(handler, load.prior, fields);
+  return { ref, kind, action, targetId, baseEtag: load.etag, fields, prior };
+}
+
+/**
+ * The first confirm field of an edit that also names a field outside them (see
+ * ChangeHandler.confirmFields), or null: such an edit is refused as `separate_change`, by key.
+ */
+function separateChangeField(handler: ChangeHandler, fields: JsonObject): string | null {
+  const confirmed = handler.confirmFields?.fields ?? [];
+  const named = Object.keys(fields);
+  const first = named.find((name) => confirmed.includes(name));
+  return first !== undefined && named.some((name) => !confirmed.includes(name)) ? first : null;
 }
 
 type ChangeStatus =

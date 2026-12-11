@@ -142,6 +142,29 @@ describe("ConfirmDialog", () => {
     opener.remove();
   });
 
+  it("returns focus to returnFocusTo when its opener has gone", async () => {
+    const opener = document.createElement("button");
+    const fallback = document.createElement("button");
+    document.body.append(opener, fallback);
+    opener.focus();
+    const props: ConfirmDialogProps = {
+      scope: "single",
+      open: true,
+      onOpenChange: vi.fn(),
+      title: "Delete?",
+      description: "Sure?",
+      confirmLabel: "Delete",
+      onConfirm: vi.fn(),
+      returnFocusTo: () => fallback,
+    };
+    const { rerender } = render(<ConfirmDialog {...props} />);
+    // The opener goes while the dialog is open (another dialog that opened this one, say).
+    opener.remove();
+    rerender(<ConfirmDialog {...props} open={false} />);
+    await waitFor(() => expect(document.activeElement).toBe(fallback));
+    fallback.remove();
+  });
+
   it("calls onConfirm once from the confirm button", () => {
     const { onConfirm } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Delete year" }));

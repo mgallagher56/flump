@@ -15,8 +15,9 @@ import {
   formatReviewValue,
   initialChangeSelection,
   keepReadyTicks,
+  ibanCheckDigitsHold,
   looksLikePaymentDetails,
-  stagesPaymentDetails,
+  paymentDetailFields,
   tickedBusinessDetails,
   tickedDeletes,
   tickedRefs,
@@ -226,6 +227,14 @@ describe("business details changes (owner decision, 11 December 2026)", () => {
     expect(initialChangeSelection([plain]).has("s1")).toBe(true);
   });
 
+  it("leaves a change unticked whose confirmation this page does not know", () => {
+    // A newer backend's confirmation: the page cannot confirm it, so it never ticks it, and it
+    // is not shown as a business details change either.
+    const unknown = { ...BUSINESS_DETAILS_ROW, confirm: "something_newer" };
+    expect(initialChangeSelection([unknown]).has("s1")).toBe(false);
+    expect(tickedBusinessDetails([unknown], new Set(["s1"]))).toEqual([]);
+  });
+
   it("lists the ticked, ready business details changes only", () => {
     expect(tickedBusinessDetails(rows, new Set(["c1"]))).toEqual([]);
     expect(tickedBusinessDetails(rows, new Set(["c1", "s1"]))).toEqual([BUSINESS_DETAILS_ROW]);
@@ -234,7 +243,14 @@ describe("business details changes (owner decision, 11 December 2026)", () => {
   });
 
   it("shows only the business detail fields in the warning", () => {
-    expect(businessDetailFields(BUSINESS_DETAILS_ROW).map((f) => f.name)).toEqual([
+    const mixed = {
+      ...BUSINESS_DETAILS_ROW,
+      fields: [
+        ...BUSINESS_DETAILS_ROW.fields,
+        { name: "invoicePrefix", before: "INV-", after: "NS-", format: "text" as const },
+      ],
+    };
+    expect(businessDetailFields(mixed).map((f) => f.name)).toEqual([
       "businessName",
       "businessAddress",
       "vatNumber",
@@ -246,30 +262,74 @@ describe("payment details in staged text", () => {
   it.each([
     ["a sort code with dashes", "Sort 12-34-56 please"],
     ["a sort code with spaces", "12 34 56"],
+    ["a sort code with dots", "Pay to 12.34.56"],
+    ["six digits after sort", "Sort: 123456"],
+    ["six digits after s/c", "s/c 123456"],
     ["an 8 digit account number", "acc 12345678."],
+    ["an 8 digit account number in fours", "Acct 1234 5678"],
+    ["the words a/c", "a/c to follow"],
     ["an IBAN in groups", "GB29 NWBK 6016 1331 9268 19"],
-    ["an IBAN run together", "gb29nwbk60161331926819"],
+    ["an IBAN run together, in lower case", "gb29nwbk60161331926819"],
+    ["another valid IBAN", "GB82 WEST 1234 5698 7654 32"],
     ["the words sort code", "Our sortcode is below"],
     ["the words account number", "Account number to follow"],
+    ["the words swift code", "SWIFT code on request"],
+    ["the word BIC", "BIC NWBKGB2L"],
+    // Full-width digits fold to plain ones (NFKC).
+    ["a sort code in full-width digits", "\uFF11\uFF12-\uFF13\uFF14-\uFF15\uFF16"],
+    // A zero-width space (\p{Cf}) hidden inside the number is taken out first.
+    ["an account number split by a zero-width space", "1234\u200B5678"],
+    ["a sort code split by a soft hyphen", "12-3\u00AD4-56"],
   ])("flags %s", (_label, text) => {
     expect(looksLikePaymentDetails(text)).toBe(true);
   });
 
   it.each([
     ["an address", "2 Canal Street\nLeeds LS1 4DL"],
+    ["an address with a postcode district and street", "LS12 Mill Lane"],
+    ["a longer address of IBAN shape", "LS12 Mill Lane Leeds"],
     ["a phone number", "Call 0113 496 0000"],
     ["7 digits", "1234567"],
     ["9 digits", "123456789"],
     ["a date", "Due 2026-12-11"],
     ["a longer dashed run", "12-34-56-78"],
+    ["mixed separators", "12-34.56"],
+    ["six digits with no sort code words", "Order 123456"],
     ["a VAT number", "GB123456789"],
+    ["an IBAN shape whose check digits fail", "GB28 NWBK 6016 1331 9268 19"],
+    ["the bare word swift", "A swift reply"],
+    ["sorted followed by digits", "Sorted 123456"],
   ])("does not flag %s", (_label, text) => {
     expect(looksLikePaymentDetails(text)).toBe(false);
   });
 
-  it("reads a staged business address and an invoice note, never other kinds or a delete", () => {
-    expect(stagesPaymentDetails(BUSINESS_DETAILS_ROW)).toBe(true);
-    expect(stagesPaymentDetails(INVOICE_NOTES_WITH_IBAN)).toBe(true);
+  it("checks IBAN check digits by mod 97", () => {
+    // GB29 NWBK 6016 1331 9268 19: NWBK60161331926819GB29 as digits is 1 mod 97 (ISO 13616).
+    expect(ibanCheckDigitsHold("GB29NWBK60161331926819")).toBe(true);
+    // One check digit off: 0 mod 97, not 1.
+    expect(ibanCheckDigitsHold("GB30NWBK60161331926819")).toBe(false);
+    // Under 15 characters is never an IBAN.
+    expect(ibanCheckDigitsHold("GB29NWBK601613")).toBe(false);
+  });
+
+  it("reads all four business details and an invoice note, never other kinds or a delete", () => {
+    expect(paymentDetailFields(BUSINESS_DETAILS_ROW)).toEqual(["businessAddress"]);
+    expect(paymentDetailFields(INVOICE_NOTES_WITH_IBAN)).toEqual(["notes"]);
+    const everyField = {
+      ...BUSINESS_DETAILS_ROW,
+      fields: [
+        { name: "businessName", before: null, after: "Studio 12-34-56", format: "text" as const },
+        {
+          name: "businessEmail",
+          before: null,
+          after: "pay@studio.example",
+          format: "text" as const,
+        },
+        { name: "businessAddress", before: null, after: "Leeds", format: "text" as const },
+        { name: "vatNumber", before: null, after: "Sort code 123456", format: "text" as const },
+      ],
+    };
+    expect(paymentDetailFields(everyField)).toEqual(["businessName", "vatNumber"]);
     // Only the after value counts: payment details already saved are not the agent's text.
     const before = {
       ...BUSINESS_DETAILS_ROW,
@@ -282,15 +342,15 @@ describe("payment details in staged text", () => {
         },
       ],
     };
-    expect(stagesPaymentDetails(before)).toBe(false);
-    expect(stagesPaymentDetails({ ...INVOICE_NOTES_WITH_IBAN, action: "delete" })).toBe(false);
+    expect(paymentDetailFields(before)).toEqual([]);
+    expect(paymentDetailFields({ ...INVOICE_NOTES_WITH_IBAN, action: "delete" })).toEqual([]);
     const otherKind = { ...INVOICE_NOTES_WITH_IBAN, kind: "tax_record" };
-    expect(stagesPaymentDetails(otherKind)).toBe(false);
+    expect(paymentDetailFields(otherKind)).toEqual([]);
     // The invoice's client name is not read, whatever it holds.
     const clientName = {
       ...INVOICE_NOTES_WITH_IBAN,
       fields: [{ name: "clientName", before: null, after: "12345678", format: "text" as const }],
     };
-    expect(stagesPaymentDetails(clientName)).toBe(false);
+    expect(paymentDetailFields(clientName)).toEqual([]);
   });
 });

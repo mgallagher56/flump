@@ -1,4 +1,5 @@
 import { MAX_ACCOUNT_KIND_CHANGES } from "@flump/api-contract";
+import type { ChangeConfirmation, ErrorCode } from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
 import {
   BadRequestException,
@@ -84,6 +85,26 @@ import {
 } from "./imports.types";
 
 /** Row shapes of the raw queries below, as `pg` returns them (int4 as number). */
+interface ConfirmationRule {
+  /** The commit input flag the warning's confirm sends. */
+  flag: "confirmBusinessDetails";
+  code: ErrorCode;
+  message: string;
+}
+
+/**
+ * Each confirmation a staged change can need (ChangeHandler.confirmFields), with the commit flag
+ * that confirms it and the refusal without it. A Record over every ChangeConfirmation, so a new
+ * one does not compile until it has its flag here.
+ */
+const CONFIRMATION_FLAGS: Record<ChangeConfirmation, ConfirmationRule> = {
+  business_details: {
+    flag: "confirmBusinessDetails",
+    code: "business_details_confirmation_required",
+    message: "Confirm the new business details in Flump before saving them.",
+  },
+};
+
 const IdRow = z.object({ id: z.string() });
 const AnyRow = z.object({});
 const StampedRow = z.object({
@@ -969,17 +990,23 @@ export class ImportsService {
         message: "Confirm the deletes in Flump before saving them.",
       });
     }
-    if (
-      ticked.some((c) => {
-        const handler = handlerFor(this.handlers, c.kind);
-        return handler !== undefined && confirmationOf(handler, c) === "business_details";
-      }) &&
-      input?.confirmBusinessDetails !== true
-    ) {
-      throw new BadRequestException({
-        code: "business_details_confirmation_required",
-        message: "Confirm the new business details in Flump before saving them.",
-      });
+    for (const c of ticked) {
+      const handler = handlerFor(this.handlers, c.kind);
+      const confirm = handler === undefined ? null : confirmationOf(handler, c);
+      if (confirm === null) {
+        continue;
+      }
+      // A confirmation with no entry here (one added to the contract without its flag) is
+      // refused too: the lookup finds nothing, so nothing is saved without a warning.
+      const rule: ConfirmationRule | undefined = Object.hasOwn(CONFIRMATION_FLAGS, confirm)
+        ? CONFIRMATION_FLAGS[confirm]
+        : undefined;
+      if (rule === undefined || input?.[rule.flag] !== true) {
+        throw new BadRequestException({
+          code: rule?.code ?? "validation_failed",
+          message: rule?.message ?? "Confirm these changes in Flump before saving them.",
+        });
+      }
     }
 
     const undo = await applyChanges(this.handlers, m, userId, ticked, changes);

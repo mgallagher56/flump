@@ -240,9 +240,10 @@ export interface ChangeRow {
   /**
    * Saving this change needs a warning the user confirms: `business_details` is an edit of the
    * business name, email, address or VAT number, which every invoice prints. Starts unticked.
-   * Absent from an older backend.
+   * Absent from an older backend. A value this page does not know (from a newer backend) also
+   * starts unticked, and the backend refuses it ticked without its own confirmation.
    */
-  confirm?: "business_details";
+  confirm?: string;
   title: string;
   fields: Array<ChangeField>;
 }
@@ -353,35 +354,81 @@ export const businessDetailFields = (row: ChangeRow): Array<ChangeField> =>
   row.fields.filter((f) => BUSINESS_DETAIL_FIELDS.has(f.name));
 
 /**
- * Text that looks like bank payment details: a sort code (12-34-56, 12 34 56), an 8 digit account
- * number, an IBAN (GB29 NWBK 6016 1331 9268 19), or the words for them. A staged business address
- * or invoice note is free text an AI connection wrote, and payment details in it could send a
- * client's money elsewhere, so the review page asks the user to check them. It never blocks.
+ * Text as the payment details check reads it: compatibility forms folded (NFKC turns full-width
+ * digits and letters into plain ones) and format characters (\p{Cf}: zero-width spaces, joiners,
+ * direction marks) taken out, so hidden characters cannot split a number past the check.
+ */
+const foldForCheck = (text: string) => text.normalize("NFKC").replaceAll(/\p{Cf}/gu, "");
+
+/**
+ * Text that looks like bank payment details: a sort code (12-34-56, 12.34.56, 12 34 56, or six
+ * digits after "sort" or "s/c"), an 8 digit account number (12345678, 1234 5678), an IBAN whose
+ * check digits hold (GB29 NWBK 6016 1331 9268 19), or the words for them. Staged business details
+ * or an invoice note are free text an AI connection wrote, and payment details in them could send
+ * a client's money elsewhere, so the review page asks the user to check them. It is advice only:
+ * it never blocks a save, and text it misses is not thereby safe.
  */
 const PAYMENT_DETAIL_PATTERNS: ReadonlyArray<RegExp> = [
-  /(?<![\d-])\d{2}[- ]\d{2}[- ]\d{2}(?![\d-])/,
-  /(?<!\d)\d{8}(?!\d)/,
-  /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/i,
-  /\b(?:sort ?code|account (?:number|no)|iban|bic|swift)\b/i,
+  // A sort code: three pairs with one separator, not part of a longer run of digits.
+  /(?<!\d[-. ]?)\d{2}([-. ])\d{2}\1\d{2}(?![-. ]?\d)/,
+  // Six digits written together after "sort" or "s/c".
+  /(?:\bsort|(?<![a-z])s\/c)\b\D{0,20}(?<!\d)\d{6}(?!\d)/i,
+  // An account number: eight digits, together or as two fours.
+  /(?<!\d[-. ]?)\d{4} ?\d{4}(?![-. ]?\d)/,
+  /\b(?:sort ?code|account (?:number|no)|iban|bic|swift code)\b/i,
+  /(?<![a-z])a\/c(?![a-z])/i,
 ];
 
-export const looksLikePaymentDetails = (text: string): boolean =>
-  PAYMENT_DETAIL_PATTERNS.some((pattern) => pattern.test(text));
+/**
+ * The shape of an IBAN, written together or in groups of four, in either case. The shape alone
+ * matches ordinary words ("LS12 Mill Lane Leeds"), so only a shape whose check digits hold counts.
+ */
+const IBAN_SHAPE = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/gi;
 
-/** The staged free text fields the payment details check reads, by kind. */
-const PAYMENT_TEXT_FIELDS: ReadonlyMap<string, string> = new Map([
-  ["invoicing_settings", "businessAddress"],
-  ["invoice", "notes"],
-]);
-
-/** Whether an add or edit stages a business address or invoice note that looks like bank details. */
-export function stagesPaymentDetails(row: ChangeRow): boolean {
-  const name = PAYMENT_TEXT_FIELDS.get(row.kind);
-  if (name === undefined || row.action === "delete") {
+/** ISO 13616 check digits: the IBAN, its first four characters moved to the end, is 1 mod 97. */
+export function ibanCheckDigitsHold(compact: string): boolean {
+  if (compact.length < 15 || compact.length > 34) {
     return false;
   }
-  const after = row.fields.find((f) => f.name === name)?.after;
-  return typeof after === "string" && looksLikePaymentDetails(after);
+  let rest = 0;
+  for (const ch of compact.slice(4) + compact.slice(0, 4)) {
+    const digits = /\d/.test(ch) ? ch : String(ch.charCodeAt(0) - 55);
+    for (const d of digits) {
+      rest = (rest * 10 + Number(d)) % 97;
+    }
+  }
+  return rest === 1;
+}
+
+/** An IBAN shape whose check digits hold, trying the shape less its trailing groups too. */
+const hasIban = (text: string) =>
+  [...text.matchAll(IBAN_SHAPE)].some((match) => {
+    const groups = match[0].toUpperCase().split(" ");
+    return groups.some((_, i) => ibanCheckDigitsHold(groups.slice(0, i + 1).join("")));
+  });
+
+export const looksLikePaymentDetails = (text: string): boolean => {
+  const folded = foldForCheck(text);
+  return PAYMENT_DETAIL_PATTERNS.some((pattern) => pattern.test(folded)) || hasIban(folded);
+};
+
+/** The staged free text fields the payment details check reads, by kind. */
+const PAYMENT_TEXT_FIELDS: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
+  ["invoicing_settings", ["businessName", "businessEmail", "businessAddress", "vatNumber"]],
+  ["invoice", ["notes"]],
+]);
+
+/** The fields of an add or edit whose staged text looks like bank details, in the row's order. */
+export function paymentDetailFields(row: ChangeRow): Array<string> {
+  const names = PAYMENT_TEXT_FIELDS.get(row.kind);
+  if (names === undefined || row.action === "delete") {
+    return [];
+  }
+  return row.fields.flatMap((f) =>
+    names.includes(f.name) && typeof f.after === "string" && looksLikePaymentDetails(f.after)
+      ? [f.name]
+      : [],
+  );
 }
 
 export interface ChangePlan {
