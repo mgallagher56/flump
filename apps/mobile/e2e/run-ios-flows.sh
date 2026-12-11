@@ -78,6 +78,8 @@ fixture_port="${FIXTURE_PORT:-8787}"
 # and this default are put back as they were when the run ends, even after a failure.
 saved_appearance="$(xcrun simctl ui "$udid" appearance)"
 saved_js_location="$(xcrun simctl spawn "$udid" defaults read -g RCT_jsLocation 2> /dev/null || true)"
+# A value on a run's port range was left by a run that was killed before it could put it back.
+if [[ $saved_js_location =~ ^localhost:(808[2-9]|809[0-9]|81[0-2][0-9]|813[01])$ ]]; then saved_js_location=""; fi
 restore_simulator() {
   case "$saved_appearance" in
     light | dark) xcrun simctl ui "$udid" appearance "$saved_appearance" || true ;;

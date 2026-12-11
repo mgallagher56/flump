@@ -958,7 +958,7 @@ describe("mobile e2e sign-in config (E12 S2a)", () => {
     expect(workflow).not.toMatch(/^\s*EXPO_PUBLIC_\w+:/m);
   });
 
-  test("the local runner uses only the fixture server's own values, the same as eas.json's e2e profile", () => {
+  test("the local runner uses only the fixture server's own values, the same as eas.json's e2e profile apart from the run's own port", () => {
     const runner = readFileSync(resolve(repoRoot, "apps/mobile/e2e/run-local.sh"), "utf8");
     const values = [...runner.matchAll(/^\s*export (EXPO_PUBLIC_\w+)=(\S+)\s*$/gm)].map(
       ([, name, value]) => `${name}=${value}`,

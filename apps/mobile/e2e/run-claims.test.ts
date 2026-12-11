@@ -7,7 +7,7 @@
  * a run lets go of everything it claimed.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -24,10 +24,12 @@ function bash(claims: string, body: string) {
 /** A claim held by this test's own process, which stays alive while the test runs. */
 function holdLive(claims: string, name: string) {
   mkdirSync(join(claims, name), { recursive: true });
-  const lstart = spawnSync("ps", ["-o", "lstart=", "-p", String(process.pid)], {
-    encoding: "utf8",
-  }).stdout.replaceAll(/\s+/g, " ");
-  writeFileSync(join(claims, name, "owner"), `${process.pid} ${lstart}\n`);
+  const owner = spawnSync(
+    "bash",
+    ["-c", `source "${join(__dirname, "run-claims.sh")}"; claims_identity ${process.pid}`],
+    { encoding: "utf8" },
+  ).stdout;
+  writeFileSync(join(claims, name, "owner"), owner);
 }
 
 describe("run-claims.sh", () => {
@@ -74,6 +76,57 @@ release_claims
     const result = bash(claims, `claim_device android emulator-5554 emulator-5554`);
     expect(result.status).toBe(0);
     expect(result.stdout.trim()).toBe("emulator-5554");
+  });
+
+  it("sees a live claim as live whatever locale or time zone wrote it", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    mkdirSync(join(claims, "android-emulator-5554"));
+    const owner = spawnSync(
+      "bash",
+      ["-c", `source "${claimsScript}"; claims_identity ${process.pid}`],
+      {
+        encoding: "utf8",
+        env: { ...process.env, LC_ALL: "de_DE.UTF-8", TZ: "America/New_York" },
+      },
+    ).stdout;
+    writeFileSync(join(claims, "android-emulator-5554", "owner"), owner);
+    const result = bash(claims, `claim_device android emulator-5554 emulator-5554`);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("is in use by another flow run");
+  });
+
+  it("takes over a claim with no owner only once it is a minute old", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    mkdirSync(join(claims, "ios-AAAA"));
+    expect(bash(claims, `claim_device ios AAAA AAAA`).status).toBe(1);
+    const old = new Date(Date.now() - 5 * 60 * 1000);
+    utimesSync(join(claims, "ios-AAAA"), old, old);
+    expect(bash(claims, `claim_device ios AAAA AAAA`).status).toBe(0);
+  });
+
+  it("leaves a claim alone while another run is taking it over", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    mkdirSync(join(claims, "ios-AAAA"));
+    writeFileSync(join(claims, "ios-AAAA", "owner"), "1 Thu Jan 1 00:00:00 1970\n");
+    mkdirSync(join(claims, "ios-AAAA.takeover"));
+    expect(bash(claims, `claim_device ios AAAA AAAA`).status).toBe(1);
+    // A takeover lock left by a killed run is cleared after a minute, and the next try wins.
+    const old = new Date(Date.now() - 5 * 60 * 1000);
+    utimesSync(join(claims, "ios-AAAA.takeover"), old, old);
+    expect(bash(claims, `claim_device ios AAAA AAAA`).status).toBe(1);
+    expect(bash(claims, `claim_device ios AAAA AAAA`).status).toBe(0);
+  });
+
+  it("lets go only of claims it still holds", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    const result = bash(
+      claims,
+      `id="$(claim_device ios "" AAAA)"; claims_record_device ios "$id"
+echo "99999 someone else" > "$claims_root/ios-AAAA/owner"
+release_claims
+[ -d "$claims_root/ios-AAAA" ] && echo kept`,
+    );
+    expect(result.stdout.trim()).toBe("kept");
   });
 
   it("gives two runs at once different devices and different ports", () => {
