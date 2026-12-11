@@ -3,9 +3,12 @@ import {
   etagFor,
   IsoDate,
   IsoDateTime,
+  MAX_GOALS_PER_ACCOUNT,
+  MAX_GOALS_PER_USER,
   UpdateSavingsGoalChangeRequest,
   Uuid,
 } from "@flump/api-contract";
+import { canAccountTakeNewGoal } from "@flump/finance-engine";
 import { z } from "zod";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
@@ -27,6 +30,12 @@ export const SavingsGoalSnapshot = z.strictObject({
   createdAt: IsoDateTime,
 });
 export type SavingsGoalSnapshot = z.infer<typeof SavingsGoalSnapshot>;
+
+/** The account of a staged goal add, in lower case, or null. */
+function goalAccount(change: StagedChange): string | null {
+  const accountId = change.fields?.accountId;
+  return typeof accountId === "string" ? accountId.toLowerCase() : null;
+}
 
 type Add = z.infer<typeof CreateSavingsGoalChangeRequest>;
 type Edit = z.infer<typeof UpdateSavingsGoalChangeRequest>;
@@ -83,7 +92,8 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
   parentOf(change) {
     const source = change.action === "add" ? change.fields : change.prior;
     const accountId = source?.accountId;
-    return typeof accountId === "string" ? { kind: "account", id: accountId } : null;
+    // Lower case, as staging keys an account's own changes (see balanceHandler.parentOf).
+    return typeof accountId === "string" ? { kind: "account", id: accountId.toLowerCase() } : null;
   },
 
   async listIds(em, userId) {
@@ -108,6 +118,46 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     return dryRunRefusal(em, sent, (sp) =>
       updateGoalIn(sp, userId, change.targetId, change.fields, change.expected),
     );
+  },
+
+  async checkSet(em, userId, change, scope) {
+    // Rules over the set the form never meets, since it saves one goal at a time.
+    if (change.action !== "add") {
+      return null;
+    }
+    const accountId = goalAccount(change);
+    if (accountId === null) {
+      return null;
+    }
+    // A type change of the same account in the set to a type that takes no new goals: account
+    // edits commit first, so the add would find the account no longer takes one.
+    const retyped = scope.changes.find(
+      (c) =>
+        c.kind === "account" &&
+        c.action === "edit" &&
+        c.targetId?.toLowerCase() === accountId &&
+        typeof c.fields?.type === "string",
+    );
+    if (retyped && !canAccountTakeNewGoal(retyped.fields?.type)) {
+      return { field: "accountId" };
+    }
+    // The caps over every goal add before this one in the set, with the goals saved now: each
+    // add alone fits, but the commit saves them one after another.
+    const at = scope.changes.findIndex((c) => c.ref === change.ref);
+    const earlier = (at < 0 ? scope.changes : scope.changes.slice(0, at)).filter(
+      (c) => c.kind === "savings_goal" && c.action === "add",
+    );
+    if (earlier.length === 0) {
+      return null;
+    }
+    const goals = em.getRepository(AccountGoal);
+    const onAccount =
+      (await goals.count({ where: { accountId, userId } })) +
+      earlier.filter((c) => goalAccount(c) === accountId).length;
+    const onUser = (await goals.count({ where: { userId } })) + earlier.length;
+    return onAccount >= MAX_GOALS_PER_ACCOUNT || onUser >= MAX_GOALS_PER_USER
+      ? { code: "locked" }
+      : null;
   },
 
   async findDuplicate(em, userId, fields) {

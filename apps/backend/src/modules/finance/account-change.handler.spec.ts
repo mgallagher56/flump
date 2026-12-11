@@ -81,14 +81,30 @@ describe("accountHandler.checkFields: the agent's own rules, in memory", () => {
 });
 
 describe("accountHandler.editSnapshot", () => {
-  it("keeps every editable field, so a type change is undone with what it cleared", () => {
-    const snapshot = accountHandler.editSnapshot(
-      { type: "Credit Card", creditLimit: 2000, interestRate: 24.9, balance: -300 },
-      { type: "Loan" },
-    );
-    expect(snapshot).toMatchObject({ type: "Credit Card", creditLimit: 2000, interestRate: 24.9 });
-    expect(snapshot).not.toHaveProperty("balance");
-    expect(snapshot).not.toHaveProperty("name");
+  it("keeps the fields the edit changed with what the write cleared, and nothing else", () => {
+    const prior = {
+      type: "Credit Card",
+      creditLimit: 2000,
+      interestRate: 24.9,
+      studentLoanPlan: null,
+      balance: -300,
+    };
+    // The write made it a loan and cleared the card's limit; the rate and plan stayed.
+    const after = { type: "Loan", creditLimit: null, interestRate: 24.9, studentLoanPlan: null };
+    const snapshot = accountHandler.editSnapshot(prior, { type: "Loan" }, { after });
+    expect(snapshot).toEqual({ type: "Credit Card", creditLimit: 2000 });
+  });
+
+  it("never keeps a student loan's plan an edit of another field left as it was (PP-7)", () => {
+    const prior = { type: "Student Loan", studentLoanPlan: "PLAN_2", interestRate: null };
+    const after = { type: "Student Loan", studentLoanPlan: "PLAN_2", interestRate: 6.2 };
+    expect(accountHandler.editSnapshot(prior, { interestRate: 6.2 }, { after })).toEqual({
+      interestRate: null,
+    });
+    // With no record of the write, the edited fields only.
+    expect(accountHandler.editSnapshot(prior, { interestRate: 6.2 })).toEqual({
+      interestRate: null,
+    });
   });
 });
 

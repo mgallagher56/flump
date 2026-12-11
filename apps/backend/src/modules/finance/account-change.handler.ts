@@ -11,14 +11,17 @@ import {
   UpdateAccountChangeRequest,
   Uuid,
 } from "@flump/api-contract";
+import { ConflictException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
   ChangeHandler,
+  FieldsRefusal,
   MovedRecord,
   ReviewField,
   ReviewValue,
 } from "../../changes/change-handler";
+import { withChangeRefusal } from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
 import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -29,8 +32,10 @@ import {
   accountDeleteRefusal,
   deleteAccountForChangeIn,
   restoreAccountIn,
+  takesPromoDate,
   updateAccountIn,
 } from "./account-writes";
+import type { DeletedAccount } from "./account-writes";
 
 /** The fields an agent may edit (UpdateAccountChangeRequest), in the form's order. */
 const EDITABLE = [
@@ -155,13 +160,61 @@ const ProfilePlansMove = z.strictObject({
   after: z.string().max(200).nullable(),
 });
 
-/** An edit's undo snapshot: the editable fields as they were, and the profile plan it wrote. */
+/** A numeric column as Postgres prints it (`numeric(12,2)::text`), kept exactly. */
+const NumericText = z.string().regex(/^-?\d{1,12}(\.\d{1,2})?$/);
+
+/**
+ * What a type change re-signed, for its undo to put back exactly: the account's balance before
+ * and after the edit, and each month-end value it saved again, with its value before and the
+ * version (`updated_at::text`, to the microsecond) the edit wrote. A plain re-sign the other way
+ * cannot undo it: a debt made an asset again turns every month positive, and a month that was
+ * negative on the asset (an overdrawn account) would lose its sign.
+ */
+const ResignUndo = z.strictObject({
+  balanceBefore: NumericText,
+  balanceAfter: NumericText,
+  details: z
+    .array(
+      z.strictObject({
+        id: z.number().int().positive(),
+        value: NumericText,
+        version: z.string().min(1).max(64),
+      }),
+    )
+    .max(6000),
+});
+type ResignUndo = z.infer<typeof ResignUndo>;
+
+/**
+ * An edit's undo snapshot: the editable fields the edit changed, as they were (with any the domain
+ * write changed with them, such as a subtype a type change cleared), the profile plan it wrote
+ * and what its type change re-signed.
+ */
 const AccountUndoSnapshot = UpdateAccountChangeRequest.extend({
   profilePlans: ProfilePlansMove.optional(),
+  resign: ResignUndo.optional(),
 });
 
+/**
+ * The editable fields the bank sync owns on a connected account (`bank-connection-sync.ts`
+ * `upsertAccounts`: it rewrites the name, the type and the balance on every sync). An agent edit of
+ * one would be undone by the next sync, and a type change re-signs every month the bank recorded,
+ * so it is refused (`bank_connected`). The name and balance are not in the agent's edit schema.
+ */
+const BANK_OWNED_FIELDS = ["type"] as const;
+
 const PlansRow = z.object({ plans: z.string().nullable() });
-const DetailVersionRow = z.object({ id: z.number(), updated_at: z.date() });
+const DetailStateRow = z.object({
+  id: z.number(),
+  value: z.string(),
+  version: z.string(),
+  updated_at: z.date(),
+});
+const LockedAccountRow = z.object({
+  type: z.string(),
+  connected: z.boolean(),
+  balance: z.string(),
+});
 
 /** The profile's stored plans as they are, or undefined when the user has no profile row. */
 async function storedProfilePlans(
@@ -179,37 +232,118 @@ async function storedProfilePlans(
   return row ? row.plans : undefined;
 }
 
-/** The versions of an account's month-end values, by id. */
-async function detailVersions(
+interface DetailState {
+  value: string;
+  /** `updated_at::text`, to the microsecond. */
+  version: string;
+  updatedAt: Date;
+}
+
+/** An account's month-end values as stored, by id. */
+async function detailStates(
   em: EntityManager,
   userId: string,
   accountId: string,
-): Promise<Map<number, Date>> {
+): Promise<Map<number, DetailState>> {
   const rows = parseRows(
-    "account-change.detail-versions",
-    DetailVersionRow,
+    "account-change.detail-states",
+    DetailStateRow,
     await em.query(
-      `SELECT "id", "updated_at" FROM "account_details" WHERE "account_id" = $1 AND "user_id" = $2`,
+      `SELECT "id", "value"::text AS "value", "updated_at"::text AS "version", "updated_at"
+         FROM "account_details" WHERE "account_id" = $1 AND "user_id" = $2`,
       [accountId, userId],
     ),
   );
-  return new Map(rows.map((row) => [row.id, row.updated_at]));
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      { value: row.value, version: row.version, updatedAt: row.updated_at },
+    ]),
+  );
 }
 
 /**
- * The month-end values an account edit saved again: a type change between a debt and an asset
+ * The month-end values an account write saved again: a type change between a debt and an asset
  * re-signs the account's history (resignHistoryForType), which moves each changed value's version.
  */
-function movedDetails(before: Map<number, Date>, after: Map<number, Date>): Array<MovedRecord> {
+function movedDetails(
+  before: Map<number, DetailState>,
+  after: Map<number, DetailState>,
+): Array<MovedRecord> {
   const moved: Array<MovedRecord> = [];
   for (const [id, from] of before) {
     const to = after.get(id);
-    if (to && to.getTime() !== from.getTime()) {
-      moved.push({ kind: "balance", id: String(id), from, to });
+    if (to && to.version !== from.version) {
+      moved.push({ kind: "balance", id: String(id), from: from.updatedAt, to: to.updatedAt });
     }
   }
   return moved;
 }
+
+/** The account row, locked for the write (the lock order of every balance write and the sync). */
+async function lockAccount(
+  em: EntityManager,
+  userId: string,
+  id: string,
+): Promise<z.infer<typeof LockedAccountRow> | undefined> {
+  const [row] = parseRows(
+    "account-change.locked-account",
+    LockedAccountRow,
+    await em.query(
+      `SELECT "type", "connection_id" IS NOT NULL AS "connected", "balance"::text AS "balance"
+         FROM "accounts" WHERE "id" = $1 AND "user_id" = $2 FOR UPDATE`,
+      [id, userId],
+    ),
+  );
+  return row;
+}
+
+/**
+ * The bank-owned field an edit would change on a connected account (see BANK_OWNED_FIELDS), or
+ * null. A field sent with the value it already has changes nothing, so it is let through.
+ */
+function bankOwnedChange(
+  stored: { type: string; connected: boolean },
+  fields: Edit,
+): (typeof BANK_OWNED_FIELDS)[number] | null {
+  if (!stored.connected) {
+    return null;
+  }
+  return (
+    BANK_OWNED_FIELDS.find((name) => fields[name] !== undefined && fields[name] !== stored[name]) ??
+    null
+  );
+}
+
+/** The refusal of an edit of a field the bank owns, read from the account as it is now. */
+async function bankOwnedRefusal(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  fields: Edit,
+): Promise<FieldsRefusal | null> {
+  const row = await em.getRepository(Account).findOne({
+    where: { id, userId },
+    select: { id: true, type: true, connectionId: true },
+  });
+  const field = row
+    ? bankOwnedChange({ type: row.type, connected: Boolean(row.connectionId) }, fields)
+    : null;
+  return field ? { code: "bank_connected", field } : null;
+}
+
+const bankOwnedConflict = () =>
+  withChangeRefusal(
+    new ConflictException({
+      code: "conflict",
+      message: "This account is connected to a bank, which sets its type.",
+    }),
+    "bank_connected",
+  );
+
+/** Two editable values as the review shows them, compared (numbers as numbers). */
+const sameValue = (a: JsonValue | undefined, b: JsonValue | undefined): boolean =>
+  (a ?? null) === (b ?? null);
 
 const num = (value: number | string | null | undefined): number | null =>
   value === null || value === undefined ? null : Number(value);
@@ -298,6 +432,48 @@ function agentEditRefusal(prior: JsonObject, fields: Edit) {
   return null;
 }
 
+/** A deleted account as its undo snapshot holds it (dates as ISO strings). */
+function toSnapshot(deleted: DeletedAccount): AccountSnapshot {
+  const a = deleted.account;
+  return {
+    account: {
+      id: a.id,
+      name: deleted.storedName,
+      type: a.type,
+      accountSubtype: AccountSubtype.nullable().parse(a.accountSubtype ?? null),
+      balance: Number(a.balance),
+      interestRate: num(a.interestRate),
+      monthlyContribution: num(a.monthlyContribution),
+      creditLimit: num(a.creditLimit),
+      promoZeroPercentUntil: a.promoZeroPercentUntil ?? null,
+      termMonths: a.termMonths ?? null,
+      fixedRateEndDate: a.fixedRateEndDate ?? null,
+      isCurrent: a.isCurrent !== false,
+      currency: a.currency,
+      studentLoanPlan: z
+        .enum(STUDENT_LOAN_PLANS)
+        .nullable()
+        .parse(a.studentLoanPlan ?? null),
+      ownership: a.ownership === "joint" ? "joint" : "sole",
+      sharePercent: num(a.sharePercent),
+      linkedAccountId: a.linkedAccountId ?? null,
+      repaymentType: a.repaymentType ?? null,
+      createdAt: a.createdAt.toISOString(),
+    },
+    details: deleted.details.map((d) => ({ ...d, updatedAt: d.updatedAt.toISOString() })),
+    goals: deleted.goals.map((g) => ({
+      id: g.id,
+      targetAmount: g.targetAmount,
+      targetDate: g.targetDate,
+      label: g.storedLabel,
+      createdAt: g.createdAt.toISOString(),
+      updatedAt: g.updatedAt.toISOString(),
+    })),
+    budgetLinks: deleted.budgetLinks,
+    taxLinks: deleted.taxLinks,
+  };
+}
+
 export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
   kind: "account",
   shortIdKind: "acc",
@@ -337,11 +513,24 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
     if (own) {
       return own;
     }
+    const bank = await bankOwnedRefusal(em, userId, change.targetId, change.fields);
+    if (bank) {
+      return bank;
+    }
     // The form's rules read other rows (a joint rule on the merged record, a mortgage's
     // property): the write is tried in a rolled-back savepoint. Accounts are few per user.
     return dryRunRefusal(em, sent, (sp) =>
       updateAccountIn(sp, userId, change.targetId, change.fields, change.expected),
     );
+  },
+
+  async recheck(em, userId, change) {
+    // The account may have been connected to a bank since staging.
+    if (change.action !== "edit" || !change.targetId) {
+      return null;
+    }
+    const parsed = UpdateAccountChangeRequest.safeParse(change.fields);
+    return parsed.success ? bankOwnedRefusal(em, userId, change.targetId, parsed.data) : null;
   },
 
   async findDuplicate() {
@@ -354,48 +543,117 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
 
   async applyEdit(em, userId, id, fields, expected) {
     // The account row first (the lock order of every balance write and the bank sync), so no
-    // other write can move its month-end values between this read and the edit's own.
-    await em.query(`SELECT "id" FROM "accounts" WHERE "id" = $1 AND "user_id" = $2 FOR UPDATE`, [
-      id,
-      userId,
-    ]);
-    const versionsBefore = await detailVersions(em, userId, id);
+    // other write can move its month-end values or connect it between this read and the edit.
+    const locked = await lockAccount(em, userId, id);
+    if (locked && bankOwnedChange(locked, fields)) {
+      throw bankOwnedConflict();
+    }
+    const statesBefore = await detailStates(em, userId, id);
     const plansBefore = await storedProfilePlans(em, userId);
     const saved = await updateAccountIn(em, userId, id, fields, expected);
-    const moved = movedDetails(versionsBefore, await detailVersions(em, userId, id));
+    const statesAfter = await detailStates(em, userId, id);
+    const moved = movedDetails(statesBefore, statesAfter);
     const plansAfter = await storedProfilePlans(em, userId);
     // A Student Loan edit gives the profile its plan when it had none (PP-7): the undo takes it out.
     const wrotePlan =
       plansBefore !== undefined && plansAfter !== undefined && plansBefore !== plansAfter;
+    const balanceAfter = (await lockAccount(em, userId, id))?.balance;
+    // A type change keeps every month as it was, re-signed or not: its undo re-signs the other
+    // way, which would flip a month the edit left (a negative month on a saver made a loan).
+    const resign: ResignUndo | null =
+      locked && balanceAfter !== undefined && saved.type !== locked.type
+        ? {
+            balanceBefore: locked.balance,
+            balanceAfter,
+            details: [...statesAfter].flatMap(([detailId, state]) => {
+              const before = statesBefore.get(detailId);
+              return before ? [{ id: detailId, value: before.value, version: state.version }] : [];
+            }),
+          }
+        : null;
+    // The fields as the write left them, for the snapshot to keep only what changed.
+    const after = toPrior(saved);
     return {
       updatedAt: saved.updatedAt,
       moved,
-      ...(wrotePlan && { undo: { profilePlans: { before: plansBefore, after: plansAfter } } }),
+      undo: {
+        after,
+        ...(wrotePlan && { profilePlans: { before: plansBefore, after: plansAfter } }),
+        ...(resign && { resign }),
+      },
     };
   },
 
-  editSnapshot(prior, _edited, applied) {
-    // A type change clears or re-signs other fields (a subtype, a limit, the share), so the undo
-    // keeps every editable field as it was, and writes them back together.
+  editSnapshot(prior, edited, applied) {
+    // Only the fields the edit changed, with any the domain write changed with them (a type
+    // change clears a subtype, a limit or a plan): an undo that wrote back a field the edit left
+    // would overwrite a change made since, and a student loan's plan would go to the profile
+    // again (PP-7) though the user cleared it there.
+    const after = applied?.after;
+    const changed = (key: string) =>
+      after !== null && typeof after === "object" && !Array.isArray(after)
+        ? !sameValue(prior[key], after[key])
+        : key in edited;
     const snapshot: JsonObject = {};
     for (const key of EDITABLE) {
-      snapshot[key] = prior[key] ?? null;
+      if (changed(key)) {
+        snapshot[key] = prior[key] ?? null;
+      }
     }
     const plans = ProfilePlansMove.safeParse(applied?.profilePlans);
     if (plans.success) {
       snapshot.profilePlans = plans.data;
     }
+    const resign = ResignUndo.safeParse(applied?.resign);
+    if (resign.success) {
+      snapshot.resign = resign.data;
+    }
     return snapshot;
   },
 
   async undoEdit(em, userId, id, raw, expected) {
-    const { profilePlans, ...fields } = AccountUndoSnapshot.parse(raw);
-    // A current account converted from an overdraft may still hold a 0% end date the form keeps
-    // through other edits (OverdraftToCurrent1796930000000) but would refuse if sent: left as it is.
-    if (fields.type !== "Credit Card") {
+    const { profilePlans, resign, ...fields } = AccountUndoSnapshot.parse(raw);
+    const locked = await lockAccount(em, userId, id);
+    // A current account converted from an overdraft may hold a 0% end date the form keeps
+    // through other edits (OverdraftToCurrent1796930000000) but refuses if sent: it goes back
+    // after the write, as it was stored.
+    const nextType = fields.type ?? locked?.type;
+    const legacyPromo =
+      fields.promoZeroPercentUntil !== undefined && !takesPromoDate(nextType)
+        ? fields.promoZeroPercentUntil
+        : undefined;
+    if (legacyPromo !== undefined) {
       delete fields.promoZeroPercentUntil;
     }
+    const statesBefore = await detailStates(em, userId, id);
     const saved = await updateAccountIn(em, userId, id, fields, expected);
+    if (legacyPromo !== undefined) {
+      await em.query(
+        `UPDATE "accounts" SET "promo_zero_percent_until" = $3 WHERE "id" = $1 AND "user_id" = $2`,
+        [id, userId, legacyPromo],
+      );
+    }
+    if (resign) {
+      // Each month goes back to its value before the type change, while it still holds the
+      // version the edit wrote: a month changed since is the user's, and keeps the re-sign the
+      // write above gave it. The balance goes back while it still holds what the edit left.
+      for (const detail of resign.details) {
+        if (statesBefore.get(detail.id)?.version !== detail.version) {
+          continue;
+        }
+        await em.query(
+          `UPDATE "account_details" SET "value" = $3::numeric, "updated_at" = now()
+            WHERE "id" = $1 AND "user_id" = $2`,
+          [detail.id, userId, detail.value],
+        );
+      }
+      if (locked && Number(locked.balance) === Number(resign.balanceAfter)) {
+        await em.query(
+          `UPDATE "accounts" SET "balance" = $3::numeric WHERE "id" = $1 AND "user_id" = $2`,
+          [id, userId, resign.balanceBefore],
+        );
+      }
+    }
     if (profilePlans) {
       // The plan the edit gave the profile goes, only while the profile still holds it: a plan
       // the user saved in Settings since is theirs, and stays.
@@ -405,7 +663,8 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
         [userId, profilePlans.before, profilePlans.after],
       );
     }
-    return { updatedAt: saved.updatedAt };
+    const moved = movedDetails(statesBefore, await detailStates(em, userId, id));
+    return { updatedAt: saved.updatedAt, moved };
   },
 
   async settleUndo(em, userId, entry) {
@@ -422,47 +681,13 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
   },
 
   async applyDelete(em, userId, id, expected) {
-    const deleted = await deleteAccountForChangeIn(em, userId, id, expected);
-    const a = deleted.account;
-    return {
-      snapshot: {
-        account: {
-          id: a.id,
-          name: deleted.storedName,
-          type: a.type,
-          accountSubtype: AccountSubtype.nullable().parse(a.accountSubtype ?? null),
-          balance: Number(a.balance),
-          interestRate: num(a.interestRate),
-          monthlyContribution: num(a.monthlyContribution),
-          creditLimit: num(a.creditLimit),
-          promoZeroPercentUntil: a.promoZeroPercentUntil ?? null,
-          termMonths: a.termMonths ?? null,
-          fixedRateEndDate: a.fixedRateEndDate ?? null,
-          isCurrent: a.isCurrent !== false,
-          currency: a.currency,
-          studentLoanPlan: z
-            .enum(STUDENT_LOAN_PLANS)
-            .nullable()
-            .parse(a.studentLoanPlan ?? null),
-          ownership: a.ownership === "joint" ? "joint" : "sole",
-          sharePercent: num(a.sharePercent),
-          linkedAccountId: a.linkedAccountId ?? null,
-          repaymentType: a.repaymentType ?? null,
-          createdAt: a.createdAt.toISOString(),
-        },
-        details: deleted.details.map((d) => ({ ...d, updatedAt: d.updatedAt.toISOString() })),
-        goals: deleted.goals.map((g) => ({
-          id: g.id,
-          targetAmount: g.targetAmount,
-          targetDate: g.targetDate,
-          label: g.storedLabel,
-          createdAt: g.createdAt.toISOString(),
-          updatedAt: g.updatedAt.toISOString(),
-        })),
-        budgetLinks: deleted.budgetLinks,
-        taxLinks: deleted.taxLinks,
-      },
-    };
+    // The snapshot is built and parsed before anything is deleted: one the undo could not read
+    // back (more links than it holds) refuses the delete (invalid_fields) rather than making it
+    // permanent.
+    const snapshot = await deleteAccountForChangeIn(em, userId, id, expected, (deleted) =>
+      AccountSnapshot.parse(toSnapshot(deleted)),
+    );
+    return { snapshot };
   },
 
   async restore(em, userId, raw) {

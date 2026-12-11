@@ -34,6 +34,7 @@ import {
 } from "./balance-writes";
 import type { StoredBalance } from "./balance-writes";
 import { londonYearMonth, monthKey } from "./london-date";
+import { storedBalance } from "./stored-balance";
 
 /** account_details ids are int4: 1 to 2147483647, digits only. */
 const MAX_INT4 = 2_147_483_647;
@@ -52,8 +53,24 @@ export const BalanceSnapshot = z.strictObject({
 });
 export type BalanceSnapshot = z.infer<typeof BalanceSnapshot>;
 
-/** What an add's undo keeps: the account's balance before the add, as stored (numeric text). */
-const AddUndo = z.strictObject({ balanceBefore: z.string().regex(/^-?\d{1,10}(\.\d{1,2})?$/) });
+const BalanceText = z.string().regex(/^-?\d{1,10}(\.\d{1,2})?$/);
+
+/**
+ * What an add's undo keeps: the account's balance before the add and after it, as stored (numeric
+ * text). An undo entry from before `balanceAfter` was kept has only `balanceBefore`.
+ */
+const AddUndo = z.strictObject({
+  balanceBefore: BalanceText,
+  balanceAfter: BalanceText.optional(),
+});
+
+/** The account and month of a staged add, the account id in lower case, or null. */
+function addKey(change: StagedChange): string | null {
+  const { accountId, month } = change.fields ?? {};
+  return typeof accountId === "string" && typeof month === "string"
+    ? `${accountId.toLowerCase()}:${month}`
+    : null;
+}
 
 /** What an edit's undo keeps: the value as stored, without its id (the undo has it). */
 const EditSnapshot = BalanceSnapshot.omit({ id: true });
@@ -176,9 +193,47 @@ async function accountVersion(
 }
 
 /**
+ * Locks the user's account row (the lock order of every snapshot write and the bank sync: the
+ * account first, then its months) and returns its type and connection, or null when it is not
+ * the user's.
+ */
+async function lockAccount(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+): Promise<Pick<Account, "id" | "type" | "connectionId"> | null> {
+  return em.getRepository(Account).findOne({
+    where: { id: accountId.toLowerCase(), userId },
+    select: { id: true, type: true, connectionId: true },
+    lock: { mode: "pessimistic_write" },
+  });
+}
+
+/**
+ * An undo that would put a value back with a sign the account's type now refuses (a positive
+ * month on an account that has become a loan since) keeps the month instead: the database checks
+ * month signs only at commit (a deferred trigger), where the failure would undo the whole undo.
+ */
+async function assertSignFits(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+  value: number,
+): Promise<void> {
+  const account = await lockAccount(em, userId, accountId);
+  if (account && storedBalance(account.type, value) !== value) {
+    throw new ConflictException({
+      code: "conflict",
+      message: "The account's type has changed since, so this value cannot go back.",
+    });
+  }
+}
+
+/**
  * A balance write moves the account's balance to its newest month (decision 8 option A), and so
  * its version: reported, so an undo of an edit of the same account in the same change set does
- * not read the undo's own write as a change made since (see MovedRecord).
+ * not read the undo's own write as a change made since (see MovedRecord). The account row is
+ * locked before its version is read, so no other write can move it in between.
  */
 async function withAccountMove<T>(
   em: EntityManager,
@@ -186,6 +241,7 @@ async function withAccountMove<T>(
   accountId: string,
   write: () => Promise<T>,
 ): Promise<{ result: T; moved: Array<MovedRecord> }> {
+  await lockAccount(em, userId, accountId);
   const from = await accountVersion(em, userId, accountId);
   const result = await write();
   const to = await accountVersion(em, userId, accountId);
@@ -240,7 +296,9 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   parentOf(change) {
     const source = change.action === "add" ? change.fields : change.prior;
     const accountId = source?.accountId;
-    return typeof accountId === "string" ? { kind: "account", id: accountId } : null;
+    // Lower case, as staging keys an account's own changes: an id the agent sent in capitals
+    // still names the same account.
+    return typeof accountId === "string" ? { kind: "account", id: accountId.toLowerCase() } : null;
   },
 
   async listIds(em, userId) {
@@ -270,8 +328,23 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
     if (change.action === "edit") {
       // The month, the account and the date stay as stored; the schema checked the value.
       const target = editTarget(change.prior);
-      return target && (await bankMonthRefused(em, userId, target.accountId, target.month))
-        ? { code: "bank_month_locked" }
+      if (!target) {
+        return null;
+      }
+      if (await bankMonthRefused(em, userId, target.accountId, target.month)) {
+        return { code: "bank_month_locked" };
+      }
+      // A value the sign rule stores as the one already there (500 on a loan holding -500)
+      // changes nothing.
+      const account = await em.getRepository(Account).findOne({
+        where: { id: target.accountId, userId },
+        select: { id: true, type: true },
+      });
+      const prior = PriorShape.safeParse(change.prior);
+      return account &&
+        prior.success &&
+        storedBalance(account.type, change.fields.value) === prior.data.value
+        ? { code: "no_change" }
         : null;
     }
     const sent = Object.keys(change.fields);
@@ -328,27 +401,46 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       : null;
   },
 
+  async checkSet(_em, _userId, change, scope) {
+    // Two adds for the same month of the same account: the commit would save the first, and the
+    // second would find the month taken. The first stays; each later one is refused.
+    if (change.action !== "add") {
+      return null;
+    }
+    const key = addKey(change);
+    const at = scope.changes.findIndex((c) => c.ref === change.ref);
+    const earlier = at < 0 ? scope.changes : scope.changes.slice(0, at);
+    return key !== null &&
+      earlier.some((c) => c.kind === "balance" && c.action === "add" && addKey(c) === key)
+      ? { code: "month_recorded", field: "month" }
+      : null;
+  },
+
   async findDuplicate() {
     // An add for a month with a value is refused (month_recorded), so none can duplicate one.
     return false;
   },
 
   async applyAdd(em, userId, fields) {
-    // The balance the add may replace (it follows the newest month), for the undo to put back.
+    // The balance the add may replace (it follows the newest month), for the undo to put back,
+    // and the balance it leaves, for the undo to tell whether anything moved it since.
     await assertBankMonthOpen(em, userId, fields.accountId, fields.month);
     const balanceBefore = await storedAccountBalance(em, userId, fields.accountId);
     const row = await addBalanceIn(em, userId, fields);
+    const balanceAfter = await storedAccountBalance(em, userId, fields.accountId);
     return {
       id: String(row.id),
       updatedAt: row.updatedAt,
-      ...(balanceBefore !== null && { undo: { balanceBefore } }),
+      ...(balanceBefore !== null && {
+        undo: { balanceBefore, ...(balanceAfter !== null && { balanceAfter }) },
+      }),
     };
   },
 
   async undoAdd(em, userId, id, raw, expected) {
-    const balanceBefore = raw === null ? null : AddUndo.parse(raw).balanceBefore;
+    const undo = raw === null ? null : AddUndo.parse(raw);
     const row = await findBalance(em, userId, Number(id));
-    const run = () => removeAddedBalanceIn(em, userId, Number(id), expected, balanceBefore);
+    const run = () => removeAddedBalanceIn(em, userId, Number(id), expected, undo);
     if (!row) {
       // Not the user's (or gone): the delete's own claim answers with the 404.
       await run();
@@ -360,15 +452,39 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
 
   async applyEdit(em, userId, id, fields, expected) {
     // Only an agent's edit comes here (an undo writes through putBackBalanceIn), so the rule holds.
-    const stored = await findBalance(em, userId, Number(id));
-    if (stored) {
-      await assertBankMonthOpen(em, userId, stored.accountId, monthKey(stored));
+    const found = await findBalance(em, userId, Number(id));
+    if (!found) {
+      // Not the user's (or gone): the write's own claim answers with the 404.
+      const row = await updateBalanceIn(em, userId, Number(id), fields, expected);
+      return { updatedAt: row.updatedAt };
     }
+    // The account row first, then the value as it is now: the undo keeps the value this write
+    // replaces, which an earlier change of the same commit may have re-signed since staging (an
+    // account's type change), never the staged prior.
+    await lockAccount(em, userId, found.accountId);
+    await assertBankMonthOpen(em, userId, found.accountId, monthKey(found));
+    const stored = (await findBalance(em, userId, Number(id))) ?? found;
     const row = await updateBalanceIn(em, userId, Number(id), fields, expected);
-    return { updatedAt: row.updatedAt };
+    return {
+      updatedAt: row.updatedAt,
+      undo: {
+        accountId: stored.accountId,
+        year: stored.year,
+        month: stored.month,
+        value: Number(stored.value),
+        asOfDate: stored.asOfDate,
+        source: stored.source,
+        importBatchId: stored.importBatchId,
+      },
+    };
   },
 
-  editSnapshot(prior) {
+  editSnapshot(prior, _edited, applied) {
+    // The value as the write found it; the staged prior only for a write that returned none.
+    const written = EditSnapshot.safeParse(applied);
+    if (written.success) {
+      return written.data;
+    }
     const stored = PriorShape.parse(prior);
     const [year = Number.NaN, month = Number.NaN] = stored.month.split("-").map(Number);
     return {
@@ -385,29 +501,47 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   async undoEdit(em, userId, id, raw, expected) {
     const snapshot = EditSnapshot.parse(raw);
     const stored: StoredBalance = { ...snapshot, id: Number(id) };
-    const { moved } = await withAccountMove(em, userId, stored.accountId, () =>
-      putBackBalanceIn(em, userId, stored, expected),
-    );
+    const { moved } = await withAccountMove(em, userId, stored.accountId, async () => {
+      await assertSignFits(em, userId, stored.accountId, stored.value);
+      return putBackBalanceIn(em, userId, stored, expected);
+    });
     const row = await findBalance(em, userId, stored.id);
     return { updatedAt: row?.updatedAt ?? new Date(), moved };
   },
 
   async applyDelete(em, userId, id, expected) {
     const row = await findBalance(em, userId, Number(id));
-    // No agent rule here: staging, review and the commit's check refuse a delete of a
-    // bank-connected account's value (refusesDelete) before any write, and the undo of a balance
-    // add (a user's own undo) deletes through this too.
+    // Only an agent's delete comes here (the undo of an add goes through undoAdd). Staging,
+    // review and the commit's check refuse a bank-connected account's value (refusesDelete);
+    // the rule is checked again under the account's row lock, so a connection made since the
+    // commit's check is seen.
     const run = () => deleteBalanceIn(em, userId, Number(id), expected);
     if (!row) {
       // Not the user's (or gone): the delete's own claim answers with the 404.
       return { snapshot: await run() };
     }
-    const { result, moved } = await withAccountMove(em, userId, row.accountId, run);
+    const { result, moved } = await withAccountMove(em, userId, row.accountId, async () => {
+      if ((await lockAccount(em, userId, row.accountId))?.connectionId) {
+        throw withChangeRefusal(
+          new ConflictException({
+            code: "conflict",
+            message: "This account is connected to a bank, so its balances come from the bank.",
+          }),
+          "bank_connected",
+        );
+      }
+      return run();
+    });
     return { snapshot: result, moved };
   },
 
   async restore(em, userId, raw) {
     const snapshot = BalanceSnapshot.parse(raw);
+    const account = await lockAccount(em, userId, snapshot.accountId);
+    if (account && storedBalance(account.type, snapshot.value) !== snapshot.value) {
+      // The account's type has changed since (see assertSignFits): the value stays deleted.
+      return "kept";
+    }
     const { result, moved } = await withAccountMove(em, userId, snapshot.accountId, () =>
       putBackBalanceIn(em, userId, snapshot),
     );

@@ -175,7 +175,12 @@ export async function validateChanges(
   const errors: Array<ChangeError> = [];
   for (const row of incoming) {
     const valid = await validateOne(handlers, m, userId, row, refs, targets, stagedAdds);
-    const result = "code" in valid ? valid : (linkError(handlers, valid, links) ?? valid);
+    const result =
+      "code" in valid
+        ? valid
+        : (linkError(handlers, valid, links) ??
+          (await setError(handlers, m, userId, valid, [...existing, ...accepted])) ??
+          valid);
     if ("code" in result) {
       errors.push(result);
       continue;
@@ -278,6 +283,24 @@ function linkError(
     return { ref: change.ref, code: "deleted_in_set" };
   }
   return null;
+}
+
+/**
+ * The row error for an accepted change that a rule over the whole set refuses, given the rows
+ * staged before it (see ChangeHandler.checkSet), or null.
+ */
+async function setError(
+  handlers: ChangeHandlers,
+  m: EntityManager,
+  userId: string,
+  change: StagedChange,
+  before: ReadonlyArray<StagedChange>,
+): Promise<ChangeError | null> {
+  const handler = handlerFor(handlers, change.kind);
+  const refused = handler?.checkSet
+    ? await handler.checkSet(m, userId, change, newChangeScope([...before, change]))
+    : null;
+  return refused ? refusalError(change.ref, refused) : null;
 }
 
 /** The row error for a domain refusal of a change's fields. */
@@ -471,7 +494,10 @@ async function checkChange(
   return { status: "ready", current: load.prior };
 }
 
-/** A rule checked at staging that no longer holds (see ChangeHandler.recheck), or null. */
+/**
+ * A rule checked at staging that no longer holds (see ChangeHandler.recheck), or a rule over the
+ * set the row breaks (see ChangeHandler.checkSet), or null.
+ */
 async function recheckOf(
   m: EntityManager,
   userId: string,
@@ -479,7 +505,11 @@ async function recheckOf(
   change: StagedChange,
   scope: ChangeScope,
 ): Promise<FieldsRefusal | null> {
-  return handler.recheck ? handler.recheck(m, userId, change, scope) : null;
+  const refused = handler.recheck ? await handler.recheck(m, userId, change, scope) : null;
+  if (refused) {
+    return refused;
+  }
+  return handler.checkSet ? handler.checkSet(m, userId, change, scope) : null;
 }
 
 const requireHandler = (handlers: ChangeHandlers, kind: string): ChangeHandler => {

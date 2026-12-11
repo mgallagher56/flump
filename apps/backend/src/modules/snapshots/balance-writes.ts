@@ -614,20 +614,42 @@ export async function storedAccountBalance(
 
 /**
  * The undo of an add: deletes the value at `expected` only, as `deleteBalanceIn` does, and the
- * account's balance follows its newest remaining month. When no month is left, the rule has
- * nothing to follow and would leave the balance at the added value: it goes back to
- * `balanceBefore`, the balance the add replaced, while it still holds the added value (a balance
- * the user saved since is theirs, and stays). Returns the value as it was.
+ * account's balance follows its newest remaining month. The add moved the balance from
+ * `balanceBefore` to `balanceAfter`: while the balance still holds `balanceAfter` (nothing moved
+ * it since), it goes back to `balanceBefore`, whatever month is left (a balance saved since the
+ * newest record, ruling (b), is not that month's value). A balance the user saved since is
+ * theirs, and stays. An undo entry with no `balanceAfter` (kept before it was recorded) goes back
+ * only when no month is left and the balance still holds the added value. Returns the value as
+ * it was.
  */
 export async function removeAddedBalanceIn(
   em: EntityManager,
   userId: string,
   id: number,
   expected: Date,
-  balanceBefore: string | null,
+  undo: { balanceBefore: string; balanceAfter?: string } | null,
 ): Promise<StoredBalance> {
+  const balanceNow =
+    undo?.balanceAfter === undefined
+      ? null
+      : await storedAccountBalance(
+          em,
+          userId,
+          (await findBalance(em, userId, id))?.accountId ?? "",
+        );
   const removed = await deleteBalanceIn(em, userId, id, expected);
-  if (balanceBefore === null) {
+  if (undo === null) {
+    return removed;
+  }
+  const { balanceBefore, balanceAfter } = undo;
+  if (balanceAfter !== undefined) {
+    if (balanceNow !== null && Number(balanceNow) === Number(balanceAfter)) {
+      await em.query(
+        `UPDATE "accounts" SET "balance" = $3::numeric, "updated_at" = now()
+          WHERE "id" = $1 AND "user_id" = $2 AND "balance" IS DISTINCT FROM $3::numeric`,
+        [removed.accountId, userId, balanceBefore],
+      );
+    }
     return removed;
   }
   const left = await em
