@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { IsoDateTime, Money, PensionPercent, Percent, ResponseMoney, Uuid } from "../primitives.js";
+import {
+  IsoDateTime,
+  Money,
+  MoneyNonNegative,
+  PensionPercent,
+  Percent,
+  ResponseMoney,
+  Uuid,
+} from "../primitives.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
@@ -118,32 +126,49 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
 /**
  * The profile fields an agent may propose changes to in a change set (`profile_finance`): the
- * financial inputs Flump's own calculations read that the user sets in the app. Each, and why:
+ * financial inputs Flump's own calculations read that the user sets in the app (owner ruling,
+ * 10 December: an agent may add or edit pretty much any financial data). Each, and why:
  * - birthYear: the current age the pension, retirement and State Pension figures start from.
  * - employmentType: whether pay is taxed through PAYE or Self Assessment, and the pension pages.
  * - annualSalary: take-home pay, Income Tax, National Insurance and workplace pension figures.
  * - monthlyTakeHome: the take-home pay the budget uses when no salary is saved.
+ * - secondIncomeMonthly: other income each month, counted in the financial picture.
+ * - hasRentalIncome, rentalIncomeMonthly: rental income each month, counted the same way.
  * - pensionPercent, pensionEmployerPercent: workplace pension contributions.
  * - isSalarySacrifice, isSalarySacrificeEmployerNi: how the contribution is paid, which changes
  *   Income Tax, National Insurance and take-home pay.
  * - taxRegion: Scottish or the rest of the UK's Income Tax bands.
  * - studentLoanPlans: the student loan repayments taken from pay.
- * - monthlyHousingCost: the rent (or what is paid to family) that the budget's housing line reads.
- * Never names, the email, the picture, page and phone preferences, the check-in day, onboarding,
- * net worth choices, partner mode or anything about sign-in, security, the household or consent.
+ * - housingStatus, monthlyHousingCost: where the person lives and what they pay for it, which the
+ *   budget's housing line, breathing room and the retirement housing figures read.
+ * - hasMortgage, mortgageType, propertyOwnershipShare: the mortgage answer and the share of a
+ *   property the person owns, which the property tax figures read.
+ * - monthlyOtherOutgoings: other spending each month, before it is split into budget lines.
+ * Never names, the email, the picture, the currency or country, page and phone preferences,
+ * custom budget categories, the check-in day, onboarding, partner mode or the net worth choices
+ * (display settings: what the net worth figure counts, not financial data), and nothing about
+ * sign-in, security, the household or consent.
  */
 export const PROFILE_FINANCE_FIELDS = [
   "birthYear",
   "employmentType",
   "annualSalary",
   "monthlyTakeHome",
+  "secondIncomeMonthly",
+  "hasRentalIncome",
+  "rentalIncomeMonthly",
   "pensionPercent",
   "pensionEmployerPercent",
   "isSalarySacrifice",
   "isSalarySacrificeEmployerNi",
   "taxRegion",
   "studentLoanPlans",
+  "housingStatus",
   "monthlyHousingCost",
+  "hasMortgage",
+  "mortgageType",
+  "propertyOwnershipShare",
+  "monthlyOtherOutgoings",
 ] as const satisfies ReadonlyArray<keyof typeof UpdateProfileRequest.shape>;
 export type ProfileFinanceField = (typeof PROFILE_FINANCE_FIELDS)[number];
 
@@ -162,20 +187,12 @@ const REFUSED_PROFILE_FIELDS = {
   avatarUrl: refused,
   currency: refused,
   country: refused,
-  secondIncomeMonthly: refused,
-  hasRentalIncome: refused,
-  rentalIncomeMonthly: refused,
-  hasMortgage: refused,
-  mortgageType: refused,
-  propertyOwnershipShare: refused,
   enabledPages: refused,
   dashboardWidgets: refused,
   dashboardWidgetOrder: refused,
   customBudgetCategories: refused,
   onboardingCompleted: refused,
   checkInDay: refused,
-  housingStatus: refused,
-  monthlyOtherOutgoings: refused,
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
   partnerMode: refused,
@@ -185,23 +202,46 @@ const REFUSED_PROFILE_FIELDS = {
 
 /**
  * The profile edit an agent may propose: a strict pick of PROFILE_FINANCE_FIELDS from the form's
- * own schema, so each keeps the form's rules. Any other profile field fails on its own key, never
- * as an unknown key. A field added to UpdateProfileRequest later does not compile until it is
- * put in one of the two lists above.
+ * own schema, so each keeps the form's rules. The share of a property is 1% to 100%, as every
+ * other share in Flump (SharePercent): a share of nothing is not an answer the app ever saves.
+ * Any other profile field fails on its own key, never as an unknown key. A field added to
+ * UpdateProfileRequest later does not compile until it is put in one of the two lists above.
+ * The rules across fields (housing, rental income, the mortgage) read the saved profile, so the
+ * change handler checks them.
  */
 export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
   birthYear: true,
   employmentType: true,
   annualSalary: true,
   monthlyTakeHome: true,
+  secondIncomeMonthly: true,
+  hasRentalIncome: true,
+  rentalIncomeMonthly: true,
   pensionPercent: true,
   pensionEmployerPercent: true,
   isSalarySacrifice: true,
   isSalarySacrificeEmployerNi: true,
   taxRegion: true,
   studentLoanPlans: true,
+  housingStatus: true,
   monthlyHousingCost: true,
-} satisfies Record<ProfileFinanceField, true>).extend(REFUSED_PROFILE_FIELDS);
+  hasMortgage: true,
+  mortgageType: true,
+  propertyOwnershipShare: true,
+  monthlyOtherOutgoings: true,
+} satisfies Record<ProfileFinanceField, true>)
+  .extend({
+    // Every amount on the profile is never negative: the forms take 0 and up, and the profile's
+    // own write refuses a negative housing or other spending figure.
+    annualSalary: MoneyNonNegative.nullish(),
+    monthlyTakeHome: MoneyNonNegative.nullish(),
+    secondIncomeMonthly: MoneyNonNegative.nullish(),
+    rentalIncomeMonthly: MoneyNonNegative.nullish(),
+    monthlyHousingCost: MoneyNonNegative.nullish(),
+    monthlyOtherOutgoings: MoneyNonNegative.nullish(),
+    propertyOwnershipShare: Percent.refine((v) => v >= 1, "must be at least 1").optional(),
+  })
+  .extend(REFUSED_PROFILE_FIELDS);
 export type AgentUpdateProfileFinanceRequest = z.infer<typeof AgentUpdateProfileFinanceRequest>;
 
 /**

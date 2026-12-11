@@ -8,7 +8,12 @@ import {
 import type { ProfileFinanceField } from "@flump/api-contract";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { z } from "zod";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type {
+  ChangeHandler,
+  FieldsRefusal,
+  ReviewField,
+  ReviewValue,
+} from "../../changes/change-handler";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { updateProfileIn } from "./profile-writes";
@@ -34,13 +39,21 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
   employmentType: true,
   annualSalary: true,
   monthlyTakeHome: true,
+  secondIncomeMonthly: true,
+  hasRentalIncome: true,
+  rentalIncomeMonthly: true,
   pensionPercent: true,
   pensionEmployerPercent: true,
   isSalarySacrifice: true,
   isSalarySacrificeEmployerNi: true,
   taxRegion: true,
   studentLoanPlans: true,
+  housingStatus: true,
   monthlyHousingCost: true,
+  hasMortgage: true,
+  mortgageType: true,
+  propertyOwnershipShare: true,
+  monthlyOtherOutgoings: true,
 } satisfies Record<ProfileFinanceField, true>);
 
 /** The profile never has a delete, so no delete snapshot is ever taken; this refuses anything. */
@@ -49,9 +62,16 @@ const NoSnapshot = z.never();
 const MONEY_FIELDS: ReadonlySet<string> = new Set([
   "annualSalary",
   "monthlyTakeHome",
+  "secondIncomeMonthly",
+  "rentalIncomeMonthly",
   "monthlyHousingCost",
+  "monthlyOtherOutgoings",
 ]);
-const NUMBER_FIELDS: ReadonlySet<string> = new Set(["pensionPercent", "pensionEmployerPercent"]);
+const NUMBER_FIELDS: ReadonlySet<string> = new Set([
+  "pensionPercent",
+  "pensionEmployerPercent",
+  "propertyOwnershipShare",
+]);
 
 /** The columns read for a change set: the financial fields and the version, nothing else. */
 const SELECT = Object.fromEntries(
@@ -68,13 +88,21 @@ function toPrior(row: UserProfile): JsonObject {
     employmentType: row.employmentType ?? null,
     annualSalary: numberOrNull(row.annualSalary),
     monthlyTakeHome: numberOrNull(row.monthlyTakeHome),
+    secondIncomeMonthly: numberOrNull(row.secondIncomeMonthly),
+    hasRentalIncome: Boolean(row.hasRentalIncome),
+    rentalIncomeMonthly: numberOrNull(row.rentalIncomeMonthly),
     pensionPercent: numberOrNull(row.pensionPercent),
     pensionEmployerPercent: numberOrNull(row.pensionEmployerPercent),
     isSalarySacrifice: row.isSalarySacrifice ?? null,
     isSalarySacrificeEmployerNi: Boolean(row.isSalarySacrificeEmployerNi),
     taxRegion: row.taxRegion ?? null,
     studentLoanPlans: row.studentLoanPlans ? [...row.studentLoanPlans] : null,
+    housingStatus: row.housingStatus ?? null,
     monthlyHousingCost: numberOrNull(row.monthlyHousingCost),
+    hasMortgage: Boolean(row.hasMortgage),
+    mortgageType: row.mortgageType ?? "repayment",
+    propertyOwnershipShare: numberOrNull(row.propertyOwnershipShare) ?? 100,
+    monthlyOtherOutgoings: numberOrNull(row.monthlyOtherOutgoings),
   };
 }
 
@@ -132,6 +160,71 @@ function derivedKeys(
     : [];
 }
 
+/** A field as the profile would save it: the edit's value, else the saved one. */
+const merged = (
+  fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
+  prior: JsonObject,
+  key: ProfileFinanceField,
+): JsonValue => (fields[key] !== undefined ? (fields[key] ?? null) : (prior[key] ?? null));
+
+const positive = (value: JsonValue): boolean => typeof value === "number" && value > 0;
+
+/**
+ * The rules the app's own forms keep between the newly editable fields, on the profile as it
+ * would be saved. Each is checked only when the edit sends one of its fields, so an edit of
+ * another field never fails on values saved before the rule.
+ * - Housing (onboarding's housing step and the budget's housing line): a new answer to where the
+ *   person lives starts with no amount, so a rent never carries over into a mortgage payment, and
+ *   the edit says the amount too. Own with no mortgage has no housing payment. A housing amount
+ *   needs an answer to where the person lives (the budget would otherwise presume renting).
+ * - The mortgage (onboarding saves a mortgage answer whenever the person pays one): paying a
+ *   mortgage means there is a mortgage, and a mortgage type is for a mortgage there is.
+ * - Rental income: a monthly figure is for someone with rental income.
+ */
+function crossFieldRefusal(
+  fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
+  prior: JsonObject,
+): FieldsRefusal | null {
+  const status = merged(fields, prior, "housingStatus");
+  const cost = merged(fields, prior, "monthlyHousingCost");
+  const statusChanges =
+    fields.housingStatus !== undefined && !sameValue(fields.housingStatus, prior.housingStatus);
+  if (statusChanges && fields.monthlyHousingCost === undefined) {
+    return { field: "monthlyHousingCost" };
+  }
+  const housingEdited =
+    fields.housingStatus !== undefined || fields.monthlyHousingCost !== undefined;
+  if (housingEdited && status === "own_outright" && positive(cost)) {
+    return { field: "monthlyHousingCost" };
+  }
+  if (housingEdited && status === null && positive(cost)) {
+    return { field: "housingStatus" };
+  }
+  const hasMortgage = merged(fields, prior, "hasMortgage");
+  const mortgageEdited =
+    fields.housingStatus !== undefined ||
+    fields.hasMortgage !== undefined ||
+    fields.mortgageType !== undefined;
+  if (mortgageEdited && status === "mortgage" && hasMortgage !== true) {
+    return { field: "hasMortgage" };
+  }
+  if (fields.mortgageType !== undefined && hasMortgage !== true) {
+    return { field: "mortgageType" };
+  }
+  const rentalEdited =
+    fields.hasRentalIncome !== undefined || fields.rentalIncomeMonthly !== undefined;
+  if (
+    rentalEdited &&
+    merged(fields, prior, "hasRentalIncome") !== true &&
+    positive(merged(fields, prior, "rentalIncomeMonthly"))
+  ) {
+    return {
+      field: fields.hasRentalIncome !== undefined ? "hasRentalIncome" : "rentalIncomeMonthly",
+    };
+  }
+  return null;
+}
+
 export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   kind: "profile_finance",
   shortIdKind: null,
@@ -182,7 +275,7 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     if (typeof fields.birthYear === "number" && fields.birthYear > new Date().getUTCFullYear()) {
       return { field: "birthYear" };
     }
-    return null;
+    return crossFieldRefusal(fields, prior);
   },
 
   async findDuplicate() {

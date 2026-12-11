@@ -14,13 +14,21 @@ const prior: JsonObject = {
   employmentType: "employed",
   annualSalary: 42_000,
   monthlyTakeHome: 2700,
+  secondIncomeMonthly: null,
+  hasRentalIncome: false,
+  rentalIncomeMonthly: null,
   pensionPercent: 5,
   pensionEmployerPercent: 3,
   isSalarySacrifice: false,
   isSalarySacrificeEmployerNi: false,
   taxRegion: "ENGLAND",
   studentLoanPlans: ["PLAN_2"],
+  housingStatus: "renting",
   monthlyHousingCost: 950,
+  hasMortgage: false,
+  mortgageType: "repayment",
+  propertyOwnershipShare: 100,
+  monthlyOtherOutgoings: 1100,
 };
 
 const edit = (fields: unknown, before: JsonObject = prior) =>
@@ -58,8 +66,8 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ["netWorthCountsProperty", false],
     ["currency", "EUR"],
     ["country", "FR"],
-    ["housingStatus", "renting"],
-    ["hasMortgage", true],
+    ["netWorthCountsStudentLoan", false],
+    ["dashboardWidgetOrder", ["debt"]],
   ])("refuses %s on its own key, never as an unknown key", (key, value) => {
     const issue = schema?.safeParse({ [key]: value }).error?.issues[0];
     expect(issue?.path).toEqual([key]);
@@ -70,10 +78,36 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     const refused = Object.keys(UpdateProfileRequest.shape).filter(
       (key) => !(PROFILE_FINANCE_FIELDS as ReadonlyArray<string>).includes(key),
     );
-    // Hand count: UpdateProfileRequest has 35 keys (profile.ts), 11 of them allowed, so 24 refused.
-    expect(refused).toHaveLength(24);
+    // Hand count: UpdateProfileRequest has 35 keys (profile.ts), 19 of them allowed, so 16 refused.
+    expect(refused).toHaveLength(16);
     for (const key of refused) {
       expect(schema?.safeParse({ [key]: null }).error?.issues[0]?.path).toEqual([key]);
+    }
+  });
+
+  it("allows the income, housing and mortgage inputs, each by the form's rules", () => {
+    expect(
+      schema?.safeParse({
+        secondIncomeMonthly: 300,
+        hasRentalIncome: true,
+        rentalIncomeMonthly: 650,
+        housingStatus: "living_with_family",
+        monthlyHousingCost: 200,
+        hasMortgage: false,
+        propertyOwnershipShare: 50,
+        monthlyOtherOutgoings: 900,
+      }).success,
+    ).toBe(true);
+    for (const [key, value] of [
+      ["housingStatus", "houseboat"],
+      ["mortgageType", "offset"],
+      ["propertyOwnershipShare", 0],
+      ["propertyOwnershipShare", 100.5],
+      ["monthlyOtherOutgoings", -5],
+      ["secondIncomeMonthly", 10.001],
+      ["hasRentalIncome", "yes"],
+    ] as const) {
+      expect(schema?.safeParse({ [key]: value }).error?.issues[0]?.path, key).toEqual([key]);
     }
   });
 
@@ -108,6 +142,78 @@ describe("profile_finance staging rules", () => {
     const thisYear = new Date().getUTCFullYear();
     expect(await edit({ birthYear: thisYear + 1 })).toEqual({ field: "birthYear" });
     expect(await edit({ birthYear: thisYear })).toBeNull();
+  });
+});
+
+describe("profile_finance rules across fields, as the app's forms keep them", () => {
+  it("needs the housing amount with a new answer to where the person lives", async () => {
+    expect(await edit({ housingStatus: "mortgage", hasMortgage: true })).toEqual({
+      field: "monthlyHousingCost",
+    });
+    expect(
+      await edit({ housingStatus: "mortgage", hasMortgage: true, monthlyHousingCost: 1200 }),
+    ).toBeNull();
+    // The same answer again needs nothing more.
+    expect(await edit({ housingStatus: "renting" })).toBeNull();
+  });
+
+  it("gives own with no mortgage no housing payment", async () => {
+    expect(await edit({ housingStatus: "own_outright", monthlyHousingCost: 300 })).toEqual({
+      field: "monthlyHousingCost",
+    });
+    expect(await edit({ housingStatus: "own_outright", monthlyHousingCost: null })).toBeNull();
+    expect(await edit({ housingStatus: "own_outright", monthlyHousingCost: 0 })).toBeNull();
+    expect(
+      await edit({ monthlyHousingCost: 300 }, { ...prior, housingStatus: "own_outright" }),
+    ).toEqual({ field: "monthlyHousingCost" });
+  });
+
+  it("needs an answer to where the person lives for a housing amount", async () => {
+    const unanswered = { ...prior, housingStatus: null, monthlyHousingCost: null };
+    expect(await edit({ monthlyHousingCost: 800 }, unanswered)).toEqual({
+      field: "housingStatus",
+    });
+    expect(
+      await edit({ housingStatus: "renting", monthlyHousingCost: 800 }, unanswered),
+    ).toBeNull();
+    // Clearing the answer clears the amount with it.
+    expect(await edit({ housingStatus: null })).toEqual({ field: "monthlyHousingCost" });
+    expect(await edit({ housingStatus: null, monthlyHousingCost: null })).toBeNull();
+  });
+
+  it("keeps paying a mortgage and having one together, and a type for a mortgage there is", async () => {
+    expect(await edit({ housingStatus: "mortgage", monthlyHousingCost: 1200 })).toEqual({
+      field: "hasMortgage",
+    });
+    const paying = { ...prior, housingStatus: "mortgage", hasMortgage: true };
+    expect(await edit({ hasMortgage: false }, paying)).toEqual({ field: "hasMortgage" });
+    expect(await edit({ mortgageType: "interest-only" })).toEqual({ field: "mortgageType" });
+    expect(await edit({ mortgageType: "interest-only" }, paying)).toBeNull();
+    expect(await edit({ hasMortgage: true, mortgageType: "interest-only" })).toBeNull();
+    // A renter may still have a mortgage (a buy-to-let).
+    expect(await edit({ hasMortgage: true })).toBeNull();
+  });
+
+  it("keeps a rental income figure for someone with rental income", async () => {
+    expect(await edit({ rentalIncomeMonthly: 650 })).toEqual({ field: "rentalIncomeMonthly" });
+    expect(await edit({ hasRentalIncome: true, rentalIncomeMonthly: 650 })).toBeNull();
+    const letting = { ...prior, hasRentalIncome: true, rentalIncomeMonthly: 650 };
+    expect(await edit({ hasRentalIncome: false }, letting)).toEqual({ field: "hasRentalIncome" });
+    expect(await edit({ hasRentalIncome: false, rentalIncomeMonthly: null }, letting)).toBeNull();
+  });
+
+  it("leaves values saved before a rule alone when the edit does not touch them", async () => {
+    const legacy = {
+      ...prior,
+      housingStatus: "own_outright",
+      monthlyHousingCost: 400,
+      hasRentalIncome: false,
+      rentalIncomeMonthly: 500,
+      mortgageType: "interest-only",
+    };
+    expect(
+      await edit({ secondIncomeMonthly: 200, monthlyOtherOutgoings: 1000 }, legacy),
+    ).toBeNull();
   });
 });
 
@@ -166,6 +272,34 @@ describe("profile_finance review", () => {
       monthlyTakeHome: null,
     });
     expect(view.fields.map((f) => f.name)).toEqual(["annualSalary"]);
+  });
+
+  it("shows the housing, mortgage and income inputs by kind: amounts, choices, yes or no", () => {
+    const view = profileFinanceHandler.project(
+      change({
+        housingStatus: "mortgage",
+        monthlyHousingCost: 1200,
+        hasMortgage: true,
+        mortgageType: "interest-only",
+        propertyOwnershipShare: 50,
+        hasRentalIncome: true,
+        rentalIncomeMonthly: 650,
+        secondIncomeMonthly: 300,
+        monthlyOtherOutgoings: 900,
+      }),
+      prior,
+    );
+    expect(view.fields).toEqual([
+      { name: "secondIncomeMonthly", before: null, after: 300, format: "money" },
+      { name: "hasRentalIncome", before: false, after: true, format: "text" },
+      { name: "rentalIncomeMonthly", before: null, after: 650, format: "money" },
+      { name: "housingStatus", before: "renting", after: "mortgage", format: "text" },
+      { name: "monthlyHousingCost", before: 950, after: 1200, format: "money" },
+      { name: "hasMortgage", before: false, after: true, format: "text" },
+      { name: "mortgageType", before: "repayment", after: "interest-only", format: "text" },
+      { name: "propertyOwnershipShare", before: 100, after: 50, format: "number" },
+      { name: "monthlyOtherOutgoings", before: 1100, after: 900, format: "money" },
+    ]);
   });
 
   it("writes plans as codes (NONE for no loan) and a year without a separator", () => {

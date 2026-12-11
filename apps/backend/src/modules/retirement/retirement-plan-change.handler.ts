@@ -4,13 +4,18 @@ import {
   Money,
   RetirementGrowthRatesSchema,
   RetirementTargetSchema,
+  Uuid,
 } from "@flump/api-contract";
 import type { RetirementGrowthRates, RetirementTargetDto } from "@flump/api-contract";
+import { isHousingBudgetLine } from "@flump/finance-engine";
+import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { ABSENT_VERSION } from "../../changes/change-handler";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import { preconditionFailed } from "../../contract/etag";
+import { Account } from "../../entities/account.entity";
+import { BudgetEntry } from "../../entities/budget-entry.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import {
@@ -41,6 +46,7 @@ const EDITABLE = [
   "statePensionQualifyingYears",
   "growthRates",
   "inflationRate",
+  "excludedAccountIds",
 ] as const satisfies ReadonlyArray<keyof Edit & keyof RetirementPlan>;
 type EditableField = (typeof EDITABLE)[number];
 
@@ -58,6 +64,7 @@ const RetirementUndoSnapshot = z.strictObject({
   statePensionQualifyingYears: z.number().int().min(0).max(50).nullable().optional(),
   growthRates: RetirementGrowthRatesSchema.optional(),
   inflationRate: z.number().finite().min(-0.2).max(0.5).optional(),
+  excludedAccountIds: z.array(Uuid).max(200).optional(),
   created: z.literal(true).optional(),
 });
 
@@ -84,6 +91,9 @@ function toPrior(row: RetirementPlan | null): JsonObject {
       higher: Number(rates.higher),
     },
     inflationRate: Number(plan.inflationRate ?? 0.02),
+    excludedAccountIds: Array.isArray(plan.excludedAccountIds)
+      ? plan.excludedAccountIds.map(String)
+      : [],
   };
 }
 
@@ -103,6 +113,103 @@ function canonical(value: JsonValue | undefined): string {
 
 const sameValue = (a: JsonValue | undefined, b: JsonValue | undefined) =>
   canonical(a) === canonical(b);
+
+/** The accounts left out, in one order: the plan reads them as a set. */
+const sortedIds = (value: JsonValue | undefined): Array<string> =>
+  Array.isArray(value) ? value.map(String).sort() : [];
+
+/** Whether an edited field would save what is saved already. */
+const unchanged = (
+  key: EditableField,
+  edited: JsonValue | undefined,
+  saved: JsonValue | undefined,
+) =>
+  key === "excludedAccountIds"
+    ? sameValue(sortedIds(edited), sortedIds(saved))
+    : sameValue(edited, saved);
+
+/** The budget entry ids a target names, for a budget line target; none otherwise. */
+const targetLineIds = (value: JsonValue | undefined): Array<string> => {
+  const target = targetOf(value);
+  return target?.kind === "budget" ? target.lineSettings.map((l) => l.budgetEntryId) : [];
+};
+
+/**
+ * Whether a budget entry is one of the spending lines the plan details form lists for a budget
+ * line target (retirementBudgetLines): not income, not housing (the plan models housing on its
+ * own), not savings, and not a line linked to take-home pay, housing or a savings account.
+ */
+const isPlanSpendingLine = (entry: Pick<BudgetEntry, "isIncome" | "category" | "linkKind">) =>
+  !entry.isIncome &&
+  !isHousingBudgetLine({ category: entry.category }) &&
+  // SAVINGS_CATEGORY in the engine's budget totals.
+  entry.category.trim().toLowerCase() !== "savings" &&
+  (entry.linkKind === null || entry.linkKind === "debt");
+
+/**
+ * The first id field an edit names a record in that is not the user's own (an account left out
+ * of the plan, or a budget line of the target), or null. The MCP adapter has already swapped the
+ * agent's short ids for the user's own records' ids; this holds for any other caller too.
+ */
+async function foreignReference(
+  em: EntityManager,
+  userId: string,
+  fields: Edit,
+): Promise<"excludedAccountIds" | "target" | null> {
+  const accountIds = fields.excludedAccountIds ?? [];
+  if (accountIds.length > 0) {
+    const owned = await em
+      .getRepository(Account)
+      .count({ where: { userId, id: In([...new Set(accountIds)]) } });
+    if (owned !== new Set(accountIds).size) {
+      return "excludedAccountIds";
+    }
+  }
+  const lineIds = fields.target?.kind === "budget" ? fields.target.lineSettings : [];
+  if (lineIds.length > 0) {
+    const entries = await em.getRepository(BudgetEntry).find({
+      where: { userId, id: In(lineIds.map((l) => l.budgetEntryId)) },
+      select: { id: true, isIncome: true, category: true, linkKind: true },
+    });
+    if (entries.length !== lineIds.length || !entries.every(isPlanSpendingLine)) {
+      return "target";
+    }
+  }
+  return null;
+}
+
+/** Valid UUIDs among these ids, each once: a stored list is read only for real ids. */
+const uuidsOf = (ids: ReadonlyArray<string>) =>
+  [...new Set(ids)].filter((id) => Uuid.safeParse(id).success);
+
+const namesFromRows = (rows: ReadonlyArray<{ id: string; name: string }>): JsonObject =>
+  Object.fromEntries(rows.map((row) => [row.id, row.name]));
+
+/** The user's account names, by id, read for the review page only (never staged). */
+async function accountNames(em: EntityManager, userId: string, ids: ReadonlyArray<string>) {
+  const unique = uuidsOf(ids);
+  return unique.length === 0
+    ? {}
+    : namesFromRows(
+        await em.getRepository(Account).find({
+          where: { userId, id: In(unique) },
+          select: { id: true, name: true },
+        }),
+      );
+}
+
+/** The user's budget line names, by id, read for the review page only (never staged). */
+async function budgetLineNames(em: EntityManager, userId: string, ids: ReadonlyArray<string>) {
+  const unique = uuidsOf(ids);
+  return unique.length === 0
+    ? {}
+    : namesFromRows(
+        await em.getRepository(BudgetEntry).find({
+          where: { userId, id: In(unique) },
+          select: { id: true, name: true },
+        }),
+      );
+}
 
 /** The edited keys, in the form's order. */
 const editedKeys = (fields: Readonly<Partial<Record<EditableField, JsonValue>>>) =>
@@ -128,8 +235,45 @@ const ratesOf = (value: JsonValue | undefined): RetirementGrowthRates | null => 
   return parsed.success ? parsed.data : null;
 };
 
-/** The review rows for the target: the typed figure, and where it comes from when that changes. */
-function targetRows(before: JsonValue | undefined, after: JsonValue | undefined) {
+/**
+ * Record names, one per line, for a review cell, with a stand-in for a record no longer saved.
+ * Null for an empty list (the page shows "None" for these rows).
+ */
+const namesValue = (
+  ids: ReadonlyArray<string>,
+  names: JsonValue | undefined,
+  missing: string,
+): ReviewValue => {
+  const byId = names !== null && typeof names === "object" && !Array.isArray(names) ? names : {};
+  if (ids.length === 0) {
+    return null;
+  }
+  return ids
+    .map((id) => {
+      const name = byId[id];
+      return typeof name === "string" && name.trim() !== "" ? name.trim() : missing;
+    })
+    .sort((a, b) => a.localeCompare(b, "en-GB"))
+    .join("\n");
+};
+
+/** The budget lines a budget line target says stop in retirement (the rest continue). */
+const stoppingLineIds = (value: JsonValue | undefined): Array<string> => {
+  const target = targetOf(value);
+  return target?.kind === "budget"
+    ? target.lineSettings.filter((l) => l.status === "stops").map((l) => l.budgetEntryId)
+    : [];
+};
+
+/**
+ * The review rows for the target: where it comes from when that changes, the typed figure when
+ * either side is typed, and the budget lines that stop when either side reads budget lines.
+ */
+function targetRows(
+  before: JsonValue | undefined,
+  after: JsonValue | undefined,
+  context: JsonObject | null,
+) {
   const from = targetOf(before);
   const to = targetOf(after);
   const rows: Array<ReviewField> = [];
@@ -144,14 +288,35 @@ function targetRows(before: JsonValue | undefined, after: JsonValue | undefined)
       format: "text",
     });
   }
-  rows.push({
-    name: "targetYearlyAmount",
-    before: from?.kind === "typed" ? from.yearlyAmount : null,
-    after: to?.kind === "typed" ? to.yearlyAmount : null,
-    format: "money",
-  });
+  const budgetSide = from?.kind === "budget" || to?.kind === "budget";
+  if (!budgetSide || from?.kind === "typed" || to?.kind === "typed") {
+    rows.push({
+      name: "targetYearlyAmount",
+      before: from?.kind === "typed" ? from.yearlyAmount : null,
+      after: to?.kind === "typed" ? to.yearlyAmount : null,
+      format: "money",
+    });
+  }
+  if (!budgetSide) {
+    return rows;
+  }
+  const stoppingBefore = namesValue(stoppingLineIds(before), context?.budgetLines, MISSING_LINE);
+  const stoppingAfter = namesValue(stoppingLineIds(after), context?.budgetLines, MISSING_LINE);
+  // Shown when the lines that stop differ, or when it is all there is to show.
+  if (stoppingBefore !== stoppingAfter || rows.length === 0) {
+    rows.push({
+      name: "targetStoppingLines",
+      before: stoppingBefore,
+      after: stoppingAfter,
+      format: "text",
+    });
+  }
   return rows;
 }
+
+/** Stand-ins for a record the plan names that is no longer saved (shown in review only). */
+const MISSING_LINE = "A budget line no longer saved";
+const MISSING_ACCOUNT = "An account no longer saved";
 
 /** The review rows for the growth band: each case that changes, as the form's percentages. */
 function growthRows(before: JsonValue | undefined, after: JsonValue | undefined) {
@@ -191,6 +356,12 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
   addSchema: null,
   editSchema: AgentUpdateRetirementPlanRequest,
   snapshotSchema: NoSnapshot,
+  // The accounts left out of the plan: the agent names them by list_accounts ids.
+  refFields: { excludedAccountIds: "account" },
+  // The budget lines of a budget line target: the agent names them by list_budget_entries ids.
+  nestedRefs: [
+    { field: "target", list: "lineSettings", key: "budgetEntryId", kind: "budget_entry" },
+  ],
 
   async listIds() {
     return [];
@@ -205,7 +376,7 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
     return { etag: etagFor(row ? row.updatedAt : ABSENT_VERSION), prior: toPrior(row) };
   },
 
-  async checkFields(_em, _userId, change) {
+  async checkFields(em, userId, change) {
     if (change.action !== "edit") {
       return null;
     }
@@ -218,11 +389,14 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
     if (!agesInOrder(retirementAge, planToAge)) {
       return { field: "planToAge" };
     }
-    // The staging check compares plain values; the target and growth band are objects.
-    if (editedKeys(fields).every((key) => sameValue(fields[key], prior[key]))) {
+    // The staging check compares plain values; the target and growth band are objects, and the
+    // accounts left out are a set.
+    if (editedKeys(fields).every((key) => unchanged(key, fields[key], prior[key]))) {
       return { code: "no_change" };
     }
-    return null;
+    // Only the user's own accounts, and only the spending lines the form lists, by id.
+    const foreign = await foreignReference(em, userId, fields);
+    return foreign ? { field: foreign } : null;
   },
 
   async findDuplicate() {
@@ -294,13 +468,45 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
     return "kept";
   },
 
-  project(change: StagedChange, current: JsonObject | null) {
+  async reviewContext(em, userId, change, current) {
+    const fields = change.fields ?? {};
+    const before = current ?? change.prior ?? {};
+    // The live names, read for the page only (never staged): account names are encrypted.
+    const [accounts, budgetLines] = await Promise.all([
+      accountNames(em, userId, [
+        ...sortedIds(before.excludedAccountIds),
+        ...sortedIds(fields.excludedAccountIds),
+      ]),
+      budgetLineNames(em, userId, [
+        ...targetLineIds(before.target),
+        ...targetLineIds(fields.target),
+      ]),
+    ]);
+    return { accounts, budgetLines };
+  },
+
+  project(change: StagedChange, current: JsonObject | null, context?: JsonObject | null) {
     const fields = change.fields ?? {};
     const before = current ?? change.prior ?? {};
     const rows: Array<ReviewField> = [];
     for (const key of editedKeys(fields)) {
       if (key === "target") {
-        rows.push(...targetRows(before.target, fields.target));
+        rows.push(...targetRows(before.target, fields.target, context ?? null));
+      } else if (key === "excludedAccountIds") {
+        rows.push({
+          name: "excludedAccounts",
+          before: namesValue(
+            sortedIds(before.excludedAccountIds),
+            context?.accounts,
+            MISSING_ACCOUNT,
+          ),
+          after: namesValue(
+            sortedIds(fields.excludedAccountIds),
+            context?.accounts,
+            MISSING_ACCOUNT,
+          ),
+          format: "text",
+        });
       } else if (key === "growthRates") {
         rows.push(...growthRows(before.growthRates, fields.growthRates));
       } else if (key === "inflationRate") {

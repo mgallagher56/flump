@@ -1,6 +1,7 @@
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
+import { FlumpToolError } from "../../errors.js";
 import { MCP_CHANGE_ACTIONS, MCP_CHANGE_KINDS } from "../../types.js";
 import type { McpStageChangesInput } from "../../types.js";
 import {
@@ -23,6 +24,45 @@ const SINGLETON_KINDS: ReadonlySet<string> = new Set([
   "retirement_plan",
   "profile_finance",
 ]);
+
+/**
+ * The read tools each kind's ids, versions and values come from. A host that hides any of them
+ * from a caller (isToolAvailable) hides the kind too: stage_changes refuses it, so an agent never
+ * stages changes to records it cannot read. A retirement plan also goes with the retirement tools,
+ * so a host hiding retirement hides the plan's edits.
+ */
+export const KIND_READ_TOOLS = {
+  work_log: ["list_work_log"],
+  tax_record: ["list_tax_records"],
+  budget_entry: ["list_budget_entries"],
+  invoice: ["list_invoices"],
+  invoicing_settings: ["list_invoices"],
+  account: ["list_accounts"],
+  balance: ["list_balances"],
+  savings_goal: ["list_savings_goals"],
+  retirement_plan: ["get_profile_and_plan", "get_retirement_picture", "simulate_retirement"],
+  profile_finance: ["get_profile_and_plan"],
+} as const satisfies Record<(typeof MCP_CHANGE_KINDS)[number], ReadonlyArray<string>>;
+
+/**
+ * Refuses the call when a change is of a kind whose read tool the host hides from this caller:
+ * the whole call fails before anything is staged, naming the change's kind field only.
+ */
+function refuseHiddenKinds(
+  changes: ReadonlyArray<{ kind: (typeof MCP_CHANGE_KINDS)[number] }>,
+  isToolAvailable: ((toolName: string) => boolean) | undefined,
+): void {
+  if (!isToolAvailable) {
+    return;
+  }
+  const index = changes.findIndex((c) => !KIND_READ_TOOLS[c.kind].every(isToolAvailable));
+  if (index !== -1) {
+    throw new FlumpToolError("INVALID_ARGUMENT", "This kind of record is not available.", {
+      hint: "Stage only kinds whose list tools you can call.",
+      field: `changes.${index}.kind`,
+    });
+  }
+}
 
 /**
  * An edit or delete names its record by id and version; an add names no record; an edit of a
@@ -78,7 +118,7 @@ export const stageChanges = defineFlumpTool({
   name: "stage_changes",
   title: "Stage changes for review",
   description:
-    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change the business name, email, address or VAT number in the invoicing settings. A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month's balance can be added or edited, and none deleted. Names and goal labels are the user's to set. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. retirement_plan and profile_finance are edit only, with no id; take their values and versions from get_profile_and_plan. profile_finance changes only the financial details listed below: names, email, picture and every other profile setting are refused. A retirement plan target is a typed yearly figure or none; budget line targets and the accounts the plan leaves out are the user's to set. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, of which at most 1,000 are account, balance and savings_goal changes, 3 open batches and 30 staging calls an hour.",
+    "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change the business name, email, address or VAT number in the invoicing settings. A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month's balance can be added or edited, and none deleted. Names and goal labels are the user's to set. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. retirement_plan and profile_finance are edit only, with no id; take their values and versions from get_profile_and_plan. profile_finance changes only the financial details listed below: names, email, picture, currency, country, page and app preferences and the net worth choices are refused. A retirement plan target is a typed yearly figure, budget lines that continue or stop (ids from list_budget_entries, spending lines only), or none; the accounts it leaves out take ids from list_accounts. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, of which at most 1,000 are account, balance and savings_goal changes, 3 open batches and 30 staging calls an hour.",
   input: {
     batchId: batchIdSchema
       .optional()
@@ -108,7 +148,7 @@ export const stageChanges = defineFlumpTool({
               .record(z.string(), z.unknown())
               .optional()
               .describe(
-                "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). account (edit): type, accountSubtype, interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value in pounds, as stored (a debt is negative); an edit takes value only. savings_goal: accountId, targetAmount in pounds, targetDate; an edit leaves out accountId. retirement_plan: retirementAge, planToAge, target ({kind: \"typed\", yearlyAmount} in pounds, or null), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal. profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, monthlyTakeHome, pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), monthlyHousingCost; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete",
+                'Add and edit: the record\'s fields, as the kind\'s form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user\'s to change). account (edit): type, accountSubtype, interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType. balance: accountId (from list_accounts), month as YYYY-MM and value in pounds, as stored (a debt is negative); an edit takes value only. savings_goal: accountId, targetAmount in pounds, targetDate; an edit leaves out accountId. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount} in pounds, {kind: "budget", lineSettings: [{budgetEntryId, status: continues or stops}]}, or null; a line left out continues), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal, excludedAccountIds (the whole list of accounts left out). profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, monthlyTakeHome, secondIncomeMonthly, hasRentalIncome, rentalIncomeMonthly (only with rental income), pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), housingStatus (renting, mortgage, own_outright or living_with_family; a new answer needs monthlyHousingCost in the same change, own_outright takes 0 or null), monthlyHousingCost, hasMortgage (true when housingStatus is mortgage), mortgageType (repayment or interest-only; only with a mortgage), propertyOwnershipShare (1 to 100), monthlyOtherOutgoings; amounts are pounds a month and never negative; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete',
               ),
           })
           .superRefine(requireTargetForEditAndDelete),
@@ -125,6 +165,7 @@ export const stageChanges = defineFlumpTool({
   },
   async handler(input, ctx) {
     const imports = requireImports(ctx);
+    refuseHiddenKinds(input.changes, ctx.isToolAvailable);
     // Copy listed keys only, so nothing unexpected reaches the backend.
     const payload: McpStageChangesInput = {
       ...(input.batchId && { batchId: input.batchId }),

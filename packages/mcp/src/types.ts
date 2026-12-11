@@ -200,6 +200,9 @@ export interface McpProfileDetails {
   employmentType: string | null;
   annualSalary: number | null;
   monthlyTakeHome: number | null;
+  secondIncomeMonthly: number | null;
+  hasRentalIncome: boolean;
+  rentalIncomeMonthly: number | null;
   pensionPercent: number | null;
   pensionEmployerPercent: number | null;
   isSalarySacrifice: boolean | null;
@@ -207,7 +210,15 @@ export interface McpProfileDetails {
   taxRegion: string | null;
   /** null: not answered; []: no student loan. */
   studentLoanPlans: Array<string> | null;
+  /** renting, mortgage, own_outright or living_with_family; null when not answered. */
+  housingStatus: string | null;
   monthlyHousingCost: number | null;
+  hasMortgage: boolean;
+  /** repayment or interest-only. */
+  mortgageType: string;
+  /** The share of a property the person owns, 1 to 100. */
+  propertyOwnershipShare: number;
+  monthlyOtherOutgoings: number | null;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
   updatedAt: string;
 }
@@ -221,14 +232,29 @@ export interface McpRetirementPlanDetails {
   planToAge: number | null;
   /** The typed yearly target, or null when none is typed. */
   targetYearlyGbp: number | null;
-  /** True when the target comes from budget lines (the user's to set), not a typed figure. */
+  /** True when the target comes from budget lines, not a typed figure. */
   targetFromBudget: boolean;
+  /**
+   * A budget line target's lines that are still saved, by budget entry id (the tool gives the
+   * list_budget_entries id), with how each is counted in retirement; null for any other target.
+   */
+  targetBudgetLines: Array<McpRetirementBudgetLine> | null;
+  /** The ids of the user's saved accounts the plan leaves out (the tool gives list_accounts ids). */
+  excludedAccountIds: Array<string>;
   statePensionAge: number | null;
   statePensionAnnualForecastGbp: number | null;
   statePensionQualifyingYears: number | null;
   growthRates: { lower: number; middle: number; higher: number };
   inflationRate: number;
   updatedAt: string | null;
+}
+
+/** One line of a budget line target. `changes` (a new monthly amount) is not set by the form. */
+export interface McpRetirementBudgetLine {
+  budgetEntryId: string;
+  status: "continues" | "stops" | "changes";
+  /** For `changes` only: the monthly amount in retirement. */
+  monthlyAmount?: number;
 }
 
 /** What get_profile_and_plan reads: the profile is null when the user has no profile row yet. */
@@ -486,4 +512,9 @@ export interface McpServerContext {
   audit?: (event: McpAuditEvent) => void | Promise<void>;
   /** Where tool failures are logged (L6). Default: stderr. */
   logger?: McpLogger;
+  /**
+   * The host's per-caller tool filter (CreateMcpServerOptions.isToolAvailable). stage_changes
+   * refuses a kind whose read tool it hides. Absent: every tool is available.
+   */
+  isToolAvailable?: (toolName: string) => boolean;
 }

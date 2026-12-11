@@ -79,7 +79,8 @@ const component = (name: string) => source(`./components/${name}/${name}.tsx`);
 const header = component("OnboardingHeader");
 const stepFrame = component("StepFrame");
 const income = component("IncomeStep");
-const housing = component("HousingStep");
+// The housing answers live in profileOptions, shared with the change review.
+const housing = `${component("HousingStep")} ${source("../settings/profileOptions.ts")}`;
 const savings = component("SavingsDebtStep");
 const liveSummary = component("LiveSummaryBar");
 const finish = component("FinishSummary");

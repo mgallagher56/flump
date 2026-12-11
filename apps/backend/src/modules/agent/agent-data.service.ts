@@ -104,13 +104,21 @@ const PROFILE_DETAIL_COLUMNS = {
   employmentType: true,
   annualSalary: true,
   monthlyTakeHome: true,
+  secondIncomeMonthly: true,
+  hasRentalIncome: true,
+  rentalIncomeMonthly: true,
   pensionPercent: true,
   pensionEmployerPercent: true,
   isSalarySacrifice: true,
   isSalarySacrificeEmployerNi: true,
   taxRegion: true,
   studentLoanPlans: true,
+  housingStatus: true,
   monthlyHousingCost: true,
+  hasMortgage: true,
+  mortgageType: true,
+  propertyOwnershipShare: true,
+  monthlyOtherOutgoings: true,
   updatedAt: true,
 } as const satisfies FindOptionsSelect<UserProfile>;
 
@@ -249,7 +257,7 @@ const INVOICE_COLUMNS = {
 } as const satisfies FindOptionsSelect<Invoice>;
 
 /** The budget entries the service reads. */
-type BudgetEntryReads = Pick<Repository<BudgetEntry>, "findAndCount">;
+type BudgetEntryReads = Pick<Repository<BudgetEntry>, "findAndCount" | "find">;
 
 /** Budget entry columns the MCP list tool needs. Never the notes or the linked account's id. */
 const BUDGET_ENTRY_COLUMNS = {
@@ -413,6 +421,18 @@ export class AgentDataService implements McpUserDataProvider {
     ]);
     const plan = planRow ?? defaultPlanRow(userId);
     const rates = plan.growthRates ?? defaultPlanFields().growthRates;
+    // The ids the plan names that are still the user's own: a deleted account or budget line is
+    // left out, so every id the tool gives names a record the list tools give too.
+    const lineSettings = plan.target?.kind === "budget" ? plan.target.lineSettings : null;
+    const excluded = Array.isArray(plan.excludedAccountIds) ? plan.excludedAccountIds : [];
+    const [ownedAccounts, ownedLines] = await Promise.all([
+      this.ownedIds(this.accountRepository, userId, excluded),
+      this.ownedIds(
+        this.budgetEntryRepository,
+        userId,
+        (lineSettings ?? []).map((l) => l.budgetEntryId),
+      ),
+    ]);
     return {
       profile: profile
         ? {
@@ -420,13 +440,21 @@ export class AgentDataService implements McpUserDataProvider {
             employmentType: profile.employmentType ?? null,
             annualSalary: numberOrNull(profile.annualSalary),
             monthlyTakeHome: numberOrNull(profile.monthlyTakeHome),
+            secondIncomeMonthly: numberOrNull(profile.secondIncomeMonthly),
+            hasRentalIncome: Boolean(profile.hasRentalIncome),
+            rentalIncomeMonthly: numberOrNull(profile.rentalIncomeMonthly),
             pensionPercent: numberOrNull(profile.pensionPercent),
             pensionEmployerPercent: numberOrNull(profile.pensionEmployerPercent),
             isSalarySacrifice: profile.isSalarySacrifice ?? null,
             isSalarySacrificeEmployerNi: Boolean(profile.isSalarySacrificeEmployerNi),
             taxRegion: profile.taxRegion ?? null,
             studentLoanPlans: profile.studentLoanPlans ? [...profile.studentLoanPlans] : null,
+            housingStatus: profile.housingStatus ?? null,
             monthlyHousingCost: numberOrNull(profile.monthlyHousingCost),
+            hasMortgage: Boolean(profile.hasMortgage),
+            mortgageType: profile.mortgageType ?? "repayment",
+            propertyOwnershipShare: numberOrNull(profile.propertyOwnershipShare) ?? 100,
+            monthlyOtherOutgoings: numberOrNull(profile.monthlyOtherOutgoings),
             updatedAt: profile.updatedAt.toISOString(),
           }
         : null,
@@ -435,6 +463,20 @@ export class AgentDataService implements McpUserDataProvider {
         planToAge: plan.planToAge ?? null,
         targetYearlyGbp: plan.target?.kind === "typed" ? plan.target.yearlyAmount : null,
         targetFromBudget: plan.target?.kind === "budget",
+        targetBudgetLines: lineSettings
+          ? lineSettings
+              .filter((line) => ownedLines.has(line.budgetEntryId))
+              .map((line) =>
+                typeof line.status === "object"
+                  ? {
+                      budgetEntryId: line.budgetEntryId,
+                      status: "changes" as const,
+                      monthlyAmount: Number(line.status.monthlyAmount),
+                    }
+                  : { budgetEntryId: line.budgetEntryId, status: line.status },
+              )
+          : null,
+        excludedAccountIds: excluded.filter((id) => ownedAccounts.has(id)),
         statePensionAge: plan.statePensionAge ?? null,
         statePensionAnnualForecastGbp: numberOrNull(plan.statePensionAnnualForecastGbp),
         statePensionQualifyingYears: plan.statePensionQualifyingYears ?? null,
@@ -447,6 +489,23 @@ export class AgentDataService implements McpUserDataProvider {
         updatedAt: planRow ? planRow.updatedAt.toISOString() : null,
       },
     };
+  }
+
+  /** Which of these ids name the user's own records of one kind (an id from no row is left out). */
+  private async ownedIds(
+    repository: Pick<Repository<{ id: string; userId: string }>, "find">,
+    userId: string,
+    ids: ReadonlyArray<string>,
+  ): Promise<Set<string>> {
+    const unique = [...new Set(ids.map(String))].filter((id) => UUID_PATTERN.test(id));
+    if (unique.length === 0) {
+      return new Set();
+    }
+    const rows = await repository.find({
+      where: { userId, id: In(unique) },
+      select: { id: true },
+    });
+    return new Set(rows.map((row) => row.id));
   }
 
   async getProfileFacts(userId: string): Promise<ProfileFacts> {

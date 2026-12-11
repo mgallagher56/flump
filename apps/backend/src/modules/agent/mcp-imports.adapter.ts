@@ -35,6 +35,38 @@ const CAP_MESSAGE = /^At most \d+ /;
  */
 const UNRESOLVED_TARGET = "unresolved";
 
+type ChangeFields = NonNullable<StageChangesRequest["changes"][number]["fields"]>;
+
+/**
+ * Swaps each id at `fields[field][list][i][key]` (a retirement plan's budget line target) for
+ * `resolve(id)`, on a copy of that field: the agent's own input is never changed in place. A field
+ * that holds no such list is left as it is, for the kind's schema to judge.
+ */
+function resolveNestedIds(
+  fields: ChangeFields,
+  ref: { field: string; list: string; key: string },
+  resolve: (id: string) => string,
+): void {
+  const value = fields[ref.field];
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return;
+  }
+  const items: unknown = Object.entries(value).find(([k]) => k === ref.list)?.[1];
+  if (!Array.isArray(items)) {
+    return;
+  }
+  fields[ref.field] = {
+    ...value,
+    [ref.list]: items.map((item: unknown) => {
+      if (item === null || typeof item !== "object" || Array.isArray(item)) {
+        return item;
+      }
+      const id: unknown = Object.entries(item).find(([k]) => k === ref.key)?.[1];
+      return typeof id === "string" ? { ...item, [ref.key]: resolve(id) } : item;
+    }),
+  };
+}
+
 /**
  * The MCP side of the import pipeline (E17 re-plan PR D). MCP tool calls land in this process
  * (McpService runs the MCP handler), so this is where `write:stage` is enforced server-side: the
@@ -139,7 +171,8 @@ export class McpImportsAdapter implements McpImportProvider {
 
   /**
    * Swaps each short id for the UUID of the user's own record it names: the target, and each id in
-   * a field that holds ids of another kind (an invoice's work log entries, a balance's account). Per kind, the user's
+   * a field that holds ids of another kind (an invoice's work log entries, a balance's account,
+   * the budget lines a retirement plan's target names). Per kind, the user's
    * records are read once and each record's short id is computed once, so a call costs one HMAC
    * per record, not one per record per change. An id that names none of them, a raw UUID
    * included, or that two records share (a truncated-hash collision: never guess), becomes
@@ -156,6 +189,7 @@ export class McpImportsAdapter implements McpImportProvider {
       changes.flatMap((c) => [
         ...(c.targetId === undefined ? [] : [c.kind]),
         ...(c.fields === undefined ? [] : idFieldsOf(c.kind).map(([, kind]) => kind)),
+        ...(c.fields === undefined ? [] : this.imports.changeNestedRefs(c.kind).map((n) => n.kind)),
       ]),
     );
     const indexes = new Map<string, Map<string, Array<string>>>();
@@ -169,26 +203,30 @@ export class McpImportsAdapter implements McpImportProvider {
       const matches = indexes.get(kind)?.get(id);
       return matches?.length === 1 ? matches[0] : undefined;
     };
+    const resolveId = (kind: string, id: string): string => {
+      const found = resolve(kind, id);
+      if (found) {
+        return found;
+      }
+      return !UUID.test(id) && ImportRef.safeParse(id).success
+        ? `${STAGED_REF_PREFIX}${id}`
+        : UNRESOLVED_TARGET;
+    };
     return changes.map((c) => {
       const fields = c.fields === undefined ? undefined : { ...c.fields };
       for (const [field, kind] of fields ? idFieldsOf(c.kind) : []) {
         const value = fields?.[field];
-        const resolveId = (id: unknown) => {
-          if (typeof id !== "string") {
-            return id;
-          }
-          const found = resolve(kind, id);
-          if (found) {
-            return found;
-          }
-          return !UUID.test(id) && ImportRef.safeParse(id).success
-            ? `${STAGED_REF_PREFIX}${id}`
-            : UNRESOLVED_TARGET;
-        };
         if (fields && Array.isArray(value)) {
-          fields[field] = value.map(resolveId);
+          fields[field] = value.map((id: unknown) =>
+            typeof id === "string" ? resolveId(kind, id) : id,
+          );
         } else if (fields && typeof value === "string") {
-          fields[field] = resolveId(value);
+          fields[field] = resolveId(kind, value);
+        }
+      }
+      for (const ref of fields ? this.imports.changeNestedRefs(c.kind) : []) {
+        if (fields) {
+          resolveNestedIds(fields, ref, (id) => resolveId(ref.kind, id));
         }
       }
       return {

@@ -895,12 +895,20 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         "annualSalary",
         "birthYear",
         "employmentType",
+        "hasMortgage",
+        "hasRentalIncome",
+        "housingStatus",
         "isSalarySacrifice",
         "isSalarySacrificeEmployerNi",
         "monthlyHousingCost",
+        "monthlyOtherOutgoings",
         "monthlyTakeHome",
+        "mortgageType",
         "pensionEmployerPercent",
         "pensionPercent",
+        "propertyOwnershipShare",
+        "rentalIncomeMonthly",
+        "secondIncomeMonthly",
         "studentLoanPlans",
         "taxRegion",
         "updatedAt",
@@ -915,6 +923,55 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       const theirs = await provider().getEditableDetails(USER_B);
       expect(theirs.retirementPlan).toMatchObject({ retirementAge: 61, targetYearlyGbp: 50_000 });
       expect(theirs.profile?.annualSalary).toBe(99_000);
+    });
+
+    it("getEditableDetails gives only the caller's own accounts and budget lines a plan names", async () => {
+      const mineAccount = await createAccount(h.tokens.b, {
+        name: "b1",
+        type: "Pension",
+        balance: 1,
+      });
+      const theirAccount = await createAccount(h.tokens.a, {
+        name: "a1",
+        type: "Saving",
+        balance: 1,
+      });
+      const entry = async (token: string, name: string) => {
+        const res = await h.call("post", "/budget-entries", token, {
+          category: "groceries",
+          name,
+          amount: 300,
+        });
+        expect(res.status).toBe(201);
+        return String(res.body.id);
+      };
+      const mineLine = await entry(h.tokens.b, "B food");
+      const theirLine = await entry(h.tokens.a, "A food");
+      await h.dataSource.query(`DELETE FROM "retirement_plans" WHERE "user_id" = $1`, [USER_B]);
+      // A plan row naming another user's records (never possible through the app's writes).
+      await h.dataSource.query(
+        `INSERT INTO "retirement_plans" ("user_id", "target", "excluded_account_ids")
+         VALUES ($1, $2::jsonb, $3::jsonb)`,
+        [
+          USER_B,
+          JSON.stringify({
+            kind: "budget",
+            lineSettings: [
+              { budgetEntryId: mineLine, status: "stops" },
+              { budgetEntryId: theirLine, status: "stops" },
+            ],
+          }),
+          JSON.stringify([mineAccount, theirAccount]),
+        ],
+      );
+      const details = await provider().getEditableDetails(USER_B);
+      expect(details.retirementPlan).toMatchObject({
+        targetFromBudget: true,
+        targetBudgetLines: [{ budgetEntryId: mineLine, status: "stops" }],
+        excludedAccountIds: [mineAccount],
+      });
+      expect(JSON.stringify(details)).not.toContain(theirAccount);
+      expect(JSON.stringify(details)).not.toContain(theirLine);
     });
 
     it("getDataCoverage reports gaps and sources per owned account", async () => {

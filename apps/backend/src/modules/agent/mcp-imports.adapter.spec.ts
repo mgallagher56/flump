@@ -10,6 +10,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import type { ImportBatchView } from "../imports/imports.service";
+import { retirementPlanHandler } from "../retirement/retirement-plan-change.handler";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
 
 // Wraps the short-id index so a test can count how often the user's records are hashed.
@@ -82,6 +83,7 @@ const make = () => {
     stageChanges: vi.fn().mockResolvedValue(view({ mode: "changes" })),
     changeTargets: vi.fn().mockResolvedValue({ shortIdKind: "wl", ids: [] }),
     changeIdFields: vi.fn().mockReturnValue({}),
+    changeNestedRefs: vi.fn().mockReturnValue([]),
     get: vi.fn().mockResolvedValue(view()),
     isReplay: vi.fn().mockResolvedValue(false),
     commit: vi.fn(),
@@ -439,6 +441,66 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
         { fields: { accountId: "unresolved" } },
       ],
     });
+  });
+
+  it("resolves a retirement plan's left-out accounts and budget line target over the user's own records", async () => {
+    const { adapter, imports } = make();
+    // The plan's own declarations: a list of account ids, and budget entries inside the target.
+    imports.changeIdFields.mockImplementation((kind: string) =>
+      kind === "retirement_plan" ? { ...retirementPlanHandler.refFields } : {},
+    );
+    imports.changeNestedRefs.mockImplementation((kind: string) =>
+      kind === "retirement_plan" ? retirementPlanHandler.nestedRefs : [],
+    );
+    const LINE = "33333333-3333-4333-8333-333333333333";
+    imports.changeTargets.mockImplementation(async (_user: string, kind: string) =>
+      kind === "account"
+        ? { shortIdKind: "acc", ids: [{ id: MINE }] }
+        : kind === "budget_entry"
+          ? { shortIdKind: "bud", ids: [{ id: LINE }] }
+          : null,
+    );
+    const key = shortIdKey(STAGER);
+    const theirs = shortId(shortIdKey(OTHER_TOKEN), "bud", LINE);
+    const plan: McpStagedChange = {
+      ref: "p1",
+      kind: "retirement_plan",
+      action: "edit",
+      fields: {
+        excludedAccountIds: [shortId(key, "acc", MINE), MINE],
+        target: {
+          kind: "budget",
+          lineSettings: [
+            { budgetEntryId: shortId(key, "bud", LINE), status: "stops" },
+            { budgetEntryId: theirs, status: "continues" },
+            { budgetEntryId: LINE, status: "stops" },
+          ],
+        },
+      },
+    };
+    await adapter.stageChanges(STAGER, changes([plan]));
+    expect(imports.changeTargets).toHaveBeenCalledWith("user_a", "account");
+    expect(imports.changeTargets).toHaveBeenCalledWith("user_a", "budget_entry");
+    // Own short ids: the UUIDs. A raw UUID or another token's id: never a real id.
+    expect(imports.stageChanges.mock.calls[0]?.[1]).toMatchObject({
+      changes: [
+        {
+          fields: {
+            excludedAccountIds: [MINE, "unresolved"],
+            target: {
+              kind: "budget",
+              lineSettings: [
+                { budgetEntryId: LINE, status: "stops" },
+                { budgetEntryId: `ref:${theirs}`, status: "continues" },
+                { budgetEntryId: "unresolved", status: "stops" },
+              ],
+            },
+          },
+        },
+      ],
+    });
+    // The agent's own input is not changed in place.
+    expect(JSON.stringify(plan.fields)).toContain(shortId(key, "bud", LINE));
   });
 
   it("hashes each of the user's records once per call, however many changes name them", async () => {

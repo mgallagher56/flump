@@ -326,6 +326,45 @@ export const ACCOUNT_CHANGE_ROWS: Array<ChangeRow> = [
   },
 ];
 
+/** A retirement plan edit and a profile edit, as the review projects the two singleton kinds. */
+export const PLAN_AND_PROFILE_CHANGE_ROWS: Array<ChangeRow> = [
+  {
+    ref: "r1",
+    kind: "retirement_plan",
+    action: "edit",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Retirement plan",
+    fields: [
+      { name: "retirementAge", before: 65, after: 67, format: "number" },
+      { name: "targetFrom", before: "typed", after: "budget", format: "text" },
+      { name: "targetYearlyAmount", before: 24_000, after: null, format: "money" },
+      { name: "targetStoppingLines", before: null, after: "Commuting\nGym", format: "text" },
+      { name: "excludedAccounts", before: "Cash ISA", after: null, format: "text" },
+      { name: "growthMiddle", before: 5, after: 4.5, format: "number" },
+    ],
+  },
+  {
+    ref: "p1",
+    kind: "profile_finance",
+    action: "edit",
+    status: "ready",
+    possibleDuplicate: false,
+    title: "Your details",
+    fields: [
+      { name: "annualSalary", before: 42_000, after: 48_000, format: "money" },
+      { name: "monthlyTakeHome", before: 2700, after: null, format: "money" },
+      { name: "hasRentalIncome", before: false, after: true, format: "text" },
+      { name: "rentalIncomeMonthly", before: null, after: 650, format: "money" },
+      { name: "housingStatus", before: "renting", after: "mortgage", format: "text" },
+      { name: "monthlyHousingCost", before: 950, after: 1200, format: "money" },
+      { name: "hasMortgage", before: false, after: true, format: "text" },
+      { name: "mortgageType", before: "repayment", after: "interest-only", format: "text" },
+      { name: "studentLoanPlans", before: "PLAN_2", after: "NONE", format: "text" },
+    ],
+  },
+];
+
 export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
   batchId: CHANGE_BATCH_ID,
   status: "staged",

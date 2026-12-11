@@ -13,6 +13,7 @@ import {
 } from "~/features/budget/budgetLabels";
 import {
   EMPLOYMENT_TYPE_OPTIONS,
+  HOUSING_STATUS_OPTIONS,
   STUDENT_LOAN_OPTIONS,
   TAX_REGION_OPTIONS,
 } from "~/features/settings/profileOptions";
@@ -305,18 +306,28 @@ const FIELD_LABEL = new Map([
   ["growthMiddle", "Middle case growth (% a year)"],
   ["growthHigher", "Higher case growth (% a year)"],
   ["inflationRate", "Inflation (% a year)"],
+  ["targetStoppingLines", "Budget lines that stop in retirement"],
+  ["excludedAccounts", "Accounts that do not count towards retirement"],
   // Your details, as Settings and the pension details form say.
   ["birthYear", "Year of birth"],
   ["employmentType", "Employment type"],
   ["annualSalary", "Yearly salary before tax"],
   ["monthlyTakeHome", "Monthly take-home pay"],
+  ["secondIncomeMonthly", "Other income each month"],
+  ["hasRentalIncome", "Has rental income"],
+  ["rentalIncomeMonthly", "Rental income each month"],
   ["pensionPercent", "Your pension contribution (% of salary)"],
   ["pensionEmployerPercent", "Employer contribution (% of salary)"],
   ["isSalarySacrifice", "Paid by salary sacrifice"],
   ["isSalarySacrificeEmployerNi", "Employer adds its National Insurance"],
   ["taxRegion", "Where do you pay tax?"],
   ["studentLoanPlans", "Student loan plan"],
+  ["housingStatus", "Your housing"],
   ["monthlyHousingCost", "Housing cost each month"],
+  ["hasMortgage", "Has a mortgage"],
+  ["mortgageType", "Repayment type"],
+  ["propertyOwnershipShare", "Your share of the property (%)"],
+  ["monthlyOtherOutgoings", "Other monthly spending (bills, food, travel, subscriptions)"],
 ]);
 
 /** A field whose label depends on the kind of record: an account's type is its account type. */
@@ -384,9 +395,20 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
       ["employmentType", fromOptions(EMPLOYMENT_TYPE_OPTIONS)],
       ["taxRegion", fromOptions(TAX_REGION_OPTIONS)],
       ["studentLoanPlans", studentLoanPlansLabel],
+      ["housingStatus", fromOptions(HOUSING_STATUS_OPTIONS)],
+      ["mortgageType", fromOptions(MORTGAGE_REPAYMENT_OPTIONS)],
     ]),
   ],
 ]);
+
+/** Rows whose empty value means an empty list, so the page says "None" rather than "Not set". */
+const EMPTY_LIST_FIELDS = new Map([
+  ["retirement_plan", new Set(["targetStoppingLines", "excludedAccounts"])],
+]);
+
+/** The copy for an empty value in one kind's review table. */
+export const emptyValueLabel = (kind: string, field: string) =>
+  EMPTY_LIST_FIELDS.get(kind)?.has(field) ? NONE : NOT_SET;
 
 /**
  * The form's name for a stored choice (`take_home`, `self-employed`, a category id), or undefined
@@ -400,7 +422,8 @@ export const FIELD_COLUMN = "Field";
 export const NOW_COLUMN = "Now";
 export const AFTER_COLUMN = "After";
 export const VALUE_COLUMN = "Value";
-export const NOT_SET = "Not set";
+const NOT_SET = "Not set";
+const NONE = "None";
 export const UNTITLED = "Untitled entry";
 
 const DUPLICATE_MATCH = new Map([

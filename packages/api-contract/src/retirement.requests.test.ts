@@ -31,6 +31,11 @@ describe("UpsertRetirementPlanRequest ages", () => {
   });
 });
 
+const UUID_A = "11111111-1111-4111-8111-111111111111";
+const UUID_B = "22222222-2222-4222-8222-222222222222";
+const plan = (fields: unknown) => AgentUpdateRetirementPlanRequest.safeParse(fields);
+const profile = (fields: unknown) => AgentUpdateProfileFinanceRequest.safeParse(fields);
+
 describe("agent change set schemas (retirement_plan, profile_finance)", () => {
   it("keeps the form's age rule on the retirement plan edit, on the edge", () => {
     expect(
@@ -51,5 +56,89 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ).toEqual([key]);
     }
     expect(AgentUpdateProfileFinanceRequest.safeParse({ email: "a@b.test" }).success).toBe(false);
+  });
+
+  it("takes a budget line target as the form sets it: continues or stops, each line once", () => {
+    const lines = [
+      { budgetEntryId: UUID_A, status: "stops" },
+      { budgetEntryId: UUID_B, status: "continues" },
+    ];
+    expect(plan({ target: { kind: "budget", lineSettings: lines } }).success).toBe(true);
+    expect(plan({ target: { kind: "budget", lineSettings: [] } }).success).toBe(true);
+    // The form offers no "changes" status, and a line named twice is not an answer.
+    expect(
+      plan({
+        target: {
+          kind: "budget",
+          lineSettings: [{ budgetEntryId: UUID_A, status: { kind: "changes", monthlyAmount: 5 } }],
+        },
+      }).success,
+    ).toBe(false);
+    expect(plan({ target: { kind: "budget", lineSettings: [lines[0], lines[0]] } }).success).toBe(
+      false,
+    );
+    expect(
+      plan({ target: { kind: "budget", lineSettings: [{ budgetEntryId: "x", status: "stops" }] } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("takes the accounts left out of the plan as ids, each once", () => {
+    expect(plan({ excludedAccountIds: [UUID_A, UUID_B] }).success).toBe(true);
+    expect(plan({ excludedAccountIds: [] }).success).toBe(true);
+    expect(plan({ excludedAccountIds: [UUID_A, UUID_A] }).success).toBe(false);
+    expect(plan({ excludedAccountIds: ["unresolved"] }).success).toBe(false);
+  });
+
+  it("refuses the fields the plan form does not show, each on its own key", () => {
+    for (const [key, value] of [
+      ["housingOverride", { kind: "own-outright" }],
+      ["cashSavingsNominalRate", 0.03],
+      ["realRentGrowthRate", 0.01],
+    ] as const) {
+      expect(plan({ [key]: value }).error?.issues[0]?.path).toEqual([key]);
+    }
+  });
+
+  it("lets an agent edit the financial inputs on the profile, by the form's rules", () => {
+    expect(
+      profile({
+        secondIncomeMonthly: 250,
+        hasRentalIncome: true,
+        rentalIncomeMonthly: 900,
+        hasMortgage: true,
+        mortgageType: "interest-only",
+        propertyOwnershipShare: 50,
+        housingStatus: "mortgage",
+        monthlyHousingCost: 1200,
+        monthlyOtherOutgoings: 1100,
+      }).success,
+    ).toBe(true);
+    expect(profile({ housingStatus: "castle" }).success).toBe(false);
+    expect(profile({ mortgageType: "offset" }).success).toBe(false);
+    expect(profile({ propertyOwnershipShare: 101 }).success).toBe(false);
+    // A share of nothing is never saved by the app; every other share in Flump starts at 1%.
+    expect(profile({ propertyOwnershipShare: 0 }).success).toBe(false);
+    expect(profile({ propertyOwnershipShare: 1 }).success).toBe(true);
+    expect(profile({ rentalIncomeMonthly: -1 }).success).toBe(false);
+  });
+
+  it("keeps preferences and the net worth choices refused, each on its own key", () => {
+    for (const [key, value] of [
+      ["currency", "EUR"],
+      ["country", "FR"],
+      ["enabledPages", ["budget"]],
+      ["customBudgetCategories", ["Pets"]],
+      ["onboardingCompleted", true],
+      ["checkInDay", 5],
+      ["partnerMode", true],
+      ["netWorthCountsProperty", false],
+      ["netWorthCountsStudentLoan", false],
+    ] as const) {
+      expect(PROFILE_FINANCE_FIELDS).not.toContain(key);
+      expect(
+        AgentUpdateProfileFinanceRequest.safeParse({ [key]: value }).error?.issues[0]?.path,
+      ).toEqual([key]);
+    }
   });
 });

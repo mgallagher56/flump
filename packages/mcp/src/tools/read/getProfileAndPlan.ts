@@ -2,12 +2,15 @@ import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
+import { shortId, shortIdKey } from "../../short-ids.js";
 import type { McpProfileDetails, McpRetirementPlanDetails } from "../../types.js";
 import { round2 } from "./common.js";
 
 const TAX_REGIONS = ["ENGLAND", "WALES", "SCOTLAND", "NORTHERN_IRELAND"] as const;
 const EMPLOYMENT_TYPES = ["employed", "self-employed", "other"] as const;
 const STUDENT_LOAN_PLANS = ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"] as const;
+const HOUSING_STATUSES = ["renting", "mortgage", "own_outright", "living_with_family"] as const;
+const MORTGAGE_TYPES = ["repayment", "interest-only"] as const;
 
 const bandSchema = z.object({ lower: z.number(), middle: z.number(), higher: z.number() });
 
@@ -21,6 +24,9 @@ const result = z.object({
       employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
       annualSalaryGbp: z.number().nullable(),
       monthlyTakeHomeGbp: z.number().nullable(),
+      secondIncomeMonthlyGbp: z.number().nullable(),
+      hasRentalIncome: z.boolean(),
+      rentalIncomeMonthlyGbp: z.number().nullable(),
       pensionPercent: z.number().nullable(),
       pensionEmployerPercent: z.number().nullable(),
       isSalarySacrifice: z.boolean().nullable(),
@@ -28,7 +34,14 @@ const result = z.object({
       taxRegion: z.enum(TAX_REGIONS).nullable(),
       /** null when not answered; empty when the user has no student loan. */
       studentLoanPlans: z.array(z.enum(STUDENT_LOAN_PLANS)).nullable(),
+      /** null when not answered. */
+      housingStatus: z.enum(HOUSING_STATUSES).nullable(),
       monthlyHousingCostGbp: z.number().nullable(),
+      hasMortgage: z.boolean(),
+      mortgageType: z.enum(MORTGAGE_TYPES),
+      /** The share of a property the person owns, as a percentage (50 is half). */
+      propertyOwnershipShare: z.number(),
+      monthlyOtherOutgoingsGbp: z.number().nullable(),
     })
     .nullable(),
   retirementPlan: z.object({
@@ -38,6 +51,18 @@ const result = z.object({
     planToAge: z.number().nullable(),
     targetYearlyGbp: z.number().nullable(),
     targetFromBudget: z.boolean(),
+    /** A budget line target's lines (ids from list_budget_entries); null for any other target. */
+    targetBudgetLines: z
+      .array(
+        z.object({
+          budgetEntryId: z.string(),
+          status: z.enum(["continues", "stops", "changes"]),
+          monthlyAmountGbp: z.number().optional(),
+        }),
+      )
+      .nullable(),
+    /** The accounts the plan leaves out, as list_accounts ids. */
+    excludedAccountIds: z.array(z.string()),
     statePensionAge: z.number().nullable(),
     statePensionAnnualForecastGbp: z.number().nullable(),
     statePensionQualifyingYears: z.number().nullable(),
@@ -59,6 +84,9 @@ function profileOut(p: McpProfileDetails) {
     employmentType: oneOf(EMPLOYMENT_TYPES, p.employmentType),
     annualSalaryGbp: money(p.annualSalary),
     monthlyTakeHomeGbp: money(p.monthlyTakeHome),
+    secondIncomeMonthlyGbp: money(p.secondIncomeMonthly),
+    hasRentalIncome: p.hasRentalIncome,
+    rentalIncomeMonthlyGbp: money(p.rentalIncomeMonthly),
     pensionPercent: p.pensionPercent,
     pensionEmployerPercent: p.pensionEmployerPercent,
     isSalarySacrifice: p.isSalarySacrifice,
@@ -71,17 +99,32 @@ function profileOut(p: McpProfileDetails) {
             const known = oneOf(STUDENT_LOAN_PLANS, plan);
             return known ? [known] : [];
           }),
+    housingStatus: oneOf(HOUSING_STATUSES, p.housingStatus),
     monthlyHousingCostGbp: money(p.monthlyHousingCost),
+    hasMortgage: p.hasMortgage,
+    mortgageType: oneOf(MORTGAGE_TYPES, p.mortgageType) ?? "repayment",
+    propertyOwnershipShare: p.propertyOwnershipShare,
+    monthlyOtherOutgoingsGbp: money(p.monthlyOtherOutgoings),
   };
 }
 
-function planOut(r: McpRetirementPlanDetails) {
+function planOut(r: McpRetirementPlanDetails, key: string) {
   return {
     version: r.updatedAt === null ? null : etagFor(r.updatedAt),
     retirementAge: r.retirementAge,
     planToAge: r.planToAge,
     targetYearlyGbp: money(r.targetYearlyGbp),
     targetFromBudget: r.targetFromBudget,
+    targetBudgetLines:
+      r.targetBudgetLines === null
+        ? null
+        : r.targetBudgetLines.map((line) => ({
+            budgetEntryId: shortId(key, "bud", line.budgetEntryId),
+            status: line.status,
+            ...(line.status === "changes" &&
+              line.monthlyAmount !== undefined && { monthlyAmountGbp: round2(line.monthlyAmount) }),
+          })),
+    excludedAccountIds: r.excludedAccountIds.map((id) => shortId(key, "acc", id)),
     statePensionAge: r.statePensionAge,
     statePensionAnnualForecastGbp: money(r.statePensionAnnualForecastGbp),
     statePensionQualifyingYears: r.statePensionQualifyingYears,
@@ -99,16 +142,17 @@ export const getProfileAndPlan = defineFlumpTool({
   name: "get_profile_and_plan",
   title: "Profile and retirement plan details",
   description:
-    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, pension contributions and method, tax region, student loan plans, rent) and the retirement plan details, as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Names, email and other profile settings are never returned.",
+    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, the mortgage answer and type, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
   input: {},
   result,
-  maxTokens: 2000,
+  // Up to 200 budget lines and 200 left-out accounts, each a short id (the plan's own caps).
+  maxTokens: 12_000,
   async handler(_input, ctx) {
     const details = await ctx.dataProvider.getEditableDetails(ctx.token.userId);
     return {
       result: {
         profile: details.profile === null ? null : profileOut(details.profile),
-        retirementPlan: planOut(details.retirementPlan),
+        retirementPlan: planOut(details.retirementPlan, shortIdKey(ctx.token)),
       },
       provenance: { profile: "user_profiles", retirementPlan: "retirement_plans" },
       notice: MCP_NOTICE,

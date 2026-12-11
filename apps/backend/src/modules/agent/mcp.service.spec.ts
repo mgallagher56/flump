@@ -45,6 +45,7 @@ function agentData(
   },
   budgetEntries: ConstructorParameters<typeof AgentDataService>[8] = {
     findAndCount: async () => [[], 0],
+    find: async () => [],
   },
   invoices: ConstructorParameters<typeof AgentDataService>[9] = {
     findAndCount: async () => [[], 0],

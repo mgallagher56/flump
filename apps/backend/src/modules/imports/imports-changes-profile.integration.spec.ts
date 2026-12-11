@@ -27,8 +27,34 @@ const OWNER_ID = "owner-profile-changes";
 const OTHER_ID = "other-profile-changes";
 const ABSENT = etagFor(new Date(0));
 
+/** A profile edit with no version, for staging rules that refuse it. */
+const profileEdit = (ref: string, fields: JsonObject) => ({
+  ref,
+  kind: "profile_finance" as const,
+  action: "edit" as const,
+  fields,
+});
+
+/** A plan edit whose budget line target stops one line. */
+const lineEdit = (ref: string, budgetEntryId: string) => ({
+  ref,
+  kind: "retirement_plan" as const,
+  action: "edit" as const,
+  fields: { target: { kind: "budget", lineSettings: [{ budgetEntryId, status: "stops" }] } },
+});
+
 interface ProfileRow {
   firstName: string | null;
+  housingStatus: string | null;
+  monthlyHousingCost: number | null;
+  hasMortgage: boolean;
+  mortgageType: string;
+  propertyOwnershipShare: number;
+  hasRentalIncome: boolean;
+  rentalIncomeMonthly: number | null;
+  secondIncomeMonthly: number | null;
+  monthlyOtherOutgoings: number | null;
+  netWorthCountsProperty: boolean;
   annualSalary: number | null;
   monthlyTakeHome: number | null;
   pensionPercent: number | null;
@@ -42,6 +68,7 @@ interface PlanRow {
   retirementAge: number | null;
   planToAge: number | null;
   target: unknown;
+  excludedAccountIds: Array<string>;
   growthRates: { lower: number; middle: number; higher: number };
   inflationRate: number;
   updatedAt: Date;
@@ -64,6 +91,31 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [OWNER_ID],
       );
       return must(row, "loan");
+    };
+
+    /** An account of the user's own, as the account form saves one. */
+    const insertAccount = async (userId: string, name: string) => {
+      const [row]: Array<{ id: string }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         VALUES ($1, $2, 'Pension', 1000, 'GBP') RETURNING id`,
+        [userId, name],
+      );
+      return must(row, "account").id;
+    };
+
+    /** A budget line of the user's own. */
+    const insertLine = async (
+      userId: string,
+      name: string,
+      category = "groceries",
+      isIncome = false,
+    ) => {
+      const [row]: Array<{ id: string }> = await ds.query(
+        `INSERT INTO budget_entries (user_id, category, name, amount, is_income)
+         VALUES ($1, $2, $3, 300, $4) RETURNING id`,
+        [userId, category, name, isIncome],
+      );
+      return must(row, "budget line").id;
     };
 
     beforeEach(async () => {
@@ -139,7 +191,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     const profile = async (userId = OWNER_ID): Promise<ProfileRow> => {
       const rows: Array<ProfileRow> = await ds.query(
-        `SELECT first_name AS "firstName", annual_salary::float AS "annualSalary",
+        `SELECT first_name AS "firstName", housing_status AS "housingStatus",
+                monthly_housing_cost::float AS "monthlyHousingCost", has_mortgage AS "hasMortgage",
+                mortgage_type AS "mortgageType",
+                property_ownership_share::float AS "propertyOwnershipShare",
+                has_rental_income AS "hasRentalIncome",
+                rental_income_monthly::float AS "rentalIncomeMonthly",
+                second_income_monthly::float AS "secondIncomeMonthly",
+                monthly_other_outgoings::float AS "monthlyOtherOutgoings",
+                net_worth_counts_property AS "netWorthCountsProperty",
+                annual_salary::float AS "annualSalary",
                 monthly_take_home::float AS "monthlyTakeHome",
                 pension_percent::float AS "pensionPercent", tax_region AS "taxRegion",
                 student_loan_plans AS plans, birth_year AS "birthYear", updated_at AS "updatedAt"
@@ -160,7 +221,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     const plan = async (userId = OWNER_ID): Promise<PlanRow | undefined> => {
       const rows: Array<PlanRow> = await ds.query(
         `SELECT retirement_age AS "retirementAge", plan_to_age AS "planToAge", target,
-                growth_rates AS "growthRates", inflation_rate::float AS "inflationRate",
+                excluded_account_ids AS "excludedAccountIds", growth_rates AS "growthRates", inflation_rate::float AS "inflationRate",
                 updated_at AS "updatedAt"
          FROM retirement_plans WHERE user_id = $1`,
         [userId],
@@ -266,6 +327,109 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ]);
         expect(staged.counts.changes).toMatchObject({ edit: 0 });
         expect((await profile()).firstName).toBe("Ada");
+      });
+
+      it("commits and undoes the housing, mortgage and income inputs together, by the form's rules", async () => {
+        const now = new Date();
+        await insertProfile(OWNER_ID);
+        await ds.query(
+          `UPDATE user_profiles SET housing_status = 'renting', monthly_housing_cost = 950
+           WHERE user_id = $1`,
+          [OWNER_ID],
+        );
+        const version = etagFor((await profile()).updatedAt);
+        const staged = await stage(
+          "pf-housing",
+          [
+            {
+              ref: "p",
+              kind: "profile_finance",
+              action: "edit",
+              version,
+              fields: {
+                housingStatus: "mortgage",
+                monthlyHousingCost: 1200,
+                hasMortgage: true,
+                mortgageType: "interest-only",
+                propertyOwnershipShare: 50,
+                hasRentalIncome: true,
+                rentalIncomeMonthly: 650,
+                secondIncomeMonthly: 300,
+                monthlyOtherOutgoings: 900,
+              },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]?.fields).toContainEqual({
+          name: "housingStatus",
+          before: "renting",
+          after: "mortgage",
+          format: "text",
+        });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["p"] }, now);
+        expect(await profile()).toMatchObject({
+          housingStatus: "mortgage",
+          monthlyHousingCost: 1200,
+          hasMortgage: true,
+          mortgageType: "interest-only",
+          propertyOwnershipShare: 50,
+          hasRentalIncome: true,
+          rentalIncomeMonthly: 650,
+          secondIncomeMonthly: 300,
+          monthlyOtherOutgoings: 900,
+          firstName: "Ada",
+        });
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await profile()).toMatchObject({
+          housingStatus: "renting",
+          monthlyHousingCost: 950,
+          hasMortgage: false,
+          mortgageType: "repayment",
+          propertyOwnershipShare: 100,
+          hasRentalIncome: false,
+          rentalIncomeMonthly: null,
+          secondIncomeMonthly: null,
+          monthlyOtherOutgoings: null,
+        });
+      });
+
+      it("refuses at staging what the forms never save together, and the net worth choices", async () => {
+        const now = new Date();
+        await insertProfile(OWNER_ID);
+        await ds.query(`UPDATE user_profiles SET housing_status = 'renting' WHERE user_id = $1`, [
+          OWNER_ID,
+        ]);
+        const staged = await stage(
+          "pf-cross",
+          [
+            profileEdit("move", { housingStatus: "mortgage", hasMortgage: true }),
+            profileEdit("owned", { housingStatus: "own_outright", monthlyHousingCost: 400 }),
+            profileEdit("paying", { housingStatus: "mortgage", monthlyHousingCost: 1200 }),
+            profileEdit("type", { mortgageType: "interest-only" }),
+            profileEdit("rent", { rentalIncomeMonthly: 650 }),
+            profileEdit("share", { propertyOwnershipShare: 0 }),
+            profileEdit("worth", { netWorthCountsProperty: false }),
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "move", code: "invalid_fields", field: "monthlyHousingCost" },
+          { ref: "owned", code: "invalid_fields", field: "monthlyHousingCost" },
+          { ref: "paying", code: "invalid_fields", field: "hasMortgage" },
+          { ref: "type", code: "invalid_fields", field: "mortgageType" },
+          { ref: "rent", code: "invalid_fields", field: "rentalIncomeMonthly" },
+          { ref: "share", code: "invalid_fields", field: "propertyOwnershipShare" },
+          { ref: "worth", code: "invalid_fields", field: "netWorthCountsProperty" },
+        ]);
+        expect(await profile()).toMatchObject({
+          housingStatus: "renting",
+          hasMortgage: false,
+          netWorthCountsProperty: true,
+        });
       });
 
       it("keeps a profile changed outside the change set after the commit when undone", async () => {
@@ -500,33 +664,128 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         });
       });
 
-      it("refuses at staging the ages out of order with the saved plan, a budget target and left-out accounts", async () => {
+      it("refuses at staging the ages out of order, another user's records and what the form does not show", async () => {
         const now = new Date();
         await retirement.upsertPlan(OWNER_ID, { retirementAge: 65, planToAge: 90 });
+        const theirAccount = await insertAccount(OTHER_ID, "Their pension");
+        const theirLine = await insertLine(OTHER_ID, "Their food");
+        const income = await insertLine(OWNER_ID, "Side work", "income", true);
+        const rent = await insertLine(OWNER_ID, "Rent", "housing");
         const staged = await stage(
           "rp-refused",
           [
             { ref: "age", kind: "retirement_plan", action: "edit", fields: { retirementAge: 90 } },
             {
-              ref: "budget",
-              kind: "retirement_plan",
-              action: "edit",
-              fields: { target: { kind: "budget", lineSettings: [] } },
-            },
-            {
               ref: "acc",
               kind: "retirement_plan",
               action: "edit",
-              fields: { excludedAccountIds: [] },
+              fields: { excludedAccountIds: [theirAccount] },
+            },
+            lineEdit("theirs", theirLine),
+            lineEdit("income", income),
+            lineEdit("rent", rent),
+            {
+              ref: "changes",
+              kind: "retirement_plan",
+              action: "edit",
+              fields: {
+                target: {
+                  kind: "budget",
+                  lineSettings: [
+                    { budgetEntryId: rent, status: { kind: "changes", monthlyAmount: 100 } },
+                  ],
+                },
+              },
+            },
+            {
+              ref: "housing",
+              kind: "retirement_plan",
+              action: "edit",
+              fields: { housingOverride: { kind: "own-outright" } },
             },
           ],
           now,
         );
         expect(staged.changeErrors).toEqual([
           { ref: "age", code: "invalid_fields", field: "planToAge" },
-          { ref: "budget", code: "invalid_fields", field: "target.kind" },
           { ref: "acc", code: "invalid_fields", field: "excludedAccountIds" },
+          { ref: "theirs", code: "invalid_fields", field: "target" },
+          { ref: "income", code: "invalid_fields", field: "target" },
+          { ref: "rent", code: "invalid_fields", field: "target" },
+          { ref: "changes", code: "invalid_fields", field: "target" },
+          { ref: "housing", code: "invalid_fields", field: "housingOverride" },
         ]);
+        expect((await plan())?.excludedAccountIds).toEqual([]);
+      });
+
+      it("previews, commits and undoes the accounts left out and a budget line target, by name", async () => {
+        const now = new Date();
+        const isa = await insertAccount(OWNER_ID, "Cash ISA");
+        const pension = await insertAccount(OWNER_ID, "Old pension");
+        const food = await insertLine(OWNER_ID, "Food shop");
+        const gym = await insertLine(OWNER_ID, "Gym", "leisure");
+        const saved = await retirement.upsertPlan(OWNER_ID, {
+          retirementAge: 65,
+          planToAge: 90,
+          target: { kind: "typed", yearlyAmount: 24_000 },
+          excludedAccountIds: [isa],
+        });
+        const staged = await stage(
+          "rp-records",
+          [
+            {
+              ref: "r",
+              kind: "retirement_plan",
+              action: "edit",
+              version: etagFor(must(saved.updatedAt, "version")),
+              fields: {
+                target: {
+                  kind: "budget",
+                  lineSettings: [
+                    { budgetEntryId: food, status: "continues" },
+                    { budgetEntryId: gym, status: "stops" },
+                  ],
+                },
+                excludedAccountIds: [pension, isa],
+              },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]).toMatchObject({
+          status: "ready",
+          fields: [
+            { name: "targetFrom", before: "typed", after: "budget", format: "text" },
+            { name: "targetYearlyAmount", before: 24_000, after: null, format: "money" },
+            { name: "targetStoppingLines", before: null, after: "Gym", format: "text" },
+            {
+              name: "excludedAccounts",
+              before: "Cash ISA",
+              after: "Cash ISA\nOld pension",
+              format: "text",
+            },
+          ],
+        });
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["r"] }, now);
+        expect(await plan()).toMatchObject({
+          target: {
+            kind: "budget",
+            lineSettings: [
+              { budgetEntryId: food, status: "continues" },
+              { budgetEntryId: gym, status: "stops" },
+            ],
+          },
+          excludedAccountIds: [pension, isa],
+        });
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await plan()).toMatchObject({
+          target: { kind: "typed", yearlyAmount: 24_000 },
+          excludedAccountIds: [isa],
+          retirementAge: 65,
+        });
       });
 
       it("conflicts when a plan is first saved after staging against none, writing nothing", async () => {

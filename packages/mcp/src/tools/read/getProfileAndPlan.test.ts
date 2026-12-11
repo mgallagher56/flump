@@ -2,6 +2,7 @@ import { etagFor } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
 import type { InMemoryDataSet } from "../../provider/in-memory.js";
+import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
@@ -9,6 +10,9 @@ import { getProfileAndPlanResult } from "./getProfileAndPlan.js";
 
 const PROFILE_UPDATED = "2026-11-02T10:15:30.123Z";
 const PLAN_UPDATED = "2026-11-03T08:00:00.456Z";
+const LINE_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const LINE_B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const ACCOUNT = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 const ANONYMISED: VerifiedToken = {
   ...TEST_TOKEN,
@@ -24,6 +28,9 @@ const data: InMemoryDataSet = {
       employmentType: "employed",
       annualSalary: 42_000.456,
       monthlyTakeHome: null,
+      secondIncomeMonthly: 250.004,
+      hasRentalIncome: true,
+      rentalIncomeMonthly: 900,
       pensionPercent: 5,
       pensionEmployerPercent: 3,
       isSalarySacrifice: true,
@@ -31,7 +38,12 @@ const data: InMemoryDataSet = {
       taxRegion: "SCOTLAND",
       // A plan code this release does not know is never passed on.
       studentLoanPlans: ["PLAN_4", "PLAN_9"],
+      housingStatus: "mortgage",
       monthlyHousingCost: 950,
+      hasMortgage: true,
+      mortgageType: "interest-only",
+      propertyOwnershipShare: 50,
+      monthlyOtherOutgoings: 1100,
       updatedAt: PROFILE_UPDATED,
     },
     retirementPlan: {
@@ -39,6 +51,11 @@ const data: InMemoryDataSet = {
       planToAge: 92,
       targetYearlyGbp: null,
       targetFromBudget: true,
+      targetBudgetLines: [
+        { budgetEntryId: LINE_A, status: "stops" },
+        { budgetEntryId: LINE_B, status: "changes", monthlyAmount: 120.555 },
+      ],
+      excludedAccountIds: [ACCOUNT],
       statePensionAge: 67,
       statePensionAnnualForecastGbp: 11_502.4,
       statePensionQualifyingYears: 35,
@@ -61,6 +78,7 @@ const call = async (dataset: InMemoryDataSet, token: VerifiedToken = TEST_TOKEN)
 describe("get_profile_and_plan", () => {
   it("returns the editable values with the versions stage_changes sends back", async () => {
     const out = await call(data);
+    const key = shortIdKey(TEST_TOKEN);
     expect(out.result).toEqual({
       profile: {
         version: etagFor(PROFILE_UPDATED),
@@ -69,13 +87,21 @@ describe("get_profile_and_plan", () => {
         // Pounds to the penny: 42,000.456 rounds to 42,000.46.
         annualSalaryGbp: 42_000.46,
         monthlyTakeHomeGbp: null,
+        secondIncomeMonthlyGbp: 250,
+        hasRentalIncome: true,
+        rentalIncomeMonthlyGbp: 900,
         pensionPercent: 5,
         pensionEmployerPercent: 3,
         isSalarySacrifice: true,
         isSalarySacrificeEmployerNi: false,
         taxRegion: "SCOTLAND",
         studentLoanPlans: ["PLAN_4"],
+        housingStatus: "mortgage",
         monthlyHousingCostGbp: 950,
+        hasMortgage: true,
+        mortgageType: "interest-only",
+        propertyOwnershipShare: 50,
+        monthlyOtherOutgoingsGbp: 1100,
       },
       retirementPlan: {
         version: etagFor(PLAN_UPDATED),
@@ -83,6 +109,16 @@ describe("get_profile_and_plan", () => {
         planToAge: 92,
         targetYearlyGbp: null,
         targetFromBudget: true,
+        // The ids list_budget_entries and list_accounts give, never the stored ones.
+        targetBudgetLines: [
+          { budgetEntryId: shortId(key, "bud", LINE_A), status: "stops" },
+          {
+            budgetEntryId: shortId(key, "bud", LINE_B),
+            status: "changes",
+            monthlyAmountGbp: 120.56,
+          },
+        ],
+        excludedAccountIds: [shortId(key, "acc", ACCOUNT)],
         statePensionAge: 67,
         statePensionAnnualForecastGbp: 11_502.4,
         statePensionQualifyingYears: 35,
@@ -104,6 +140,22 @@ describe("get_profile_and_plan", () => {
       retirementAge: null,
       growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
     });
+  });
+
+  it("never passes on a housing answer or mortgage type it does not know", async () => {
+    const details = data.editableDetails;
+    if (!details?.profile) {
+      throw new Error("fixture has a profile");
+    }
+    const out = await call({
+      ...data,
+      editableDetails: {
+        ...details,
+        profile: { ...details.profile, housingStatus: "houseboat", mortgageType: "offset" },
+      },
+    });
+    expect(out.result.profile?.housingStatus).toBeNull();
+    expect(out.result.profile?.mortgageType).toBe("repayment");
   });
 
   it("answers an anonymised token the same: figures and choices only, no names", async () => {
