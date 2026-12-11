@@ -1,9 +1,40 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { act } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { PreparedReceipt } from "~/containers/tax/receipt-file";
 import { RECORD_DATE_RANGE_ERROR, TaxRecordDialog } from "./TaxRecordDialog";
 import type { TaxRecordDraft } from "./TaxRecordDialog";
+
+// Lets a test hold a file "being prepared" and settle it when it chooses; the real one otherwise.
+const prep = vi.hoisted(() => ({
+  hold: null as null | ((file: File) => Promise<unknown>),
+}));
+vi.mock("~/containers/tax/receipt-file", async () => {
+  const actual = await vi.importActual<typeof import("~/containers/tax/receipt-file")>(
+    "~/containers/tax/receipt-file",
+  );
+  return {
+    ...actual,
+    prepareReceiptFile: (file: File) =>
+      prep.hold ? prep.hold(file) : actual.prepareReceiptFile(file),
+  };
+});
+
+/** Holds every prepared file until the test settles it, by name. */
+const holdPreparedFiles = () => {
+  const waiting = new Map<string, (result: PreparedReceipt) => void>();
+  prep.hold = (file) =>
+    new Promise((resolve) => {
+      waiting.set(file.name, resolve);
+    });
+  return async (name: string, result: PreparedReceipt) => {
+    await act(async () => {
+      waiting.get(name)?.(result);
+    });
+  };
+};
 
 const draft: TaxRecordDraft = {
   name: "",
@@ -204,6 +235,110 @@ describe("TaxRecordDialog", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  describe("receipt picks, announcements and focus", () => {
+    const pdfNamed = (name: string) =>
+      new File([new Uint8Array(16)], name, { type: "application/pdf" });
+
+    const release = () => {
+      prep.hold = null;
+    };
+
+    it("keeps only the latest of two overlapping picks, and locks both inputs while preparing", async () => {
+      const settle = holdPreparedFiles();
+      try {
+        const { dialog } = setup({ ...draft, name: "Boiler", amount: 380 });
+        const upload = within(dialog).getByLabelText<HTMLInputElement>("Upload a file");
+        const photo = within(dialog).getByLabelText<HTMLInputElement>("Take a photo");
+        fireEvent.change(upload, { target: { files: [pdfNamed("first.pdf")] } });
+        expect([upload.disabled, photo.disabled]).toEqual([true, true]);
+        fireEvent.change(photo, { target: { files: [pdfNamed("second.pdf")] } });
+        await settle("second.pdf", { kind: "ready", file: pdfNamed("second.pdf") });
+        await settle("first.pdf", { kind: "ready", file: pdfNamed("first.pdf") });
+        expect(within(dialog).getByText("second.pdf").textContent).toBe("second.pdf");
+        expect(within(dialog).queryByText("first.pdf")).toBeNull();
+      } finally {
+        release();
+      }
+    });
+
+    it("drops a file still being prepared when the dialog resets for another record", async () => {
+      const settle = holdPreparedFiles();
+      try {
+        const props = { open: true, mode: "add" as const, onOpenChange: vi.fn(), onSave: vi.fn() };
+        const { rerender } = render(<TaxRecordDialog {...props} initial={draft} />);
+        const dialog = screen.getByRole("dialog");
+        fireEvent.change(within(dialog).getByLabelText("Upload a file"), {
+          target: { files: [pdfNamed("old.pdf")] },
+        });
+        expect(dialog.querySelector("output")?.textContent).toBe("Getting the file ready.");
+        rerender(<TaxRecordDialog {...props} initial={{ ...draft, name: "Another" }} />);
+        expect(dialog.querySelector("output")?.textContent).toBe("");
+        expect(within(dialog).getByLabelText<HTMLInputElement>("Upload a file").disabled).toBe(
+          false,
+        );
+        await settle("old.pdf", { kind: "ready", file: pdfNamed("old.pdf") });
+        expect(within(dialog).queryByText("old.pdf")).toBeNull();
+      } finally {
+        release();
+      }
+    });
+
+    it("keeps the preparing announcement in the page, changing only its text", async () => {
+      const settle = holdPreparedFiles();
+      try {
+        const { dialog } = setup();
+        const output = dialog.querySelector("output");
+        expect(output?.textContent).toBe("");
+        fireEvent.change(within(dialog).getByLabelText("Upload a file"), {
+          target: { files: [pdfNamed("r.pdf")] },
+        });
+        // The same element, so a screen reader hears the change.
+        expect(dialog.querySelector("output")).toBe(output);
+        expect(output?.textContent).toBe("Getting the file ready.");
+        await settle("r.pdf", { kind: "ready", file: pdfNamed("r.pdf") });
+        expect(dialog.querySelector("output")).toBe(output);
+        expect(output?.textContent).toBe("");
+      } finally {
+        release();
+      }
+    });
+
+    it("ties the receipt error to both file inputs and marks them invalid while it shows", async () => {
+      const { dialog } = setup();
+      const upload = within(dialog).getByLabelText<HTMLInputElement>("Upload a file");
+      const photo = within(dialog).getByLabelText<HTMLInputElement>("Take a photo");
+      expect(upload.getAttribute("aria-invalid")).toBeNull();
+      fireEvent.change(upload, {
+        target: { files: [new File(["GIF89a"], "r.gif", { type: "image/gif" })] },
+      });
+      const alert = await within(dialog).findByRole("alert");
+      expect(alert.id).toBe("tax-receipt-error");
+      for (const input of [upload, photo]) {
+        expect(input.getAttribute("aria-describedby")?.split(" ")).toEqual([
+          "tax-receipt-label",
+          "tax-receipt-error",
+        ]);
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+      }
+      fireEvent.change(upload, { target: { files: [pdfNamed("ok.pdf")] } });
+      await within(dialog).findByText("ok.pdf");
+      expect(within(dialog).queryByRole("alert")).toBeNull();
+    });
+
+    it("moves focus to Remove receipt once a file is accepted, and back to Upload a file after", async () => {
+      const { dialog } = setup();
+      fireEvent.change(within(dialog).getByLabelText("Upload a file"), {
+        target: { files: [pdfNamed("r.pdf")] },
+      });
+      const remove = await within(dialog).findByRole("button", { name: "Remove receipt" });
+      await vi.waitFor(() => expect(document.activeElement).toBe(remove));
+      fireEvent.click(remove);
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(within(dialog).getByLabelText("Upload a file")),
+      );
+    });
   });
 
   it("cancel closes without saving", () => {
@@ -464,9 +599,12 @@ describe("TaxRecordDialog add and start another (E38 S2)", () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Flat rent", amount: 900 }),
     );
-    expect(within(dialog).getByRole("status").textContent).toBe(
-      "Flat rent added. Add the next record.",
-    );
+    // Two live regions: this message and the receipt's (empty) "getting the file ready" one.
+    expect(
+      within(dialog)
+        .getAllByRole("status")
+        .map((s) => s.textContent),
+    ).toEqual(["Flat rent added. Add the next record.", ""]);
     const name = within(dialog).getByLabelText(/^Name/) as HTMLInputElement;
     expect(name.value).toBe("");
     expect(document.activeElement).toBe(name);

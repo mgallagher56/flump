@@ -93,6 +93,9 @@ export interface TaxRecordDialogProps {
 
 /** The Name field's id, so the focus can return to it for the next record. */
 const NAME_FIELD_ID = "tax-record-name";
+const RECEIPT_UPLOAD_ID = "tax-receipt-upload";
+const RECEIPT_REMOVE_ID = "tax-receipt-remove";
+const RECEIPT_ERROR_ID = "tax-receipt-error";
 
 type Errors = Partial<Record<"name" | "amount" | "date" | "receipt" | "category", string>>;
 
@@ -146,13 +149,23 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   const busy = pending || preparingReceipt;
   // Set by "Add and start another": when the next blank record arrives, Name takes the focus.
   const focusNameNext = useRef(false);
+  // Counts file picks: a result that arrives after a later pick (or a reset) is dropped.
+  const receiptPick = useRef(0);
+  // Where focus goes once the receipt part has redrawn: "Remove receipt" or "Upload a file".
+  const receiptFocus = useRef<"remove" | "upload" | null>(null);
 
   // Reset when the dialog is reopened for a different record.
   if (initial !== lastInitial) {
     setLastInitial(initial);
     setDraft(initial);
     setErrors({});
+    setPreparingReceipt(false);
   }
+
+  // A reset drops any file still being prepared for the record before.
+  useEffect(() => {
+    receiptPick.current += 1;
+  }, [initial]);
 
   const set = <K extends keyof TaxRecordDraft>(key: K, value: TaxRecordDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -179,9 +192,14 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     if (!file) {
       return;
     }
+    receiptPick.current += 1;
+    const pick = receiptPick.current;
     setErrors((x) => ({ ...x, receipt: undefined }));
     setPreparingReceipt(true);
     const prepared = await prepareReceiptFile(file);
+    if (pick !== receiptPick.current) {
+      return;
+    }
     setPreparingReceipt(false);
     if (prepared.kind === "refused") {
       const { error } = prepared;
@@ -190,6 +208,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       return;
     }
     const { file: ready } = prepared;
+    receiptFocus.current = "remove";
     setDraft((d) => ({
       ...d,
       receiptFilename: ready.name,
@@ -199,7 +218,8 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
     }));
   };
 
-  const clearReceipt = () =>
+  const clearReceipt = () => {
+    receiptFocus.current = "upload";
     setDraft((d) => ({
       ...d,
       receiptFilename: null,
@@ -207,6 +227,16 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
       receiptFile: null,
       receiptCleared: true,
     }));
+  };
+
+  // After a file is accepted, focus moves to "Remove receipt"; after removing, to "Upload a file".
+  useEffect(() => {
+    const target = receiptFocus.current;
+    receiptFocus.current = null;
+    if (target) {
+      document.getElementById(target === "remove" ? RECEIPT_REMOVE_ID : RECEIPT_UPLOAD_ID)?.focus();
+    }
+  }, [draft.receiptFilename]);
 
   /** The draft to save, or null (with the errors shown) when it is not complete. */
   const checked = (): TaxRecordDraft | null => {
@@ -255,6 +285,9 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
   }, [savedName, lastInitial]);
 
   const isPdf = draft.receiptMimeType?.includes("pdf");
+  const receiptDescribedBy = errors.receipt
+    ? `tax-receipt-label ${RECEIPT_ERROR_ID}`
+    : "tax-receipt-label";
   // Open "Category and notes" when editing a record that already has notes, so they are never hidden.
   // Also open it when the saved category is not on the list, so its error is never hidden.
   const initialUnlisted = !selectableCategories(initial.source, initial.type, keptCategory).some(
@@ -441,7 +474,13 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 <Icon icon={isPdf ? FileText : ImageIcon} size="sm" />
                 <span>{draft.receiptFilename}</span>
               </span>
-              <Button size="sm" type="button" variant="dangerSubtle" onClick={clearReceipt}>
+              <Button
+                id={RECEIPT_REMOVE_ID}
+                size="sm"
+                type="button"
+                variant="dangerSubtle"
+                onClick={clearReceipt}
+              >
                 Remove receipt
               </Button>
             </div>
@@ -452,7 +491,10 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 Upload a file
                 <input
                   accept={RECEIPT_ACCEPT}
-                  aria-describedby="tax-receipt-label"
+                  aria-describedby={receiptDescribedBy}
+                  aria-invalid={errors.receipt ? true : undefined}
+                  disabled={preparingReceipt}
+                  id={RECEIPT_UPLOAD_ID}
                   type="file"
                   onChange={(e) => void onFile(e)}
                 />
@@ -462,19 +504,22 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
                 Take a photo
                 <input
                   accept={RECEIPT_ACCEPT}
-                  aria-describedby="tax-receipt-label"
+                  aria-describedby={receiptDescribedBy}
+                  aria-invalid={errors.receipt ? true : undefined}
                   capture="environment"
+                  disabled={preparingReceipt}
                   type="file"
                   onChange={(e) => void onFile(e)}
                 />
               </label>
             </div>
           )}
-          {preparingReceipt ? (
-            <output className={receiptHint()}>Getting the file ready.</output>
-          ) : null}
+          {/* Always present, so a screen reader hears its text change. */}
+          <output className={receiptHint()}>
+            {preparingReceipt ? "Getting the file ready." : ""}
+          </output>
           {errors.receipt ? (
-            <p className={receiptHint()} role="alert">
+            <p className={receiptHint()} id={RECEIPT_ERROR_ID} role="alert">
               {errors.receipt}
             </p>
           ) : null}
