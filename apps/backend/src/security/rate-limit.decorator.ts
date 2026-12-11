@@ -54,6 +54,11 @@ export const RATE_LIMIT_POLICIES = {
    * replicas cannot multiply it; fails open, so a database fault never stops a person signing out.
    */
   sessionSignOut: [{ limit: 10, windowMs: HOUR }],
+  /**
+   * Sending a "Send feedback" note: five an hour per user, shared so replicas cannot multiply it.
+   * Fails open to the in-memory counters: a note is not a credential or an irreversible action.
+   */
+  feedbackSubmit: [{ limit: 5, windowMs: HOUR }],
 } as const satisfies Record<string, ReadonlyArray<RateLimitWindow>>;
 
 /**
@@ -84,6 +89,7 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "householdInviteAccept",
   "householdInviteCreate",
   "sessionSignOut",
+  "feedbackSubmit",
 ]);
 
 /**

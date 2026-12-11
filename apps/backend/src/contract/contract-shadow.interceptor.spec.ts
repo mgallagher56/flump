@@ -457,6 +457,7 @@ describe("log volume limits", () => {
           "mcp-tokens",
           "beta",
           "household",
+          "feedback",
           "app",
         ]),
       );

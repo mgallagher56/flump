@@ -842,6 +842,25 @@ export const AccountExportInvoice = z.strictObject({
 });
 export type AccountExportInvoice = z.infer<typeof AccountExportInvoice>;
 
+/**
+ * `feedbackReports`: each note the person sent with "Send feedback", with the owner's status and
+ * any GitHub issue or Trello card it was linked to.
+ */
+export const AccountExportFeedbackReport = z.strictObject({
+  id: Uuid,
+  kind: z.enum(["bug", "problem", "idea"]),
+  message: z.string(),
+  source: z.string(),
+  appVersion: z.string(),
+  platform: z.enum(["web", "ios", "android"]),
+  status: z.enum(["new", "accepted", "dismissed"]),
+  githubIssueUrl: NullableText,
+  trelloCardUrl: NullableText,
+  createdAt: ExportTimestamp,
+  updatedAt: ExportTimestamp,
+});
+export type AccountExportFeedbackReport = z.infer<typeof AccountExportFeedbackReport>;
+
 export const AccountExportDocument = z.strictObject({
   schemaVersion: z.literal(ACCOUNT_EXPORT_SCHEMA_VERSION),
   exportedAt: IsoDateTime,
@@ -870,6 +889,8 @@ export const AccountExportDocument = z.strictObject({
   invoicingSettings: z.array(AccountExportInvoicingSettings),
   workLogEntries: z.array(AccountExportWorkLogEntry),
   invoices: z.array(AccountExportInvoice),
+  /** Added 11 Dec 2026; empty against an older backend. */
+  feedbackReports: z.array(AccountExportFeedbackReport).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -915,4 +936,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   invoicingSettings: AccountExportInvoicingSettings,
   workLogEntries: AccountExportWorkLogEntry,
   invoices: AccountExportInvoice,
+  feedbackReports: AccountExportFeedbackReport,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

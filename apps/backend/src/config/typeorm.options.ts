@@ -12,6 +12,7 @@ import { BetaInvite } from "../entities/beta-invite.entity";
 import { BetaMember } from "../entities/beta-member.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { Consent } from "../entities/consent.entity";
+import { FeedbackReport } from "../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../entities/household-invitation.entity";
 import { HouseholdMember } from "../entities/household-member.entity";
 import { Household } from "../entities/household.entity";
@@ -62,6 +63,7 @@ export const ENTITIES: Array<Function> = [
   HouseholdMember,
   HouseholdInvitation,
   ReceiptObjectDeletion,
+  FeedbackReport,
 ];
 
 // Relative to this file so it resolves under both `bun src/...` (ts) and dist/ (js).

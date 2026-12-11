@@ -120,6 +120,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   invoicingSettings: "data",
   workLogEntries: "data",
   invoices: "data",
+  feedbackReports: "data",
 };
 
 /**

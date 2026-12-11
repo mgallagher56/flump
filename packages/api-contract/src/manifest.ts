@@ -26,6 +26,14 @@ import {
   UpdateBudgetEntryRequest,
 } from "./domains/budget.js";
 import {
+  CreateFeedbackRequest,
+  CreateFeedbackResponse,
+  FeedbackListQuery,
+  FeedbackReportDto,
+  FeedbackReportListResponse,
+  UpdateFeedbackReportRequest,
+} from "./domains/feedback.js";
+import {
   AcceptHouseholdInvitationResponse,
   CreateHouseholdInvitationRequest,
   CreateHouseholdInvitationResponse,
@@ -238,6 +246,7 @@ export const CONTRACT_GROUPS = [
   "mcp-tokens",
   "beta",
   "household",
+  "feedback",
   "app",
 ] as const;
 export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
@@ -1185,6 +1194,56 @@ export const routes = {
       ownership: "none",
       params: BetaMemberParams,
       group: "beta",
+      response: BetaAdminDeleteResponse,
+    }),
+  },
+  /**
+   * "Send feedback" (spec 11 Dec 2026). Sending is any signed-in member, strictly rate limited
+   * (`feedbackSubmit`). The inbox routes are admin only (`BETA_ADMIN_USER_IDS`); everyone else gets
+   * the 404 of an unknown route.
+   */
+  feedback: {
+    create: defineRoute({
+      id: "feedback.create",
+      method: "POST",
+      status: 201,
+      path: "feedback",
+      auth: "user",
+      ownership: "user",
+      body: CreateFeedbackRequest,
+      group: "feedback",
+      response: CreateFeedbackResponse,
+    }),
+    adminList: defineRoute({
+      id: "feedback.adminList",
+      method: "GET",
+      path: "beta/admin/feedback",
+      auth: "user",
+      ownership: "none",
+      query: FeedbackListQuery,
+      group: "feedback",
+      response: FeedbackReportListResponse,
+    }),
+    adminUpdate: defineRoute({
+      id: "feedback.adminUpdate",
+      method: "PATCH",
+      path: "beta/admin/feedback/:id",
+      auth: "user",
+      ownership: "none",
+      params: IdParams,
+      body: UpdateFeedbackReportRequest,
+      group: "feedback",
+      response: FeedbackReportDto,
+      etag: "conditional",
+    }),
+    adminDelete: defineRoute({
+      id: "feedback.adminDelete",
+      method: "DELETE",
+      path: "beta/admin/feedback/:id",
+      auth: "user",
+      ownership: "none",
+      params: IdParams,
+      group: "feedback",
       response: BetaAdminDeleteResponse,
     }),
   },

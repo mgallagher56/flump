@@ -22,7 +22,8 @@ export type MatrixRow =
         | "imports"
         | "beta"
         | "household"
-        | "workspace";
+        | "workspace"
+        | "feedback";
     }
   | { status: "public"; reason: string; spec?: "mcp" };
 
@@ -37,6 +38,7 @@ const imports = { status: "covered", spec: "imports" } as const;
 const beta = { status: "covered", spec: "beta" } as const;
 const household = { status: "covered", spec: "household" } as const;
 const workspace = { status: "covered", spec: "workspace" } as const;
+const feedback = { status: "covered", spec: "feedback" } as const;
 const mcpTransport = {
   status: "public",
   reason: "MCP transport, authenticates with a PAT itself (authz.mcp.spec.ts)",
@@ -165,6 +167,11 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "DELETE /beta/admin/invites/:id": beta,
   "GET /beta/admin/members": beta,
   "DELETE /beta/admin/members/:userId": beta,
+  // Send feedback: any signed-in member sends; the inbox is admin only (BetaAdminGuard).
+  "POST /feedback": feedback,
+  "GET /beta/admin/feedback": feedback,
+  "PATCH /beta/admin/feedback/:id": feedback,
+  "DELETE /beta/admin/feedback/:id": feedback,
 
   // Households (E34 C3), behind the household switch: an unknown route while it is off. Every
   // route is the caller's own; none reads or changes the other person's settings (G6).

@@ -15,6 +15,7 @@ import { typeOrmOptionsFromEnv } from "./config/typeorm.options";
 import { ContractShadowInterceptor } from "./contract/contract-shadow.interceptor";
 import { DeprecationInterceptor } from "./contract/deprecation.interceptor";
 import { IdempotencyInterceptor } from "./contract/idempotency.interceptor";
+import { FeedbackModule } from "./feedback/feedback.module";
 import { HealthController } from "./health/health.controller";
 import { RetentionModule } from "./jobs/retention.module";
 import { AgentModule } from "./modules/agent/agent.module";
@@ -98,6 +99,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     AgentModule,
     PrivacyModule,
     BetaModule,
+    FeedbackModule,
     RetentionModule,
     HouseholdModule,
     SessionModule,
