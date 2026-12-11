@@ -6261,6 +6261,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "fields_on_delete",
                       "has_receipt",
                       "references_staged_add",
+                      "entry_linked",
                     ],
                     "type": "string",
                   },
@@ -6517,7 +6518,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": false,
     },
-    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
+    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted: an agent cannot issue, send, mark paid or void an invoice. A new draft takes the next invoice number when the user saves it. Invoice number settings that would give a number an invoice already has are refused. An agent cannot change the business name, email, address or VAT number in the invoicing settings. A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. An agent cannot change a tax record's linked account, so a new source that no longer fits that account is refused. A budget line linked to take-home pay or housing takes no amount. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices. An invoice's workLogEntryIds take ids from list_work_log of entries already saved, not refs of entries staged as adds. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Up to 5,000 changes per batch, 3 open batches and 30 staging calls an hour.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -6543,7 +6544,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               },
               "fields": {
                 "additionalProperties": {},
-                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays. Leave out for a delete",
+                "description": "Add and edit: the record's fields, as the kind's form takes them. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate in pounds. tax_record: type (income or expense), source, category id, name, amount in pounds, date, frequency, endDate, notes. budget_entry: name, category, amount in pounds, frequency, isIncome, isEssential, ownership, sharePercent, linkKind (take_home or housing), notes. invoice: workLogEntryIds, clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes. invoicing_settings: defaultHourlyRate, invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays (the business name, email, address and VAT number are the user's to change). Leave out for a delete",
                 "propertyNames": {
                   "type": "string",
                 },
@@ -6722,6 +6723,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "fields_on_delete",
                       "has_receipt",
                       "references_staged_add",
+                      "entry_linked",
                     ],
                     "type": "string",
                   },
@@ -7120,6 +7122,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                       "fields_on_delete",
                       "has_receipt",
                       "references_staged_add",
+                      "entry_linked",
                     ],
                     "type": "string",
                   },

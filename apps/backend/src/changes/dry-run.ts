@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
+import { changeRefusalOf } from "./change-handler";
 import type { FieldsRefusal } from "./change-handler";
 
 /** Thrown inside the savepoint to roll the dry run back; never leaves `dryRunRefusal`. */
@@ -29,6 +30,12 @@ const sqlState = (error: unknown): string | undefined => {
 export const isIntegrityViolation = (error: unknown): boolean =>
   sqlState(error)?.startsWith("23") ?? false;
 
+/**
+ * A Postgres unique violation (SQLSTATE 23505): a row another request saved first took the value
+ * (two invoices taking one number), a race rather than a fault of the fields.
+ */
+export const isUniqueViolation = (error: unknown): boolean => sqlState(error) === "23505";
+
 /** A Postgres data exception (SQLSTATE class 22: a value out of range, a bad date). */
 const isDataException = (error: unknown): boolean => sqlState(error)?.startsWith("22") ?? false;
 
@@ -51,7 +58,7 @@ function refusedField(error: BadRequestException, sent: ReadonlySet<string>): st
  * The row error for a domain refusal of the fields, or null for an error that is not one (a bug or
  * a lost connection, which the caller throws). A 400 names the field it gives when the caller sent
  * it; a 412 means the record moved on (stale_target); a 409 is a rule that holds the record now
- * (locked); a 404, an integrity violation or a data exception refuses the fields as a whole.
+ * (locked, or the code withChangeRefusal put on it); a 404, an integrity violation or a data exception refuses the fields as a whole.
  */
 export function refusalOf(error: unknown, sentFields: ReadonlyArray<string>): FieldsRefusal | null {
   if (error instanceof BadRequestException) {
@@ -60,6 +67,10 @@ export function refusalOf(error: unknown, sentFields: ReadonlyArray<string>): Fi
   }
   if (error instanceof PreconditionFailedException) {
     return { code: "stale_target" };
+  }
+  const marked = changeRefusalOf(error);
+  if (marked) {
+    return { code: marked };
   }
   if (error instanceof ConflictException) {
     return { code: "locked" };

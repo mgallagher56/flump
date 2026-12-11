@@ -101,6 +101,7 @@ describe("change set copy", () => {
         "issueDate",
         "dueDate",
         "vatRatePct",
+        "workLogEntries",
         "lineCount",
         "subtotal",
         "vatAmount",
@@ -114,6 +115,7 @@ describe("change set copy", () => {
       "Due date",
       "VAT rate (%)",
       "Work log entries",
+      "Number of entries",
       "Subtotal",
       "VAT",
       "Total",
@@ -217,6 +219,18 @@ describe("change set copy", () => {
     expect(changeReason({ status: "conflict" })).toBe("This change cannot be saved.");
     expect(changeReason({ status: "blocked", code: "has_receipt" })).toBe(
       "This record has a receipt attached, so it cannot be deleted here.",
+    );
+  });
+
+  it("tells an entry taken by another invoice apart from an invoice no longer a draft", () => {
+    expect(changeReason({ status: "conflict", code: "entry_linked", kind: "invoice" })).toBe(
+      "A work log entry on this invoice is now on another invoice, so it cannot be saved.",
+    );
+    expect(changeReason({ status: "conflict", code: "entry_linked", kind: "invoice" })).not.toBe(
+      changeReason({ status: "blocked", code: "locked", kind: "invoice" }),
+    );
+    expect(changeReason({ status: "conflict", code: "locked", kind: "invoicing_settings" })).toBe(
+      "These invoice number settings would give a number an invoice already has.",
     );
   });
 

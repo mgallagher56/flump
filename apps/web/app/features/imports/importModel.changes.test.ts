@@ -105,6 +105,15 @@ describe("formatReviewValue", () => {
     expect(formatReviewValue("05/04/2027", "date", "Not set")).toBe("05/04/2027");
   });
 
+  it("lists a draft's entries one per line, each with its date in full", () => {
+    expect(
+      formatReviewValue("2026-01-20 Design work\n2026-02-03 Build the API", "entries", "Not set"),
+    ).toBe("20 January 2026: Design work\n3 February 2026: Build the API");
+    // A line that does not start with a calendar date is shown as it is.
+    expect(formatReviewValue("Design work", "entries", "Not set")).toBe("Design work");
+    expect(formatReviewValue("", "entries", "Not set")).toBe("Not set");
+  });
+
   it("returns text as staged and an empty value as not set", () => {
     expect(formatReviewValue("<b>Build</b>", "text", "Not set")).toBe("<b>Build</b>");
     expect(formatReviewValue(null, "text", "Not set")).toBe("Not set");

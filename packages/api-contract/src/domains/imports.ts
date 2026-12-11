@@ -131,6 +131,11 @@ export const CHANGE_VALIDATION_CODES = [
    * set, which has no id until the commit: not supported yet.
    */
   "references_staged_add",
+  /**
+   * A work log entry the invoice names is on another invoice now, or another invoice in the same
+   * change set names it too: an entry is on one invoice at most.
+   */
+  "entry_linked",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;
@@ -304,7 +309,11 @@ const ChangePreviewRow = z.strictObject({
       name: z.string(),
       before: ReviewValue,
       after: ReviewValue,
-      format: z.enum(["text", "money", "date", "number"]),
+      /**
+       * `entries`: a draft invoice's work log entries, one per line, each a YYYY-MM-DD date, a
+       * space and the start of the entry's description.
+       */
+      format: z.enum(["text", "money", "date", "number", "entries"]),
     }),
   ),
 });

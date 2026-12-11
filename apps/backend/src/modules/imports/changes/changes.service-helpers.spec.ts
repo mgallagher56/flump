@@ -8,7 +8,13 @@ import { QueryFailedError } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
-import type { ChangeHandler, FieldsRefusal, StageLoad } from "../../../changes/change-handler";
+import { withChangeRefusal } from "../../../changes/change-handler";
+import type {
+  ChangeHandler,
+  ChangeScope,
+  FieldsRefusal,
+  StageLoad,
+} from "../../../changes/change-handler";
 import type { ChangeHandlers } from "../../../changes/change-registry";
 import type { JsonObject, StagedChange, UndoEntry } from "../../../entities/import-batch.entity";
 import { caught } from "../../../testing/caught";
@@ -524,6 +530,14 @@ describe("applyChanges", () => {
     ["target_not_found", new NotFoundException()],
     ["locked", new ConflictException()],
     ["invalid_fields", new BadRequestException("Another line already uses this saved figure")],
+    [
+      "entry_linked",
+      withChangeRefusal(new ConflictException({ code: "conflict" }), "entry_linked"),
+    ],
+    [
+      "stale_target",
+      new QueryFailedError("x", [], Object.assign(new Error("duplicate key"), { code: "23505" })),
+    ],
   ])("turns a domain refusal at write time into an import_conflict (%s)", async (code, thrown) => {
     fake.applyEdit.mockRejectedValueOnce(thrown);
     const error = await caught(applyChanges(handlers, m, OWNER, [edit]), ConflictException);
@@ -615,6 +629,14 @@ describe("revertChanges", () => {
   });
 });
 
+/** An invoice add (the PR F fake) that claims these work log ids. */
+const claim = (ref: string, ids: Array<string>): Row => ({
+  ref,
+  kind: "invoice",
+  action: "add",
+  fields: { label: "x", ids },
+});
+
 describe("singletons, id fields and commit order (change-set spec PR F)", () => {
   const IdAddSchema = z.strictObject({ label: z.string().min(1), ids: z.array(z.uuid()).min(1) });
   const IdEditSchema = z.strictObject({ ids: z.array(z.uuid()).min(1).optional() });
@@ -632,7 +654,11 @@ describe("singletons, id fields and commit order (change-set spec PR F)", () => 
     idFields: { ids: "work_log" },
     addSchema: IdAddSchema,
     editSchema: IdEditSchema,
-    reviewContext: vi.fn(async () => ({ total: 12.5 })),
+    reviewContext: vi.fn(
+      async (..._args: Parameters<NonNullable<ChangeHandler["reviewContext"]>>) => ({
+        total: 12.5,
+      }),
+    ),
   } satisfies ChangeHandler;
   const mixed: ChangeHandlers = { ...handlers, invoicing_settings: singleton, invoice: withIds };
   const validateMixed = (rows: Array<Row>, existing: Array<StagedChange> = []) =>
@@ -707,13 +733,18 @@ describe("singletons, id fields and commit order (change-set spec PR F)", () => 
     expect(changed.errors).toEqual([]);
   });
 
-  it("passes the review context to project for adds and edits, never for a delete", async () => {
+  it("passes the review context to project for every action, with one scope over all rows", async () => {
     live.set(uuid(7), { etag: ETAG_T1, prior: { ids: [uuid(1)] } });
-    await previewChanges(mixed, m, OWNER, [
+    const rows: Array<StagedChange> = [
       { ref: "a", kind: "invoice", action: "add", fields: { label: "x", ids: [uuid(1)] } },
       { ref: "d", kind: "invoice", action: "delete", targetId: uuid(7), baseEtag: ETAG_T1 },
-    ]);
-    expect(withIds.reviewContext).toHaveBeenCalledTimes(1);
+    ];
+    await previewChanges(mixed, m, OWNER, rows);
+    expect(withIds.reviewContext).toHaveBeenCalledTimes(2);
+    const scopes = withIds.reviewContext.mock.calls.map((call) => call[4]);
+    // One scope for the whole preview: reads the rows share are made once.
+    expect(scopes[0]).toBe(scopes[1]);
+    expect(scopes[0]?.changes).toEqual(rows);
     expect(fake.project).toHaveBeenNthCalledWith(1, expect.objectContaining({ ref: "a" }), null, {
       total: 12.5,
     });
@@ -721,8 +752,143 @@ describe("singletons, id fields and commit order (change-set spec PR F)", () => 
       2,
       expect.objectContaining({ ref: "d" }),
       { ids: [uuid(1)] },
-      null,
+      { total: 12.5 },
     );
+  });
+
+  describe("an entry named twice, or named and deleted, in one change set", () => {
+    it("refuses a second claim of an entry, in this call or after an earlier chunk", async () => {
+      const out = await validateMixed([claim("one", [uuid(1)]), claim("two", [uuid(2), uuid(1)])]);
+      expect(out.errors).toEqual([{ ref: "two", code: "entry_linked", field: "ids" }]);
+      expect(out.accepted.map((c) => c.ref)).toEqual(["one"]);
+      const later = await validateMixed([claim("three", [uuid(1)])], out.accepted);
+      expect(later.errors).toEqual([{ ref: "three", code: "entry_linked", field: "ids" }]);
+      // Another entry is free to claim.
+      const other = await validateMixed([claim("four", [uuid(3)])], out.accepted);
+      expect(other.errors).toEqual([]);
+    });
+
+    it("does not count a refused row's claim", async () => {
+      // "bad" fails its schema (no label), so its entry is still free for "good".
+      const out = await validateMixed([
+        { ref: "bad", kind: "invoice", action: "add", fields: { ids: [uuid(1)] } },
+        claim("good", [uuid(1)]),
+      ]);
+      expect(out.errors.map((e) => e.ref)).toEqual(["bad"]);
+      expect(out.accepted.map((c) => c.ref)).toEqual(["good"]);
+    });
+
+    it("refuses a claim of an entry the set deletes, and the delete of an entry the set claims", async () => {
+      live.set(uuid(2), { etag: ETAG_T1, prior: { label: "Other", hours: 1, note: null } });
+      const out = await validateMixed([
+        { ref: "del", kind: "work_log", action: "delete", targetId: uuid(1) },
+        claim("inv", [uuid(1)]),
+        claim("inv2", [uuid(2)]),
+        { ref: "del2", kind: "work_log", action: "delete", targetId: uuid(2) },
+      ]);
+      expect(out.errors).toEqual([
+        { ref: "inv", code: "invalid_fields", field: "ids" },
+        { ref: "del2", code: "locked" },
+      ]);
+      expect(out.accepted.map((c) => c.ref)).toEqual(["del", "inv2"]);
+    });
+
+    it("lets a work log edit and a claim of the same entry through (the edit is saved first)", async () => {
+      const out = await validateMixed([
+        { ref: "ed", kind: "work_log", action: "edit", targetId: uuid(1), fields: { hours: 5 } },
+        claim("inv", [uuid(1)]),
+      ]);
+      expect(out.errors).toEqual([]);
+    });
+  });
+
+  describe("a rule rechecked at review and commit (ChangeHandler.recheck)", () => {
+    const recheck = vi.fn(
+      async (
+        _m: EntityManager,
+        _u: string,
+        change: StagedChange,
+        _scope: ChangeScope,
+      ): Promise<FieldsRefusal | null> =>
+        change.ref === "taken" ? { field: "ids", code: "entry_linked" } : null,
+    );
+    const rechecking: ChangeHandlers = { ...mixed, invoice: { ...withIds, recheck } };
+    const taken: StagedChange = {
+      ref: "taken",
+      kind: "invoice",
+      action: "add",
+      fields: { label: "x", ids: [uuid(1)] },
+    };
+    const fine: StagedChange = { ...taken, ref: "fine" };
+
+    it("flags at review an add whose entry another invoice took since staging", async () => {
+      const out = await previewChanges(rechecking, m, OWNER, [fine, taken]);
+      expect(out.map((r) => [r.ref, r.status, r.code])).toEqual([
+        ["fine", "ready", undefined],
+        ["taken", "conflict", "entry_linked"],
+      ]);
+      expect(recheck).toHaveBeenCalledTimes(2);
+    });
+
+    it("rechecks an edit only once its record is as staged, and never a delete", async () => {
+      live.set(uuid(7), { etag: ETAG_T1, prior: { ids: [uuid(2)] } });
+      const editRow: StagedChange = {
+        ref: "taken",
+        kind: "invoice",
+        action: "edit",
+        targetId: uuid(7),
+        baseEtag: ETAG_T1,
+        fields: { ids: [uuid(1)] },
+      };
+      const out = await previewChanges(rechecking, m, OWNER, [
+        editRow,
+        { ref: "gone", kind: "invoice", action: "delete", targetId: uuid(7), baseEtag: ETAG_T1 },
+      ]);
+      expect(out.map((r) => [r.ref, r.status, r.code])).toEqual([
+        ["taken", "conflict", "entry_linked"],
+        ["gone", "ready", undefined],
+      ]);
+      expect(recheck).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses the commit before writing anything", async () => {
+      const error = await caught(
+        applyChanges(rechecking, m, OWNER, [fine, taken]),
+        ConflictException,
+      );
+      expect(error.getResponse()).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "taken", code: "entry_linked" }],
+      });
+      expect(calls).toEqual([]);
+    });
+  });
+
+  it("settles each undo entry once the commit's last write is done", async () => {
+    live.set(OWNER, { etag: ETAG_T1, prior: { label: "Old" } });
+    const settleUndo = vi.fn(async (_m: EntityManager, _u: string, undo: UndoEntry) => {
+      calls.push(`settle:${undo.ref}`);
+      return { ...undo, writtenEtag: ETAG_T1 };
+    });
+    const settling: ChangeHandlers = { ...mixed, invoicing_settings: { ...singleton, settleUndo } };
+    const undo = await applyChanges(settling, m, OWNER, [
+      { ref: "a", kind: "invoice", action: "add", fields: { label: "x", ids: [uuid(1)] } },
+      {
+        ref: "s",
+        kind: "invoicing_settings",
+        action: "edit",
+        targetId: OWNER,
+        baseEtag: ETAG_T1,
+        fields: { label: "New" },
+        prior: { label: "Old" },
+      },
+    ]);
+    // The settings edit goes first, but it is settled after the invoice add is written.
+    expect(calls).toEqual([`edit:${OWNER}`, "add", "settle:s"]);
+    expect(undo.map((u) => [u.ref, u.writtenEtag])).toEqual([
+      ["s", ETAG_T1],
+      ["a", ETAG_T2],
+    ]);
   });
 
   it("applies a lower commit order first, then adds, edits and deletes", async () => {

@@ -10,7 +10,13 @@ import { calculateInvoiceTotals } from "@flump/finance-engine/invoicing";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type {
+  ChangeHandler,
+  ChangeScope,
+  FieldsRefusal,
+  ReviewField,
+  ReviewValue,
+} from "../../changes/change-handler";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
@@ -22,10 +28,12 @@ import {
   DEFAULT_PAYMENT_TERMS_DAYS,
   defaultDueDate,
   deleteInvoiceIn,
+  ensureSettingsRow,
   lockWorkLogEntries,
   numberWouldRepeat,
   updateInvoiceIn,
 } from "./invoice-writes";
+import { stagedWorkLogValues } from "./work-log-change.handler";
 
 /**
  * Draft invoices only. An agent can propose a new draft, an edit of a draft or the delete of a
@@ -65,6 +73,9 @@ const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["notes", "text"],
 ];
 
+/** The work log entries a draft holds, shown before its totals so a swap of entries is seen. */
+const ENTRIES_FIELD = "workLogEntries";
+
 /** The figures the review page shows after the fields: entries and the invoice's totals. */
 const TOTAL_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["lineCount", "number"],
@@ -73,7 +84,9 @@ const TOTAL_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["total", "money"],
 ];
 
-const totalsOf = (entries: ReadonlyArray<WorkLogEntry>, vatRatePct: number | null) =>
+type EntryFigures = Pick<WorkLogEntry, "hoursWorked" | "amount">;
+
+const totalsOf = (entries: ReadonlyArray<EntryFigures>, vatRatePct: number | null) =>
   calculateInvoiceTotals(
     entries.map((entry) => ({
       hoursWorked: Number(entry.hoursWorked),
@@ -120,6 +133,16 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
 const IdList = z.array(Uuid);
 const NullableRate = z.number().nullable();
 
+/** The columns review and the entry checks read from a work log entry. */
+const ENTRY_COLUMNS = {
+  id: true,
+  invoiceId: true,
+  hoursWorked: true,
+  amount: true,
+  date: true,
+  description: true,
+} as const;
+
 /** The user's own entries with these ids (any other id is left out). */
 async function ownEntries(
   em: EntityManager,
@@ -132,8 +155,175 @@ async function ownEntries(
   }
   return em.getRepository(WorkLogEntry).find({
     where: { userId, id: In(unique) },
-    select: { id: true, invoiceId: true, hoursWorked: true, amount: true },
+    select: ENTRY_COLUMNS,
   });
+}
+
+/** The work log ids a staged invoice change names: in its fields and in the draft it read. */
+function idsNamed(change: StagedChange): Array<string> {
+  const named = IdList.safeParse(change.fields?.workLogEntryIds ?? []);
+  const held = IdList.safeParse(change.prior?.workLogEntryIds ?? []);
+  return [...(named.success ? named.data : []), ...(held.success ? held.data : [])];
+}
+
+interface EntryMemo {
+  rows: Map<string, WorkLogEntry>;
+  asked: Set<string>;
+}
+
+/** Per review or commit (keyed on its scope): the entries read so far, and the terms. */
+const entryMemos = new WeakMap<ChangeScope, Promise<EntryMemo>>();
+const termsMemos = new WeakMap<ChangeScope, Promise<number>>();
+
+/**
+ * The user's own entries with these ids, from one query over every entry the scope's invoice
+ * changes name (then one more only for an id that query did not ask for). Missing ids are left out.
+ */
+async function scopedEntries(
+  em: EntityManager,
+  userId: string,
+  scope: ChangeScope,
+  ids: ReadonlyArray<string>,
+): Promise<Array<WorkLogEntry>> {
+  let pending = entryMemos.get(scope);
+  if (!pending) {
+    const asked = new Set(
+      scope.changes.flatMap((change) => (change.kind === "invoice" ? idsNamed(change) : [])),
+    );
+    pending = ownEntries(em, userId, [...asked]).then((rows) => ({
+      rows: new Map(rows.map((row) => [row.id, row])),
+      asked,
+    }));
+    entryMemos.set(scope, pending);
+  }
+  const memo = await pending;
+  const unasked = ids.filter((id) => !memo.asked.has(id));
+  if (unasked.length > 0) {
+    for (const row of await ownEntries(em, userId, unasked)) {
+      memo.rows.set(row.id, row);
+    }
+    for (const id of unasked) {
+      memo.asked.add(id);
+    }
+  }
+  return [...new Set(ids)].flatMap((id) => {
+    const row = memo.rows.get(id);
+    return row ? [row] : [];
+  });
+}
+
+/** The user's default payment terms, read once per scope. */
+function scopedPaymentTerms(em: EntityManager, userId: string, scope: ChangeScope) {
+  let pending = termsMemos.get(scope);
+  if (!pending) {
+    pending = em
+      .getRepository(InvoicingSettings)
+      .findOne({ where: { userId }, select: { id: true, defaultPaymentTermsDays: true } })
+      .then((row) => (row ? Number(row.defaultPaymentTermsDays) : DEFAULT_PAYMENT_TERMS_DAYS));
+    termsMemos.set(scope, pending);
+  }
+  return pending;
+}
+
+interface ReviewEntry {
+  date: string;
+  description: string;
+  hoursWorked: number;
+  amount: number;
+}
+
+/**
+ * The entries as the draft will hold them after the commit: a free entry that a work log edit in
+ * the same change set changes shows its edited values (the commit saves work log changes first).
+ * An entry on an invoice cannot be edited, so it keeps its saved values.
+ */
+function afterWorkLogEdits(
+  entries: ReadonlyArray<WorkLogEntry>,
+  scope: ChangeScope,
+): Array<ReviewEntry> {
+  const edited = new Map(
+    scope.changes.flatMap((change) => {
+      const values = stagedWorkLogValues(change);
+      return values && change.targetId ? [[change.targetId, values] as const] : [];
+    }),
+  );
+  return entries.map((entry) => {
+    const values = entry.invoiceId === null ? edited.get(entry.id) : undefined;
+    return {
+      date: values?.date ?? entry.date,
+      description: values?.description ?? entry.description,
+      hoursWorked: values?.hoursWorked ?? Number(entry.hoursWorked),
+      amount: values?.amount ?? Number(entry.amount),
+    };
+  });
+}
+
+/** How much of an entry's description the review shows. */
+const DESCRIPTION_CHARS = 40;
+
+/**
+ * The entries as the review's `entries` format takes them: one per line, by date, each the date,
+ * a space and the start of the description on one line.
+ */
+function entryLines(entries: ReadonlyArray<ReviewEntry>): string {
+  return entries
+    .map((entry) => {
+      const text = entry.description.replaceAll(/\s+/g, " ").trim();
+      const short =
+        text.length > DESCRIPTION_CHARS
+          ? `${text.slice(0, DESCRIPTION_CHARS - 1).trimEnd()}…`
+          : text;
+      return `${entry.date} ${short}`;
+    })
+    .sort()
+    .join("\n");
+}
+
+/**
+ * The entry rule of the write, checked against the user's records now and the other invoice changes
+ * in scope: every entry must be the user's own, on no other invoice, and named by no invoice change
+ * before this one. Null when the ids are not a list (the schema refuses those).
+ */
+async function entryRefusal(
+  em: EntityManager,
+  userId: string,
+  change: StagedChange,
+  scope: ChangeScope,
+): Promise<FieldsRefusal | null> {
+  const ids = IdList.safeParse(change.fields?.workLogEntryIds);
+  if (!ids.success) {
+    return null;
+  }
+  const unique = [...new Set(ids.data)];
+  const found = await scopedEntries(em, userId, scope, unique);
+  if (found.length !== unique.length) {
+    return { field: "workLogEntryIds" };
+  }
+  const self = change.action === "edit" ? (change.targetId ?? null) : null;
+  if (found.some((entry) => entry.invoiceId !== null && entry.invoiceId !== self)) {
+    return { field: "workLogEntryIds", code: "entry_linked" };
+  }
+  const mine = new Set(unique);
+  // The rows before this one (none when it is not in the scope).
+  const at = scope.changes.findIndex((other) => other.ref === change.ref);
+  const earlier = scope.changes.slice(0, Math.max(at, 0));
+  const claimedBefore = earlier.some(
+    (other) =>
+      other.kind === "invoice" &&
+      other.action !== "delete" &&
+      IdList.safeParse(other.fields?.workLogEntryIds).data?.some((id) => mine.has(id)),
+  );
+  return claimedBefore ? { field: "workLogEntryIds", code: "entry_linked" } : null;
+}
+
+/** The entries row of the review: the draft's entries before and after the change. */
+function entriesField(change: StagedChange, context: JsonObject): ReviewField {
+  return {
+    name: ENTRIES_FIELD,
+    before: change.action === "add" ? null : reviewValue(context.entriesBefore ?? null),
+    after: change.action === "delete" ? null : reviewValue(context.entriesAfter ?? null),
+    format: "entries",
+  };
 }
 
 function projectFields(
@@ -145,12 +335,18 @@ function projectFields(
   const before = current ?? change.prior ?? {};
   const after = context ?? {};
   if (change.action === "delete") {
-    return [...FIELD_FORMATS, ...TOTAL_FORMATS].map(([name, format]) => ({
-      name,
-      before: reviewValue(before[name] ?? null),
-      after: null,
-      format,
-    }));
+    const values = (formats: ReadonlyArray<[string, ReviewField["format"]]>) =>
+      formats.map(([name, format]) => ({
+        name,
+        before: reviewValue(before[name] ?? null),
+        after: null,
+        format,
+      }));
+    return [
+      ...values(FIELD_FORMATS),
+      ...(context ? [entriesField(change, context)] : []),
+      ...values(TOTAL_FORMATS),
+    ];
   }
   const out: Array<ReviewField> = [];
   for (const [name, format] of FIELD_FORMATS) {
@@ -166,11 +362,14 @@ function projectFields(
       format,
     });
   }
-  const totalsMove =
-    change.action === "add" || "workLogEntryIds" in fields || "vatRatePct" in fields;
+  const entriesMove = change.action === "add" || "workLogEntryIds" in fields;
+  if (entriesMove && context) {
+    out.push(entriesField(change, context));
+  }
+  const totalsMove = entriesMove || "vatRatePct" in fields;
   if (totalsMove && context) {
     for (const [name, format] of TOTAL_FORMATS) {
-      if (name === "lineCount" && change.action === "edit" && !("workLogEntryIds" in fields)) {
+      if (name === "lineCount" && !entriesMove) {
         continue;
       }
       out.push({
@@ -187,6 +386,10 @@ function projectFields(
 export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
   kind: "invoice",
   shortIdKind: "inv",
+  // After the work log (0): an entry edited in the same change set is saved before a draft takes
+  // it (saving a draft moves its entries on, which the edit would then read as a conflict), and a
+  // draft's totals are worked out from the edited amounts. Settings (-1) still come first.
+  commitOrder: 1,
   idFields: { workLogEntryIds: "work_log" },
   actions: ["add", "edit", "delete"],
   addSchema: CreateInvoiceRequest,
@@ -220,7 +423,8 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
       return null;
     }
     // As the write: every entry must be the user's own and on no other invoice. Read only, so
-    // staging takes no lock on the settings row and never moves the invoice number on.
+    // staging takes no lock on the settings row and never moves the invoice number on. Staging
+    // refuses an entry another row of the change set names (validateChanges, over idFields).
     const unique = [...new Set(ids)];
     const found = await ownEntries(em, userId, unique);
     if (found.length !== unique.length) {
@@ -228,9 +432,18 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     }
     const self = change.action === "edit" ? change.targetId : null;
     if (found.some((entry) => entry.invoiceId !== null && entry.invoiceId !== self)) {
-      return { field: "workLogEntryIds", code: "locked" };
+      return { field: "workLogEntryIds", code: "entry_linked" };
     }
     return null;
+  },
+
+  async recheck(em, userId, change, scope) {
+    // An entry deleted, or put on another invoice, since staging: review flags the row and the
+    // commit refuses it before writing anything.
+    if (change.action === "delete" || change.fields?.workLogEntryIds === undefined) {
+      return null;
+    }
+    return entryRefusal(em, userId, change, scope);
   },
 
   async findDuplicate(em, userId, fields) {
@@ -302,8 +515,10 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     if (await invoiceRepo.exists({ where: { id: snapshot.id } })) {
       return "kept";
     }
-    // The settings row first, locked as invoice creation locks it, so no new invoice can take
-    // the number between this check and the insert. Then the entries, in id order.
+    // The settings row first (created if missing, as invoice creation does), locked as invoice
+    // creation locks it, so no new invoice can take the number between this check and the insert.
+    // Then the entries, in id order.
+    await ensureSettingsRow(em, userId);
     const settings = await em
       .getRepository(InvoicingSettings)
       .findOne({ where: { userId }, lock: { mode: "pessimistic_write" } });
@@ -323,6 +538,11 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     const free = (await lockWorkLogEntries(workLogRepo, userId, snapshot.workLogEntryIds)).filter(
       (entry) => entry.invoiceId === null,
     );
+    // A draft holds at least one entry, as the form requires: with every entry gone or on another
+    // invoice, an empty £0 draft is not put back.
+    if (free.length === 0) {
+      return "kept";
+    }
     const totals = totalsOf(free, snapshot.vatRatePct);
     await invoiceRepo.insert({
       id: snapshot.id,
@@ -350,22 +570,38 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
     return "restored";
   },
 
-  async reviewContext(em, userId, change, current): Promise<JsonObject | null> {
+  async reviewContext(em, userId, change, current, scope): Promise<JsonObject | null> {
+    const before = current ?? change.prior ?? {};
+    const priorIds = IdList.safeParse(before.workLogEntryIds ?? []);
+    const priorRate = NullableRate.safeParse(before.vatRatePct ?? null);
+    const heldBefore = async () =>
+      priorIds.success
+        ? entryLines(
+            (await scopedEntries(em, userId, scope, priorIds.data)).map((entry) => ({
+              date: entry.date,
+              description: entry.description,
+              hoursWorked: Number(entry.hoursWorked),
+              amount: Number(entry.amount),
+            })),
+          )
+        : null;
+    if (change.action === "delete") {
+      return { entriesBefore: await heldBefore() };
+    }
     if (change.action === "add") {
       const parsed = CreateInvoiceRequest.safeParse(change.fields);
       if (!parsed.success) {
         return null;
       }
-      const entries = await ownEntries(em, userId, parsed.data.workLogEntryIds);
+      const entries = afterWorkLogEdits(
+        await scopedEntries(em, userId, scope, parsed.data.workLogEntryIds),
+        scope,
+      );
       const totals = totalsOf(entries, parsed.data.vatRatePct ?? null);
-      const settings = await em
-        .getRepository(InvoicingSettings)
-        .findOne({ where: { userId }, select: { id: true, defaultPaymentTermsDays: true } });
-      const terms = settings
-        ? Number(settings.defaultPaymentTermsDays)
-        : DEFAULT_PAYMENT_TERMS_DAYS;
+      const terms = parsed.data.dueDate ? null : await scopedPaymentTerms(em, userId, scope);
       return {
-        dueDate: parsed.data.dueDate ?? defaultDueDate(parsed.data.issueDate, terms),
+        dueDate: parsed.data.dueDate ?? defaultDueDate(parsed.data.issueDate, terms ?? 0),
+        entriesAfter: entryLines(entries),
         lineCount: entries.length,
         subtotal: totals.subtotal,
         vatAmount: totals.vatAmount,
@@ -373,17 +609,16 @@ export const invoiceHandler: ChangeHandler<Add, Edit, InvoiceSnapshot> = {
       };
     }
     const parsed = UpdateInvoiceRequest.safeParse(change.fields);
-    const before = current ?? change.prior ?? {};
-    const priorIds = IdList.safeParse(before.workLogEntryIds);
-    const priorRate = NullableRate.safeParse(before.vatRatePct ?? null);
     if (!parsed.success || !priorIds.success || !priorRate.success) {
       return null;
     }
     const ids = parsed.data.workLogEntryIds ?? priorIds.data;
     const rate = parsed.data.vatRatePct !== undefined ? parsed.data.vatRatePct : priorRate.data;
-    const entries = await ownEntries(em, userId, ids);
+    const entries = afterWorkLogEdits(await scopedEntries(em, userId, scope, ids), scope);
     const totals = totalsOf(entries, rate);
     return {
+      entriesBefore: await heldBefore(),
+      entriesAfter: entryLines(entries),
       lineCount: entries.length,
       subtotal: totals.subtotal,
       vatAmount: totals.vatAmount,

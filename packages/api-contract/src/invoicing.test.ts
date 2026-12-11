@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  AgentUpdateInvoicingSettingsRequest,
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   InvoiceDto,
@@ -45,6 +46,37 @@ describe("invoicing contract schemas (E37 S1)", () => {
     expect(UpdateInvoicingSettingsRequest.safeParse({ defaultHourlyRate: -1 }).success).toBe(false);
     expect(UpdateInvoicingSettingsRequest.safeParse({ nextInvoiceSequence: 0 }).success).toBe(
       false,
+    );
+  });
+
+  it.each(["businessName", "businessEmail", "businessAddress", "vatNumber"])(
+    "refuses %s in an agent's settings edit on its own key, and null too",
+    (key) => {
+      for (const value of ["Studio Ltd", null]) {
+        const parsed = AgentUpdateInvoicingSettingsRequest.safeParse({ [key]: value });
+        expect(parsed.success).toBe(false);
+        expect(parsed.error?.issues[0]?.path).toEqual([key]);
+        expect(parsed.error?.issues[0]?.code).not.toBe("unrecognized_keys");
+      }
+    },
+  );
+
+  it("takes an agent's edit of the numbering, rate and terms, and stays strict", () => {
+    expect(
+      AgentUpdateInvoicingSettingsRequest.parse({
+        defaultHourlyRate: 85,
+        invoicePrefix: "  ACME-  ",
+        nextInvoiceSequence: 5,
+        defaultPaymentTermsDays: 14,
+      }),
+    ).toEqual({
+      defaultHourlyRate: 85,
+      invoicePrefix: "ACME-",
+      nextInvoiceSequence: 5,
+      defaultPaymentTermsDays: 14,
+    });
+    expect(AgentUpdateInvoicingSettingsRequest.safeParse({ extra: 1 }).error?.issues[0]?.code).toBe(
+      "unrecognized_keys",
     );
   });
 

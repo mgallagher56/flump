@@ -241,7 +241,8 @@ const FIELD_LABEL = new Map([
   ["issueDate", "Issue date"],
   ["dueDate", "Due date"],
   ["vatRatePct", "VAT rate (%)"],
-  ["lineCount", "Work log entries"],
+  ["workLogEntries", "Work log entries"],
+  ["lineCount", "Number of entries"],
   ["subtotal", "Subtotal"],
   ["vatAmount", "VAT"],
   ["total", "Total"],
@@ -321,6 +322,9 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   if (row.code === "locked" && row.kind === "invoice") {
     return "This invoice is no longer a draft, so it cannot be changed here.";
   }
+  if (row.code === "locked" && row.kind === "invoicing_settings") {
+    return "These invoice number settings would give a number an invoice already has.";
+  }
   switch (row.code) {
     case "stale_target":
       return "This entry has changed since the change was prepared, so it cannot be saved.";
@@ -330,6 +334,8 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
       return "This entry is on an invoice, so it cannot be changed here.";
     case "has_receipt":
       return "This record has a receipt attached, so it cannot be deleted here.";
+    case "entry_linked":
+      return "A work log entry on this invoice is now on another invoice, so it cannot be saved.";
     case "no_change":
       return "This change matches what is already saved.";
     case "kind_not_available":

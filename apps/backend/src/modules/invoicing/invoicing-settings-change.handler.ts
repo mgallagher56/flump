@@ -1,4 +1,9 @@
-import { etagFor, UpdateInvoicingSettingsRequest } from "@flump/api-contract";
+import {
+  AgentUpdateInvoicingSettingsRequest,
+  etagFor,
+  parseEtag,
+  UpdateInvoicingSettingsRequest,
+} from "@flump/api-contract";
 import { ConflictException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
@@ -24,6 +29,22 @@ import {
 export const ABSENT_VERSION = new Date(0);
 
 type Edit = z.infer<typeof UpdateInvoicingSettingsRequest>;
+
+/**
+ * An edit's undo data: the prior values of the edited fields (through the form's own schema), and,
+ * when new drafts in the same commit took numbers after the edit, the next number they left and
+ * the prefix they took it under (see settleUndo).
+ */
+const SettingsUndoSnapshot = UpdateInvoicingSettingsRequest.extend({
+  sequenceFloor: z.number().int().min(1).optional(),
+  floorPrefix: z.string().min(1).max(20).optional(),
+});
+
+/** The lowest next number an undo may put back under a prefix: numbers below it were handed out. */
+interface SequenceFloor {
+  sequence: number;
+  prefix: string;
+}
 
 /** The form's fields, in its order, with how each is formatted. */
 const FIELD_FORMATS: ReadonlyArray<[keyof Edit & string, ReviewField["format"]]> = [
@@ -97,8 +118,9 @@ async function wouldRepeat(
 async function writeAt(
   em: EntityManager,
   userId: string,
-  fields: Edit,
+  requested: Edit,
   expected: Date,
+  floor?: SequenceFloor,
 ): Promise<InvoicingSettings> {
   const current = await em
     .getRepository(InvoicingSettings)
@@ -107,6 +129,18 @@ async function writeAt(
   if (absent && current) {
     throw preconditionFailed();
   }
+  // An undo never puts the next number back below one a draft of the same commit took under the
+  // prefix the settings will have: that draft's number is never handed out again, even once the
+  // undo has removed the draft.
+  const prefixAfter =
+    requested.invoicePrefix?.trim() ?? current?.invoicePrefix ?? DEFAULT_INVOICE_PREFIX;
+  const fields =
+    floor &&
+    requested.nextInvoiceSequence !== undefined &&
+    prefixAfter === floor.prefix &&
+    requested.nextInvoiceSequence < floor.sequence
+      ? { ...requested, nextInvoiceSequence: floor.sequence }
+      : requested;
   if (await wouldRepeat(em, userId, current, fields)) {
     throw numberingRefusal();
   }
@@ -122,7 +156,9 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
   commitOrder: -1,
   actions: ["edit"],
   addSchema: null,
-  editSchema: UpdateInvoicingSettingsRequest,
+  // Agents may not change the business name, email, address or VAT number (owner decision
+  // pending, the recommended option). The one schema to swap back to reverse it.
+  editSchema: AgentUpdateInvoicingSettingsRequest,
   snapshotSchema: NoSnapshot,
 
   async listIds() {
@@ -173,11 +209,41 @@ export const invoicingSettingsHandler: ChangeHandler<never, Edit, never> = {
     return snapshot;
   },
 
+  async settleUndo(em, userId, entry) {
+    // A new draft in the same commit saves the settings again after this edit (it moves the next
+    // number on), so the version the edit wrote is gone by the end of the commit, and the undo
+    // would keep the edit as changed since. Nothing outside the commit can write the row while it
+    // runs (the per-user lock), so the version at its end is the one the undo checks.
+    const row = await em.getRepository(InvoicingSettings).findOne({ where: { userId } });
+    const written = parseEtag(entry.writtenEtag ?? "");
+    if (!row || !written || row.updatedAt.getTime() === written.getTime()) {
+      return entry;
+    }
+    const snapshot = SettingsUndoSnapshot.parse(entry.snapshot);
+    return {
+      ...entry,
+      writtenEtag: etagFor(row.updatedAt),
+      snapshot: {
+        ...snapshot,
+        // Only an edited next number is put back, so only then does the floor apply.
+        ...(snapshot.nextInvoiceSequence !== undefined && {
+          sequenceFloor: Number(row.nextInvoiceSequence),
+          floorPrefix: row.invoicePrefix,
+        }),
+      },
+    };
+  },
+
   async undoEdit(em, userId, _id, raw, expected) {
     // The prior values, through the form's schema and the same numbering rule: settings put back
-    // never hand out a number an invoice has taken since (409: kept as they are now).
-    const fields = UpdateInvoicingSettingsRequest.parse(raw);
-    const saved = await writeAt(em, userId, fields, expected);
+    // never hand out a number an invoice has taken since (409: kept as they are now), nor one a
+    // draft of the same commit took.
+    const { sequenceFloor, floorPrefix, ...fields } = SettingsUndoSnapshot.parse(raw);
+    const floor =
+      sequenceFloor !== undefined && floorPrefix !== undefined
+        ? { sequence: sequenceFloor, prefix: floorPrefix }
+        : undefined;
+    const saved = await writeAt(em, userId, fields, expected, floor);
     return { updatedAt: saved.updatedAt };
   },
 

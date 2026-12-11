@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { CHANGE_ROWS } from "../../fixtures";
+import { CHANGE_ROWS, INVOICE_ENTRY_SWAP } from "../../fixtures";
 import { initialChangeSelection } from "../../importModel";
 import type { ChangeRow } from "../../importModel";
 import { ChangeReviewTable } from "./ChangeReviewTable";
@@ -141,6 +141,47 @@ describe("ChangeReviewTable", () => {
       "£427.75",
       "£513.30",
     ]);
+  });
+
+  it("shows which work log entries a draft holds now and after, so a swap at the same count shows", () => {
+    renderTable([INVOICE_ENTRY_SWAP], new Set(["i3"]));
+    const table = within(screen.getByRole("table", { name: "Edit: INV-0007: Acme Ltd" }));
+    expect(table.getAllByRole("rowheader").map((c) => c.textContent)).toEqual([
+      "Work log entries",
+      "Number of entries",
+      "Subtotal",
+      "VAT",
+      "Total",
+    ]);
+    const cells = table.getAllByRole("cell").map((c) => c.textContent);
+    expect(cells.slice(0, 2)).toEqual([
+      "20 January 2026: Design work\n21 January 2026: Logo sketches",
+      "20 January 2026: Design work\n3 February 2026: Build the API",
+    ]);
+    // Same count, so only the entries row tells the swap apart.
+    expect(cells.slice(2, 4)).toEqual(["2", "2"]);
+  });
+
+  it("says an invoice whose entry another invoice took cannot be saved, apart from a non-draft", () => {
+    const row: ChangeRow = {
+      ref: "i4",
+      kind: "invoice",
+      action: "add",
+      status: "conflict",
+      code: "entry_linked",
+      title: "Acme Ltd",
+      possibleDuplicate: false,
+      fields: [],
+    };
+    renderTable([row], new Set());
+    const item = within(screen.getByTestId("change-row-i4"));
+    expect(
+      item.getByText(
+        "A work log entry on this invoice is now on another invoice, so it cannot be saved.",
+      ),
+    ).toBeDefined();
+    expect(item.queryByText(/no longer a draft/)).toBeNull();
+    expect(screen.getByTestId<HTMLInputElement>("change-tick-i4").disabled).toBe(true);
   });
 
   it("says a blocked invoice is no longer a draft", () => {

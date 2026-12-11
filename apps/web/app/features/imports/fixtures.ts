@@ -246,6 +246,33 @@ export const CHANGE_ROWS: Array<ChangeRow> = [
   },
 ];
 
+/**
+ * A draft invoice edit that swaps one work log entry for another: the count stays at 2, so only
+ * the entries row shows what changed. By hand: Design work 7.5h x £45 = £337.50, Logo sketches
+ * 2h x £40 = £80.00 (subtotal £417.50); Build the API 2.5h x £36.10 = £90.25, so the new
+ * subtotal is £337.50 + £90.25 = £427.75. No VAT rate: VAT £0.00 and total = subtotal.
+ */
+export const INVOICE_ENTRY_SWAP: ChangeRow = {
+  ref: "i3",
+  kind: "invoice",
+  action: "edit",
+  status: "ready",
+  possibleDuplicate: false,
+  title: "INV-0007: Acme Ltd",
+  fields: [
+    {
+      name: "workLogEntries",
+      before: "2026-01-20 Design work\n2026-01-21 Logo sketches",
+      after: "2026-01-20 Design work\n2026-02-03 Build the API",
+      format: "entries",
+    },
+    { name: "lineCount", before: 2, after: 2, format: "number" },
+    { name: "subtotal", before: 417.5, after: 427.75, format: "money" },
+    { name: "vatAmount", before: 0, after: 0, format: "money" },
+    { name: "total", before: 417.5, after: 427.75, format: "money" },
+  ],
+};
+
 export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
   batchId: CHANGE_BATCH_ID,
   status: "staged",

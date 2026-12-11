@@ -7,6 +7,7 @@ import { calculateInvoiceTotals, formatInvoiceNumber } from "@flump/finance-engi
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager, Repository } from "typeorm";
+import { withChangeRefusal } from "../../changes/change-handler";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
@@ -71,10 +72,16 @@ export function lockWorkLogEntries(
   });
 }
 
+const pad = (n: number, width: number) => String(n).padStart(width, "0");
+
+/**
+ * A calendar date plus whole days, as calendar arithmetic on the YYYY-MM-DD date alone: no clock
+ * and no time zone is read (Date.UTC only carries the month and year over).
+ */
 function addDaysToIsoDate(isoDate: string, days: number): string {
-  const base = new Date(`${isoDate}T00:00:00.000Z`);
-  base.setUTCDate(base.getUTCDate() + days);
-  return base.toISOString().slice(0, 10);
+  const [year = 0, month = 1, day = 1] = isoDate.split("-").map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1, day + days));
+  return `${pad(shifted.getUTCFullYear(), 4)}-${pad(shifted.getUTCMonth() + 1, 2)}-${pad(shifted.getUTCDate(), 2)}`;
 }
 
 /** The due date a new invoice gets when none is given: the issue date plus the payment terms. */
@@ -91,11 +98,37 @@ const totalsOf = (entries: ReadonlyArray<WorkLogEntry>, vatRatePct: number | nul
     vatRatePct,
   );
 
-const workLogLockedConflict = (message: string) =>
-  new ConflictException({
-    code: "conflict",
-    message,
-  });
+/**
+ * A selected work log entry is on another invoice. The route's 409 body is unchanged; a change-set
+ * commit reads its code (entry_linked) to tell the user why, apart from a draft that was issued.
+ */
+const entryLinkedConflict = (message: string) =>
+  withChangeRefusal(new ConflictException({ code: "conflict", message }), "entry_linked");
+
+/**
+ * Creates the user's invoicing settings row with the defaults if there is none (a concurrent create
+ * waits, then skips), so the caller can lock it. Every path that hands out or gives back an invoice
+ * number locks this row first, which serialises them per user.
+ */
+export async function ensureSettingsRow(em: EntityManager, userId: string): Promise<void> {
+  await em
+    .createQueryBuilder()
+    .insert()
+    .into(InvoicingSettings)
+    .values({
+      userId,
+      defaultHourlyRate: null,
+      businessName: null,
+      businessAddress: null,
+      businessEmail: null,
+      vatNumber: null,
+      invoicePrefix: DEFAULT_INVOICE_PREFIX,
+      nextInvoiceSequence: DEFAULT_NEXT_SEQUENCE,
+      defaultPaymentTermsDays: DEFAULT_PAYMENT_TERMS_DAYS,
+    })
+    .orIgnore()
+    .execute();
+}
 
 export interface InvoiceWrite {
   invoice: Invoice;
@@ -122,23 +155,7 @@ export async function createInvoiceIn(
   // The settings row first (created if missing; a concurrent create waits, then skips), locked
   // until this transaction ends: it serialises a user's invoice creation, so two never take
   // the same number. Then the entries, in id order.
-  await em
-    .createQueryBuilder()
-    .insert()
-    .into(InvoicingSettings)
-    .values({
-      userId,
-      defaultHourlyRate: null,
-      businessName: null,
-      businessAddress: null,
-      businessEmail: null,
-      vatNumber: null,
-      invoicePrefix: DEFAULT_INVOICE_PREFIX,
-      nextInvoiceSequence: DEFAULT_NEXT_SEQUENCE,
-      defaultPaymentTermsDays: DEFAULT_PAYMENT_TERMS_DAYS,
-    })
-    .orIgnore()
-    .execute();
+  await ensureSettingsRow(em, userId);
   const settings = await settingsRepo.findOne({
     where: { userId },
     lock: { mode: "pessimistic_write" },
@@ -156,7 +173,7 @@ export async function createInvoiceIn(
   }
 
   if (entries.some((entry) => entry.invoiceId !== null)) {
-    throw workLogLockedConflict(
+    throw entryLinkedConflict(
       "One or more selected work log entries are already linked to an invoice.",
     );
   }
@@ -258,9 +275,7 @@ export async function updateInvoiceIn(
     if (
       requestedEntries.some((entry) => entry.invoiceId !== null && entry.invoiceId !== invoice.id)
     ) {
-      throw workLogLockedConflict(
-        "One or more selected work log entries belong to another invoice.",
-      );
+      throw entryLinkedConflict("One or more selected work log entries belong to another invoice.");
     }
 
     for (const oldEntry of entries) {
