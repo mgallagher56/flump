@@ -110,11 +110,9 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
               {kindLabel(section.kind)}
             </h2>
             {section.groups.map((group) => (
-              <section
-                aria-labelledby={`${headingId}-${group.action}`}
-                className={kindSection()}
-                key={group.action}
-              >
+              // A plain block, not a landmark: every kind has its own "Changed" group, so a
+              // region named by this heading alone would repeat (axe landmark-unique).
+              <div className={kindSection()} key={group.action}>
                 <h3 className={groupHeading()} id={`${headingId}-${group.action}`}>
                   {ACTION_HEADING[group.action]}
                 </h3>
@@ -171,7 +169,7 @@ export const ChangeReviewTable: FC<ChangeReviewTableProps> = ({
                     );
                   })}
                 </ul>
-              </section>
+              </div>
             ))}
           </section>
         );
