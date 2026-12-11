@@ -1,6 +1,6 @@
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "@flump/api-contract";
 import { encryptReceiptBytes, encryptReceiptData } from "@flump/banking/server";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
@@ -268,6 +268,88 @@ describe("AccountExportService receipts in object storage", () => {
     await swapped.put(KEY, encryptReceiptBytes(PDF, "another-record"));
     const other = await exportJson(swapped);
     expect(other.first).toMatchObject({ receiptData: null });
+  });
+
+  it("aborts the export when the bucket fails, rather than export the file as null", async () => {
+    const store = new InMemoryReceiptObjectStore();
+    store.get = async () => {
+      throw new Error("bucket unavailable");
+    };
+    const { dataSource } = createMockDataSource({ rowsByEntity: { TaxRecord: [row()] } });
+    await expect(
+      exportService(dataSource, store).writeExport("user-1", async () => undefined),
+    ).rejects.toThrow("bucket unavailable");
+    await expect(
+      exportService(dataSource, store).writeCsvExport("user-1", async () => undefined, {
+        section: "taxRecords",
+      }),
+    ).rejects.toThrow("bucket unavailable");
+  });
+
+  describe("a user with many receipts", () => {
+    // 300 records, each file taking 1 s (fake clock) to fetch: 300 s in all, well past the 2-minute
+    // database deadline, inside the 10-minute receipts one. Each file is fetched only after the read
+    // transaction has ended, so none of it holds a database connection.
+    const COUNT = 300;
+    const ids = Array.from(
+      { length: COUNT },
+      (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    );
+    const keyOf = (i: number) => `receipts/${i.toString(16).padStart(32, "0")}`;
+    const rows = ids.map((id, i) => ({ ...row(), id, receiptKey: keyOf(i) }));
+
+    const setUp = async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const store = new InMemoryReceiptObjectStore();
+      for (const [i, id] of ids.entries()) {
+        await store.put(keyOf(i), encryptReceiptBytes(PDF, id));
+      }
+      const { dataSource, events } = createMockDataSource({ rowsByEntity: { TaxRecord: rows } });
+      const get = store.get.bind(store);
+      store.get = async (key) => {
+        events.push("get");
+        vi.setSystemTime(Date.now() + 1000);
+        return get(key);
+      };
+      return { service: exportService(dataSource, store), events };
+    };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("exports every file in JSON, fetched after the transaction, within its own deadline", async () => {
+      const { service, events } = await setUp();
+      const chunks: Array<string> = [];
+      await service.writeExport("user-1", async (chunk) => {
+        chunks.push(chunk);
+      });
+      const records = arrayField(JSON.parse(chunks.join("")), "taxRecords");
+      const dataUrl = `data:application/pdf;base64,${PDF.toString("base64")}`;
+      expect(records.map((r) => stringField(r, "receiptData"))).toEqual(
+        Array.from({ length: COUNT }, () => dataUrl),
+      );
+      expect(records.map((r) => stringField(r, "id"))).toEqual(ids);
+      expect(events.filter((e) => e === "get")).toHaveLength(COUNT);
+      expect(events.indexOf("tx:end")).toBeLessThan(events.indexOf("get"));
+    });
+
+    it("exports every file in the CSV too, after the transaction", async () => {
+      const { service, events } = await setUp();
+      const chunks: Array<string> = [];
+      await service.writeCsvExport(
+        "user-1",
+        async (chunk) => {
+          chunks.push(chunk);
+        },
+        { section: "taxRecords" },
+      );
+      const csv = chunks.join("");
+      expect(csv.split(`data:application/pdf;base64,${PDF.toString("base64")}`)).toHaveLength(
+        COUNT + 1,
+      );
+      expect(events.indexOf("tx:end")).toBeLessThan(events.indexOf("get"));
+    });
   });
 });
 

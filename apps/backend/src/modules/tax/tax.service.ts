@@ -5,7 +5,7 @@ import type {
   TaxRecordCap,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
-import { decryptReceiptBytes, decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
+import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import {
   BadRequestException,
   Inject,
@@ -27,6 +27,7 @@ import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import {
   abandonReceiptKey,
   claimReceiptKey,
+  getReceiptObject,
   putReceiptObject,
   ReceiptReservationLostError,
   reserveReceiptKey,
@@ -251,24 +252,15 @@ export class TaxService {
     });
     const notFound = new NotFoundException("Receipt not found");
     if (record?.receiptKey) {
-      let sealed: Uint8Array | null;
+      let bytes: Buffer | null;
       try {
-        sealed = await this.receiptStore.get(record.receiptKey);
+        bytes = await getReceiptObject(this.receiptStore, record.receiptKey, record.id);
       } catch {
         // The bucket failed or timed out: the receipt may well be there, so not a 404.
         throw new ServiceUnavailableException("Receipts cannot be read just now. Try again.");
       }
-      if (!sealed) {
-        throw notFound;
-      }
-      let bytes: Buffer;
-      try {
-        bytes = decryptReceiptBytes(sealed, record.id);
-      } catch {
-        throw notFound;
-      }
-      const type = sniffReceiptMime(bytes);
-      if (!type) {
+      const type = bytes ? sniffReceiptMime(bytes) : null;
+      if (!bytes || !type) {
         throw notFound;
       }
       return { bytes, type, filename: record.receiptFilename ?? null };
