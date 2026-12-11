@@ -136,6 +136,22 @@ export const PrivacyPage: FC = () => (
         message uses one of your rights.
       </p>
 
+      <h3>Notes you send from the app</h3>
+      <p>
+        If you use &quot;Send feedback&quot; in Flump, we keep the note you write and whether it is
+        a bug, a problem or an idea. We also keep the page or screen you sent it from, the app
+        version and whether you used the web, iOS or Android app. The note is linked to your
+        account. Nothing else is sent with it: no figures, screenshots or other details from the
+        app. We read notes with your sign-in email address so that we can reply to you. Please leave
+        out account numbers and amounts unless they help explain it. Lawful basis: our legitimate
+        interest in finding and fixing faults and improving Flump.
+      </p>
+      <p>
+        We may write a short summary of a note in our own list of planned work, which may be public.
+        The summary never includes your name, your email address or anything else that identifies
+        you.
+      </p>
+
       <h3>What we do not hold</h3>
       <ul>
         <li>Flump does not connect to your bank and holds no bank login.</li>
@@ -294,6 +310,10 @@ export const PrivacyPage: FC = () => (
           <strong>Messages you send us:</strong> for as long as we need to deal with them and to
           keep a record of what we did.
         </li>
+        <li>
+          <strong>Notes you send from the app:</strong> until we delete them or you delete your
+          account. Deleting your financial data does not delete them.
+        </li>
       </ul>
     </LegalSection>
 
@@ -328,7 +348,7 @@ export const PrivacyPage: FC = () => (
       <p>
         <strong>
           You can object to any use that rests on our legitimate interest. That covers security
-          records, logs, error reports and invite records.
+          records, logs, error reports, invite records and notes you send from the app.
         </strong>{" "}
         Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as
         keeping other people&apos;s accounts secure.
@@ -384,6 +404,10 @@ export const PrivacyPage: FC = () => (
         effect.
       </p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.8, 11 December 2026: adds the notes you send from the app with &quot;Send
+          feedback&quot;, and how long we keep them.
+        </li>
         <li>
           Version 0.7, 11 December 2026: says an AI connection you allow can propose changes for you
           to save, and how long we keep them. It also corrects what the AI connection can read about

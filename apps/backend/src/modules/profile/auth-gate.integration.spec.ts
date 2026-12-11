@@ -44,8 +44,8 @@ const OTHER = ["user", "gate", "other"].join("_");
 const ADMIN = ["user", "gate", "admin"].join("_");
 const ALL: AuthGateQuestions = { erased: true, member: true, terms: true };
 // LEGAL_PAGES today (see terms-acceptance.service.spec.ts): on 25 December 2026 the pair in force
-// is terms 0.2 with privacy notice 0.7, and only that pair satisfies it. On 11 December terms 0.1
-// is in force with privacy 0.7, and terms 0.2 (agreed early) satisfies it too.
+// is terms 0.2 with privacy notice 0.8, and only that pair satisfies it. On 11 December terms 0.1
+// is in force with privacy 0.8, and terms 0.2 (agreed early) satisfies it too.
 const NOW = new Date("2026-12-25T12:00:00Z");
 const PUBLISHED = new Date("2026-12-11T12:00:00Z");
 
@@ -157,7 +157,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
 
   it("answers all three questions in one round trip: a member who has agreed, not erased", async () => {
     await join(OTHER);
-    await agree(OTHER, "0.2", "0.7");
+    await agree(OTHER, "0.2", "0.8");
     const { gate } = freshGate();
     const first = await counted(() => gate.answer(OTHER, ALL, NOW));
     expect(first).toEqual({
@@ -178,7 +178,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
 
   it("sees an erasure on the very next request, then answers it from the cache with no read", async () => {
     await join(OTHER);
-    await agree(OTHER, "0.2", "0.7");
+    await agree(OTHER, "0.2", "0.8");
     const { gate, deletion } = freshGate();
     expect((await gate.answer(OTHER, ALL, NOW)).erased).toBe(false);
     await erase(OTHER);
@@ -196,7 +196,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
 
   it("refuses a removed member on the very next request", async () => {
     await join(OTHER);
-    await agree(OTHER, "0.2", "0.7");
+    await agree(OTHER, "0.2", "0.8");
     const { gate } = freshGate();
     expect((await gate.answer(OTHER, ALL, NOW)).member).toBe(true);
     await removeMember(OTHER);
@@ -210,13 +210,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
     await join(OTHER);
     const { gate } = freshGate();
     expect((await gate.answer(OTHER, ALL, NOW)).termsAgreed).toBe(false);
-    await agree(OTHER, "0.2", "0.7");
+    await agree(OTHER, "0.2", "0.8");
     expect((await gate.answer(OTHER, ALL, NOW)).termsAgreed).toBe(true);
   });
 
   it("does not count terms of an older version once a newer one is in force", async () => {
-    // Terms 0.1 with privacy 0.7 satisfies the pair in force on 11 December, not on 25 December.
-    await agree(OTHER, "0.1", "0.7");
+    // Terms 0.1 with privacy 0.8 satisfies the pair in force on 11 December, not on 25 December.
+    await agree(OTHER, "0.1", "0.8");
     const ask = { erased: false, member: false, terms: true };
     expect((await freshGate().gate.answer(OTHER, ask, PUBLISHED)).termsAgreed).toBe(true);
     expect((await freshGate().gate.answer(OTHER, ask, NOW)).termsAgreed).toBe(false);
@@ -242,7 +242,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
   });
 
   it("makes no round trip when nothing is left to read: no key, no beta check, terms cached", async () => {
-    await agree(OTHER, "0.2", "0.7");
+    await agree(OTHER, "0.2", "0.8");
     process.env.NODE_ENV = "production";
     const { gate } = freshGate();
     const ask = { erased: true, member: false, terms: true };
@@ -256,7 +256,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
   describe("through the AuthGuard", () => {
     it("lets a member who has agreed through on one round trip", async () => {
       await join(ME);
-      await agree(ME, "0.2", "0.7");
+      await agree(ME, "0.2", "0.8");
       const { gate } = freshGate();
       expect(await counted(() => guardOn(gate).canActivate(route()))).toEqual({
         result: true,
@@ -282,7 +282,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
 
     it("fails closed with 503 when the read fails, and caches nothing", async () => {
       await join(ME);
-      await agree(ME, "0.2", "0.7");
+      await agree(ME, "0.2", "0.8");
       const { gate, deletion } = freshGate();
       await ds.query('ALTER TABLE "beta_members" RENAME TO "beta_members_away"');
       try {

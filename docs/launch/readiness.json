@@ -409,6 +409,11 @@
           "pattern": "Your message has been received",
           "paths": ["apps/web/app"],
           "exclude": "\\.test\\."
+        },
+        {
+          "kind": "present",
+          "pattern": "<h3>Notes you send from the app</h3>",
+          "paths": ["apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx"]
         }
       ]
     },

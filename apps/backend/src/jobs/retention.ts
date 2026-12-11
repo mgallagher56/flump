@@ -131,8 +131,8 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
     reason:
       "a household invitation link works for 48 hours; once expired it is unusable and is deleted (E34 C3, G4)",
   },
-  // feedback_reports: its retention period is an open owner decision (Send feedback spec, 11 Dec
-  // 2026). Its policy goes here once decided; until then a report stays until deleted or erased.
+  // feedback_reports: no timed purge (owner, 11 Dec 2026). A note stays until the owner deletes it
+  // or the account is erased, as privacy notice 0.8 says.
   {
     name: "account_deletion_tombstones",
     table: "account_deletion_tombstones",

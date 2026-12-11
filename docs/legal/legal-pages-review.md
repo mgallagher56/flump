@@ -10,12 +10,12 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 ## The pages
 
-| Page                        | Route            | Source                                                             | Verdict                                                          |
-| --------------------------- | ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 awaits a decider (round 14)        |
-| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14) |
-| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look                                       |
-| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                      |
+| Page                        | Route            | Source                                                             | Verdict                                                               |
+| --------------------------- | ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Privacy notice              | `/privacy`       | `apps/marketing/src/pages/PrivacyPage/PrivacyPage.tsx`             | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16) |
+| Terms of use                | `/terms`         | `apps/marketing/src/pages/TermsPage/TermsPage.tsx`                 | 0.1 approved on the second look; 0.2 awaits a decider (round 14)      |
+| Cookies and browser storage | `/cookies`       | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx`             | Approved on the first look                                            |
+| Accessibility statement     | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look                                           |
 
 Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
@@ -112,6 +112,14 @@ On 11 December 2026 the owner decided that privacy notice 0.7 applies that day a
 Agent-drafted on 11 December 2026, reviewed by a Fable decider on 11 December 2026. Bank connection code exists behind `BANK_CONNECTIONS_ENABLED` and an allow-list of user ids (`apps/backend/src/modules/banking/bank-connections.access.ts`). No web or phone screen offers it, and the backend refuses to start with the flag on until the bank launch gate passes (`apps/backend/src/config/boot-guards.ts:67-69`). The security page said "Flump does not connect to your bank", which reads as a promise about the product rather than a fact about today. It now says "Flump does not currently connect to your bank, so no bank login is needed." The security page carries no version.
 
 The privacy notice is not changed. Its sentence "Flump does not connect to your bank and holds no bank login." is true for every user today, so version 0.7 stays. A draft version 0.8 adding "currently" was dropped on 11 December 2026: a new version would make every user agree again for no change in what Flump does. The notice will change before Flump offers bank connections.
+
+### Round 16: notes sent with "Send feedback" (privacy notice 0.8)
+
+A signed-in person can send a note from the web app's footer or the phone app with "Send feedback" (`apps/backend/src/feedback`). It stores the kind (bug, problem or idea), the message (1 to 4,000 characters), the route or screen, the app version and the platform (web, iOS or Android), linked to the user id (`apps/backend/src/entities/feedback-report.entity.ts`). Nothing else is collected: no figures, screenshots or app state. The form asks people to leave out account numbers and amounts unless they help. Sending is limited to 5 an hour (`feedbackSubmit`). The owner reads notes in the admin inbox with the sender's sign-in email, so he can reply. He may write a summary into a private GitHub issue or, later, a public Trello card, never with the sender's identity; the prefilled issue link carries the kind and message only (`apps/web/app/features/send-feedback/githubIssue.ts`). The owner ruled on 11 December 2026 that notes are kept until he deletes them or the person deletes their account: they are deleted on erasure, kept on a financial reset and included in the export (`USER_DATA_REGISTRY`), with no timed purge.
+
+Privacy notice 0.8 adds "Notes you send from the app" under "What we hold and why" (lawful basis: legitimate interest in finding and fixing faults and improving Flump, as for server logs and error reports), a line under "How long we keep it", the notes in the right to object, and a version line. GitHub and Trello are not listed as processors: they receive only what the owner writes, with no personal data intended, so the notice says a summary may go into "our own list of planned work, which may be public" and never identifies the sender. `ropa.md` row 15 and the `data-map.md` row follow. The notice applies on 11 December 2026, the day it was written, as earlier notice versions did; if it deploys later, the date moves to the deploy day in the version line, the registry's `updated` and `effectiveFrom`, and the tests that pin it. People who agreed under privacy 0.7 are asked to read 0.8 and continue.
+
+Drafted by an agent on 11 December 2026 from the code on the Send feedback branches. Sign-off pending: not yet reviewed by a decider, and not legal advice.
 
 ## Judgement calls the reviewer made
 

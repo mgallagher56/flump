@@ -593,8 +593,8 @@ describe("UserProfileController account deletion and export (BE-04)", () => {
 describe("UserProfileController terms acceptance", () => {
   const user = { id: "user-123" };
   // The pair in force on 11 December 2026 in LEGAL_PAGES (packages/business-details): terms 0.1,
-  // privacy notice 0.7. Which pairs are allowed is the service's decision (its spec covers it).
-  const pair = { termsVersion: "0.1", privacyNoticeVersion: "0.7" };
+  // privacy notice 0.8. Which pairs are allowed is the service's decision (its spec covers it).
+  const pair = { termsVersion: "0.1", privacyNoticeVersion: "0.8" };
   const make = (terms: { accept?: unknown; status?: unknown } = {}) =>
     new UserProfileController({} as never, {} as never, {} as never, terms as never);
 
