@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.50.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.49.0...flump/marketing-v1.50.0) (2026-12-11)
+
+
+### Features ✨
+
+* **marketing:** build the site as a static Railway website as well ([9961ad5](https://github.com/mgallagher56/flump/commit/9961ad55eb164e043042bb3efea1c2ad40a93cf0))
+* **marketing:** phone band after Start in minutes, varied bubbles ([73bef89](https://github.com/mgallagher56/flump/commit/73bef89bfd40f444df23cc4240ecc9a091e0b795))
+* **marketing:** the real app in an Android phone, with the stores' badges ([cea5dd6](https://github.com/mgallagher56/flump/commit/cea5dd678c25d88676e21b7feb9df461d9e2e241))
+
+
+### Bug Fixes 🪲
+
+* **marketing:** find inline scripts with an HTML parser, not a pattern ([2c1955c](https://github.com/mgallagher56/flump/commit/2c1955cb822244390c10389d90b0e4a19f226cdb))
+* **marketing:** harden the static build after review ([5bff69e](https://github.com/mgallagher56/flump/commit/5bff69eaae3279e5c3352000cb872755b08ae8e3))
+* **marketing:** the phone band's reserve is its content height, less its padding ([575708e](https://github.com/mgallagher56/flump/commit/575708e14f04e63e66a913047753d4023043e9bf))
+
+
+### Documentation 📙
+
+* **legal:** say Flump does not currently connect to your bank ([2f709a4](https://github.com/mgallagher56/flump/commit/2f709a45d1e3caec70426ab39efabf8a39f8981f))
+
 ## [1.49.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.48.1...flump/marketing-v1.49.0) (2026-12-11)
 
 

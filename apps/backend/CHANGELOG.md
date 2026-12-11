@@ -1,5 +1,50 @@
 # Changelog
 
+## [1.54.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.53.0...flump/backend-v1.54.0) (2026-12-11)
+
+
+### Features ✨
+
+* **api:** one GET /v1/workspace read for the web's financial picture ([2fdf5cd](https://github.com/mgallagher56/flump/commit/2fdf5cd5428b613c1ce0201faadd91e63fa6f194))
+* **backend:** export and erasure read and delete receipt objects ([4eee673](https://github.com/mgallagher56/flump/commit/4eee673e0937cd66cb9e431c5152c287e2dc71a2))
+* **backend:** job that moves stored receipts into the bucket ([10217c7](https://github.com/mgallagher56/flump/commit/10217c77f0415c8afab212cd1cab8e29229c26a1))
+* **backend:** PUT tax-records/:id/receipt takes the raw file ([0f635f1](https://github.com/mgallagher56/flump/commit/0f635f1e8e0c720b6d859cf59ccf24fc72f034e8))
+* **backend:** receipt object store, deletion queue and clean-up ([25b5cfa](https://github.com/mgallagher56/flump/commit/25b5cfa1207a380cc771a44615dad9819f4bf009))
+* **web:** call the backend over the private network when BACKEND_INTERNAL_URL is set ([e016550](https://github.com/mgallagher56/flump/commit/e01655092cc762554c202ebfb3c5cf844ddf8778))
+
+
+### Bug Fixes 🪲
+
+* **auth:** fail closed with 503 when the auth gate cannot be resolved ([5981fa6](https://github.com/mgallagher56/flump/commit/5981fa678ce4b1ba1d52a85593ea3f39d85ef14c))
+* **backend:** a receipt read is a 503 when the bucket fails, not a 404 ([4ed0b17](https://github.com/mgallagher56/flump/commit/4ed0b17acbbae47158347ef8c69c70afd6bd340b))
+* **backend:** an upload saves its key only while its reservation is intact ([1bb19a0](https://github.com/mgallagher56/flump/commit/1bb19a0b7757fcb41a53519a9ad2131f7035ed46))
+* **backend:** bucket endpoint must be https in production and on Railway ([c1ab037](https://github.com/mgallagher56/flump/commit/c1ab0376ec15b4b5c2e304b0d7c5f9c825e57df9))
+* **backend:** development receipts go under the home folder, not /tmp ([202612d](https://github.com/mgallagher56/flump/commit/202612d267e198cc44dcf0ee84d6ec0bbcc96ae1))
+* **backend:** export fetches receipt files after its read transaction ([32373d0](https://github.com/mgallagher56/flump/commit/32373d0aaf9817ffd9c3e368cc4c04a159b2891e))
+* **backend:** read an upload's bytes through one typed boundary ([7359e37](https://github.com/mgallagher56/flump/commit/7359e3706d516977a983a5a614be86829dcd6337))
+* **backend:** receipt save takes the upload lock before the record row ([ad8c7f8](https://github.com/mgallagher56/flump/commit/ad8c7f8ec387e99bd6bc881f21a2d6f7cc8f8c38))
+* **backend:** time limit on every receipt bucket call ([9c9af3e](https://github.com/mgallagher56/flump/commit/9c9af3e584346f120069ca5e40e22134ca1425f3))
+* gate spec passes the receipt clean-up; staging runbook lists the bucket ([328b6ad](https://github.com/mgallagher56/flump/commit/328b6ad5191e284b0f3b5cb442e0a3cc68b1399e))
+* **web:** drop reads memoised during a write, require https for a public BACKEND_INTERNAL_URL ([7c99a77](https://github.com/mgallagher56/flump/commit/7c99a7704f43c312c9db69bf8dd8004ef24b0d44))
+
+
+### Performance ⚡️
+
+* **backend:** answer the AuthGuard's erased, beta and terms checks in one round trip ([d4c50c9](https://github.com/mgallagher56/flump/commit/d4c50c9cbdaf6be48958e4811143dd267591f93a))
+
+
+### Tests 🧪
+
+* **auth:** share one ModuleRef stand-in in the guard spec ([237eca5](https://github.com/mgallagher56/flump/commit/237eca5c0a255af5cfe08b9ed90e27e06094929f))
+* **backend:** kill the AuthGate's mutation survivors and triage the rest ([dac7b8a](https://github.com/mgallagher56/flump/commit/dac7b8af10986f1ccd494175f6973c5a565e2be0))
+* **backend:** name the receipt spec's test ids ME and SOMEONE_ELSE ([3691e58](https://github.com/mgallagher56/flump/commit/3691e58677ab0872e75b4d71f238e52f44930036))
+* **backend:** PATCH receiptData null queues the stored object for deletion ([ef82ff2](https://github.com/mgallagher56/flump/commit/ef82ff22530c1ee63bb8ea4c47b05f9726136bb8))
+
+
+### Miscellaneous 🙃
+
+* satisfy the lint ratchet and dead-code check for the review fixes ([7c88405](https://github.com/mgallagher56/flump/commit/7c884058468a34959296f45bb8f46b62964a9212))
+
 ## [1.53.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.52.1...flump/backend-v1.53.0) (2026-12-11)
 
 
