@@ -457,10 +457,12 @@ export async function saveTaxRecordReceiptIn(
   receipt: StoredReceiptRef,
   expected: Date | undefined,
 ): Promise<{ record: TaxRecord; replaced: boolean }> {
+  // Lock order: the user's upload lock first, then the record row (the If-Match claim or the
+  // row lock below), on both paths, so two uploads never hold one each and wait on the other.
+  await em.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`tax_receipts:${userId}`]);
   if (expected) {
     await claimTaxRecord(em, userId, id, expected);
   }
-  await em.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`tax_receipts:${userId}`]);
   const repo = em.getRepository(TaxRecord);
   const before = await repo.findOne({
     where: { id, userId },
