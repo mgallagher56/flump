@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { CHANGE_ROWS, INVOICE_ENTRY_SWAP } from "../../fixtures";
+import { ACCOUNT_CHANGE_ROWS, CHANGE_ROWS, INVOICE_ENTRY_SWAP } from "../../fixtures";
 import { initialChangeSelection } from "../../importModel";
 import { ChangeReviewTable } from "./ChangeReviewTable";
 import type { ChangeReviewTableProps } from "./ChangeReviewTable";
@@ -87,5 +87,21 @@ export const DraftUsesWorkLogChange: Story = {
     await expect(
       within(canvas.getByTestId("change-row-i3")).getByText(/saved only with that change/),
     ).toBeDefined();
+  },
+};
+
+/** Account, balance and goal edits together: each kind has its own Edit group. */
+export const AccountBalanceAndGoalChanges: Story = {
+  args: {
+    changes: ACCOUNT_CHANGE_ROWS,
+    ticked: initialChangeSelection(ACCOUNT_CHANGE_ROWS),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "Accounts" })).toBeDefined();
+    await expect(canvas.getByRole("heading", { name: "Month-end balances" })).toBeDefined();
+    await expect(canvas.getByRole("heading", { name: "Savings goals" })).toBeDefined();
+    await expect(canvas.getAllByRole("heading", { name: "Edit" })).toHaveLength(3);
+    await expect(canvas.getByText("Month-end balance (from your bank)")).toBeDefined();
   },
 };
