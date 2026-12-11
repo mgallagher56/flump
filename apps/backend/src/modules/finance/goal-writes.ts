@@ -62,6 +62,14 @@ export function newGoalFields(input: AccountGoalRequest) {
 const goalNotFound = () => new NotFoundException("Goal not found");
 
 /**
+ * Serialises the user's writes that add goals (a create, a restored goal or account), so two at
+ * once cannot both slip under the per-user cap; released at commit.
+ */
+export async function lockUserGoals(em: EntityManager, userId: string): Promise<void> {
+  await em.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`account_goals:${userId}`]);
+}
+
+/**
  * Adds a goal to one of the user's savings or investment accounts (owner, 10 Dec 2026: other
  * account types no longer take new goals; ones saved before stay and can be changed). A
  * transaction lock keyed on the user, then the account row lock, mean two creates at once (on
@@ -78,7 +86,7 @@ export async function createGoalIn(
   const goalRepo = em.getRepository(AccountGoal);
 
   // Serialises this user's goal creates for the per-user cap; released at commit.
-  await em.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`account_goals:${userId}`]);
+  await lockUserGoals(em, userId);
   const account = await accountRepo.findOne({
     where: { id: accountId, userId },
     select: { id: true, type: true },
@@ -237,6 +245,8 @@ export async function restoreGoalIn(
   if (await em.getRepository(AccountGoal).exists({ where: { id: restore.id } })) {
     return "kept";
   }
+  // The lock order of a create: the user's goal lock, then the account row.
+  await lockUserGoals(em, userId);
   const account = await em.getRepository(Account).findOne({
     where: { id: restore.accountId, userId },
     select: { id: true },

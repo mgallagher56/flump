@@ -26,6 +26,8 @@ import {
   findBalanceForMonth,
   isBankConnectedAccount,
   putBackBalanceIn,
+  removeAddedBalanceIn,
+  storedAccountBalance,
   updateBalanceIn,
 } from "./balance-writes";
 import type { StoredBalance } from "./balance-writes";
@@ -47,6 +49,9 @@ export const BalanceSnapshot = z.strictObject({
   importBatchId: Uuid.nullable(),
 });
 export type BalanceSnapshot = z.infer<typeof BalanceSnapshot>;
+
+/** What an add's undo keeps: the account's balance before the add, as stored (numeric text). */
+const AddUndo = z.strictObject({ balanceBefore: z.string().regex(/^-?\d{1,10}(\.\d{1,2})?$/) });
 
 /** What an edit's undo keeps: the value as stored, without its id (the undo has it). */
 const EditSnapshot = BalanceSnapshot.omit({ id: true });
@@ -247,8 +252,27 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   },
 
   async applyAdd(em, userId, fields) {
+    // The balance the add may replace (it follows the newest month), for the undo to put back.
+    const balanceBefore = await storedAccountBalance(em, userId, fields.accountId);
     const row = await addBalanceIn(em, userId, fields);
-    return { id: String(row.id), updatedAt: row.updatedAt };
+    return {
+      id: String(row.id),
+      updatedAt: row.updatedAt,
+      ...(balanceBefore !== null && { undo: { balanceBefore } }),
+    };
+  },
+
+  async undoAdd(em, userId, id, raw, expected) {
+    const balanceBefore = raw === null ? null : AddUndo.parse(raw).balanceBefore;
+    const row = await findBalance(em, userId, Number(id));
+    const run = () => removeAddedBalanceIn(em, userId, Number(id), expected, balanceBefore);
+    if (!row) {
+      // Not the user's (or gone): the delete's own claim answers with the 404.
+      await run();
+      return {};
+    }
+    const { moved } = await withAccountMove(em, userId, row.accountId, run);
+    return { moved };
   },
 
   async applyEdit(em, userId, id, fields, expected) {

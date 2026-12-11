@@ -61,14 +61,20 @@ const fake = {
   listIds: vi.fn(async () => []),
   loadForStage: vi.fn(async (_m: EntityManager, _u: string, id: string) => live.get(id) ?? null),
   findDuplicate: vi.fn(async () => false),
-  applyAdd: vi.fn(async () => {
+  applyAdd: vi.fn(async (): Promise<{ id: string; updatedAt: Date; undo?: JsonObject }> => {
     calls.push("add");
     return { id: uuid(99), updatedAt: T2 };
   }),
-  applyEdit: vi.fn(async (_m: EntityManager, _u: string, id: string) => {
-    calls.push(`edit:${id}`);
-    return { updatedAt: T2 };
-  }),
+  applyEdit: vi.fn(
+    async (
+      _m: EntityManager,
+      _u: string,
+      id: string,
+    ): Promise<{ updatedAt: Date; moved?: ReadonlyArray<MovedRecord>; undo?: JsonObject }> => {
+      calls.push(`edit:${id}`);
+      return { updatedAt: T2 };
+    },
+  ),
   applyDelete: vi.fn(
     async (
       _m: EntityManager,
@@ -564,6 +570,56 @@ describe("applyChanges", () => {
     fake.applyAdd.mockRejectedValueOnce(boom);
     await expect(applyChanges(handlers, m, OWNER, [add])).rejects.toBe(boom);
   });
+
+  it("keeps what an add's or an edit's write gives for its undo", async () => {
+    fake.applyAdd.mockResolvedValueOnce({
+      id: uuid(99),
+      updatedAt: T2,
+      undo: { balanceBefore: "10.00" },
+    });
+    fake.applyEdit.mockResolvedValueOnce({ updatedAt: T2, undo: { plan: "kept" } });
+    const undo = await applyChanges(handlers, m, OWNER, [add, edit]);
+    expect(undo.map((u) => [u.ref, u.snapshot])).toEqual([
+      ["a", { balanceBefore: "10.00" }],
+      ["e", { hours: 3, total: 99 }],
+    ]);
+    expect(fake.editSnapshot).toHaveBeenCalledWith(
+      { label: "Design work", hours: 3, note: null },
+      { hours: 4 },
+      { plan: "kept" },
+    );
+  });
+
+  describe("records a write saved again", () => {
+    const T3 = new Date("2026-12-03T10:00:00.000Z");
+    const del = staged({ ref: "d", action: "delete", targetId: uuid(2), baseEtag: ETAG_T2 });
+
+    beforeEach(() => {
+      live.set(uuid(2), { etag: ETAG_T2, prior: {} });
+    });
+
+    it("claims a later change at the version an earlier write of the commit made", async () => {
+      // The edit (applied first) saved record 2 again, from the version the delete was staged at.
+      fake.applyEdit.mockResolvedValueOnce({
+        updatedAt: T2,
+        moved: [{ kind: "work_log", id: uuid(2), from: T2, to: T3 }],
+      });
+      await applyChanges(handlers, m, OWNER, [del, edit]);
+      expect(fake.applyDelete).toHaveBeenCalledWith(m, OWNER, uuid(2), T3);
+    });
+
+    it("keeps the staged version when the move started from another, or was of another kind", async () => {
+      fake.applyEdit.mockResolvedValueOnce({
+        updatedAt: T2,
+        moved: [
+          { kind: "work_log", id: uuid(2), from: T1, to: T3 },
+          { kind: "invoice", id: uuid(2), from: T2, to: T3 },
+        ],
+      });
+      await applyChanges(handlers, m, OWNER, [del, edit]);
+      expect(fake.applyDelete).toHaveBeenCalledWith(m, OWNER, uuid(2), T2);
+    });
+  });
 });
 
 const entry = (over: Partial<UndoEntry> & Pick<UndoEntry, "ref" | "action">): UndoEntry => ({
@@ -716,6 +772,23 @@ describe("revertChanges", () => {
       expect(result).toEqual({ restored: 1, removed: 0, kept: 1 });
       expect(fake.undoEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T2);
     });
+  });
+
+  it("undoes an add through the kind's own undoAdd, with what its write kept", async () => {
+    const undoAdd = vi.fn(async () => ({}));
+    const own: ChangeHandlers = { ...handlers, balance: { ...fake, kind: "balance", undoAdd } };
+    const result = await revertChanges(own, m, OWNER, [
+      entry({
+        ref: "a",
+        kind: "balance",
+        action: "add",
+        targetId: "7",
+        snapshot: { balanceBefore: "10.00" },
+      }),
+    ]);
+    expect(result).toEqual({ restored: 0, removed: 1, kept: 0 });
+    expect(undoAdd).toHaveBeenCalledWith(m, OWNER, "7", { balanceBefore: "10.00" }, T2);
+    expect(fake.applyDelete).not.toHaveBeenCalled();
   });
 
   it.each([

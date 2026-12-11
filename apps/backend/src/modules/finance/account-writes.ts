@@ -3,6 +3,7 @@ import {
   ACCOUNT_SUBTYPES_BY_TYPE,
   ACCOUNT_TYPES,
   CREDIT_LIMIT_ACCOUNT_TYPES,
+  MAX_GOALS_PER_USER,
   MORTGAGE_REPAYMENT_TYPES,
   PROMO_RATE_ACCOUNT_TYPES,
 } from "@flump/api-contract";
@@ -22,6 +23,7 @@ import { Account } from "../../entities/account.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { londonDate } from "../snapshots/london-date";
 import { debtBecomesAsset, resignHistoryForType, storedBalance } from "../snapshots/stored-balance";
+import { lockUserGoals } from "./goal-writes";
 import { writeStudentLoanPlanToProfile } from "./student-loan-plan-profile";
 
 /**
@@ -891,6 +893,18 @@ export async function restoreAccountIn(
   const a = restore.account;
   if (await em.getRepository(Account).exists({ where: { id: a.id } })) {
     return "kept";
+  }
+  if (restore.goals.length > 0) {
+    // The per-user goal cap holds for goals put back too (owner, 10 Dec 2026: several goals per
+    // account, MAX_GOALS_PER_USER in all): goals set on other accounts since may have taken their
+    // places. The account comes back whole or not at all, so it is kept. The same lock as a goal
+    // create serialises this count with one. The per-account cap cannot be broken: the account
+    // did not exist since, so no goal was added to it.
+    await lockUserGoals(em, userId);
+    const held = await em.getRepository(AccountGoal).count({ where: { userId } });
+    if (held + restore.goals.length > MAX_GOALS_PER_USER) {
+      return "kept";
+    }
   }
   const property =
     a.linkedAccountId === null

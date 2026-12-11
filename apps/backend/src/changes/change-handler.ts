@@ -88,10 +88,11 @@ export const newChangeScope = (
 ): ChangeScope => ({ changes, ready });
 
 /**
- * A record an undo step saved again besides its own target (removing a draft unlinks its work log
- * entries), with the version it had and the one the step wrote. A later undo step of the same undo
- * compares with the version written here, so it does not read the undo's own write as a change
- * made outside the commit; a record changed outside it still had another version, and stays kept.
+ * A record a write saved again besides its own target (removing a draft unlinks its work log
+ * entries; an account's type change re-signs its month-end values), with the version it had and
+ * the one the write made. A later step of the same commit, or of the same undo, compares with the
+ * version written here, so it does not read the set's own write as a change made outside it; a
+ * record changed outside it still had another version, and stays a conflict (or kept).
  */
 export interface MovedRecord {
   kind: ChangeKind;
@@ -209,25 +210,47 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   uses?(change: StagedChange, staged: ReadonlyArray<StagedChange>): Array<string>;
   /** True when the user already has a record that looks like this add. */
   findDuplicate(em: EntityManager, userId: string, fields: Add): Promise<boolean>;
+  /**
+   * `undo`: what the add's undo needs besides removing the record (the account balance a
+   * month-end value replaced), kept as the undo entry's snapshot and handed to `undoAdd`.
+   */
   applyAdd(
     em: EntityManager,
     userId: string,
     fields: Add,
-  ): Promise<{ id: string; updatedAt: Date }>;
-  /** Writes at `expected` only; a 412, 404 or 409 from the domain means the change cannot apply. */
+  ): Promise<{ id: string; updatedAt: Date; undo?: JsonObject }>;
+  /**
+   * Optional: undoes an add at `expected` only (as applyDelete would), with the `undo` its
+   * applyAdd returned (null when it returned none). Without it, an add's undo is applyDelete.
+   */
+  undoAdd?(
+    em: EntityManager,
+    userId: string,
+    id: string,
+    undo: JsonValue,
+    expected: Date,
+  ): Promise<{ moved?: ReadonlyArray<MovedRecord> }>;
+  /**
+   * Writes at `expected` only; a 412, 404 or 409 from the domain means the change cannot apply.
+   * `moved`: other records the write saved again (an account's type change re-signs its month-end
+   * values); a later change of the same commit staged against the version one had compares with
+   * the version written here (see MovedRecord). `undo`: what the write changed outside the record
+   * that its undo must put back (the student loan plan it gave the profile), passed to
+   * editSnapshot.
+   */
   applyEdit(
     em: EntityManager,
     userId: string,
     id: string,
     fields: Edit,
     expected: Date,
-  ): Promise<{ updatedAt: Date }>;
+  ): Promise<{ updatedAt: Date; moved?: ReadonlyArray<MovedRecord>; undo?: JsonObject }>;
   /**
    * What an edit's undo keeps, from the target's prior values: at least the edited fields, plus
    * any value the domain write derives from them (the work log's amount), so the undo can put the
-   * record back exactly as it was.
+   * record back exactly as it was. `applied` is the `undo` applyEdit returned, if any.
    */
-  editSnapshot(prior: JsonObject, edited: Edit): JsonObject;
+  editSnapshot(prior: JsonObject, edited: Edit, applied?: JsonObject): JsonObject;
   /**
    * Writes an edit's snapshot back at `expected` only (a 412, 404 or 409 keeps the record), with
    * every stored value as it was: a derived value comes from the snapshot, never recalculated.
