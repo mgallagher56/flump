@@ -1,0 +1,759 @@
+/**
+ * The edits made offline (`outbox.ts`, 11 December 2026): kept sealed, shown at once, sent in
+ * order, merged field by field on a clash, and never sent twice. The sealed file is an in-memory
+ * stand-in (`cacheStore.test.ts` tests the real one); Flump is the fake `/v1` with the real
+ * contract schemas, so a body the backend would refuse fails here too.
+ */
+import type { QueryClient } from "@tanstack/react-query";
+import type { AppBudgetEntry } from "./budget";
+import type { CacheStore } from "./cacheStore";
+import { fail, fakeApi, testQueryClient } from "./fakeApi";
+import type { FakeRoute } from "./fakeApi";
+import {
+  createOutbox,
+  fieldValues,
+  LOST_ADD_AFTER_MS,
+  localRowId,
+  OUTBOX_FORMAT,
+  readOutboxFile,
+  sameValue,
+} from "./outbox";
+import type { EditFields, QueuedEdit } from "./outbox";
+import { OUTBOX_KINDS } from "./outboxKinds";
+import { queryKeys } from "./queryKeys";
+
+// 11 December 2026, 20:00 UTC.
+const NOW = Date.UTC(2026, 11, 11, 20, 0, 0);
+const V1 = "2026-12-10T10:00:00.000Z";
+const V2 = "2026-12-11T09:00:00.000Z";
+const V3 = "2026-12-11T21:00:00.000Z";
+const OWNER = "owner_hash_a";
+
+const gym = (over: EditFields = {}) => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Gym",
+  category: "expenses",
+  amount: 35,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: false,
+  updatedAt: V1,
+  ...over,
+});
+
+/** Flump refuses the first change to the gym row (412), then saves; the list reads `row`. */
+function refusedOnce(row: ReturnType<typeof gym>) {
+  let first = true;
+  return {
+    "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": (body: unknown) => {
+      if (first) {
+        first = false;
+        fail("client", 412, "precondition_failed");
+      }
+      return { ...row, ...fieldValues(body), updatedAt: V3 };
+    },
+    "GET /budget-entries": () => [row],
+  };
+}
+
+/** Lets a test hold an answer back until it says so. */
+interface Gate {
+  release: (value: unknown) => void;
+}
+
+/** Stands in for a callback not set yet. */
+const ignore = (_value: unknown) => undefined;
+
+/** One turn of the event loop. */
+const tick = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+
+function memoryStore() {
+  const state = { text: null as string | null, owner: null as string | null, wipes: 0 };
+  const store: CacheStore & typeof state = Object.assign(state, {
+    read: jest.fn(async (owner: string) => (owner === state.owner ? state.text : null)),
+    write: jest.fn(async (text: string, owner: string) => {
+      state.text = text;
+      state.owner = owner;
+    }),
+    wipe: jest.fn(async () => {
+      state.wipes += 1;
+      state.text = null;
+      return true;
+    }),
+  });
+  return store;
+}
+
+function setup(routes: Record<string, FakeRoute> = {}, store = memoryStore()) {
+  const api = fakeApi(routes);
+  const queryClient = testQueryClient();
+  const clock = { now: NOW };
+  let ids = 0;
+  const owner = jest.fn(async (): Promise<string | null> => OWNER);
+  const outbox = createOutbox({
+    store,
+    owner,
+    api: api.client,
+    queryClient,
+    kinds: OUTBOX_KINDS,
+    now: () => clock.now,
+    newId: () => {
+      ids += 1;
+      return `id${ids}`;
+    },
+  });
+  return { outbox, api, queryClient, store, clock, owner };
+}
+
+const budget = (queryClient: QueryClient) =>
+  queryClient.getQueryData<ReadonlyArray<AppBudgetEntry>>(queryKeys.budgetEntries()) ?? [];
+
+const savedEdits = (store: { text: string | null }) =>
+  store.text === null ? null : readOutboxFile(store.text);
+
+const NEW_ROW = {
+  category: "expenses",
+  name: "Swimming",
+  amount: 20,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: false,
+  ownership: "sole",
+};
+
+describe("keeping an edit", () => {
+  it("an add is sealed for the person, shown at once under its own id, and nothing is sent", async () => {
+    const { outbox, api, queryClient, store } = setup();
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: localRowId("k1"),
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    expect(api.calls).toEqual([]);
+    expect(budget(queryClient)?.map((row) => row.id)).toEqual([
+      "11111111-1111-4111-8111-111111111111",
+      "local-k1",
+    ]);
+    expect(budget(queryClient)?.[1]).toMatchObject({ name: "Swimming", amount: 20 });
+    expect(store.owner).toBe(OWNER);
+    expect(savedEdits(store)).toEqual([
+      expect.objectContaining({
+        id: "k1",
+        kind: "budget.add",
+        queuedAt: NOW,
+        idempotencyKey: "k1",
+      }),
+    ]);
+  });
+
+  it("a change shows at once; a second change to the same row joins it, keeping the first values replaced", async () => {
+    const { outbox, queryClient, store } = setup();
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 45, name: "Gym and pool" },
+      base: { amount: 40, name: "Gym" },
+      version: V1,
+    });
+    expect(budget(queryClient)?.[0]).toMatchObject({ amount: 45, name: "Gym and pool" });
+    const edits = savedEdits(store);
+    expect(edits).toHaveLength(1);
+    expect(edits?.[0]).toMatchObject({
+      body: { amount: 45, name: "Gym and pool" },
+      base: { amount: 35, name: "Gym" },
+    });
+  });
+
+  it("a change to a row added offline and not sent yet goes into the add", async () => {
+    const { outbox, store } = setup();
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "local-k1",
+      body: { amount: 25 },
+      base: { amount: 20 },
+    });
+    const edits = savedEdits(store);
+    expect(edits).toHaveLength(1);
+    expect(edits?.[0]).toMatchObject({ kind: "budget.add", body: { ...NEW_ROW, amount: 25 } });
+  });
+
+  it("while the person cannot be read (a locked iPhone) nothing is written over the saved edits", async () => {
+    const store = memoryStore();
+    store.owner = OWNER;
+    store.text = JSON.stringify({ format: OUTBOX_FORMAT, edits: [] });
+    const { outbox, owner } = setup({}, store);
+    owner.mockRejectedValueOnce(new Error("locked"));
+    await expect(
+      outbox.add({
+        id: "k1",
+        kind: "budget.add",
+        target: "local-k1",
+        body: NEW_ROW,
+        idempotencyKey: "k1",
+      }),
+    ).rejects.toThrow();
+    expect(store.write).not.toHaveBeenCalled();
+    // Readable again: the file is read first, then written.
+    await outbox.add({
+      id: "k2",
+      kind: "budget.add",
+      target: "local-k2",
+      body: NEW_ROW,
+      idempotencyKey: "k2",
+    });
+    expect(store.read).toHaveBeenCalledWith(OWNER);
+    expect(savedEdits(store)?.map((edit) => edit.id)).toEqual(["k2"]);
+  });
+});
+
+describe("reading the saved edits back", () => {
+  it("shows each saved edit in the cached reads", async () => {
+    const store = memoryStore();
+    const saved: QueuedEdit = {
+      id: "e1",
+      kind: "budget.update",
+      queuedAt: NOW,
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 50 },
+      base: { amount: 35 },
+      version: V1,
+    };
+    store.owner = OWNER;
+    store.text = JSON.stringify({ format: OUTBOX_FORMAT, edits: [saved] });
+    const { outbox, queryClient } = setup({}, store);
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.load();
+    expect(outbox.getState().edits).toEqual([saved]);
+    expect(budget(queryClient)?.[0]?.amount).toBe(50);
+  });
+
+  it.each([
+    ["another format", { format: OUTBOX_FORMAT + 1, edits: [] }],
+    [
+      "an edit of an unknown kind",
+      { format: OUTBOX_FORMAT, edits: [{ id: "e", kind: "tax.seal" }] },
+    ],
+    ["not JSON", "{"],
+  ])("drops a file of %s, never sending what it holds", async (_name, content) => {
+    const store = memoryStore();
+    store.owner = OWNER;
+    store.text = typeof content === "string" ? content : JSON.stringify(content);
+    const { outbox } = setup({}, store);
+    await outbox.load();
+    expect(outbox.getState().edits).toEqual([]);
+    expect(store.wipes).toBe(1);
+  });
+});
+
+describe("sending", () => {
+  it("sends in the order made, an add with its own key, and puts Flump's answers in place", async () => {
+    const created = gym({
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "Swimming",
+      amount: 20,
+      updatedAt: V3,
+    });
+    const { outbox, api, queryClient, store } = setup({
+      "POST /budget-entries": () => created,
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": () =>
+        gym({ amount: 40, updatedAt: V3 }),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.map((call) => `${call.method} ${call.path}`)).toEqual([
+      "POST /budget-entries",
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111",
+    ]);
+    expect(api.calls[0]?.idempotencyKey).toBe("k1");
+    expect(api.calls[1]?.ifMatch).toBe(`"${V1}"`);
+    expect(budget(queryClient)?.map((row) => [row.id, row.amount])).toEqual([
+      ["11111111-1111-4111-8111-111111111111", 40],
+      ["22222222-2222-4222-8222-222222222222", 20],
+    ]);
+    expect(outbox.getState().edits).toEqual([]);
+    expect(store.text).toBeNull();
+  });
+
+  it("stops when Flump cannot be reached and keeps every edit for the next run", async () => {
+    let reachable = false;
+    const { outbox, api } = setup({
+      "POST /budget-entries": () =>
+        reachable ? gym({ id: "22222222-2222-4222-8222-222222222222" }) : fail("unavailable"),
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.add({
+      id: "k2",
+      kind: "budget.add",
+      target: "local-k2",
+      body: NEW_ROW,
+      idempotencyKey: "k2",
+    });
+    await outbox.flush();
+    // The second waits behind the first: nothing is sent out of order.
+    expect(api.calls).toHaveLength(1);
+    expect(outbox.getState().edits.map((edit) => edit.id)).toEqual(["k1", "k2"]);
+    reachable = true;
+    await outbox.flush();
+    // The same key again, so an add that landed unseen is replayed, not made twice.
+    expect(api.calls.map((call) => call.idempotencyKey)).toEqual(["k1", "k1", "k2"]);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("an add first sent more than a day ago is not sent blind: the person is asked, and the list read again", async () => {
+    const { outbox, api, clock } = setup({
+      "POST /budget-entries": () => fail("unavailable"),
+      "GET /budget-entries": () => [gym()],
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.sentAt).toBe(NOW);
+    // Just inside: sent again under the same key.
+    clock.now = NOW + LOST_ADD_AFTER_MS;
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(2);
+    // Past it: asked, not sent.
+    clock.now = NOW + LOST_ADD_AFTER_MS + 1;
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "POST")).toHaveLength(2);
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "maybeSaved" });
+  });
+
+  it("asked about a lost add, 'mine' sends it with a new key and 'theirs' drops it", async () => {
+    const { outbox, api, clock } = setup({ "POST /budget-entries": () => fail("unavailable") });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.add({
+      id: "k2",
+      kind: "budget.add",
+      target: "local-k2",
+      body: NEW_ROW,
+      idempotencyKey: "k2",
+    });
+    await outbox.flush();
+    clock.now = NOW + LOST_ADD_AFTER_MS + 1;
+    // k2 was never sent, so it goes (and fails) while k1 is asked about.
+    await outbox.flush();
+    expect(outbox.getState().edits.map((e) => e.check?.reason ?? "waits")).toEqual([
+      "maybeSaved",
+      "waits",
+    ]);
+    await outbox.resolve("k1", "mine");
+    await outbox.flush();
+    const k1 = outbox.getState().edits.find((edit) => edit.id === "k1");
+    expect(k1?.idempotencyKey).not.toBe("k1");
+    // Sent first, under its new key (and, Flump still unreachable, nothing after it).
+    expect(api.calls.at(-1)?.idempotencyKey).toBe(k1?.idempotencyKey);
+    await outbox.resolve("k2", "theirs");
+    expect(outbox.getState().edits.map((edit) => edit.id)).toEqual(["k1", "k2"]);
+  });
+
+  it("a change to a row added offline after the add was sent goes to the id Flump gave it", async () => {
+    let up = false;
+    const { outbox, api } = setup({
+      "POST /budget-entries": () =>
+        up
+          ? gym({ id: "99999999-9999-4999-8999-999999999999", amount: 20, updatedAt: V3 })
+          : fail("unavailable"),
+      "PATCH /budget-entries/99999999-9999-4999-8999-999999999999": () =>
+        gym({ id: "99999999-9999-4999-8999-999999999999", amount: 25, updatedAt: V3 }),
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.flush();
+    await outbox.update({
+      kind: "budget.update",
+      target: "local-k1",
+      body: { amount: 25 },
+      base: { amount: 20 },
+    });
+    expect(outbox.getState().edits).toHaveLength(2);
+    up = true;
+    await outbox.flush();
+    expect(api.calls.at(-1)).toMatchObject({
+      method: "PATCH",
+      path: "/budget-entries/99999999-9999-4999-8999-999999999999",
+      ifMatch: `"${V3}"`,
+    });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a body Flump refuses waits for the person and holds back later changes to the same row only", async () => {
+    const { outbox, api } = setup({
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": () =>
+        fail("client", 400, "validation_failed"),
+      "PATCH /budget-entries/22222222-2222-4222-8222-222222222222": () =>
+        gym({ id: "22222222-2222-4222-8222-222222222222" }),
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "22222222-2222-4222-8222-222222222222",
+      body: { amount: 10 },
+      base: { amount: 5 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits).toEqual([
+      expect.objectContaining({
+        target: "11111111-1111-4111-8111-111111111111",
+        check: { reason: "refused", kind: "client" },
+      }),
+    ]);
+    await outbox.flush();
+    // Not sent again until the person chooses.
+    expect(
+      api.calls.filter(
+        (call) => call.path === "/budget-entries/11111111-1111-4111-8111-111111111111",
+      ),
+    ).toHaveLength(1);
+  });
+});
+
+describe("a row changed elsewhere (412): merged field by field", () => {
+  it("another field changed elsewhere: sent again with the new version, both changes kept", async () => {
+    const { outbox, api } = setup(refusedOnce(gym({ name: "Gym (web)", updatedAt: V2 })));
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.flush();
+    const patches = api.calls.filter((call) => call.method === "PATCH");
+    expect(patches.map((call) => call.ifMatch)).toEqual([`"${V1}"`, `"${V2}"`]);
+    expect(patches[1]?.body).toEqual({ amount: 40 });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("the same field changed elsewhere to something else: asks, with the saved value", async () => {
+    const { outbox, api } = setup(refusedOnce(gym({ amount: 38, updatedAt: V2 })));
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check).toEqual({
+      reason: "clash",
+      theirs: { amount: 38 },
+      version: V2,
+    });
+    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+  });
+
+  it("the same field changed elsewhere to the same value (or the first send landed unseen): nothing sent again", async () => {
+    const { outbox, api } = setup(refusedOnce(gym({ amount: 40, updatedAt: V2 })));
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("the row was deleted elsewhere: asks, and never sends again", async () => {
+    const { outbox } = setup({
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": () =>
+        fail("client", 412, "precondition_failed"),
+      "GET /budget-entries": () => [],
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "gone" });
+  });
+
+  it("'mine' sends the phone's value over the saved one; 'theirs' drops that field and sends the rest", async () => {
+    const mine = setup(refusedOnce(gym({ amount: 38, updatedAt: V2 })));
+    await mine.outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await mine.outbox.flush();
+    await mine.outbox.resolve(mine.outbox.getState().edits[0]?.id ?? "", "mine");
+    await mine.outbox.flush();
+    const sent = mine.api.calls.filter((call) => call.method === "PATCH").at(-1);
+    expect(sent?.body).toEqual({ amount: 40 });
+    // Against the version the person saw, not blind.
+    expect(sent?.ifMatch).toBe(`"${V2}"`);
+    expect(mine.outbox.getState().edits).toEqual([]);
+
+    const theirs = setup({
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": (() => {
+        let first = true;
+        return (body: unknown) => {
+          if (first) {
+            first = false;
+            fail("client", 412, "precondition_failed");
+          }
+          return gym({ ...fieldValues(body), updatedAt: V3 });
+        };
+      })(),
+      "GET /budget-entries": () => [gym({ amount: 38, updatedAt: V2 })],
+    });
+    await theirs.outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40, name: "Gym and pool" },
+      base: { amount: 35, name: "Gym" },
+      version: V1,
+    });
+    await theirs.outbox.flush();
+    await theirs.outbox.resolve(theirs.outbox.getState().edits[0]?.id ?? "", "theirs");
+    await theirs.outbox.flush();
+    const last = theirs.api.calls.filter((call) => call.method === "PATCH").at(-1);
+    expect(last?.body).toEqual({ name: "Gym and pool" });
+    expect(last?.ifMatch).toBe(`"${V2}"`);
+  });
+});
+
+describe("dropping and forgetting", () => {
+  it("discarding a change puts the replaced values back on screen at once", async () => {
+    const { outbox, queryClient } = setup();
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    expect(budget(queryClient)?.[0]?.amount).toBe(40);
+    await outbox.discard(outbox.getState().edits[0]?.id ?? "");
+    expect(budget(queryClient)?.[0]?.amount).toBe(35);
+  });
+
+  it("discarding an add takes its row away, with any change waiting on it", async () => {
+    const { outbox, queryClient, store } = setup({
+      "POST /budget-entries": () => fail("unavailable"),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.flush();
+    await outbox.update({
+      kind: "budget.update",
+      target: "local-k1",
+      body: { amount: 25 },
+      base: { amount: 20 },
+    });
+    await outbox.discard("k1");
+    expect(budget(queryClient)?.map((row) => row.id)).toEqual([
+      "11111111-1111-4111-8111-111111111111",
+    ]);
+    expect(outbox.getState().edits).toEqual([]);
+    expect(store.text).toBeNull();
+  });
+
+  it("a wipe forgets everything, in memory and on the phone, and a run under way stops", async () => {
+    const answer = gym({ id: "22222222-2222-4222-8222-222222222222" });
+    const gate: Gate = { release: ignore };
+    const { outbox, api, store } = setup({
+      "POST /budget-entries": () =>
+        new Promise((resolve) => {
+          gate.release = resolve;
+        }),
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.add({
+      id: "k2",
+      kind: "budget.add",
+      target: "local-k2",
+      body: NEW_ROW,
+      idempotencyKey: "k2",
+    });
+    const run = outbox.flush();
+    while (api.calls.length === 0) {
+      await tick();
+    }
+    await outbox.wipe();
+    gate.release(answer);
+    await run;
+    expect(outbox.getState().edits).toEqual([]);
+    expect(store.text).toBeNull();
+    expect(api.calls).toHaveLength(1);
+  });
+});
+
+describe("showIn", () => {
+  it("shows every waiting edit for that read again after a fetch, and leaves other reads alone", async () => {
+    const { outbox, queryClient } = setup();
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    // A fetch lands with the row as saved, and nothing of the add.
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()], { updatedAt: 1234 });
+    expect(outbox.shownKeys()).toEqual([queryKeys.budgetEntries()]);
+    outbox.showIn(queryKeys.budgetEntries(), 1234);
+    const shown = () => budget(queryClient).map((row) => [row.id, row.amount]);
+    expect(shown()).toEqual([
+      ["11111111-1111-4111-8111-111111111111", 40],
+      ["local-k1", 20],
+    ]);
+    // The read keeps the time it was fetched.
+    expect(queryClient.getQueryState(queryKeys.budgetEntries())?.dataUpdatedAt).toBe(1234);
+    // Twice gives the same.
+    outbox.showIn(queryKeys.budgetEntries());
+    expect(shown()).toEqual([
+      ["11111111-1111-4111-8111-111111111111", 40],
+      ["local-k1", 20],
+    ]);
+    const accounts = [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", type: "Current", balance: 10 }];
+    queryClient.setQueryData(queryKeys.accounts(), accounts);
+    outbox.showIn(queryKeys.accounts());
+    expect(queryClient.getQueryData(queryKeys.accounts())).toBe(accounts);
+  });
+});
+
+describe("account changes", () => {
+  it("a balance changed offline shows in the accounts and goes with If-Match; months are read again", async () => {
+    const { outbox, api, queryClient } = setup({
+      "PATCH /accounts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa": () => ({
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        balance: 1500,
+        updatedAt: V3,
+      }),
+      "GET /accounts": () => [
+        {
+          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          type: "current",
+          balance: 1500,
+          updatedAt: V3,
+        },
+      ],
+    });
+    queryClient.setQueryData(queryKeys.accounts(), [
+      { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", type: "current", balance: 1200, updatedAt: V1 },
+    ]);
+    await outbox.update({
+      kind: "account.update",
+      target: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      body: { balance: 1500 },
+      base: { balance: 1200 },
+      version: V1,
+    });
+    expect(
+      queryClient.getQueryData<Array<{ balance: number }>>(queryKeys.accounts())?.[0]?.balance,
+    ).toBe(1500);
+    await outbox.flush();
+    expect(api.calls[0]).toMatchObject({
+      method: "PATCH",
+      path: "/accounts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      body: { balance: 1500 },
+      ifMatch: `"${V1}"`,
+    });
+    expect(queryClient.getQueryState(queryKeys.accounts())?.isInvalidated).toBe(true);
+  });
+});
+
+describe("sameValue", () => {
+  it.each([
+    [40, "40.00", true],
+    [40, "40.01", false],
+    [null, undefined, true],
+    ["Gym", "gym", false],
+    [false, null, false],
+  ])("%p and %p are the same: %p", (a, b, same) => {
+    expect(sameValue(a, b)).toBe(same);
+  });
+});

@@ -27,6 +27,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useApi } from "./ApiProvider";
+import { fieldValues, valuesReplaced } from "./outbox";
+import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
 
@@ -220,17 +222,53 @@ export interface AccountWrites {
   ): Promise<AccountWriteResult>;
 }
 
+/**
+ * Offline (11 December 2026): a change to an account is kept on the phone, shown at once and sent
+ * when Flump answers again (`outbox.ts`). Adds and deletes still need a connection.
+ */
+async function updateLater(
+  outbox: NonNullable<ReturnType<typeof useOutboxContext>>["outbox"],
+  queryClient: QueryClient,
+  id: string,
+  body: unknown,
+  updatedAt: string | null | undefined,
+): Promise<AccountWriteResult> {
+  const parsed = UpdateAccountRequest.safeParse(body);
+  if (!parsed.success) {
+    return { status: "invalid" };
+  }
+  const current = queryClient
+    .getQueryData<ReadonlyArray<{ id: string }>>(queryKeys.accounts())
+    ?.find((row) => row.id === id);
+  try {
+    await outbox.update({
+      kind: "account.update",
+      target: id,
+      body: parsed.data,
+      base: valuesReplaced(fieldValues(current), parsed.data),
+      version: updatedAt ?? null,
+    });
+    return { status: "saved" };
+  } catch {
+    return { status: "failed", kind: "unknown" };
+  }
+}
+
 /** The writes, each reading the accounts again once it lands. */
 export function useAccountWrites(): AccountWrites {
   const api = useApi();
   const queryClient = useQueryClient();
+  const outbox = useOutboxContext();
+  const later = outbox?.offline ? outbox.outbox : null;
   return useMemo(
     () => ({
       create: (body, key) => settle(() => postAccount(api, body, key), queryClient),
       createMortgageWithProperty: (body, key) =>
         settle(() => postMortgageWithProperty(api, body, key), queryClient),
       update: (id, body, updatedAt) =>
-        settle(() => patchAccount(api, id, body, updatedAt), queryClient),
+        later
+          ? updateLater(later, queryClient, id, body, updatedAt)
+          : settle(() => patchAccount(api, id, body, updatedAt), queryClient),
       remove: (id) =>
         settle(() => deleteAccountById(api, id), queryClient, {
           awaitRefresh: false,
@@ -247,6 +285,6 @@ export function useAccountWrites(): AccountWrites {
           },
         }),
     }),
-    [api, queryClient],
+    [api, later, queryClient],
   );
 }

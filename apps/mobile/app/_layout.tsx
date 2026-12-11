@@ -11,6 +11,7 @@ import type { AppSession, StartProblem } from "../src/auth/SessionProvider";
 import { loadSignInConfig } from "../src/config";
 import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
+import { OutboxProvider } from "../src/data/OutboxProvider";
 import { createQueryClient } from "../src/data/queryClient";
 import { startQuietPlanRead } from "../src/data/retirementPlan";
 import { hideLogBoxInFixtureBuild, isFixtureBuild } from "../src/device/fixtureLogBox";
@@ -49,6 +50,7 @@ function startApp(): StartResult {
       hideAmounts,
       screenCaptureGuard,
       offlineCache,
+      edits,
       connectivity,
       checkInReminder,
     } = createAppSession(config);
@@ -62,6 +64,7 @@ function startApp(): StartResult {
         hideAmounts,
         screenCaptureGuard,
         offlineCache,
+        edits,
         connectivity,
         checkInReminder,
         marketingOrigin: config.site.marketingOrigin,
@@ -161,7 +164,15 @@ function DataLayer({
   }, [app, queryClient]);
   return (
     <ApiProvider client={app?.api ?? null} queryClient={queryClient} signedIn={signedIn}>
-      {children}
+      {/* Edits made offline wait here and are sent once Flump answers (11 December 2026). */}
+      <OutboxProvider
+        device={app?.edits}
+        api={app?.api ?? null}
+        queryClient={queryClient}
+        offline={app?.state.status !== "signedIn"}
+      >
+        {children}
+      </OutboxProvider>
     </ApiProvider>
   );
 }

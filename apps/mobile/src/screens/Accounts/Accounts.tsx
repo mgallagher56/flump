@@ -13,6 +13,8 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { ACCOUNTS, STUDENT_LOAN_FACTS, studentLoanFootnote, typeLine } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountRow as Row } from "../../features/accounts/accountsModel";
 import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTiles";
@@ -142,6 +144,7 @@ function Body({
   // Hidden (E12 S18, owner decision 9 Dec 2026): the below-zero note would give a masked
   // balance's sign away, so it is left out while amounts are hidden.
   const hidden = useAmountsHidden();
+  const waiting = useWaitingRows();
   if (state.status === "error") {
     // Never "No accounts yet", an empty list or £0; out of step never blames the connection.
     return (
@@ -206,7 +209,15 @@ function Body({
       typeLine={typeLine(r)}
       tile={accountTypeTile(r.type)}
       balance={r.balance}
-      note={r.belowZeroToCheck && !hidden ? ACCOUNTS.belowZeroToCheck : null}
+      note={
+        [
+          r.belowZeroToCheck && !hidden ? ACCOUNTS.belowZeroToCheck : null,
+          // A change kept on this phone while offline (11 December 2026).
+          waiting.has(r.id) ? OFFLINE_EDITS.notSent : null,
+        ]
+          .filter(Boolean)
+          .join(". ") || null
+      }
       testID={`account-row-${r.id}`}
       // Web's Accounts rows carry no chevron: the row opens the account page all the same.
       chevron={false}

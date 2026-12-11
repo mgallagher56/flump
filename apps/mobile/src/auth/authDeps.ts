@@ -18,12 +18,13 @@ import type { ApiClient } from "../data/apiClient";
 import { createUpdateCheck } from "../data/clientPolicy";
 import type { UpdateCheck } from "../data/clientPolicy";
 import { createDeleteAccount, DELETE_TIMEOUT_MS } from "../data/deleteAccount";
-import { createDeviceCacheStore } from "../data/deviceCache";
+import { createDeviceCacheStore, createDeviceOutboxStore } from "../data/deviceCache";
 import { createDeviceFiles, createShareSheet, createSweepFiles } from "../data/deviceFiles";
 import { createExportData, sweepExports } from "../data/exportData";
 import { sweepHttpCache } from "../data/httpCacheSweep";
 import { createOfflineCache } from "../data/offlineCache";
 import type { OfflineCache } from "../data/offlineCache";
+import type { EditsDevice } from "../data/outbox";
 import { createResetFinancialData } from "../data/resetFinancialData";
 import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
@@ -47,7 +48,7 @@ import { createScreenCaptureGuard } from "./screenCaptureGuard";
 import type { ScreenCaptureGuard } from "./screenCaptureGuard";
 import { createSession } from "./session";
 import type { BrowserResult, Session } from "./session";
-import { createTokenStore } from "./tokenStore";
+import { createTokenStore, OWNER_UNAVAILABLE } from "./tokenStore";
 
 const pkceCrypto = {
   randomBytes: (count: number) => Crypto.getRandomBytes(count),
@@ -129,6 +130,7 @@ type AppSessionParts = {
   hideAmounts: HideAmounts;
   screenCaptureGuard: ScreenCaptureGuard;
   offlineCache: OfflineCache | undefined;
+  edits: EditsDevice | undefined;
   connectivity: Connectivity | undefined;
   checkInReminder: CheckInReminder;
 };
@@ -188,6 +190,30 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
         owner: () => session?.cacheOwner() ?? Promise.resolve(null),
       })
     : undefined;
+  // The edits waiting to sync (11 December 2026): their own sealed file and key, kept through the
+  // quiet reconnect that sends them, cleared with the session.
+  const outboxStore = createDeviceOutboxStore(SecureStore, accessible);
+  const editsCleared = new Set<() => void>();
+  const edits: EditsDevice | undefined = outboxStore
+    ? {
+        store: outboxStore,
+        // A store that cannot be read now (a locked iPhone) throws: the edits wait, never overwritten.
+        owner: async () => {
+          const owner = (await session?.cacheOwner()) ?? null;
+          if (owner === OWNER_UNAVAILABLE) {
+            throw new Error("The secure store cannot be read now");
+          }
+          return owner;
+        },
+        newId: () => Crypto.randomUUID(),
+        subscribeCleared(listener) {
+          editsCleared.add(listener);
+          return () => {
+            editsCleared.delete(listener);
+          };
+        },
+      }
+    : undefined;
   const housekeeping = createDeviceHousekeeping({
     sweepExports: () => sweepExports(files),
     sweepHttpCache: () => sweepHttpCache(createSweepFiles()),
@@ -215,6 +241,12 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     clearCache: async () => {
       await offlineCache?.wipe();
     },
+    clearEdits: async () => {
+      await outboxStore?.wipe();
+      for (const listener of editsCleared) {
+        listener();
+      }
+    },
   });
   const accountData: AccountDataActions = {
     exportData: createExportData({
@@ -236,6 +268,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     hideAmounts,
     screenCaptureGuard,
     offlineCache,
+    edits,
     connectivity: deviceConnectivity(),
     checkInReminder,
   };

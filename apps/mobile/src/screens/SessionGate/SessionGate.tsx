@@ -6,6 +6,8 @@ import { useSession, useStartProblem } from "../../auth/SessionProvider";
 import { lockHidesShell, useAppLock } from "../../auth/useAppLock";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { SIGN_OUT, SIGN_OUT_CONFIRM_TITLE, signOutConfirmMessage } from "../../copy/auth";
+import { signOutWithWaiting } from "../../copy/offline";
+import { useOutboxState } from "../../data/OutboxProvider";
 import { useSavedFigures } from "../../features/offline/useSavedFigures";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
@@ -43,6 +45,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
   const problem = useStartProblem();
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [deletingInPlace, setDeletingInPlace] = useState(false);
+  const waitingEdits = useOutboxState().edits.length;
   const lock = useAppLock(app?.appLock);
   const status = app?.state.status;
   useReturnAfterUnlock(status === "signedIn" || status === "restoredOffline", lock.locked);
@@ -111,7 +114,11 @@ export function SessionGate({ children }: { children?: ReactNode }) {
       <ConfirmDialog
         visible={confirmingSignOut}
         title={SIGN_OUT_CONFIRM_TITLE}
-        message={signOutConfirmMessage(Platform.OS === "android" ? "android" : "ios")}
+        // Changes kept on this phone go with the session, so the person hears of them first.
+        message={signOutWithWaiting(
+          waitingEdits,
+          signOutConfirmMessage(Platform.OS === "android" ? "android" : "ios"),
+        )}
         confirmLabel={SIGN_OUT}
         tone="default"
         onConfirm={() => {

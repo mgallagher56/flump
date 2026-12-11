@@ -41,9 +41,11 @@ import {
   SHOW_DATA,
 } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { legacyGoalLine, legacyProgressLine, legacyReachedLine } from "../../copy/savingsGoals";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useAccountWrites } from "../../data/accountWrites";
+import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import type { AccountDetail as Detail } from "../../features/accounts/accountsModel";
@@ -216,7 +218,11 @@ function Loaded({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Saved figures shown offline (E12 S7): no quick update and no Edit, since both write; the
   // notice above already says changes need a connection. Read softly: tests render no shell.
-  const offline = useContext(ShellContext)?.offline ?? false;
+  // Since 11 December 2026 both stay offline when edits are kept on the phone to send later.
+  const keepsEdits = useOutboxContext() !== null;
+  const shellOffline = useContext(ShellContext)?.offline ?? false;
+  const offline = shellOffline && !keepsEdits;
+  const notSent = useWaitingRows().has(account.id);
   // The saved figure as the edit form's field shows it: a debt as the positive amount owed.
   const savedShown = accountBalanceShown(account.type, account.balance);
   const wholeOf = owed ? "amount owed" : "balance";
@@ -260,6 +266,11 @@ function Loaded({
         caption={subline}
         testID="account-detail-hero"
       />
+      {notSent ? (
+        <Text color="secondary" testID="account-not-sent">
+          {OFFLINE_EDITS.notSent}
+        </Text>
+      ) : null}
       {/* Offline it offers no way in; left open when the connection drops, it keeps what was typed. */}
       <QuickBalanceUpdate
         offline={offline}
@@ -355,7 +366,8 @@ function Loaded({
         accountName={detail.name}
         type={account.type}
         owed={owed}
-        offline={offline}
+        // Goals are not kept offline (their names stay off the phone): they still need a connection.
+        offline={shellOffline}
         check={(value, text) => {
           const problem = amountProblem(value, text);
           return problem ? amountProblemMessage(problem, false) : null;

@@ -20,6 +20,13 @@ export interface SavedFiguresFrameProps {
   /** A reconnect from Try again is running. */
   checking: boolean;
   onTryAgain: () => void;
+  /**
+   * What the notice says of changes, in place of "Changes need a connection.": on a phone that
+   * keeps some changes to send later (11 December 2026), that some are kept and how many wait.
+   */
+  changesNote?: string;
+  /** Shown above the screen online and offline: the changes kept here that need the person. */
+  checks?: ReactNode;
   /** The screen showing the saved figures. */
   children?: ReactNode;
 }
@@ -34,6 +41,8 @@ export function SavedFiguresFrame({
   now,
   checking,
   onTryAgain,
+  changesNote = SAVED_FIGURES.changes,
+  checks,
   children,
 }: SavedFiguresFrameProps) {
   const theme = useTheme();
@@ -42,8 +51,7 @@ export function SavedFiguresFrame({
   const when = savedAt === null ? null : formatRelativeTime(Math.min(savedAt, now), now);
   // One paragraph, read out as written: two Text nodes were joined by the screen reader as
   // "just now., Changes". Try again sits in the same box, so at 200% text the notice takes less room.
-  const message =
-    when === null ? null : `${SAVED_FIGURES.lastUpdated(when)} ${SAVED_FIGURES.changes}`;
+  const message = when === null ? null : `${SAVED_FIGURES.lastUpdated(when)} ${changesNote}`;
   return (
     <View style={styles.frame}>
       {message === null ? null : (
@@ -66,6 +74,7 @@ export function SavedFiguresFrame({
           </View>
         </View>
       )}
+      {checks}
       <View style={styles.body}>{children}</View>
     </View>
   );

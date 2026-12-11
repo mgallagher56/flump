@@ -1,7 +1,10 @@
 import { etagFor } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { QueuedEdit } from "../../data/outbox";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
 import {
@@ -15,6 +18,7 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { bodyField, savedFrom } from "../../testing/bodies";
 import { stringProp } from "../../testing/hostTree";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
@@ -1482,5 +1486,91 @@ describe("the Add an expense quick action (?add=)", () => {
     expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
     expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
     expect(onAddHandled).toHaveBeenCalledTimes(1);
+  });
+});
+
+async function offlineBudget(api: Api, saved: ReadonlyArray<QueuedEdit> = []) {
+  const phone = memoryOutboxDevice(saved);
+  const queryClient = testQueryClient();
+  const { ui } = withApi(
+    <OutboxProvider device={phone.device} api={null} queryClient={queryClient} offline>
+      <ShellContext.Provider value={OFFLINE_SHELL}>
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+        />
+      </ShellContext.Provider>
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await settle();
+  return phone;
+}
+
+describe("budget edits kept on this phone while offline (11 December 2026)", () => {
+  it("an entry's change saves on the phone: nothing sent, the note and toast say so, the figures follow", async () => {
+    const h = renterHousehold();
+    const rent = h.budgetEntries.find((r) => r.name === "Rent");
+    if (!rent) {
+      throw new Error("no rent");
+    }
+    const api = fakeApi(routes(h));
+    const phone = await offlineBudget(api);
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Rent, £950 a month/);
+    expect(screen.getByText(OFFLINE_EDITS.formNote)).toBeOnTheScreen();
+    // An entry Flump has: deleting it needs a connection, so the form offers no Delete.
+    expect(screen.queryByRole("button", { name: "Delete entry" })).toBeNull();
+    const amount = screen.getByLabelText(/^Amount/);
+    const u = user();
+    await u.clear(amount);
+    await u.type(amount, "1000");
+    await u.press(screen.getByRole("button", { name: "Save" }));
+    await settle();
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+    expect(screen.getByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
+    expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+    // 2,085 - (1,960 + 50) = 75 left over, as after an online save.
+    expect(screen.getByLabelText(/^Left over each month, £75, /)).toBeOnTheScreen();
+    expect(screen.getByText(OFFLINE_EDITS.notSent, { exact: false })).toBeOnTheScreen();
+    const [kept] = phone.saved();
+    expect(kept).toMatchObject({
+      kind: "budget.update",
+      target: rent.id,
+      version: rent.updatedAt,
+      base: { amount: 950 },
+    });
+    expect(kept?.body).toMatchObject({ amount: 1000 });
+  });
+
+  it("an entry added offline can be deleted offline, and leaves nothing to send", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const api = fakeApi(routes(renterHousehold()));
+    const phone = await offlineBudget(api, [
+      {
+        id: "add1",
+        kind: "budget.add",
+        queuedAt: 0,
+        target: "local-add1",
+        body: { name: "Swimming", category: "expenses", amount: 30, frequency: "monthly" },
+        idempotencyKey: "add1",
+      },
+    ]);
+    // 125 - 30 = 95: the waiting add counts as soon as it is made.
+    await screen.findByLabelText(/^Left over each month, £95, /);
+    await openEntry(/^Swimming, £30 a month/);
+    await user().press(screen.getByRole("button", { name: "Delete entry" }));
+    await confirmAlert(alert, "Delete entry");
+    await settle();
+    expect(phone.saved()).toEqual([]);
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+    expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
   });
 });

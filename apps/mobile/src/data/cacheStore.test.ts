@@ -4,7 +4,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type { SecureStoreLike } from "../auth/tokenStore";
-import { OFFLINE_CACHE_KEY } from "../device/storageKeys";
+import { OFFLINE_CACHE_KEY, OUTBOX_KEY } from "../device/storageKeys";
 import { nodeAesBox } from "../testing/nodeAesBox";
 import { createCacheStore, utf8Decode, utf8Encode } from "./cacheStore";
 import type { CacheFile } from "./cacheStore";
@@ -185,6 +185,56 @@ describe("the sealed cache file", () => {
   it("with no file, reads as nothing", async () => {
     const { cache } = setup();
     expect(await cache.read(OWNER)).toBeNull();
+  });
+});
+
+const edits = (store = memoryStore()) =>
+  createCacheStore({
+    box: nodeAesBox,
+    file: memoryFile(),
+    store,
+    accessible: ACCESSIBLE,
+    keyOf: "edits",
+    purpose: "Flump waiting edits, format 1",
+  });
+
+describe("the waiting edits' file (11 December 2026)", () => {
+  it("keeps its own key, never the read cache's, and a wipe of it leaves the read cache's key", async () => {
+    const store = memoryStore();
+    const reads = createCacheStore({ box: nodeAesBox, file: memoryFile(), store, accessible: 7 });
+    await reads.write(FIGURES, OWNER);
+    const readsKey = store.values.get(OFFLINE_CACHE_KEY);
+    const outbox = edits(store);
+    await outbox.write("{}", OWNER);
+    expect(store.values.get(OUTBOX_KEY)).toEqual(expect.any(String));
+    expect(store.values.get(OUTBOX_KEY)).not.toBe(readsKey);
+    await outbox.wipe();
+    expect(store.values.has(OUTBOX_KEY)).toBe(false);
+    expect(store.values.get(OFFLINE_CACHE_KEY)).toBe(readsKey);
+    expect(await reads.read(OWNER)).toBe(FIGURES);
+  });
+
+  it("a file sealed for one purpose never opens as the other, even under the same key", async () => {
+    const store = memoryStore();
+    const file = memoryFile();
+    const asEdits = createCacheStore({
+      box: nodeAesBox,
+      file,
+      store,
+      accessible: ACCESSIBLE,
+      keyOf: "edits",
+      purpose: "Flump waiting edits, format 1",
+    });
+    await asEdits.write(FIGURES, OWNER);
+    const asOther = createCacheStore({
+      box: nodeAesBox,
+      file,
+      store,
+      accessible: ACCESSIBLE,
+      keyOf: "edits",
+      purpose: "Flump offline cache, format 2",
+    });
+    expect(await asOther.read(OWNER)).toBeNull();
   });
 });
 

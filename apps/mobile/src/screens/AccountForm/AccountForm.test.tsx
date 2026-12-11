@@ -3,10 +3,12 @@ import { spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
 import { Text } from "../../components/Text/Text";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ApiProvider } from "../../data/ApiProvider";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import { household, NOW, routes, SEEDS } from "../../features/check-in/checkInTestData";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountFormScreen } from "./AccountForm";
 import type { AccountFormScreenProps } from "./AccountForm";
@@ -947,6 +949,74 @@ describe("AccountForm left open when the connection drops (E12 S7 follow-up)", (
     });
     await press("account-form-cancel");
     expect(props.onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+async function keptForm(open: Open, api: ReturnType<typeof fakeApi>) {
+  const phone = memoryOutboxDevice();
+  const queryClient = testQueryClient();
+  const onSaved = jest.fn();
+  const { ui } = withApi(
+    <OutboxProvider device={phone.device} api={null} queryClient={queryClient} offline>
+      <AccountFormScreen
+        onSaved={onSaved}
+        onDeleted={jest.fn()}
+        onCancel={jest.fn()}
+        onBackToAccounts={jest.fn()}
+        open={open}
+        offline
+        savesLater
+        header={(title) => <Text testID="header-title">{title}</Text>}
+      />
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await screen.findByTestId("account-form");
+  return { phone, onSaved };
+}
+
+describe("AccountForm edits kept on this phone while offline (11 December 2026)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("edit: Save keeps the change on the phone with the version read and the value it replaced; nothing is sent", async () => {
+    const h = household();
+    const id = h.idOf("Credit card");
+    const api = fakeApi(routes(h));
+    const { phone, onSaved } = await keptForm({ kind: "edit", id }, api);
+    expect(screen.getByTestId("account-form-later")).toHaveTextContent(OFFLINE_EDITS.formNote);
+    // Deleting needs Flump: still off.
+    expect(screen.getByTestId("account-form-delete").props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    await type("account-form-name", "Travel card");
+    await save();
+    expect(posts(api)).toEqual([]);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(phone.saved()).toEqual([
+      expect.objectContaining({
+        kind: "account.update",
+        target: id,
+        body: { name: "Travel card" },
+        base: { name: "Credit card" },
+        version: NOW().toISOString(),
+      }),
+    ]);
+  });
+
+  it("add: a new account still needs a connection, so Save stays off", async () => {
+    const api = fakeApi(routes(household()));
+    const { phone } = await keptForm({ kind: "add" }, api);
+    expect(screen.getByTestId("account-form-offline")).toHaveTextContent(SAVE_NEEDS_CONNECTION);
+    expect(screen.getByTestId("account-form-save").props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    expect(phone.saved()).toEqual([]);
   });
 });
 

@@ -3,7 +3,7 @@ app: mobile
 route: /accounts/:id/edit
 title: Edit account
 auth: required
-purpose: Edit or delete an account (E12 S8), also opened by flump://accounts/<id>/edit and by the Debt, Mortgage, Savings and Pension pages' edit buttons, with the same fields as adding. An edit sends only what changed, with If-Match for the version read. Delete sits inside edit, as on web, asks first with the platform alert and goes back to the Accounts list. Opened offline it says so; already open when the connection drops, Save waits.
+purpose: Edit or delete an account (E12 S8), also opened by flump://accounts/<id>/edit and by the Debt, Mortgage, Savings and Pension pages' edit buttons, with the same fields as adding. An edit sends only what changed, with If-Match for the version read. Delete sits inside edit, as on web, asks first with the platform alert and goes back to the Accounts list. Opened offline (or left open when the connection drops) Save keeps the change sealed on the phone, says so, and sends it with If-Match once Flump answers, merged field by field if the account changed elsewhere (11 December 2026); Delete still needs a connection.
 route_file: apps/mobile/app/(app)/accounts/[id]/edit.tsx
 
 sections:

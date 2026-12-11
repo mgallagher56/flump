@@ -25,6 +25,8 @@ import { Button } from "../../components/Button/Button";
 import { buttonStates } from "../../components/Button/Button.states";
 import { Card } from "../../components/Card/Card";
 import { cardStates } from "../../components/Card/Card.states";
+import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
+import { changesToCheckStates } from "../../components/ChangesToCheck/ChangesToCheck.states";
 import { ChartFigure } from "../../components/ChartFigure/ChartFigure";
 import { chartFigureStates } from "../../components/ChartFigure/ChartFigure.states";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
@@ -406,6 +408,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("FlumpLogo", FlumpLogo, flumpLogoStates),
   entry("InlineAlert", InlineAlert, inlineAlertStates),
   entry("SavedFiguresFrame", SavedFiguresFrame, savedFiguresFrameStates),
+  entry("ChangesToCheck", ChangesToCheck, changesToCheckStates),
   entry("ErrorState", ErrorState, errorStateStates),
   entry("ConfirmDialog", ConfirmDialogPreview, confirmDialogStates),
   entry("Money", Money, moneyStates),

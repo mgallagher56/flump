@@ -15,3 +15,81 @@ export const SAVED_FIGURES = {
  */
 export const SAVE_NEEDS_CONNECTION =
   "Saving needs a connection. What you typed stays here, so you can save it once you reconnect.";
+
+/**
+ * Edits kept on the phone while offline and sent once Flump answers (11 December 2026). Never
+ * "sync" (copy guide 6.2): the change is "not sent yet", then "sent".
+ */
+export const OFFLINE_EDITS = {
+  /** In the saved figures notice, replacing "Changes need a connection." on pages that keep them. */
+  someKept: "Some changes need a connection. Others are kept on this phone until you reconnect.",
+  /** How many edits wait, in the same notice. */
+  waiting: (count: number) =>
+    count === 1
+      ? "1 change is not sent yet. It is sent when you reconnect."
+      : `${count} changes are not sent yet. They are sent when you reconnect.`,
+  /** On a form opened offline: Save works and keeps the change here. */
+  formNote:
+    "You are offline. Saving keeps this change on your phone and sends it when you reconnect.",
+  /** Beside a row with a change not sent yet. */
+  notSent: "Not sent yet",
+  /** The toast after an offline save. */
+  kept: "Saved on this phone. It is sent when you reconnect.",
+  /** Above the changes that need the person, online or offline. */
+  checkTitle: "Changes to check",
+  clash: (what: string) => `${what} was also changed on another device. Choose which to keep.`,
+  onThisPhone: "On this phone",
+  savedElsewhere: "Saved on another device",
+  keepMine: "Keep this phone's",
+  keepTheirs: "Keep the saved one",
+  gone: (what: string) => `${what} was deleted on another device, so this change cannot be sent.`,
+  refused: (what: string) =>
+    `Flump could not save this change to ${what}. Nothing has changed. Make the change again to fix it.`,
+  maybeSaved: (what: string) =>
+    `We cannot tell if ${what} was added before the connection dropped. Check the list, then choose.`,
+  addAgain: "It is not there, add it",
+  alreadyThere: "It is there already",
+  discard: "Discard this change",
+  /** Under the one change shown, when more wait behind it. */
+  moreToCheck: (count: number) =>
+    count === 1
+      ? "1 more change to check after this one."
+      : `${count} more changes to check after this one.`,
+  /** What a change is to, when its row has no name on this phone. */
+  thisEntry: "This budget entry",
+  thisAccount: "This account",
+  /** Any other field. */
+  otherField: "Other details",
+  yes: "Yes",
+  no: "No",
+  none: "None",
+  /** The sign-out confirmation, when edits wait. */
+  signOutLoses: (count: number) =>
+    count === 1
+      ? "1 change on this phone is not sent yet. Signing out deletes it."
+      : `${count} changes on this phone are not sent yet. Signing out deletes them.`,
+} as const;
+
+/** The sign-out confirmation's words, led by what is lost when changes wait on this phone. */
+export const signOutWithWaiting = (waiting: number, message: string): string =>
+  waiting > 0 ? `${OFFLINE_EDITS.signOutLoses(waiting)} ${message}` : message;
+
+/** A clash's field names, as the forms name them. */
+export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
+  ["name", "Name"],
+  ["amount", "Amount"],
+  ["frequency", "How often"],
+  ["category", "Category"],
+  ["isEssential", "Essential spending"],
+  ["isIncome", "Money in"],
+  ["notes", "Notes"],
+  ["balance", "Balance"],
+  ["interestRate", "Interest rate"],
+  ["monthlyContribution", "Monthly payment in"],
+  ["creditLimit", "Credit limit"],
+  ["promoZeroPercentUntil", "0% interest period ends"],
+  ["termMonths", "Months left"],
+  ["fixedRateEndDate", "Fixed rate ends"],
+  ["ownership", "Ownership"],
+  ["sharePercent", "Your share"],
+]);

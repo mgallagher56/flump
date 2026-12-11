@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
+import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame/SavedFiguresFrame";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { useOutboxContext, useOutboxState } from "../../data/OutboxProvider";
+import { useChangesToCheck } from "../../features/offline/useChangesToCheck";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useShell } from "../../navigation/shell";
 import { Loading } from "../Loading/Loading";
@@ -71,6 +75,16 @@ export function OfflineReading({
   // Shown online at least once: its figures are in memory, so nothing replaces it while the cache
   // is read.
   const shownOnline = useShownOnline(shell.offline);
+  // A phone that keeps changes to send later says so, with how many wait (11 December 2026); the
+  // changes that need the person show above the page, online and offline.
+  const keepsEdits = useOutboxContext() !== null;
+  const { edits } = useOutboxState();
+  const checks = useChangesToCheck();
+  const changesNote = keepsEdits
+    ? [OFFLINE_EDITS.someKept, edits.length > 0 ? OFFLINE_EDITS.waiting(edits.length) : null]
+        .filter(Boolean)
+        .join(" ")
+    : undefined;
   useEffect(() => {
     if (!showing) {
       return;
@@ -101,6 +115,8 @@ export function OfflineReading({
       now={now()}
       checking={shell.checking ?? false}
       onTryAgain={shell.tryAgainQuietly ?? shell.retry}
+      changesNote={changesNote}
+      checks={checks.length > 0 ? <ChangesToCheck items={checks} /> : null}
     >
       {children}
     </SavedFiguresFrame>
