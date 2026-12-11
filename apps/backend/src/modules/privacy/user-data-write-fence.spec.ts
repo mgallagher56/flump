@@ -2,6 +2,7 @@ import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RowShapeError } from "../../common/parse-rows";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
 import { runAsUserRequest, tryLockUserDataShared } from "./user-data-lock";
@@ -53,6 +54,7 @@ describe("UserDataWriteFence: a lock probe that does not parse", () => {
       dataSource,
       new InMemoryIdentityAdapter(),
       new LoggingBankConsentRevoker(),
+      countingReceiptCleanup(),
     );
     const isErased = vi.spyOn(deletion, "isErasedForWrite");
     const fence = new UserDataWriteFence(dataSource, deletion);

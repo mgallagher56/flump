@@ -27,6 +27,7 @@ import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { must } from "../../testing/must";
+import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
@@ -171,7 +172,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         identity,
         ds,
         revoker,
-        new AccountDeletionService(ds, identity, revoker),
+        new AccountDeletionService(ds, identity, revoker, countingReceiptCleanup()),
       );
     };
 

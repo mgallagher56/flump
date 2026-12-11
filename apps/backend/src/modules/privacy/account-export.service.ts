@@ -1,12 +1,16 @@
 import { ACCOUNT_EXPORT_SCHEMA_VERSION, ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
 import type { AccountExportKey } from "@flump/api-contract";
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager, FindOptionsOrder } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { parseRows } from "../../common/parse-rows";
+import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
+import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
+import { getReceiptObject } from "../../receipts/receipt-objects";
+import { sniffReceiptMime } from "../../security/receipt-validation";
 import { formatCsvRow } from "./csv-export";
 import { revertDataForExport } from "./undo-data-names";
 import { withoutWriteFence } from "./user-data-lock";
@@ -101,7 +105,12 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
  */
 @Injectable()
 export class AccountExportService {
-  constructor(private readonly dataSource: DataSource) {}
+  private readonly logger = new Logger(AccountExportService.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    @Inject(RECEIPT_OBJECT_STORE) private readonly receiptStore: ReceiptObjectStore,
+  ) {}
 
   async writeExport(
     userId: string,
@@ -264,13 +273,27 @@ export class AccountExportService {
   ): Promise<void> {
     const { orderBy, batchSize, shape } = table.export;
     const repo = manager.getRepository(table.entity);
-    const select = Object.fromEntries(storedExportColumns(table).map((c) => [c, true]));
+    const select: Record<string, boolean> = Object.fromEntries(
+      storedExportColumns(table).map((c) => [c, true]),
+    );
+    // A tax record's receipt file is read from object storage by its key (not itself exported).
+    if (table.key === "taxRecords") {
+      select.receiptKey = true;
+    }
+    const shapeRow = async (row: Parameters<typeof onRow>[0]) => {
+      const shaped = exportRow(table, row);
+      if (table.key !== "taxRecords") {
+        return shaped;
+      }
+      const receiptData = await this.storedReceiptData(row.receiptKey, row.id);
+      return receiptData === undefined ? shaped : { ...shaped, receiptData };
+    };
     const order = Object.fromEntries(orderBy.map((c) => [c, "ASC"])) as FindOptionsOrder<never>;
 
     if (shape === "object") {
       const row = await repo.findOne({ where: { userId }, select, order });
       if (row) {
-        await onRow(exportRow(table, row));
+        await onRow(await shapeRow(row));
       }
       return;
     }
@@ -278,12 +301,35 @@ export class AccountExportService {
     for (let skip = 0; ; skip += batchSize) {
       const rows = await repo.find({ where: { userId }, select, order, skip, take: batchSize });
       for (const row of rows) {
-        await onRow(exportRow(table, row));
+        await onRow(await shapeRow(row));
       }
       if (rows.length < batchSize) {
         break;
       }
     }
+  }
+
+  /**
+   * A tax record whose receipt is in object storage: its file, decrypted for the record, as the
+   * base64 data URL the export's `receiptData` has always carried. Undefined when the record has
+   * no stored object (its legacy `receiptData`, if any, stays as `exportRow` gave it). An object
+   * that is missing or does not decrypt gives null and is logged (no ids), so the rest of the
+   * export still reaches the person.
+   */
+  private async storedReceiptData(
+    key: unknown,
+    recordId: unknown,
+  ): Promise<string | null | undefined> {
+    if (typeof key !== "string" || typeof recordId !== "string") {
+      return undefined;
+    }
+    const bytes = await getReceiptObject(this.receiptStore, key, recordId).catch(() => null);
+    const mime = bytes ? sniffReceiptMime(bytes) : null;
+    if (!bytes || !mime) {
+      this.logger.warn("export: a receipt object was missing or unreadable; exported as null");
+      return null;
+    }
+    return `data:${mime};base64,${bytes.toString("base64")}`;
   }
 
   private async writeSection(

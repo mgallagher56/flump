@@ -21,10 +21,12 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
+import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
@@ -92,6 +94,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds,
         new InMemoryIdentityAdapter(),
         new LoggingBankConsentRevoker(),
+        countingReceiptCleanup(),
       );
       new UserDataWriteFence(ds, fenceDeletion);
     }, 60_000);
@@ -110,6 +113,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds,
         new InMemoryIdentityAdapter(),
         new LoggingBankConsentRevoker(),
+        countingReceiptCleanup(),
       );
       vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
       vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
@@ -369,9 +373,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await budgetRows(USER_B)).toBe(0);
       const chunks: Array<string> = [];
       await asRequest(USER_B, () =>
-        new AccountExportService(ds).writeExport(USER_B, async (c) => {
-          chunks.push(c);
-        }),
+        new AccountExportService(ds, new InMemoryReceiptObjectStore()).writeExport(
+          USER_B,
+          async (c) => {
+            chunks.push(c);
+          },
+        ),
       );
       expect(chunks.join("")).toContain(USER_B);
       await expect(asRequest(USER_A, () => deletion.deleteAccount(USER_A))).resolves.toEqual({
