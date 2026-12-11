@@ -37,6 +37,26 @@ describe("TextField", () => {
     expect(onChangeText.mock.calls).toEqual([["Samira"]]);
   });
 
+  it("a multiline field in a form scrolls again as it grows while focused, not otherwise", async () => {
+    const showField = jest.fn();
+    await render(
+      <ScrollFieldIntoView.Provider value={showField}>
+        {ui({ multiline: true })}
+      </ScrollFieldIntoView.Provider>,
+    );
+    const input = screen.getByLabelText("First name");
+    await fireEvent(input, "contentSizeChange", {
+      nativeEvent: { contentSize: { width: 100, height: 90 } },
+    });
+    expect(showField).not.toHaveBeenCalled();
+    await fireEvent(input, "focus");
+    showField.mockClear();
+    await fireEvent(input, "contentSizeChange", {
+      nativeEvent: { contentSize: { width: 100, height: 120 } },
+    });
+    expect(showField).toHaveBeenCalledTimes(1);
+  });
+
   it("calls onBlur when focus leaves, and shows the focus ring while focused", async () => {
     const onBlur = jest.fn();
     await render(ui({ onBlur }));

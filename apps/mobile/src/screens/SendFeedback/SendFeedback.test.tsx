@@ -98,7 +98,39 @@ describe("SendFeedback", () => {
     expect(api.calls.map((c) => c.idempotencyKey)).toEqual(["feedback:key-1", "feedback:key-2"]);
   });
 
+  it("words edited from A to B and back to A retry with A's first key", async () => {
+    const api = fakeApi({ "POST /feedback": () => fail("server", 500) });
+    const { newKey } = await open(api.client);
+    await fill("bug", "Words A");
+    await pressSend();
+    await fireEvent.changeText(screen.getByLabelText(FEEDBACK.messageLabel), "Words B");
+    await pressSend();
+    await fireEvent.changeText(screen.getByLabelText(FEEDBACK.messageLabel), "Words A");
+    await pressSend();
+    expect(api.calls.map((c) => c.idempotencyKey)).toEqual([
+      "feedback:key-1",
+      "feedback:key-2",
+      "feedback:key-1",
+    ]);
+    expect(newKey).toHaveBeenCalledTimes(2);
+  });
+
+  it("editing the message or the kind after a failure clears the error alert", async () => {
+    const api = fakeApi({ "POST /feedback": () => fail("server", 500) });
+    await open(api.client);
+    await fill("bug", "Words");
+    await pressSend();
+    expect(screen.getByTestId("send-feedback-form-error")).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(FEEDBACK.messageLabel), "Words!");
+    expect(screen.queryByTestId("send-feedback-form-error")).toBeNull();
+    await pressSend();
+    expect(screen.getByTestId("send-feedback-form-error")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("send-feedback-form-kind-idea"));
+    expect(screen.queryByTestId("send-feedback-form-error")).toBeNull();
+  });
+
   it.each([
+    ["client", 409, FEEDBACK.inProgress],
     ["rate-limited", 429, FEEDBACK.rateLimited],
     ["client", 400, FEEDBACK.invalid],
   ] as const)("%s (%i) says %s", async (kind, status, words) => {
