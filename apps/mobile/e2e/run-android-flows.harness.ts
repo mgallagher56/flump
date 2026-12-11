@@ -121,6 +121,7 @@ export function run(
     flowSet?: string;
     androidSerial?: string;
     devices?: Array<string>;
+    fixturePort?: string;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "flows-"));
@@ -135,11 +136,13 @@ export function run(
   writeFileSync(join(scales, "animator_duration_scale"), "0.5");
   // The PATH holds the fakes and links to the named real tools only (isolatedPath), so a real adb
   // or maestro on the machine can never answer in place of a fake.
-  const devicesOutput = (opts.devices ?? [])
+  const devicesOutput = (opts.devices ?? ["emulator-5554\tdevice"])
     .map((line) => `printf '%s\\n' '${line.replaceAll("'", String.raw`'\''`)}'`)
     .join("; ");
+  const serials = join(dir, "serials.log");
   const adb = `#!/usr/bin/env bash
 echo "$*" >> "${log}"
+echo "\${ANDROID_SERIAL:-none}" >> "${serials}"
 case "$*" in
   "devices")
     echo "List of devices attached"
@@ -175,6 +178,10 @@ exit 0
     PATH: bin,
     SETTLE_TRIES: "2",
   };
+  delete env.FIXTURE_PORT;
+  if (opts.fixturePort !== undefined) {
+    env.FIXTURE_PORT = opts.fixturePort;
+  }
   if (opts.androidSerial === undefined) {
     delete env.ANDROID_SERIAL;
   } else {
@@ -189,5 +196,12 @@ exit 0
   const maestroCalls = existsSync(maestroLog)
     ? readFileSync(maestroLog, "utf8").trim().split("\n")
     : [];
-  return { result, calls, maestroCalls };
+  // The emulator each adb call went to, apart from `adb devices`, which lists them all.
+  const adbSerials = existsSync(serials)
+    ? readFileSync(serials, "utf8")
+        .trim()
+        .split("\n")
+        .filter((_, i) => calls[i] !== "devices")
+    : [];
+  return { result, calls, maestroCalls, adbSerials };
 }

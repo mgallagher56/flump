@@ -8,6 +8,10 @@
 # (engine-check and sign-in) or flow names joined by commas, such as "budget,debt" (to rerun the
 # flows a change touches without the whole set).
 #
+# The emulator is ANDROID_SERIAL, or the first booted one from `adb devices`, exported so every adb
+# call goes to it. FIXTURE_PORT is the run's fixture server on this computer (run-local.sh claims
+# it; 8787 when unset).
+#
 # Flake policy: no retries. A failed flow fails the job; screenshots and Maestro's logs are in
 # <output-dir> to read why.
 set -euo pipefail
@@ -43,18 +47,20 @@ esac
 export MAESTRO_CLI_NO_ANALYTICS=1
 export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 
-# Target a specific Android emulator so a booted iOS simulator cannot steal the run: use
-# ANDROID_SERIAL when set, otherwise the first booted emulator from `adb devices`.
-maestro_device="${ANDROID_SERIAL:-}"
-if [ -z "$maestro_device" ]; then
+# One emulator for the whole run, Maestro and every adb call alike: with two devices attached, adb
+# with no serial refuses ("more than one device"), and Maestro without --device could pick an iOS
+# simulator or another run's emulator.
+if [ -z "${ANDROID_SERIAL:-}" ]; then
   # The reader takes all its input (no early `exit` or `grep -q`): under pipefail a reader that
   # stops early can kill the writer with SIGPIPE, and the pipeline then fails with 141.
-  maestro_device="$(adb devices | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" && !found { found = $1 } END { print found }')"
+  ANDROID_SERIAL="$(adb devices | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" && !found { found = $1 } END { print found }')"
 fi
-maestro_device_args=()
-if [ -n "$maestro_device" ]; then
-  maestro_device_args=(--device "$maestro_device")
+if [ -z "$ANDROID_SERIAL" ]; then
+  echo "No booted emulator: boot one, or set ANDROID_SERIAL" >&2
+  exit 1
 fi
+export ANDROID_SERIAL
+fixture_port="${FIXTURE_PORT:-8787}"
 
 # Android's three animation scales at 0 for the run (Developer options, "Remove animations"), put
 # back as they were when it ends. React Native reads a transition scale of 0 as Reduce motion, so
@@ -87,9 +93,9 @@ for scale in "${animation_scales[@]}"; do
   fi
 done
 
+# The debug build loads its JavaScript from 10.0.2.2 (the computer, from the emulator) on the port
+# it was built with: run-local.sh builds it with the run's Metro port.
 adb install -r "$apk"
-# The debug build loads its JavaScript from Metro on the runner.
-adb reverse tcp:8081 tcp:8081
 
 mkdir -p "$out"
 app_id=app.flump.mobile
@@ -132,9 +138,9 @@ for theme in $themes; do
     name="${flow##*/}"; name="${name%.yaml}"
     stop_app_and_settle
     # takeScreenshot writes to the working directory.
-    if ! (cd "$out/$theme" && maestro ${maestro_device_args[@]+"${maestro_device_args[@]}"} test \
+    if ! (cd "$out/$theme" && maestro --device "$ANDROID_SERIAL" test \
       --format junit --output "$out/$theme/${name}.xml" \
-      --test-output-dir "$out/$theme" -e THEME="$theme" "$flow"); then
+      --test-output-dir "$out/$theme" -e THEME="$theme" -e FIXTURE_PORT="$fixture_port" "$flow"); then
       echo "Flow ${name} failed in ${theme}" >&2
       failed=1
     fi

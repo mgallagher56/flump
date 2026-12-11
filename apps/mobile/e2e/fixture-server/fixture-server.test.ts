@@ -73,7 +73,9 @@ async function authorize(challenge: string, state: string, extra: Record<string,
     state,
     ...extra,
   });
-  return fetch(url(`/user_management/authorize?${query}`), { redirect: "manual" });
+  return fetch(url(`/user_management/authorize?${query}`), {
+    redirect: "manual",
+  });
 }
 
 async function authenticate(body: Record<string, string>) {
@@ -165,7 +167,10 @@ describe("canned /v1", () => {
   it("refuses a person not on the beta list with 403 not_invited, which the API client reads as not-invited", async () => {
     server.setScenario({ account: "not-invited" });
     const { access_token } = await signIn();
-    const client = createApiClient({ baseUrl: server.origin, getAccessToken: () => access_token });
+    const client = createApiClient({
+      baseUrl: server.origin,
+      getAccessToken: () => access_token,
+    });
     await expect(
       client.request("/user-profile", { schema: UserProfileResponse }),
     ).rejects.toMatchObject({ kind: "not-invited", status: 403 });
@@ -174,10 +179,17 @@ describe("canned /v1", () => {
   it("refuses a person who has not agreed to the terms with 403 terms_not_accepted (PR #939)", async () => {
     server.setScenario({ terms: "required" });
     const { access_token } = await signIn();
-    const client = createApiClient({ baseUrl: server.origin, getAccessToken: () => access_token });
+    const client = createApiClient({
+      baseUrl: server.origin,
+      getAccessToken: () => access_token,
+    });
     await expect(
       client.request("/user-profile", { schema: UserProfileResponse }),
-    ).rejects.toMatchObject({ kind: "forbidden", status: 403, code: "terms_not_accepted" });
+    ).rejects.toMatchObject({
+      kind: "forbidden",
+      status: 403,
+      code: "terms_not_accepted",
+    });
     server.setScenario({ terms: "agreed" });
     await expect(
       client.request("/user-profile", { schema: UserProfileResponse }),
@@ -188,7 +200,10 @@ describe("canned /v1", () => {
     server.setScenario({ account: "not-invited", terms: "required" });
     const { access_token } = await signIn();
     expect((await getProfile(access_token)).status).toBe(403);
-    const client = createApiClient({ baseUrl: server.origin, getAccessToken: () => access_token });
+    const client = createApiClient({
+      baseUrl: server.origin,
+      getAccessToken: () => access_token,
+    });
     await expect(
       client.request("/user-profile", { schema: UserProfileResponse }),
     ).rejects.toMatchObject({ kind: "not-invited" });
@@ -206,13 +221,17 @@ describe("WorkOS stand-in: authorize", () => {
   });
 
   it("refuses an unregistered redirect address without redirecting", async () => {
-    const res = await authorize(pkcePair().challenge, "s", { redirect_uri: "flump://elsewhere" });
+    const res = await authorize(pkcePair().challenge, "s", {
+      redirect_uri: "flump://elsewhere",
+    });
     expect(res.status).toBe(400);
     expect(res.headers.get("location")).toBeNull();
   });
 
   it("refuses another client id", async () => {
-    const res = await authorize(pkcePair().challenge, "s", { client_id: "client_other" });
+    const res = await authorize(pkcePair().challenge, "s", {
+      client_id: "client_other",
+    });
     expect(res.status).toBe(400);
   });
 
@@ -276,7 +295,11 @@ describe("WorkOS stand-in: code exchange", () => {
     const { verifier, challenge } = pkcePair();
     const res = await authorize(challenge, "s");
     const code = new URL(res.headers.get("location") ?? "").searchParams.get("code") ?? "";
-    const body = { grant_type: "authorization_code", code, code_verifier: verifier };
+    const body = {
+      grant_type: "authorization_code",
+      code,
+      code_verifier: verifier,
+    };
     expect((await authenticate(body)).status).toBe(200);
     expect((await authenticate(body)).status).toBe(400);
   });
@@ -289,10 +312,18 @@ describe("WorkOS stand-in: code exchange", () => {
     const r2 = await authorize(second.challenge, "s");
     const c2 = new URL(r2.headers.get("location") ?? "").searchParams.get("code") ?? "";
     clock += 599_000;
-    const ok = { grant_type: "authorization_code", code: c1, code_verifier: first.verifier };
+    const ok = {
+      grant_type: "authorization_code",
+      code: c1,
+      code_verifier: first.verifier,
+    };
     expect((await authenticate(ok)).status).toBe(200);
     clock += 1000;
-    const late = { grant_type: "authorization_code", code: c2, code_verifier: second.verifier };
+    const late = {
+      grant_type: "authorization_code",
+      code: c2,
+      code_verifier: second.verifier,
+    };
     expect((await authenticate(late)).status).toBe(400);
   });
 
@@ -469,14 +500,12 @@ describe("where it listens", () => {
     ["run-local-ios.sh", SIMULATOR_HOST],
   ])("%s points the app at the fixture server by its platform's host", (script, host) => {
     const text = readFileSync(join(__dirname, "..", script), "utf8");
-    const origin = `http://${host}:${FIXTURE_PORT}`;
-    expect(text).toContain(`export EXPO_PUBLIC_API_URL=${origin}\n`);
-    expect(text).toContain(`export EXPO_PUBLIC_WORKOS_API_URL=${origin}\n`);
-    expect(
-      text
-        .match(/http:\/\/[^\s:]+:8787/g)
-        ?.every((url) => url === origin || url === "http://127.0.0.1:8787"),
-    ).toBe(true);
+    // Each run's own fixture port (run-claims.sh), reached by the platform's host.
+    const origin = `http://${host}:\${FIXTURE_PORT}`;
+    expect(text).toContain(`export EXPO_PUBLIC_API_URL="${origin}"\n`);
+    expect(text).toContain(`export EXPO_PUBLIC_WORKOS_API_URL="${origin}"\n`);
+    // No address with a fixed port, the old 8787 included: two runs would share it.
+    expect(text.match(/http:\/\/[^\s:"]+:\d+/g) ?? []).toEqual([]);
   });
 });
 
@@ -525,7 +554,10 @@ describe("check-in routes (S3)", () => {
       ["Easy access savings", "Saving", 8200],
     ]);
     expect(accounts.every((a) => a.connectionId === null && a.details.length === 0)).toBe(true);
-    expect(accounts[0]).toMatchObject({ interestRate: 4.5, monthlyContribution: 1100 });
+    expect(accounts[0]).toMatchObject({
+      interestRate: 4.5,
+      monthlyContribution: 1100,
+    });
   });
 
   it("serves last month for every account, the month before for three, and nothing this month", async () => {
@@ -598,7 +630,10 @@ describe("check-in routes (S3)", () => {
       expect(res.status).toBe(503);
       expect(ErrorResponse.parse(await res.json()).code).toBe("service_unavailable");
       server.setScenario({ data: "ok" });
-      expect(server.stats()).toMatchObject({ latestCompletedMonth: "2026-10", snapshotPuts: 0 });
+      expect(server.stats()).toMatchObject({
+        latestCompletedMonth: "2026-10",
+        snapshotPuts: 0,
+      });
     },
   );
 
@@ -608,7 +643,10 @@ describe("check-in routes (S3)", () => {
     const { accounts, details, checkIns } = await readAll(api);
     expect(accounts).toEqual([]);
     expect(details).toEqual([]);
-    expect(checkIns).toEqual({ latestCompletedMonth: null, latestStartedMonth: null });
+    expect(checkIns).toEqual({
+      latestCompletedMonth: null,
+      latestStartedMonth: null,
+    });
   });
 
   it.each([
@@ -622,7 +660,11 @@ describe("check-in routes (S3)", () => {
     const sent = JSON.parse(
       JSON.stringify(body).replace('"value"', `"accountId":"${card}","value"`),
     );
-    const res = await put(api, month, { ...sent, checkIn: true, complete: true });
+    const res = await put(api, month, {
+      ...sent,
+      checkIn: true,
+      complete: true,
+    });
     expect(res.status).toBe(400);
     const error = ErrorResponse.parse(await res.json());
     expect(error.code).toBe("validation_failed");
@@ -631,19 +673,31 @@ describe("check-in routes (S3)", () => {
     expect(after.details).toEqual(before.details);
     expect(after.accounts).toEqual(before.accounts);
     expect(after.checkIns).toEqual(before.checkIns);
-    expect(server.stats()).toMatchObject({ snapshotPuts: 1, putsWithoutCheckIn: 0 });
+    expect(server.stats()).toMatchObject({
+      snapshotPuts: 1,
+      putsWithoutCheckIn: 0,
+    });
   });
 
   it("refuses a body that is not JSON (400 invalid_json) and counts saves without checkIn: true", async () => {
     const api = await signedIn();
-    const res = await api("/v1/snapshots/2026-11", { method: "PUT", body: "{values" });
+    const res = await api("/v1/snapshots/2026-11", {
+      method: "PUT",
+      body: "{values",
+    });
     expect(res.status).toBe(400);
     expect(ErrorResponse.parse(await res.json()).code).toBe("invalid_json");
-    expect(server.stats()).toMatchObject({ snapshotPuts: 1, putsWithoutCheckIn: 1 });
+    expect(server.stats()).toMatchObject({
+      snapshotPuts: 1,
+      putsWithoutCheckIn: 1,
+    });
     // A string is not `checkIn: true`: refused, and counted as a save without it.
     const text = await put(api, "2026-11", { values: [], checkIn: "true" });
     expect(text.status).toBe(400);
-    expect(server.stats()).toMatchObject({ snapshotPuts: 2, putsWithoutCheckIn: 2 });
+    expect(server.stats()).toMatchObject({
+      snapshotPuts: 2,
+      putsWithoutCheckIn: 2,
+    });
   });
 
   it("refuses an unknown account with 404 and writes none of the batch", async () => {
@@ -670,7 +724,11 @@ describe("check-in routes (S3)", () => {
     const res = await put(api, "2026-11", {
       values: [
         { accountId: id("Credit card"), value: 700 },
-        { accountId: id("Current account"), value: -50.25, source: "confirmed" },
+        {
+          accountId: id("Current account"),
+          value: -50.25,
+          source: "confirmed",
+        },
       ],
       checkIn: true,
     });
@@ -679,7 +737,12 @@ describe("check-in routes (S3)", () => {
     expect(UpsertSnapshotResponse.parse(await res.json())).toEqual({
       month: "2026-11",
       values: [
-        { accountId: id("Credit card"), value: -700, asOfDate: "2026-11-25", source: "manual" },
+        {
+          accountId: id("Credit card"),
+          value: -700,
+          asOfDate: "2026-11-25",
+          source: "manual",
+        },
         {
           accountId: id("Current account"),
           value: -50.25,
@@ -704,7 +767,10 @@ describe("check-in routes (S3)", () => {
       latestStartedMonth: "2026-11",
       latestCompletedMonth: "2026-10",
     });
-    expect(server.stats()).toMatchObject({ snapshotPuts: 1, putsWithoutCheckIn: 0 });
+    expect(server.stats()).toMatchObject({
+      snapshotPuts: 1,
+      putsWithoutCheckIn: 0,
+    });
   });
 
   it("replaces a past month's row in place, dated the month's last day, and leaves the balance", async () => {
@@ -713,7 +779,9 @@ describe("check-in routes (S3)", () => {
     const card = before.id("Credit card");
     const old = before.details.find((d) => d.accountId === card && d.month === 10);
     clock += 1000;
-    const res = await put(api, "2026-10", { values: [{ accountId: card, value: -900 }] });
+    const res = await put(api, "2026-10", {
+      values: [{ accountId: card, value: -900 }],
+    });
     expect(res.status).toBe(200);
     const after = await readAll(api);
     const rows = after.details.filter((d) => d.accountId === card && d.month === 10);
@@ -729,7 +797,10 @@ describe("check-in routes (S3)", () => {
     expect(after.accounts.find((a) => a.id === card)?.balance).toBe(-650);
     // No `checkIn`: the months stay, and the write is counted as one without it.
     expect(after.checkIns).toEqual(before.checkIns);
-    expect(server.stats()).toMatchObject({ snapshotPuts: 1, putsWithoutCheckIn: 1 });
+    expect(server.stats()).toMatchObject({
+      snapshotPuts: 1,
+      putsWithoutCheckIn: 1,
+    });
   });
 
   it("starts the month only for a check-in save with a value, and complete finishes it", async () => {
@@ -746,15 +817,25 @@ describe("check-in routes (S3)", () => {
       checkIn: false,
     });
     expect(months()).toEqual(["2026-10", "2026-10"]);
-    await put(api, "2026-11", { values: [{ accountId: id("Mortgage"), value: 1 }], checkIn: true });
+    await put(api, "2026-11", {
+      values: [{ accountId: id("Mortgage"), value: 1 }],
+      checkIn: true,
+    });
     expect(months()).toEqual(["2026-11", "2026-10"]);
-    const done = await put(api, "2026-11", { values: [], checkIn: true, complete: true });
+    const done = await put(api, "2026-11", {
+      values: [],
+      checkIn: true,
+      complete: true,
+    });
     expect(UpsertSnapshotResponse.parse(await done.json()).completed).toBe(true);
     expect(months()).toEqual(["2026-11", "2026-11"]);
     // An earlier month never moves either back.
     await put(api, "2026-09", { values: [], complete: true });
     expect(months()).toEqual(["2026-11", "2026-11"]);
-    expect(server.stats()).toMatchObject({ snapshotPuts: 5, putsWithoutCheckIn: 2 });
+    expect(server.stats()).toMatchObject({
+      snapshotPuts: 5,
+      putsWithoutCheckIn: 2,
+    });
   });
 
   it("reset restores the canned data, with new ids, and clears the counts", async () => {
@@ -775,7 +856,10 @@ describe("check-in routes (S3)", () => {
       latestStartedMonth: "2026-10",
       latestCompletedMonth: "2026-10",
     });
-    expect(server.stats()).toMatchObject({ snapshotPuts: 0, putsWithoutCheckIn: 0 });
+    expect(server.stats()).toMatchObject({
+      snapshotPuts: 0,
+      putsWithoutCheckIn: 0,
+    });
   });
 
   it("stats give the current month in London, not UTC", async () => {

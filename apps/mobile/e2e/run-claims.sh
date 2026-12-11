@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Claims for one local flow run, sourced by run-local.sh and run-local-ios.sh, so several runs (from
+# one checkout or several) can share this computer: each run holds its own device and its own pair
+# of ports, and no run can take what another holds.
+#
+# A claim is a folder under E2E_CLAIMS (default ~/.cache/flump/e2e-claims, the same for every
+# checkout) made with mkdir, which only one process can win. It holds the claiming run's process id
+# and start time; a claim whose run has gone (killed, computer restarted) is taken over. Every claim
+# this run made is removed by release_claims, which the runners call on exit.
+#
+#   claim_device android|ios <wanted-id> <booted-id>...   prints the device it claimed
+#   claim_ports                                           sets METRO_PORT and FIXTURE_PORT
+#   claim_build                                           waits for this checkout's build lock
+#   release_claims
+
+claims_root="${E2E_CLAIMS:-${XDG_CACHE_HOME:-$HOME/.cache}/flump/e2e-claims}"
+claims_made=()
+# The run that owns the claims: the runner's own shell, not a subshell such as $(claim_device).
+claims_owner="$$"
+
+# Who holds a claim, as "<pid> <start time>": a pid alone could be reused by a later process.
+claims_identity() {
+  echo "$1 $(ps -o lstart= -p "$1" 2> /dev/null | tr -s ' ' || true)"
+}
+
+# Takes the claim named $1, or fails if a run that is still alive holds it.
+claims_take() {
+  local dir="$claims_root/$1"
+  mkdir -p "$claims_root"
+  if mkdir "$dir" 2> /dev/null; then
+    claims_identity "$claims_owner" > "$dir/owner"
+    return 0
+  fi
+  local holder pid
+  holder="$(cat "$dir/owner" 2> /dev/null || true)"
+  pid="${holder%% *}"
+  # The folder is made before its owner file is written: an empty owner is a claim being made now.
+  if [ -z "$holder" ] || [ "$holder" = "$(claims_identity "$pid")" ]; then
+    return 1
+  fi
+  # The holder has gone. Taking over is a rename (one process wins it), then a fresh mkdir.
+  if mv "$dir" "$dir.stale.$claims_owner" 2> /dev/null; then
+    rm -rf "$dir.stale.$claims_owner"
+    if mkdir "$dir" 2> /dev/null; then
+      claims_identity "$claims_owner" > "$dir/owner"
+      return 0
+    fi
+  fi
+  return 1
+}
+
+claims_holder() {
+  cut -d ' ' -f 1 "$claims_root/$1/owner" 2> /dev/null || true
+}
+
+# Claims a device for this run and prints its id. With a wanted id (ANDROID_SERIAL or IOS_UDID),
+# claims that one or fails if another run holds it; otherwise the first booted one no run holds.
+claim_device() {
+  local platform="$1" wanted="$2"
+  shift 2
+  local id
+  if [ -n "$wanted" ]; then
+    if claims_take "${platform}-${wanted}"; then
+      echo "$wanted"
+      return 0
+    fi
+    echo "${wanted} is in use by another flow run (process $(claims_holder "${platform}-${wanted}")): choose another device, or wait for it to finish." >&2
+    return 1
+  fi
+  for id in "$@"; do
+    if claims_take "${platform}-${id}"; then
+      echo "$id"
+      return 0
+    fi
+  done
+  echo "Every booted ${platform} device is in use by another flow run: boot another one, then run this again." >&2
+  return 1
+}
+
+# Port slots: slot n is Metro on 8082+n and the fixture server on 8788+n, never 8081 or 8787, the
+# ports of a Metro or fixture server started by hand. A slot is skipped while anything listens on
+# either port.
+claim_ports() {
+  local n
+  for n in $(seq 0 49); do
+    if claims_take "ports-${n}"; then
+      METRO_PORT=$((8082 + n))
+      FIXTURE_PORT=$((8788 + n))
+      if [ -z "$(lsof -nP -ti "tcp:${METRO_PORT}" -sTCP:LISTEN 2> /dev/null || true)" ] \
+        && [ -z "$(lsof -nP -ti "tcp:${FIXTURE_PORT}" -sTCP:LISTEN 2> /dev/null || true)" ]; then
+        claims_made+=("ports-${n}")
+        export METRO_PORT FIXTURE_PORT
+        return 0
+      fi
+      rm -rf "${claims_root:?}/ports-${n}"
+    fi
+  done
+  echo "No free pair of ports for Metro and the fixture server (8082 to 8131, 8788 to 8837)." >&2
+  return 1
+}
+
+# Runs from one checkout share its build outputs (packages' dist folders, the android folder and its
+# APK), so their build steps take turns. Waits up to 30 minutes for the checkout's build lock.
+claim_build() {
+  local name
+  name="build-$(printf '%s' "$1" | cksum | cut -d ' ' -f 1)"
+  local waited=0
+  until claims_take "$name"; do
+    if [ "$waited" = 0 ]; then
+      echo "Waiting for another flow run to finish building in this checkout (process $(claims_holder "$name"))"
+    fi
+    waited=$((waited + 2))
+    if [ "$waited" -gt 1800 ]; then
+      echo "Still waiting for the build lock after 30 minutes" >&2
+      return 1
+    fi
+    sleep 2
+  done
+  claims_made+=("$name")
+}
+
+release_build() {
+  local name kept=()
+  name="build-$(printf '%s' "$1" | cksum | cut -d ' ' -f 1)"
+  rm -rf "${claims_root:?}/${name}"
+  for claim in ${claims_made[@]+"${claims_made[@]}"}; do
+    [ "$claim" = "$name" ] || kept+=("$claim")
+  done
+  claims_made=(${kept[@]+"${kept[@]}"})
+}
+
+# A device claimed in a $(...) subshell is recorded by the caller with this.
+claims_record_device() {
+  claims_made+=("$1-$2")
+}
+
+release_claims() {
+  local claim
+  for claim in ${claims_made[@]+"${claims_made[@]}"}; do
+    rm -rf "${claims_root:?}/${claim}"
+  done
+  claims_made=()
+}

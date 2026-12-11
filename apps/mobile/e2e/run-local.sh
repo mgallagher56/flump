@@ -9,13 +9,19 @@
 # Studio's Device Manager), ANDROID_HOME set to the Android SDK, its adb on PATH and a JDK 17.
 # Maestro is installed at the pinned version on first use if it is not on PATH.
 #
-# What it does, in order: builds the shared packages, prebuilds the Android project when something
-# native changed (prebuild-android.sh), checks the
-# backup rules leave out the secure store, builds the debug APK for the emulator's CPU, stops any
-# Metro on port 8081 (a debug build always loads from 8081, so a Metro with the real settings would
-# win), starts the fixture server and a Metro that reads no .env file, then runs every flow with
+# Several runs can go at once, from one checkout or several (run-claims.sh): each claims a booted
+# emulator no other run holds (ANDROID_SERIAL picks one) and its own ports for Metro and the fixture
+# server, so a run never stops or answers for another. A Metro you started by hand on 8081 is left
+# alone.
+#
+# What it does, in order: claims the emulator and ports; then, taking turns with any other run in
+# this checkout, builds the shared packages, prebuilds the Android project when something native
+# changed (prebuild-android.sh), checks the backup rules leave out the secure store and builds the
+# debug APK for the emulator's CPU, copied into the run's folder. It starts the fixture server and a
+# Metro that reads no .env file on the claimed ports, then runs every flow with
 # run-android-flows.sh. Screenshots, JUnit reports and logs go to E2E_OUT (default: a new temporary
-# folder, printed at the end). The fixture server and Metro are stopped when it exits.
+# folder, printed at the end). The fixture server and Metro are stopped and the claims let go when
+# it exits.
 set -euo pipefail
 
 usage="usage: run-local.sh [light|dark|both] [full|smoke|<flow>,<flow>...] [--rebuild]"
@@ -62,17 +68,43 @@ if [ -z "${ANDROID_HOME:-}" ] || [ ! -d "${ANDROID_HOME}" ]; then
   echo "(Android Studio's default on a Mac; Settings > Languages & Frameworks > Android SDK shows yours)." >&2
   exit 1
 fi
-if [ "$(adb get-state 2>/dev/null || true)" != "device" ]; then
-  echo "No booted emulator: start one in Android Studio's Device Manager, then run this again." >&2
-  echo "With more than one device attached, choose the emulator with ANDROID_SERIAL (see adb devices)." >&2
-  exit 1
-fi
+# shellcheck source=apps/mobile/e2e/run-claims.sh
+source apps/mobile/e2e/run-claims.sh
+pids=()
+metro_port_open=""
+cleanup() {
+  for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done
+  # Metro's children outlive the bunx that started them: stop whatever listens on this run's port.
+  if [ -n "$metro_port_open" ]; then
+    local on_port
+    on_port="$(lsof -nP -ti "tcp:${METRO_PORT}" -sTCP:LISTEN 2>/dev/null || true)"
+    # shellcheck disable=SC2086 # one process id per word
+    [ -z "$on_port" ] || kill $on_port 2>/dev/null || true
+  fi
+  release_claims
+}
+trap cleanup EXIT
 
-# A fixture server left over from an earlier run would answer in place of this run's.
-if [ -n "$(lsof -nP -ti tcp:8787 -sTCP:LISTEN 2>/dev/null || true)" ]; then
-  echo "Something already listens on port 8787 (an old fixture server?): stop it, then run this again." >&2
+# The reader takes all its input (no early exit): under pipefail a reader that stops early can kill
+# adb with SIGPIPE.
+booted=()
+while IFS= read -r serial; do booted+=("$serial"); done < <(
+  adb devices | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }'
+)
+if [ "${#booted[@]}" = 0 ]; then
+  echo "No booted emulator: start one in Android Studio's Device Manager, then run this again." >&2
   exit 1
 fi
+if [ -n "${ANDROID_SERIAL:-}" ] && [[ " ${booted[*]} " != *" ${ANDROID_SERIAL} "* ]]; then
+  echo "ANDROID_SERIAL ${ANDROID_SERIAL} is not a booted emulator (see adb devices)." >&2
+  exit 1
+fi
+ANDROID_SERIAL="$(claim_device android "${ANDROID_SERIAL:-}" "${booted[@]}")"
+claims_record_device android "$ANDROID_SERIAL"
+# Every adb call from here on, this script's and run-android-flows.sh's, goes to this emulator.
+export ANDROID_SERIAL
+claim_ports
+echo "Running on ${ANDROID_SERIAL}, Metro on port ${METRO_PORT}, fixture server on ${FIXTURE_PORT}"
 
 if ! command -v maestro >/dev/null 2>&1; then
   maestro_dir="${XDG_CACHE_HOME:-$HOME/.cache}/flump/maestro-cli"
@@ -83,17 +115,18 @@ if ! command -v maestro >/dev/null 2>&1; then
 fi
 
 out="${E2E_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/flump-mobile-e2e.XXXXXX")}"
-mkdir -p "$out/logs"
+mkdir -p "$out/logs" "$out/tmp"
 
-# The fixture server's own made-up values (E12 S2a), the same as eas.json's e2e profile. No real
-# WorkOS id or address. EXPO_NO_DOTENV keeps your .env.local out of this Metro.
+# The fixture server's own made-up values (E12 S2a), as eas.json's e2e profile but on this run's
+# port. No real WorkOS id or address. EXPO_NO_DOTENV keeps your .env.local out of this Metro.
 export EXPO_NO_DOTENV=1
-export EXPO_PUBLIC_API_URL=http://10.0.2.2:8787
-export EXPO_PUBLIC_WORKOS_API_URL=http://10.0.2.2:8787
+export EXPO_PUBLIC_API_URL="http://10.0.2.2:${FIXTURE_PORT}"
+export EXPO_PUBLIC_WORKOS_API_URL="http://10.0.2.2:${FIXTURE_PORT}"
 export EXPO_PUBLIC_WORKOS_CLIENT_ID=client_e2e_fixture
 export EXPO_PUBLIC_MARKETING_URL=https://flump.example
 export EXPO_PUBLIC_WEB_APP_URL=https://app.flump.example
 
+claim_build "$root"
 echo "Building the shared packages"
 bunx turbo run build --filter=@flump/mobile^...
 
@@ -103,43 +136,29 @@ bash apps/mobile/e2e/prebuild-android.sh apps/mobile ${rebuild:+"$rebuild"}
 bun scripts/check-android-backup.ts apps/mobile/android
 
 abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
-echo "Building the debug APK for ${abi}"
-(cd apps/mobile/android && ./gradlew :app:assembleDebug -PreactNativeArchitectures="$abi")
-apk="$root/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+# A debug build loads its JavaScript from 10.0.2.2 (the computer, from the emulator) on the port it
+# is built with, 8081 unless told: the user build an emulator runs lets no adb call change either,
+# so the APK is built with this run's Metro port. The emulator can then reach no other run's Metro.
+echo "Building the debug APK for ${abi}, loading from Metro on port ${METRO_PORT}"
+(cd apps/mobile/android && ./gradlew :app:assembleDebug -PreactNativeArchitectures="$abi" \
+  -PreactNativeDevServerPort="$METRO_PORT")
+# This run's own copy: another run's build in this checkout may replace the original.
+apk="$out/app-debug.apk"
+cp "$root/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk" "$apk"
+release_build "$root"
 
-# Stops whatever listens on port 8081. Metro's children outlive the bunx that started them. Only
-# the listener: adb reverse, the emulator and DevTools hold client connections to 8081 too.
-stop_port_8081() {
-  local on_port
-  on_port="$(lsof -nP -ti tcp:8081 -sTCP:LISTEN 2>/dev/null || true)"
-  if [ -n "$on_port" ]; then
-    # shellcheck disable=SC2086 # one process id per word
-    kill $on_port 2>/dev/null || true
-    sleep 1
-  fi
-}
-
-pids=()
-cleanup() {
-  for pid in ${pids[@]+"${pids[@]}"}; do kill "$pid" 2>/dev/null || true; done
-  stop_port_8081
-}
-trap cleanup EXIT
-
-if [ -n "$(lsof -nP -ti tcp:8081 -sTCP:LISTEN 2>/dev/null || true)" ]; then
-  echo "Stopping the Metro already on port 8081"
-  stop_port_8081
-fi
-
+# Metro keeps its cache in the system temporary folder and --clear empties it: each run gets its
+# own, so one run's start cannot empty the cache another Metro is reading.
 bun apps/mobile/e2e/fixture-server/main.ts > "$out/logs/fixture-server.log" 2>&1 &
 pids+=("$!")
-(cd apps/mobile && CI=1 exec bunx expo start --port 8081 --clear) > "$out/logs/metro.log" 2>&1 &
+metro_port_open=1
+(cd apps/mobile && CI=1 TMPDIR="$out/tmp" exec bunx expo start --port "$METRO_PORT" --clear) > "$out/logs/metro.log" 2>&1 &
 pids+=("$!")
 
 up=0
 for _ in $(seq 1 90); do
-  if curl -fsS http://127.0.0.1:8787/v1/app/client-policy > /dev/null 2>&1 \
-    && curl -fsS http://127.0.0.1:8081/status 2>/dev/null | grep -q packager-status:running; then
+  if curl -fsS "http://127.0.0.1:${FIXTURE_PORT}/v1/app/client-policy" > /dev/null 2>&1 \
+    && curl -fsS "http://127.0.0.1:${METRO_PORT}/status" 2>/dev/null | grep -q packager-status:running; then
     up=1
     break
   fi
