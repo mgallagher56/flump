@@ -52,6 +52,35 @@ describe("parseBackendEnv", () => {
     expect(parseBackendEnv(PROD).NODE_ENV).toBe("production");
   });
 
+  it("needs an https bucket endpoint in production and on Railway, allows http locally", () => {
+    const plain = "http://bucket.example.invalid";
+    expect(issuesOf({ ...PROD, AWS_ENDPOINT_URL: plain })).toEqual([
+      {
+        variable: "AWS_ENDPOINT_URL",
+        problem: "must be an https URL in production and on Railway",
+      },
+    ]);
+    expect(
+      issuesOf({
+        NODE_ENV: "development",
+        RAILWAY_ENVIRONMENT: "staging",
+        AWS_ENDPOINT_URL: plain,
+      }),
+    ).toEqual([
+      {
+        variable: "AWS_ENDPOINT_URL",
+        problem: "must be an https URL in production and on Railway",
+      },
+    ]);
+    expect(
+      parseBackendEnv({ ...PROD, AWS_ENDPOINT_URL: "https://bucket.example.invalid" })
+        .AWS_ENDPOINT_URL,
+    ).toBe("https://bucket.example.invalid");
+    expect(
+      parseBackendEnv({ NODE_ENV: "development", AWS_ENDPOINT_URL: plain }).AWS_ENDPOINT_URL,
+    ).toBe(plain);
+  });
+
   it.each(PRODUCTION_REQUIRED)("fails production boot without %s, naming it", (name) => {
     const issues = issuesOf({ ...PROD, [name]: undefined });
     expect(issues).toHaveLength(1);

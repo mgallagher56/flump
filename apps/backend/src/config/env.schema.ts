@@ -189,6 +189,8 @@ const backendEnvSchema = z.looseObject({
 
   // Receipt storage (Railway Buckets, S3-compatible). Required in production and on Railway
   // (ReceiptStorageNotConfiguredError); without them elsewhere, receipts go to RECEIPT_STORAGE_DIR.
+  // http is allowed for a local S3 stand-in only: production and Railway need https
+  // (bucketEndpointIssue).
   AWS_ENDPOINT_URL: url(HTTP),
   AWS_ACCESS_KEY_ID: text(),
   AWS_SECRET_ACCESS_KEY: text(),
@@ -307,6 +309,27 @@ function nameKeyringIssue(env: Raw): EnvIssue | undefined {
   }
 }
 
+/** NODE_ENV=production or any Railway environment (the same test as isProductionLike). */
+const isProductionLikeEnv = (env: Raw): boolean =>
+  isProduction(env) || (env.RAILWAY_ENVIRONMENT?.trim() ?? "") !== "";
+
+/**
+ * Receipts travel to the bucket in the clear at the transport layer only if the endpoint is http,
+ * so production and Railway refuse anything but https. A malformed URL is the schema's issue.
+ */
+function bucketEndpointIssue(env: Raw): EnvIssue | undefined {
+  const endpoint = env.AWS_ENDPOINT_URL?.trim() ?? "";
+  if (endpoint === "" || !isProductionLikeEnv(env) || !URL.canParse(endpoint)) {
+    return undefined;
+  }
+  return new URL(endpoint).protocol === "https:"
+    ? undefined
+    : {
+        variable: "AWS_ENDPOINT_URL",
+        problem: "must be an https URL in production and on Railway",
+      };
+}
+
 function productionIssues(env: Raw): Array<EnvIssue> {
   if (!isProduction(env)) {
     return [];
@@ -359,6 +382,10 @@ export function parseBackendEnv(env: Raw): BackendEnv {
   const nameIssue = nameKeyringIssue(env);
   if (nameIssue) {
     issues.push(nameIssue);
+  }
+  const endpointIssue = bucketEndpointIssue(env);
+  if (endpointIssue) {
+    issues.push(endpointIssue);
   }
   if (issues.length > 0 || !result.success) {
     throw new EnvValidationError(issues);
