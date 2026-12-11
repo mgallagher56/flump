@@ -412,12 +412,22 @@ export function decryptReceiptData(
 /**
  * The binary receipt envelope (receipts in object storage): one format byte, the key version as a
  * 16-bit big-endian number, the 12-byte IV, the 16-byte GCM tag, then the raw ciphertext. Same
- * AES-256-GCM, the same receipt keyring and the same record id AAD as `encryptReceiptData`, but no
- * hex or base64, so a stored receipt is its own size plus 31 bytes.
+ * AES-256-GCM and the same receipt keyring as `encryptReceiptData`, but no hex or base64, so a stored
+ * receipt is its own size plus 31 bytes. The AAD is domain-separated from the text format
+ * (`receipt-bytes:v1:<recordId>`) and also covers the format byte, the key version and the IV, so
+ * a text-format ciphertext can never be passed off as a binary one and the header cannot be edited.
  */
 const RECEIPT_BYTES_FORMAT = 0x01;
 const RECEIPT_BYTES_HEADER_LENGTH = 1 + 2 + IV_LENGTH + AUTH_TAG_LENGTH;
 const MAX_BINARY_KEY_VERSION = 0xff_ff;
+
+/** Associated data for a binary receipt envelope: the domain, the record id and the header bytes. */
+function receiptBytesAad(recordId: string, header: Uint8Array): Buffer {
+  if (!recordId) {
+    throw new Error("Receipt record id is required for AAD binding.");
+  }
+  return Buffer.concat([Buffer.from(`receipt-bytes:v1:${recordId}`, "utf8"), header]);
+}
 
 /** Bytes a binary receipt envelope adds to the plaintext. */
 export const RECEIPT_BYTES_OVERHEAD = RECEIPT_BYTES_HEADER_LENGTH;
@@ -435,13 +445,14 @@ export function encryptReceiptBytes(
   }
   const key = keyForVersion(ring, version);
   const iv = randomBytes(IV_LENGTH);
+  const prefix = Buffer.alloc(3);
+  prefix.writeUInt8(RECEIPT_BYTES_FORMAT, 0);
+  prefix.writeUInt16BE(version, 1);
+  const aad = receiptBytesAad(recordId, Buffer.concat([prefix, iv]));
   const cipher = createCipheriv(ALGORITHM, key, iv, { authTagLength: AUTH_TAG_LENGTH });
-  cipher.setAAD(Buffer.from(receiptAad(recordId), "utf8"));
+  cipher.setAAD(aad);
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  const header = Buffer.alloc(3);
-  header.writeUInt8(RECEIPT_BYTES_FORMAT, 0);
-  header.writeUInt16BE(version, 1);
-  return Buffer.concat([header, iv, cipher.getAuthTag(), ciphertext]);
+  return Buffer.concat([prefix, iv, cipher.getAuthTag(), ciphertext]);
 }
 
 /**
@@ -453,7 +464,9 @@ export function decryptReceiptBytes(
   recordId: string,
   keyring?: BankingKeyring,
 ): Buffer {
-  const aad = receiptAad(recordId);
+  if (!recordId) {
+    throw new Error("Receipt record id is required for AAD binding.");
+  }
   const blob = Buffer.from(envelope.buffer, envelope.byteOffset, envelope.byteLength);
   if (blob.length < RECEIPT_BYTES_HEADER_LENGTH || blob.readUInt8(0) !== RECEIPT_BYTES_FORMAT) {
     throw new Error("Receipt is not in the binary encrypted format.");
@@ -469,7 +482,7 @@ export function decryptReceiptBytes(
     const decipher = createDecipheriv(ALGORITHM, keyForVersion(ring, version), iv, {
       authTagLength: AUTH_TAG_LENGTH,
     });
-    decipher.setAAD(Buffer.from(aad, "utf8"));
+    decipher.setAAD(receiptBytesAad(recordId, blob.subarray(0, 3 + IV_LENGTH)));
     decipher.setAuthTag(tag);
     return Buffer.concat([
       decipher.update(blob.subarray(RECEIPT_BYTES_HEADER_LENGTH)),
