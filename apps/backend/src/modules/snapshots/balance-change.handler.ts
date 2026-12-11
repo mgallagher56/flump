@@ -24,11 +24,17 @@ import { memoOverSet } from "../../changes/set-memo";
 import type { SetMemo } from "../../changes/set-memo";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
-import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
+import type {
+  JsonObject,
+  JsonValue,
+  StagedChange,
+  UndoEntry,
+} from "../../entities/import-batch.entity";
 import {
   addBalancesIn,
   deleteBalancesIn,
   findBalances,
+  lockBalanceAccountsIn,
   revertBalancesIn,
   updateBalancesIn,
 } from "./balance-batch-writes";
@@ -83,6 +89,17 @@ const AddUndo = z.strictObject({
   balanceBefore: BalanceText,
   balanceAfter: BalanceText.optional(),
 });
+
+/**
+ * The account of a staged balance change: an add's from its fields, an edit's or delete's from
+ * its target as staged. Lower case, as staging keys an account's own changes: an id the agent sent
+ * in capitals still names the same account.
+ */
+function accountOf(change: StagedChange): string | null {
+  const source = change.action === "add" ? change.fields : change.prior;
+  const accountId = source?.accountId;
+  return typeof accountId === "string" ? accountId.toLowerCase() : null;
+}
 
 /** The account and month of a staged add, the account id in lower case, or null. */
 function addKey(change: StagedChange): string | null {
@@ -545,6 +562,50 @@ const readBalanceSet = (scope: ChangeScope, change: StagedChange) =>
     },
   );
 
+/**
+ * Every account a commit's balance changes or an undo's balance entries write: an add's account,
+ * an edit's or delete's target's account, an undo snapshot's account, and the account of the value
+ * an add's undo removes (read in one query). Data that does not parse names no account: its write
+ * locks nothing, or is kept.
+ */
+async function accountsWritten(
+  em: EntityManager,
+  userId: string,
+  records: { changes: ReadonlyArray<StagedChange> } | { entries: ReadonlyArray<UndoEntry> },
+): Promise<Array<string>> {
+  const ids: Array<string> = [];
+  const added: Array<number> = [];
+  if ("changes" in records) {
+    for (const change of records.changes) {
+      const accountId = change.kind === "balance" ? accountOf(change) : null;
+      if (accountId) {
+        ids.push(accountId);
+      }
+    }
+  } else {
+    for (const entry of records.entries) {
+      if (entry.kind !== "balance") {
+        continue;
+      }
+      if (entry.action === "add") {
+        if (isBalanceId(entry.targetId)) {
+          added.push(Number(entry.targetId));
+        }
+        continue;
+      }
+      const snapshot = BalanceRef.safeParse(entry.snapshot);
+      if (snapshot.success) {
+        ids.push(snapshot.data.accountId.toLowerCase());
+      }
+    }
+  }
+  const values = await findBalances(em, userId, added);
+  return [...ids, ...[...values.values()].map((row) => row.accountId)];
+}
+
+/** The account an edit's or delete's undo snapshot names. */
+const BalanceRef = z.object({ accountId: Uuid });
+
 /** Account names for the review page, read once per account per review (keyed on the call). */
 const namesByCall = new WeakMap<ChangeCall, Map<string, Promise<string | null>>>();
 
@@ -590,11 +651,8 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   isTargetId: isBalanceId,
 
   parentOf(change) {
-    const source = change.action === "add" ? change.fields : change.prior;
-    const accountId = source?.accountId;
-    // Lower case, as staging keys an account's own changes: an id the agent sent in capitals
-    // still names the same account.
-    return typeof accountId === "string" ? { kind: "account", id: accountId.toLowerCase() } : null;
+    const accountId = accountOf(change);
+    return accountId === null ? null : { kind: "account", id: accountId };
   },
 
   async listIds(em, userId) {
@@ -720,28 +778,33 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
 
   // The batch forms of applyAdd, applyEdit and applyDelete below: the same rules, checked under
   // the same account locks, in a few statements for a whole run (balance-batch-writes.ts).
-  async applyAdds(em, userId, adds) {
+  async applyAdds(em, userId, adds, { now }) {
     const added = await addBalancesIn(
       em,
       userId,
       adds.map(({ fields }) => fields),
       {
-        refuse: (account, month) =>
-          isBankMonthLocked(month, account.connectionId !== null) ? bankMonthLockedError() : null,
+        now,
+        // The commit's clock, the one the month window of the same write reads.
+        refuse: (account, month, at) =>
+          isBankMonthLocked(month, account.connectionId !== null, at)
+            ? bankMonthLockedError()
+            : null,
       },
     );
     return added.map(({ id, updatedAt, move }) => ({ id, updatedAt, undo: { ...move } }));
   },
 
-  async applyEdits(em, userId, edits) {
+  async applyEdits(em, userId, edits, { now }) {
     const edited = await updateBalancesIn(
       em,
       userId,
       edits.map(({ id, fields, expected }) => ({ id: Number(id), value: fields.value, expected })),
       {
+        now,
         // Only an agent's edit comes here, so the bank month rule holds (see applyEdit).
-        refuse: (account, row) =>
-          isBankMonthLocked(monthKey(row), account.connectionId !== null)
+        refuse: (account, row, at) =>
+          isBankMonthLocked(monthKey(row), account.connectionId !== null, at)
             ? bankMonthLockedError()
             : null,
       },
@@ -760,6 +823,10 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
       { refuse: (account) => (account.connectionId ? bankConnectedError() : null) },
     );
     return deleted.map(({ stored, move, moved }) => ({ snapshot: { ...stored, ...move }, moved }));
+  },
+
+  async lockForWrites(em, userId, records) {
+    await lockBalanceAccountsIn(em, userId, await accountsWritten(em, userId, records));
   },
 
   async revertBatch(em, userId, entries) {

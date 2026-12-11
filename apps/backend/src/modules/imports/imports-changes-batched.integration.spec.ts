@@ -1,9 +1,11 @@
 import "reflect-metadata";
 import { etagFor } from "@flump/api-contract";
-import { ConflictException } from "@nestjs/common";
+import { ConflictException, Logger as NestLogger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager, Logger } from "typeorm";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
+import { ChangeBatchRefusal, changeRefusalOf } from "../../changes/change-handler";
 import type { ChangeHandlers } from "../../changes/change-registry";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import type { JsonValue, StagedChange, UndoEntry } from "../../entities/import-batch.entity";
@@ -116,8 +118,83 @@ const changeSet = (seeded: Seeded): Array<StagedRow> => {
     add("empty-feb", "Empty", "2023-02", 20),
     edit("typed-mar", "Typed:2020-03", 350),
     remove("typed-delete-feb", "Typed delete:2020-02"),
+    // 600 to 500 and back to 600: the balance ends where it started, but moved twice.
+    add("netzero-add-feb", "Netzero add", "2021-02", 500),
+    add("netzero-add-mar", "Netzero add", "2021-03", 600),
+    remove("netzero-delete-mar", "Netzero delete:2021-03"),
+    remove("netzero-delete-feb", "Netzero delete:2021-02"),
   ];
 };
+
+/**
+ * Handlers whose first balance write (batched or one value) runs `act` first, in the commit's
+ * transaction: another request's write landing after every check of the commit has passed.
+ */
+const beforeFirstBalanceWrite = (
+  handlers: ChangeHandlers,
+  act: (em: EntityManager) => Promise<void>,
+): ChangeHandlers => {
+  const balance = handlers.balance;
+  let done = false;
+  const once = async (em: EntityManager) => {
+    if (!done) {
+      done = true;
+      await act(em);
+    }
+  };
+  return {
+    ...handlers,
+    balance: {
+      ...balance,
+      async applyAdd(em, userId, fields) {
+        await once(em);
+        return balance.applyAdd(em, userId, fields);
+      },
+      async applyEdit(em, userId, id, fields, expected) {
+        await once(em);
+        return balance.applyEdit(em, userId, id, fields, expected);
+      },
+      async applyDelete(em, userId, id, expected) {
+        await once(em);
+        return balance.applyDelete(em, userId, id, expected);
+      },
+      ...(balance.applyAdds && {
+        async applyAdds(em, userId, adds, context) {
+          await once(em);
+          return must(balance.applyAdds, "applyAdds")(em, userId, adds, context);
+        },
+      }),
+      ...(balance.applyEdits && {
+        async applyEdits(em, userId, edits, context) {
+          await once(em);
+          return must(balance.applyEdits, "applyEdits")(em, userId, edits, context);
+        },
+      }),
+      ...(balance.applyDeletes && {
+        async applyDeletes(em, userId, deletes, context) {
+          await once(em);
+          return must(balance.applyDeletes, "applyDeletes")(em, userId, deletes, context);
+        },
+      }),
+    },
+  };
+};
+
+/** Connects the account to a bank, in the caller's transaction. */
+const connect = async (em: EntityManager, userId: string, accountId: string): Promise<void> => {
+  const [connection] = await em.query(
+    `INSERT INTO bank_connections (user_id, institution_id)
+     VALUES ($1, 'test-bank-' || gen_random_uuid()) RETURNING id`,
+    [userId],
+  );
+  await em.query(`UPDATE accounts SET connection_id = $1 WHERE id = $2`, [
+    connection.id,
+    accountId,
+  ]);
+};
+
+/** A statement refused because a row it would lock is locked (55P03, under NOWAIT). */
+const LockNotAvailable = z.object({ driverError: z.object({ code: z.literal("55P03") }) });
 
 /** The queries of the last inTransaction call. */
 let queries = 0;
@@ -147,6 +224,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   () => {
     let ds: DataSource;
     const counter = new QueryCounter();
+    const warn = vi.spyOn(NestLogger.prototype, "warn");
 
     beforeEach(async () => {
       assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
@@ -234,6 +312,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           months: [
             [2020, 1, 100],
             [2020, 2, 200],
+          ],
+        },
+        // Balances a run moves away and back (600, 500, 600), which still moves their versions.
+        { name: "Netzero add", type: "Saving", balance: 600, months: [[2021, 1, 600]] },
+        {
+          name: "Netzero delete",
+          type: "Saving",
+          balance: 600,
+          months: [
+            [2021, 1, 600],
+            [2021, 2, 500],
+            [2021, 3, 600],
           ],
         },
       ];
@@ -437,15 +527,23 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // type change re-signs its months negative, and the February edit stores 222 as -222; March
       // (-300) stays its newest. Empty: February 2023 (20) is its newest month.
       // Typed: its March edit (350) is its newest month. Typed delete: January (100) is left.
+      // Netzero add: February 2021 (500), then March (600), its newest. Netzero delete: March
+      // goes (February's 500 is the newest), then February (January's 600).
       expect(committed.accounts.map((a) => [a.name, a.balance])).toEqual([
         ["Empty", "20.00"],
         ["Loan", "-4200.00"],
+        ["Netzero add", "600.00"],
+        ["Netzero delete", "600.00"],
         ["Retype", "-300.00"],
         ["Saver", "2100.00"],
         ["Second", "400.00"],
         ["Typed", "350.00"],
         ["Typed delete", "100.00"],
       ]);
+      // Back at 600, but each moved twice on the way, so its version moved (as one at a time).
+      expect(
+        committed.accounts.filter((a) => a.name.startsWith("Netzero")).map((a) => a.moved),
+      ).toEqual([true, true]);
       // The add's undo keeps the balance before it and after: adds commit first, so Saver's
       // first add found the balance saved since its newest month (900) and left February 2021's
       // 2,100. The December edit after it then left the balance at 2,100 (February 2021 stays
@@ -471,8 +569,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       // The batch undo ran, and did not fall back to one value at a time.
       expect(batchedRevertQueries).toBeLessThan(queries / 2);
       expect(batchedRevert).toEqual(oneRevert);
-      // Every change goes back: 5 adds removed, 11 edits and deletes restored (with the type).
-      expect(batchedRevert).toEqual({ restored: 11, removed: 5, kept: 0 });
+      // Every change goes back: 7 adds removed, 13 edits and deletes restored (with the type).
+      expect(batchedRevert).toEqual({ restored: 13, removed: 7, kept: 0 });
       const reverted = await state(BATCHED_USER, batchedSeed);
       expect(reverted).toEqual(await state(ONE_BY_ONE_USER, oneSeed));
       // Each balance is back where it was, Saver's, Typed's and Typed delete's at the balance
@@ -480,6 +578,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(reverted.accounts.map((a) => [a.name, a.balance])).toEqual([
         ["Empty", "75.00"],
         ["Loan", "-5000.00"],
+        ["Netzero add", "600.00"],
+        ["Netzero delete", "600.00"],
         ["Retype", "300.00"],
         ["Saver", "900.00"],
         ["Second", "600.00"],
@@ -528,8 +628,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         must(oneByOne, "one by one").undoQueries / 2,
       );
       // Kept: Saver's March edit, Empty's January add, Second's June delete (the month is taken).
-      // 11 edits and deletes less 2 kept are restored; 5 adds less 1 kept are removed.
-      expect(batched?.counts).toEqual({ restored: 9, removed: 4, kept: 3 });
+      // 13 edits and deletes less 2 kept are restored; 7 adds less 1 kept are removed.
+      expect(batched?.counts).toEqual({ restored: 11, removed: 6, kept: 3 });
       const values = must(batched, "batched").state.values;
       expect(values.find((v) => v.key === "Saver:2020-03")?.value).toBe("444.00");
       expect(values.find((v) => v.key === "Empty:2023-01")?.value).toBe("11.00");
@@ -619,6 +719,365 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(results[0]).toMatchObject({
         conflicts: [{ ref: "loan-aug", code: "bank_month_locked" }],
       });
+    });
+
+    /**
+     * Commits the change set for both users, with `act` run in the commit's transaction just
+     * before its first balance write, and returns each user's refusal.
+     */
+    const raceAtFirstWrite = async (
+      act: (em: EntityManager, userId: string, seeded: Seeded) => Promise<void>,
+    ) => {
+      const responses = [];
+      for (const [userId, handlers] of [
+        [BATCHED_USER, CHANGE_HANDLERS_FOR_TESTS],
+        [ONE_BY_ONE_USER, ONE_BY_ONE],
+      ] as const) {
+        const seeded = await seed(userId);
+        const staged = await stage(userId, changeSet(seeded));
+        const before = await state(userId, seeded);
+        const raced = beforeFirstBalanceWrite(handlers, (em) => act(em, userId, seeded));
+        const error = await caught(
+          inTransaction(userId, (m) => applyChanges(raced, m, userId, staged)),
+          ConflictException,
+        );
+        // Nothing saved, the raced write with it (it ran in the commit's transaction).
+        expect(await state(userId, seeded)).toEqual(before);
+        responses.push(error.getResponse());
+      }
+      expect(responses[0]).toEqual(responses[1]);
+      return responses[0];
+    };
+
+    it("refuses at the write an edit of a past month of an account connected since the checks", async () => {
+      // Second has edits and deletes but no add: its January edit is its first write.
+      const response = await raceAtFirstWrite((em, userId, seeded) =>
+        connect(em, userId, must(seeded.accounts.get("Second"), "Second")),
+      );
+      expect(response).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "second-jan", code: "bank_month_locked" }],
+      });
+    });
+
+    it("refuses at the write a delete of a value of an account connected since the checks", async () => {
+      // Typed delete has one delete and nothing else.
+      const response = await raceAtFirstWrite((em, userId, seeded) =>
+        connect(em, userId, must(seeded.accounts.get("Typed delete"), "Typed delete")),
+      );
+      expect(response).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "typed-delete-feb", code: "bank_connected" }],
+      });
+    });
+
+    it("refuses at the write an add for a month recorded since the checks, never replacing it", async () => {
+      // A check-in records Saver's February 2021 after the commit's checks found it free.
+      const response = await raceAtFirstWrite(async (em, userId, seeded) => {
+        await em.query(
+          `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+           VALUES ($1, $2, 2021, 2, 2050, '2021-02-28', 'manual')`,
+          [must(seeded.accounts.get("Saver"), "Saver"), userId],
+        );
+      });
+      expect(response).toMatchObject({
+        code: "import_conflict",
+        conflicts: [{ ref: "saver-feb-21", code: "month_recorded" }],
+      });
+    });
+
+    it("reads the bank month rule on the commit's clock, the one its writes use", async () => {
+      const seeded = await seed(BATCHED_USER);
+      const saver = must(seeded.accounts.get("Saver"), "Saver");
+      const march = must(seeded.values.get("Saver:2020-03"), "Saver:2020-03");
+      await inTransaction(BATCHED_USER, async (m) => {
+        await connect(m, BATCHED_USER, saver);
+        // A commit whose clock reads March 2020: March is the connected account's current month,
+        // so the rule lets the add and the edit of it through, whatever the machine's clock says.
+        const context = { now: new Date("2020-03-15T12:00:00.000Z") };
+        await m.query(`DELETE FROM account_details WHERE id = $1`, [march.id]);
+        const added = await must(balanceHandler.applyAdds, "applyAdds")(
+          m,
+          BATCHED_USER,
+          [{ fields: { accountId: saver, month: "2020-03", value: 321 } }],
+          context,
+        );
+        expect(added).toHaveLength(1);
+        const [row] = await m.query(
+          `SELECT id, updated_at AS "updatedAt" FROM account_details
+                                       WHERE account_id = $1 AND year = 2020 AND month = 3`,
+          [saver],
+        );
+        const edited = await must(balanceHandler.applyEdits, "applyEdits")(
+          m,
+          BATCHED_USER,
+          [{ id: String(row.id), fields: { value: 322 }, expected: row.updatedAt }],
+          context,
+        );
+        expect(edited).toHaveLength(1);
+        // February 2020 is a past month on that clock: refused.
+        const error = await caught(
+          must(balanceHandler.applyEdits, "applyEdits")(
+            m,
+            BATCHED_USER,
+            [
+              {
+                id: String(must(seeded.values.get("Saver:2020-02"), "Feb").id),
+                fields: { value: 1 },
+                expected: must(seeded.values.get("Saver:2020-02"), "Feb").updatedAt,
+              },
+            ],
+            context,
+          ),
+          ChangeBatchRefusal,
+        );
+        expect(changeRefusalOf(error.refusal)).toBe("bank_month_locked");
+      });
+    });
+
+    it("locks every account the balance writes touch before the first of them", async () => {
+      const seeded = await seed(BATCHED_USER);
+      const staged = await stage(BATCHED_USER, changeSet(seeded));
+      // From another connection, without waiting: which accounts the commit holds by then.
+      const held: Array<string> = [];
+      const probe = beforeFirstBalanceWrite(CHANGE_HANDLERS_FOR_TESTS, async () => {
+        for (const [name, id] of seeded.accounts) {
+          try {
+            await ds.query(`SELECT id FROM accounts WHERE id = $1 FOR UPDATE NOWAIT`, [id]);
+          } catch (error_) {
+            if (LockNotAvailable.safeParse(error_).success) {
+              held.push(name);
+            }
+          }
+        }
+      });
+      await inTransaction(BATCHED_USER, (m) => applyChanges(probe, m, BATCHED_USER, staged));
+      // Every account is locked before the first balance batch (the adds) runs, those only
+      // the edit and delete batches write (Second, Typed, Typed delete, Netzero delete) too.
+      expect(held.sort()).toEqual([...seeded.accounts.keys()].sort());
+    });
+
+    it("reports the account move of the first delete that moves a balance, as one value at a time", async () => {
+      const results = [];
+      for (const [userId, batched] of [
+        [BATCHED_USER, true],
+        [ONE_BY_ONE_USER, false],
+      ] as const) {
+        const seeded = await seed(userId);
+        const value = (key: string) => must(seeded.values.get(key), key);
+        // March (600) then February (500): the balance goes 600, 500, 600.
+        const deletes = [value("Netzero delete:2021-03"), value("Netzero delete:2021-02")].map(
+          (row) => ({ id: String(row.id), expected: row.updatedAt }),
+        );
+        const moved = await inTransaction(userId, async (m) => {
+          if (batched) {
+            const deleted = await must(balanceHandler.applyDeletes, "applyDeletes")(
+              m,
+              userId,
+              deletes,
+              { now: new Date() },
+            );
+            return deleted.map((one) => one.moved ?? []);
+          }
+          const out = [];
+          for (const one of deletes) {
+            out.push(
+              (await balanceHandler.applyDelete(m, userId, one.id, one.expected)).moved ?? [],
+            );
+          }
+          return out;
+        });
+        const accountId = must(seeded.accounts.get("Netzero delete"), "Netzero delete");
+        const [after]: Array<{ updatedAt: Date }> = await ds.query(
+          `SELECT updated_at AS "updatedAt" FROM accounts WHERE id = $1`,
+          [accountId],
+        );
+        const seededVersion = must(seeded.accountVersions.get("Netzero delete"), "version");
+        results.push(
+          moved.map((records) =>
+            records.map((record) => ({
+              kind: record.kind,
+              account: record.id === accountId,
+              fromSeed: record.from.getTime() === seededVersion.getTime(),
+              toAfter: record.to.getTime() === must(after, "after").updatedAt.getTime(),
+            })),
+          ),
+        );
+      }
+      expect(results[0]).toEqual(results[1]);
+      // The first delete moved the account from its seeded version to the commit's; the second
+      // moved the balance back, from the version the first left, which is no move to report.
+      expect(results[0]).toEqual([
+        [{ kind: "account", account: true, fromSeed: true, toAfter: true }],
+        [],
+      ]);
+    });
+
+    /** The warnings the undo logged for a batch it undid one entry at a time instead. */
+    const fallbacks = () =>
+      warn.mock.calls.map(([message]) => String(message)).filter((m) => m.includes("batch undo"));
+
+    /**
+     * Commits the change set for both users, runs `since` (what happened between the commit and
+     * the undo), then undoes it. Returns each user's
+     * counts and state, and the batch undo's fallback warnings.
+     */
+    const undoBoth = async (
+      since: (userId: string, seeded: Seeded, undo: Array<UndoEntry>) => Promise<void>,
+    ) => {
+      const results = [];
+      for (const [userId, handlers] of [
+        [BATCHED_USER, CHANGE_HANDLERS_FOR_TESTS],
+        [ONE_BY_ONE_USER, ONE_BY_ONE],
+      ] as const) {
+        const seeded = await seed(userId);
+        const staged = await stage(userId, changeSet(seeded));
+        const undo = await inTransaction(userId, (m) => applyChanges(handlers, m, userId, staged));
+        await since(userId, seeded, undo);
+        warn.mockClear();
+        const counts = await inTransaction(userId, (m) => revertChanges(handlers, m, userId, undo));
+        results.push({ counts, state: await state(userId, seeded), fallbacks: fallbacks() });
+      }
+      const [batched, oneByOne] = results;
+      expect(batched?.counts).toEqual(oneByOne?.counts);
+      expect(batched?.state).toEqual(oneByOne?.state);
+      return { batched: must(batched, "batched"), oneByOne: must(oneByOne, "one by one") };
+    };
+
+    it("undoes one entry at a time, with a warning, when a statement of the batch writes fewer values than read", async () => {
+      // A trigger keeps Saver's added February 2021 (2,100) from being deleted, as a value saved
+      // again between the batch's read and its delete would: the batch's delete removes one value
+      // fewer than it read, and only the one-value undo can decide that value.
+      const { batched } = await undoBoth(async () => {
+        await ds.query(
+          `CREATE OR REPLACE FUNCTION keep_saver_feb() RETURNS trigger LANGUAGE plpgsql AS $$
+           BEGIN
+             IF OLD.year = 2021 AND OLD.month = 2 AND OLD.value = 2100 THEN
+               RETURN NULL;
+             END IF;
+             RETURN OLD;
+           END $$`,
+        );
+        await ds.query(
+          `CREATE OR REPLACE TRIGGER keep_saver_feb BEFORE DELETE ON account_details
+             FOR EACH ROW EXECUTE FUNCTION keep_saver_feb()`,
+        );
+      });
+      // The batch rolled back, and one at a time undid every entry, with the counts and state of
+      // one value at a time: 7 adds removed, 13 edits and deletes restored. (The one-value undo
+      // claims the value, then deletes it, so it counts the add removed though the trigger kept
+      // the row; without a trigger nothing can stop a delete of a claimed row.)
+      expect(batched.counts).toEqual({ restored: 13, removed: 7, kept: 0 });
+      // The warning names the error's class only, never a value.
+      expect(batched.fallbacks).toEqual([
+        "A batch undo of 19 balance entries fell back to one at a time (ChangeBatchFallback)",
+      ]);
+      expect(batched.state.values.find((v) => v.key === "Saver:2021-02")?.value).toBe("2100.00");
+    });
+
+    it("fails the undo on an error that is not one the one-entry undo decides", async () => {
+      const seeded = await seed(BATCHED_USER);
+      const staged = await stage(BATCHED_USER, changeSet(seeded));
+      const undo = await inTransaction(BATCHED_USER, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, BATCHED_USER, staged),
+      );
+      const faulty: ChangeHandlers = {
+        ...CHANGE_HANDLERS_FOR_TESTS,
+        balance: {
+          ...balanceHandler,
+          async revertBatch() {
+            throw new TypeError("a fault in the batch code");
+          },
+        },
+      };
+      warn.mockClear();
+      const error = await caught(
+        inTransaction(BATCHED_USER, (m) => revertChanges(faulty, m, BATCHED_USER, undo)),
+        TypeError,
+      );
+      expect(error.message).toBe("a fault in the batch code");
+      expect(fallbacks()).toEqual([]);
+      // The undo rolled back whole: every committed value is still there.
+      const committed = await state(BATCHED_USER, seeded);
+      expect(committed.accounts.find((a) => a.name === "Saver")?.balance).toBe("2100.00");
+    });
+
+    it("keeps, on undo, each value whose sign the account's type now refuses", async () => {
+      const { batched } = await undoBoth(async (_userId, seeded) => {
+        // Second becomes a loan since the commit: its months and balance are stored negative,
+        // with their versions unchanged.
+        const id = must(seeded.accounts.get("Second"), "Second");
+        await ds.transaction(async (m) => {
+          await m.query(`UPDATE accounts SET type = 'Loan', balance = -balance WHERE id = $1`, [
+            id,
+          ]);
+          await m.query(`UPDATE account_details SET value = -value WHERE account_id = $1`, [id]);
+        });
+      });
+      // Second's January edit (100) and its June and May deletes (600, 500) would go back
+      // positive on a loan: kept. The other 10 edits and deletes are restored, the 7 adds removed.
+      expect(batched.counts).toEqual({ restored: 10, removed: 7, kept: 3 });
+      expect(batched.fallbacks).toEqual([]);
+      const second = batched.state.values.filter((v) => v.key.startsWith("Second:"));
+      // January to April as the commit left them, negated: -10 (the edit), -200, -300, -400.
+      expect(second.map((v) => [v.key, v.value])).toEqual([
+        ["Second:2021-01", "-10.00"],
+        ["Second:2021-02", "-200.00"],
+        ["Second:2021-03", "-300.00"],
+        ["Second:2021-04", "-400.00"],
+      ]);
+    });
+
+    it("keeps, on undo, a deleted value whose id another user's value has taken", async () => {
+      const { batched } = await undoBoth(async (userId, _seeded, undo) => {
+        // Another user's value holds the id of Second's deleted June by undo time.
+        const june = must(
+          undo.find((entry) => entry.ref === "second-jun"),
+          "second-jun",
+        );
+        const [other] = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           VALUES ($1, 'Other', 'Saving', 1, 'GBP') RETURNING id`,
+          [`other-of-${userId}`],
+        );
+        await ds.query(
+          `INSERT INTO account_details (id, account_id, user_id, year, month, value, as_of_date, source)
+           VALUES ($1, $2, $3, 2021, 6, 1, '2021-06-30', 'manual')`,
+          [Number(june.targetId), other.id, `other-of-${userId}`],
+        );
+      });
+      // Second's June is kept; everything else goes back.
+      expect(batched.counts).toEqual({ restored: 12, removed: 7, kept: 1 });
+      // The batch saw the id taken itself, without a failed insert to fall back from.
+      expect(batched.fallbacks).toEqual([]);
+      expect(batched.state.values.some((v) => v.key === "Second:2021-06")).toBe(false);
+    });
+
+    it("undoes an add kept before the balance after it was recorded, as one value at a time", async () => {
+      const { batched } = await undoBoth(async (_userId, _seeded, undo) => {
+        // The entries as an undo from before balanceAfter was kept holds them.
+        for (const entry of undo) {
+          const snapshot = entry.snapshot;
+          if (
+            entry.action === "add" &&
+            snapshot !== null &&
+            typeof snapshot === "object" &&
+            !Array.isArray(snapshot)
+          ) {
+            entry.snapshot = Object.fromEntries(
+              Object.entries(snapshot).filter(([key]) => key !== "balanceAfter"),
+            );
+          }
+        }
+      });
+      expect(batched.counts).toEqual({ restored: 13, removed: 7, kept: 0 });
+      expect(batched.fallbacks).toEqual([]);
+      // Empty's two adds go, leaving no month: its balance still holds January's 10, the value
+      // the last add removed, so it goes back to the 75 kept before the add. Saver keeps months,
+      // so its balance follows the newest (December's 1,200 put back), not the 900 kept.
+      const balances = new Map(batched.state.accounts.map((a) => [a.name, a.balance]));
+      expect(balances.get("Empty")).toBe("75.00");
+      expect(balances.get("Saver")).toBe("1200.00");
     });
   },
 );

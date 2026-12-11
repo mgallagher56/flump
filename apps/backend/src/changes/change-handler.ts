@@ -146,6 +146,24 @@ export class ChangeBatchRefusal extends Error {
   }
 }
 
+/**
+ * A batch undo that met something only the one-entry undo decides (a value changed while the
+ * batch ran, so a statement wrote fewer values than it planned; an undo entry that names another
+ * month than its value). The undo rolls the batch back and undoes its entries one at a time (see
+ * ChangeHandler.revertBatch). Any other error from a batch is a fault and is thrown on.
+ */
+export class ChangeBatchFallback extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ChangeBatchFallback";
+  }
+}
+
+/** What a commit hands every batch hook: the one clock reading its rules and writes use. */
+export interface BatchContext {
+  now: Date;
+}
+
 /** An add as a batch hook takes it. */
 interface BatchAdd<Add> {
   fields: Add;
@@ -302,34 +320,58 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   ): Promise<void>;
   /**
    * Optional batch forms of applyAdd, applyEdit and applyDelete, for kinds a change set can hold
-   * thousands of (month-end balances). The commit hands a run of consecutive changes of this kind
-   * and action, in commit order, and the hook returns, in the same order, exactly what the
-   * one-record write would have returned for each, saved through the same domain rules, in a few
-   * statements. A change the one-record writes would have refused is refused with
-   * ChangeBatchRefusal: the first such change in order, with the error its write would throw.
-   * Without a hook, the commit calls the one-record write for each change.
+   * thousands of (month-end balances). The commit hands every change of this kind and action at
+   * its commitOrder as one run, in the order staged (it saves them together, before the other
+   * kinds' changes of that order and action: see `orderForCommit` in changes.service-helpers.ts),
+   * and the hook returns, in the same order, exactly what the one-record write would have
+   * returned for each, saved through the same domain rules, in a few statements, at `context.now`.
+   * A change the one-record writes would have refused is refused with ChangeBatchRefusal: the
+   * first such change in order, with the error its write would throw. Without a hook, the commit
+   * calls the one-record write for each change.
+   *
+   * Because the commit moves these changes ahead of other kinds' changes of the same order and
+   * action, a kind with a batch hook must neither read nor write, in any write or undo, a record
+   * or column that another kind at its commitOrder writes or reads (for balances: month-end values
+   * and the account's balance and version, which no other kind at order 0 touches).
    */
   applyAdds?(
     em: EntityManager,
     userId: string,
     adds: ReadonlyArray<BatchAdd<Add>>,
+    context: BatchContext,
   ): Promise<Array<{ id: string; updatedAt: Date; undo?: JsonObject }>>;
   applyEdits?(
     em: EntityManager,
     userId: string,
     edits: ReadonlyArray<BatchEdit<Edit>>,
+    context: BatchContext,
   ): Promise<Array<{ updatedAt: Date; moved?: ReadonlyArray<MovedRecord>; undo?: JsonObject }>>;
   applyDeletes?(
     em: EntityManager,
     userId: string,
     deletes: ReadonlyArray<BatchDelete>,
+    context: BatchContext,
   ): Promise<Array<{ snapshot: Snap; moved?: ReadonlyArray<MovedRecord> }>>;
+  /**
+   * Optional: takes, once and before anything is written, the row locks every write of this
+   * kind's changes (`changes`, the commit's ticked rows) or undo entries (`entries`) will take,
+   * in one fixed order (for balances, their accounts in id order, the order of the bank sync),
+   * so no later run of the commit or undo locks a lower id after a higher one.
+   */
+  lockForWrites?(
+    em: EntityManager,
+    userId: string,
+    records: { changes: ReadonlyArray<StagedChange> } | { entries: ReadonlyArray<UndoEntry> },
+  ): Promise<void>;
   /**
    * Optional batch form of an undo: a run of consecutive undo entries of this kind, in undo order
    * (last change first), each undone exactly as undoAdd, undoEdit or restore would undo it one
    * after another, or kept for the same reasons (changed since, a rule that refuses it now), in a
    * few statements. Returns each entry's outcome, in the same order. The undo runs it in a
-   * savepoint; on any error it rolls the savepoint back and undoes the run one entry at a time.
+   * savepoint. When the batch meets something only the one-entry undo decides, it throws
+   * ChangeBatchFallback (or a refusal, a ZodError or an integrity violation from a statement):
+   * the undo rolls the savepoint back, logs a warning and undoes the run one entry at a time. Any
+   * other error is a fault and fails the undo.
    */
   revertBatch?(
     em: EntityManager,

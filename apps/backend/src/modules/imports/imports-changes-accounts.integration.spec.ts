@@ -1647,6 +1647,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         BadRequestException,
       );
       expect(error.message).toBe(`At most ${MAX_IMPORT_ROWS} rows per import`);
+      // Refused whole: no change set was created, and no value saved.
+      expect(
+        await ds.query(`SELECT id FROM import_batches WHERE user_id = $1`, [OWNER_ID]),
+      ).toEqual([]);
+      expect(await details(saver.id)).toEqual([]);
     });
 
     it("never stages, shows, saves or undoes another user's accounts, balances, goals or batch", async () => {
