@@ -357,7 +357,8 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   /**
    * Optional: the user's accounts that the writes of this kind's changes (`changes`, the commit's
    * ticked rows) or the undos of its entries (`entries`) will lock (FOR UPDATE or FOR SHARE): a
-   * balance's account, an edited or deleted account, the property a restored mortgage links to.
+   * balance's account, an edited or deleted account, the property a restored mortgage links to, a
+   * mortgage linked since to a property an edit's undo turns back to its earlier type.
    * Reads only. The commit and the undo lock the accounts of every kind with this hook together,
    * once, in id order (the order of the bank sync), just before the first run of any such kind
    * (LocksForWrites in changes.service-helpers.ts), so no later write locks a lower id after a

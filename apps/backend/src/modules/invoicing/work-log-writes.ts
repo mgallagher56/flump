@@ -86,7 +86,10 @@ export async function createWorkLogIn(
 /** What the INSERT returns for each entry. */
 const InsertedRows = z.array(z.object({ id: z.string(), updated_at: z.date() }));
 
-/** At most this many entries an INSERT: 10 parameters each, well inside Postgres's 65,535. */
+/**
+ * At most this many entries an INSERT: 11 parameters each (the id and ten columns), well inside
+ * Postgres's 65,535.
+ */
 const INSERT_CHUNK = 1000;
 
 /**

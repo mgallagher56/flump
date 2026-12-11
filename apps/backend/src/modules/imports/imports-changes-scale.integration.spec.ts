@@ -543,8 +543,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       action: "type" | "delete",
       months: number,
       links: number,
+      filler: "balance" | "tax_record" = "balance",
     ) => {
-      const userId = `owner-history-${action}-${accounts}-${months}`;
+      const userId = `owner-history-${action}-${accounts}-${months}-${filler}`;
       const savers: Array<{ id: string }> = await ds.query(
         `INSERT INTO accounts (user_id, name, type, balance, currency)
          SELECT $1, 'Saver ' || n, 'Saving', 900, 'GBP' FROM generate_series(1, $2::int) AS n
@@ -585,7 +586,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [userId, ids, links],
         );
       }
-      const balances = 5000 - accounts;
+      const balances = filler === "balance" ? 5000 - accounts : 1;
+      const taxRecords = 5000 - accounts - balances;
       const input: Array<StagedRow> = [
         // Balance i goes to saver i % 20, in month i / 20 from January 2000 on.
         ...Array.from({ length: balances }, (_, i): StagedRow => {
@@ -620,6 +622,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
                 version: etagFor(other.updatedAt),
               },
         ),
+        // Self Assessment records, a kind that still saves and undoes one row at a time.
+        ...Array.from({ length: taxRecords }, (_, i): StagedRow => ({
+          ref: `t${i}`,
+          kind: "tax_record",
+          action: "add",
+          fields: {
+            type: "expense",
+            source: "self-employed",
+            category: "office_costs",
+            name: `Cost ${i}`,
+            amount: 10,
+            frequency: "annual",
+            date: "2026-06-01",
+          },
+        })),
       ];
       const staging = await measure(userId, async (m) => {
         const { accepted, errors } = await validateChanges(
@@ -646,7 +663,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const undo = await measureHeld(userId, probed, (m) =>
         revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
       );
-      expect(undo.result).toEqual({ restored: accounts, removed: balances, kept: 0 });
+      expect(undo.result).toEqual({
+        restored: accounts,
+        removed: balances + taxRecords,
+        kept: 0,
+      });
       const [restored]: Array<{ details: number; positive: number }> = await ds.query(
         `SELECT count(*)::int AS details, count(*) FILTER (WHERE value > 0)::int AS positive
            FROM account_details WHERE user_id = $1 AND account_id = ANY($2::uuid[])`,
@@ -684,6 +705,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
             `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms; ` +
             `undo entries ${Math.round(undoBytes / 1024)} KiB\n`,
+        );
+      },
+    );
+
+    it.runIf(BENCH)(
+      "measures 100 account type changes with 120 months each, one balance add and Self Assessment record adds to 5,000",
+      async () => {
+        const { commit, undo } = await runHistory(100, "type", 120, 0, "tax_record");
+        process.stderr.write(
+          `CHANGE_SET_BENCH history (100 type, 120 months, 1 balance, 4,899 tax records): ` +
+            `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
+            `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms\n`,
         );
       },
     );

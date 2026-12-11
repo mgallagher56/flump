@@ -15,8 +15,11 @@ import { SnapshotMonth } from "./snapshots.js";
  * Rows (accounts plus balances) one import batch may hold across all its chunks, and changes one
  * change set may hold, of any kind. Balance changes and work log adds commit and undo in batches,
  * a few statements a run whatever its size (balance-batch-writes.ts, work-log-writes.ts), and a
- * commit or undo locks the balances' accounts only at its first balance write, after every other
- * kind's writes it can go after (orderForCommit, orderForUndo). Measured on local Postgres 16
+ * commit or undo locks every account it writes together, in id order, just before its first
+ * account change or balance write (LocksForWrites): in a set without account edits or deletes
+ * that is the first balance write, after every other kind's writes it can go after
+ * (orderForCommit, orderForUndo); in a set with them the accounts are held from the first account
+ * change to the end of the commit. Measured on local Postgres 16
  * only, not production (imports-changes-scale.integration.spec.ts, CHANGE_SET_BENCH=1, two or
  * three runs): 5,000 balance changes with 41 account and goal changes committed in 0.8 to 1.0 s
  * and undid in 0.3 to 0.4 s, in about 300 and 280 queries, the same at 100 balances; one balance
@@ -34,7 +37,10 @@ import { SnapshotMonth } from "./snapshots.js";
  * delete keeps all of it for the undo. With ten years of months on each account (120) and the
  * rest of the 5,000 as balance adds, 100 type changes committed in 1.7 to 2.0 s and undid in 1.3
  * to 1.6 s, and 100 deletes in 1.2 to 1.7 s and 0.9 to 1.2 s; 150 type changes took 2.0 to 2.9 s
- * to commit. 100 cheap edits (an interest rate) committed in 0.8 to 1.1 s. Heavier histories pass
+ * to commit. Filled instead with one balance add and 4,899 Self Assessment record adds, which
+ * still save one at a time, 100 type changes committed in 2.7 to 3.1 s with the accounts locked
+ * for 2.5 to 3.0 s, and undid in 6.6 to 6.9 s with them locked for 1.0 to 1.2 s (four runs; the
+ * records undo first). 100 cheap edits (an interest rate) committed in 0.8 to 1.1 s. Heavier histories pass
  * that: with 50 years of months (600), 100 type changes took 3.3 to 4.6 s to commit and 3.4 to
  * 4.4 s to undo; at the most a delete's undo keeps (6,000 months an account, ACCOUNT_UNDO_LIMITS),
  * 100 type changes took 23 to 26 s to commit and 29 to 32 s to undo, and 100 deletes 7 to 8 s
