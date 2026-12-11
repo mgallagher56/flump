@@ -10,6 +10,8 @@ import {
   missingBucketVariables,
   newReceiptKey,
   RECEIPT_KEY_PATTERN,
+  RECEIPT_STORE_CALL_TIMEOUT_MS,
+  ReceiptStoreTimeoutError,
   S3ReceiptObjectStore,
   s3OptionsFromEnv,
 } from "./receipt-object-store";
@@ -126,6 +128,43 @@ describe("S3ReceiptObjectStore", () => {
       }),
     };
     await expect(new S3ReceiptObjectStore(failing).get(newReceiptKey())).rejects.toThrow("denied");
+  });
+});
+
+describe("S3ReceiptObjectStore time limits", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("fails a write, a read or a delete that hangs past the limit, and not before", async () => {
+    vi.useFakeTimers();
+    const hang = <T>(): Promise<T> => new Promise<T>(() => undefined);
+    const hung: S3ClientLike = {
+      write: () => hang<number>(),
+      file: () => ({ arrayBuffer: () => hang<ArrayBuffer>() }),
+      delete: () => hang<void>(),
+    };
+    const store = new S3ReceiptObjectStore(hung);
+    expect(RECEIPT_STORE_CALL_TIMEOUT_MS).toBe(20_000);
+    const key = newReceiptKey();
+    const calls = [store.put(key, new Uint8Array([1])), store.get(key), store.delete(key)].map(
+      (call) =>
+        call.then(
+          () => "settled",
+          (error: unknown) => error,
+        ),
+    );
+    await vi.advanceTimersByTimeAsync(19_999);
+    const pending = Symbol("pending");
+    expect(await Promise.race([calls[0], Promise.resolve(pending)])).toBe(pending);
+    await vi.advanceTimersByTimeAsync(1);
+    const results = await Promise.all(calls);
+    expect(results.map((r) => (r as Error).message)).toEqual([
+      "Receipt storage write did not finish within 20000 ms",
+      "Receipt storage read did not finish within 20000 ms",
+      "Receipt storage delete did not finish within 20000 ms",
+    ]);
+    expect(results.every((r) => r instanceof ReceiptStoreTimeoutError)).toBe(true);
   });
 });
 
