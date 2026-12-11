@@ -39,8 +39,11 @@ type Story = StoryObj<typeof FeedbackReportItem>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Off until the owner writes a public summary.
-    await expect(canvas.getByRole("button", { name: /^Make GitHub issue/ })).toBeDisabled();
+    // Off until the owner writes a public summary: aria-disabled, so it stays focusable with its hint.
+    await expect(canvas.getByRole("button", { name: /^Make GitHub issue/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await userEvent.type(canvas.getByLabelText(/GitHub issue link/), "https://example.com");
     await expect(
       canvas.getByRole("combobox", { name: "Status Bug note, 11 Dec 2026" }),
