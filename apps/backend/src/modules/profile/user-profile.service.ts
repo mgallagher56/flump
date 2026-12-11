@@ -2,7 +2,7 @@ import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-co
 import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, In, Repository } from "typeorm";
-import type { EntityTarget, ObjectLiteral } from "typeorm";
+import type { EntityManager, EntityTarget, ObjectLiteral } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { withdrawAllConsents } from "../../audit/consents";
 import { accountDeletedException } from "../../auth/recent-login";
@@ -132,6 +132,20 @@ export class UserProfileService implements ProfileLifecycle {
       }
       return winner;
     }
+  }
+
+  /**
+   * The profile as `getProfile` answers it, read inside a caller's transaction (the workspace's
+   * read-only one), or null when the row does not exist yet. Never creates it: that is a write,
+   * left to `getProfile`.
+   */
+  async findProfile(
+    manager: EntityManager,
+    userId: string,
+    email?: string,
+  ): Promise<ProfileView | null> {
+    const profile = await manager.getRepository(UserProfile).findOne({ where: { userId } });
+    return profile ? { ...this.formatProfile(profile), email: email || null } : null;
   }
 
   async getProfile(userId: string, email?: string): Promise<ProfileView> {

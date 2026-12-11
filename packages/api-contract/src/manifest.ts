@@ -134,6 +134,7 @@ import {
   UserProfileResponse,
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
+  WorkspaceResponse,
 } from "./responses.js";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
@@ -1257,6 +1258,23 @@ export const routes = {
       ownership: "user",
       group: "household",
       response: HouseholdJointSummaryResponse,
+    }),
+  },
+  workspace: {
+    /**
+     * The rows the financial picture is built from (profile, accounts with their monthly values,
+     * budget lines, tax records) in one read-only transaction: one call per web page instead of
+     * one per table. Each list is its list route's first page with that route's next cursor, so
+     * nothing is cut short. In the `profile` group, so turning it on needs no new enforce group.
+     */
+    get: defineRoute({
+      id: "workspace.get",
+      method: "GET",
+      path: "workspace",
+      auth: "user",
+      ownership: "user",
+      group: "profile",
+      response: WorkspaceResponse,
     }),
   },
   app: {

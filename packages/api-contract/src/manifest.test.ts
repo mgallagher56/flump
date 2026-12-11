@@ -10,8 +10,8 @@ import {
 import { checkAgainst } from "./validate.js";
 
 describe("route manifest", () => {
-  it("has 98 routes (64 before the 15 invoicing, 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary and the 2 home pair routes; the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
-    expect(allRoutes).toHaveLength(98);
+  it("has 99 routes (64 before the 15 invoicing, 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary, the 2 home pair routes and the workspace read (11 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
+    expect(allRoutes).toHaveLength(99);
     expect(new Set(allRoutes.map((r) => r.id)).size).toBe(allRoutes.length);
     expect(new Set(allRoutes.map((r) => `${r.method} ${r.path}`)).size).toBe(allRoutes.length);
   });

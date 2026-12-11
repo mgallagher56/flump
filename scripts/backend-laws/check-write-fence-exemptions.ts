@@ -32,6 +32,10 @@ export const ALLOWED_CALLERS: Record<string, { calls: number; reason: string }> 
     calls: 1,
     reason: "the export's transaction is READ ONLY and cannot write",
   },
+  "apps/backend/src/modules/workspace/workspace.service.ts": {
+    calls: 1,
+    reason: "the workspace read's transaction is READ ONLY and cannot write",
+  },
 };
 
 export interface FenceExemptionViolation {

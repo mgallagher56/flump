@@ -25137,6 +25137,965 @@
         ],
         "tags": ["tax"]
       }
+    },
+    "/v1/workspace": {
+      "get": {
+        "operationId": "workspace.get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accounts": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "accountSubtype": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "easy_access",
+                                      "notice",
+                                      "regular_saver",
+                                      "fixed_term",
+                                      "general_savings",
+                                      "cash_isa",
+                                      "lifetime_isa",
+                                      "stocks_and_shares_isa",
+                                      "general_investment",
+                                      "residential_mortgage",
+                                      "btl_mortgage",
+                                      "home",
+                                      "rental",
+                                      "car_finance",
+                                      "buy_now_pay_later",
+                                      "other_loan"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "balance": {
+                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "type": "number"
+                              },
+                              "connectionId": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "creditLimit": {
+                                "anyOf": [
+                                  {
+                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "currency": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              },
+                              "details": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "accountId": {
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "type": "string"
+                                    },
+                                    "asOfDate": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "importBatchId": {
+                                      "anyOf": [
+                                        {
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "month": {
+                                      "maximum": 12,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "source": {
+                                      "enum": [
+                                        "onboarding",
+                                        "manual",
+                                        "connected",
+                                        "backfill",
+                                        "agent",
+                                        "confirmed",
+                                        "calculated"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "updatedAt": {
+                                      "type": "string"
+                                    },
+                                    "userId": {
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "year": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "accountId",
+                                    "userId",
+                                    "year",
+                                    "month",
+                                    "value",
+                                    "asOfDate",
+                                    "source",
+                                    "importBatchId",
+                                    "updatedAt"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "fixedRateEndDate": {
+                                "type": ["string", "null"]
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "interestRate": {
+                                "type": ["number", "null"]
+                              },
+                              "isCurrent": {
+                                "type": "boolean"
+                              },
+                              "linkedAccountId": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "monthlyContribution": {
+                                "anyOf": [
+                                  {
+                                    "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "ownership": {
+                                "default": "sole",
+                                "enum": ["sole", "joint"],
+                                "type": "string"
+                              },
+                              "promoZeroPercentUntil": {
+                                "type": ["string", "null"]
+                              },
+                              "repaymentType": {
+                                "anyOf": [
+                                  {
+                                    "enum": ["repayment", "interest-only"],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "sharePercent": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 100,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "studentLoanPlan": {
+                                "anyOf": [
+                                  {
+                                    "enum": ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "termMonths": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "type": {
+                                "enum": [
+                                  "Current",
+                                  "Saving",
+                                  "Mortgage",
+                                  "Loan",
+                                  "Credit Card",
+                                  "Owed",
+                                  "Investment",
+                                  "Pension",
+                                  "Property",
+                                  "Student Loan",
+                                  "Overdraft"
+                                ],
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "type",
+                              "balance",
+                              "interestRate",
+                              "monthlyContribution",
+                              "termMonths",
+                              "fixedRateEndDate",
+                              "isCurrent",
+                              "currency",
+                              "studentLoanPlan",
+                              "ownership",
+                              "sharePercent",
+                              "connectionId",
+                              "createdAt",
+                              "updatedAt",
+                              "details"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "nextCursor": {
+                          "anyOf": [
+                            {
+                              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["items", "nextCursor"],
+                      "type": "object"
+                    },
+                    "budgetEntries": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amount": {
+                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "type": "number"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "frequency": {
+                                "enum": ["monthly", "annual", "weekly"],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "isDefault": {
+                                "type": "boolean"
+                              },
+                              "isEssential": {
+                                "type": "boolean"
+                              },
+                              "isIncome": {
+                                "type": "boolean"
+                              },
+                              "isPrimaryIncome": {
+                                "type": "boolean"
+                              },
+                              "linkAccountId": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "linkKind": {
+                                "anyOf": [
+                                  {
+                                    "enum": ["take_home", "housing", "savings", "debt"],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "notes": {
+                                "type": ["string", "null"]
+                              },
+                              "ownership": {
+                                "default": "sole",
+                                "enum": ["sole", "joint"],
+                                "type": "string"
+                              },
+                              "sharePercent": {
+                                "anyOf": [
+                                  {
+                                    "description": "Your share of a joint line, 1 to 99. Absent or null for a sole line, and for a line linked to take-home pay or an account, which takes its share from there.",
+                                    "maximum": 99,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              },
+                              "userId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "userId",
+                              "category",
+                              "name",
+                              "amount",
+                              "frequency",
+                              "isIncome",
+                              "isPrimaryIncome",
+                              "isEssential",
+                              "notes",
+                              "isDefault",
+                              "ownership",
+                              "sharePercent",
+                              "linkKind",
+                              "linkAccountId",
+                              "createdAt",
+                              "updatedAt"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "nextCursor": {
+                          "anyOf": [
+                            {
+                              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["items", "nextCursor"],
+                      "type": "object"
+                    },
+                    "profile": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "annualSalary": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "avatarUrl": {
+                          "type": ["string", "null"]
+                        },
+                        "birthYear": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "checkInDay": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "country": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "customBudgetCategories": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "dashboardWidgetOrder": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "dashboardWidgets": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "email": {
+                          "type": ["string", "null"]
+                        },
+                        "employmentType": {
+                          "anyOf": [
+                            {
+                              "enum": ["employed", "self-employed", "other"],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "enabledPages": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "firstName": {
+                          "type": ["string", "null"]
+                        },
+                        "hasMortgage": {
+                          "type": "boolean"
+                        },
+                        "hasRentalIncome": {
+                          "type": "boolean"
+                        },
+                        "hasResetFinancialData": {
+                          "type": "boolean"
+                        },
+                        "housingStatus": {
+                          "anyOf": [
+                            {
+                              "enum": ["renting", "mortgage", "own_outright", "living_with_family"],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "isSalarySacrifice": {
+                          "type": ["boolean", "null"]
+                        },
+                        "isSalarySacrificeEmployerNi": {
+                          "type": "boolean"
+                        },
+                        "lastName": {
+                          "type": ["string", "null"]
+                        },
+                        "monthlyHousingCost": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "monthlyOtherOutgoings": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "monthlyTakeHome": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "mortgageType": {
+                          "enum": ["repayment", "interest-only"],
+                          "type": "string"
+                        },
+                        "netWorthCountsProperty": {
+                          "type": "boolean"
+                        },
+                        "netWorthCountsStudentLoan": {
+                          "type": "boolean"
+                        },
+                        "onboardingCompleted": {
+                          "type": "boolean"
+                        },
+                        "partnerMode": {
+                          "default": false,
+                          "type": "boolean"
+                        },
+                        "pensionEmployerPercent": {
+                          "type": ["number", "null"]
+                        },
+                        "pensionPercent": {
+                          "type": ["number", "null"]
+                        },
+                        "phoneTabs": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "propertyOwnershipShare": {
+                          "type": "number"
+                        },
+                        "quickActions": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "rentalIncomeMonthly": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "secondIncomeMonthly": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "setupChecklistCompletedSteps": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "setupChecklistDismissed": {
+                          "type": "boolean"
+                        },
+                        "studentLoanPlans": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "enum": ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"],
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "taxRegion": {
+                          "anyOf": [
+                            {
+                              "enum": ["ENGLAND", "WALES", "SCOTLAND", "NORTHERN_IRELAND"],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "userId": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "userId",
+                        "email",
+                        "firstName",
+                        "lastName",
+                        "avatarUrl",
+                        "currency",
+                        "country",
+                        "employmentType",
+                        "annualSalary",
+                        "monthlyTakeHome",
+                        "secondIncomeMonthly",
+                        "hasRentalIncome",
+                        "rentalIncomeMonthly",
+                        "hasMortgage",
+                        "mortgageType",
+                        "propertyOwnershipShare",
+                        "pensionPercent",
+                        "pensionEmployerPercent",
+                        "isSalarySacrifice",
+                        "isSalarySacrificeEmployerNi",
+                        "setupChecklistCompletedSteps",
+                        "setupChecklistDismissed",
+                        "customBudgetCategories",
+                        "enabledPages",
+                        "dashboardWidgets",
+                        "dashboardWidgetOrder",
+                        "hasResetFinancialData",
+                        "onboardingCompleted",
+                        "taxRegion",
+                        "birthYear",
+                        "checkInDay",
+                        "studentLoanPlans",
+                        "housingStatus",
+                        "monthlyHousingCost",
+                        "monthlyOtherOutgoings",
+                        "netWorthCountsProperty",
+                        "netWorthCountsStudentLoan",
+                        "partnerMode",
+                        "phoneTabs",
+                        "quickActions",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    },
+                    "taxRecords": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "accountId": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "amount": {
+                                "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "type": "number"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "endDate": {
+                                "type": ["string", "null"]
+                              },
+                              "frequency": {
+                                "enum": ["one-off", "monthly", "annual"],
+                                "type": "string"
+                              },
+                              "hasReceipt": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "notes": {
+                                "type": ["string", "null"]
+                              },
+                              "receiptFilename": {
+                                "type": ["string", "null"]
+                              },
+                              "receiptMimeType": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "image/png",
+                                      "image/jpeg",
+                                      "image/webp",
+                                      "application/pdf"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "source": {
+                                "enum": ["paye", "self-employed", "rental", "savings"],
+                                "type": "string"
+                              },
+                              "type": {
+                                "enum": ["income", "expense"],
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              },
+                              "userId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "userId",
+                              "type",
+                              "source",
+                              "category",
+                              "name",
+                              "amount",
+                              "frequency",
+                              "date",
+                              "endDate",
+                              "notes",
+                              "receiptFilename",
+                              "receiptMimeType",
+                              "accountId",
+                              "hasReceipt",
+                              "createdAt",
+                              "updatedAt"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "nextCursor": {
+                          "anyOf": [
+                            {
+                              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["items", "nextCursor"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["profile", "accounts", "budgetEntries", "taxRecords"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden` or `not_invited`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["profile"]
+      }
     }
   },
   "servers": [

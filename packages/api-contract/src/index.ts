@@ -13,6 +13,7 @@ export * from "./domains/quick-actions.js";
 export * from "./domains/retirement.js";
 export * from "./domains/snapshots.js";
 export * from "./domains/tax.js";
+export * from "./domains/workspace.js";
 export * from "./errors.js";
 export * from "./http-headers.js";
 export * from "./manifest.js";

@@ -10,7 +10,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import type { Repository } from "typeorm";
+import type { EntityManager, Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsentOnce, withdrawConsent } from "../../audit/consents";
 import { safeErrorSummary } from "../../common/log-safe";
@@ -70,8 +70,13 @@ export class FinanceService {
     return this.accountIntakeService.getAccounts(userId);
   }
 
-  listAccounts(userId: string, page: PageRequest, details?: AccountDetailsOption) {
-    return this.accountIntakeService.listAccounts(userId, page, details);
+  listAccounts(
+    userId: string,
+    page: PageRequest,
+    details?: AccountDetailsOption,
+    manager?: EntityManager,
+  ) {
+    return this.accountIntakeService.listAccounts(userId, page, details, manager);
   }
 
   listAccountDetails(userId: string, page: PageRequest, accountId?: string) {

@@ -45,6 +45,9 @@ import { SnapshotsController } from "./snapshots/snapshots.controller";
 import { SnapshotsModule } from "./snapshots/snapshots.module";
 import { TaxController } from "./tax/tax.controller";
 import { TaxModule } from "./tax/tax.module";
+import { WorkspaceController } from "./workspace/workspace.controller";
+import { WorkspaceModule } from "./workspace/workspace.module";
+import { WorkspaceService } from "./workspace/workspace.service";
 
 const repo = (entity: Type) => ({ provide: getRepositoryToken(entity), useValue: {} });
 
@@ -177,6 +180,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
     ["privacy", PrivacyModule, [AccountDeletionService, AccountExportService]],
     ["profile", ProfileModule, [UserProfileController, UserProfileService, AuthGateService]],
     ["agent", AgentModule, [McpController, FinancialPictureService], [changeHandlers]],
+    ["workspace", WorkspaceModule, [WorkspaceController, WorkspaceService]],
   ];
 
   it.each(cases)("%s", async (_name, domainModule, resolves, platform = []) => {

@@ -13,5 +13,7 @@ import { TaxService } from "./tax.service";
   imports: [TypeOrmModule.forFeature([TaxRecord, Account])],
   controllers: [TaxController],
   providers: [TaxService],
+  // Read by the workspace read (modules/workspace), inside its transaction.
+  exports: [TaxService],
 })
 export class TaxModule {}
