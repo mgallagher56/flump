@@ -122,7 +122,7 @@ describe("redirectsFile", () => {
   });
 
   it("sends the bare brand book address to its folder and serves the folder's page", () => {
-    expect(lines).toContain("/brand-book /brand-book/ 301");
+    expect(lines).toContain("/brand-book /brand-book/ 301!");
     expect(lines).toContain("/brand-book/ /brand-book/index.html 200");
   });
 
@@ -134,7 +134,7 @@ describe("redirectsFile", () => {
   });
 
   it("lists every redirect before the first rewrite, so a rewrite never shadows one", () => {
-    const lastRedirect = lines.findLastIndex((l) => l.endsWith(" 301"));
+    const lastRedirect = lines.findLastIndex((l) => / 301!?$/.test(l));
     const firstRewrite = lines.findIndex((l) => l.endsWith(" 200"));
     expect(lastRedirect).toBeLessThan(firstRewrite);
   });

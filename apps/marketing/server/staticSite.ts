@@ -41,9 +41,14 @@ export function inlineScriptHashes(html: string): Array<string> {
     if (/\bsrc\s*=/i.test(attributes)) {
       continue;
     }
-    hashes.push(`sha256-${crypto.createHash("sha256").update(body, "utf8").digest("base64")}`);
+    hashes.push(scriptHash(body));
   }
   return hashes;
+}
+
+/** The CSP hash source (`sha256-<base64>`) of one inline script's text. */
+export function scriptHash(body: string): string {
+  return `sha256-${crypto.createHash("sha256").update(body, "utf8").digest("base64")}`;
 }
 
 /** Each hash once, sorted, so the same pages always give the same policy. */
@@ -111,7 +116,7 @@ const withSlash = (path: string): Array<string> => (path === "/" ? [path] : [pat
 
 /**
  * The `_redirects` file, first match wins: the server's 301s (redirects.ts redirectTable), the bare
- * brand book address to its folder, then each page's address (with or without the trailing slash)
+ * brand book address to its folder (forced with `!`, as a file sits under that address), then each page's address (with or without the trailing slash)
  * rewritten (status 200) to its prerendered file. The host serves 404.html for anything else.
  */
 export function redirectsFile({ appUrl, pagePaths }: RedirectsFileInput): string {
@@ -122,7 +127,9 @@ export function redirectsFile({ appUrl, pagePaths }: RedirectsFileInput): string
     }
   }
   lines.push(
-    `/${BRAND_BOOK_DIR} /${BRAND_BOOK_DIR}/ 301`,
+    // Forced (`!`): brand-book/index.html exists, and a host may serve a matching file before an
+    // unforced rule, which would leave the bare address serving the page without its slash.
+    `/${BRAND_BOOK_DIR} /${BRAND_BOOK_DIR}/ 301!`,
     `/${BRAND_BOOK_DIR}/ /${BRAND_BOOK_DIR}/index.html 200`,
   );
   for (const page of pagePaths) {

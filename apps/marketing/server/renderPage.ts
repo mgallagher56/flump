@@ -41,7 +41,9 @@ export function pageDocument({
   nonceAttr,
 }: PageDocumentInput): string {
   const { hoisted, rest: appHtml } = splitHoistables(rendered.html);
-  const appUrlScript = `<script${nonceAttr}>window.__FLUMP_APP_URL__=${JSON.stringify(appUrl)};</script>`;
+  // JSON.stringify leaves `<` as is, so `</script>` in the address would close the tag: escape it.
+  const appUrlLiteral = JSON.stringify(appUrl).replaceAll("<", String.raw`\u003c`);
+  const appUrlScript = `<script${nonceAttr}>window.__FLUMP_APP_URL__=${appUrlLiteral};</script>`;
   const helmetMeta = buildHeadMeta({
     hoisted,
     helmet: rendered.helmet,
