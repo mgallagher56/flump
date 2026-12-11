@@ -33,6 +33,13 @@ export function parseTrustProxyHops(raw: string | undefined): number | undefined
  * the socket peer, the web server itself, as the edge's entry for it was before; each browser is
  * still keyed by the signed client IP (security/signed-client-ip.ts), which does not depend on
  * the route. Only services inside the project can reach the private network.
+ *
+ * SECURITY: with trust proxy 1, any service inside the Railway project that calls over the
+ * private network can set X-Forwarded-For and choose req.ip. Today the only such caller is the
+ * web server, which sends none. Adding a service that proxies user traffic to the backend over
+ * the private network (and forwards X-Forwarded-For) would reopen IP spoofing for the per-IP
+ * limits. The browser's address must keep coming from the signed client IP header, never from
+ * X-Forwarded-For.
  */
 export function resolveTrustProxyHops(env: Record<string, string | undefined>): number | undefined {
   const explicit = parseTrustProxyHops(env.TRUST_PROXY_HOPS);

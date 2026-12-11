@@ -26,6 +26,9 @@ async function bootstrap() {
 
   // Before applySecurity so the id and access log cover every request, including the v1 alias.
   app.use(requestContextMiddleware);
+  // Trust proxy is 1 hop in production: a private-network caller inside the Railway project can
+  // set X-Forwarded-For, so the browser's address comes only from the signed client IP header
+  // (see resolveTrustProxyHops). A new service proxying user traffic would reopen IP spoofing.
   applySecurity(app, {
     NODE_ENV: env.NODE_ENV,
     CORS_ALLOWED_ORIGINS: env.CORS_ALLOWED_ORIGINS,

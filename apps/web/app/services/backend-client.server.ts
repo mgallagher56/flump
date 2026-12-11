@@ -134,8 +134,15 @@ export async function backendFetch<T>(
   const method = opts.method ?? "GET";
   const memo = getRequestMemo();
   if (method !== "GET") {
+    // Clear before the write, and again once it settles: a read started while the write was in
+    // flight may have seen the old state, so it must not be served for the rest of the request.
+    // Both handlers return normally, so the derived promise never rejects (the caller still gets
+    // the write's own rejection from `write`).
     clearRequestMemo(memo);
-    return runWithRetries(endpoint, opts);
+    const write = runWithRetries(endpoint, opts);
+    const clearAfter = () => clearRequestMemo(memo);
+    void write.then(clearAfter, clearAfter);
+    return write;
   }
   if (!memo || !DEDUPED_GETS.has(endpoint) || opts.query) {
     return runWithRetries(endpoint, opts);
