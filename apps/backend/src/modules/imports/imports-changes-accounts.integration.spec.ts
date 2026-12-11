@@ -1655,18 +1655,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it(
-      "stages, commits and undoes 250 account edits and deletes, and refuses one more",
+      "stages, commits and undoes 100 account edits and deletes, and refuses one more",
       { timeout: 60_000 },
       async () => {
-        expect(MAX_ACCOUNT_CHANGES).toBe(250);
+        expect(MAX_ACCOUNT_CHANGES).toBe(100);
         const now = new Date();
         const accounts: Array<{ id: string; updatedAt: Date }> = await ds.query(
           `INSERT INTO accounts (user_id, name, type, balance, currency)
-           SELECT $1, 'Saver ' || n, 'Saving', 100, 'GBP' FROM generate_series(1, 251) AS n
+           SELECT $1, 'Saver ' || n, 'Saving', 100, 'GBP' FROM generate_series(1, 101) AS n
            RETURNING id, updated_at AS "updatedAt"`,
           [OWNER_ID],
         );
-        // 200 interest rate edits and 50 deletes: the first 250 accounts, one change each.
+        // 80 interest rate edits and 20 deletes: the first 100 accounts, one change each.
         const changes = accounts.map((row, i): StageChangesInput["changes"][number] =>
           i % 5 === 4
             ? {
@@ -1685,76 +1685,109 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
                 fields: { interestRate: 2.5 },
               },
         );
-        const atCap = changes.slice(0, 250);
+        const atCap = changes.slice(0, 100);
         const balance = {
           ref: "b",
           kind: "balance" as const,
           action: "add" as const,
-          fields: { accountId: must(accounts[250], "last account").id, month: "2020-01", value: 7 },
+          fields: { accountId: must(accounts[100], "last account").id, month: "2020-01", value: 7 },
         };
 
-        // 251 in one call: refused whole, nothing created.
+        // 101 in one call: refused whole, nothing created.
         const once = await caught(
           stage("accounts-over", [...changes, balance], now),
           BadRequestException,
         );
-        expect(once.message).toBe("At most 250 account edits and deletes per import");
+        expect(once.message).toBe("At most 100 account edits and deletes per import");
         expect(
           await ds.query(`SELECT id FROM import_batches WHERE user_id = $1`, [OWNER_ID]),
         ).toEqual([]);
 
-        // 250 in two chunks, with a balance add, which the account cap does not count.
-        const first = await stage("accounts-first", [...atCap.slice(0, 150), balance], now);
+        // 100 in two chunks, with a balance add, which the account cap does not count.
+        const first = await stage("accounts-first", [...atCap.slice(0, 60), balance], now);
         expect(first.changeErrors).toEqual([]);
         const second = await svc.stageChanges(
           OWNER_ID,
-          { batchId: first.batchId, idempotencyKey: "accounts-second", changes: atCap.slice(150) },
+          { batchId: first.batchId, idempotencyKey: "accounts-second", changes: atCap.slice(60) },
           now,
         );
         expect(second.changeErrors).toEqual([]);
-        expect(second.rows).toBe(251);
+        expect(second.rows).toBe(101);
 
-        // A 251st account change in a later chunk is refused, and the change set keeps its 251 rows.
+        // A 101st account change in a later chunk is refused, and the change set keeps its 101 rows.
         const third = await caught(
           svc.stageChanges(
             OWNER_ID,
             {
               batchId: first.batchId,
               idempotencyKey: "accounts-third",
-              changes: changes.slice(250),
+              changes: changes.slice(100),
             },
             now,
           ),
           BadRequestException,
         );
-        expect(third.message).toBe("At most 250 account edits and deletes per import");
+        expect(third.message).toBe("At most 100 account edits and deletes per import");
         const [batch] = await ds.query(
           `SELECT jsonb_array_length(payload->'changes') AS rows, payload->'chunkKeys' AS keys
            FROM import_batches WHERE id = $1`,
           [first.batchId],
         );
-        expect(batch).toEqual({ rows: 251, keys: ["accounts-second"] });
-
-        await svc.commit(
-          OWNER_ID,
-          first.batchId,
-          { rows: [...atCap.map((c) => c.ref), "b"], confirmDeletes: true },
-          now,
-        );
+        expect(batch).toEqual({ rows: 101, keys: ["accounts-second"] });
         const after = async (): Promise<Array<{ left: number; edited: number }>> =>
           ds.query(
             `SELECT count(*)::int AS left, count(*) FILTER (WHERE interest_rate = 2.5)::int AS edited
              FROM accounts WHERE user_id = $1`,
             [OWNER_ID],
           );
-        // 251 - 50 deleted = 201 left, 200 of them edited.
-        expect(await after()).toEqual([{ left: 201, edited: 200 }]);
-        expect(await details(must(accounts[250], "last account").id)).toHaveLength(1);
+
+        // A set staged under an older limit, with a 101st account change (the last account's
+        // edit, put in the payload as staging would have): ticked with the rest, the commit
+        // refuses it with the same message, and nothing is saved.
+        await ds.query(
+          `UPDATE import_batches
+              SET payload = jsonb_set(payload, '{changes}', (payload->'changes') || jsonb_build_array(
+                    (SELECT c FROM jsonb_array_elements(payload->'changes') c WHERE c->>'ref' = 'e0')
+                      || jsonb_build_object('ref', 'late', 'targetId', $2::text, 'version', $3::text)))
+            WHERE id = $1`,
+          [
+            first.batchId,
+            must(accounts[100], "last account").id,
+            etagFor(must(accounts[100], "last account").updatedAt),
+          ],
+        );
+        const late = await caught(
+          svc.commit(
+            OWNER_ID,
+            first.batchId,
+            { rows: [...atCap.map((c) => c.ref), "b", "late"], confirmDeletes: true },
+            now,
+          ),
+          BadRequestException,
+        );
+        expect(late.message).toBe("At most 100 account edits and deletes per import");
+        expect(await after()).toEqual([{ left: 101, edited: 0 }]);
+        expect(await details(must(accounts[100], "last account").id)).toEqual([]);
+        const [open] = await ds.query(`SELECT status FROM import_batches WHERE id = $1`, [
+          first.batchId,
+        ]);
+        expect(open).toEqual({ status: "staged" });
+
+        // The 100 ticked without it commit.
+        await svc.commit(
+          OWNER_ID,
+          first.batchId,
+          { rows: [...atCap.map((c) => c.ref), "b"], confirmDeletes: true },
+          now,
+        );
+        // 101 - 20 deleted = 81 left, 80 of them edited.
+        expect(await after()).toEqual([{ left: 81, edited: 80 }]);
+        expect(await details(must(accounts[100], "last account").id)).toHaveLength(1);
 
         const reverted = await svc.revert(OWNER_ID, first.batchId, now);
-        expect(reverted.revert).toEqual({ restored: 250, removed: 1, kept: 0 });
-        expect(await after()).toEqual([{ left: 251, edited: 0 }]);
-        expect(await details(must(accounts[250], "last account").id)).toEqual([]);
+        expect(reverted.revert).toEqual({ restored: 100, removed: 1, kept: 0 });
+        expect(await after()).toEqual([{ left: 101, edited: 0 }]);
+        expect(await details(must(accounts[100], "last account").id)).toEqual([]);
       },
     );
 

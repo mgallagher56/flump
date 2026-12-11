@@ -31,6 +31,8 @@ const createMocks = () => {
     delete: vi.fn().mockResolvedValue({ affected: 1 }),
     upsert: vi.fn().mockResolvedValue(undefined),
     save: vi.fn((data) => Promise.resolve(data)),
+    // The history re-sign's one UPDATE: account id, row ids, new values.
+    query: vi.fn().mockResolvedValue([]),
   };
   const accountRepo = {
     find: vi.fn().mockResolvedValue([]),
@@ -129,9 +131,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         type: "Credit Card",
         balance: -800,
       });
-      expect(mockAccountDetailRepo.save).toHaveBeenCalledWith([
-        { id: 1, accountId: "a1", value: -700 },
-      ]);
+      expect(mockAccountDetailRepo.query.mock.calls[0]?.[1]).toEqual(["a1", [1], [-700]]);
       // A history re-sign is not a balance edit: no current-month row is written.
       expect(mockAccountDetailRepo.upsert).not.toHaveBeenCalled();
     });
@@ -152,9 +152,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         type: "Saving",
         balance: 500,
       });
-      expect(mockAccountDetailRepo.save).toHaveBeenCalledWith([
-        { id: 1, accountId: "a1", value: 480 },
-      ]);
+      expect(mockAccountDetailRepo.query.mock.calls[0]?.[1]).toEqual(["a1", [1], [480]]);
       expect(mockAccountDetailRepo.upsert).not.toHaveBeenCalled();
     });
 
@@ -173,7 +171,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         type: "Current",
         balance: -500,
       });
-      expect(mockAccountDetailRepo.save).not.toHaveBeenCalled();
+      expect(mockAccountDetailRepo.query).not.toHaveBeenCalled();
     });
 
     it("re-signs a loan positive when it becomes a saving (a saving cannot be overdrawn)", async () => {
@@ -190,9 +188,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         type: "Saving",
         balance: 500,
       });
-      expect(mockAccountDetailRepo.save).toHaveBeenCalledWith([
-        { id: 1, accountId: "a1", value: 320 },
-      ]);
+      expect(mockAccountDetailRepo.query.mock.calls[0]?.[1]).toEqual(["a1", [1], [320]]);
     });
 
     it("keeps a card balance negative when it becomes a current account (overdrawn)", async () => {
@@ -210,7 +206,7 @@ describe("AccountIntakeService (Deep Module)", () => {
         type: "Current",
         balance: -400,
       });
-      expect(mockAccountDetailRepo.save).not.toHaveBeenCalled();
+      expect(mockAccountDetailRepo.query).not.toHaveBeenCalled();
     });
   });
 

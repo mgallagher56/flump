@@ -34,7 +34,6 @@ import {
   addBalancesIn,
   deleteBalancesIn,
   findBalances,
-  lockBalanceAccountsIn,
   revertBalancesIn,
   updateBalancesIn,
 } from "./balance-batch-writes";
@@ -563,10 +562,10 @@ const readBalanceSet = (scope: ChangeScope, change: StagedChange) =>
   );
 
 /**
- * Every account a commit's balance changes or an undo's balance entries write: an add's account,
- * an edit's or delete's target's account, an undo snapshot's account, and the account of the value
- * an add's undo removes (read in one query). Data that does not parse names no account: its write
- * locks nothing, or is kept.
+ * Every account a commit's balance changes or an undo's balance entries write, and so lock
+ * (ChangeHandler.lockedAccounts): an add's account, an edit's or delete's target's account, an
+ * undo snapshot's account, and the account of the value an add's undo removes (read in one
+ * query). Data that does not parse names no account: its write locks nothing, or is kept.
  */
 async function accountsWritten(
   em: EntityManager,
@@ -649,6 +648,8 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
   editSchema: UpdateBalanceChangeRequest,
   snapshotSchema: BalanceSnapshot,
   isTargetId: isBalanceId,
+  // The accounts are locked as late as they can be: after every kind at order 0 or later.
+  locksLate: true,
 
   parentOf(change) {
     const accountId = accountOf(change);
@@ -825,9 +826,7 @@ export const balanceHandler: ChangeHandler<Add, Edit, BalanceSnapshot> = {
     return deleted.map(({ stored, move, moved }) => ({ snapshot: { ...stored, ...move }, moved }));
   },
 
-  async lockForWrites(em, userId, records) {
-    await lockBalanceAccountsIn(em, userId, await accountsWritten(em, userId, records));
-  },
+  lockedAccounts: accountsWritten,
 
   async revertBatch(em, userId, entries) {
     const steps = entries.map(({ entry, written }): BalanceRevertStep => {

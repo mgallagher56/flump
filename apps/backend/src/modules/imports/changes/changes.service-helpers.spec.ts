@@ -419,16 +419,16 @@ describe("parseStageChanges", () => {
     ).toThrow(new BadRequestException("At most 5000 rows per import"));
   });
 
-  it("refuses more than 250 account changes with their cap message, and allows 250", () => {
-    // 250 account changes and 4,750 others: the most a change set takes of each.
-    const others = Array.from({ length: 4750 }, (_, i) => ({ ...change, ref: `r${i}` }));
-    const at = [...Array.from({ length: 250 }, (_, i) => accountChange(i)), ...others];
+  it("refuses more than 100 account changes with their cap message, and allows 100", () => {
+    // 100 account changes and 4,900 others: the most a change set takes of each.
+    const others = Array.from({ length: 4900 }, (_, i) => ({ ...change, ref: `r${i}` }));
+    const at = [...Array.from({ length: 100 }, (_, i) => accountChange(i)), ...others];
     expect(parseStageChanges({ idempotencyKey: "key-12345", changes: at }).changes).toHaveLength(
       5000,
     );
-    const over = [...Array.from({ length: 251 }, (_, i) => accountChange(i)), ...others.slice(1)];
+    const over = [...Array.from({ length: 101 }, (_, i) => accountChange(i)), ...others.slice(1)];
     expect(() => parseStageChanges({ idempotencyKey: "key-12345", changes: over })).toThrow(
-      new BadRequestException("At most 250 account edits and deletes per import"),
+      new BadRequestException("At most 100 account edits and deletes per import"),
     );
   });
 
@@ -1190,8 +1190,12 @@ describe("orderForCommit", () => {
     // entry (see orderForCommit). A kind added at those orders, a lock on another kind, or a
     // batch hook on another kind, must be checked against that rule before these lists grow.
     const handlers = Object.values(CHANGE_HANDLERS_FOR_TESTS);
-    const locking = handlers.filter((h) => h.lockForWrites).map((h) => h.kind);
+    const locking = handlers.filter((h) => h.locksLate).map((h) => h.kind);
     expect(locking).toEqual(["balance"]);
+    // The kinds whose writes lock accounts, locked together in id order (LocksForWrites): a kind
+    // added here must name every account its writes and undos lock.
+    const lockingAccounts = handlers.filter((h) => h.lockedAccounts).map((h) => h.kind);
+    expect(lockingAccounts.sort()).toEqual(["account", "balance"]);
     const passed = handlers.filter((h) => (h.commitOrder ?? 0) >= 0).map((h) => h.kind);
     expect(passed.sort()).toEqual([
       "balance",

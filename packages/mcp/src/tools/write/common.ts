@@ -10,7 +10,7 @@ import type { McpImportBatch, McpImportProvider, McpServerContext } from "../../
 /** Caps mirrored from the import backend (E17 re-plan section 7); the backend enforces them. */
 export const MAX_IMPORT_ROWS = 5000;
 /** Account edits and deletes in one change set: they save one at a time, so they have their own cap. */
-export const MAX_ACCOUNT_CHANGES = 250;
+export const MAX_ACCOUNT_CHANGES = 100;
 export const MAX_IMPORT_ACCOUNTS = 200;
 
 /** The caller's own id for an account in the sheet. Never free text, so it is safe to echo. */

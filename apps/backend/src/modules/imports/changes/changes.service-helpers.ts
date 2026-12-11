@@ -667,9 +667,9 @@ const ACTION_ORDER = { add: 0, edit: 1, delete: 2 } as const;
 const commitOrderOf = (handlers: ChangeHandlers, record: { kind: string }): number =>
   requireHandler(handlers, record.kind).commitOrder ?? 0;
 
-/** 1 for a kind that locks shared rows before its first write (ChangeHandler.lockForWrites). */
+/** 1 for a kind that takes its locks as late as it can (ChangeHandler.locksLate). */
 const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =>
-  requireHandler(handlers, record.kind).lockForWrites ? 1 : 0;
+  requireHandler(handlers, record.kind).locksLate ? 1 : 0;
 
 /**
  * The order a commit saves its ticked changes in: lower commitOrder first, then adds, edits and
@@ -678,15 +678,18 @@ const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =
  * (balance adds alternating with work log adds would otherwise break into one run a row). Every
  * other change keeps the order it was staged in.
  *
- * A kind that locks shared rows for its writes (ChangeHandler.lockForWrites: balances lock their
- * accounts, which the bank sync and the user's own writes wait on) goes after all of that, last
- * in the commit, by commitOrder, then action. It takes its locks at its first run (see
- * applyChanges), so they are held for its own batches only, never while thousands of one-row
- * writes of other kinds run. That moves it only past kinds at its commitOrder or later: one at a
- * lower order (accounts, at -1, which a balance add can need) still goes first.
+ * A kind that takes its locks late (ChangeHandler.locksLate: balances lock their accounts, which
+ * the bank sync and the user's own writes wait on) goes after all of that, last in the commit, by
+ * commitOrder, then action. The accounts are locked at the first run of a kind that locks
+ * accounts (LocksForWrites), so in a set without account edits or deletes they are held for the
+ * balances' own batches only, never while thousands of one-row writes of other kinds run. That
+ * moves it only past kinds at its commitOrder or later: one at a lower order (accounts, at -1,
+ * which a balance add can need) still goes first. A set with account changes locks every
+ * account, the balances' with the edited and deleted ones, in id order at its first account
+ * change, so the balances' accounts are held from there to the end of the commit.
  *
  * Both moves are safe because no write or undo of a moved kind reads what the kinds it passes
- * write, nor writes what they read (ChangeHandler.applyAdds and lockForWrites state the rule).
+ * write, nor writes what they read (ChangeHandler.applyAdds and locksLate state the rule).
  * Balances, at commitOrder 0, pass every kind at order 0 or later (savings_goal, budget_entry,
  * tax_record, retirement_plan, profile_finance, work_log, invoice; the guard test in
  * changes.service-helpers.spec.ts fails when one is added): a balance write reads and writes only
@@ -727,10 +730,11 @@ export function orderForCommit(
 
 /**
  * The order an undo takes a committed set's entries in: the reverse of the commit, except that
- * the entries of a kind that locks shared rows (balances) come after every entry of their
- * commitOrder or a higher one, just before the entries of a lower order (account changes, whose
- * undo can delete an account a balance add needed). So the locks are taken at the last moment
- * an undo can take them, as the commit takes them (orderForCommit says why the move is safe).
+ * the entries of a kind that locks late (ChangeHandler.locksLate: balances) come after every entry
+ * of their commitOrder or a higher one, just before the entries of a lower order (account changes,
+ * whose undo can delete an account a balance add needed). The accounts of both are locked
+ * together, in id order, before the first of them (LocksForWrites), so at undo no account is
+ * locked while the other kinds' entries run (orderForCommit says why the move is safe).
  * Entries of a set committed before this order existed (balances in their commitOrder among the
  * rest) come out the same way.
  */
@@ -749,13 +753,19 @@ export function orderForUndo(
 }
 
 /**
- * Takes, once per kind, the row locks a kind's writes will take (ChangeHandler.lockForWrites),
- * just before that kind's first run, for every change or entry of the commit or undo.
+ * Locks, once, every account the commit's or undo's writes will lock (ChangeHandler.lockedAccounts
+ * of every kind: the balances' accounts, the edited and deleted accounts), all together and in id
+ * order, the order of the bank sync. Taken just before the first run of a kind that locks
+ * accounts, never at the start: a run of another kind before it holds no account. After it no
+ * write locks an account it does not hold, so none locks a lower id after a higher one: an account
+ * edit of a higher id first and a balance batch of a lower id after it cannot deadlock with the
+ * bank sync, which locks in id order too.
  */
 class LocksForWrites {
-  private readonly taken = new Set<string>();
+  private taken = false;
 
   constructor(
+    private readonly handlers: ChangeHandlers,
     private readonly m: EntityManager,
     private readonly userId: string,
     private readonly records:
@@ -763,13 +773,28 @@ class LocksForWrites {
       | { entries: ReadonlyArray<UndoEntry> },
   ) {}
 
-  /** Before a run of `handler`'s kind: its locks, the first time only. */
+  /** Before a run of `handler`'s kind: every kind's account locks, the first time one is needed. */
   async before(handler: ChangeHandler): Promise<void> {
-    if (!handler.lockForWrites || this.taken.has(handler.kind)) {
+    if (!handler.lockedAccounts || this.taken) {
       return;
     }
-    this.taken.add(handler.kind);
-    await handler.lockForWrites(this.m, this.userId, this.records);
+    this.taken = true;
+    const ids = new Set<string>();
+    for (const one of Object.values(this.handlers)) {
+      if (one?.lockedAccounts) {
+        for (const id of await one.lockedAccounts(this.m, this.userId, this.records)) {
+          ids.add(id.toLowerCase());
+        }
+      }
+    }
+    const valid = [...ids].filter((id) => UUID.test(id));
+    if (valid.length > 0) {
+      await this.m.query(
+        `SELECT "id" FROM "accounts" WHERE "user_id" = $1 AND "id" = ANY($2::uuid[])
+          ORDER BY "id" FOR UPDATE`,
+        [this.userId, valid],
+      );
+    }
   }
 }
 
@@ -1129,7 +1154,7 @@ export async function applyChanges(
   const moves = new RecordMoves();
   // One clock reading for every batch's rules and writes (the bank month rule, the month window).
   const context = { now: new Date() };
-  const locks = new LocksForWrites(m, userId, { changes: ticked });
+  const locks = new LocksForWrites(handlers, m, userId, { changes: ticked });
   for (let at = 0; at < ordered.length;) {
     const change = must(ordered[at]);
     const handler = requireHandler(handlers, change.kind);
@@ -1259,9 +1284,9 @@ export async function revertChanges(
 ): Promise<{ restored: number; removed: number; kept: number }> {
   const result = { restored: 0, removed: 0, kept: 0 };
   const moves = new RecordMoves();
-  // A kind's write locks, for all its entries, just before its first step (orderForUndo puts it
-  // as late as it can go).
-  const locks = new LocksForWrites(m, userId, { entries });
+  // Every account the undo locks, in id order, just before the first step of a kind that locks
+  // accounts (orderForUndo puts the balances, then the account changes, last).
+  const locks = new LocksForWrites(handlers, m, userId, { entries });
   const reversed = orderForUndo(handlers, entries);
   for (let at = 0; at < reversed.length;) {
     const entry = must(reversed[at]);

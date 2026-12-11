@@ -910,16 +910,47 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ];
     };
 
-    it("locks the balances' accounts from their first batch only, never while other kinds write", async () => {
-      const seeded = await seed(BATCHED_USER);
-      // The balances staged first: the commit still saves them last (orderForCommit).
-      const staged = await stage(BATCHED_USER, await mixedSet(BATCHED_USER, seeded));
-      const workLog = CHANGE_HANDLERS_FOR_TESTS.work_log;
+    /**
+     * mixedSet with a second account edit, of an account no balance change writes (Bystander),
+     * staged after Retype's.
+     */
+    const withBystanderEdit = async (seeded: Seeded): Promise<Array<StagedRow>> => {
+      const rows = await mixedSet(BATCHED_USER, seeded);
+      const bystander = must(seeded.accounts.get("Bystander"), "Bystander");
+      const [version]: Array<{ updatedAt: Date }> = await ds.query(
+        `SELECT updated_at AS "updatedAt" FROM accounts WHERE id = $1`,
+        [bystander],
+      );
+      rows.push({
+        ref: "bystander-rate",
+        kind: "account",
+        action: "edit",
+        targetId: bystander,
+        version: etagFor(must(version, "version").updatedAt),
+        fields: { interestRate: 2 },
+      });
+      return rows;
+    };
+
+    /**
+     * Commits `staged` with probes: the accounts held at each account edit, while the work logs
+     * save, and at the first balance batch.
+     */
+    const commitProbed = async (seeded: Seeded, staged: Array<StagedChange>) => {
+      const { work_log: workLog, account } = CHANGE_HANDLERS_FOR_TESTS;
+      const atAccountEdits: Array<Array<string>> = [];
       const whileWorkLogs: Array<Array<string>> = [];
       const atFirstBalance: Array<Array<string>> = [];
       const probed = beforeFirstBalanceWrite(
         {
           ...CHANGE_HANDLERS_FOR_TESTS,
+          account: {
+            ...account,
+            async applyEdit(em, userId, id, fields, expected) {
+              atAccountEdits.push(await heldAccounts(seeded.accounts));
+              return account.applyEdit(em, userId, id, fields, expected);
+            },
+          },
           work_log: {
             ...workLog,
             async applyAdds(em, userId, adds, context) {
@@ -933,11 +964,34 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
       );
       await inTransaction(BATCHED_USER, (m) => applyChanges(probed, m, BATCHED_USER, staged));
-      // While the work logs save, only Retype is held, by its own account edit (order -1, which
-      // runs first and locks the row it writes). No balance account is locked yet.
-      expect(whileWorkLogs).toEqual([["Retype"]]);
+      return { atAccountEdits, whileWorkLogs, atFirstBalance };
+    };
+
+    it("locks the balances' accounts from their first batch only, never while other kinds write", async () => {
+      const seeded = await seed(BATCHED_USER);
+      // No account change: the balances, staged first, still save last (orderForCommit).
+      const rows = (await mixedSet(BATCHED_USER, seeded)).filter((row) => row.kind !== "account");
+      const staged = await stage(BATCHED_USER, rows);
+      const probes = await commitProbed(seeded, staged);
+      expect(probes.atAccountEdits).toEqual([]);
+      // No account is locked while the work logs save.
+      expect(probes.whileWorkLogs).toEqual([[]]);
       // From the first balance batch: every account a balance change writes, and no other.
-      expect(atFirstBalance).toEqual([balanceAccounts(seeded)]);
+      expect(probes.atFirstBalance).toEqual([balanceAccounts(seeded)]);
+    });
+
+    it("locks every account the set writes before its first account edit, all at once", async () => {
+      const seeded = await seed(BATCHED_USER);
+      const staged = await stage(BATCHED_USER, await withBystanderEdit(seeded));
+      const probes = await commitProbed(seeded, staged);
+      // At the first account edit (Retype's, order -1, the first run of the commit), before it
+      // writes: every account the commit writes, Bystander's (the second edit's) and the
+      // balances' with it, taken in one statement in id order. So neither the second edit nor a
+      // balance batch locks a lower id after a higher one.
+      const every = [...balanceAccounts(seeded), "Bystander"].sort();
+      expect(probes.atAccountEdits).toEqual([every, every]);
+      expect(probes.whileWorkLogs).toEqual([every]);
+      expect(probes.atFirstBalance).toEqual([every]);
     });
 
     it("commits and undoes work log adds as one entry at a time does, keeping each changed since", async () => {
@@ -1164,7 +1218,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         records: { changes: Array<StagedChange> } | { entries: Array<UndoEntry> },
       ) =>
         inTransaction(BATCHED_USER, async (m) => {
-          await must(balanceHandler.lockForWrites, "lockForWrites")(m, BATCHED_USER, records);
+          const ids = await must(balanceHandler.lockedAccounts, "lockedAccounts")(
+            m,
+            BATCHED_USER,
+            records,
+          );
+          await m.query(
+            `SELECT id FROM accounts WHERE user_id = $1 AND id = ANY($2::uuid[]) FOR UPDATE`,
+            [BATCHED_USER, ids],
+          );
           return heldAccounts(seeded.accounts);
         });
       // A commit: an add's account (Empty), an edit's target's account (Second, from its prior),
@@ -1196,9 +1258,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await lockAndProbe({ entries })).toEqual(["Netzero add", "Typed", "Typed delete"]);
     });
 
-    it("locks at undo every account the balance entries write before the first, and none before", async () => {
+    it("locks at undo every account the balance and account entries write before the first, and none before", async () => {
       const seeded = await seed(BATCHED_USER);
-      const staged = await stage(BATCHED_USER, await mixedSet(BATCHED_USER, seeded));
+      const staged = await stage(BATCHED_USER, await withBystanderEdit(seeded));
       const undo = await inTransaction(BATCHED_USER, (m) =>
         applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, BATCHED_USER, staged),
       );
@@ -1225,15 +1287,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const counts = await inTransaction(BATCHED_USER, (m) =>
         revertChanges(probed, m, BATCHED_USER, undo),
       );
-      // 6 balance edits, 6 balance deletes and the account edit restored; 7 balance adds and 3
-      // work log adds removed.
-      expect(counts).toEqual({ restored: 13, removed: 10, kept: 0 });
-      // The work log adds undo first, with nothing locked (the account edit undoes last).
+      // 6 balance edits, 6 balance deletes and the two account edits restored; 7 balance adds
+      // and 3 work log adds removed.
+      expect(counts).toEqual({ restored: 14, removed: 10, kept: 0 });
+      // The work log adds undo first, with nothing locked (the account edits undo last).
       expect(whileWorkLogs).toEqual([[]]);
-      // The balances undo in one batch, every account their entries write locked before it:
-      // Empty and Netzero add only through their adds' values (read by id), Second, Typed,
-      // Typed delete and Netzero delete only through their edit and delete snapshots.
-      expect(atBalances).toEqual([balanceAccounts(seeded)]);
+      // The balances undo in one batch, every account the undo writes locked before it: Empty and
+      // Netzero add only through their adds' values (read by id), Second, Typed, Typed delete and
+      // Netzero delete only through their edit and delete snapshots, and Bystander, which only
+      // the account edit undone after the balances writes.
+      expect(atBalances).toEqual([[...balanceAccounts(seeded), "Bystander"].sort()]);
     });
 
     it("reports the account move of the first delete that moves a balance, as one value at a time", async () => {

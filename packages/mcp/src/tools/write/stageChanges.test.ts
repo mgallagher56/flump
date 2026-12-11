@@ -151,13 +151,13 @@ describe("stage_changes", () => {
     );
     // One cap for every kind (the figure is the same as in the server's refusal, "At most 5000 rows
     // per import"), and a lower one for account edits and deletes, which save one at a time (the
-    // server's "At most 250 account edits and deletes per import").
+    // server's "At most 100 account edits and deletes per import").
     expect(stage?.description).toContain(
       `Up to ${MAX_IMPORT_ROWS.toLocaleString("en-GB")} changes per batch, of any kind,`,
     );
-    expect(MAX_ACCOUNT_CHANGES).toBe(250);
+    expect(MAX_ACCOUNT_CHANGES).toBe(100);
     expect(stage?.description).toContain(
-      "Of those 5,000 changes, at most 250 can be account edits and deletes.",
+      "Of those 5,000 changes, at most 100 can be account edits and deletes.",
     );
   });
 

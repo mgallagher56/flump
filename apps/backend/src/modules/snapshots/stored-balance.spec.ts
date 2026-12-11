@@ -1,23 +1,40 @@
 import { DEBT_ACCOUNT_TYPES } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { z } from "zod";
 import {
   debtBecomesAsset,
   resignHistoryForType,
   STORED_NEGATIVE_ACCOUNT_TYPES,
 } from "./stored-balance";
 
-/** An in-memory history table: `find` returns the live rows, `save` records what was written. */
+/**
+ * An in-memory history table: `find` returns the live rows, and `query` (the one UPDATE of the
+ * re-signed rows: account id, row ids, new values) writes them and records each statement.
+ */
 const historyOf = (values: Array<number>) => {
-  const rows = values.map((value) => ({ value }));
-  const saved: Array<Array<{ value: number | string }>> = [];
+  const rows: Array<{ id: number; value: number | string }> = values.map((value, i) => ({
+    id: i + 1,
+    value,
+  }));
+  const saved: Array<Array<unknown>> = [];
   return {
     rows,
     saved,
     repo: {
       find: async () => rows,
-      save: async (changed: Array<{ value: number | string }>) => {
-        saved.push(changed);
-        return changed;
+      query: async (sql: string, parameters: Array<unknown>) => {
+        expect(sql).toMatch(/^UPDATE "account_details"/);
+        saved.push(parameters);
+        const [, ids, next] = z
+          .tuple([z.string(), z.array(z.number()), z.array(z.number())])
+          .parse(parameters);
+        ids.forEach((id, i) => {
+          const row = rows.find((one) => one.id === id);
+          if (row) {
+            row.value = next[i] ?? row.value;
+          }
+        });
+        return [];
       },
     },
   };
@@ -37,7 +54,8 @@ describe("resignHistoryForType", () => {
     const h = historyOf([-500, -480, 0]);
     expect(await resignHistoryForType(h.repo, "a1", "Saving", "Credit Card")).toBe(2);
     expect(h.rows.map((r) => r.value)).toEqual([500, 480, 0]);
-    expect(h.saved).toHaveLength(1);
+    // One statement for both months, naming only the two that changed (rows 1 and 2).
+    expect(h.saved).toEqual([["a1", [1, 2], [500, 480]]]);
   });
 
   it("leaves history alone when the type stays on the same side", async () => {

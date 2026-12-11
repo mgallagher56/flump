@@ -153,6 +153,9 @@ export const AccountSnapshot = z.strictObject({
 });
 export type AccountSnapshot = z.infer<typeof AccountSnapshot>;
 
+/** The property a deleted mortgage's snapshot links to, read for the undo's account locks. */
+const LinkedProperty = z.object({ account: z.object({ linkedAccountId: Uuid.nullable() }) });
+
 type Edit = z.infer<typeof UpdateAccountChangeRequest>;
 
 /**
@@ -495,6 +498,27 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
   editSchema: UpdateAccountChangeRequest,
   snapshotSchema: AccountSnapshot,
 
+  async lockedAccounts(_em, _userId, records) {
+    // An edit or delete locks its own account (lockAccount, the delete's claim); an undo too, and a
+    // delete's undo puts a mortgage back with a FOR SHARE lock on the property it linked to.
+    // Neither can lock any other account: an agent cannot change a property's or mortgage's type
+    // (home_pair_type), delete a property with a mortgage (has_mortgage), or set a link.
+    if ("changes" in records) {
+      return records.changes.flatMap((change) =>
+        change.kind === "account" && change.targetId ? [change.targetId] : [],
+      );
+    }
+    return records.entries.flatMap((entry) => {
+      if (entry.kind !== "account") {
+        return [];
+      }
+      const linked =
+        entry.action === "delete" ? LinkedProperty.safeParse(entry.snapshot) : undefined;
+      const property = linked?.success ? linked.data.account.linkedAccountId : null;
+      return property ? [entry.targetId, property] : [entry.targetId];
+    });
+  },
+
   async listIds(em, userId) {
     return em.getRepository(Account).find({ where: { userId }, select: { id: true } });
   },
@@ -670,32 +694,39 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
       // write above gave it. The balance goes back while it still holds what the edit left.
       const statesWritten = await detailStates(em, userId, id);
       const listed = new Set(resign.details.map((detail) => detail.id));
-      for (const detail of resign.details) {
-        if (statesBefore.get(detail.id)?.version !== detail.version) {
-          continue;
-        }
-        // The write above may have given it the value already: written once, not twice.
-        if (Number(statesWritten.get(detail.id)?.value) === Number(detail.value)) {
-          continue;
-        }
+      // The writes back go in two statements, not one a month (an account can hold 6,000).
+      const back = resign.details.filter(
+        (detail) =>
+          statesBefore.get(detail.id)?.version === detail.version &&
+          // The write above may have given it the value already: written once, not twice.
+          Number(statesWritten.get(detail.id)?.value) !== Number(detail.value),
+      );
+      if (back.length > 0) {
         await em.query(
-          `UPDATE "account_details" SET "value" = $3::numeric, "updated_at" = now()
-            WHERE "id" = $1 AND "user_id" = $2`,
-          [detail.id, userId, detail.value],
+          `UPDATE "account_details" d SET "value" = t.v, "updated_at" = now()
+             FROM unnest($2::int[], $3::numeric[]) AS t(id, v)
+            WHERE d."id" = t.id AND d."user_id" = $1`,
+          [userId, back.map((detail) => detail.id), back.map((detail) => detail.value)],
         );
       }
       // A month the type change left is not the edit's: the write above may re-sign it (a negative
       // month on a loan made a saver again), so it goes back exactly as it was, value and version,
       // and an undo of an earlier change set that wrote it still finds it as that set left it.
-      for (const [detailId, before] of statesBefore) {
+      const left = [...statesBefore].filter(([detailId, before]) => {
         const written = statesWritten.get(detailId);
-        if (listed.has(detailId) || !written || written.version === before.version) {
-          continue;
-        }
+        return !listed.has(detailId) && written !== undefined && written.version !== before.version;
+      });
+      if (left.length > 0) {
         await em.query(
-          `UPDATE "account_details" SET "value" = $3::numeric, "updated_at" = $4::timestamptz
-            WHERE "id" = $1 AND "user_id" = $2`,
-          [detailId, userId, before.value, before.version],
+          `UPDATE "account_details" d SET "value" = t.v, "updated_at" = t.u
+             FROM unnest($2::int[], $3::numeric[], $4::timestamptz[]) AS t(id, v, u)
+            WHERE d."id" = t.id AND d."user_id" = $1`,
+          [
+            userId,
+            left.map(([detailId]) => detailId),
+            left.map(([, before]) => before.value),
+            left.map(([, before]) => before.version),
+          ],
         );
       }
       if (locked && Number(locked.balance) === Number(resign.balanceAfter)) {

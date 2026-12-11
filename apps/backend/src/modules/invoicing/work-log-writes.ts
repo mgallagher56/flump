@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { CreateWorkLogEntryRequest, UpdateWorkLogEntryRequest } from "@flump/api-contract";
 import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
 import { ConflictException, NotFoundException } from "@nestjs/common";
@@ -92,6 +93,9 @@ const INSERT_CHUNK = 1000;
  * Creates the entries, in order, as createWorkLogIn creates each (the same row), in one INSERT a
  * thousand entries. The change-set commit's batch of work log adds. Returns each entry's id and
  * version, in the same order.
+ *
+ * The ids are made here (random UUIDs, as the column's default makes them) and each returned row
+ * is matched to its entry by id: SQL does not promise RETURNING gives the rows in VALUES order.
  */
 export async function createWorkLogsIn(
   em: EntityManager,
@@ -100,7 +104,9 @@ export async function createWorkLogsIn(
 ): Promise<Array<{ id: string; updatedAt: Date }>> {
   const out: Array<{ id: string; updatedAt: Date }> = [];
   for (let at = 0; at < inputs.length; at += INSERT_CHUNK) {
-    const rows = inputs.slice(at, at + INSERT_CHUNK).map((input) => newWorkLogRow(userId, input));
+    const rows = inputs
+      .slice(at, at + INSERT_CHUNK)
+      .map((input) => ({ id: randomUUID(), ...newWorkLogRow(userId, input) }));
     const result = await em
       .getRepository(WorkLogEntry)
       .createQueryBuilder()
@@ -108,9 +114,16 @@ export async function createWorkLogsIn(
       .values(rows)
       .returning(["id", "updated_at"])
       .execute();
-    const inserted = InsertedRows.parse(result.raw);
-    // Postgres returns the rows of a multi-row VALUES in the order given.
-    out.push(...inserted.map((row) => ({ id: row.id, updatedAt: row.updated_at })));
+    const versions = new Map(
+      InsertedRows.parse(result.raw).map((row) => [row.id.toLowerCase(), row.updated_at]),
+    );
+    for (const row of rows) {
+      const updatedAt = versions.get(row.id);
+      if (updatedAt === undefined) {
+        throw new Error("A work log entry of the batch was not inserted");
+      }
+      out.push({ id: row.id, updatedAt });
+    }
   }
   return out;
 }

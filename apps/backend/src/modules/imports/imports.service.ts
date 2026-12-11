@@ -977,6 +977,11 @@ export class ImportsService {
       throw new BadRequestException("rows names a ref not in the import");
     }
     const ticked = changes.filter((c) => refs.has(c.ref));
+    // Staging refuses more, but a set staged under an older limit can still be open (for up to
+    // IMPORT_EXPIRY_MS): the cap holds at commit too, before anything is written.
+    if (ticked.filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
+      throw new BadRequestException(ACCOUNT_CHANGES_CAP);
+    }
     if (ticked.some((c) => c.action === "delete") && input?.confirmDeletes !== true) {
       throw new BadRequestException({
         code: "delete_confirmation_required",
