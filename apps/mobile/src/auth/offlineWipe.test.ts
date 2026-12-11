@@ -73,6 +73,20 @@ const ANSWERS: Record<keyof typeof CACHED_READS, unknown> = {
   budgetEntries: h.budgetEntries,
   // As the app holds it: the plan's answer without the person's id (`AppRetirementPlan`).
   retirementPlan: AppRetirementPlan.parse(retirementPlanDto(h.profile.userId, OWNER_PLAN)),
+  // As the app holds it: one entry, its missing fields read as none (`AppWorkLogEntryList`).
+  workLogs: [
+    {
+      id: "22222222-2222-4222-8222-222222222201",
+      date: "2026-11-18",
+      description: "Design review",
+      hoursWorked: 2,
+      hourlyRate: 80,
+      amount: 160,
+      clientName: null,
+      invoiceId: null,
+      notes: null,
+    },
+  ],
 };
 
 /** Every read answered as a live fetch, while the session saves, then the save settles. */

@@ -1,6 +1,7 @@
 import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
+  defaultWorkLogFormValues,
   filterWorkLogEntries,
   formatWorkLogHours,
   isWorkLogEntryLocked,
@@ -75,7 +76,7 @@ import {
   voidInvoiceTitle,
   WORK_LOG_FORM,
 } from "../../copy/invoicing";
-import { SAVED_FIGURES } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVED_FIGURES } from "../../copy/offline";
 import { mtdNoticeCopy } from "../../copy/selfAssessment";
 import {
   useInvoiceWrites,
@@ -89,6 +90,7 @@ import {
   useInvoicePdfShare,
 } from "../../data/invoicingExport";
 import type { CsvShareDeps, PdfShareDeps } from "../../data/invoicingExport";
+import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
@@ -257,18 +259,12 @@ export function Invoicing({
 }: InvoicingProps) {
   const shell = useContext(ShellContext);
   const offline = shell?.offline ?? false;
+  // A phone that keeps changes made offline (11 December 2026): a work log add or change is kept
+  // here and sent on reconnect. Every other write here still needs the connection.
+  const keepsEdits = useOutboxContext() !== null;
   // Held above the offline gate so an open sheet keeps what was typed if the connection drops.
   const [sheet, setSheet] = useState<InvoicingSheetState>(null);
-  // Each new "Log work" opens the add sheet once, unless another sheet is open. Offline the page
-  // shows Offline with Try again, never a sheet that cannot save. Adjusted during render (React's
-  // pattern for state that follows a prop).
   const [handledLog, setHandledLog] = useState<string | undefined>(undefined);
-  if (logRequest !== undefined && logRequest !== handledLog) {
-    setHandledLog(logRequest);
-    if (!offline && sheet === null) {
-      setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
-    }
-  }
   // Dropped from the route once taken, so a remount (the tab coming back) never reopens the sheet.
   useEffect(() => {
     if (handledLog !== undefined) {
@@ -292,6 +288,18 @@ export function Invoicing({
     setActionError((line) => (line === SAVED_FIGURES.changes ? null : line));
   }
   const data = useInvoicingData({ online: !offline, now });
+  // The work log list held offline (the sealed cache keeps it) shows, with its add and change.
+  const workLogShown = keepsEdits && (data.status === "ready" || data.status === "workLogOnly");
+  // Each new "Log work" opens the add sheet once, unless another sheet is open. Offline the page
+  // shows Offline with Try again, never a sheet that cannot save or a list that never loads, unless
+  // the work log list is shown and so the add is kept here. Adjusted during render (React's pattern
+  // for state that follows a prop).
+  if (logRequest !== undefined && logRequest !== handledLog) {
+    setHandledLog(logRequest);
+    if ((!offline || workLogShown) && sheet === null) {
+      setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
+    }
+  }
   // A fresh read that removes, bills or moves on the row open in an edit sheet closes it with a
   // line, adjusted during render (React's pattern for state that follows new data), never mid-save.
   if (sheet?.mode === "edit" && data.status === "ready" && !saving) {
@@ -320,6 +328,7 @@ export function Invoicing({
 
   if (
     offline &&
+    !workLogShown &&
     sheet === null &&
     confirm === null &&
     deleteTarget === null &&
@@ -367,6 +376,19 @@ export function Invoicing({
         skeleton ? (
           <Skeleton label={INVOICING_PAGE.loading} lines={4} testID="invoicing-loading" />
         ) : null
+      ) : data.status === "workLogOnly" ? (
+        <WorkLogOnly
+          savesLater={keepsEdits}
+          workLogs={data.workLogs}
+          today={data.today}
+          sheet={sheet}
+          onSheetChange={setSheet}
+          saving={saving}
+          onSavingChange={setSaving}
+          actionError={actionError}
+          onActionErrorChange={setActionError}
+          onScrollTop={scrollTop}
+        />
       ) : (
         <Ready
           data={data}
@@ -394,6 +416,163 @@ export function Invoicing({
         />
       )}
     </Screen>
+  );
+}
+
+/**
+ * Offline with the work log list held but not the invoices or the invoicing settings, which stay
+ * off the phone (S23 ruling 6): the list alone, with Log work and Edit kept on this phone to send
+ * on reconnect (owner, 11 December 2026). No figures strip, invoices, settings, delete or export:
+ * each needs what is not here, or the connection. The default hourly rate is in the settings, so a
+ * new entry starts with none.
+ */
+function WorkLogOnly({
+  savesLater,
+  workLogs,
+  today,
+  sheet,
+  onSheetChange: setSheet,
+  saving,
+  onSavingChange: setSaving,
+  actionError,
+  onActionErrorChange: setActionError,
+  onScrollTop,
+}: {
+  /** The phone keeps changes made offline: without it the list is read only. */
+  savesLater: boolean;
+  workLogs: ReadonlyArray<AppWorkLogEntry>;
+  today: string;
+  sheet: InvoicingSheetState;
+  onSheetChange: (next: InvoicingSheetState) => void;
+  saving: boolean;
+  onSavingChange: (next: boolean) => void;
+  actionError: string | null;
+  onActionErrorChange: (next: string | null) => void;
+  onScrollTop: () => void;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const writes = useWorkLogWrites();
+  const notSent = useWaitingRows();
+  const reduceMotion = useReduceMotion();
+  const [billedFilter, setBilledFilter] = useState<WorkLogBilledFilter>("all");
+  const [searchText, setSearchText] = useState("");
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toasts = useRef(0);
+  const sheetScroll = useRef<ScreenHandle>(null);
+
+  const editing =
+    sheet?.mode === "edit" ? workLogs.find((entry) => entry.id === sheet.id) : undefined;
+  const defaults = defaultWorkLogFormValues({ defaultHourlyRate: null });
+  const initial =
+    sheet?.mode === "add"
+      ? { date: today, description: "", clientName: "", ...defaults }
+      : editing && !isWorkLogEntryLocked(editing)
+        ? {
+            description: editing.description,
+            hoursText: String(editing.hoursWorked),
+            hourlyRateText: String(editing.hourlyRate),
+          }
+        : null;
+
+  const finish = (result: InvoicingWriteResult, failedMessage: string) => {
+    setSaving(false);
+    if (result === "saved") {
+      setSheetError(null);
+      setActionError(null);
+      setSheet(null);
+      toasts.current += 1;
+      setToast({ message: OFFLINE_EDITS.kept, count: toasts.current });
+      onScrollTop();
+      return;
+    }
+    setSheetError(writeLine(result, failedMessage));
+    sheetScroll.current?.scrollToTop();
+  };
+
+  const handleAdd = async (payload: CreateWorkLogPayload) => {
+    if (sheet?.mode !== "add" || saving || !savesLater) {
+      return;
+    }
+    setSaving(true);
+    setSheetError(null);
+    finish(await writes.add(payload, sheet.requestKey), WORK_LOG_FORM.addFailed);
+  };
+
+  const handleEdit = async (payload: UpdateWorkLogPayload) => {
+    if (sheet?.mode !== "edit" || saving || !savesLater) {
+      return;
+    }
+    setSaving(true);
+    setSheetError(null);
+    finish(await writes.update(sheet.id, payload), WORK_LOG_FORM.saveFailed);
+  };
+
+  const close = () => {
+    setSheetError(null);
+    setSheet(null);
+  };
+
+  return (
+    <>
+      {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
+      {actionError ? <InlineAlert message={actionError} testID="invoicing-action-error" /> : null}
+      <View style={styles.section} testID="invoicing-work-log-section">
+        {savesLater ? (
+          <Card variant="glass" style={styles.addCard}>
+            <SectionHeader title={WORK_LOG_FORM.title} description={WORK_LOG_FORM.subtitle} />
+            <Button
+              label={WORK_LOG_FORM.title}
+              testID="invoicing-add-work-log"
+              onPress={() => {
+                setActionError(null);
+                setSheet({ mode: "add", requestKey: Crypto.randomUUID() });
+              }}
+            />
+          </Card>
+        ) : null}
+        <WorkLogList
+          entries={workLogs}
+          billedFilter={billedFilter}
+          onBilledFilterChange={setBilledFilter}
+          searchText={searchText}
+          onSearchTextChange={setSearchText}
+          offline={!savesLater}
+          notSent={notSent}
+          onEdit={(entry) => {
+            setActionError(null);
+            setSheet({ mode: "edit", id: entry.id });
+          }}
+        />
+      </View>
+      <SheetModal
+        visible={(sheet?.mode === "add" || sheet?.mode === "edit") && initial !== null}
+        animationType={reduceMotion ? "none" : "slide"}
+        presentationStyle="pageSheet"
+        onRequestClose={saving ? undefined : close}
+      >
+        {(sheet?.mode === "add" || sheet?.mode === "edit") && initial ? (
+          <Screen testID="work-log-sheet" keyboardAware sheet ref={sheetScroll}>
+            <WorkLogEntryForm
+              key={sheet.mode === "add" ? `add-${sheet.requestKey}` : `edit-${sheet.id}`}
+              mode={sheet.mode}
+              initial={initial}
+              defaultHourlyRate={null}
+              saving={saving}
+              error={sheetError}
+              offline={!savesLater}
+              savesLater={savesLater}
+              onSaveAdd={(payload) => void handleAdd(payload)}
+              onSaveEdit={(payload) => void handleEdit(payload)}
+              onTry={() => setSheetError(null)}
+              onInvalid={() => sheetScroll.current?.scrollToTop()}
+              onCancel={close}
+            />
+          </Screen>
+        ) : null}
+      </SheetModal>
+    </>
   );
 }
 
@@ -450,6 +629,12 @@ function Ready({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const writes = useWorkLogWrites();
+  // Offline on a phone that keeps changes, a work log add or change is kept here (11 December
+  // 2026); `blocked` is offline with nothing kept, where every write waits for the connection.
+  const keepsEdits = useOutboxContext() !== null;
+  const savesLater = offline && keepsEdits;
+  const blocked = offline && !savesLater;
+  const notSent = useWaitingRows();
   const invoiceWrites = useInvoiceWrites();
   const settingsWrites = useInvoicingSettingsWrites();
   const shareCsv = useCsvShare(csvShare);
@@ -499,10 +684,13 @@ function Ready({
       ? invoices.find((invoice) => invoice.id === sheet.id)
       : undefined;
 
-  // The selection, read through the engine: only entries still unbilled count.
+  // The selection, read through the engine: only entries still unbilled count, and none with a
+  // change not sent yet (a kept add has no id Flump knows; a kept change would be refused once the
+  // invoice locks its row).
   const selectedEntries = useMemo(
-    () => selectUnbilledWorkLogEntries(workLogs, selectedIds),
-    [workLogs, selectedIds],
+    () =>
+      selectUnbilledWorkLogEntries(workLogs, selectedIds).filter((entry) => !notSent.has(entry.id)),
+    [workLogs, selectedIds, notSent],
   );
   const selectedHours = useMemo(
     () => formatWorkLogHours(previewDraftInvoiceTotals(selectedEntries, "").totalHours),
@@ -556,7 +744,7 @@ function Ready({
   };
 
   const handleAdd = async (payload: CreateWorkLogPayload) => {
-    if (sheet?.mode !== "add" || saving || offline) {
+    if (sheet?.mode !== "add" || saving || blocked) {
       return;
     }
     setSaving(true);
@@ -569,12 +757,12 @@ function Ready({
     finishSheetWrite(
       await writes.add(payload, sheet.requestKey),
       WORK_LOG_FORM.addFailed,
-      WORK_LOG_FORM.addedToast,
+      savesLater ? OFFLINE_EDITS.kept : WORK_LOG_FORM.addedToast,
     );
   };
 
   const handleEdit = async (payload: UpdateWorkLogPayload) => {
-    if (sheet?.mode !== "edit" || saving || offline) {
+    if (sheet?.mode !== "edit" || saving || blocked) {
       return;
     }
     setSaving(true);
@@ -582,7 +770,7 @@ function Ready({
     finishSheetWrite(
       await writes.update(sheet.id, payload),
       WORK_LOG_FORM.saveFailed,
-      WORK_LOG_FORM.savedToast,
+      savesLater ? OFFLINE_EDITS.kept : WORK_LOG_FORM.savedToast,
     );
   };
 
@@ -783,7 +971,7 @@ function Ready({
 
       {section === "work-log" ? (
         <View style={styles.section} testID="invoicing-work-log-section">
-          {offline ? null : (
+          {blocked ? null : (
             <Card variant="glass" style={styles.addCard}>
               <SectionHeader title={WORK_LOG_FORM.title} description={WORK_LOG_FORM.subtitle} />
               <Button
@@ -802,19 +990,27 @@ function Ready({
             onBilledFilterChange={setBilledFilter}
             searchText={searchText}
             onSearchTextChange={setSearchText}
-            offline={offline}
+            offline={blocked}
+            notSent={notSent}
             onEdit={(entry) => {
               setActionError(null);
               setSheet({ mode: "edit", id: entry.id });
             }}
-            onDelete={(entry) => {
-              setActionError(null);
-              setDeleteTarget(entry);
-            }}
+            // A delete and the draft invoice's selection still need the connection.
+            onDelete={
+              offline
+                ? undefined
+                : (entry) => {
+                    setActionError(null);
+                    setDeleteTarget(entry);
+                  }
+            }
             selectedIds={liveSelectedIds}
             selectionFull={selectionFull}
-            onToggleSelect={(entry) =>
-              setSelectedIds(toggleWorkLogSelection(liveSelectedIds, entry.id))
+            onToggleSelect={
+              offline
+                ? undefined
+                : (entry) => setSelectedIds(toggleWorkLogSelection(liveSelectedIds, entry.id))
             }
           />
           <Button
@@ -977,7 +1173,8 @@ function Ready({
               defaultHourlyRate={settings.defaultHourlyRate}
               saving={saving}
               error={sheetError}
-              offline={offline}
+              offline={blocked}
+              savesLater={savesLater}
               onSaveAdd={(payload) => void handleAdd(payload)}
               onSaveEdit={(payload) => void handleEdit(payload)}
               onTry={() => setSheetError(null)}

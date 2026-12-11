@@ -26,6 +26,7 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import {
   DETAILS,
   HERO,
@@ -43,6 +44,7 @@ import {
   zoneSummarySaved,
 } from "../../copy/pay";
 import { SAVE } from "../../copy/settings";
+import { useOutboxContext } from "../../data/OutboxProvider";
 import type { PayProfile } from "../../data/pay";
 import { useProfile, useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -249,10 +251,14 @@ function Ready({
   const { page, rates, facts } = data;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  // Saved figures shown offline (E12 S7): no Edit pay details and no sheet, since each writes. The
-  // what-if stays, as it sends nothing. A sheet already open when the connection drops stays open
-  // with what was typed, and Save waits for the connection.
-  const offline = useContext(ShellContext)?.offline ?? false;
+  // Saved figures shown offline (E12 S7): on a phone that keeps changes to send later (11 December
+  // 2026) Edit pay details works and Save keeps the change here; otherwise there is no Edit pay
+  // details and no sheet, and a sheet already open when the connection drops keeps what was typed
+  // while Save waits for the connection. The what-if stays, as it sends nothing.
+  const shellOffline = useContext(ShellContext)?.offline ?? false;
+  const keepsEdits = useOutboxContext() !== null;
+  const savesLater = shellOffline && keepsEdits;
+  const offline = shellOffline && !keepsEdits;
   const [sheetOpen, setSheetOpen] = useState(false);
   // Settings' "Edit pay details": the sheet opens once per param, decided during render (React's
   // "adjusting state when a prop changes"), so no effect sets state.
@@ -380,13 +386,17 @@ function Ready({
         initial={detailsFrom(facts)}
         version={facts.updatedAt ?? null}
         offline={offline}
+        savesLater={savesLater}
         links={links}
         onOpenPension={onOpenPension}
         onClose={() => setSheetOpen(false)}
         onSaved={() => {
           setSheetOpen(false);
           toasts.current += 1;
-          setToast({ message: SAVE.saved, count: toasts.current });
+          setToast({
+            message: savesLater ? OFFLINE_EDITS.kept : SAVE.saved,
+            count: toasts.current,
+          });
         }}
       />
     </>
@@ -623,6 +633,7 @@ function DetailsSheet({
   initial: PayDetailsValues;
   version: string | null;
   offline: boolean;
+  savesLater: boolean;
   links: PayWebLinks;
   onOpenPension: () => void;
   onClose: () => void;
@@ -649,6 +660,7 @@ function SheetContent({
   initial,
   version,
   offline,
+  savesLater,
   links,
   onOpenPension,
   onClose,
@@ -659,6 +671,8 @@ function SheetContent({
   /** The saved profile's `updatedAt`: the form starts again from what is saved when it moves. */
   version: string | null;
   offline: boolean;
+  /** Offline on a phone that keeps changes: Save keeps the change here to send later. */
+  savesLater: boolean;
   links: PayWebLinks;
   onOpenPension: () => void;
   onClose: () => void;
@@ -698,6 +712,7 @@ function SheetContent({
         saving={saving}
         error={error}
         offline={offline}
+        savesLater={savesLater}
         onSave={(update) => void submit(update)}
         onCancel={onClose}
         elsewhere={[

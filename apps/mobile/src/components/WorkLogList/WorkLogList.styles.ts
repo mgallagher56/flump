@@ -10,6 +10,8 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["4"],
       paddingVertical: theme.spacing["3"],
     },
+    /** The row's words, read as one label; the buttons stay their own stops. */
+    details: { gap: theme.spacing["2"] },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
     headerRow: {
       flexDirection: "row",

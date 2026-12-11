@@ -1,5 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
+import type { ReactNode } from "react";
+import { useWorkLogReading } from "../data/invoicing";
+import { useOutboxContext } from "../data/OutboxProvider";
 import { usePlanReading } from "../data/retirementPlan";
 import { openSelfAssessmentSource, selfAssessmentLinks } from "../features/tax/selfAssessmentLinks";
 import { Debt } from "../screens/Debt/Debt";
@@ -190,5 +193,28 @@ export function SelfAssessmentSectionPage() {
       onOpenPay={() => openTab("/pay")}
       onOpenAccounts={() => openTab("/accounts")}
     />
+  );
+}
+
+/**
+ * Around the Work log and invoicing page, on both its routes. On a phone that keeps changes made
+ * offline (11 December 2026) the work log list is a sealed optional read, as the retirement plan
+ * is: offline with it, the page shows it under the saved figures notice, with Log work and Edit
+ * kept here to send later; without it, this page alone shows `Offline`. Online, the changes that
+ * need the person show above it. With no such phone the page decides offline on its own, as before.
+ */
+export function InvoicingReading({ children }: { children: ReactNode }) {
+  const keepsEdits = useOutboxContext() !== null;
+  const workLogs = useWorkLogReading();
+  return keepsEdits ? (
+    <OfflineReading
+      readable={workLogs.readable}
+      ownSavedAt={workLogs.ownSavedAt}
+      onOwnTooOld={workLogs.onOwnTooOld}
+    >
+      {children}
+    </OfflineReading>
+  ) : (
+    <>{children}</>
   );
 }

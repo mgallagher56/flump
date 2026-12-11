@@ -57,6 +57,20 @@ export const pensionDetailsStates = {
     onEditingChange: noop,
     onSave: saved,
   },
+  /** Offline with edits kept on the phone: the form says a save is kept until reconnecting. */
+  savesLater: {
+    hasSalary: true,
+    annualSalary: 58_000,
+    employeePercent: 8,
+    employerPercent: 5,
+    isSalarySacrifice: false,
+    isSalarySacrificeEmployerNi: false,
+    methodSet: true,
+    editing: true,
+    onEditingChange: noop,
+    onSave: saved,
+    savesLater: true,
+  },
   /** Offline: no Edit. */
   offline: {
     hasSalary: true,

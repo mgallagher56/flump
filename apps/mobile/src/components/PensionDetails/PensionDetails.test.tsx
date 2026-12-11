@@ -89,6 +89,16 @@ describe("PensionDetails", () => {
     expect(screen.queryByTestId("pension-details-edit")).toBeNull();
   });
 
+  it("offline with edits kept, the form says the save is kept on the phone; online it does not", async () => {
+    await draw(pensionDetailsStates.savesLater);
+    expect(screen.getByTestId("pension-details-form-later")).toHaveTextContent(
+      "You are offline. Saving keeps this change on your phone and sends it when you reconnect.",
+    );
+    await screen.unmount();
+    await draw(pensionDetailsStates.editing);
+    expect(screen.queryByTestId("pension-details-form-later")).toBeNull();
+  });
+
   it("the form starts from the saved figures and sends what was typed, the method unchanged", async () => {
     const onSave = jest.fn().mockResolvedValue("saved");
     const onEditingChange = jest.fn();

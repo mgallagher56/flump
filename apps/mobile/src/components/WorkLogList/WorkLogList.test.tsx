@@ -1,5 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { WorkLogList } from "./WorkLogList";
@@ -145,6 +146,63 @@ describe("WorkLogList", () => {
   it("hides the checkbox offline", async () => {
     await renderList({ ...workLogListStates.selecting, offline: true });
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("a row not sent yet says so in sight and in its spoken label, with Edit but no Delete or checkbox", async () => {
+    await renderList(workLogListStates.notSent);
+    const localId = "local-22222222-2222-4222-8222-222222222299";
+    const changedId = "22222222-2222-4222-8222-222222222202";
+    for (const id of [localId, changedId]) {
+      expect(screen.getByTestId(`work-log-list-not-sent-${id}`)).toHaveTextContent(
+        OFFLINE_EDITS.notSent,
+      );
+      expect(screen.getByTestId(`work-log-list-edit-${id}`)).toBeOnTheScreen();
+      expect(screen.queryByTestId(`work-log-list-delete-${id}`)).toBeNull();
+      expect(screen.queryByTestId(`work-log-list-select-${id}`)).toBeNull();
+    }
+    // 10 hours at £62.50 an hour: 10 x 62.5 = £625; "·" is heard as a comma.
+    expect(screen.getByTestId(`work-log-list-details-${localId}`)).toHaveProp(
+      "accessibilityLabel",
+      "Frontend accessibility pass, Unbilled, Date: 18 Nov 2026, Client: Britannia Media Ltd, 10.00 hrs, £62.50, £625, Not sent yet",
+    );
+    // A row with nothing waiting keeps its Delete and checkbox, and its label has no note.
+    const sentId = "22222222-2222-4222-8222-222222222203";
+    expect(screen.queryByTestId(`work-log-list-not-sent-${sentId}`)).toBeNull();
+    expect(screen.getByTestId(`work-log-list-details-${sentId}`)).toHaveProp(
+      "accessibilityLabel",
+      "Locked billed entry, Billed, Date: 5 Nov 2026, Client: Albion Retail, 5.00 hrs, £80, £400, Locked on invoice",
+    );
+  });
+
+  it("a row with nothing waiting keeps Delete and its checkbox beside a row not sent yet", async () => {
+    await renderList({
+      ...workLogListStates.notSent,
+      notSent: new Set(["local-22222222-2222-4222-8222-222222222299"]),
+    });
+    const id = "22222222-2222-4222-8222-222222222202";
+    expect(screen.getByTestId(`work-log-list-delete-${id}`)).toBeOnTheScreen();
+    expect(screen.getByTestId(`work-log-list-select-${id}`)).toBeOnTheScreen();
+    expect(screen.getByTestId(`work-log-list-details-${id}`)).toHaveProp(
+      "accessibilityLabel",
+      "Backend contract wiring, Unbilled, Date: 19 Nov 2026, Client: Not set, 2.50 hrs, £80, £200",
+    );
+  });
+
+  it("offline on a phone that keeps changes: Edit on each row, no Delete when it is left out", async () => {
+    await renderList(workLogListStates.offlineKeepsEdits);
+    for (const id of [
+      "22222222-2222-4222-8222-222222222201",
+      "22222222-2222-4222-8222-222222222202",
+    ]) {
+      expect(screen.getByTestId(`work-log-list-edit-${id}`)).toBeOnTheScreen();
+      expect(screen.queryByTestId(`work-log-list-delete-${id}`)).toBeNull();
+    }
+    expect(
+      screen.getByTestId("work-log-list-not-sent-22222222-2222-4222-8222-222222222202"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByTestId("work-log-list-not-sent-22222222-2222-4222-8222-222222222201"),
+    ).toBeNull();
   });
 
   it.each(Object.entries(workLogListStates))("%s holds at 200%% text", async (_name, props) => {

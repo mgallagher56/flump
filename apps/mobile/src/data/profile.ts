@@ -17,6 +17,8 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
 import { useApi } from "./ApiProvider";
+import { fieldValues, PROFILE_ROW, valuesReplaced } from "./outbox";
+import { useOutboxContext } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 import { writeAnswer } from "./writeAnswer";
 
@@ -268,12 +270,38 @@ const isConflict = (error: unknown) => error instanceof BackendError && error.st
 export function useSaveProfile(): SaveProfile {
   const api = useApi();
   const queryClient = useQueryClient();
+  const outbox = useOutboxContext();
+  const later = outbox?.offline ? outbox.outbox : null;
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   return useCallback(
     (update: ProfileUpdate) => {
       const key = queryKeys.userProfile();
       const run = async (): Promise<SaveResult> => {
         const current = queryClient.getQueryData<AppProfile | null>(key);
+        // Offline, or with a change to the profile still waiting: kept on the phone (11 December
+        // 2026), shown at once, and sent in turn when Flump answers, never overtaking.
+        const waiting = later ?? (outbox?.outbox.waitsFor(PROFILE_ROW) ? outbox.outbox : null);
+        if (waiting) {
+          const parsed = UpdateProfileRequest.safeParse(update);
+          if (!parsed.success) {
+            return "failed";
+          }
+          try {
+            await waiting.update({
+              kind: "profile.update",
+              target: PROFILE_ROW,
+              body: parsed.data,
+              base: valuesReplaced(fieldValues(current), parsed.data),
+              version: current?.updatedAt ?? null,
+            });
+          } catch {
+            return "failed";
+          }
+          if (!later) {
+            void waiting.flush();
+          }
+          return "saved";
+        }
         try {
           const saved = await patchProfile(api, update, current?.updatedAt);
           // Fields an older backend leaves out of its answer keep what was read.
@@ -295,7 +323,7 @@ export function useSaveProfile(): SaveProfile {
       queue.current = result.catch(() => undefined);
       return result;
     },
-    [api, queryClient],
+    [api, later, outbox, queryClient],
   );
 }
 

@@ -40,6 +40,8 @@ import type { CacheOwner } from "../auth/tokenStore";
 import { AppBudgetEntryList } from "./budget";
 import type { CacheStore } from "./cacheStore";
 import { AppAccountDetailList, AppAccountList, AppCheckIns } from "./checkIn";
+import { AppWorkLogEntryList } from "./invoicing";
+import { isLocalRow } from "./outbox";
 import { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 import { AppRetirementPlan } from "./retirementPlan";
@@ -70,7 +72,21 @@ export const CACHED_READS = {
   // Only the Retirement page reads it; the shell fetches it quietly (S21 ruling 1). Its schema
   // drops the person's id, so the file never holds it.
   retirementPlan: { key: queryKeys.retirementPlan(), schema: AppRetirementPlan, optional: true },
+  // Only the Work log page reads it, so it is optional too: read offline, and added to and changed
+  // there (owner, 11 December 2026, overriding S23 ruling 6 for this list alone). The invoices and
+  // the invoicing settings stay off the phone.
+  workLogs: { key: queryKeys.workLogs(), schema: AppWorkLogEntryList, optional: true },
 } satisfies Record<string, CachedRead>;
+
+/**
+ * A row added on this phone and not yet given an id by Flump (a `local-` id, which no read's schema
+ * accepts). Such rows wait in the outbox's own file and are shown again when the read is put back;
+ * left in a list, the whole list would fail its schema and leave the file.
+ */
+function isPhoneOnlyRow(row: unknown): boolean {
+  const id: unknown = typeof row === "object" && row !== null && "id" in row ? row.id : undefined;
+  return isLocalRow(id);
+}
 
 type ReadName = keyof typeof CACHED_READS;
 const isReadName = (name: string): name is ReadName => Object.hasOwn(CACHED_READS, name);
@@ -315,7 +331,12 @@ export function createOfflineCache(deps: {
             // only as the schema keeps it (a plan never with `userId`), and one it refuses is left
             // out of the file.
             const schema: ContractSchema<unknown> = CACHED_READS[name].schema;
-            const parsed = parseResponse(schema, state.data);
+            // A list is sealed as Flump sent it, without the rows only this phone has.
+            const read: unknown = state.data;
+            const sent: unknown = Array.isArray(read)
+              ? read.filter((row: unknown) => !isPhoneOnlyRow(row))
+              : read;
+            const parsed = parseResponse(schema, sent);
             if (parsed.success) {
               reads[name] = { savedAt: state.dataUpdatedAt, data: parsed.data };
             }

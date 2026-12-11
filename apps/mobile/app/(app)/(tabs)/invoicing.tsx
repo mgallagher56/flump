@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { InvoicingReading } from "../../../src/navigation/sectionPages";
 import { useShell } from "../../../src/navigation/shell";
 import { useOnBarTab } from "../../../src/navigation/useOnBarTab";
 import { Invoicing } from "../../../src/screens/Invoicing/Invoicing";
@@ -11,12 +12,16 @@ export default function InvoicingTab() {
   const shell = useShell();
   const { log } = useLocalSearchParams<{ log?: string }>();
   return useOnBarTab("invoicing") ? (
-    <Invoicing
-      onSignOut={shell.signOut}
-      marketingOrigin={shell.marketingOrigin}
-      logRequest={log}
-      onLogHandled={() => router.setParams({ log: undefined })}
-      onOpenSelfAssessment={() => router.push({ pathname: "/page/[key]", params: { key: "tax" } })}
-    />
+    <InvoicingReading>
+      <Invoicing
+        onSignOut={shell.signOut}
+        marketingOrigin={shell.marketingOrigin}
+        logRequest={log}
+        onLogHandled={() => router.setParams({ log: undefined })}
+        onOpenSelfAssessment={() =>
+          router.push({ pathname: "/page/[key]", params: { key: "tax" } })
+        }
+      />
+    </InvoicingReading>
   ) : null;
 }

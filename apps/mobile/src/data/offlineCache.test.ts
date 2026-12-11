@@ -157,23 +157,20 @@ describe("saving", () => {
     expect(store.write).not.toHaveBeenCalled();
   });
 
-  it("never writes the invoicing reads to the sealed file, whatever they hold (S23 ruling 6, follow-ups ruling 4)", async () => {
+  it("never writes the invoices or invoicing settings to the sealed file, whatever they hold (S23 ruling 6, follow-ups ruling 4)", async () => {
     const store = memoryStore();
     const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
     const queryClient = testQueryClient();
     const stop = cache.watch(queryClient, () => true);
     const cachedKeys = Object.values(CACHED_READS).map((read) => JSON.stringify(read.key));
-    for (const key of [queryKeys.invoicingSettings(), queryKeys.workLogs(), queryKeys.invoices()]) {
+    // The work log list alone joined the cache (owner, 11 December 2026); these two never.
+    for (const key of [queryKeys.invoicingSettings(), queryKeys.invoices()]) {
       expect(cachedKeys).not.toContain(JSON.stringify(key));
     }
     // Client names, emails and addresses: shown on the phone, kept in memory only.
     await queryClient.fetchQuery({
       queryKey: queryKeys.invoicingSettings(),
       queryFn: async () => ({ businessName: "Studio North Ltd", vatNumber: "GB123456789" }),
-    });
-    await queryClient.fetchQuery({
-      queryKey: queryKeys.workLogs(),
-      queryFn: async () => [{ description: "Discovery workshop", clientName: "Albion Retail" }],
     });
     await queryClient.fetchQuery({
       queryKey: queryKeys.invoices(),
@@ -666,7 +663,7 @@ describe("the retirement plan, an optional read (S21 ruling 1)", () => {
     const optional = Object.entries(CACHED_READS)
       .filter(([, read]) => "optional" in read)
       .map(([name]) => name);
-    expect(optional).toEqual(["retirementPlan"]);
+    expect(optional).toEqual(["retirementPlan", "workLogs"]);
   });
 
   it("an envelope without the plan still restores the five", async () => {
@@ -838,5 +835,75 @@ describe("the retirement plan, an optional read (S21 ruling 1)", () => {
     const plan = JSON.parse(store.text ?? "{}").reads.retirementPlan;
     expect(plan.data).not.toHaveProperty("userId");
     expect(plan.savedAt).toBe(NOW - HOUR);
+  });
+});
+
+describe("the work log list, an optional read (owner, 11 December 2026)", () => {
+  const ENTRY = {
+    id: "22222222-2222-4222-8222-222222222201",
+    date: "2026-11-18",
+    description: "Design review",
+    hoursWorked: 2,
+    hourlyRate: 80,
+    amount: 160,
+    clientName: "Britannia Media Ltd",
+    incomeSource: "self-employed",
+    invoiceId: null,
+    notes: null,
+    createdAt: "2026-11-18T17:00:00.000Z",
+    updatedAt: "2026-11-18T17:00:00.000Z",
+  };
+
+  it("is sealed after its read, with a field the app does not read dropped, and comes back as read", async () => {
+    const store = memoryStore();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    const stop = cache.watch(queryClient, () => true);
+    await fetchAll(queryClient, NOW - HOUR);
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.workLogs(),
+      queryFn: async () => [{ ...ENTRY, userId: "someone" }],
+    });
+    await settle();
+    stop();
+    const saved = JSON.parse(store.text ?? "{}");
+    expect(saved.reads.workLogs.data).toEqual([ENTRY]);
+    const restored = testQueryClient();
+    await createOfflineCache({ store, now: () => NOW, owner: OWNER }).restore(restored);
+    expect(restored.getQueryData(queryKeys.workLogs())).toEqual([ENTRY]);
+  });
+
+  it("a row added on this phone and not yet given an id is left out, and the list is still sealed", async () => {
+    const store = memoryStore();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    const stop = cache.watch(queryClient, () => true);
+    // As the outbox shows a waiting add: in the list under its local id.
+    const added = { ...ENTRY, id: "local-add-1", description: "Kept on the phone" };
+    queryClient.setQueryData(queryKeys.budgetEntries(), [
+      ...ANSWERS.budgetEntries,
+      {
+        id: "local-add-2",
+        category: "expenses",
+        amount: 30,
+        frequency: "monthly",
+        isIncome: false,
+      },
+    ]);
+    await fetchAll(
+      queryClient,
+      NOW,
+      NAMES.filter((name) => name !== "budgetEntries"),
+    );
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.workLogs(),
+      queryFn: async () => [added, ENTRY],
+    });
+    await settle();
+    stop();
+    const saved = JSON.parse(store.text ?? "{}");
+    expect(saved.reads.workLogs.data).toEqual([ENTRY]);
+    // The required budget read stays in the file, so the figures still show offline.
+    expect(saved.reads.budgetEntries.data).toEqual(ANSWERS.budgetEntries);
   });
 });

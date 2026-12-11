@@ -27,17 +27,22 @@ import {
   INVOICING_SETTINGS_FORM,
   WORK_LOG_FORM,
 } from "../../copy/invoicing";
-import { SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { AppWorkLogEntryList } from "../../data/invoicing";
 import type { CsvShareDeps, PdfShareDeps } from "../../data/invoicingExport";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { useTaxRecordWrites } from "../../data/taxRecords";
 import type { TaxRecordWrites } from "../../data/taxRecords";
 import { SELF_EMPLOYED, taxRecord } from "../../features/tax/selfAssessmentTestData";
+import { InvoicingReading } from "../../navigation/sectionPages";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { memoryCsvShare } from "../../testing/memoryCsvShare";
 import { memoryPdfShare } from "../../testing/memoryPdfShare";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Invoicing } from "./Invoicing";
 
@@ -2011,4 +2016,160 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
       expect(serialized).not.toContain(tokens.colors["status.danger.solid"]);
     },
   );
+});
+
+/**
+ * Offline on a phone that keeps changes (owner, 11 December 2026): the page as its route wraps it
+ * (`InvoicingReading`), the work log list put back from the sealed cache and nothing else.
+ */
+async function offlineWorkLog(
+  api: ReturnType<typeof fakeApi>,
+  {
+    held = true,
+    wrapped = true,
+    logRequest,
+  }: { held?: boolean; wrapped?: boolean; logRequest?: string } = {},
+) {
+  const phone = memoryOutboxDevice();
+  const queryClient = testQueryClient();
+  if (held) {
+    queryClient.setQueryData(queryKeys.workLogs(), AppWorkLogEntryList.parse(WORK_LOGS), {
+      updatedAt: FIXED_NOW().getTime() - 3_600_000,
+    });
+  }
+  const shell: Shell = {
+    offline: true,
+    saved: { savedAt: FIXED_NOW().getTime() - 3_600_000 },
+    restoringSaved: false,
+    signOut: jest.fn(),
+    retry: jest.fn(),
+    marketingOrigin: "https://m.test.invalid",
+    webAppOrigin: "https://app.test.invalid",
+  };
+  const page = (
+    <Invoicing
+      onSignOut={shell.signOut}
+      marketingOrigin="https://m.test.invalid"
+      onOpenSelfAssessment={jest.fn()}
+      logRequest={logRequest}
+      now={FIXED_NOW}
+    />
+  );
+  const { ui } = withApi(
+    <OutboxProvider device={phone.device} api={null} queryClient={queryClient} offline>
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider value={shell}>
+          {wrapped ? <InvoicingReading>{page}</InvoicingReading> : page}
+        </ShellContext.Provider>
+      </ThemeProvider>
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await settle();
+  return phone;
+}
+
+describe("Invoicing screen: the work log offline (owner, 11 December 2026)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("restored with the work log alone: the list under the saved figures notice, no figures strip, invoices or delete", async () => {
+    const api = fakeApi(routesFor());
+    await offlineWorkLog(api);
+    expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
+    expect(screen.getByText(ENTRY_UNBILLED_1.description)).toBeOnTheScreen();
+    expect(screen.queryByTestId("invoicing-strip")).toBeNull();
+    expect(screen.queryByTestId("invoicing-sections")).toBeNull();
+    expect(screen.queryByTestId(`work-log-list-delete-${ENTRY_UNBILLED_1.id}`)).toBeNull();
+    expect(screen.getByTestId(`work-log-list-edit-${ENTRY_UNBILLED_1.id}`)).toBeOnTheScreen();
+    expect(api.calls).toEqual([]);
+  });
+
+  it("opened from Log work with no work log list held, shows Offline rather than an endless skeleton", async () => {
+    const api = fakeApi(routesFor());
+    // The page itself, without its route's wrapper: its own gate decides, not the wrapper's.
+    await offlineWorkLog(api, { held: false, wrapped: false, logRequest: "1" });
+    expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    expect(screen.queryByTestId("work-log-sheet")).toBeNull();
+    expect(api.calls).toEqual([]);
+  });
+
+  it("opened from Log work with the work log list held, opens the add sheet that keeps the entry", async () => {
+    const api = fakeApi(routesFor());
+    await offlineWorkLog(api, { logRequest: "1" });
+    expect(screen.getByTestId("work-log-sheet")).toBeOnTheScreen();
+    expect(screen.getByTestId("work-log-entry-form-later")).toHaveTextContent(
+      OFFLINE_EDITS.formNote,
+    );
+  });
+
+  it("Log work keeps the entry on the phone: nothing sent, the toast says so, the row shows Not sent yet", async () => {
+    jest.spyOn(Crypto, "randomUUID").mockReturnValue("00000000-0000-4000-8000-000000000901");
+    const api = fakeApi(routesFor());
+    const phone = await offlineWorkLog(api);
+    await user().press(screen.getByTestId("invoicing-add-work-log"));
+    expect(screen.getByTestId("work-log-entry-form-later")).toHaveTextContent(
+      OFFLINE_EDITS.formNote,
+    );
+    // The default rate is in the invoicing settings, which stay off the phone.
+    expect(screen.getByTestId("work-log-entry-form-rate").props.value).toBe("");
+    await user().type(screen.getByTestId("work-log-entry-form-description"), "Schema audit");
+    await user().clear(screen.getByTestId("work-log-entry-form-hours"));
+    await user().type(screen.getByTestId("work-log-entry-form-hours"), "2");
+    await user().type(screen.getByTestId("work-log-entry-form-rate"), "75");
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(api.calls).toEqual([]);
+    expect(screen.getByTestId("invoicing-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    const localId = "local-00000000-0000-4000-8000-000000000901";
+    expect(screen.getByTestId(`work-log-list-not-sent-${localId}`)).toHaveTextContent(
+      OFFLINE_EDITS.notSent,
+    );
+    // 2 hours at £75 an hour: 2 x 75 = £150.
+    expect(screen.getByTestId(`work-log-list-amount-${localId}`)).toHaveTextContent("£150");
+    expect(phone.saved()).toEqual([
+      expect.objectContaining({
+        kind: "workLog.add",
+        target: localId,
+        idempotencyKey: "00000000-0000-4000-8000-000000000901",
+        body: expect.objectContaining({
+          description: "Schema audit",
+          hoursWorked: 2,
+          hourlyRate: 75,
+        }),
+      }),
+    ]);
+  });
+
+  it("Edit keeps the change on the phone against the version read, and the row says Not sent yet", async () => {
+    const api = fakeApi(routesFor());
+    const phone = await offlineWorkLog(api);
+    await user().press(screen.getByTestId(`work-log-list-edit-${ENTRY_UNBILLED_2.id}`));
+    await user().clear(screen.getByTestId("work-log-entry-form-hours"));
+    await user().type(screen.getByTestId("work-log-entry-form-hours"), "6");
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(api.calls).toEqual([]);
+    // 6 hours at £80 an hour: 6 x 80 = £480.
+    expect(screen.getByTestId(`work-log-list-amount-${ENTRY_UNBILLED_2.id}`)).toHaveTextContent(
+      "£480",
+    );
+    expect(screen.getByTestId(`work-log-list-not-sent-${ENTRY_UNBILLED_2.id}`)).toBeOnTheScreen();
+    expect(phone.saved()).toEqual([
+      expect.objectContaining({
+        kind: "workLog.update",
+        target: ENTRY_UNBILLED_2.id,
+        body: expect.objectContaining({ hoursWorked: 6 }),
+        base: expect.objectContaining({ hoursWorked: 5.5 }),
+        version: ENTRY_UNBILLED_2.updatedAt,
+      }),
+    ]);
+  });
 });

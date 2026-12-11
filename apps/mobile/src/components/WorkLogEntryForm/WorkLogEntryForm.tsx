@@ -16,7 +16,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { FIX_FIELDS } from "../../copy/accountForms";
 import { defaultRateHint, lineAmountLabel, WORK_LOG_FORM } from "../../copy/invoicing";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
@@ -44,6 +44,11 @@ export interface WorkLogEntryFormProps {
   saving?: boolean;
   error?: string | null;
   offline?: boolean;
+  /**
+   * Offline, but the entry is kept on the phone and sent on reconnect (11 December 2026): Save
+   * works, and one line says so.
+   */
+  savesLater?: boolean;
   onSaveAdd?: (payload: CreateWorkLogPayload) => void;
   onSaveEdit?: (payload: UpdateWorkLogPayload) => void;
   onTry?: () => void;
@@ -67,6 +72,7 @@ export function WorkLogEntryForm({
   saving = false,
   error = null,
   offline = false,
+  savesLater = false,
   onSaveAdd,
   onSaveEdit,
   onTry,
@@ -178,6 +184,8 @@ export function WorkLogEntryForm({
 
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : savesLater ? (
+        <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && hasAnyError ? <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} /> : null}

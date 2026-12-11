@@ -75,6 +75,51 @@ describe("changeName", () => {
   });
 });
 
+describe("pay, profile, retirement plan and work log fields (11 December 2026)", () => {
+  it("shows each in its form's words: money, rates, choices, plans, a group and a count", () => {
+    expect(shownValue("annualSalary", 42_000)).toBe("£42,000.00");
+    expect(shownValue("pensionPercent", 5)).toBe("5.00%");
+    // Saved as a fraction: 0.025 x 100 = 2.50%.
+    expect(shownValue("inflationRate", 0.025)).toBe("2.50%");
+    expect(shownValue("taxRegion", "SCOTLAND")).toBe("Scotland");
+    expect(shownValue("employmentType", "self-employed")).toBe("Self-employed");
+    expect(shownValue("studentLoanPlans", ["PLAN_1", "POSTGRAD"])).toBe(
+      "Plan 1 and Postgraduate loan",
+    );
+    expect(shownValue("studentLoanPlans", [])).toBe(OFFLINE_EDITS.none);
+    // 0.02, 0.04 and 0.06, each x 100.
+    expect(shownValue("growthRates", { lower: 0.02, middle: 0.04, higher: 0.06 })).toBe(
+      "2.00%, 4.00%, 6.00%",
+    );
+    expect(shownValue("target", { kind: "typed", yearlyAmount: 24_000 })).toBe("£24,000");
+    expect(shownValue("target", { kind: "budget", lineSettings: [] })).toBe(
+      OFFLINE_EDITS.targetFromBudget,
+    );
+    expect(shownValue("excludedAccountIds", ["a", "b"])).toBe("2 accounts");
+    expect(shownValue("excludedAccountIds", ["a"])).toBe("1 account");
+    expect(shownValue("somethingNew", { a: 1 })).toBe(OFFLINE_EDITS.otherValue);
+    expect(shownValue("hourlyRate", 80)).toBe("£80.00");
+    expect(shownValue("date", "2026-12-11")).toBe("11 Dec 2026");
+  });
+
+  it("names the profile, the plan and a work log entry by what they are", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.workLogs(), [{ id: "w1", description: "Design review" }]);
+    expect(changeName(queryClient, edit({ kind: "profile.update", target: "profile" }))).toBe(
+      OFFLINE_EDITS.thisProfile,
+    );
+    expect(
+      changeName(queryClient, edit({ kind: "retirementPlan.update", target: "retirement-plan" })),
+    ).toBe(OFFLINE_EDITS.thisPlan);
+    expect(changeName(queryClient, edit({ kind: "workLog.update", target: "w1" }))).toBe(
+      "Design review",
+    );
+    expect(changeName(queryClient, edit({ kind: "workLog.update", target: "w9" }))).toBe(
+      OFFLINE_EDITS.thisWorkLog,
+    );
+  });
+});
+
 describe("changesToCheck", () => {
   it("skips edits that need nothing and gives each reason its message and choices", () => {
     const choose = jest.fn();
@@ -85,6 +130,7 @@ describe("changesToCheck", () => {
         edit({ id: "m", kind: "budget.add", check: { reason: "maybeSaved" } }),
         edit({ id: "g", check: { reason: "gone" } }),
         edit({ id: "r", check: { reason: "refused", kind: "client" } }),
+        edit({ id: "u", check: { reason: "unmatched" } }),
       ],
       () => "Gym",
       choose,
@@ -94,6 +140,7 @@ describe("changesToCheck", () => {
       ["m", OFFLINE_EDITS.maybeSaved("Gym"), [OFFLINE_EDITS.alreadyThere, OFFLINE_EDITS.addAgain]],
       ["g", OFFLINE_EDITS.gone("Gym"), [OFFLINE_EDITS.discard]],
       ["r", OFFLINE_EDITS.refused("Gym"), [OFFLINE_EDITS.discard]],
+      ["u", OFFLINE_EDITS.unmatched("Gym"), [OFFLINE_EDITS.discard]],
     ]);
     // Each choice resolves its own edit the right way: "Keep this phone's" sends mine, "It is
     // there already" drops the add, "It is not there" sends it again.
@@ -101,11 +148,13 @@ describe("changesToCheck", () => {
     items[1]?.actions[0]?.onPress();
     items[1]?.actions[1]?.onPress();
     items[2]?.actions[0]?.onPress();
+    items[4]?.actions[0]?.onPress();
     expect(choose.mock.calls).toEqual([
       ["c", "mine"],
       ["m", "theirs"],
       ["m", "mine"],
       ["g", "theirs"],
+      ["u", "theirs"],
     ]);
   });
 });

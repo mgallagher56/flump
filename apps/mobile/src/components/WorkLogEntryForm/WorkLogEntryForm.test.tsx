@@ -1,5 +1,6 @@
 import { INVOICING_FIELD_MESSAGES } from "@flump/finance-engine/invoicing";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { WorkLogEntryForm } from "./WorkLogEntryForm";
@@ -103,6 +104,44 @@ describe("WorkLogEntryForm", () => {
     expect(screen.getByTestId("work-log-entry-form-offline")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByTestId("work-log-entry-form-submit"));
     expect(onSaveAdd).not.toHaveBeenCalled();
+  });
+
+  it("saves later: Save works offline, one line says when it goes, no connection notice", async () => {
+    const onSaveAdd = jest.fn();
+    await renderForm({ ...workLogEntryFormStates.addSavesLater, onSaveAdd });
+    expect(screen.getByTestId("work-log-entry-form-later")).toHaveTextContent(
+      OFFLINE_EDITS.formNote,
+    );
+    expect(screen.queryByTestId("work-log-entry-form-offline")).toBeNull();
+    expect(screen.getByTestId("work-log-entry-form-submit")).toBeEnabled();
+    await userEvent.setup().press(screen.getByTestId("work-log-entry-form-submit"));
+    // 2 hours at £75 an hour, sent as typed.
+    expect(onSaveAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: "Typed on the train",
+        hoursWorked: 2,
+        hourlyRate: 75,
+      }),
+    );
+  });
+
+  it("saves later in edit mode: the change is handed on with the line shown", async () => {
+    const onSaveEdit = jest.fn();
+    await renderForm({ ...workLogEntryFormStates.editSavesLater, onSaveEdit });
+    expect(screen.getByTestId("work-log-entry-form-later")).toHaveTextContent(
+      OFFLINE_EDITS.formNote,
+    );
+    await userEvent.setup().press(screen.getByTestId("work-log-entry-form-submit"));
+    expect(onSaveEdit).toHaveBeenCalledWith({
+      description: "Frontend accessibility pass",
+      hoursWorked: 10,
+      hourlyRate: 62.5,
+    });
+  });
+
+  it("without savesLater, no line about sending later", async () => {
+    await renderForm(workLogEntryFormStates.addWithDefaultRate);
+    expect(screen.queryByTestId("work-log-entry-form-later")).toBeNull();
   });
 
   it.each(Object.entries(workLogEntryFormStates))(

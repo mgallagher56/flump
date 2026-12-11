@@ -3,7 +3,7 @@ app: mobile
 route: /invoicing
 title: Work log and invoicing
 auth: required
-purpose: Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing. Home's Log work lands here with its add sheet open when Work log is a tab.
+purpose: Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing. Home's Log work lands here with its add sheet open when Work log is a tab. Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
 route_file: apps/mobile/app/(app)/(tabs)/invoicing.tsx
 
 sections:

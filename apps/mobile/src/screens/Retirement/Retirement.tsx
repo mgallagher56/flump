@@ -32,6 +32,7 @@ import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { NOT_SET, contributionInputError } from "../../copy/pension";
 import {
   ageInputError,
@@ -43,6 +44,7 @@ import {
 } from "../../copy/retirement";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useOutboxContext } from "../../data/OutboxProvider";
 import { useRetirementPlan, useSaveRetirementPlan } from "../../data/retirementPlan";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import {
@@ -238,6 +240,10 @@ function Ready({
   const [zoneOpen, setZoneOpen] = useState(false);
   const [edits, setEdits] = useState<ScenarioEdits>(NO_EDITS);
   const savePlan = useSaveRetirementPlan();
+  // Offline on a phone that keeps changes (11 December 2026): the form stays and Save plan keeps
+  // the change here to send on reconnect; otherwise offline shows the saved values read only.
+  const keepsEdits = useOutboxContext() !== null;
+  const savesLater = offline && keepsEdits;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
@@ -333,7 +339,7 @@ function Ready({
     body: RetirementPlanSaveBody,
     seededUpdatedAt: string | null | undefined,
   ) => {
-    if (offline) {
+    if (offline && !savesLater) {
       return;
     }
     setSaving(true);
@@ -342,7 +348,7 @@ function Ready({
     try {
       const result = await savePlan(body, seededUpdatedAt);
       if (result === "saved") {
-        setSaveSuccess(RETIREMENT_PLAN_SAVED);
+        setSaveSuccess(savesLater ? OFFLINE_EDITS.kept : RETIREMENT_PLAN_SAVED);
       } else if (result === "conflict") {
         setSaveError(PLAN_DETAILS.conflict);
         // Re-seed the form from the freshly fetched plan after a 412.
@@ -412,7 +418,9 @@ function Ready({
       >
         <CollapsibleSection
           title={PLAN_DETAILS.title}
-          description={offline ? PLAN_DETAILS.readOnlyDescription : PLAN_DETAILS.description}
+          description={
+            offline && !savesLater ? PLAN_DETAILS.readOnlyDescription : PLAN_DETAILS.description
+          }
           summary={planDetailsSummary(data.savedPlan)}
           tile={{ name: "clipboard-list", tone: "neutral" }}
           open={detailsOpen}
@@ -420,7 +428,7 @@ function Ready({
           toggleRef={detailsToggle}
           testID="retirement-plan-details-section"
         >
-          {offline ? (
+          {offline && !savesLater ? (
             <PlanDetails data={data} />
           ) : (
             <RetirementPlanForm
@@ -431,6 +439,7 @@ function Ready({
               saving={saving}
               saveError={saveError}
               saveSuccess={saveSuccess}
+              savesLater={savesLater}
               onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
               headed={false}
               testID="retirement-plan-form"

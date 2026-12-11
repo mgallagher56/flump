@@ -145,6 +145,20 @@ describe("PayDetailsForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("offline on a phone that keeps changes: Save works and one line says the change is kept here", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.savesLater, onSave });
+    expect(screen.getByTestId("pay-details-later")).toHaveTextContent(
+      "You are offline. Saving keeps this change on your phone and sends it when you reconnect.",
+    );
+    expect(screen.queryByTestId("pay-details-offline")).toBeNull();
+    const salary = screen.getByLabelText(SALARY);
+    await user().clear(salary);
+    await user().type(salary, "33000");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({ annualSalary: 33_000 });
+  });
+
   it("links for year of birth on the website and Your pension in the app", async () => {
     const onPress = jest.fn();
     await draw({

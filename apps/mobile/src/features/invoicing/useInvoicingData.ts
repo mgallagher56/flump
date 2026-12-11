@@ -30,7 +30,12 @@ export type InvoicingDataState =
       today: string;
       mtdPosition: MtdIncomeTaxPosition;
       refreshAll: () => Promise<void>;
-    };
+    }
+  /**
+   * Offline with the work log list held (the sealed cache keeps it; owner, 11 December 2026) but
+   * not the invoices or the invoicing settings, which stay off the phone: the list alone.
+   */
+  | { status: "workLogOnly"; workLogs: Array<AppWorkLogEntry>; today: string };
 
 export function useInvoicingData({
   online = true,
@@ -72,6 +77,9 @@ export function useInvoicingData({
     return { status: "error", problem: classifyApiError(failed.error), retry };
   }
 
+  if (!online && w && (!s || !inv)) {
+    return { status: "workLogOnly", workLogs: w, today };
+  }
   if (!s || !w || !inv || !savedPage) {
     return { status: "loading" };
   }

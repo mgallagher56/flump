@@ -2,10 +2,14 @@ import { etagFor, UserProfileResponse } from "@flump/api-contract";
 import { dark, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { queryKeys } from "../../data/queryKeys";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pay } from "./Pay";
 import type { PayWebLinks } from "./Pay";
@@ -43,12 +47,20 @@ async function pay(
     offline = false,
     scheme = "light",
     now = NOW,
-  }: { offline?: boolean; scheme?: "light" | "dark"; now?: () => Date } = {},
+    phone,
+  }: {
+    offline?: boolean;
+    scheme?: "light" | "dark";
+    now?: () => Date;
+    /** A phone that keeps changes made offline (`OutboxProvider`). */
+    phone?: ReturnType<typeof memoryOutboxDevice>;
+  } = {},
 ) {
   const onSignOut = jest.fn();
   const onOpenPension = jest.fn();
   const onOpenPayCalculator = jest.fn();
-  const { ui, queryClient } = withApi(
+  const client = testQueryClient();
+  const page = (
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider
         value={{
@@ -68,8 +80,18 @@ async function pay(
           now={now}
         />
       </ShellContext.Provider>
-    </ThemeProvider>,
+    </ThemeProvider>
+  );
+  const { ui, queryClient } = withApi(
+    phone ? (
+      <OutboxProvider device={phone.device} api={null} queryClient={client} offline={offline}>
+        {page}
+      </OutboxProvider>
+    ) : (
+      page
+    ),
     api.client,
+    client,
   );
   await render(ui);
   return { onSignOut, onOpenPension, onOpenPayCalculator, queryClient };
@@ -486,6 +508,42 @@ describe("Pay", () => {
   });
 
   describe("the pay details sheet", () => {
+    it("offline on a phone that keeps changes: saved here, nothing sent, Saved on this phone, the figures follow", async () => {
+      const h = payHousehold();
+      const { patch, api } = saving(h);
+      const phone = memoryOutboxDevice();
+      const { queryClient } = await pay(api, { offline: true, phone });
+      await screen.findByLabelText(HERO);
+      await user().press(screen.getByRole("button", { name: "Edit pay details" }));
+      expect(screen.getByTestId("pay-details-later")).toHaveTextContent(OFFLINE_EDITS.formNote);
+      const salary = screen.getByLabelText("Yearly salary before tax");
+      await user().clear(salary);
+      await user().type(salary, "36000");
+      await user().press(screen.getByRole("button", { name: "Save details" }));
+      await settle();
+      expect(patch).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
+      expect(screen.getByTestId("pay-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+      // The same £2,333 a month as the online save below works out by hand.
+      expect(
+        screen.getByLabelText(
+          "Monthly take-home pay, Unverified estimate, £2,333, After tax and deductions",
+        ),
+      ).toBeOnTheScreen();
+      expect(phone.saved()).toEqual([
+        expect.objectContaining({
+          kind: "profile.update",
+          target: "profile",
+          body: { annualSalary: 36_000 },
+          base: { annualSalary: 32_000 },
+          version: h.profile.updatedAt,
+        }),
+      ]);
+      expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
+        annualSalary: 36_000,
+      });
+    });
+
     it("a new salary is one PATCH with If-Match, then Saved and the new figures", async () => {
       const h = payHousehold();
       const { patch, api } = saving(h);

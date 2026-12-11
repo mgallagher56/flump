@@ -399,6 +399,51 @@ describe("sending", () => {
     expect(outbox.getState().edits.map((edit) => edit.id)).toEqual(["k1", "k2"]);
   });
 
+  it("'It is already there' to a lost add keeps a later change to its row for the person, never dropped unseen", async () => {
+    const { outbox, api, clock, store } = setup({
+      "POST /budget-entries": () => fail("unavailable"),
+    });
+    await outbox.add({
+      id: "k1",
+      kind: "budget.add",
+      target: "local-k1",
+      body: NEW_ROW,
+      idempotencyKey: "k1",
+    });
+    await outbox.flush();
+    // Made after the add's first send, so kept on its own, not folded in.
+    await outbox.update({
+      kind: "budget.update",
+      target: "local-k1",
+      body: { amount: 25 },
+      base: { amount: 20 },
+    });
+    clock.now = NOW + LOST_ADD_AFTER_MS + 1;
+    await outbox.flush();
+    expect(outbox.getState().edits.map((e) => e.check?.reason ?? "waits")).toEqual([
+      "maybeSaved",
+      "waits",
+    ]);
+    const posts = api.calls.length;
+    await outbox.resolve("k1", "theirs");
+    await outbox.flush();
+    const expected = [
+      expect.objectContaining({
+        id: "id1",
+        target: "local-k1",
+        body: { amount: 25 },
+        check: { reason: "unmatched" },
+      }),
+    ];
+    expect(outbox.getState().edits).toEqual(expected);
+    expect(savedEdits(store)).toEqual(expected);
+    // Nothing more is sent: the id Flump gave the row is not known here.
+    expect(api.calls).toHaveLength(posts);
+    // The person removes it.
+    await outbox.resolve("id1", "theirs");
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
   it("a change to a row added offline after the add was sent goes to the id Flump gave it", async () => {
     let up = false;
     const { outbox, api } = setup({
@@ -875,5 +920,462 @@ describe("sameValue", () => {
     [false, null, false],
   ])("%p and %p are the same: %p", (a, b, same) => {
     expect(sameValue(a, b)).toBe(same);
+  });
+});
+
+describe("sameValue on lists and groups", () => {
+  it.each([
+    [["plan_1"], ["plan_1"], true],
+    [["plan_1"], ["plan_2"], false],
+    [["plan_1", "plan_2"], ["plan_2", "plan_1"], false],
+    [["plan_1"], [], false],
+    [[], null, false],
+    [{ lower: 0.02, middle: 0.05 }, { middle: "0.05", lower: 0.02 }, true],
+    [{ lower: 0.02, middle: 0.05 }, { lower: 0.02 }, false],
+    [{ kind: "typed", yearlyAmount: 20_000 }, { kind: "typed", yearlyAmount: 21_000 }, false],
+    [{ kind: "typed" }, ["typed"], false],
+  ])("%p and %p are the same: %p", (a, b, same) => {
+    expect(sameValue(a, b)).toBe(same);
+  });
+});
+
+describe("pay and profile details (owner, 11 December 2026)", () => {
+  const PROFILE = { annualSalary: 42_000, studentLoanPlans: ["PLAN_2"], updatedAt: V1 };
+
+  it("a change with a list in it is kept whole on the phone and read back the same", async () => {
+    const { outbox, store } = setup();
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { studentLoanPlans: ["PLAN_1"] },
+      base: { studentLoanPlans: ["PLAN_2"] },
+      version: V1,
+    });
+    expect(savedEdits(store)?.[0]).toMatchObject({
+      body: { studentLoanPlans: ["PLAN_1"] },
+      base: { studentLoanPlans: ["PLAN_2"] },
+    });
+  });
+
+  it("shows at once in the profile, goes with If-Match, and merges with a salary changed elsewhere", async () => {
+    let first = true;
+    const { outbox, api, queryClient } = setup({
+      "PATCH /user-profile": (body: unknown) => {
+        if (first) {
+          first = false;
+          fail("client", 412, "precondition_failed");
+        }
+        return { ...PROFILE, annualSalary: 45_000, ...fieldValues(body), updatedAt: V3 };
+      },
+      "GET /user-profile": () => ({ ...PROFILE, annualSalary: 45_000, updatedAt: V2 }),
+    });
+    queryClient.setQueryData(queryKeys.userProfile(), PROFILE);
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { studentLoanPlans: ["PLAN_1"] },
+      base: { studentLoanPlans: ["PLAN_2"] },
+      version: V1,
+    });
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
+      studentLoanPlans: ["PLAN_1"],
+    });
+    await outbox.flush();
+    const patches = api.calls.filter((call) => call.method === "PATCH");
+    expect(patches.map((call) => call.ifMatch)).toEqual([`"${V1}"`, `"${V2}"`]);
+    expect(patches[1]?.body).toEqual({ studentLoanPlans: ["PLAN_1"] });
+    expect(outbox.getState().edits).toEqual([]);
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
+      annualSalary: 45_000,
+      studentLoanPlans: ["PLAN_1"],
+      updatedAt: V3,
+    });
+  });
+
+  it("a change kept with no version is read against the saved profile first, then goes with its If-Match", async () => {
+    const { outbox, api } = setup({
+      "GET /user-profile": () => ({ ...PROFILE, annualSalary: 45_000, updatedAt: V2 }),
+      "PATCH /user-profile": (body: unknown) => ({
+        ...PROFILE,
+        annualSalary: 45_000,
+        ...fieldValues(body),
+        updatedAt: V3,
+      }),
+    });
+    // No profile was held when the change was made: no version, and each base value null. The
+    // saved profile has no pension contribution either, so nothing clashes.
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { pensionPercent: 6 },
+      base: { pensionPercent: null },
+      version: null,
+    });
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "PATCH"]);
+    expect(api.calls[1]).toMatchObject({ ifMatch: `"${V2}"`, body: { pensionPercent: 6 } });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a change kept with no version, to a field saved since as something else: asks, sends nothing", async () => {
+    const { outbox, api } = setup({
+      "GET /user-profile": () => ({ ...PROFILE, updatedAt: V2 }),
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { annualSalary: 50_000 },
+      base: { annualSalary: null },
+      version: null,
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH")).toEqual([]);
+    expect(outbox.getState().edits[0]?.check).toEqual({
+      reason: "clash",
+      theirs: { annualSalary: 42_000 },
+      version: V2,
+    });
+  });
+
+  it("a change kept with no version and no profile saved yet is a first save, sent with no If-Match", async () => {
+    const { outbox, api } = setup({
+      // No profile saved: an empty answer.
+      "GET /user-profile": () => undefined,
+      "PATCH /user-profile": (body: unknown) => ({ ...PROFILE, ...fieldValues(body) }),
+    });
+    await outbox.update({
+      kind: "profile.update",
+      target: "profile",
+      body: { annualSalary: 50_000 },
+      base: { annualSalary: null },
+      version: null,
+    });
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "PATCH"]);
+    expect(api.calls[1]?.ifMatch).toBeUndefined();
+    expect(outbox.getState().edits).toEqual([]);
+  });
+});
+
+describe("the retirement plan (owner, 11 December 2026)", () => {
+  const PLAN = {
+    retirementAge: 67,
+    growthRates: { lower: 0.02, middle: 0.04, higher: 0.06 },
+    updatedAt: V1,
+  };
+
+  it("growth rates changed both here and elsewhere to different values: asks, with the saved group", async () => {
+    const saved = {
+      ...PLAN,
+      growthRates: { lower: 0.01, middle: 0.03, higher: 0.05 },
+      updatedAt: V2,
+    };
+    const { outbox, api } = setup({
+      "PUT /retirement-plan": () => fail("client", 412, "precondition_failed"),
+      "GET /retirement-plan": () => ({ plan: saved }),
+    });
+    await outbox.update({
+      kind: "retirementPlan.update",
+      target: "retirement-plan",
+      body: { growthRates: { lower: 0.03, middle: 0.05, higher: 0.07 } },
+      base: { growthRates: PLAN.growthRates },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PUT").map((c) => c.ifMatch)).toEqual([
+      `"${V1}"`,
+    ]);
+    expect(outbox.getState().edits[0]?.check).toEqual({
+      reason: "clash",
+      theirs: { growthRates: saved.growthRates },
+      version: V2,
+    });
+  });
+
+  it("a group changed elsewhere to the same values as here: nothing sent again", async () => {
+    const rates = { lower: 0.03, middle: 0.05, higher: 0.07 };
+    const { outbox, api } = setup({
+      "PUT /retirement-plan": () => fail("client", 412, "precondition_failed"),
+      "GET /retirement-plan": () => ({ plan: { ...PLAN, growthRates: rates, updatedAt: V2 } }),
+    });
+    await outbox.update({
+      kind: "retirementPlan.update",
+      target: "retirement-plan",
+      body: { growthRates: rates },
+      base: { growthRates: PLAN.growthRates },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("shown and put back field by field: a base value that does not parse leaves the rest to go back", async () => {
+    const { outbox, queryClient } = setup();
+    queryClient.setQueryData(queryKeys.retirementPlan(), PLAN);
+    const rates = { lower: 0.03, middle: 0.05, higher: 0.07 };
+    await outbox.update({
+      kind: "retirementPlan.update",
+      target: "retirement-plan",
+      body: { retirementAge: 60, growthRates: rates },
+      // Read as null growth rates, which the plan's schema refuses.
+      base: { retirementAge: 67, growthRates: null },
+      version: V1,
+    });
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toMatchObject({
+      retirementAge: 60,
+      growthRates: rates,
+    });
+    const [edit] = outbox.getState().edits;
+    await outbox.discard(edit?.id ?? "");
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toMatchObject({
+      retirementAge: 67,
+    });
+  });
+
+  it("a change with one field that does not parse still shows the others", async () => {
+    const { outbox, queryClient } = setup();
+    queryClient.setQueryData(queryKeys.retirementPlan(), PLAN);
+    await outbox.update({
+      kind: "retirementPlan.update",
+      target: "retirement-plan",
+      body: { retirementAge: 61, growthRates: null },
+      base: { retirementAge: 67, growthRates: PLAN.growthRates },
+      version: V1,
+    });
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toMatchObject({
+      retirementAge: 61,
+      growthRates: PLAN.growthRates,
+    });
+  });
+
+  it("a save kept with no version, when Flump now has a plan: read first, merged, sent with its If-Match", async () => {
+    const { outbox, api } = setup({
+      "GET /retirement-plan": () => ({ plan: { ...PLAN, retirementAge: 66, updatedAt: V2 } }),
+      "PUT /retirement-plan": (body: unknown) => ({
+        plan: { ...PLAN, retirementAge: 66, ...fieldValues(body), updatedAt: V3 },
+      }),
+    });
+    const rates = { lower: 0.03, middle: 0.05, higher: 0.07 };
+    await outbox.update({
+      kind: "retirementPlan.update",
+      target: "retirement-plan",
+      body: { growthRates: rates },
+      base: { growthRates: PLAN.growthRates },
+      version: null,
+    });
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "PUT"]);
+    // The age set elsewhere is left alone: only the growth band goes, against that plan's version.
+    expect(api.calls[1]).toMatchObject({ ifMatch: `"${V2}"`, body: { growthRates: rates } });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a save kept with no version while Flump still has no plan: a first save, sent with no If-Match", async () => {
+    const { outbox, api } = setup({
+      "GET /retirement-plan": () => ({ plan: { ...PLAN, updatedAt: null } }),
+      "PUT /retirement-plan": (body: unknown) => ({
+        plan: { ...PLAN, ...fieldValues(body), updatedAt: V3 },
+      }),
+    });
+    await outbox.update({
+      kind: "retirementPlan.update",
+      target: "retirement-plan",
+      body: { retirementAge: 60 },
+      base: { retirementAge: 67 },
+      version: null,
+    });
+    await outbox.flush();
+    expect(api.calls.map((call) => call.method)).toEqual(["GET", "PUT"]);
+    expect(api.calls[1]?.ifMatch).toBeUndefined();
+    expect(api.calls[1]?.body).toEqual({ retirementAge: 60 });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+});
+
+describe("work log adds and changes (owner, 11 December 2026)", () => {
+  const ENTRY = {
+    id: "22222222-2222-4222-8222-222222222201",
+    date: "2026-11-18",
+    description: "Design review",
+    hoursWorked: 2,
+    hourlyRate: 80,
+    amount: 160,
+    clientName: null,
+    incomeSource: "self-employed",
+    invoiceId: null,
+    notes: null,
+    createdAt: "2026-11-18T17:00:00.000Z",
+    updatedAt: V1,
+  };
+  const workLogs = (queryClient: QueryClient) =>
+    queryClient.getQueryData<ReadonlyArray<typeof ENTRY>>(queryKeys.workLogs()) ?? [];
+
+  it("an add shows at once with its amount worked out, then goes once under its key and takes Flump's id", async () => {
+    const SAVED_ID = "22222222-2222-4222-8222-222222222209";
+    const { outbox, api, queryClient } = setup({
+      "POST /work-logs": (body: unknown) => ({
+        entry: { ...ENTRY, ...fieldValues(body), id: SAVED_ID, amount: 200, updatedAt: V3 },
+      }),
+    });
+    queryClient.setQueryData(queryKeys.workLogs(), [ENTRY]);
+    await outbox.add({
+      id: "w1",
+      kind: "workLog.add",
+      target: localRowId("w1"),
+      body: { date: "2026-12-11", description: "Workshop", hoursWorked: 2.5, hourlyRate: 80 },
+      idempotencyKey: "w1",
+    });
+    // 2.5 hours at £80 an hour: 2.5 x 80 = £200.
+    expect(workLogs(queryClient)[0]).toMatchObject({
+      id: "local-w1",
+      amount: 200,
+      invoiceId: null,
+    });
+    await outbox.flush();
+    expect(api.calls.filter((c) => c.method === "POST").map((c) => c.idempotencyKey)).toEqual([
+      "w1",
+    ]);
+    expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
+  });
+
+  it("a change shows at once with its amount worked out again, and goes with If-Match", async () => {
+    const { outbox, api, queryClient } = setup({
+      "PATCH /work-logs/22222222-2222-4222-8222-222222222201": (body: unknown) => ({
+        entry: { ...ENTRY, ...fieldValues(body), amount: 240, updatedAt: V3 },
+      }),
+    });
+    queryClient.setQueryData(queryKeys.workLogs(), [ENTRY]);
+    await outbox.update({
+      kind: "workLog.update",
+      target: ENTRY.id,
+      body: { hoursWorked: 3 },
+      base: { hoursWorked: 2 },
+      version: V1,
+    });
+    // 3 hours at £80 an hour: 3 x 80 = £240.
+    expect(workLogs(queryClient)[0]).toMatchObject({ hoursWorked: 3, amount: 240 });
+    await outbox.flush();
+    expect(api.calls[0]).toMatchObject({ method: "PATCH", ifMatch: `"${V1}"` });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a change Flump's rule refuses (409, the entry is now on an invoice) asks the person and is not sent again", async () => {
+    const { outbox, api } = setup({
+      "PATCH /work-logs/22222222-2222-4222-8222-222222222201": () =>
+        fail("client", 409, "work_log_locked"),
+    });
+    await outbox.update({
+      kind: "workLog.update",
+      target: ENTRY.id,
+      body: { hoursWorked: 3 },
+      base: { hoursWorked: 2 },
+      version: V1,
+    });
+    await outbox.flush();
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "refused", kind: "client" });
+    expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+  });
+
+  it("a change to a row added offline after the add was sent goes to the id Flump gave it, with its version", async () => {
+    const SAVED_ID = "22222222-2222-4222-8222-222222222209";
+    let up = false;
+    const { outbox, api, queryClient } = setup({
+      "POST /work-logs": (body: unknown) =>
+        up
+          ? { entry: { ...ENTRY, ...fieldValues(body), id: SAVED_ID, amount: 200, updatedAt: V3 } }
+          : fail("unavailable"),
+      [`PATCH /work-logs/${SAVED_ID}`]: (body: unknown) => ({
+        entry: { ...ENTRY, ...fieldValues(body), id: SAVED_ID, amount: 240, updatedAt: V3 },
+      }),
+    });
+    queryClient.setQueryData(queryKeys.workLogs(), [ENTRY]);
+    await outbox.add({
+      id: "w1",
+      kind: "workLog.add",
+      target: localRowId("w1"),
+      body: { date: "2026-12-11", description: "Workshop", hoursWorked: 2.5, hourlyRate: 80 },
+      idempotencyKey: "w1",
+    });
+    await outbox.flush();
+    // Made after the add's first send left the phone: kept on its own, against the local row.
+    await outbox.update({
+      kind: "workLog.update",
+      target: localRowId("w1"),
+      body: { hoursWorked: 3 },
+      base: { hoursWorked: 2.5 },
+      version: null,
+    });
+    expect(outbox.getState().edits.map((e) => e.kind)).toEqual(["workLog.add", "workLog.update"]);
+    up = true;
+    await outbox.flush();
+    expect(api.calls.at(-1)).toMatchObject({
+      method: "PATCH",
+      path: `/work-logs/${SAVED_ID}`,
+      ifMatch: `"${V3}"`,
+      body: { hoursWorked: 3 },
+    });
+    expect(outbox.getState().edits).toEqual([]);
+    // 3 hours at £80 an hour: 3 x 80 = £240.
+    expect(workLogs(queryClient).find((row) => row.id === SAVED_ID)).toMatchObject({
+      hoursWorked: 3,
+      amount: 240,
+    });
+  });
+
+  it("an add first sent more than 23 hours ago is not sent blind: the person is asked, the list read again", async () => {
+    const { outbox, api, clock } = setup({
+      "POST /work-logs": () => fail("unavailable"),
+    });
+    await outbox.add({
+      id: "w1",
+      kind: "workLog.add",
+      target: localRowId("w1"),
+      body: { date: "2026-12-11", description: "Workshop", hoursWorked: 2.5, hourlyRate: 80 },
+      idempotencyKey: "w1",
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.sentAt).toBe(NOW);
+    // 23 hours (24 hours for the server's key, less one): just inside, sent again under its key.
+    expect(LOST_ADD_AFTER_MS).toBe(23 * 60 * 60 * 1000);
+    clock.now = NOW + LOST_ADD_AFTER_MS;
+    await outbox.flush();
+    const posts = () => api.calls.filter((call) => call.method === "POST");
+    expect(posts().map((call) => call.idempotencyKey)).toEqual(["w1", "w1"]);
+    // One millisecond past it: asked, not sent.
+    clock.now = NOW + LOST_ADD_AFTER_MS + 1;
+    await outbox.flush();
+    expect(posts()).toHaveLength(2);
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "maybeSaved" });
+  });
+
+  it("an add answered 409 (its key still being handled) waits for the next run, unasked", async () => {
+    const { outbox } = setup({
+      "POST /work-logs": () => fail("client", 409, "idempotency_in_progress"),
+    });
+    await outbox.add({
+      id: "w1",
+      kind: "workLog.add",
+      target: localRowId("w1"),
+      body: { date: "2026-12-11", description: "Workshop", hoursWorked: 2.5, hourlyRate: 80 },
+      idempotencyKey: "w1",
+    });
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check).toBeUndefined();
+  });
+
+  it("a change with no version to send is never sent without If-Match: the person is asked", async () => {
+    const { outbox, api } = setup();
+    await outbox.update({
+      kind: "workLog.update",
+      target: ENTRY.id,
+      body: { hoursWorked: 3 },
+      base: { hoursWorked: 2 },
+      version: null,
+    });
+    await outbox.flush();
+    expect(api.calls).toEqual([]);
+    expect(outbox.getState().edits[0]?.check).toEqual({ reason: "refused", kind: "invalid" });
   });
 });

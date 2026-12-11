@@ -15,8 +15,10 @@ import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Linking, ScrollView } from "react-native";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { PLAN_DETAILS, planDetailsSummary } from "../../copy/retirement";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
 import { AppRetirementPlan, usePlanReading } from "../../data/retirementPlan";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
@@ -33,6 +35,7 @@ import {
 import type { RetirementHousehold } from "../../features/retirement/retirementTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OfflineReading } from "../OfflineReading/OfflineReading";
@@ -93,6 +96,7 @@ async function retirement(
     now = NOW,
     sealedPlan,
     sections = detailsLeftOpen(),
+    phone,
   }: {
     shell?: Shell;
     scheme?: "light" | "dark";
@@ -101,6 +105,8 @@ async function retirement(
     sealedPlan?: unknown;
     /** The open sections kept on this phone: by default the plan details were left open. */
     sections?: SectionOpenStore;
+    /** A phone that keeps changes made offline (`OutboxProvider`). */
+    phone?: ReturnType<typeof memoryOutboxDevice>;
   } = {},
 ) {
   const props = { onSignOut: jest.fn(), onOpenPension: jest.fn() };
@@ -113,14 +119,28 @@ async function retirement(
   const screenUi = (
     <Retirement {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={now} />
   );
-  const { ui } = withApi(
+  const page = (
     <ThemeProvider scheme={scheme}>
       <SectionOpenProvider store={sections}>
         <ShellContext.Provider value={shell}>
           {shell.offline ? <PlanRoute now={() => now().getTime()}>{screenUi}</PlanRoute> : screenUi}
         </ShellContext.Provider>
       </SectionOpenProvider>
-    </ThemeProvider>,
+    </ThemeProvider>
+  );
+  const { ui } = withApi(
+    phone ? (
+      <OutboxProvider
+        device={phone.device}
+        api={null}
+        queryClient={queryClient}
+        offline={shell.offline}
+      >
+        {page}
+      </OutboxProvider>
+    ) : (
+      page
+    ),
     api.client,
     queryClient,
   );
@@ -907,6 +927,41 @@ describe("Retirement", () => {
       expect(
         screen.getByLabelText("Easy access savings, Saving, £7,600, Counted"),
       ).toBeOnTheScreen();
+    });
+
+    it("offline on a phone that keeps changes: the form stays, and Save plan keeps only what changed, unsent", async () => {
+      const h = ownerRetirementHousehold();
+      const savedAt = NOW().getTime() - 2 * 3_600_000;
+      const put = jest.fn();
+      const api = fakeApi(planRoutes(h, { "PUT /retirement-plan": put }));
+      const phone = memoryOutboxDevice();
+      await retirement(api, {
+        shell: shellFor(true, savedAt),
+        sealedPlan: AppRetirementPlan.parse(h.plan),
+        phone,
+      });
+      await screen.findByTestId("retirement-plan-form");
+      expect(screen.getByTestId("retirement-plan-form-later")).toHaveTextContent(
+        OFFLINE_EDITS.formNote,
+      );
+      const age = screen.getByLabelText(PLAN_DETAILS.retirementAge);
+      await fireEvent.changeText(age, "66");
+      await fireEvent.press(screen.getByText("Save plan"));
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+      expect(put).not.toHaveBeenCalled();
+      expect(screen.getByTestId("retirement-plan-form-status")).toHaveTextContent(
+        OFFLINE_EDITS.kept,
+      );
+      // Only the field changed is kept: the rest of the form went unchanged.
+      expect(phone.saved()).toEqual([
+        expect.objectContaining({
+          kind: "retirementPlan.update",
+          target: "retirement-plan",
+          body: { retirementAge: 66 },
+          base: { retirementAge: 65 },
+          version: h.plan.updatedAt,
+        }),
+      ]);
     });
 
     it("offline with a left-out account: shows Left out beside Counted", async () => {

@@ -37,16 +37,23 @@ export const OFFLINE_EDITS = {
   kept: "Saved on this phone. It is sent when you reconnect.",
   /** Above the changes that need the person, online or offline. */
   checkTitle: "Changes to check",
-  clash: (what: string) => `${what} was also changed on another device. Choose which to keep.`,
+  /**
+   * The messages below take a row's name, or one of the `this...` names, always mid-sentence and
+   * never as the subject of a verb, so a lower-case name or a plural one reads correctly.
+   */
+  clash: (what: string) => `Another device also saved a change to ${what}. Choose which to keep.`,
   onThisPhone: "On this phone",
   savedElsewhere: "Saved on another device",
   keepMine: "Keep the version on this phone",
   keepTheirs: "Keep the version from the other device",
-  gone: (what: string) => `${what} was deleted on another device, so this change cannot be sent.`,
+  gone: (what: string) => `Another device deleted ${what}, so this change cannot be sent.`,
   refused: (what: string) =>
     `Flump could not save this change to ${what}. Nothing has changed. Make the change again to fix it.`,
   maybeSaved: (what: string) =>
-    `We cannot tell if ${what} was added before the connection dropped. Check the list, then choose.`,
+    `We cannot tell if Flump added ${what} before the connection dropped. Check the list, then choose.`,
+  /** A later change to a row whose add the person said was already there. */
+  unmatched: (what: string) =>
+    `Flump already has ${what}, so this later change cannot be sent. Remove it here, then make the change again in the list.`,
   addAgain: "Add it again",
   alreadyThere: "It is already there",
   discard: "Remove this change",
@@ -57,9 +64,21 @@ export const OFFLINE_EDITS = {
       : `${count} changes made on this phone need you to choose what happens to them.`,
   checkThem: "Choose now",
   closeCheck: "Close",
-  /** What a change is to, when its row has no name on this phone. */
-  thisEntry: "This budget entry",
-  thisAccount: "This account",
+  /**
+   * What a change is to, when its row has no name on this phone: lower case, as the messages above
+   * always put the name mid-sentence.
+   */
+  thisEntry: "this budget entry",
+  thisAccount: "this account",
+  thisProfile: "your pay and profile details",
+  thisPlan: "your retirement plan",
+  thisWorkLog: "this work log entry",
+  /** The accounts left out of the retirement plan, as a clash shows them: how many. */
+  accountsLeftOut: (count: number) => (count === 1 ? "1 account" : `${count} accounts`),
+  /** A list or group of values a clash cannot spell out. */
+  otherValue: "Other values",
+  /** The retirement plan's target when it comes from budget lines. */
+  targetFromBudget: "From budget lines",
   /** Any other field. */
   otherField: "Other details",
   none: "None",
@@ -109,4 +128,31 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["fixedRateEndDate", "Fixed rate ends"],
   ["ownership", "Ownership"],
   ["sharePercent", "Your share"],
+  // Pay and profile details.
+  ["firstName", "First name"],
+  ["lastName", "Last name"],
+  ["annualSalary", "Yearly salary before tax"],
+  ["employmentType", "Employment type"],
+  ["taxRegion", "Where you pay tax"],
+  ["studentLoanPlans", "Student loan plan"],
+  ["pensionPercent", "Your pension contribution"],
+  ["pensionEmployerPercent", "Employer pension contribution"],
+  ["isSalarySacrifice", "Salary sacrifice"],
+  ["isSalarySacrificeEmployerNi", "Employer adds its National Insurance"],
+  // The retirement plan.
+  ["retirementAge", "Retirement age"],
+  ["planToAge", "Plan until age"],
+  ["target", "Your yearly target"],
+  ["statePensionAge", "State Pension age"],
+  ["statePensionAnnualForecastGbp", "State Pension forecast"],
+  ["statePensionQualifyingYears", "National Insurance qualifying years"],
+  ["growthRates", "Growth band"],
+  ["inflationRate", "Inflation"],
+  ["excludedAccountIds", "Accounts left out of the plan"],
+  // A work log entry.
+  ["date", "Date worked"],
+  ["description", "Work description"],
+  ["hoursWorked", "Hours worked"],
+  ["hourlyRate", "Hourly rate"],
+  ["clientName", "Client name"],
 ]);

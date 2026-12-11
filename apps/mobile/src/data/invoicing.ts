@@ -10,8 +10,11 @@
  * follow every page to the end; any failed page or mismatched cursor fails the whole read (a
  * partial list is never shown).
  *
- * Not added to the sealed offline cache (S23 ruling 6): client names, emails and addresses stay off
- * the device.
+ * The work log list joins the sealed offline cache as an optional read (owner, 11 December 2026,
+ * overriding S23 ruling 6 for it alone), so it can be read, added to and changed offline: those
+ * two writes are kept on the phone and sent once Flump answers (`outbox.ts`). The invoices and the
+ * invoicing settings stay off the device (ruling 6), and their writes, like a work log delete,
+ * need a connection.
  */
 import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractIssue, ContractParseResult } from "@flump/api-client";
@@ -46,6 +49,8 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
+import { fieldValues, isLocalRow, localRowId, valuesReplaced } from "./outbox";
+import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
 
@@ -159,6 +164,14 @@ const asWorkLogEntry = (row: AppWorkLogEntryRow): AppWorkLogEntry => ({
   invoiceId: row.invoiceId ?? null,
   notes: row.notes ?? null,
 });
+
+/**
+ * The work log list as the sealed offline cache keeps it (`offlineCache.ts`): the rows the app
+ * reads, any other field dropped, read back as the live read gives them.
+ */
+export const AppWorkLogEntryList = AppWorkLogEntryFields.strip()
+  .array()
+  .transform((rows) => rows.map(asWorkLogEntry));
 
 const AppInvoiceFields = InvoiceDto.pick({
   id: true,
@@ -330,11 +343,50 @@ async function fetchInvoicingSettings(
   return asSettings(res.settings);
 }
 
-async function fetchAllWorkLogs(
+/** `GET /work-logs`, every page. */
+export async function fetchAllWorkLogs(
   api: ApiClient | null,
   signal?: AbortSignal,
 ): Promise<Array<AppWorkLogEntry>> {
   return fetchAllEnvelopePages(api, "/work-logs", WorkLogPageAdapter, asWorkLogEntry, signal);
+}
+
+/** `POST /work-logs` under the caller's key, so a send whose answer was lost is never saved twice. */
+export async function createWorkLogEntry(
+  api: ApiClient | null,
+  body: CreateWorkLogEntryRequest,
+  idempotencyKey: string,
+): Promise<AppWorkLogEntry> {
+  const saved = await need(api).request("/work-logs", {
+    method: "POST",
+    body: CreateWorkLogEntryRequest.parse(body),
+    schema: AppWorkLogEntryEnvelope,
+    idempotencyKey,
+  });
+  return asWorkLogEntry(saved.entry);
+}
+
+/**
+ * `PATCH /work-logs/:id` with `If-Match` for the version read. Never sent without one: a version
+ * that is missing or not a date throws before anything leaves the phone.
+ */
+export async function patchWorkLogEntry(
+  api: ApiClient | null,
+  id: string,
+  body: UpdateWorkLogEntryRequest,
+  updatedAt: string | null | undefined,
+): Promise<AppWorkLogEntry> {
+  const ifMatch = ifMatchFor(updatedAt);
+  if (!ifMatch) {
+    throw new Error("A work log change is never sent without the version it was made against");
+  }
+  const saved = await need(api).request(`/work-logs/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: UpdateWorkLogEntryRequest.parse(body),
+    schema: AppWorkLogEntryEnvelope,
+    ifMatch,
+  });
+  return asWorkLogEntry(saved.entry);
 }
 
 async function fetchAllInvoices(
@@ -360,6 +412,25 @@ export function useWorkLogsQuery({ enabled = true }: { enabled?: boolean } = {})
     queryFn: ({ signal }) => fetchAllWorkLogs(api, signal),
     enabled,
   });
+}
+
+/**
+ * What the Work log page tells `OfflineReading` about its list (as `usePlanReading` does for the
+ * plan): whether one is held, the time Flump sent it, and the way to drop it once it is past 7
+ * days, so only this page shows `Offline`. It reads nothing itself.
+ */
+export function useWorkLogReading() {
+  const workLogs = useWorkLogsQuery({ enabled: false });
+  const queryClient = useQueryClient();
+  const held = workLogs.data !== undefined;
+  const onOwnTooOld = useCallback(() => {
+    queryClient.removeQueries({ queryKey: queryKeys.workLogs(), exact: true });
+  }, [queryClient]);
+  return {
+    readable: held,
+    ownSavedAt: held ? workLogs.dataUpdatedAt : null,
+    onOwnTooOld,
+  };
 }
 
 export function useInvoicesQuery({ enabled = true }: { enabled?: boolean } = {}) {
@@ -410,6 +481,8 @@ export interface WorkLogWrites {
 export function useWorkLogWrites(): WorkLogWrites {
   const api = useApi();
   const queryClient = useQueryClient();
+  const outbox = useOutboxContext();
+  const later = outbox?.offline ? outbox.outbox : null;
 
   const refreshWorkLogs = useCallback(
     () => queryClient.invalidateQueries({ queryKey: queryKeys.workLogs() }).catch(() => undefined),
@@ -474,6 +547,21 @@ export function useWorkLogWrites(): WorkLogWrites {
       if (!parsed.success) {
         return "invalid";
       }
+      if (later) {
+        // Kept under the sheet's own key, so the add is sent once however often it is tried.
+        try {
+          await later.add({
+            id: idempotencyKey,
+            kind: "workLog.add",
+            target: localRowId(idempotencyKey),
+            body: parsed.data,
+            idempotencyKey,
+          });
+          return "saved";
+        } catch {
+          return "failed";
+        }
+      }
       try {
         await need(api).request("/work-logs", {
           method: "POST",
@@ -492,7 +580,7 @@ export function useWorkLogWrites(): WorkLogWrites {
         return result;
       }
     },
-    [api, handleWriteError, refreshWorkLogs],
+    [api, handleWriteError, later, refreshWorkLogs],
   );
 
   const update = useCallback(
@@ -500,6 +588,34 @@ export function useWorkLogWrites(): WorkLogWrites {
       const parsed = UpdateWorkLogEntryRequest.safeParse(payload);
       if (!parsed.success) {
         return "invalid";
+      }
+      // Offline, or an entry added offline and not yet given its id, or one with a change still
+      // waiting: kept on the phone and sent in turn, never under a local id, never overtaking.
+      const queue =
+        later ?? (outbox && (isLocalRow(id) || outbox.outbox.waitsFor(id)) ? outbox.outbox : null);
+      if (queue) {
+        const current = queryClient
+          .getQueryData<Array<AppWorkLogEntry>>(queryKeys.workLogs())
+          ?.find((row) => row.id === id);
+        // As online: a change is never made without the version it is made against.
+        if (!isLocalRow(id) && !ifMatchFor(current?.updatedAt)) {
+          return "refused";
+        }
+        try {
+          await queue.update({
+            kind: "workLog.update",
+            target: id,
+            body: parsed.data,
+            base: valuesReplaced(fieldValues(current), parsed.data),
+            version: current?.updatedAt ?? null,
+          });
+        } catch {
+          return "failed";
+        }
+        if (!later) {
+          void queue.flush();
+        }
+        return "saved";
       }
       const ifMatch = ifMatchOf(id);
       if (!ifMatch) {
@@ -524,6 +640,9 @@ export function useWorkLogWrites(): WorkLogWrites {
       failedRefreshes,
       handleWriteError,
       ifMatchOf,
+      later,
+      outbox,
+      queryClient,
       refreshWorkLogs,
       refreshWorkLogsAndInvoices,
     ],
@@ -543,6 +662,8 @@ export function useWorkLogWrites(): WorkLogWrites {
           allowEmpty: true,
           ifMatch,
         });
+        // A change to it still waiting has nothing left to change.
+        await outbox?.outbox.forget(id);
         await refreshWorkLogs();
         return "saved";
       } catch (error) {
@@ -554,6 +675,7 @@ export function useWorkLogWrites(): WorkLogWrites {
       failedRefreshes,
       handleWriteError,
       ifMatchOf,
+      outbox,
       refreshWorkLogs,
       refreshWorkLogsAndInvoices,
     ],
