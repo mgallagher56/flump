@@ -147,7 +147,8 @@ describe("stage_changes", () => {
     expect(list?.description).toContain(
       "bankConnected accounts cannot be deleted or change type by an agent",
     );
-    // The stopgap cap on account-kind rows, in the words the server's refusal uses.
+    // The stopgap cap on account-kind rows (the figure is the same as in the server's refusal; the
+    // wording differs: "at most 1,000 are ..." here, "At most 1000 ... per change set" there).
     expect(stage?.description).toContain(
       `at most ${MAX_ACCOUNT_KIND_CHANGES.toLocaleString("en-GB")} are account, balance and savings_goal changes`,
     );

@@ -654,10 +654,11 @@ export async function deleteBalanceIn(
  * record, ruling (b), is not that month's value, so following the newest month loses it). The
  * write moved the balance from `before` to `after`: while it still holds `after` (`locked`, the
  * account as the undo locked it before writing), nothing moved it since, and `before` goes back.
- * A balance moved since is the user's, and stays. So does a `before` the account's type now
- * refuses (a positive balance on an account that has become a loan): the accounts CHECK would
- * fail the undo, and the balance follows the newest month instead. Call it after the undo's own
- * write, in the same transaction, with the account still locked.
+ * A balance moved since is not replaced by the before value (it is the user's), but the restored
+ * month's own sync to the newest month still applies. The same goes for a `before` the account's
+ * type now refuses (a positive balance on an account that has become a loan): the accounts CHECK
+ * would fail the undo, and the balance follows the newest month instead. Call it after the undo's
+ * own write, in the same transaction, with the account still locked.
  */
 export async function restoreBalanceBefore(
   em: EntityManager,

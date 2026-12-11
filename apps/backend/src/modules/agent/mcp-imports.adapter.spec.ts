@@ -573,7 +573,7 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     [new BadRequestException("At most 5000 rows per import"), "LIMIT_EXCEEDED"],
     [
       new BadRequestException(
-        "At most 1500 account, balance and savings goal changes per change set",
+        "At most 1000 account, balance and savings goal changes per change set",
       ),
       "LIMIT_EXCEEDED",
     ],

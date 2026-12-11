@@ -748,7 +748,7 @@ const DELETE_REFUSAL_MESSAGE: Record<AccountDeleteRefusal, string> = {
   bank_connected: "This account is connected to a bank and cannot be deleted here.",
   has_mortgage: "A mortgage is linked to this property. Delete the mortgage first.",
   too_large_to_undo:
-    "This account has more history and links than a delete that can be undone keeps.",
+    "This account has too many balances or linked records for a delete to be undone, so it cannot be deleted here.",
 };
 
 /**
