@@ -1,14 +1,17 @@
 import {
   DeleteTaxRecordResponse,
+  RECEIPT_ERROR_CODES,
+  RECEIPT_FILENAME_HEADER,
   TaxRecordListResponse,
   TaxRecordResponse,
   UpdateProfileResponse,
 } from "@flump/api-contract";
+import type { ErrorCode } from "@flump/api-contract";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
-import { ifMatchFromForm, PROFILE_VERSION_FIELD } from "~/services/conflict";
+import { ifMatchFromForm, PROFILE_VERSION_FIELD, versionEtag } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { roundTo2dp } from "~/utils/roundTo2dp";
@@ -46,6 +49,64 @@ const accountIdFrom = (formData: FormData): string | null | undefined => {
   return typeof accountId === "string" && accountId !== "" ? accountId : null;
 };
 
+/** The receipt file a form sent (a multipart file part), or null when it sent none. */
+const receiptFileFrom = (formData: FormData): File | null => {
+  const file = formData.get("receiptFile");
+  return file instanceof File && file.size > 0 ? file : null;
+};
+
+/** Why a receipt upload failed, for a record that did save. Never a code or a server message. */
+const receiptUploadError = (error: unknown): string => {
+  const code = error instanceof BackendError ? error.code : undefined;
+  const tooLarge: ErrorCode = "payload_too_large";
+  const unreadable: ErrorCode = "unsupported_media_type";
+  if (code === RECEIPT_ERROR_CODES.tooLarge || code === tooLarge) {
+    return "We saved the record but not the receipt, because the file is too large. Try a smaller file.";
+  }
+  if (code === RECEIPT_ERROR_CODES.allowanceFull) {
+    return "We saved the record but not the receipt, because your receipt space is full. Remove a receipt you no longer need, then try again.";
+  }
+  if (code === unreadable) {
+    return "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.";
+  }
+  return "We saved the record but not the receipt. Edit the record to add the receipt again.";
+};
+
+/** A receipt of up to 4 MB on a slow connection to the bucket takes longer than a JSON write. */
+const RECEIPT_UPLOAD_TIMEOUT_MS = 30_000;
+
+/**
+ * Sends a receipt's bytes to the record's receipt route (`PUT /tax-records/:id/receipt`), for the
+ * version of the record this action just saved (`If-Match`), so a change made elsewhere since is
+ * never overwritten. The record is already saved, so a failure answers with why the receipt alone
+ * did not save.
+ */
+const uploadReceipt = async (
+  accessToken: string,
+  saved: { id: string; updatedAt?: unknown },
+  file: File,
+) => {
+  try {
+    await backendFetch(`/tax-records/${encodeURIComponent(saved.id)}/receipt`, {
+      schema: TaxRecordResponse,
+      accessToken,
+      method: "PUT",
+      upload: {
+        bytes: await file.arrayBuffer(),
+        contentType: file.type,
+        // Percent-encoded, so any file name fits in a header.
+        headers: { [RECEIPT_FILENAME_HEADER]: encodeURIComponent(file.name) },
+      },
+      ifMatch: versionEtag(saved.updatedAt),
+      timeoutMs: RECEIPT_UPLOAD_TIMEOUT_MS,
+    });
+    return null;
+  } catch (error) {
+    const status = error instanceof BackendError ? (error.status ?? 502) : 502;
+    return data({ success: false as const, error: receiptUploadError(error) }, { status });
+  }
+};
+
 export const taxAction = async (args: ActionFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   const token = requireAccessToken({ accessToken });
@@ -75,12 +136,10 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       const frequency = formData.get("frequency");
       const endDate = formData.get("endDate") || null;
       const notes = formData.get("notes") || null;
-      const receiptFilename = formData.get("receiptFilename") || null;
-      const receiptMimeType = formData.get("receiptMimeType") || null;
-      const receiptData = formData.get("receiptData") || null;
+      const receiptFile = receiptFileFrom(formData);
       const accountId = accountIdFrom(formData);
 
-      await backendFetch(`/tax-records`, {
+      const created = await backendFetch(`/tax-records`, {
         schema: TaxRecordResponse,
         accessToken: token,
         method: "POST",
@@ -94,12 +153,14 @@ export const taxAction = async (args: ActionFunctionArgs) => {
           frequency,
           endDate,
           notes,
-          receiptFilename,
-          receiptMimeType,
-          receiptData,
           accountId,
         },
       });
+      // The file goes as bytes to its own route once the record exists.
+      const receiptFailed = receiptFile && (await uploadReceipt(token, created, receiptFile));
+      if (receiptFailed) {
+        return receiptFailed;
+      }
     } else if (intent === "update-transaction") {
       const id = formData.get("id");
       const name = formData.get("name");
@@ -111,34 +172,36 @@ export const taxAction = async (args: ActionFunctionArgs) => {
       const frequency = formData.get("frequency");
       const endDate = formData.get("endDate") || null;
       const notes = formData.get("notes") || null;
-      const receiptFilename = formData.get("receiptFilename") || null;
-      const receiptMimeType = formData.get("receiptMimeType") || null;
-      const receiptData = formData.get("receiptData") || null;
+      const receiptFile = receiptFileFrom(formData);
       const receiptClear = formData.get("receiptClear") === "1";
       const accountId = accountIdFrom(formData);
 
-      await backendFetch(`/tax-records/${encodeURIComponent(String(id ?? ""))}`, {
+      const changes = {
+        name,
+        source,
+        type,
+        category,
+        amount: amount ? roundTo2dp(Number.parseFloat(String(amount))) : 0,
+        date,
+        frequency,
+        endDate,
+        notes,
+        accountId,
+      };
+      // Omitting receiptData keeps the stored receipt (E20-N15); null clears it. A new receipt
+      // replaces the stored one through the receipt route below, so it never clears first.
+      const body = receiptClear && !receiptFile ? { ...changes, receiptData: null } : changes;
+      const updated = await backendFetch(`/tax-records/${encodeURIComponent(String(id ?? ""))}`, {
         schema: TaxRecordResponse,
         accessToken: token,
         method: "PATCH",
         ifMatch: ifMatchFromForm(formData),
-        body: {
-          name,
-          source,
-          type,
-          category,
-          amount: amount ? roundTo2dp(Number.parseFloat(String(amount))) : 0,
-          date,
-          frequency,
-          endDate,
-          notes,
-          receiptFilename,
-          receiptMimeType,
-          // Omitting receiptData keeps the stored receipt (E20-N15); null clears it.
-          ...(receiptData ? { receiptData } : receiptClear ? { receiptData: null } : {}),
-          accountId,
-        },
+        body,
       });
+      const receiptFailed = receiptFile && (await uploadReceipt(token, updated, receiptFile));
+      if (receiptFailed) {
+        return receiptFailed;
+      }
     } else if (intent === "delete-transaction") {
       const id = formData.get("id");
       await backendFetch(`/tax-records/${encodeURIComponent(String(id ?? ""))}`, {

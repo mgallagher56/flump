@@ -17,7 +17,7 @@ const draft: TaxRecordDraft = {
   notes: "",
   receiptFilename: null,
   receiptMimeType: null,
-  receiptData: null,
+  receiptFile: null,
   receiptCleared: false,
 };
 
@@ -144,6 +144,66 @@ describe("TaxRecordDialog", () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ receiptFilename: null, receiptCleared: true }),
     );
+  });
+
+  it("keeps a chosen PDF as the file to upload and shows its name", async () => {
+    const { dialog, onSave } = setup({ ...draft, name: "Boiler", amount: 380 });
+    const pdf = new File([new Uint8Array(2048)], "boiler.pdf", { type: "application/pdf" });
+    fireEvent.change(within(dialog).getByLabelText("Upload a file"), {
+      target: { files: [pdf] },
+    });
+    expect(await within(dialog).findByText("boiler.pdf")).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        receiptFile: pdf,
+        receiptFilename: "boiler.pdf",
+        receiptMimeType: "application/pdf",
+        receiptCleared: false,
+      }),
+    );
+  });
+
+  it("says why a file cannot be a receipt and keeps none", async () => {
+    const { dialog } = setup();
+    const input = within(dialog).getByLabelText<HTMLInputElement>("Upload a file");
+    const bigPdf = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "big.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(input, { target: { files: [bigPdf] } });
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "This PDF is larger than 4 MB. Use a smaller file.",
+    );
+    fireEvent.change(input, {
+      target: { files: [new File(["GIF89a"], "r.gif", { type: "image/gif" })] },
+    });
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "Use a PNG, JPEG, WebP or PDF file.",
+    );
+    expect(within(dialog).queryByRole("button", { name: "Remove receipt" })).toBeNull();
+  });
+
+  it("waits for a chosen image to be made smaller before it saves", async () => {
+    // The browser is still opening the photo.
+    vi.stubGlobal(
+      "createImageBitmap",
+      () =>
+        new Promise(() => {
+          // Never settles.
+        }),
+    );
+    try {
+      const { dialog, onSave } = setup({ ...draft, name: "Boiler", amount: 380 });
+      fireEvent.change(within(dialog).getByLabelText("Take a photo"), {
+        target: { files: [new File(["x"], "photo.jpg", { type: "image/jpeg" })] },
+      });
+      // An <output> element: a polite live region, so a screen reader hears it.
+      expect((await within(dialog).findByText("Getting the file ready.")).tagName).toBe("OUTPUT");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+      expect(onSave).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("cancel closes without saving", () => {

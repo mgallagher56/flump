@@ -1,5 +1,5 @@
 import { BackendError, callBackend, kindFromStatus, versionedPath } from "@flump/api-client";
-import type { ContractSchema, QueryValue, TransportConfig } from "@flump/api-client";
+import type { ContractSchema, QueryValue, RawUpload, TransportConfig } from "@flump/api-client";
 import {
   AccountListResponse,
   BankConnectionListResponse,
@@ -41,6 +41,8 @@ interface BackendFetchBase {
   idempotencyKey?: string | false;
   /** Sent as `If-Match` on a conditional update. */
   ifMatch?: string;
+  /** Raw bytes in place of a JSON body (a receipt upload); see `callBackend`. */
+  upload?: RawUpload;
 }
 
 /** The 2xx body must match `schema`, the route's contract `*Response`. */
@@ -224,12 +226,12 @@ async function runWithRetries<T>(
 
 export type BackendFetchAllOptions<T> = Omit<
   BackendFetchSchemaOptions<Array<T>>,
-  "method" | "body" | "idempotencyKey" | "ifMatch"
+  "method" | "body" | "idempotencyKey" | "ifMatch" | "upload"
 >;
 
 export type BackendFetchAllEnvelopeOptions<Page, T> = Omit<
   BackendFetchSchemaOptions<Page>,
-  "method" | "body" | "idempotencyKey" | "ifMatch"
+  "method" | "body" | "idempotencyKey" | "ifMatch" | "upload"
 > & {
   items: (page: Page) => ReadonlyArray<T>;
 };
@@ -263,7 +265,7 @@ export function backendFetchAll<Page, T>(
 
 type PageOptions<Page> = Omit<
   BackendFetchSchemaOptions<Page>,
-  "method" | "body" | "idempotencyKey" | "ifMatch"
+  "method" | "body" | "idempotencyKey" | "ifMatch" | "upload"
 >;
 
 async function fetchAllPages<Page, T>(

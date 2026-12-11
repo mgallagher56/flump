@@ -599,7 +599,9 @@ describe("TaxContainer, opted in", () => {
       expect(payload.intent).toBe("update-transaction");
       expect(payload.receiptData).toBeUndefined();
       expect(payload.receiptClear).toBeUndefined();
-      expect(payload.receiptFilename).toBe("repairs.png");
+      // A receipt's name and type travel with its file only, so an edit leaves them alone.
+      expect(payload.receiptFilename).toBeUndefined();
+      expect(payload.receiptFile).toBeUndefined();
       mockLoaderRecords = mockRecords;
     });
 

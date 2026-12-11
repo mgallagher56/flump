@@ -13,8 +13,14 @@ vi.mock("~/utils/auth.server", () => ({
 }));
 
 import { BankSyncOrchestrator } from "@flump/banking/server";
+import { RouterContextProvider } from "react-router";
 import { apiConfig } from "~/config.server";
-import { accountFixture, contractFetch, jsonResponse } from "~/test/fixtures/contractResponses";
+import {
+  accountFixture,
+  contractFetch,
+  jsonResponse,
+  taxRecordFixture,
+} from "~/test/fixtures/contractResponses";
 import { action as accountsAction, MORTGAGE_NOT_LINKED_NOTICE } from "./app.accounts._index";
 import { action as debtAction } from "./app.debt";
 import { action as onboardingAction } from "./app.onboarding";
@@ -351,9 +357,6 @@ const cases: Array<Case> = [
       frequency: "monthly",
       endDate: null,
       notes: null,
-      receiptFilename: null,
-      receiptMimeType: null,
-      receiptData: null,
     },
   },
   {
@@ -383,9 +386,6 @@ const cases: Array<Case> = [
       frequency: "annual",
       endDate: null,
       notes: null,
-      receiptFilename: null,
-      receiptMimeType: null,
-      receiptData: null,
       accountId: "m1",
     },
   },
@@ -407,8 +407,6 @@ const cases: Array<Case> = [
       frequency: null,
       endDate: null,
       notes: null,
-      receiptFilename: null,
-      receiptMimeType: null,
       accountId: null,
     },
   },
@@ -429,8 +427,6 @@ const cases: Array<Case> = [
       frequency: null,
       endDate: null,
       notes: "note",
-      receiptFilename: null,
-      receiptMimeType: null,
     },
   },
   {
@@ -866,34 +862,138 @@ describe("onboarding action", () => {
   });
 });
 
-const send = async (fields: Record<string, string>) => {
-  const fetchMock = respond(200);
-  globalThis.fetch = fetchMock;
-  await taxAction(
-    makeArgs({
-      intent: "update-transaction",
-      fields: { id: "t1", ...fields },
-    } as unknown as Case),
-  );
-  return JSON.parse(fetchMock.mock.calls[0][1].body);
+/** Posts a tax form as multipart, as the record dialog does when it carries a receipt file. */
+const postMultipart = (fields: Record<string, string>, file?: File) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) {
+    form.set(k, v);
+  }
+  if (file) {
+    form.set("receiptFile", file, file.name);
+  }
+  return {
+    request: new Request("http://localhost/app", { method: "POST", body: form }),
+    url: new URL("http://localhost/app"),
+    pattern: "/app",
+    params: {},
+    context: new RouterContextProvider(),
+  };
 };
 
-describe("tax action, receipts on update (E20-N15)", () => {
-  it("omits receiptData when the form has none, so the stored receipt is kept", async () => {
-    const body = await send({ receiptFilename: "a.png", receiptMimeType: "image/png" });
-    expect(body).not.toHaveProperty("receiptData");
-    expect(body.receiptFilename).toBe("a.png");
-  });
+const PDF = () => new File(["%PDF-1.4 receipt"], "boiler repair.pdf", { type: "application/pdf" });
 
-  it("sends receiptData for a newly chosen file", async () => {
-    const body = await send({ receiptData: "data:image/png;base64,AAAA" });
-    expect(body.receiptData).toBe("data:image/png;base64,AAAA");
+/** A typed `fetch` mock answering with contract bodies, so its calls can be read back. */
+const backendMock = () =>
+  vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(contractFetch(200));
+
+/** The calls the action made: method, path, headers and body. */
+const callsOf = (fetchMock: ReturnType<typeof backendMock>) =>
+  fetchMock.mock.calls.map(([input, init]) => ({
+    method: init?.method,
+    path: new URL(String(input)).pathname,
+    headers: new Headers(init?.headers),
+    body: init?.body,
+  }));
+
+describe("tax action, receipts (raw bytes to the receipt route)", () => {
+  it("keeps the stored receipt when the form has no file: no receiptData, no upload", async () => {
+    const fetchMock = backendMock();
+    globalThis.fetch = fetchMock;
+    await taxAction(postMultipart({ intent: "update-transaction", id: "t1", name: "Rent" }));
+    const calls = callsOf(fetchMock);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(["PATCH /v1/tax-records/t1"]);
+    expect(JSON.parse(String(calls[0]?.body))).not.toHaveProperty("receiptData");
   });
 
   it("sends null receiptData only when the clear flag is set", async () => {
-    const body = await send({ receiptClear: "1" });
-    expect(body.receiptData).toBeNull();
+    const fetchMock = backendMock();
+    globalThis.fetch = fetchMock;
+    await taxAction(postMultipart({ intent: "update-transaction", id: "t1", receiptClear: "1" }));
+    expect(JSON.parse(String(callsOf(fetchMock)[0]?.body)).receiptData).toBeNull();
   });
+
+  it("creates the record, then PUTs the file's bytes with its type and encoded name", async () => {
+    const fetchMock = backendMock();
+    globalThis.fetch = fetchMock;
+    const res = await taxAction(
+      postMultipart(
+        { intent: "create-transaction", name: "Boiler", amount: "380", date: "2026-05-01" },
+        PDF(),
+      ),
+    );
+    expect(res.data).toEqual({ success: true });
+    const [create, upload] = callsOf(fetchMock);
+    expect(`${create?.method} ${create?.path}`).toBe("POST /v1/tax-records");
+    expect(JSON.parse(String(create?.body))).not.toHaveProperty("receiptData");
+    // The receipt goes to the id the create answered with (the contract fixture's).
+    expect(`${upload?.method} ${upload?.path}`).toBe(
+      `PUT /v1/tax-records/${taxRecordFixture.id}/receipt`,
+    );
+    expect(upload?.headers.get("Content-Type")).toBe("application/pdf");
+    expect(upload?.headers.get("X-Receipt-Filename")).toBe("boiler%20repair.pdf");
+    expect(upload?.headers.get("If-Match")).toBe(`"${taxRecordFixture.updatedAt}"`);
+    expect(await new Response(upload?.body).text()).toBe("%PDF-1.4 receipt");
+  });
+
+  it("on update, PATCHes the fields without clearing, then uploads the new file", async () => {
+    const fetchMock = backendMock();
+    globalThis.fetch = fetchMock;
+    await taxAction(
+      postMultipart({ intent: "update-transaction", id: "t1", receiptClear: "1" }, PDF()),
+    );
+    const [patch, upload] = callsOf(fetchMock);
+    // A new file replaces the stored one; the clear flag beside it never deletes it first.
+    expect(JSON.parse(String(patch?.body))).not.toHaveProperty("receiptData");
+    // To the record the PATCH answered with, at the version it answered with.
+    expect(`${upload?.method} ${upload?.path}`).toBe(
+      `PUT /v1/tax-records/${taxRecordFixture.id}/receipt`,
+    );
+    expect(upload?.headers.get("If-Match")).toBe(`"${taxRecordFixture.updatedAt}"`);
+  });
+
+  it.each([
+    [
+      413,
+      "receipt_too_large",
+      "We saved the record but not the receipt, because the file is too large. Try a smaller file.",
+    ],
+    [
+      413,
+      "payload_too_large",
+      "We saved the record but not the receipt, because the file is too large. Try a smaller file.",
+    ],
+    [
+      409,
+      "receipt_allowance_full",
+      "We saved the record but not the receipt, because your receipt space is full. Remove a receipt you no longer need, then try again.",
+    ],
+    [
+      415,
+      "unsupported_media_type",
+      "We saved the record but not the receipt, because we could not read the file. Try a PNG, JPEG, WebP or PDF file.",
+    ],
+    [
+      500,
+      "internal_error",
+      "We saved the record but not the receipt. Edit the record to add the receipt again.",
+    ],
+  ])(
+    "a %i %s upload says the record saved and why the receipt did not",
+    async (status, code, error) => {
+      const fetchMock = vi
+        .fn()
+        .mockImplementationOnce(contractFetch(200))
+        .mockImplementationOnce(async () =>
+          jsonResponse({ statusCode: status, code, message: "server text" }, status),
+        );
+      globalThis.fetch = fetchMock;
+      const res = await taxAction(
+        postMultipart({ intent: "update-transaction", id: "t1", name: "Rent" }, PDF()),
+      );
+      expect(res.data).toEqual({ success: false, error });
+      expect(res.init.status).toBe(status);
+    },
+  );
 });
 
 describe("tax action, malformed JSON", () => {

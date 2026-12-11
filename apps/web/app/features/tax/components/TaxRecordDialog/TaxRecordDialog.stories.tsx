@@ -16,7 +16,7 @@ const draft: TaxRecordDraft = {
   notes: "",
   receiptFilename: null,
   receiptMimeType: null,
-  receiptData: null,
+  receiptFile: null,
   receiptCleared: false,
 };
 
