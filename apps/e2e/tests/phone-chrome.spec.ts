@@ -21,7 +21,7 @@ async function footerLine(page: Page) {
     const row = footer.firstElementChild as HTMLElement;
     const parts = [
       footer.querySelector('[data-testid="home-logo"]'),
-      ...Array.from(footer.querySelectorAll("nav a")),
+      ...Array.from(footer.querySelectorAll("nav a, nav button")),
       footer.querySelector(":scope > div > p"),
     ].filter((el): el is Element => el !== null && shown(el));
     const centres = parts.map((el) => {
@@ -30,7 +30,7 @@ async function footerLine(page: Page) {
     });
     const text = footer.querySelector(":scope > div > p");
     return {
-      links: Array.from(footer.querySelectorAll("nav a"))
+      links: Array.from(footer.querySelectorAll("nav a, nav button"))
         .filter(shown)
         .map((el) => (el.textContent ?? "").trim()),
       companyShown: text ? shown(text) : false,
