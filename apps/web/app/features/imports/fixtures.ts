@@ -298,7 +298,7 @@ export const ACCOUNT_CHANGE_ROWS: Array<ChangeRow> = [
     possibleDuplicate: false,
     title: "Current account",
     fields: [
-      { name: "month", before: null, after: "November 2026", format: "text" },
+      { name: "month", before: "November 2026", after: "November 2026", format: "text" },
       { name: "bankBalance", before: 1820.4, after: 1795.4, format: "money" },
     ],
   },
