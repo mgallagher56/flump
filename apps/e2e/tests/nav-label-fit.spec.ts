@@ -199,6 +199,10 @@ test.describe("the Debt and borrowing nav label fits", () => {
     await waitForHydration(page);
     const nav = page.locator("header").first().locator('nav[aria-label="Primary"]');
     const reachable = new Set(await visibleHrefs(nav));
+    // Accounts is the header's own link by the account menu, not a menu item (owner, 12 Dec 2026).
+    const accountsLink = page.locator("header").first().locator("#header-accounts-link");
+    await expect(accountsLink).toBeVisible();
+    reachable.add((await accountsLink.getAttribute("href")) ?? "");
     // Open each group shown inline and collect its pages.
     const groups = nav.locator("li > button");
     for (let i = 0; i < (await groups.count()); i += 1) {

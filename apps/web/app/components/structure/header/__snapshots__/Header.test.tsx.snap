@@ -1866,7 +1866,11 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                 </g>
               </g>
             </svg>
-            accounts
+            <span
+              class="pos_absolute w_1px h_1px ov_hidden clip_rect(0,_0,_0,_0) white-space_nowrap m_-1px navRoomy:pos_static navRoomy:w_auto navRoomy:h_auto navRoomy:ov_visible navRoomy:clip_auto navRoomy:m_0"
+            >
+              accounts
+            </span>
           </a>
           <div>
             AvatarMenu

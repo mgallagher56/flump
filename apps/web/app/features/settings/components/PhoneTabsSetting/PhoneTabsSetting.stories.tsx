@@ -16,11 +16,11 @@ export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const second = canvas.getByRole("combobox", { name: "Second tab" });
-    await expect(second).toHaveValue("accounts");
-    // Budget is already the third tab, so the two swap.
-    await userEvent.selectOptions(second, "budget");
+    await expect(second).toHaveValue("budget");
+    // Pay is already the third tab, so the two swap.
+    await userEvent.selectOptions(second, "takeHome");
     await expect(args.onSave).toHaveBeenCalledWith({
-      phoneTabs: ["budget", "accounts", "takeHome"],
+      phoneTabs: ["takeHome", "budget", "savings"],
     });
   },
 };

@@ -5,12 +5,12 @@ import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { navLabel } from "../buildNavManifest";
 import { ACCOUNTS_ROUTE } from "../navConfig";
-import { accountsIcon, accountsLink } from "./AccountsLink.styles";
+import { accountsIcon, accountsLabel, accountsLink } from "./AccountsLink.styles";
 
 /**
  * The top bar's link to Accounts, signed in: the balances every area reads and writes. Marked as
  * the current page on the accounts list, an account's page and net worth history. Labelled as the
- * drawer's Accounts row, so the two always say the same.
+ * drawer's Accounts row, so the two always say the same; the label is written out from navRoomy.
  */
 const AccountsLink: FC = () => {
   const { t } = useTranslation();
@@ -22,7 +22,7 @@ const AccountsLink: FC = () => {
       to={ACCOUNTS_ROUTE}
     >
       <Icon className={accountsIcon()} icon={Scale} size="sm" />
-      {navLabel(t, "accounts")}
+      <span className={accountsLabel()}>{navLabel(t, "accounts")}</span>
     </NavLink>
   );
 };
