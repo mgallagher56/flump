@@ -112,7 +112,7 @@ describe("<Header />", () => {
     // Accounts is not a menu area (owner, 12 Dec 2026): the top bar links it beside the account
     // menu instead.
     expect(hrefs).not.toContain("/app/accounts");
-    expect(screen.getByRole("link", { name: "Accounts" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "accounts" }).getAttribute("href")).toBe(
       "/app/accounts",
     );
   });
@@ -120,7 +120,7 @@ describe("<Header />", () => {
   test("signed out, the top bar has no Accounts link", () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
     customRender(<Header />);
-    expect(screen.queryByRole("link", { name: "Accounts" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "accounts" })).toBeNull();
   });
 
   test("signed-in header shows Work log and invoicing only when self-employed or with Self Assessment on", () => {

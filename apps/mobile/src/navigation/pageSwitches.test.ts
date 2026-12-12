@@ -1,5 +1,11 @@
 import { findMorePage } from "./navItems";
-import { groupHolding, isPageEnabled, moreEntries, withSelfAssessment } from "./pageSwitches";
+import {
+  groupHolding,
+  isPageEnabled,
+  moreEntries,
+  moreFooterEntries,
+  withSelfAssessment,
+} from "./pageSwitches";
 
 // Web's own drawer is compared over every combination by apps/web's mobileNavParity.test.tsx; these
 // pin what only the app adds: the page a collapsed row opens, and the list Profile writes.
@@ -177,5 +183,22 @@ describe("groupHolding", () => {
     expect(groupHolding(entries, "takeHome")).toBeNull();
     expect(groupHolding(entries, "accounts")).toBeNull();
     expect(groupHolding(entries, null)).toBeNull();
+  });
+});
+
+describe("moreFooterEntries", () => {
+  it("lists Accounts first with the default tabs", () => {
+    expect(moreFooterEntries().map((page) => page.key)).toEqual([
+      "accounts",
+      "settings",
+      "connectAi",
+      "tools",
+    ]);
+  });
+
+  it("leaves Accounts out when it is a picked tab, as web's drawer footer does", () => {
+    expect(
+      moreFooterEntries(new Set(["accounts", "budget", "takeHome"])).map((p) => p.key),
+    ).toEqual(["settings", "connectAi", "tools"]);
   });
 });

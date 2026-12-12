@@ -7,6 +7,7 @@ import { isPageEnabled } from "~/utils/pageConfig";
 import MobileNavDrawer, {
   barRoutesOf,
   currentFooterRow,
+  drawerFooterRows,
   drawerLayout,
   withoutBarPages,
 } from "./MobileNavDrawer";
@@ -372,6 +373,30 @@ describe("drawerLayout: the signed-in drawer beside the person's phone tabs", ()
       "navInline",
       // Pay left the phone bar, so Take-home pay shows on phones under the group heading.
       ["takeHome:shown", "invoicing:shown"],
+    ]);
+  });
+});
+
+const footerRowsFor = (phoneTabs: PhoneBarProfile["phoneTabs"]) =>
+  drawerFooterRows(barRoutesOf(bottomBarTabs({ phoneTabs, enabledPages: [] }))).map(
+    (row) => `${row.key}:${row.hide ?? "shown"}`,
+  );
+
+describe("drawerFooterRows: what the header and the phone bar already show leaves the footer", () => {
+  it("with the default tabs Accounts shows on phones and hides where the header holds it", () => {
+    expect(footerRowsFor(null)).toEqual([
+      "accounts:navInline",
+      "settings:shown",
+      "connectAi:shown",
+      "tools:shown",
+    ]);
+  });
+
+  it("leaves Accounts out when it is a picked tab, so it never shows twice", () => {
+    expect(footerRowsFor(["accounts", "budget", "takeHome"])).toEqual([
+      "settings:shown",
+      "connectAi:shown",
+      "tools:shown",
     ]);
   });
 });

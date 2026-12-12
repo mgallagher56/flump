@@ -101,7 +101,8 @@ const inlineOnTablet = (route: NavRouteItem) => TABLET_INLINE_KEYS.has(route.key
  * bar, with no bottom bar), and the person's phone tabs can differ from the tablet's inline pages.
  * So it lists every page either width needs and says where each is left out: below the nav
  * breakpoint where the phone bar shows it, from it where the tablet top bar shows it inline. A page
- * both show is left out altogether. With the default tabs this is exactly `withoutBarPages`.
+ * both show is left out altogether. With the default tabs it differs from `withoutBarPages` only in keeping Savings in the markup
+ * for tablets, hidden below the nav breakpoint.
  */
 export function drawerLayout(routes: Array<NavRouteItem>, barRoutes: ReadonlySet<string>) {
   const listed = routes.flatMap((route) => {
@@ -124,18 +125,43 @@ export function drawerLayout(routes: Array<NavRouteItem>, barRoutes: ReadonlySet
   return { routes: listed, hideAt };
 }
 
+/** Footer rows the header shows from the nav breakpoint up (the Accounts link by the avatar). */
+const IN_HEADER_FROM_NAV_INLINE: ReadonlySet<FooterRowKey> = new Set(["accounts"]);
+
+/**
+ * The footer rows by the same rule as the pages above them: a row is left out where the bar or the
+ * header already shows it. Accounts shows in the header from the nav breakpoint, and in the phone
+ * bar when the person picked it as a tab; where both hold it is left out altogether.
+ */
+export function drawerFooterRows(barRoutes: ReadonlySet<string>) {
+  return DRAWER_FOOTER_ROUTES.flatMap((row) => {
+    const inHeader = IN_HEADER_FROM_NAV_INLINE.has(row.key);
+    const inPhoneBar = barRoutes.has(row.route);
+    if (inHeader && inPhoneBar) {
+      return [];
+    }
+    const hide: DrawerHide | undefined = inHeader
+      ? "navInline"
+      : inPhoneBar
+        ? "navCollapsed"
+        : undefined;
+    return [{ ...row, hide }];
+  });
+}
+
 /** App content for the shared `NavDrawer` (modal behaviour lives in `@repo/ui`). */
 const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) => {
   const { t } = useTranslation();
   const { profile } = useUserProfile();
   const { pathname, search } = useLocation();
   const currentRow = currentFooterRow(pathname, search);
-  const rowProps = (row: NonNullable<typeof currentRow>) => ({
+  const rowProps = (row: NonNullable<typeof currentRow>, hide?: DrawerHide) => ({
     "aria-current": currentRow === row ? ("page" as const) : undefined,
-    className: footerGridLink({ active: currentRow === row }),
+    className: footerGridLink({ active: currentRow === row, hide }),
   });
 
   const enabled = profile.enabledPages || [];
+  const barRoutes = barRoutesOf(bottomBarTabs(profile));
   // Signed in, the bar shows the person's phone tabs. Signed out the drawer lists Home only, so
   // no `showWhen` item (Work log and invoicing) ever shows there.
   const signedInDrawer = user
@@ -143,7 +169,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
         filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, {
           selfEmployed: profile.employmentType === "self-employed",
         }),
-        barRoutesOf(bottomBarTabs(profile)),
+        barRoutes,
       )
     : undefined;
 
@@ -160,8 +186,13 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
               data-testid="mobile-drawer-footer-grid"
               id="mobile-drawer-footer-grid"
             >
-              {DRAWER_FOOTER_ROUTES.map((row) => (
-                <Link key={row.key} {...rowProps(row.key)} to={row.route} onClick={onClose}>
+              {drawerFooterRows(barRoutes).map((row) => (
+                <Link
+                  key={row.key}
+                  {...rowProps(row.key, row.hide)}
+                  to={row.route}
+                  onClick={onClose}
+                >
                   <IconTile icon={row.icon} size={24} tone="teal" />
                   <span className={footerGridLabel()}>
                     {navLabel(t, "label" in row ? row.label : row.key)}

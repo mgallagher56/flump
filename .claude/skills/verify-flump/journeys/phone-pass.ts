@@ -30,18 +30,18 @@ interface Case {
 // The drawer lists Self Assessment only when that page is switched on, which the homeowner is not.
 const PAGES: Array<Case> = [
   { name: "dashboard", path: "/", bar: "Home", drawer: null },
-  { name: "accounts", path: "/app/accounts", bar: "Accounts", drawer: null },
+  { name: "accounts", path: "/app/accounts", bar: null, drawer: "Accounts" },
   { name: "budget", path: "/app/budget", bar: "Budget", drawer: null },
-  { name: "history", path: "/app/accounts/history", bar: "Accounts", drawer: null },
+  { name: "history", path: "/app/accounts/history", bar: null, drawer: "Accounts" },
   {
     name: "forecast",
     path: "/app/forecast",
-    bar: null,
-    drawer: "Savings",
+    bar: "Savings",
+    drawer: null,
     lands: "/app/savings",
   },
   { name: "debt", path: "/app/debt", bar: null, drawer: "Cards and loans" },
-  { name: "savings", path: "/app/savings", bar: null, drawer: "Savings" },
+  { name: "savings", path: "/app/savings", bar: "Savings", drawer: null },
   { name: "pension", path: "/app/pension", bar: null, drawer: "Pension" },
   { name: "mortgage", path: "/app/mortgage", bar: null, drawer: "Mortgage" },
   { name: "retirement", path: "/app/retirement", bar: null, drawer: "Retirement" },

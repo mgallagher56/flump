@@ -14,7 +14,7 @@ const MORE_ROUTE = "more";
 
 /**
  * The tab bar (E12 S4, plan 9.7): Home, the three resolved middle tabs from the person's profile
- * (`phoneTabs`, defaulting to Accounts, Budget and Pay), plus More, drawn by our own `TabBar` so
+ * (`phoneTabs`, defaulting to Budget, Pay and Savings), plus More, drawn by our own `TabBar` so
  * its roles, targets and large-text layout are ours and tested. Every candidate tab route is
  * declared without `href: null` (Expo Router 58 redirects focused `href: null` routes to `index`);
  * our custom `TabBar` draws only the five active tabs while unpicked tab routes (`/accounts`,

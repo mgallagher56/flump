@@ -18,6 +18,8 @@ appId: app.flump.mobile
 - scrollUntilVisible:
     element:
       id: "more-row-accounts"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "more-row-accounts"
 - extendedWaitUntil:
@@ -51,6 +53,8 @@ appId: app.flump.mobile
 - scrollUntilVisible:
     element:
       id: "more-row-accounts"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "more-row-accounts"
 - extendedWaitUntil:
@@ -84,6 +88,8 @@ appId: app.flump.mobile
 - scrollUntilVisible:
     element:
       id: "more-row-accounts"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "more-row-accounts"
 - extendedWaitUntil:
@@ -119,6 +125,8 @@ appId: app.flump.mobile
 - scrollUntilVisible:
     element:
       id: "more-row-accounts"
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: "more-row-accounts"
 - extendedWaitUntil:
