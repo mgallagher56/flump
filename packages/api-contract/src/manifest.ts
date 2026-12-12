@@ -204,7 +204,12 @@ export interface RouteDefinition {
    * caller, the backend answers 404 `feature_disabled` before the handler runs. Only an area's own
    * writes and its area-only reads carry one. Reads other pages build the picture from (the
    * workspace, budget and tax record lists, goals, check-ins, the retirement plan) and routes that
-   * serve every area carry none, so switching one area off never breaks another.
+   * serve every area carry none, so switching one area off never breaks another. Bank sync,
+   * household, Connect AI and imports also keep their older switch as a ceiling: the area is on
+   * only when both allow it (apps/backend/src/features/env-ceilings.ts). Ways out stay open
+   * while a flag is off, like disconnecting a bank or revoking a token: leaving a household,
+   * cancelling an invitation and changing what you share carry no flag (HOUSEHOLD_ENABLED still
+   * covers them).
    */
   readonly feature?: FeatureKey;
 }
@@ -562,6 +567,7 @@ export const routes = {
       auth: "user",
       ownership: "user",
       body: ConnectBankRequest,
+      feature: "bankSync",
       group: "bank-connections",
       response: ConnectBankResponse,
     }),
@@ -572,6 +578,7 @@ export const routes = {
       auth: "user",
       ownership: "user",
       params: IdParams,
+      feature: "bankSync",
       group: "bank-connections",
       response: SyncBankConnectionResponse,
     }),
@@ -1086,6 +1093,7 @@ export const routes = {
       auth: "user",
       ownership: "user",
       body: CreateMcpTokenRequest,
+      feature: "connectAi",
       group: "mcp-tokens",
       response: CreateMcpTokenResponse,
     }),
@@ -1118,6 +1126,7 @@ export const routes = {
       auth: "user",
       ownership: "user",
       query: AnonymizeQuery,
+      feature: "connectAi",
       group: "mcp-tokens",
       response: ContextPackResponse,
     }),
@@ -1308,6 +1317,7 @@ export const routes = {
       path: "household",
       auth: "user",
       ownership: "user",
+      feature: "household",
       group: "household",
       response: HouseholdResponse,
     }),
@@ -1320,6 +1330,7 @@ export const routes = {
       auth: "user",
       ownership: "user",
       body: CreateHouseholdInvitationRequest,
+      feature: "household",
       group: "household",
       response: CreateHouseholdInvitationResponse,
     }),
@@ -1340,6 +1351,7 @@ export const routes = {
       auth: "user",
       ownership: "user",
       body: HouseholdInvitationTokenRequest,
+      feature: "household",
       group: "household",
       response: HouseholdInvitationPreviewResponse,
     }),
@@ -1351,6 +1363,7 @@ export const routes = {
       auth: "user",
       ownership: "user",
       body: HouseholdInvitationTokenRequest,
+      feature: "household",
       group: "household",
       response: AcceptHouseholdInvitationResponse,
     }),
@@ -1383,6 +1396,7 @@ export const routes = {
       path: "household/joint-summary",
       auth: "user",
       ownership: "user",
+      feature: "household",
       group: "household",
       response: HouseholdJointSummaryResponse,
     }),

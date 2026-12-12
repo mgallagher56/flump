@@ -4509,6 +4509,17 @@ Measured with `bunx stryker run --mutate "src/features/feature-gate.interceptor.
 
 | Line | Fault                                         | Class             | Reason                                                                                               |
 | ---- | --------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------- |
-| L74  | ObjectLiteral `{}` (`{ cause: error }`)       | Not worth killing | The cause only reaches logs; the 503 body and status are pinned by the service spec.                 |
-| L81  | StringLiteral `""` (`parseRows` label)        | Not worth killing | Log label text only.                                                                                 |
-| L88  | ConditionalExpression `true` (`isFeatureKey`) | Equivalent        | Every read looks up known keys only, so a row for a retired key in the map is never read either way. |
+| L80  | ObjectLiteral `{}` (`{ cause: error }`)       | Not worth killing | The cause only reaches logs; the 503 body and status are pinned by the service spec.                 |
+| L87  | StringLiteral `""` (`parseRows` label)        | Not worth killing | Log label text only.                                                                                 |
+| L94  | ConditionalExpression `true` (`isFeatureKey`) | Equivalent        | Every read looks up known keys only, so a row for a retired key in the map is never read either way. |
+
+## Rollout flags: the older switches as ceilings (12 December 2026)
+
+Measured with `bunx stryker run --mutate "src/features/env-ceilings.ts,src/features/mcp-tool-areas.ts,src/features/feature-states.service.ts,src/config/bank-connections.access.ts"` in `apps/backend` (unit project only). `env-ceilings.ts` and `mcp-tool-areas.ts` have no surviving fault; the three in `feature-states.service.ts` are the ones triaged above (lines moved by the ceiling check). `bank-connections.access.ts` moved from `src/modules/banking/` to `src/config/` unchanged, so platform code may read it.
+
+#### `src/config/bank-connections.access.ts`
+
+| Line | Fault                                             | Class      | Reason                                                                                                                   |
+| ---- | ------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| L15  | StringLiteral `"Stryker was here!"` (the `?? ""`) | Equivalent | With the list unset, any one junk entry still matches no real user id, so nobody is allowed through the list either way. |
+| L15  | MethodExpression (`.filter(Boolean)` dropped)     | Equivalent | An empty entry can only match an empty user id, and `userId &&` already refuses that before the list is read.            |

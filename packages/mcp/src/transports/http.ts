@@ -73,6 +73,12 @@ export interface HttpTransportOptions extends TokenVerifierOptions {
    * exist. Default: every tool.
    */
   isToolAvailable?: (toolName: string, verified: VerifiedToken) => boolean;
+  /**
+   * Like `isToolAvailable`, for a host that must look something up first (the backend's rollout
+   * flags): awaited once per request, before the server is built. A tool is registered only when
+   * both filters keep it. A rejection fails the request like any other server error.
+   */
+  toolFilterFor?: (verified: VerifiedToken) => Promise<(toolName: string) => boolean>;
 }
 
 /** Normalises an origin for comparison: trimmed, lower-cased, no trailing slash. */
@@ -183,8 +189,14 @@ export class HttpMcpHandler {
   }
 
   /** One server per request, carrying this request's caller into the audit sink. */
-  private serverFor(verified: VerifiedToken, userAgent: unknown) {
-    const { audit, imports, fingerprintArgs, isToolAvailable } = this.options;
+  private async serverFor(verified: VerifiedToken, userAgent: unknown) {
+    const { audit, imports, fingerprintArgs, isToolAvailable, toolFilterFor } = this.options;
+    const looked = toolFilterFor ? await toolFilterFor(verified) : undefined;
+    const sync = isToolAvailable
+      ? (toolName: string) => isToolAvailable(toolName, verified)
+      : undefined;
+    const available =
+      sync && looked ? (toolName: string) => sync(toolName) && looked(toolName) : (sync ?? looked);
     const caller: McpAuditCaller = {
       token: verified,
       ...(typeof userAgent === "string" && { clientName: userAgent }),
@@ -195,9 +207,7 @@ export class HttpMcpHandler {
       ...(imports && { imports }),
       ...(audit && { audit: (event: McpAuditEvent) => audit(caller, event) }),
       ...(fingerprintArgs && { fingerprintArgs }),
-      ...(isToolAvailable && {
-        isToolAvailable: (toolName: string) => isToolAvailable(toolName, verified),
-      }),
+      ...(available && { isToolAvailable: available }),
       logger: this.logger,
     });
   }
@@ -323,7 +333,7 @@ export class HttpMcpHandler {
 
     try {
       // 3. Create server and transport instance for this request
-      const mcpServer = this.serverFor(auth.token, req.headers?.["user-agent"]);
+      const mcpServer = await this.serverFor(auth.token, req.headers?.["user-agent"]);
 
       const transport = new StreamableHTTPServerTransport();
       await mcpServer.connect(transport);
@@ -410,7 +420,7 @@ export class HttpMcpHandler {
       }
       await this.recordUsage(verified, body);
 
-      const mcpServer = this.serverFor(verified, request.headers.get("user-agent"));
+      const mcpServer = await this.serverFor(verified, request.headers.get("user-agent"));
 
       const transport = new WebStandardStreamableHTTPServerTransport();
       await mcpServer.connect(transport);

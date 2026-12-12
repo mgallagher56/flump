@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 
 type Env = Record<string, string | undefined>;
@@ -47,7 +47,10 @@ export interface McpAccessConfig {
 /**
  * MCP access (E29-T8). Creating tokens, downloading the context pack and using an existing
  * token are limited to allowlisted users until `MCP_OPEN_ACCESS=true`. Listing and revoking
- * tokens is never gated. E20-N18 reuses this reader for the kill switch.
+ * tokens is never gated. E20-N18 reuses this reader for the kill switch. Since the rollout flags
+ * (12 Dec 2026) the allow-list is the ceiling over the `connectAi` and `imports` flags
+ * (features/env-ceilings.ts), which the API manifest, McpTokenService and the MCP imports adapter
+ * check.
  */
 export function readMcpAccessConfig(env: Env): McpAccessConfig {
   const allowedUserIds = (env.MCP_ALLOWED_USER_IDS ?? "")
@@ -80,22 +83,6 @@ export class McpKillSwitchGuard implements CanActivate {
       statusCode: 503,
       error: "mcp_disabled",
       message: "AI connections are temporarily unavailable.",
-    });
-  }
-}
-
-/** Runs after AuthGuard so `request.user` is set. */
-@Injectable()
-export class McpAllowlistGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest();
-    if (isMcpUserAllowed(readMcpAccessConfig(process.env), request.user?.id)) {
-      return true;
-    }
-    throw new NotFoundException({
-      statusCode: 404,
-      error: "feature_disabled",
-      message: "AI connections are not available for this account.",
     });
   }
 }

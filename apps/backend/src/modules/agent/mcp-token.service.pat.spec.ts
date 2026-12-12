@@ -6,6 +6,7 @@ import { AuditEvent } from "../../entities/audit-event.entity";
 import { Consent } from "../../entities/consent.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { McpTokenService } from "./mcp-token.service";
 
 function buildTokenService() {
@@ -37,7 +38,7 @@ function buildTokenService() {
     },
   };
   repo.manager = { transaction: async (fn: (m: unknown) => unknown) => fn(m) };
-  const service = new McpTokenService(repo as never, fakeAuthGate());
+  const service = new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON);
   return { service, repo, auditInsert, consentInsert, consentUpdate, tokenUpdate };
 }
 

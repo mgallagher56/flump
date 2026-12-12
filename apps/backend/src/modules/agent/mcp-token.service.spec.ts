@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { at } from "../../testing/must";
 import { McpTokenService } from "./mcp-token.service";
 
@@ -19,7 +20,7 @@ describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
   const membership = fakeAuthGate();
   function withRepo(overrides: Partial<typeof row> | { expiresAt: null } = {}) {
     const repo = { findOne: vi.fn().mockResolvedValue({ ...row, ...overrides }) };
-    return new McpTokenService(repo as never, membership);
+    return new McpTokenService(repo as never, membership, ALL_AREAS_ON);
   }
   const original = process.env;
 
@@ -226,7 +227,7 @@ describe("McpTokenService.recordRequest (E17-N6)", () => {
     const qb = fakeUpdateBuilder();
     const query = vi.fn().mockResolvedValue([]);
     const repo = { createQueryBuilder: vi.fn(() => qb), query };
-    const service = new McpTokenService(repo as never, fakeAuthGate());
+    const service = new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON);
     await service.recordRequest("tok_1", 3);
     // BE-06: AI-connection use marks the owner active (at most daily), keyed by the token id.
     expect(query).toHaveBeenCalledWith(expect.stringContaining('"last_active_at" = now()'), [
@@ -247,7 +248,7 @@ describe("McpTokenService.recordRequest (E17-N6)", () => {
       query: vi.fn().mockRejectedValue(new Error("x")),
     };
     await expect(
-      new McpTokenService(repo as never, fakeAuthGate()).recordRequest("tok_1", 1),
+      new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON).recordRequest("tok_1", 1),
     ).resolves.toBeUndefined();
   });
 });
@@ -271,7 +272,11 @@ describe("McpTokenService.listTokens expiry label", () => {
     revokedAt: null,
   };
   const service = () =>
-    new McpTokenService({ find: vi.fn().mockResolvedValue([token]) } as never, fakeAuthGate());
+    new McpTokenService(
+      { find: vi.fn().mockResolvedValue([token]) } as never,
+      fakeAuthGate(),
+      ALL_AREAS_ON,
+    );
 
   afterEach(() => vi.useRealTimers());
 
@@ -291,7 +296,7 @@ describe("McpTokenService.listTokens expiry label", () => {
     // Tenancy contract: the lookup is filtered by the caller's user id, so one user never sees
     // another's tokens; the list reads newest first.
     const find = vi.fn().mockResolvedValue([]);
-    await new McpTokenService({ find } as never, fakeAuthGate()).listTokens("u_1");
+    await new McpTokenService({ find } as never, fakeAuthGate(), ALL_AREAS_ON).listTokens("u_1");
     expect(find).toHaveBeenCalledWith({ where: { userId: "u_1" }, order: { createdAt: "DESC" } });
   });
 });
@@ -313,7 +318,11 @@ const builder = () => {
 describe("McpTokenService.listTokensPage (GET /mcp-tokens, BE-09)", () => {
   it("filters by the caller and orders newest first with the id as tiebreak", async () => {
     const { repo, calls } = builder();
-    const page = await new McpTokenService(repo as never, fakeAuthGate()).listTokensPage("u_1", {
+    const page = await new McpTokenService(
+      repo as never,
+      fakeAuthGate(),
+      ALL_AREAS_ON,
+    ).listTokensPage("u_1", {
       limit: 10,
     });
     expect(calls).toContainEqual(["where", ["t.userId = :userId", { userId: "u_1" }]]);
@@ -331,7 +340,7 @@ describe("McpTokenService.listTokensPage (GET /mcp-tokens, BE-09)", () => {
       "0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f60711",
     ]);
     await expect(
-      new McpTokenService(repo as never, fakeAuthGate()).listTokensPage("u_1", {
+      new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON).listTokensPage("u_1", {
         limit: 10,
         cursor,
       }),
@@ -358,7 +367,11 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
     const tokens = repo();
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     try {
-      const service = new McpTokenService(tokens as never, fakeAuthGate({ agreed: [] }));
+      const service = new McpTokenService(
+        tokens as never,
+        fakeAuthGate({ agreed: [] }),
+        ALL_AREAS_ON,
+      );
       // The whole message, exactly (toThrow with a string would match a part of it).
       await expect(service.findTokenByHash("h")).rejects.toHaveProperty(
         "message",
@@ -384,6 +397,7 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
       const service = new McpTokenService(
         { findOne: vi.fn().mockResolvedValue({ ...row, ...over }) } as never,
         gate,
+        ALL_AREAS_ON,
       );
       expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
       // The terms were not asked at all.
@@ -395,7 +409,7 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
 
   it("returns the token of an owner who has agreed", async () => {
     const gate = fakeAuthGate({ agreed: ["friend"] });
-    const service = new McpTokenService(repo() as never, gate);
+    const service = new McpTokenService(repo() as never, gate, ALL_AREAS_ON);
     expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
     // One call to the gate for the owner: never the erasure (the token dies with the account).
     expect(gate.asked).toEqual([
@@ -404,11 +418,15 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
   });
 
   it("fails rather than passing when the gate read fails", async () => {
-    const service = new McpTokenService(repo() as never, {
-      answer: async () => {
-        throw new Error("connection refused");
+    const service = new McpTokenService(
+      repo() as never,
+      {
+        answer: async () => {
+          throw new Error("connection refused");
+        },
       },
-    });
+      ALL_AREAS_ON,
+    );
     await expect(service.findTokenByHash("h")).rejects.toThrow("connection refused");
   });
 });

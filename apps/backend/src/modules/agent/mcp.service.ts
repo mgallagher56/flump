@@ -17,6 +17,8 @@ import {
   mcpOpenAccessBootWarning,
   readMcpAccessConfig,
 } from "../../auth/mcp-access";
+import { FeatureStatesService } from "../../features/feature-states.service";
+import { mcpToolFilter } from "../../features/mcp-tool-areas";
 import type { SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
 import { webOriginBootWarning } from "../imports/review-url";
@@ -42,6 +44,7 @@ export class McpService {
     @Inject(AUTH_MODE) authMode: "workos" | "dev",
     private readonly audit: AgentAuditService,
     private readonly importsAdapter: McpImportsAdapter,
+    private readonly features: FeatureStatesService,
     // BE-07 (M10): the shared Postgres counters, so the MCP limits hold across replicas and
     // restarts. Optional only for unit tests that build the service by hand (in-memory default).
     @Inject(SHARED_RATE_LIMIT_STORE)
@@ -70,6 +73,10 @@ export class McpService {
       // Both run in this process, so no client can skip the audit.
       imports: this.importsAdapter,
       audit: (caller, event) => this.recordAudit(caller, event),
+      // Rollout flags: a tool that belongs to an area switched off for the caller is not
+      // registered on their server (features/mcp-tool-areas.ts).
+      toolFilterFor: async (verified) =>
+        mcpToolFilter(await this.features.enabledFor(verified.userId)),
       fingerprintArgs: (args) => this.audit.fingerprint(args),
       // E20-N18: the kill switch is read per request; origins are read once at boot.
       isEnabled: () => readMcpAccessConfig(process.env).enabled,

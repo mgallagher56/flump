@@ -29,11 +29,8 @@ import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { RateLimit } from "../../security/rate-limit.decorator";
-import {
-  BankConnectionsEnabledGuard,
-  isBankConnectionAllowed,
-} from "../banking/bank-connections.access";
 import { toPublicAccount } from "./account-intake.service";
 import { FinanceService } from "./finance.service";
 
@@ -73,7 +70,10 @@ function resolveDetailsOption(query: unknown): AccountDetailsOption {
 @Controller()
 @UseGuards(AuthGuard)
 export class FinanceController {
-  constructor(private readonly financeService: FinanceService) {}
+  constructor(
+    private readonly financeService: FinanceService,
+    private readonly features: FeatureStatesService,
+  ) {}
 
   // Lists are keyset-paginated (BE-09, M-API1): `?limit=&cursor=`, the next cursor in the
   // X-Next-Cursor header. `res` is absent when a unit test calls a handler directly.
@@ -272,17 +272,20 @@ export class FinanceController {
     return sendPage(res, page);
   }
 
-  // Lets the web app hide the connect entry points for accounts that cannot use them.
+  // Lets the web app hide the connect entry points for accounts that cannot use them. The same
+  // answer as the bankSync rollout flag, which gates connect and refresh (the API manifest).
   @Get("bank-connections/capability")
   @HttpCode(200)
-  getBankConnectionCapability(@Req() req: AuthenticatedRequest) {
-    return { enabled: isBankConnectionAllowed(process.env, req.user.id) };
+  async getBankConnectionCapability(@Req() req: AuthenticatedRequest) {
+    // Only hides entry points, so a flag read that fails answers "not available" rather than
+    // failing the page; connect itself is still refused by the gate.
+    const enabled = await this.features.isEnabled("bankSync", req.user.id).catch(() => false);
+    return { enabled };
   }
 
   @Post("bank-connections")
   @HttpCode(201)
   @RateLimit("bank")
-  @UseGuards(BankConnectionsEnabledGuard)
   async connectBank(@Req() req: AuthenticatedRequest, @Body() body: ConnectBankRequest) {
     return this.financeService.connectBank(req.user.id, body);
   }
@@ -290,7 +293,6 @@ export class FinanceController {
   @Post("bank-connections/:id/refresh")
   @HttpCode(200)
   @RateLimit("bank")
-  @UseGuards(BankConnectionsEnabledGuard)
   async refreshBankConnection(@Req() req: AuthenticatedRequest, @Param("id") id: string) {
     return this.financeService.syncBankConnection(req.user.id, id);
   }
