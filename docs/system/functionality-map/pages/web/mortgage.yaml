@@ -3,7 +3,7 @@ app: web
 route: /app/mortgage
 title: Your mortgage
 auth: required
-purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
+purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates. A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts.
 route_file: apps/web/app/routes/app.mortgage.tsx
 
 sections:
@@ -104,3 +104,14 @@ sections:
       - mortgage-term-and-fix-end
       - repayment-type
       - home-value
+
+  - id: add-account-dialog
+    component: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx
+    facts_read:
+      - account-name
+      - account-type
+      - account-balance
+      - account-rate
+      - mortgage-term-and-fix-end
+      - home-value
+      - ownership-share

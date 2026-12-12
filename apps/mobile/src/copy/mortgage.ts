@@ -70,7 +70,7 @@ export function emptyWords(kind: "btl" | "none" | "noAccount"): EmptyWords {
     return {
       title: "No buy to let mortgage added",
       description:
-        "If a property you let has a mortgage, add it on Accounts to see its payment and loan to value here.",
+        "If a property you let has a mortgage, add it to see its payment and loan to value here.",
       action: "Add a buy to let mortgage",
     };
   }

@@ -301,6 +301,19 @@ describe("Mortgage", () => {
       expect(props.onEditMortgage).toHaveBeenCalledWith(h.idOf("Residential mortgage"));
     });
 
+    it("no home value: Add your home's value opens the mortgage's own form, not Accounts", async () => {
+      const h = ownerHousehold({
+        accounts: (rows) =>
+          rows
+            .filter((a) => a.type !== "Property")
+            .map((a) => (a.type === "Mortgage" ? { ...a, linkedAccountId: null } : a)),
+      });
+      const props = await mortgage(fakeApi(routes(h)));
+      await user().press(await screen.findByTestId("mortgage-add-value"));
+      expect(props.onEditMortgage).toHaveBeenCalledWith(h.idOf("Residential mortgage"));
+      expect(props.onOpenAccounts).not.toHaveBeenCalled();
+    });
+
     it("no saved payment: the balance is the hero and the estimate sits in the strip", async () => {
       await mortgage(fakeApi(routes(withMortgage({ monthlyContribution: null }))));
       expect(

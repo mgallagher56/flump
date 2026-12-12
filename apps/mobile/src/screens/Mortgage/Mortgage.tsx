@@ -93,7 +93,7 @@ export interface MortgageProps {
   onAddMortgage: () => void;
   /** Opens S8's account form for this mortgage; delete sits inside it. */
   onEditMortgage: (id: string) => void;
-  /** Opens the Accounts tab, where a home's value is added (web's "Add your home's value"). */
+  /** Opens the Accounts tab: buy to let's "Manage" on its properties. */
   onOpenAccounts: () => void;
   /**
    * Opens the what-if on its rate change tool, once per request: Mortgage estimates' "See what a
@@ -432,8 +432,10 @@ function Ready({
                       testID: "mortgage-add-value",
                     }
                   : {
+                      // The mortgage's form holds the home's value, as it does a rental's, so
+                      // Mortgage adds it in place (owner, 12 Dec 2026).
                       label: FIGURES.addHomeValue,
-                      onPress: onOpenAccounts,
+                      onPress: editChosen,
                       testID: "mortgage-add-value",
                     },
           },

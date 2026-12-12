@@ -87,6 +87,7 @@
 | `account-balance`                 | `web.history.holdings-over-time`                                  | web/history                          | `/app/accounts/history`        |
 | `account-balance`                 | `web.import-review.diff-table`                                    | web/import-review                    | `/app/imports/:id`             |
 | `account-balance`                 | `web.mortgage-estimates.scenario-zone`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
+| `account-balance`                 | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `account-balance`                 | `web.mortgage.cost-details-drawer`                                | web/mortgage                         | `/app/mortgage`                |
 | `account-balance`                 | `web.mortgage.details-summary`                                    | web/mortgage                         | `/app/mortgage`                |
 | `account-balance`                 | `web.mortgage.edit-dialog`                                        | web/mortgage                         | `/app/mortgage`                |
@@ -191,6 +192,7 @@
 | `account-name`                    | `web.history.csv-download`                                        | web/history                          | `/app/accounts/history`        |
 | `account-name`                    | `web.import-review.account-mapping`                               | web/import-review                    | `/app/imports/:id`             |
 | `account-name`                    | `web.import-review.diff-table`                                    | web/import-review                    | `/app/imports/:id`             |
+| `account-name`                    | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `account-name`                    | `web.mortgage.details-summary`                                    | web/mortgage                         | `/app/mortgage`                |
 | `account-name`                    | `web.pension.pension-details`                                     | web/pension                          | `/app/pension`                 |
 | `account-name`                    | `web.pension.pot-dialog`                                          | web/pension                          | `/app/pension`                 |
@@ -230,6 +232,7 @@
 | `account-rate`                    | `web.debt.hero-and-kpis`                                          | web/debt                             | `/app/debt`                    |
 | `account-rate`                    | `web.debt.scenario-zone`                                          | web/debt                             | `/app/debt`                    |
 | `account-rate`                    | `web.history.forecast-drawer`                                     | web/history                          | `/app/accounts/history`        |
+| `account-rate`                    | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.cost-details-drawer`                                | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.edit-dialog`                                        | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.empty-or-partial-state`                             | web/mortgage                         | `/app/mortgage`                |
@@ -276,6 +279,7 @@
 | `account-type`                    | `web.history.debts-over-time`                                     | web/history                          | `/app/accounts/history`        |
 | `account-type`                    | `web.history.holdings-over-time`                                  | web/history                          | `/app/accounts/history`        |
 | `account-type`                    | `web.import-review.account-mapping`                               | web/import-review                    | `/app/imports/:id`             |
+| `account-type`                    | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `account-type`                    | `web.mortgage.recorded-history`                                   | web/mortgage                         | `/app/mortgage`                |
 | `account-type`                    | `web.retirement.counted-towards-retirement`                       | web/retirement                       | `/app/retirement`              |
 | `account-type`                    | `web.savings.account-dialog`                                      | web/savings                          | `/app/savings`                 |
@@ -454,6 +458,7 @@
 | `home-value`                      | `mobile.sign-in.hero`                                             | mobile/sign-in                       | `/`                            |
 | `home-value`                      | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `home-value`                      | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
+| `home-value`                      | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `home-value`                      | `web.mortgage.btl-overview`                                       | web/mortgage                         | `/app/mortgage`                |
 | `home-value`                      | `web.mortgage.details-summary`                                    | web/mortgage                         | `/app/mortgage`                |
 | `home-value`                      | `web.mortgage.edit-dialog`                                        | web/mortgage                         | `/app/mortgage`                |
@@ -525,6 +530,7 @@
 | `mortgage-term-and-fix-end`       | `mobile.mobile-retirement.hero-and-kpis`                          | mobile/mobile-retirement             | `/retirement`                  |
 | `mortgage-term-and-fix-end`       | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
 | `mortgage-term-and-fix-end`       | `web.mortgage-estimates.scenario-zone`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
+| `mortgage-term-and-fix-end`       | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-term-and-fix-end`       | `web.mortgage.alerts`                                             | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-term-and-fix-end`       | `web.mortgage.cost-details-drawer`                                | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-term-and-fix-end`       | `web.mortgage.details-summary`                                    | web/mortgage                         | `/app/mortgage`                |
@@ -602,6 +608,7 @@
 | `ownership-share`                 | `web.history.debts-over-time`                                     | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.history.forecast-drawer`                                     | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.history.holdings-over-time`                                  | web/history                          | `/app/accounts/history`        |
+| `ownership-share`                 | `web.mortgage.add-account-dialog`                                 | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.details-summary`                                    | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.hero-and-kpis`                                      | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.recorded-history`                                   | web/mortgage                         | `/app/mortgage`                |
