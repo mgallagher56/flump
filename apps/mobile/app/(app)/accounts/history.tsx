@@ -1,5 +1,6 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { NET_WORTH_HISTORY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
+import { OPENER_PARAM, sharedPageOpener } from "../../../src/navigation/sidebarNav";
 import { NetWorthHistory } from "../../../src/screens/NetWorthHistory/NetWorthHistory";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
@@ -9,13 +10,21 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
  */
 export default function NetWorthHistoryRoute() {
   const shell = useShell();
+  // The add form belongs to the page that opened this one, as this page does (`sidebarPlace`).
+  const from = sharedPageOpener(useLocalSearchParams<{ opener?: string }>()[OPENER_PARAM]);
   return (
     <OfflineReading>
       <NetWorthHistory
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         onOpenCheckIn={() => router.push("/check-in")}
-        onAddAccount={() => router.push("/accounts/new")}
+        onAddAccount={() =>
+          router.push(
+            from
+              ? { pathname: "/accounts/new", params: { [OPENER_PARAM]: from } }
+              : "/accounts/new",
+          )
+        }
         links={{
           addEarlierMonths: webLink(shell, NET_WORTH_HISTORY_WEB_ROUTE),
         }}

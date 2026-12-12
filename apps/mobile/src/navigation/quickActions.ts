@@ -10,6 +10,7 @@ import { profileEmploymentType } from "../data/profile";
 import { useOpenTab } from "./openTab";
 import { isPageEnabled, isSelfEmployedWorkVisible } from "./pageSwitches";
 import type { MoreNavFacts, PageKey } from "./pageSwitches";
+import { OPENER_PARAM } from "./sidebarNav";
 
 /**
  * The phone quick actions (Marc, 10 Dec 2026 build spec): what each key opens, which page it
@@ -36,11 +37,20 @@ function freshRequest(): string {
 export const openLogWork = () =>
   router.push({ pathname: "/page/[key]", params: { key: "invoicing", log: freshRequest() } });
 
-/** The account add form (E12 S8), opened on a starting type when one is given. */
-export const openAddAccount = (type?: string) =>
-  type === undefined
-    ? router.push("/accounts/new")
-    : router.push({ pathname: "/accounts/new", params: { type } });
+/**
+ * The account add form (E12 S8), opened on a starting type when one is given, and told which page
+ * opened it (`opener`, see `sidebarPlace`) when a page does.
+ */
+export function openAddAccount(type?: string, opener?: string): void {
+  const params: Record<string, string> = {};
+  if (type !== undefined) {
+    params.type = type;
+  }
+  if (opener !== undefined) {
+    params[OPENER_PARAM] = opener;
+  }
+  router.push({ pathname: "/accounts/new", params });
+}
 
 /** The account form's starting types for the debt, pension pot and savings quick actions. */
 export const ADD_ACCOUNT_TYPE = {

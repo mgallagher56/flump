@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useOpenTab } from "../../../src/navigation/openTab";
 import { useShell } from "../../../src/navigation/shell";
+import { OPENER_PARAM, sharedPageOpener } from "../../../src/navigation/sidebarNav";
 import { AccountDetail } from "../../../src/screens/AccountDetail/AccountDetail";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
@@ -11,7 +12,12 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
 export default function AccountDetailRoute() {
   const shell = useShell();
   const openTab = useOpenTab();
-  const { id = "" } = useLocalSearchParams<{ id: string }>();
+  const { id = "", [OPENER_PARAM]: opener } = useLocalSearchParams<{
+    id: string;
+    opener?: string;
+  }>();
+  // The edit form belongs to the page that opened this one, as this page does (`sidebarPlace`).
+  const from = sharedPageOpener(opener);
   return (
     <OfflineReading>
       <AccountDetail
@@ -26,7 +32,12 @@ export default function AccountDetailRoute() {
           })
         }
         onBackToAccounts={() => openTab("/accounts")}
-        onEdit={() => router.push({ pathname: "/accounts/[id]/edit", params: { id } })}
+        onEdit={() =>
+          router.push({
+            pathname: "/accounts/[id]/edit",
+            params: from ? { id, [OPENER_PARAM]: from } : { id },
+          })
+        }
         header={(title) => <Stack.Screen options={{ title }} />}
       />
     </OfflineReading>

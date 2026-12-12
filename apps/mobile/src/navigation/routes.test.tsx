@@ -1615,6 +1615,45 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
   });
 
+  it("a pension pot opened from Pension keeps Pension current, and its row goes back to Pension", async () => {
+    const { router } = await openApp("/pension");
+    await screen.findByTestId("pension");
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("link", { name: "Workplace pension, Current pot" }));
+    expect(router.getPathname()).toBe(`/accounts/${data.idOf("Workplace pension")}/edit`);
+    expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-pension"));
+    expect(router.getPathname()).toBe("/pension");
+    expect(appStack(router)).toEqual(["(tabs)"]);
+  });
+
+  it("an account opened from Savings, then its edit form, both keep Savings current", async () => {
+    const { router } = await openApp("/savings");
+    await screen.findByTestId("savings");
+    // As Savings' goal link opens it: the account's page, told Savings opened it.
+    await act(async () => {
+      appRouter.push({
+        pathname: "/accounts/[id]",
+        params: { id: data.idOf("Easy access savings"), opener: "savings" },
+      });
+    });
+    expect(screen.getByTestId("sidebar-row-savings")).toBeSelected();
+    await userEvent.setup().press(await screen.findByRole("button", { name: /^Edit/ }));
+    expect(router.getPathname()).toBe(`/accounts/${data.idOf("Easy access savings")}/edit`);
+    expect(screen.getByTestId("sidebar-row-savings")).toBeSelected();
+  });
+
+  it("net worth history opened from Home keeps Home current", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    await userEvent.setup().press(screen.getByTestId("home-view-history"));
+    expect(router.getPathname()).toBe("/accounts/history");
+    expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
+  });
+
   it("More is not shown beside the sidebar: a link to it opens Home", async () => {
     const { router } = await openApp("/more");
     await waitFor(() => expect(router.getPathname()).toBe("/"));

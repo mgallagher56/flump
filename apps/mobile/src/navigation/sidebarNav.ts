@@ -12,6 +12,34 @@ const SIDEBAR_PROFILE_KEY = "profile";
 /** Pages that open stacked over another page, marked in the sidebar as the page they belong to. */
 const BELONGS_TO = new Map([[MORTGAGE_ESTIMATES_KEY, "mortgage"]]);
 
+/**
+ * The pages that open the account pages shared by several pages (`/accounts/<id>`, its edit form,
+ * `/accounts/new`, `/accounts/history`), each passing its own sidebar row as `opener`.
+ */
+export type SharedPageOpener = "home" | "debt" | "mortgage" | "savings" | "pension";
+const SHARED_PAGE_OPENERS: ReadonlySet<string> = new Set<SharedPageOpener>([
+  "home",
+  "debt",
+  "mortgage",
+  "savings",
+  "pension",
+]);
+
+/**
+ * The param a shared account page carries to name the page that opened it, so the sidebar marks
+ * that page, not Accounts. A page under it (the edit form from the account's page) passes it on.
+ */
+export const OPENER_PARAM = "opener";
+
+function isSharedPageOpener(value: unknown): value is SharedPageOpener {
+  return typeof value === "string" && SHARED_PAGE_OPENERS.has(value);
+}
+
+/** The `opener` a shared account page was given, if it names a page that opens one. */
+export function sharedPageOpener(value: unknown): SharedPageOpener | undefined {
+  return isSharedPageOpener(value) ? value : undefined;
+}
+
 /** Where the current path sits in the sidebar: its row, and whether it is that row's own page. */
 export interface SidebarPlace {
   /** The row's key: "home", a page's key, "settings", "tools", "profile". */
@@ -29,12 +57,20 @@ export interface SidebarPlace {
  * (More, the check-in): `/` is Home, a tab route (or a page under it, `/accounts/history`) its
  * page, `/page/<key>` that key, `/settings…` Settings, `/calculators…` Calculators (`tools`, as
  * More names it), `/self-assessment…` Self Assessment and `/profile` Profile.
+ *
+ * An account page under `/accounts` is shared by several pages: given the `opener` that pushed it
+ * (Pension's pot, Savings' account), it belongs to that page. With none, as from a `flump://`
+ * link or the Accounts list, the path decides.
  */
-export function sidebarPlace(pathname: string): SidebarPlace | null {
+export function sidebarPlace(pathname: string, opener?: unknown): SidebarPlace | null {
   const parts = pathname.split("/").filter((part) => part !== "");
   const [first, second] = parts;
   if (first === undefined) {
     return { key: SIDEBAR_HOME_KEY, atRoot: true };
+  }
+  const openerKey = sharedPageOpener(opener);
+  if (openerKey && first === "accounts" && parts.length > 1) {
+    return { key: openerKey, atRoot: false };
   }
   const tabKey = tabKeyForPath(pathname);
   if (tabKey) {

@@ -18,6 +18,8 @@ import { useOpenTab } from "./openTab";
 import { tabPathFor, usePhoneTabs } from "./phoneTabs";
 import { ADD_ACCOUNT_TYPE, openAddAccount } from "./quickActions";
 import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
+import { OPENER_PARAM } from "./sidebarNav";
+import type { SharedPageOpener } from "./sidebarNav";
 
 /** One calculator in the app (E12 S14). */
 export const openTool = (slug: string) =>
@@ -29,12 +31,25 @@ export const openTool = (slug: string) =>
  */
 const openOverpayOrSave = () => openTool("mortgage-overpayment-vs-isa-calculator");
 
-/** S8's edit form; delete sits inside it. */
-const editAccount = (id: string) =>
-  router.push({ pathname: "/accounts/[id]/edit", params: { id } });
+/**
+ * The shared account pages a section opens, each told which page opened it (`opener`), so the
+ * sidebar keeps that page current: S8's edit form (delete sits inside it), an account's own page
+ * (a goal's account from Savings, an overdrawn current account on Debt) and the add form.
+ */
+function accountLinks(opener: SharedPageOpener) {
+  return {
+    editAccount: (id: string) =>
+      router.push({ pathname: "/accounts/[id]/edit", params: { id, [OPENER_PARAM]: opener } }),
+    openAccount: (id: string) =>
+      router.push({ pathname: "/accounts/[id]", params: { id, [OPENER_PARAM]: opener } }),
+    addAccount: (type: string) => openAddAccount(type, opener),
+  };
+}
 
-/** An account's own page (a goal's account from Savings, an overdrawn current account on Debt). */
-const openAccount = (id: string) => router.push({ pathname: "/accounts/[id]", params: { id } });
+const DEBT_LINKS = accountLinks("debt");
+const MORTGAGE_LINKS = accountLinks("mortgage");
+const SAVINGS_LINKS = accountLinks("savings");
+const PENSION_LINKS = accountLinks("pension");
 
 /** Mortgage's and Savings' links to Mortgage estimates, on top of the page so Back returns here. */
 const openMortgageEstimates = () =>
@@ -52,9 +67,9 @@ export function DebtSectionPage() {
         marketingOrigin={shell.marketingOrigin}
         onOpenCompare={openOverpayOrSave}
         onOpenCalculators={() => openPage("tools")}
-        onAddDebt={() => openAddAccount(ADD_ACCOUNT_TYPE.debt)}
-        onEditDebt={editAccount}
-        onOpenAccount={openAccount}
+        onAddDebt={() => DEBT_LINKS.addAccount(ADD_ACCOUNT_TYPE.debt)}
+        onEditDebt={DEBT_LINKS.editAccount}
+        onOpenAccount={DEBT_LINKS.openAccount}
         onOpenBudget={() => openTab("/budget")}
       />
     </OfflineReading>
@@ -101,8 +116,8 @@ export function MortgageSectionPage() {
         }}
         onOpenOverpayOrSave={openOverpayOrSave}
         onOpenEstimates={openMortgageEstimates}
-        onAddMortgage={() => openAddAccount(ADD_ACCOUNT_TYPE.mortgage)}
-        onEditMortgage={editAccount}
+        onAddMortgage={() => MORTGAGE_LINKS.addAccount(ADD_ACCOUNT_TYPE.mortgage)}
+        onEditMortgage={MORTGAGE_LINKS.editAccount}
         onOpenAccounts={() => openTab("/accounts")}
         openRateChange={tool === RATE_CHANGE_TOOL}
         onRateChangeOpened={forgetTool}
@@ -120,9 +135,9 @@ export function SavingsSectionPage() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         onOpenEstimates={openMortgageEstimates}
-        onAddAccount={() => openAddAccount(ADD_ACCOUNT_TYPE.savings)}
-        onEditAccount={editAccount}
-        onOpenAccount={openAccount}
+        onAddAccount={() => SAVINGS_LINKS.addAccount(ADD_ACCOUNT_TYPE.savings)}
+        onEditAccount={SAVINGS_LINKS.editAccount}
+        onOpenAccount={SAVINGS_LINKS.openAccount}
       />
     </OfflineReading>
   );
@@ -139,8 +154,8 @@ export function PensionSectionPage() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         onOpenPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
-        onAddPot={() => openAddAccount(ADD_ACCOUNT_TYPE.pensionPot)}
-        onEditPot={editAccount}
+        onAddPot={() => PENSION_LINKS.addAccount(ADD_ACCOUNT_TYPE.pensionPot)}
+        onEditPot={PENSION_LINKS.editAccount}
         onOpenRetirement={() => openPage("retirement")}
       />
     </OfflineReading>

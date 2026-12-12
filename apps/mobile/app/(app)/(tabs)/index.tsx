@@ -5,11 +5,15 @@ import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { openLogWork } from "../../../src/navigation/quickActions";
 import { openSetupStep } from "../../../src/navigation/setupSteps";
 import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
+import { OPENER_PARAM } from "../../../src/navigation/sidebarNav";
 import { Home } from "../../../src/screens/Home/Home";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
 const openBudgetWizard = () =>
   router.navigate({ pathname: "/budget", params: { setup: "common" } });
+
+/** The shared account pages Home opens are Home's in the sidebar (`sidebarPlace`). */
+const FROM_HOME = { [OPENER_PARAM]: "home" } as const;
 
 /**
  * Home: net worth, the two-figure strip, the check-in row (S5, S5b) and, for people who work for
@@ -27,11 +31,13 @@ export default function HomeTab() {
       <Home
         onSignOut={shell.signOut}
         onOpenCheckIn={() => router.push("/check-in")}
-        onOpenHistory={() => router.push("/accounts/history")}
+        onOpenHistory={() => router.push({ pathname: "/accounts/history", params: FROM_HOME })}
         onOpenAccounts={() => router.navigate("/accounts")}
         onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
-        onAddAccount={() => router.push("/accounts/new")}
-        onAddEstimate={() => router.push({ pathname: "/accounts/new", params: { estimate: "1" } })}
+        onAddAccount={() => router.push({ pathname: "/accounts/new", params: FROM_HOME })}
+        onAddEstimate={() =>
+          router.push({ pathname: "/accounts/new", params: { estimate: "1", ...FROM_HOME } })
+        }
         onAddBudget={openBudgetWizard}
         onAddSpending={openBudgetWizard}
         onOpenSetupStep={openSetupStep}
