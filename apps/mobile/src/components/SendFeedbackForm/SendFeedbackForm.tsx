@@ -5,6 +5,7 @@ import { AccessibilityInfo, Platform, View } from "react-native";
 import type { ViewInstance } from "react-native";
 import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "../../copy/feedback";
 import { FieldFrame } from "../../device/keyboardInset";
+import type { FieldFrameValue } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
@@ -62,9 +63,12 @@ export function SendFeedbackForm({
   const [kind, setKind] = useState<FeedbackKind | null>(initialKind);
   const [message, setMessage] = useState(initialMessage);
   const [tried, setTried] = useState(false);
-  // The message, the lines under it and the buttons: what the screen brings above the keyboard
-  // while the message has focus, so Send is in reach as you type (iPhone device check, 12 Dec 2026).
+  // The message, the lines under it, a failed send's alert and the buttons: what the screen brings
+  // above the keyboard while the message has focus, so Send is in reach as you type (iPhone device
+  // check, 12 Dec 2026). Where it does not all fit (an iPhone SE, large text, the alert showing),
+  // its end comes up as far as the message box allows (`keepEnd`), never the box alone.
   const reach = useRef<ViewInstance>(null);
+  const reachFrame = useMemo<FieldFrameValue>(() => ({ view: reach, keepEnd: true }), []);
   const sending = status === "sending";
 
   if (status === "sent") {
@@ -128,6 +132,11 @@ export function SendFeedbackForm({
           </Text>
         ) : null}
       </View>
+      {/* The small print sits above the message, not between it and Send, so the part the screen
+          brings above the keyboard (the message down to Send) is as short as it can be. */}
+      <Text textStyle="body.sm" color="secondary">
+        {FEEDBACK.smallPrint}
+      </Text>
       <View ref={reach} style={styles.reach} testID={`${testID}-reach`}>
         <FormField
           label={FEEDBACK.messageLabel}
@@ -136,7 +145,7 @@ export function SendFeedbackForm({
         >
           {/* Its FormField alone ends at the hint, leaving Send under the keyboard: a multiline
               field has no return key to close it, and dragging the page to Send closes it. */}
-          <FieldFrame.Provider value={reach}>
+          <FieldFrame.Provider value={reachFrame}>
             <TextField
               value={message}
               onChangeText={(text) => {
@@ -151,9 +160,6 @@ export function SendFeedbackForm({
             />
           </FieldFrame.Provider>
         </FormField>
-        <Text textStyle="body.sm" color="secondary">
-          {FEEDBACK.smallPrint}
-        </Text>
         {status === "failed" ? (
           <InlineAlert message={error ?? FEEDBACK.failed} testID={`${testID}-error`} />
         ) : null}

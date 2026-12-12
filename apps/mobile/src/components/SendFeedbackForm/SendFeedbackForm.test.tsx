@@ -71,9 +71,15 @@ describe("SendFeedbackForm", () => {
       ([frame]: [{ props?: { testID?: unknown } } | null]) => frame?.props?.testID,
     );
     expect(frameIds).toEqual(["send-feedback-form-reach", "send-feedback-form-reach"]);
+    // Taller than the room above the keyboard (an iPhone SE, large text), its end, Send, comes up.
+    expect(show).toHaveBeenNthCalledWith(1, expect.anything(), { keepEnd: true });
+    expect(show).toHaveBeenNthCalledWith(2, expect.anything(), { keepEnd: true });
     const reach = screen.getByTestId("send-feedback-form-reach");
     expect(within(reach).getByTestId("send-feedback-form-send")).toBeOnTheScreen();
     expect(within(reach).getByTestId("send-feedback-form-cancel")).toBeOnTheScreen();
+    // The small print sits above the message, keeping the part to bring up short.
+    expect(within(reach).queryByText(FEEDBACK.smallPrint)).toBeNull();
+    expect(screen.getByText(FEEDBACK.smallPrint)).toBeOnTheScreen();
   });
 
   it("refuses an empty form, says why on each field, reads out the first and sends nothing", async () => {
@@ -143,6 +149,12 @@ describe("SendFeedbackForm", () => {
     await draw(sendFeedbackFormStates.failed);
     expect(messageField().props.value).toBe("The check-in is hard to find.");
     expect(screen.getByTestId("send-feedback-form-error")).toHaveTextContent(FEEDBACK.failed);
+    // Beside the buttons, inside the part brought above the keyboard with them.
+    expect(
+      within(screen.getByTestId("send-feedback-form-reach")).getByTestId(
+        "send-feedback-form-error",
+      ),
+    ).toBeOnTheScreen();
     await draw({ ...sendFeedbackFormStates.failed, error: FEEDBACK.offlineFailed });
     expect(screen.getByTestId("send-feedback-form-error")).toHaveTextContent(
       FEEDBACK.offlineFailed,

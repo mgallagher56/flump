@@ -125,6 +125,21 @@ describe("POST /v1/feedback", () => {
     expect(server.stats().feedbackSent).toBe(2);
   });
 
+  it("refuses a key that is not 1 to 255 printable ASCII characters, as the backend: 400, nothing stored", async () => {
+    const send = await signedIn();
+    for (const idempotencyKey of ["k".repeat(256), "feedback:\tkey", "feedback:café"]) {
+      const res = await send({ idempotencyKey });
+      expect(res.status).toBe(400);
+      const error = ErrorResponse.parse(await res.json());
+      expect(error.code).toBe("validation_failed");
+      expect(error.issues?.[0]?.path).toBe("headers.idempotency-key");
+    }
+    expect(server.stats().feedbackSent).toBe(0);
+    // The longest a key may be is taken.
+    expect((await send({ idempotencyKey: "k".repeat(255) })).status).toBe(201);
+    expect(server.stats().feedbackSent).toBe(1);
+  });
+
   it("refuses a body the contract refuses, as the backend: 400 validation_failed, nothing stored", async () => {
     const send = await signedIn();
     for (const body of [

@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
@@ -77,17 +77,46 @@ describe("TextField", () => {
   });
 
   it("multiline: takes several lines up to its limit, starting three lines high with the text at the top and growing to four", async () => {
+    // A phone at the normal text size (Jest's stand-in phone reports 200%).
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
     await render(ui({ multiline: true, maxLength: 4000 }));
     const input = screen.getByLabelText("First name");
     expect(input.props.multiline).toBe(true);
     expect(input.props.maxLength).toBe(4000);
-    // control.lg is 48: three lines' worth is 144, and it stops growing at four, 192.
+    // body.md's line is 24 and the input is padded 10 above and below: three lines start it,
+    // 3 x 24 + 20 = 92, and it stops growing at four, 4 x 24 + 20 = 116.
     expect(viewStyle(input.props.style)).toMatchObject({
-      minHeight: 144,
-      maxHeight: 192,
+      lineHeight: 24,
+      minHeight: 92,
+      maxHeight: 116,
       textAlignVertical: "top",
     });
     expect(box().alignItems).toBe("stretch");
+    jest.restoreAllMocks();
+  });
+
+  it("multiline at 200% text: still three lines to start and four at most, not half as many", async () => {
+    // The phone's 200% (Jest's stand-in phone): the phone doubles the 24 point line itself.
+    await render(ui({ multiline: true }));
+    // Lines of 48: 3 x 48 + 20 = 164 and 4 x 48 + 20 = 212.
+    expect(viewStyle(screen.getByLabelText("First name").props.style)).toMatchObject({
+      lineHeight: 24,
+      minHeight: 164,
+      maxHeight: 212,
+    });
+    // A gallery preview at 200% draws the doubled line itself, to the same heights.
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        <TextField value="" onChangeText={jest.fn()} accessibilityLabel="Message" multiline />
+      </ThemeProvider>,
+    );
+    expect(viewStyle(screen.getByLabelText("Message").props.style)).toMatchObject({
+      lineHeight: 48,
+      minHeight: 164,
+      maxHeight: 212,
+    });
   });
 
   it("one line by default, with no limit", async () => {
