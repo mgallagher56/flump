@@ -1,4 +1,4 @@
-import { router, usePathname } from "expo-router";
+import { router, useGlobalSearchParams, usePathname } from "expo-router";
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
@@ -16,7 +16,7 @@ import { useShell } from "./shell";
 import { SidebarMenuContext, useSidebarMenuRegistry } from "./sidebarMenu";
 import type { SidebarMenu } from "./sidebarMenu";
 import { SidebarModeContext, useSidebarWidth } from "./sidebarMode";
-import { isSidebarHiddenOn, sidebarPlace, useOpenFromSidebar } from "./sidebarNav";
+import { isSidebarHiddenOn, OPENER_PARAM, sidebarPlace, useOpenFromSidebar } from "./sidebarNav";
 
 const styles = StyleSheet.create({ area: { flex: 1 } });
 
@@ -49,7 +49,9 @@ function SidebarNav({
     () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed })),
     [waiting, enabledPages, selfEmployed],
   );
-  const place = sidebarPlace(pathname);
+  // A shared account page is marked as the page that opened it, named by its own `opener` param.
+  const opener = useGlobalSearchParams()[OPENER_PARAM];
+  const place = sidebarPlace(pathname, opener);
   return (
     <Sidebar
       shown={shown}

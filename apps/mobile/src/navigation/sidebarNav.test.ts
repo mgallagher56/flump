@@ -33,6 +33,36 @@ describe("sidebarPlace", () => {
   });
 });
 
+describe("sidebarPlace for an account page shared by several pages", () => {
+  it.each([
+    ["/accounts/abc-123", "pension"],
+    ["/accounts/abc-123/edit", "pension"],
+    ["/accounts/abc-123/edit", "savings"],
+    ["/accounts/abc-123", "debt"],
+    ["/accounts/abc-123/edit", "mortgage"],
+    ["/accounts/new", "pension"],
+    ["/accounts/history", "home"],
+  ])("%s opened from %s is that page's, under it", (path, opener) => {
+    expect(sidebarPlace(path, opener)).toEqual({ key: opener, atRoot: false });
+  });
+
+  it.each([
+    ["no opener, as a flump:// link", "/accounts/abc-123/edit", undefined],
+    ["an opener that opens no shared page", "/accounts/abc-123/edit", "budget"],
+    ["an opener that is not one string", "/accounts/abc-123/edit", ["pension", "home"]],
+  ])("with %s, the path decides: Accounts", (_, path, opener) => {
+    expect(sidebarPlace(path, opener)).toEqual({ key: "accounts", atRoot: false });
+  });
+
+  it("an opener changes nothing off the shared pages: Accounts' own list, another page", () => {
+    expect(sidebarPlace("/accounts", "pension")).toEqual({ key: "accounts", atRoot: true });
+    expect(sidebarPlace("/settings/security", "pension")).toEqual({
+      key: "settings",
+      atRoot: false,
+    });
+  });
+});
+
 describe("isSidebarHiddenOn", () => {
   it.each([
     ["/onboarding", true],
