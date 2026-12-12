@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.66.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.65.0...flump/web-v1.66.0) (2026-12-12)
+
+
+### Features ✨
+
+* **mortgage:** Mortgage adds its own account in place ([e4a5e20](https://github.com/mgallagher56/flump/commit/e4a5e2090fcb25d8ad8642f5dd6619f16e822965))
+* **nav:** Accounts leaves the main nav and becomes a utility under Home and the header ([3062e24](https://github.com/mgallagher56/flump/commit/3062e24e7bd273061507abecb12ba44155575394))
+* **web:** "Send feedback" dialog and the admin feedback inbox ([b8dfe54](https://github.com/mgallagher56/flump/commit/b8dfe54132c541a401f0b55e5ac6b183707b70e1))
+
+
+### Bug Fixes 🪲
+
+* **feedback:** 12-month retention and GitHub issue from the owner's own summary ([69bd32c](https://github.com/mgallagher56/flump/commit/69bd32c76c55828651cf9492d32ff49ec3b27195))
+* **feedback:** accessible note and issue button, reworded privacy notice ([b09175a](https://github.com/mgallagher56/flump/commit/b09175aa56e88ab2139d3988a488a1de888502c4))
+* **feedback:** apply review findings to Send feedback and the inbox ([1638d3e](https://github.com/mgallagher56/flump/commit/1638d3ec7fea9d8dd532f40be85a2f511f012c65))
+* **nav:** Accounts never shows twice; review follow-ups ([7e79f4f](https://github.com/mgallagher56/flump/commit/7e79f4f041932731b20297b3286df69d210bbbae))
+* **web:** the header Accounts link is a round icon until navRoomy, so the tablet menu keeps its room ([52ff7de](https://github.com/mgallagher56/flump/commit/52ff7de70ed1556a44f886eea86d941f91aa72f6))
+
+
+### Performance ⚡️
+
+* **mortgage:** load the account form on first open, so Mortgage keeps its weight ([da2b14f](https://github.com/mgallagher56/flump/commit/da2b14f2d68b285e21da5ff5be1f20657ace10d5))
+
+
+### Tests 🧪
+
+* **mortgage:** Home's ?add=1 opens the add form on Mortgage ([7d5a96e](https://github.com/mgallagher56/flump/commit/7d5a96e97ad2d45cc84a759515db7ebf0d84c737))
+* **web:** the Make GitHub issue story checks aria-disabled, as the button now stays focusable ([09cf692](https://github.com/mgallagher56/flump/commit/09cf692bbcc92065e0962bf66e5380b95fc390b4))
+
 ## [1.65.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.64.0...flump/web-v1.65.0) (2026-12-11)
 
 

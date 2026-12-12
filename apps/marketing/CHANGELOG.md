@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.50.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.50.0...flump/marketing-v1.50.1) (2026-12-12)
+
+
+### Bug Fixes 🪲
+
+* **feedback:** 12-month retention and GitHub issue from the owner's own summary ([69bd32c](https://github.com/mgallagher56/flump/commit/69bd32c76c55828651cf9492d32ff49ec3b27195))
+* **feedback:** accessible note and issue button, reworded privacy notice ([b09175a](https://github.com/mgallagher56/flump/commit/b09175aa56e88ab2139d3988a488a1de888502c4))
+
+
+### Documentation 📙
+
+* **legal:** apply fable-decider changes to privacy 0.8 feedback notes ([da8d86b](https://github.com/mgallagher56/flump/commit/da8d86b325529fbe03b510dbf08468c84494768c))
+* **legal:** privacy notice 0.8 covers "Send feedback" notes ([8bdebe2](https://github.com/mgallagher56/flump/commit/8bdebe270938850471b1db27bc945901abf52ac1))
+
 ## [1.50.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.49.0...flump/marketing-v1.50.0) (2026-12-11)
 
 
