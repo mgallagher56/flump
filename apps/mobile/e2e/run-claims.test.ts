@@ -113,6 +113,18 @@ release_claims
     expect(result.stderr).toContain("is in use by another flow run");
   });
 
+  it("lets go of its own claim even when its start time reads differently now", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    const result = bash(
+      claims,
+      `id="$(claim_device ios "" AAAA)"; claims_record_device ios "$id"
+echo "$$ some other start" > "$claims_root/ios-AAAA/owner"
+release_claims
+[ -d "$claims_root/ios-AAAA" ] || echo released`,
+    );
+    expect(result.stdout.trim()).toBe("released");
+  });
+
   it("takes over a claim with no owner only once it is a minute old", () => {
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
     mkdirSync(join(claims, "ios-AAAA"));
