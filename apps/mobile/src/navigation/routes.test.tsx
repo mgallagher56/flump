@@ -1407,14 +1407,14 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
     expect(router.getSearchParams()).toMatchObject({ type: "Pension" });
   });
 
-  it("on a page stacked over the tabs (Savings off the bar), its own plus has the page's action", async () => {
-    const { router } = await openApp("/page/savings");
-    await screen.findByTestId("savings");
+  it("on a page stacked over the tabs (Pension off the bar), its own plus has the page's action", async () => {
+    const { router } = await openApp("/page/pension");
+    await screen.findByTestId("pension");
     await openMenu();
-    expect(screen.getByTestId("quick-actions-page-add-account")).toBeOnTheScreen();
-    await userEvent.setup().press(screen.getByTestId("quick-actions-page-add-account"));
+    expect(screen.getByTestId("quick-actions-page-add-pot")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("quick-actions-page-add-pot"));
     expect(router.getPathname()).toBe("/accounts/new");
-    expect(router.getSearchParams()).toMatchObject({ type: "Saving" });
+    expect(router.getSearchParams()).toMatchObject({ type: "Pension" });
   });
 
   it("Log work, for the self-employed, opens Work log and invoicing at its add sheet", async () => {
@@ -1471,11 +1471,11 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     const { router } = await openApp("/");
     await screen.findByTestId("home");
     await userEvent.setup().press(screen.getByTestId("sidebar-group-savingsAndPension"));
-    await userEvent.setup().press(screen.getByTestId("sidebar-row-savings"));
-    expect(router.getPathname()).toBe("/savings");
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-pension"));
+    expect(router.getPathname()).toBe("/pension");
     expect(appStack(router)).toEqual(["(tabs)"]);
-    expect(await screen.findByTestId("savings")).toBeOnTheScreen();
-    expect(screen.getByTestId("sidebar-row-savings")).toBeSelected();
+    expect(await screen.findByTestId("pension")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
   });
 
   it("flump://page/pension opens the Pension tab, its group open", async () => {
@@ -1554,24 +1554,24 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
   });
 
   it("narrower than 600 the tab bar comes back, and an open page off the bar stays mounted where it is", async () => {
-    const { router } = await openApp("/savings");
-    const page = await screen.findByTestId("savings");
+    const { router } = await openApp("/pension");
+    const page = await screen.findByTestId("pension");
     expect(screen.queryByTestId("tab-bar")).toBeNull();
     await act(async () => windowOf(599, 820));
     await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
     expect(screen.queryByTestId("sidebar")).toBeNull();
     // Not sent to Home and pushed again: the same page, on its tab, with no tab selected.
-    expect(router.getPathname()).toBe("/savings");
+    expect(router.getPathname()).toBe("/pension");
     expect(appStack(router)).toEqual(["(tabs)"]);
-    expect(screen.getByTestId("savings")).toBe(page);
+    expect(screen.getByTestId("pension")).toBe(page);
     expect(tab("Home").props.accessibilityState).toMatchObject({ selected: false });
     // And back: wide again, still the same page, its row current.
     await act(async () => windowOf(1180, 820));
     await waitFor(() => expect(screen.getByTestId("sidebar")).toBeOnTheScreen());
-    expect(router.getPathname()).toBe("/savings");
+    expect(router.getPathname()).toBe("/pension");
     expect(appStack(router)).toEqual(["(tabs)"]);
-    expect(screen.getByTestId("savings")).toBe(page);
-    expect(screen.getByTestId("sidebar-row-savings")).toBeSelected();
+    expect(screen.getByTestId("pension")).toBe(page);
+    expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
   });
 
   it("once narrowed, arriving fresh at a page off the phone's bar still opens it stacked", async () => {
