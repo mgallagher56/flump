@@ -48,12 +48,17 @@ export const SETTINGS_ROUTE = "/app/settings";
 /** Where "Connect AI" lands: the Connect AI tab of the settings page. */
 export const CONNECT_AI_ROUTE = "/app/settings?tab=connect-ai";
 
+/** Your accounts: the balances every area draws on, reached from Home, the header and the drawer. */
+export const ACCOUNTS_ROUTE = "/app/accounts";
+
 /**
- * The rows under the pages in the phone drawer, signed in: Settings, Connect AI (the same icon as
- * the account menu's, P68) and Calculators. The key names the row for `currentFooterRow`; the
+ * The rows under the pages in the phone drawer, signed in: Your accounts (shared data, not an area,
+ * owner decision 12 December 2026), Settings, Connect AI (the same icon as the account menu's, P68)
+ * and Calculators. The key names the row for `currentFooterRow`; the
  * label is the locale key. The mobile app's More list mirrors these (mobileNavParity.test.ts).
  */
 export const DRAWER_FOOTER_ROUTES = [
+  { key: "accounts", route: ACCOUNTS_ROUTE, icon: Scale },
   { key: "settings", route: SETTINGS_ROUTE, icon: Settings },
   { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot },
   { key: "tools", label: "calculators", route: "/tools", icon: Calculator },
@@ -63,13 +68,14 @@ export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: Hou
 
 /**
  * Signed-in navigation: the single source for the desktop header and the mobile drawer (IA review
- * T-IA-5). Order: Accounts, Budget, Pay, Savings and pension, Debt and borrowing. Forecast is not
+ * T-IA-5). Order: Budget, Pay, Savings and pension, Debt and borrowing. Accounts is not listed: it
+ * is the data every area reads and writes, so it is reached from Home, the header's Accounts link
+ * and the drawer's footer rows (owner decision, 12 December 2026). Forecast is not
  * listed (it redirects to Savings) and Self Assessment is opt-in, so it only appears when enabled.
  * A group left with one visible page collapses to a direct link (see `filterNavRoutes`). Debt and
  * borrowing never collapses: Mortgage estimates is always on.
  */
 export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
-  { key: "accounts", route: "/app/accounts", icon: Scale },
   { key: "budget", route: "/app/budget", icon: Wallet },
   {
     key: "taxAndPay",
@@ -227,7 +233,7 @@ const HOME_TAB: BottomBarTab = { key: "home", labelKey: "home", to: "/", icon: H
  * with the same icons as `AUTH_NAV_ROUTES`. Labels are short so three fit beside Home and More.
  */
 export const PHONE_TABS: Readonly<Record<PhoneTabKey, BottomBarTab>> = {
-  accounts: { key: "accounts", labelKey: "accounts", to: "/app/accounts", icon: Scale },
+  accounts: { key: "accounts", labelKey: "accounts", to: ACCOUNTS_ROUTE, icon: Scale },
   budget: { key: "budget", labelKey: "budget", to: "/app/budget", icon: Wallet },
   takeHome: { key: "taxAndPay", labelKey: "taxAndPay", to: "/app/take-home", icon: Calculator },
   tax: { key: "tax", labelKey: "phoneTabTax", to: "/app/self-assessment", icon: FileText },
@@ -268,7 +274,7 @@ export interface PhoneBarProfile {
 /**
  * The phone bottom bar's tabs: Home, then the three the person picked in Settings
  * (`resolvePhoneTabs` skips switched-off pages and fills gaps from the defaults). With no profile
- * (signed out) it is Home and the default three: Accounts, Budget and Pay.
+ * (signed out) it is Home and the default three: Budget, Pay and Savings.
  */
 export function bottomBarTabs(profile?: PhoneBarProfile | null): Array<BottomBarTab> {
   const middle = profile
@@ -281,5 +287,5 @@ export function bottomBarTabs(profile?: PhoneBarProfile | null): Array<BottomBar
   return [HOME_TAB, ...middle.map((key) => PHONE_TABS[key])];
 }
 
-/** The default bar (Home, Accounts, Budget, Pay): signed out and the mobile app. */
+/** The default bar (Home, Budget, Pay, Savings): signed out and the mobile app. */
 export const DEFAULT_BOTTOM_BAR_TABS: ReadonlyArray<BottomBarTab> = bottomBarTabs(null);

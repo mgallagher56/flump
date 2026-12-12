@@ -307,6 +307,16 @@ describe("HomeDashboard", () => {
     const { unmount } = renderDashboard({ ...noDebt, netWorthTrend: trend });
     const link = screen.getByRole("link", { name: "Net worth history" });
     expect(link.getAttribute("href")).toBe("/app/accounts/history");
+    // Your accounts comes first on the same line: Home is its main way in (owner, 12 Dec 2026).
+    const accounts = screen.getByRole("link", { name: "Your accounts" });
+    expect(accounts.getAttribute("href")).toBe("/app/accounts");
+    expect(accounts.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(
+      screen.getByTestId("monthly-check-in-card").compareDocumentPosition(accounts) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // Not a Tab stop inside the hero: a keyboard user reaches the check-in row first.
     expect(
       within(screen.getByTestId("hero-figure")).queryByRole("link", { name: "Net worth history" }),

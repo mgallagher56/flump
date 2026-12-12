@@ -68,7 +68,7 @@ describe("<GeneralTab />", () => {
     });
     await waitFor(() =>
       expect(mockUpdateProfile).toHaveBeenCalledWith({
-        phoneTabs: ["accounts", "budget", "pension"],
+        phoneTabs: ["budget", "takeHome", "pension"],
       }),
     );
   });

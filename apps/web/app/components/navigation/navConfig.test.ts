@@ -27,9 +27,9 @@ describe("navConfig", () => {
     expect(keys(AUTH_NAV_ROUTES)).not.toContain("forecast");
   });
 
-  it("orders the top level Accounts, Budget, Tax and pay, Savings and pension, Debt and borrowing", () => {
+  it("orders the top level Budget, Tax and pay, Savings and pension, Debt and borrowing", () => {
+    // Accounts is not a menu area (owner, 12 Dec 2026): it is a drawer footer row and a top bar link.
     expect(topLevel(AUTH_NAV_ROUTES)).toEqual([
-      "accounts",
       "budget",
       "taxAndPay",
       "savingsAndPension",
@@ -155,18 +155,18 @@ const routes = (tabs: ReturnType<typeof bottomBarTabs>) => tabs.map((tab) => tab
 const labelKeys = (tabs: ReturnType<typeof bottomBarTabs>) => tabs.map((tab) => tab.labelKey);
 
 describe("bottomBarTabs", () => {
-  it("with no profile (signed out or still loading): Home, Accounts, Budget and Pay", () => {
+  it("with no profile (signed out or still loading): Home, Budget, Pay and Savings", () => {
     expect(routes(bottomBarTabs(null))).toEqual([
       "/",
-      "/app/accounts",
       "/app/budget",
       "/app/take-home",
+      "/app/savings",
     ]);
     expect(DEFAULT_BOTTOM_BAR_TABS.map((tab) => tab.key)).toEqual([
       "home",
-      "accounts",
       "budget",
       "taxAndPay",
+      "savings",
     ]);
   });
 
@@ -200,9 +200,9 @@ describe("bottomBarTabs", () => {
   });
 
   it("skips a switched-off pick and fills the gap from the defaults", () => {
-    // Tax is opt-in and off here, so Accounts (the first default not picked) takes its place.
+    // Tax is opt-in and off here, so Pay (the first default not picked) takes its place.
     const tabs = bottomBarTabs({ phoneTabs: ["tax", "savings", "budget"], enabledPages: [] });
-    expect(routes(tabs)).toEqual(["/", "/app/savings", "/app/budget", "/app/accounts"]);
+    expect(routes(tabs)).toEqual(["/", "/app/savings", "/app/budget", "/app/take-home"]);
   });
 
   it("keeps Pay with every page switched off, as take-home pay is always on", () => {
@@ -210,6 +210,8 @@ describe("bottomBarTabs", () => {
       phoneTabs: ["takeHome", "debt", "savings"],
       enabledPages: ["mortgage"],
     });
-    expect(routes(tabs)).toEqual(["/", "/app/take-home", "/app/mortgage", "/app/accounts"]);
+    // Debt and Savings are off. No default is on but Pay (already shown), so the full list gives
+    // Mortgage; the last slot falls back to the first default not shown, Budget, which is off.
+    expect(routes(tabs)).toEqual(["/", "/app/take-home", "/app/mortgage", "/app/budget"]);
   });
 });

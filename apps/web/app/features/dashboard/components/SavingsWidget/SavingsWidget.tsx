@@ -1,6 +1,7 @@
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
+import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
@@ -38,7 +39,7 @@ export const SavingsWidget: FC<SavingsWidgetProps> = ({ data }) => {
       link={
         known
           ? { to: "/app/savings", label: "Open savings" }
-          : { to: "/app/accounts", label: "Add a savings account" }
+          : { to: QUICK_ACTION_ROUTES.addSavingsAccount, label: "Add a savings account" }
       }
       title="Savings"
       working={known ? (data?.working ?? null) : null}

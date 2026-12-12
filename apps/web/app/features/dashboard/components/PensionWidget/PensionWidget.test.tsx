@@ -23,6 +23,13 @@ const renderWidget = (props: PensionWidgetProps) =>
   );
 
 describe("PensionWidget", () => {
+  it("with no pot, offers Pension's own add form, not the Accounts page", () => {
+    renderWidget({ data: { ...data, potsCount: 0, totalPensionBalance: 0 } });
+    expect(screen.getByRole("link", { name: /Add a pension/ }).getAttribute("href")).toBe(
+      "/app/pension?add=1",
+    );
+  });
+
   it("shows the pots total when the strip does not", () => {
     renderWidget({ data });
     expect(screen.getByText("£30,000")).toBeTruthy();

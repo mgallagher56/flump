@@ -39,8 +39,12 @@ describe("pageSwitches", () => {
   });
 
   it("a group left with one page opens that page, under the group's name when web says so", () => {
-    // Debt only: "Debt and borrowing" (collapseTo group) opening Cards and loans.
-    const [savings, borrowing] = moreEntries(["savings", "debt"]);
+    // Debt only: "Debt and borrowing" (collapseTo group) opening Cards and loans. A bar without
+    // Savings (a default tab since 12 Dec 2026), so its row shows.
+    const [savings, borrowing] = moreEntries(
+      ["savings", "debt"],
+      new Set(["budget", "takeHome", "pension"]),
+    );
     expect(borrowing).toEqual({
       kind: "row",
       key: "borrowing",
@@ -84,13 +88,13 @@ describe("pageSwitches", () => {
 
   it("drops the pages currently on the tab bar and shows replaced defaults in More", () => {
     const entries = moreEntries(undefined, new Set(["debt", "pension", "mortgage"]));
+    // Accounts is a footer row (MORE_FOOTER), not a page group (owner, 12 Dec 2026).
     expect(entries.map((entry) => [entry.kind, entry.key])).toEqual([
-      ["row", "accounts"],
       ["row", "budget"],
       ["row", "taxAndPay"],
       ["group", "savingsAndPension"],
     ]);
-    expect(entries[2]).toEqual({
+    expect(entries[1]).toEqual({
       kind: "row",
       key: "taxAndPay",
       label: "Pay",
@@ -98,7 +102,7 @@ describe("pageSwitches", () => {
       webRoute: "/app/take-home",
       pageKey: "takeHome",
     });
-    const savingsAndPension = entries[3];
+    const savingsAndPension = entries[2];
     if (savingsAndPension?.kind !== "group") {
       throw new Error("expected savingsAndPension group");
     }

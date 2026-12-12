@@ -26,7 +26,9 @@ describe("buildNavManifest", () => {
       enabledPages: ["accounts", "budget", "savings", "pension", "debt", "mortgage"],
     });
     const keys = items.map((i) => i.key);
-    expect(keys.slice(0, 3)).toEqual(["home", "accounts", "budget"]);
+    // Accounts is not a menu area (owner, 12 Dec 2026), though it is switched on here.
+    expect(keys.slice(0, 3)).toEqual(["home", "budget", "taxAndPay"]);
+    expect(keys).not.toContain("accounts");
     const savings = items.find((i) => i.key === "savingsAndPension");
     expect(savings?.children?.map((c) => c.href)).toEqual([
       "/app/savings",
@@ -45,7 +47,9 @@ describe("buildNavManifest", () => {
     const inlineOnTablets = items.filter((i) => !i.wideOnly).map((i) => i.key);
     expect(items[0]?.key).toBe("home");
     expect(items[0]?.wideOnly).toBeFalsy();
-    expect(inlineOnTablets).toEqual(["home", "accounts", "budget", "taxAndPay"]);
+    // The default bar is Home, Budget, Pay and Savings. Savings sits in a group of three, so the
+    // group stays in the menu on tablets.
+    expect(inlineOnTablets).toEqual(["home", "budget", "taxAndPay"]);
     expect(items.filter((i) => i.wideOnly).map((i) => i.key)).toEqual([
       "savingsAndPension",
       "borrowing",
@@ -118,14 +122,15 @@ describe("active keys", () => {
   });
   it.each([
     ["/", "home"],
-    ["/app/accounts", "accounts"],
-    ["/app/accounts/history", "accounts"],
-    ["/app/accounts/abc", "accounts"],
+    // Accounts is no longer a default tab: its pages mark no tab.
+    ["/app/accounts", undefined],
+    ["/app/accounts/history", undefined],
+    ["/app/accounts/abc", undefined],
     ["/app/budget", "budget"],
     ["/app/take-home", "taxAndPay"],
     ["/app/self-assessment", "taxAndPay"],
     ["/app/invoicing", "taxAndPay"],
-    ["/app/savings", undefined],
+    ["/app/savings", "savings"],
     ["/app/pension", undefined],
     ["/app/debt", undefined],
     ["/app/mortgage", undefined],
@@ -142,9 +147,9 @@ describe("buildBottomBarItems", () => {
   it("four tabs plus More", () => {
     expect(buildBottomBarItems(t).map((i) => i.key)).toEqual([
       "home",
-      "accounts",
       "budget",
       "taxAndPay",
+      "savings",
       MORE_NAV_KEY,
     ]);
   });

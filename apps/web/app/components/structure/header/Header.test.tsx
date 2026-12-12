@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
+import type { ReactNode } from "react";
 
 import { afterEach, beforeEach, vi } from "vite-plus/test";
 import { AppBottomBar } from "~/components/navigation/AppBottomBar/AppBottomBar";
@@ -24,6 +25,9 @@ vi.mock("react-router", async () => {
     useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
     useLocation: () => ({ pathname: mocks.pathname }),
     Link: ({ children, to }: any) => <a href={to}>{children}</a>,
+    NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
+      <a href={to}>{children}</a>
+    ),
     // The drawer's sign-out form; a plain form outside a data router.
     Form: ({ children, action, method }: any) => (
       <form action={action} method={method}>
@@ -104,8 +108,19 @@ describe("<Header />", () => {
     customRender(<Header />);
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("/app/accounts");
     expect(hrefs).toContain("/app/budget");
+    // Accounts is not a menu area (owner, 12 Dec 2026): the top bar links it beside the account
+    // menu instead.
+    expect(hrefs).not.toContain("/app/accounts");
+    expect(screen.getByRole("link", { name: "Accounts" }).getAttribute("href")).toBe(
+      "/app/accounts",
+    );
+  });
+
+  test("signed out, the top bar has no Accounts link", () => {
+    mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
+    customRender(<Header />);
+    expect(screen.queryByRole("link", { name: "Accounts" })).toBeNull();
   });
 
   test("signed-in header shows Work log and invoicing only when self-employed or with Self Assessment on", () => {

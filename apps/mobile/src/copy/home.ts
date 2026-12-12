@@ -24,6 +24,8 @@ export const HOME = {
   heroLabelWithHome: "Net worth, including your home estimate",
   /** Web's hero `emptyPrompt`, with no accounts yet. Never £0. */
   emptyPrompt: "Add an account to see your net worth.",
+  /** Web's Home "Your accounts" link: Accounts is reached from Home, not a default tab. */
+  yourAccounts: "Your accounts",
   /** Web's hero action, opening the app's add form (E12 S8). */
   addAccount: "Add an account",
   /** Web's `CHANGE_WHAT_COUNTS`: it opens the app's own Profile settings (E12 S9). */

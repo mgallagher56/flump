@@ -30,10 +30,10 @@ describe("<AppBottomBar />", () => {
     expect(screen.getByRole("navigation", BAR)).not.toBeNull();
   });
 
-  it("lists Home, Accounts, Budget and Tax and pay, then More", () => {
+  it("lists Home, Budget, Pay and Savings, then More", () => {
     renderBar({ id: "1" }, "/app/budget");
     const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/app/accounts", "/app/budget", "/app/take-home"]);
+    expect(hrefs).toEqual(["/", "/app/budget", "/app/take-home", "/app/savings"]);
     expect(screen.getByTestId("nav-more")).not.toBeNull();
   });
 

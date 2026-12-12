@@ -181,9 +181,9 @@ export const MORE_TAB_ITEM: TabItem = {
 
 export const TABS = [
   HOME_TAB_ITEM,
-  PHONE_TAB_ITEMS.accounts,
   PHONE_TAB_ITEMS.budget,
   PHONE_TAB_ITEMS.takeHome,
+  PHONE_TAB_ITEMS.savings,
   MORE_TAB_ITEM,
 ] as const satisfies ReadonlyArray<TabItem>;
 
@@ -213,16 +213,10 @@ export interface MoreGroup {
 }
 
 /**
- * Web's drawer groups (`AUTH_NAV_ROUTES`), every page included. `pageSwitches.ts` drops the pages
+ * Web's drawer groups (`AUTH_NAV_ROUTES`), every page included. Accounts is a footer row, not a group. `pageSwitches.ts` drops the pages
  * the person has switched off and the ones the tab bar currently shows.
  */
 export const MORE_GROUPS = [
-  {
-    key: "accounts",
-    label: "Accounts",
-    icon: "scale",
-    pages: [{ key: "accounts", label: "Accounts", icon: "scale", webRoute: "/app/accounts" }],
-  },
   {
     key: "budget",
     label: "Budget",
@@ -279,8 +273,12 @@ export const MORE_GROUPS = [
   },
 ] as const satisfies ReadonlyArray<MoreGroup>;
 
-/** The rows under the groups: web's `DRAWER_FOOTER_ROUTES`. Sign out follows them. */
+/**
+ * The rows under the groups: web's `DRAWER_FOOTER_ROUTES`. Sign out follows them. Accounts is the
+ * first: the data every area reads, not an area of its own (owner decision, 12 Dec 2026).
+ */
 export const MORE_FOOTER = [
+  { key: "accounts", label: "Accounts", icon: "scale", webRoute: "/app/accounts" },
   { key: "settings", label: "Settings", icon: "settings", webRoute: "/app/profile" },
   {
     key: "connectAi",

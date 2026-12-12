@@ -37,8 +37,11 @@ export const OPEN_FLUMP_WEBSITE = "Open the Flump website";
 export const websiteButtonName = (link: { exact: boolean }, intended: string): string | undefined =>
   link.exact ? undefined : `${OPEN_FLUMP_WEBSITE}. ${intended}.`;
 
-/** More's last group: Settings, Connect AI, Calculators and Sign out (web's drawer has no heading). */
-export const MORE_SETTINGS_HEADING = "Settings and tools";
+/**
+ * More's last group: Accounts, Settings, Connect AI, Calculators and Sign out (web's drawer has no
+ * heading). Accounts joined it on 12 Dec 2026 (owner): the data every area reads, not an area.
+ */
+export const MORE_SETTINGS_HEADING = "Accounts, settings and tools";
 
 /** A link to a page the app does not know (an old or mistyped `flump://` link). */
 export const PAGE_NOT_FOUND_HEADING = "We could not find that page";

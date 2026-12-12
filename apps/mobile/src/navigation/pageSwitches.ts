@@ -82,7 +82,7 @@ export type MoreEntry =
     };
 
 /** The default middle tab page keys (when `phoneTabs` is null or omitted). */
-const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(["accounts", "budget", "takeHome"]);
+const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(["budget", "takeHome", "savings"]);
 
 /** Profile facts beyond `enabledPages` that gate conditional More items. */
 export interface MoreNavFacts {

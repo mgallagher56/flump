@@ -190,7 +190,8 @@ describe("the mobile More list mirrors the phone drawer", () => {
     // Self Assessment is on, so Work log and invoicing shows whatever the main work is.
     for (const selfEmployed of [false, true]) {
       expect(pageKeys(moreEntries(SWITCHABLE, undefined, { selfEmployed })).sort()).toEqual(
-        ["debt", "invoicing", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
+        // Savings is a default tab (12 Dec 2026); Accounts is a footer row, not a page group.
+        ["debt", "invoicing", "mortgage", "pension", "retirement", "tax"].sort(),
       );
     }
     expect(SWITCHABLE.length).toBe(7);
@@ -256,7 +257,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     },
   );
 
-  it("ends with the drawer's footer rows: Settings, Connect AI and Calculators", async () => {
+  it("ends with the drawer's footer rows: Accounts, Settings, Connect AI and Calculators", async () => {
     const { MORE_FOOTER } = await loadMobile();
     expect(MORE_FOOTER.map((p) => ({ ...p, icon: lucideIcon(p.icon) }))).toEqual(
       DRAWER_FOOTER_ROUTES.map((route) => {

@@ -43,7 +43,7 @@ test("monthly check-in saves this month's balances and the history page shows th
     page.getByText(/^(Net worth recorded for |Up £|Down £|No change since )/).first(),
   ).toBeVisible();
 
-  // The Accounts nav item stays active on its sub-page.
+  // The top bar's Accounts link (not a menu item since 12 Dec 2026) stays active on its sub-page.
   await expect(page.getByRole("link", { name: "Accounts", exact: true }).first()).toHaveAttribute(
     "aria-current",
     "page",

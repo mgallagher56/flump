@@ -28,6 +28,7 @@ export default function HomeTab() {
         onSignOut={shell.signOut}
         onOpenCheckIn={() => router.push("/check-in")}
         onOpenHistory={() => router.push("/accounts/history")}
+        onOpenAccounts={() => router.navigate("/accounts")}
         onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
         onAddAccount={() => router.push("/accounts/new")}
         onAddEstimate={() => router.push({ pathname: "/accounts/new", params: { estimate: "1" } })}

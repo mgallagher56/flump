@@ -36,6 +36,7 @@ async function home(
   const onSignOut = jest.fn();
   const onOpenCheckIn = jest.fn();
   const onOpenHistory = jest.fn();
+  const onOpenAccounts = jest.fn();
   const onChangeWhatCounts = jest.fn();
   const onAddAccount = jest.fn();
   const onAddEstimate = jest.fn();
@@ -47,6 +48,7 @@ async function home(
       onSignOut={onSignOut}
       onOpenCheckIn={onOpenCheckIn}
       onOpenHistory={onOpenHistory}
+      onOpenAccounts={onOpenAccounts}
       onChangeWhatCounts={onChangeWhatCounts}
       onAddAccount={onAddAccount}
       onAddEstimate={onAddEstimate}
@@ -64,6 +66,7 @@ async function home(
     onSignOut,
     onOpenCheckIn,
     onOpenHistory,
+    onOpenAccounts,
     onChangeWhatCounts,
     onAddAccount,
     onAddEstimate,
@@ -435,6 +438,13 @@ describe("Home", () => {
     expect(await screen.findByText("Record your November balances")).toBeOnTheScreen();
     expect(screen.getByTestId("home-error")).toBeOnTheScreen();
     expect(screen.queryByText("£0")).toBeNull();
+  });
+
+  it("links Your accounts under the hero, as Accounts is not a default tab (owner, 12 Dec 2026)", async () => {
+    const { onOpenAccounts } = await home(fakeApi(routes(household(RISING))));
+    const link = await screen.findByRole("link", { name: "Your accounts" });
+    await userEvent.setup().press(link);
+    expect(onOpenAccounts).toHaveBeenCalledTimes(1);
   });
 
   it("the link under the bars opens net worth history; a tap on the bars reads a month instead", async () => {
@@ -1020,6 +1030,7 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
+          onOpenAccounts={jest.fn()}
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
@@ -1200,6 +1211,7 @@ describe("Home's setup checklist (S15)", () => {
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
+          onOpenAccounts={jest.fn()}
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}

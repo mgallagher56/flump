@@ -107,13 +107,14 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test("links Settings, Connect AI and Calculators for signed-in users", () => {
+  test("links Accounts, Settings, Connect AI and Calculators for signed-in users", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const grid = screen.getByTestId("mobile-drawer-footer-grid");
     const rows = within(grid)
       .getAllByRole("link")
       .map((l) => [l.textContent, l.getAttribute("href")]);
     expect(rows).toEqual([
+      ["accounts", "/app/accounts"],
       ["settings", "/app/settings"],
       ["connectAi", "/app/settings?tab=connect-ai"],
       ["calculators", "/tools"],
@@ -195,9 +196,12 @@ describe("<MobileNavDrawer /> keyboard", () => {
   test("signed in, leaves out the bottom bar's pages (owner ruling: no second list)", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    for (const href of ["/", "/app/accounts", "/app/budget", "/app/take-home"]) {
+    // Savings stays in the markup for tablets, where its group is in the menu; phones hide it.
+    for (const href of ["/", "/app/budget", "/app/take-home"]) {
       expect(hrefs).not.toContain(href);
     }
+    // Accounts is listed once, as the first footer row, not as a page group.
+    expect(hrefs.filter((href) => href === "/app/accounts")).toHaveLength(1);
   });
 
   test("lists Debt for signed-in users", () => {
@@ -329,18 +333,19 @@ const layoutFor = (profile: PhoneBarProfile) => {
 };
 
 describe("drawerLayout: the signed-in drawer beside the person's phone tabs", () => {
-  it("with the default tabs lists exactly what the phone drawer lists, hiding nothing more", () => {
-    const routes = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled);
-    const { routes: listed, hideAt } = drawerLayout(routes, barRoutesOf(bottomBarTabs(null)));
-    expect(listed).toEqual(withoutBarPages(routes));
-    expect(listed.map((route) => hideAt(route))).toEqual([undefined, undefined]);
+  it("with the default tabs lists what the phone drawer lists, plus Savings for tablets", () => {
+    // Bar: Budget, Pay, Savings. Budget and Pay are inline on tablets too, so they leave the drawer.
+    // Savings is a tab but its group is in the tablet menu, so it stays there and hides on phones.
+    expect(layoutFor({ phoneTabs: null, enabledPages: [] })).toEqual([
+      ["savingsAndPension", "shown", ["savings:navCollapsed", "pension:shown", "retirement:shown"]],
+      ["borrowing", "shown", ["debt:shown", "mortgage:shown", "mortgageEstimates:shown"]],
+    ]);
   });
 
   it("a picked page leaves the phone drawer but stays in the tablet drawer", () => {
-    // Bar: Pension, Debt, Budget. Accounts and Pay leave the bar: inline on tablets, so they show
-    // in the drawer on phones only. Pension and Debt hide on phones only. Budget is in both bars.
+    // Bar: Pension, Debt, Budget. Pay leaves the bar: inline on tablets, so it shows in the drawer
+    // on phones only. Pension and Debt hide on phones only. Budget is in both bars.
     expect(layoutFor({ phoneTabs: ["pension", "debt", "budget"], enabledPages: [] })).toEqual([
-      ["accounts", "navInline", []],
       ["taxAndPay", "navInline", []],
       ["savingsAndPension", "shown", ["savings:shown", "pension:navCollapsed", "retirement:shown"]],
       ["borrowing", "shown", ["debt:navCollapsed", "mortgage:shown", "mortgageEstimates:shown"]],

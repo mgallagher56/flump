@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
+import AccountsLink from "~/components/navigation/AccountsLink/AccountsLink";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import { buildNavManifest, findActiveNavKey } from "~/components/navigation/buildNavManifest";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
@@ -86,6 +87,8 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
             <div className={wideOnly()}>
               <ThemeToggle onChange={setPreference} preference={preference} />
             </div>
+            {/* Accounts is the data every area reads, not a menu area (owner, 12 Dec 2026). */}
+            {!!user && <AccountsLink />}
             {!!user && <AvatarMenu user={user} />}
             {!user && <UserLogin signUp="fromSm" />}
           </>

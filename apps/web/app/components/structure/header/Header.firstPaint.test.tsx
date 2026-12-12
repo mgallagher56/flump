@@ -46,7 +46,9 @@ describe("navigation on the first paint (L64, CS-4)", () => {
     const items = navItems(container);
     // Savings and pension are not chosen, so their group does not show. Debt and borrowing does:
     // its Mortgage estimates page is always on.
-    expect(items).toContain("accounts");
+    expect(items).toContain("budget");
+    // Accounts is not a menu area (owner, 12 Dec 2026), switched on or not.
+    expect(items).not.toContain("accounts");
     expect(items).not.toContain("savingsAndPension");
     expect(items.filter((label) => /borrow/i.test(label))).toHaveLength(1);
   });

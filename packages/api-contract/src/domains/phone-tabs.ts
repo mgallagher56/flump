@@ -26,8 +26,12 @@ export type PhoneTabKey = (typeof PHONE_TAB_KEYS)[number];
 /** How many middle tabs the bar has. A saved pick holds exactly this many. */
 export const PHONE_TAB_COUNT = 3;
 
-/** The three middle tabs when nothing is saved (`phoneTabs` is null). */
-export const DEFAULT_PHONE_TABS: ReadonlyArray<PhoneTabKey> = ["accounts", "budget", "takeHome"];
+/**
+ * The three middle tabs when nothing is saved (`phoneTabs` is null). Accounts left the defaults on
+ * 12 December 2026 (owner decision): it is the data every area reads, reached from Home and More,
+ * not an area of its own. It stays a key anyone can pick, so a saved pick keeps it.
+ */
+export const DEFAULT_PHONE_TABS: ReadonlyArray<PhoneTabKey> = ["budget", "takeHome", "savings"];
 
 export function isPhoneTabKey(value: unknown): value is PhoneTabKey {
   return typeof value === "string" && (PHONE_TAB_KEYS as ReadonlyArray<string>).includes(value);

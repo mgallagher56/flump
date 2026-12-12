@@ -4,12 +4,18 @@ import { BottomTabBarHeightCallbackContext } from "expo-router/build/react-navig
 import { Profiler } from "react";
 import { Dimensions, ScrollView, StyleSheet } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
-import { TABS } from "../../navigation/navItems";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TabBar } from "./TabBar";
-import { tabBarStates } from "./TabBar.states";
+import { ACCOUNTS_BAR, tabBarStates } from "./TabBar.states";
+
+/**
+ * The bar these layout tests measure: Home, Accounts, Budget, Pay, More, with Accounts picked (the
+ * app's default bar is Home, Budget, Pay, Savings, More since 12 Dec 2026). The layout depends only
+ * on the labels, so the measured widths below stay as they were.
+ */
+const TABS = ACCOUNTS_BAR;
 import { LABEL_FIT_EPSILON, overflowCues, scrollTargetForTab, tabLayout } from "./TabBar.styles";
 
 const flat = <T,>(style: unknown) => (StyleSheet.flatten(style as ViewStyle) ?? {}) as T;
