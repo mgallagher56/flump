@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ChangeKind } from "./imports.js";
 
 /**
  * Rollout flags (plan "Flump feature flags and gradual rollout", owner choice 12 Dec 2026: a
@@ -53,3 +54,21 @@ export const FeatureListResponse = z.strictObject({
   features: z.array(FeatureKey),
 });
 export type FeatureListResponse = z.infer<typeof FeatureListResponse>;
+
+/**
+ * The area each kind of change-set change writes to (Connect AI's `stage_changes` and the import
+ * commit), so a change set cannot write to an area that is off for the person. Accounts, balances
+ * and profile figures serve every area and carry none.
+ */
+export const CHANGE_KIND_FEATURE: Readonly<Record<ChangeKind, FeatureKey | null>> = {
+  work_log: "workLog",
+  tax_record: "selfAssessment",
+  budget_entry: "budget",
+  invoice: "workLog",
+  invoicing_settings: "workLog",
+  account: null,
+  balance: null,
+  savings_goal: "savingsGoals",
+  retirement_plan: "retirement",
+  profile_finance: null,
+};

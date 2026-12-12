@@ -6,7 +6,7 @@ import { takeMigrationLock } from "../config/migration-lock";
 /**
  * Rollout flags (owner choice 12 Dec 2026, a home-built table): `feature_states` holds the state
  * the owner set for an area (`off`, `testers` or `on`). An area with no row takes its default from
- * `features/feature-defaults.ts`, so this migration adds no rows and changes nothing for anyone.
+ * `features/feature-flags.ts`, so this migration adds no rows and changes nothing for anyone.
  * No user id: who counts as a tester comes from `BETA_ADMIN_USER_IDS`.
  */
 export const FEATURE_STATES_DOWN_REFUSAL =

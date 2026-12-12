@@ -1,9 +1,11 @@
 import { Module } from "@nestjs/common";
+import { FeaturesModule } from "../../features/features.module";
 import { ImportsController } from "./imports.controller";
 import { ImportsService } from "./imports.service";
 
 /** Staged imports reviewed by the user before they are written (E17). */
 @Module({
+  imports: [FeaturesModule],
   controllers: [ImportsController],
   providers: [ImportsService],
   exports: [ImportsService],

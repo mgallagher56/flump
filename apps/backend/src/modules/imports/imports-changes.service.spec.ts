@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ImportBatch, StagedChange } from "../../entities/import-batch.entity";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
+import { ALL_AREAS_ON, FakeFeatureStates } from "../../testing/feature-states";
 import { applyChanges, revertChanges, validateChanges } from "./changes/changes.service-helpers";
 import { ImportsService } from "./imports.service";
 import type { CommitImportInput } from "./imports.types";
@@ -173,7 +174,7 @@ const commit = (input: CommitImportInput, batch = changeBatch()) => {
   const ctx = managerWith();
   return {
     ...ctx,
-    run: new ImportsService(ctx.ds, CHANGE_HANDLERS_FOR_TESTS).commit(
+    run: new ImportsService(ctx.ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).commit(
       OWNER_ID,
       BATCH_ID,
       input,
@@ -221,7 +222,7 @@ describe("ImportsService.stageChanges", () => {
       errors: [{ ref: "x", code: "invalid_fields", field: "hoursWorked" }],
     });
     const { ds, saved } = managerWith();
-    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
       OWNER_ID,
       stageInput([{ ref: "a", action: "add" }]),
       NOW,
@@ -250,7 +251,7 @@ describe("ImportsService.stageChanges", () => {
   it("appends a chunk to an open change set, after the changes already staged", async () => {
     batchRef.current = changeBatch();
     const { ds, saved } = managerWith();
-    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
       OWNER_ID,
       { ...stageInput([{ ref: "e", action: "edit" }]), batchId: BATCH_ID },
       NOW,
@@ -270,7 +271,7 @@ describe("ImportsService.stageChanges", () => {
     batchRef.current = changeBatch();
     const { ds, saved, m } = managerWith({ replayId: BATCH_ID });
     m.findOneByOrFail.mockResolvedValueOnce(changeBatch());
-    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
       OWNER_ID,
       { idempotencyKey: "first-key", changes: [] },
       NOW,
@@ -283,7 +284,7 @@ describe("ImportsService.stageChanges", () => {
   it("refuses a replayed key sent with another batch id", async () => {
     const { ds } = managerWith({ replayId: BATCH_ID });
     await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
         OWNER_ID,
         { idempotencyKey: "first-key", batchId: OTHER_ID, changes: [] },
         NOW,
@@ -295,7 +296,7 @@ describe("ImportsService.stageChanges", () => {
     const { ds, m } = managerWith({ replayId: BATCH_ID });
     m.findOneByOrFail.mockResolvedValueOnce(importBatch());
     await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
         OWNER_ID,
         { idempotencyKey: "first-key", changes: [] },
         NOW,
@@ -309,7 +310,7 @@ describe("ImportsService.stageChanges", () => {
     batchRef.current = importBatch();
     const { ds, saved } = managerWith();
     await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
         OWNER_ID,
         { ...stageInput([{ ref: "a", action: "add" }]), batchId: BATCH_ID },
         NOW,
@@ -324,7 +325,7 @@ describe("ImportsService.stageChanges", () => {
     batchRef.current = changeBatch();
     const { ds } = managerWith();
     await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stage(
+      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stage(
         OWNER_ID,
         { idempotencyKey: "third-key", batchId: BATCH_ID, accounts: [], balances: [] },
         NOW,
@@ -336,7 +337,7 @@ describe("ImportsService.stageChanges", () => {
 
   it("refuses a missing or closed batch", async () => {
     const { ds } = managerWith();
-    const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+    const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
     await expect(
       svc.stageChanges(OWNER_ID, { ...stageInput([]), batchId: BATCH_ID }, NOW),
     ).rejects.toThrow(NotFoundException);
@@ -346,20 +347,54 @@ describe("ImportsService.stageChanges", () => {
     ).rejects.toThrow(new ConflictException("Import is not open"));
   });
 
+  it("refuses to stage a change for an area that is off, before touching the database", async () => {
+    const ctx = managerWith({ open: 0 });
+    const svc = new ImportsService(
+      ctx.ds,
+      CHANGE_HANDLERS_FOR_TESTS,
+      new FakeFeatureStates(new Set(["workLog"])),
+    );
+    const failure = await caught(
+      svc.stageChanges(OWNER_ID, stageInput([{ ref: "a", action: "add" }]), NOW),
+      NotFoundException,
+    );
+    expect(failure.getResponse()).toMatchObject({ code: "feature_disabled" });
+    // An empty change set reaches no area, so it is not refused.
+    await expect(
+      new ImportsService(
+        managerWith({ open: 0 }).ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        new FakeFeatureStates(new Set(["workLog"])),
+      ).stageChanges(OWNER_ID, stageInput([]), NOW),
+    ).resolves.toMatchObject({ mode: "changes" });
+  });
+
+  it("refuses to commit a ticked change for an area switched off since it was staged", async () => {
+    batchRef.current = changeBatch();
+    const ctx = managerWith();
+    const run = new ImportsService(
+      ctx.ds,
+      CHANGE_HANDLERS_FOR_TESTS,
+      new FakeFeatureStates(new Set(["workLog"])),
+    ).commit(OWNER_ID, BATCH_ID, { rows: ["a"] }, NOW);
+    const failure = await caught(run, NotFoundException);
+    expect(failure.getResponse()).toMatchObject({ code: "feature_disabled" });
+  });
+
   it("allows a third open batch and refuses a fourth", async () => {
     await expect(
-      new ImportsService(managerWith({ open: 2 }).ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
-        OWNER_ID,
-        stageInput([]),
-        NOW,
-      ),
+      new ImportsService(
+        managerWith({ open: 2 }).ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+      ).stageChanges(OWNER_ID, stageInput([]), NOW),
     ).resolves.toMatchObject({ mode: "changes" });
     await expect(
-      new ImportsService(managerWith({ open: 3 }).ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
-        OWNER_ID,
-        stageInput([]),
-        NOW,
-      ),
+      new ImportsService(
+        managerWith({ open: 3 }).ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        ALL_AREAS_ON,
+      ).stageChanges(OWNER_ID, stageInput([]), NOW),
     ).rejects.toThrow(new ConflictException("At most 3 open imports"));
   });
 
@@ -369,7 +404,7 @@ describe("ImportsService.stageChanges", () => {
     });
     const { ds, saved } = managerWith();
     await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
         OWNER_ID,
         {
           ...stageInput([
@@ -385,7 +420,7 @@ describe("ImportsService.stageChanges", () => {
       payload: { accounts: [], balances: [], chunkKeys: [], mode: "changes", changes: many(4999) },
     });
     await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).stageChanges(
+      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).stageChanges(
         OWNER_ID,
         {
           ...stageInput([
@@ -485,7 +520,7 @@ describe("ImportsService.commit (change sets)", () => {
       };
       batchRef.current = withSettings();
       const ctx = managerWith();
-      const run = new ImportsService(ctx.ds, handlers).commit(
+      const run = new ImportsService(ctx.ds, handlers, ALL_AREAS_ON).commit(
         OWNER_ID,
         BATCH_ID,
         { rows: ["biz"], confirmBusinessDetails: true, confirmDeletes: true },
@@ -586,7 +621,7 @@ describe("ImportsService.revert (change sets)", () => {
   it("undoes up to the last millisecond of day 30 and drops the undo data", async () => {
     batchRef.current = committed(new Date(NOW.getTime() - 30 * DAY + 1));
     const { ds, saved } = managerWith();
-    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).revert(
+    const view = await new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).revert(
       OWNER_ID,
       BATCH_ID,
       NOW,
@@ -607,7 +642,11 @@ describe("ImportsService.revert (change sets)", () => {
     batchRef.current = committed(new Date(NOW.getTime() - 30 * DAY));
     const { ds, saved } = managerWith();
     await expect(
-      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS).revert(OWNER_ID, BATCH_ID, NOW),
+      new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON).revert(
+        OWNER_ID,
+        BATCH_ID,
+        NOW,
+      ),
     ).rejects.toThrow(
       new ConflictException("Changes can be undone for 30 days after they are saved"),
     );
@@ -620,7 +659,7 @@ describe("ImportsService.preview (change sets)", () => {
   it("returns the change rows and refuses an accountMap", async () => {
     batchRef.current = changeBatch();
     const { ds } = managerWith();
-    const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+    const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
     const view = await svc.preview(OWNER_ID, BATCH_ID, {}, NOW);
     expect(view).toMatchObject({ mode: "changes", changes: [], accounts: [], rows: [] });
     await expect(svc.preview(OWNER_ID, BATCH_ID, { accountMap: {} }, NOW)).rejects.toThrow(
