@@ -1,0 +1,48 @@
+import { FEATURE_KEYS } from "@flump/api-contract";
+import type { FeatureKey, FeatureState } from "@flump/api-contract";
+import { describe, expect, it } from "vite-plus/test";
+import { FEATURE_DEFAULTS, featuresOnFor, isOnFor, stateOf } from "./feature-flags";
+
+const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
+
+describe("rollout flag rules", () => {
+  it("every area that existed on 12 Dec 2026 defaults to on, so adding the flags changed nothing", () => {
+    expect(Object.keys(FEATURE_DEFAULTS).sort()).toEqual([...FEATURE_KEYS].sort());
+    for (const key of FEATURE_KEYS) {
+      expect(FEATURE_DEFAULTS[key], key).toBe("on");
+    }
+  });
+
+  it("a saved state wins over the default", () => {
+    expect(stateOf("budget", saved([]))).toBe("on");
+    expect(stateOf("budget", saved([["budget", "off"]]))).toBe("off");
+    expect(stateOf("budget", saved([["savings", "off"]]))).toBe("on");
+  });
+
+  it("on is on for everyone, testers only for a tester, off for nobody", () => {
+    expect(isOnFor("on", false)).toBe(true);
+    expect(isOnFor("on", true)).toBe(true);
+    expect(isOnFor("testers", true)).toBe(true);
+    expect(isOnFor("testers", false)).toBe(false);
+    expect(isOnFor("off", true)).toBe(false);
+    expect(isOnFor("off", false)).toBe(false);
+  });
+
+  it("lists the areas on for a caller in FEATURE_KEYS order", () => {
+    const states = saved([
+      ["savings", "testers"],
+      ["debt", "off"],
+      ["pay", "on"],
+    ]);
+    const everyone = featuresOnFor(states, false);
+    expect(everyone).not.toContain("savings");
+    expect(everyone).not.toContain("debt");
+    expect(everyone.slice(0, 3)).toEqual(["pay", "budget", "checkIn"]);
+    expect(everyone).toHaveLength(FEATURE_KEYS.length - 2);
+
+    const tester = featuresOnFor(states, true);
+    expect(tester).toContain("savings");
+    expect(tester).not.toContain("debt");
+    expect(tester).toHaveLength(FEATURE_KEYS.length - 1);
+  });
+});

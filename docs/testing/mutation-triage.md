@@ -4493,3 +4493,22 @@ Measured with `bunx stryker run --force --mutate "src/auth/auth.guard.ts,src/aut
 | Line | Fault                                               | Class      | Reason                                                                                        |
 | ---- | --------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
 | L63  | ConditionalExpression `true` (`expiresAt !== null`) | Equivalent | `new Date(null)` is the epoch, which is never after now, so the token is not live either way. |
+
+## Rollout flags: the feature gate (12 December 2026)
+
+Measured with `bunx stryker run --mutate "src/features/feature-gate.interceptor.ts,src/features/feature-states.service.ts,src/features/feature-flags.ts"` in `apps/backend` (unit project only). `feature-flags.ts` has no surviving fault.
+
+#### `src/features/feature-gate.interceptor.ts`
+
+| Line | Fault                                           | Class      | Reason                                                                                                                            |
+| ---- | ----------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| L30  | Regex `/\//` (`^` dropped from the slash trim)  | Equivalent | Nest route paths always start with one `/`, so trimming the first slash anywhere and trimming a leading slash give the same path. |
+| L31  | ConditionalExpression `false` (`path === null`) | Equivalent | `findRoute` with a null path matches no route, so the feature is undefined either way and the request passes.                     |
+
+#### `src/features/feature-states.service.ts`
+
+| Line | Fault                                         | Class             | Reason                                                                                               |
+| ---- | --------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------- |
+| L74  | ObjectLiteral `{}` (`{ cause: error }`)       | Not worth killing | The cause only reaches logs; the 503 body and status are pinned by the service spec.                 |
+| L81  | StringLiteral `""` (`parseRows` label)        | Not worth killing | Log label text only.                                                                                 |
+| L88  | ConditionalExpression `true` (`isFeatureKey`) | Equivalent        | Every read looks up known keys only, so a row for a retired key in the map is never read either way. |

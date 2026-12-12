@@ -12,6 +12,7 @@ import { BetaInvite } from "../entities/beta-invite.entity";
 import { BetaMember } from "../entities/beta-member.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { Consent } from "../entities/consent.entity";
+import { FeatureState } from "../entities/feature-state.entity";
 import { FeedbackReport } from "../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../entities/household-invitation.entity";
 import { HouseholdMember } from "../entities/household-member.entity";
@@ -63,6 +64,7 @@ export const ENTITIES: Array<Function> = [
   HouseholdMember,
   HouseholdInvitation,
   ReceiptObjectDeletion,
+  FeatureState,
   FeedbackReport,
 ];
 

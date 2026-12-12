@@ -115,12 +115,15 @@ export const USER_DATA_TABLES = [
  * history, the retention purge's one-row last-run record (times and counts only, D5 revised), and
  * the receipt object deletion queue (random object keys, no user id). The queue must be kept: the
  * reseed's DELETE of tax_records queues each receipt's object there, and the clean-up job then
- * removes those files from the bucket. Clearing it would leave them behind.
+ * removes those files from the bucket. Clearing it would leave them behind. The rollout flag states
+ * (area keys and off, testers or on, no user id) are kept too: a reseed must not switch areas on or
+ * off.
  */
 const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "migrations",
   "retention_runs",
   "receipt_object_deletions",
+  "feature_states",
 ]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;

@@ -1,0 +1,95 @@
+import { FeatureState, isFeatureKey } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
+import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { DataSource } from "typeorm";
+import { z } from "zod";
+import { isBetaAdmin } from "../auth/beta-access";
+import { parseRows } from "../common/parse-rows";
+import { featuresOnFor, isOnFor, stateOf } from "./feature-flags";
+
+/**
+ * How long a read of `feature_states` is reused. The table is a handful of rows the owner changes
+ * by hand, and the gate runs on every request to a flagged route, so one read serves every request
+ * for this long. A change takes effect on every instance within this time.
+ */
+export const FEATURE_STATES_TTL_MS = 30_000;
+
+const StateRow = z.object({ key: z.string(), state: FeatureState });
+
+/**
+ * The rollout flags (owner choice 12 Dec 2026). Reads the states the owner set, falls back to
+ * FEATURE_DEFAULTS, and answers which areas are on for a caller. Testers are the beta admins
+ * (`BETA_ADMIN_USER_IDS`); no user id is stored for this.
+ */
+@Injectable()
+export class FeatureStatesService {
+  private readonly logger = new Logger(FeatureStatesService.name);
+  private cached: { at: number; saved: ReadonlyMap<FeatureKey, FeatureState> } | null = null;
+  private loading: Promise<ReadonlyMap<FeatureKey, FeatureState>> | null = null;
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  /** Milliseconds now; a seam for the cache tests. */
+  protected now(): number {
+    return Date.now();
+  }
+
+  /** Drops the reused read, so the next caller reads `feature_states` again. */
+  forget(): void {
+    this.cached = null;
+  }
+
+  /** The areas on for this caller, in `FEATURE_KEYS` order. */
+  async enabledFor(userId: string): Promise<Array<FeatureKey>> {
+    return featuresOnFor(await this.saved(), isBetaAdmin(process.env, userId));
+  }
+
+  /** Whether one area is on for this caller. */
+  async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
+    return isOnFor(stateOf(key, await this.saved()), isBetaAdmin(process.env, userId));
+  }
+
+  /**
+   * The saved states, read at most once per FEATURE_STATES_TTL_MS. Concurrent callers share one
+   * read. When a read fails, the last good read is kept (an area does not flip because the
+   * database blinked); with none yet, the request is refused with 503 rather than guessed.
+   */
+  private async saved(): Promise<ReadonlyMap<FeatureKey, FeatureState>> {
+    const cached = this.cached;
+    if (cached && this.now() - cached.at < FEATURE_STATES_TTL_MS) {
+      return cached.saved;
+    }
+    this.loading ??= this.read().finally(() => {
+      this.loading = null;
+    });
+    try {
+      return await this.loading;
+    } catch (error) {
+      if (cached) {
+        this.logger.warn("feature_states read failed; using the last good read");
+        return cached.saved;
+      }
+      throw new ServiceUnavailableException(
+        { code: "service_unavailable", message: "The service is busy. Please try again shortly." },
+        { cause: error },
+      );
+    }
+  }
+
+  private async read(): Promise<ReadonlyMap<FeatureKey, FeatureState>> {
+    const rows = parseRows(
+      "features.states",
+      StateRow,
+      await this.dataSource.query(`SELECT "key", "state" FROM "feature_states"`),
+    );
+    const saved = new Map<FeatureKey, FeatureState>();
+    for (const row of rows) {
+      // A row for a key the code no longer has (an area whose flag was retired) is ignored.
+      if (isFeatureKey(row.key)) {
+        saved.set(row.key, row.state);
+      }
+    }
+    this.cached = { at: this.now(), saved };
+    return saved;
+  }
+}

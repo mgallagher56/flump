@@ -15,6 +15,8 @@ import { typeOrmOptionsFromEnv } from "./config/typeorm.options";
 import { ContractShadowInterceptor } from "./contract/contract-shadow.interceptor";
 import { DeprecationInterceptor } from "./contract/deprecation.interceptor";
 import { IdempotencyInterceptor } from "./contract/idempotency.interceptor";
+import { FeatureGateInterceptor } from "./features/feature-gate.interceptor";
+import { FeaturesModule } from "./features/features.module";
 import { FeedbackModule } from "./feedback/feedback.module";
 import { HealthController } from "./health/health.controller";
 import { RetentionModule } from "./jobs/retention.module";
@@ -100,6 +102,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     PrivacyModule,
     BetaModule,
     FeedbackModule,
+    FeaturesModule,
     RetentionModule,
     HouseholdModule,
     SessionModule,
@@ -112,6 +115,9 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     // First of the rest, so every interceptor after it (the idempotency claim) and the handler run
     // inside it: their transactions take the user-data write fence (privacy finding F1).
     { provide: APP_INTERCEPTOR, useClass: UserDataWriteFenceInterceptor },
+    // Rollout flags: refuses a flagged route while its area is off for the caller, before the
+    // contract check, the idempotency claim or the handler do any work.
+    { provide: APP_INTERCEPTOR, useClass: FeatureGateInterceptor },
     { provide: APP_INTERCEPTOR, useClass: DeprecationInterceptor },
     { provide: APP_INTERCEPTOR, useClass: ContractShadowInterceptor },
     // After the contract interceptor, so the key's hash is over the parsed request body.
