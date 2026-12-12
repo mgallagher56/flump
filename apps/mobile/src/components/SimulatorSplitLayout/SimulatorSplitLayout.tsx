@@ -22,6 +22,9 @@ export interface SimulatorSplitLayoutProps {
  * the rest. Anywhere else, the controls then the results in one column, as on a phone today. A
  * screen reader meets the controls first either way. Each column is laid out as a phone page, so
  * nothing inside it spreads out again. With no results the controls take the whole width.
+ *
+ * Unlike web's, the controls column is not sticky: both columns scroll with the page. A calculator
+ * that must keep its outcome in view holds it in `Screen`'s `header` or `stickyHeader` instead.
  */
 export function SimulatorSplitLayout({
   controls,

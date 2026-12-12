@@ -129,4 +129,17 @@ describe("PageGrid", () => {
     // A full-width item has the page's whole width, so it keeps the page's layout.
     expect(screen.getByTestId("c").props.children).toBe("true 3");
   });
+
+  it("with one column on a wide page lays every cell out narrow, full-width ones too", async () => {
+    const cells: Array<ReactNode> = [
+      <LayoutProbe key="a" id="a" />,
+      <PageGrid.Item key="b" span="full">
+        <LayoutProbe id="b" />
+      </PageGrid.Item>,
+    ];
+    await draw({ children: cells, maxColumns: 1 }, 1024);
+    expect(rows()).toEqual([]);
+    expect(screen.getByTestId("a").props.children).toBe("false 1");
+    expect(screen.getByTestId("b").props.children).toBe("false 1");
+  });
 });

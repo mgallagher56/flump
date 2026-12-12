@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SAVED_FIGURES } from "../../copy/offline";
-import { useRouteColumn } from "../../navigation/routeColumn";
+import { useRouteWideSide } from "../../navigation/routeColumn";
 import { useWindowPageSides } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -52,7 +52,7 @@ export function SavedFiguresFrame({
 }: SavedFiguresFrameProps) {
   const theme = useTheme();
   // Above the page, lined up with the page's column.
-  const { left, right } = useWindowPageSides(theme, useRouteColumn());
+  const { left, right } = useWindowPageSides(theme, useRouteWideSide());
   const styles = useMemo(() => createStyles(theme, { left, right }), [theme, left, right]);
   // A clock a little behind the server's never says "in 2 minutes".
   const when = savedAt === null ? null : formatRelativeTime(Math.min(savedAt, now), now);

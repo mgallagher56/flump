@@ -151,19 +151,21 @@ describe("useWindowPageSides", () => {
     expect(1376 - sides.left - sides.right).toBe(PAGE_COLUMN_MAX);
   });
 
-  it("lines up with a wide page's column, from 840 only", async () => {
+  it("over a wide page takes the page's own side as it is, inside the side safe areas", async () => {
     jest
       .spyOn(Dimensions, "get")
       .mockReturnValue({ width: 1376, height: 1000, scale: 2, fontScale: 1 });
-    const wide = await renderHook(() => useWindowPageSides(theme, "wide"));
-    // (1376 - 1200) / 2 = 88 either side.
+    const wide = await renderHook(() => useWindowPageSides(theme, 88));
     expect(wide.result.current).toEqual({ side: 88, left: 88, right: 88 });
+    // Not worked out again from the window: a page that said 40 keeps 40 even here.
+    const told = await renderHook(() => useWindowPageSides(theme, 40));
+    expect(told.result.current.side).toBe(40);
     jest
       .spyOn(Dimensions, "get")
       .mockReturnValue({ width: 839, height: 1000, scale: 2, fontScale: 1 });
-    const under = await renderHook(() => useWindowPageSides(theme, "wide"));
-    // Under 840 the 720 column: floor((839 - 720) / 2) = 59.
-    expect(under.result.current.side).toBe(59);
+    const under = await renderHook(() => useWindowPageSides(theme));
+    // No wide page: the 720 column, ceil((839 - 720) / 2) = 60, so 719 between, never 721.
+    expect(under.result.current.side).toBe(60);
   });
 });
 

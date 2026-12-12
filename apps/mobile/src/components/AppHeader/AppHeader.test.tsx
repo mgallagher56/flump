@@ -2,6 +2,7 @@ import { dark, light, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";
@@ -56,6 +57,31 @@ const wideWindow = () =>
   jest
     .spyOn(Dimensions, "get")
     .mockReturnValue({ width: 1376, height: 1032, scale: 2, fontScale: 1 });
+
+/** The header over a wide page in a window this wide, with this left safe area. */
+const nearTheStep = async (window: number, insetLeft: number) => {
+  jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue({ width: window, height: 1000, scale: 2, fontScale: 1 });
+  await render(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, bottom: 0, left: insetLeft, right: 0 }}>
+      <ThemeProvider scheme="light">
+        <AppHeader title="Calculators" routeKey="accounts-1" />
+        <Screen edges={[]} testID="page" column="wide">
+          <Text>Tools</Text>
+        </Screen>
+      </ThemeProvider>
+    </SafeAreaInsetsContext.Provider>,
+  );
+};
+
+/** The page under the header measured at this width. */
+const layPageOut = async (width: number) =>
+  act(async () => {
+    await fireEvent(screen.getByTestId("page"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 1000 } },
+    });
+  });
 
 describe("AppHeader", () => {
   it("names the screen as a header and has a named 48 point menu button that opens More", async () => {
@@ -491,6 +517,23 @@ describe("AppHeader", () => {
         </ThemeProvider>,
       );
       expect(titleSide()).toBe(88);
+    });
+
+    it("near 840 follows the page's own wide decision, not one made again from its own width", async () => {
+      // The page pads no side safe area, so it is 860 wide and runs wide with the 40 gutter; the
+      // header, less the 24 safe area, has 836. Deciding again from that, it would take the
+      // one column's ceil((836 - 720) / 2) = 58; it takes the page's 40.
+      await nearTheStep(860, 24);
+      await layPageOut(860);
+      expect(titleSide()).toBe(spacing["page.gutter.lg"]);
+      await screen.unmount();
+      // The page measured at 839 is its one column, though the window is 860: the header does not
+      // go wide either, and keeps the one column's ceil((860 - 720) / 2) = 70.
+      await nearTheStep(860, 0);
+      await layPageOut(839);
+      expect(titleSide()).toBe(70);
+      await layPageOut(840);
+      expect(titleSide()).toBe(spacing["page.gutter.lg"]);
     });
   });
 });

@@ -1,5 +1,8 @@
-import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { spacing } from "@flump/tokens/native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { useEffect } from "react";
+import { AccessibilityInfo, TextInput } from "react-native";
+import { asElement } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
@@ -27,6 +30,26 @@ const drawAt = (width: number | null) =>
     </ThemeProvider>,
   );
 const split = () => screen.getByTestId("scenario-zone-split");
+
+/** A field that says when it is mounted and unmounted. */
+function Field({ onMount, onUnmount }: { onMount: () => void; onUnmount: () => void }) {
+  useEffect(() => {
+    onMount();
+    return onUnmount;
+  }, [onMount, onUnmount]);
+  return <TextInput testID="field" accessibilityLabel="Monthly spending" />;
+}
+
+/** The zone holding that field on a wide page this wide. */
+const fieldAt = (width: number, onMount: () => void, onUnmount: () => void) => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider value={pageLayoutFor("wide", width, 40)}>
+      <ScenarioZone {...scenarioZoneStates.modified}>
+        <Field onMount={onMount} onUnmount={onUnmount} />
+      </ScenarioZone>
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
 
 describe("ScenarioZone", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -80,11 +103,15 @@ describe("ScenarioZone", () => {
       .map((child) => child?.props?.testID ?? null)
       .filter(Boolean);
     expect(order).toEqual([
-      "scenario-zone-result",
+      "scenario-zone-split",
       "scenario-zone-reset",
       "zone-footer",
       "scenario-zone-notice",
     ]);
+    // The outcome is drawn in the split, so before Reset, the footer and the notice.
+    expect(
+      within(screen.getByTestId("scenario-zone-split")).getByTestId("scenario-zone-result"),
+    ).toBeOnTheScreen();
   });
 
   it("announces the outcome with its prefix only once something changed", async () => {
@@ -206,11 +233,46 @@ describe("ScenarioZone", () => {
       expect(screen.getByTestId("scenario-zone-notice")).toBeOnTheScreen();
     });
 
-    it("on a phone, or a wide page under 840, it is drawn as before: no split", async () => {
-      await drawAt(null);
-      expect(screen.queryByTestId("scenario-zone-split")).toBeNull();
-      await drawAt(839);
-      expect(screen.queryByTestId("scenario-zone-split")).toBeNull();
+    it("on a phone, or a wide page under 840, it is stacked with the phone's gaps", async () => {
+      for (const width of [null, 839]) {
+        await drawAt(width);
+        // The split stacks: the inputs (12 apart) then the outcome, 16 apart, the zone's own
+        // content gap, so the phone look is unchanged.
+        const stacked = viewStyle(split().props.style);
+        expect(stacked.flexDirection).toBeUndefined();
+        expect(stacked.gap).toBe(spacing["4"]);
+        expect(viewStyle(screen.getByTestId("scenario-zone-content").props.style).gap).toBe(
+          spacing["4"],
+        );
+        const controls = screen.getByTestId("scenario-zone-split-controls");
+        expect(within(controls).getByText("The inputs go here.")).toBeOnTheScreen();
+        const inputs = asElement(controls.children[0]);
+        expect(viewStyle(inputs?.props.style).gap).toBe(spacing["3"]);
+        expect(
+          within(screen.getByTestId("scenario-zone-split-results")).getByTestId(
+            "scenario-zone-result",
+          ),
+        ).toBeOnTheScreen();
+        await screen.unmount();
+      }
+    });
+
+    it("keeps a focused input mounted while the page turns across 840", async () => {
+      const mounts = jest.fn();
+      const unmounts = jest.fn();
+      const at = (width: number) => fieldAt(width, mounts, unmounts);
+      await render(at(839));
+      const field = screen.getByTestId("field");
+      await fireEvent(field, "focus");
+      expect(viewStyle(split().props.style).flexDirection).toBeUndefined();
+      await screen.rerender(at(840));
+      expect(viewStyle(split().props.style)).toMatchObject({ flexDirection: "row" });
+      // The same field, never unmounted: its focus and words stay.
+      expect(screen.getByTestId("field")).toBe(field);
+      await screen.rerender(at(839));
+      expect(screen.getByTestId("field")).toBe(field);
+      expect(mounts).toHaveBeenCalledTimes(1);
+      expect(unmounts).not.toHaveBeenCalled();
     });
   });
 });

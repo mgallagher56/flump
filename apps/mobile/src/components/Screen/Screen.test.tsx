@@ -18,7 +18,7 @@ import type { ScrollViewProps, StyleProp, ViewInstance, ViewStyle } from "react-
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
-import { setRouteColumn, useRouteColumn } from "../../navigation/routeColumn";
+import { useRouteWideSide } from "../../navigation/routeColumn";
 import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
@@ -214,7 +214,7 @@ const expectBottomEdge = (value: "additive" | "off", id = "s") =>
 /** What the page tells its content, and the column its route says it runs in. */
 function LayoutProbe() {
   const layout = usePageLayout();
-  const column = useRouteColumn("tools-1");
+  const column = useRouteWideSide("tools-1") ?? "column";
   return (
     <Text testID="probe">{`${layout.wide} ${layout.columns} ${layout.contentWidth} ${column}`}</Text>
   );
@@ -338,8 +338,6 @@ describe("Screen", () => {
   });
 
   describe("a wide page (tablet plan, piece 3)", () => {
-    afterEach(async () => act(async () => setRouteColumn("tools-1", null)));
-
     it("runs up to 1200 from 840 and spreads its content out, in two columns then three", async () => {
       await render(
         onRoute(
@@ -348,22 +346,26 @@ describe("Screen", () => {
           </Screen>,
         ),
       );
-      // 839: the 720 column, floor((839 - 720) / 2) = 59 either side, one column of 721.
+      // 839: the 720 column, ceil((839 - 720) / 2) = 60 either side, one column of 719 (never
+      // past 720), and the route is not claimed wide.
       await layOut(839);
-      expect(side()).toBe(59);
-      expect(layoutProbe()).toBe("false 1 721 wide");
-      // 840: wide, the 40 gutter, 840 - 80 = 760 between, two columns.
+      expect(side()).toBe(60);
+      expect(layoutProbe()).toBe("false 1 719 column");
+      // 840: wide, the 40 gutter, 840 - 80 = 760 between, two columns; the route gets the 40.
       await layOut(840);
       expect(side()).toBe(spacing["page.gutter.lg"]);
-      expect(layoutProbe()).toBe("true 2 760 wide");
+      expect(layoutProbe()).toBe("true 2 760 40");
       await layOut(1023);
-      expect(layoutProbe()).toBe("true 2 943 wide");
+      expect(layoutProbe()).toBe("true 2 943 40");
       await layOut(1024);
-      expect(layoutProbe()).toBe("true 3 944 wide");
+      expect(layoutProbe()).toBe("true 3 944 40");
       // 1376: (1376 - 1200) / 2 = 88 either side.
       await layOut(1376);
       expect(side()).toBe(88);
-      expect(layoutProbe()).toBe("true 3 1200 wide");
+      expect(layoutProbe()).toBe("true 3 1200 88");
+      // Back under 840 the claim goes with the wide layout.
+      await layOut(839);
+      expect(layoutProbe()).toBe("false 1 719 column");
     });
 
     it("a page left in its one column stays at 720 and tells its content so", async () => {
@@ -402,10 +404,15 @@ describe("Screen", () => {
           </Screen>,
         ),
       );
+      await act(async () => {
+        await fireEvent(screen.getByTestId("page"), "layout", {
+          nativeEvent: { layout: { x: 0, y: 0, width: 1376, height: 1000 } },
+        });
+      });
       await layOut(1376);
       // 720 between its sides: the inner Screen did not go wide, nor did it change the route's
-      // column, which the page around it said was wide.
-      expect(layoutProbe()).toBe("false 1 720 wide");
+      // column, which the page around it claimed wide with its 88 either side.
+      expect(layoutProbe()).toBe("false 1 720 88");
     });
 
     it("gives the route back to the one column when the wide page goes", async () => {
@@ -416,10 +423,54 @@ describe("Screen", () => {
           </Screen>,
         ),
       );
-      const { result } = await renderHook(() => useRouteColumn("tools-1"));
-      expect(result.current).toBe("wide");
+      await layOut(1376);
+      const { result } = await renderHook(() => useRouteWideSide("tools-1"));
+      expect(result.current).toBe(88);
       await unmount();
-      expect(result.current).toBe("column");
+      expect(result.current).toBeNull();
+    });
+
+    describe("two Screens on one route", () => {
+      type Kind = "wide" | "column" | "wide2";
+      const pages = (shown: ReadonlyArray<Kind>) =>
+        onRoute(
+          <>
+            {shown.map((kind) => (
+              <Screen key={kind} testID={kind} column={kind === "column" ? "column" : "wide"}>
+                <Text>{kind}</Text>
+              </Screen>
+            ))}
+          </>,
+        );
+      beforeEach(() => {
+        jest
+          .spyOn(Dimensions, "get")
+          .mockReturnValue({ width: 1376, height: 1000, scale: 2, fontScale: 1 });
+      });
+      afterEach(() => jest.restoreAllMocks());
+
+      it.each<[Kind, Kind]>([
+        ["wide", "column"],
+        ["column", "wide"],
+        ["wide", "wide2"],
+      ])(
+        "%s then %s: each going takes back only its own claim, in either order",
+        async (first, second) => {
+          for (const goesFirst of [first, second]) {
+            const { result } = await renderHook(() => useRouteWideSide("tools-1"));
+            await render(pages([first]));
+            await screen.rerender(pages([first, second]));
+            // A wide page in the 1376 window: (1376 - 1200) / 2 = 88 either side.
+            expect(result.current).toBe(88);
+            const left = goesFirst === first ? second : first;
+            await screen.rerender(pages([left]));
+            expect(result.current).toBe(left === "column" ? null : 88);
+            await screen.rerender(pages([]));
+            expect(result.current).toBeNull();
+            await screen.unmount();
+          }
+        },
+      );
     });
 
     it("on a phone a wide page is the same as any other", async () => {
@@ -436,7 +487,7 @@ describe("Screen", () => {
       expect(side()).toBe(spacing["page.gutter.sm"]);
       await layOut(390);
       expect(side()).toBe(spacing["page.gutter.sm"]);
-      expect(layoutProbe()).toBe("false 1 358 wide");
+      expect(layoutProbe()).toBe("false 1 358 column");
       jest.restoreAllMocks();
     });
   });
