@@ -277,7 +277,10 @@ export class FinanceController {
   @Get("bank-connections/capability")
   @HttpCode(200)
   async getBankConnectionCapability(@Req() req: AuthenticatedRequest) {
-    return { enabled: await this.features.isEnabled("bankSync", req.user.id) };
+    // Only hides entry points, so a flag read that fails answers "not available" rather than
+    // failing the page; connect itself is still refused by the gate.
+    const enabled = await this.features.isEnabled("bankSync", req.user.id).catch(() => false);
+    return { enabled };
   }
 
   @Post("bank-connections")
