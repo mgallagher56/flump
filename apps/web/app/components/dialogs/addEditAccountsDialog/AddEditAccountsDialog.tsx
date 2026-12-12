@@ -179,9 +179,6 @@ interface LinkMortgageTarget {
   updatedAt?: string;
 }
 
-/** The accounts list's action, which saves every account form: for areas that add in place. */
-export const ACCOUNTS_ACTION = "/app/accounts?index";
-
 interface AddEditAccountsDialogBtnProp {
   accountId?: string;
   /**

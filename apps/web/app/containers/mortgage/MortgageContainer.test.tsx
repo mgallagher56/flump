@@ -88,9 +88,12 @@ let searchParams = new URLSearchParams();
 // One setter for every render, as React Router's is, so an effect keyed on it runs once.
 const mockSetSearchParams = vi.fn();
 // The shared account form needs a data router; here it is a stub that shows what it was opened with.
-vi.mock("~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog", () => ({
-  ACCOUNTS_ACTION: "/app/accounts?index",
-  default: (props: { action?: string; initialType?: string; initialSubtype?: string }) => (
+vi.mock("~/components/dialogs/lazyAddEditAccountsDialog", () => ({
+  LazyAddEditAccountsDialog: (props: {
+    action?: string;
+    initialType?: string;
+    initialSubtype?: string;
+  }) => (
     <div
       data-action={props.action}
       data-subtype={props.initialSubtype}

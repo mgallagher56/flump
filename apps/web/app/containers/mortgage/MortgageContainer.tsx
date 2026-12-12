@@ -39,13 +39,11 @@ import {
   ScenarioZone,
   Tabs,
 } from "@repo/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
-import AddEditAccountsDialogBtn, {
-  ACCOUNTS_ACTION,
-} from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
-import { ACCOUNTS_ROUTE } from "~/components/navigation/navConfig";
+import { LazyAddEditAccountsDialog } from "~/components/dialogs/lazyAddEditAccountsDialog";
+import { ACCOUNTS_ACTION, ACCOUNTS_ROUTE } from "~/components/navigation/navConfig";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts/MortgageAlerts";
 import { MortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog/MortgageEditDialog";
@@ -818,14 +816,16 @@ const MortgageContainer: FC = () => {
       />
       {/* Mounted on the first request only; it then opens on each new key. */}
       {addRequestKey > 0 && (
-        <AddEditAccountsDialogBtn
-          action={ACCOUNTS_ACTION}
-          initialSubtype={isBtl ? "rental" : "home"}
-          initialType="Mortgage"
-          openRequestKey={addRequestKey}
-          partnerMode={partnerMode}
-          showTrigger={false}
-        />
+        <Suspense fallback={null}>
+          <LazyAddEditAccountsDialog
+            action={ACCOUNTS_ACTION}
+            initialSubtype={isBtl ? "rental" : "home"}
+            initialType="Mortgage"
+            openRequestKey={addRequestKey}
+            partnerMode={partnerMode}
+            showTrigger={false}
+          />
+        </Suspense>
       )}
     </>
   );
