@@ -18,9 +18,9 @@ describe("deviceNounFor", () => {
 
   it.each([
     // The smallest side decides, either way up, as sw600dp does.
-    [{ width: 600, height: 960 }, "tablet"],
-    [{ width: 960, height: 600 }, "tablet"],
-    [{ width: 800, height: 1280 }, "tablet"],
+    [{ width: 600, height: 960 }, "device"],
+    [{ width: 960, height: 600 }, "device"],
+    [{ width: 800, height: 1280 }, "device"],
     [{ width: 599, height: 960 }, "phone"],
     [{ width: 960, height: 599 }, "phone"],
     // A phone held sideways: 915 wide, but its smallest side is 412.
@@ -60,10 +60,10 @@ describe("workOutDeviceNoun", () => {
     }
   });
 
-  it("on Android, reads the screen, not the window: a tablet in a narrow window is a tablet", () => {
+  it("on Android, reads the screen, not the window: a large screen in a narrow window is still a device", () => {
     jest.replaceProperty(Platform, "OS", "android");
     sizes({ width: 800, height: 1280 }, { width: 400, height: 1280 });
-    expect(workOutDeviceNoun()).toBe("tablet");
+    expect(workOutDeviceNoun()).toBe("device");
     sizes({ width: 412, height: 915 }, { width: 412, height: 915 });
     expect(workOutDeviceNoun()).toBe("phone");
   });

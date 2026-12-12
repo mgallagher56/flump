@@ -79,14 +79,14 @@ describe("the words that name the device", () => {
     );
   });
 
-  it("on an Android tablet, they name the tablet", () => {
-    setDeviceNoun("tablet");
-    expect(read()).toEqual(expected("tablet"));
-    expect(CHECK_IN_REMINDER.openPhoneSettings).toBe("Open tablet settings");
+  it("on a large Android screen, they say device", () => {
+    setDeviceNoun("device");
+    expect(read()).toEqual(expected("device"));
+    expect(CHECK_IN_REMINDER.openPhoneSettings).toBe("Open device settings");
   });
 
-  it("no string that names the device says phone on a tablet", () => {
-    for (const noun of ["iPad", "tablet"] as const) {
+  it("no string that names the device says phone on an iPad or a device", () => {
+    for (const noun of ["iPad", "device"] as const) {
       setDeviceNoun(noun);
       expect(Object.values(read()).filter((words) => /phone/i.test(words))).toEqual([]);
     }

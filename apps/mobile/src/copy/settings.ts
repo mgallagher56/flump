@@ -143,8 +143,8 @@ const HIDE_AMOUNTS_HINT: Readonly<Record<DeviceNoun, string>> = {
   phone:
     "Hides the figures on Home and Accounts on this phone. The check-in and anything you are editing stay readable.",
   iPad: "Hides the figures on Home and Accounts on this iPad. The check-in and anything you are editing stay readable.",
-  tablet:
-    "Hides the figures on Home and Accounts on this tablet. The check-in and anything you are editing stay readable.",
+  device:
+    "Hides the figures on Home and Accounts on this device. The check-in and anything you are editing stay readable.",
 };
 
 /**

@@ -88,7 +88,7 @@ const FORCE_REDUCED_MOTION = isFixtureBuild(fixtureSource, { devBuild: __DEV__ }
 // The splash screen stays up until the root view has laid out (`SplashRoot`).
 holdSplashScreen();
 
-// The words name the device in the person's hand: "this iPad", "this tablet" (`copy/device.ts`).
+// The words name the device in the person's hand: "this iPad", "this device" (`copy/device.ts`).
 setDeviceNoun(workOutDeviceNoun());
 
 const styles = StyleSheet.create({ root: { flex: 1 } });

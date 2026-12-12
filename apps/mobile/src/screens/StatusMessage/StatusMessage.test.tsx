@@ -1,22 +1,9 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { Text } from "../../components/Text/Text";
+import { hostAbove } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { StatusMessage } from "./StatusMessage";
-
-type Node = ReturnType<typeof screen.getByTestId>;
-
-/** The nearest native view holding `node`: the one whose style places it. */
-function hostAbove(node: Node): Node {
-  let parent = node.parent;
-  while (parent && typeof parent.type !== "string") {
-    parent = parent.parent;
-  }
-  if (!parent) {
-    throw new Error("no native view above");
-  }
-  return parent;
-}
 
 describe("StatusMessage", () => {
   it("shows the heading as a header and the body, and leaves the body out when there is none", async () => {

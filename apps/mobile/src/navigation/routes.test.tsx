@@ -1654,6 +1654,55 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
   });
 
+  it("an account's edit form opened from Debt keeps Debt current, marked by its opener", async () => {
+    data = ownerHousehold();
+    const { router } = await openApp("/page/debt");
+    await screen.findByTestId("debt");
+    await userEvent.setup().press(await screen.findByRole("link", { name: /^Car loan/ }));
+    expect(router.getPathname()).toBe(`/accounts/${data.idOf("Car loan")}/edit`);
+    expect(router.getSearchParams()).toMatchObject({ opener: "debt" });
+    expect(screen.getByTestId("sidebar-row-debt")).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
+  });
+
+  it("an account's edit form opened from Mortgage keeps Mortgage current, marked by its opener", async () => {
+    data = ownerHousehold();
+    const { router } = await openApp("/page/mortgage");
+    await screen.findByTestId("mortgage");
+    await userEvent.setup().press(await screen.findByRole("button", { name: /^Edit/ }));
+    expect(router.getPathname()).toBe(`/accounts/${data.idOf("Residential mortgage")}/edit`);
+    expect(router.getSearchParams()).toMatchObject({ opener: "mortgage" });
+    expect(screen.getByTestId("sidebar-row-mortgage")).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
+  });
+
+  it("the add form from history opened from Home keeps Home current", async () => {
+    const empty = household([]);
+    const { router } = await openApp("/", { status: "signedIn" }, empty);
+    await screen.findByTestId("home");
+    // As Home's trend link opens it: history, told Home opened it.
+    await act(async () => {
+      appRouter.push({ pathname: "/accounts/history", params: { opener: "home" } });
+    });
+    expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
+    await userEvent.setup().press(await screen.findByTestId("history-add-account"));
+    expect(router.getPathname()).toBe("/accounts/new");
+    expect(router.getSearchParams()).toMatchObject({ opener: "home" });
+    expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-accounts")).not.toBeSelected();
+  });
+
+  it("history opened from the Accounts list, and its add form, stay under Accounts", async () => {
+    const { router } = await openApp("/accounts");
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("link", { name: "See how it has changed" }));
+    expect(router.getPathname()).toBe("/accounts/history");
+    expect(router.getSearchParams()).not.toHaveProperty("opener");
+    expect(screen.getByTestId("sidebar-row-accounts")).toBeSelected();
+    expect(screen.getByTestId("sidebar-row-home")).not.toBeSelected();
+  });
+
   it("More is not shown beside the sidebar: a link to it opens Home", async () => {
     const { router } = await openApp("/more");
     await waitFor(() => expect(router.getPathname()).toBe("/"));
