@@ -100,7 +100,11 @@ import { invoiceEditFormStates } from "../../components/InvoiceEditForm/InvoiceE
 import { InvoicingSettingsForm } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
 import { invoicingSettingsFormStates } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm.states";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
-import { kpiStripStates, kpiStripWideStates } from "../../components/KpiStrip/KpiStrip.states";
+import {
+  KPI_STRIP_FOUR_ACROSS_TEXT_SCALE,
+  kpiStripStates,
+  kpiStripWideStates,
+} from "../../components/KpiStrip/KpiStrip.states";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
 import { MarkPaidForm } from "../../components/MarkPaidForm/MarkPaidForm";
@@ -274,6 +278,8 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 interface GalleryState {
   readonly name: string;
   readonly render: () => ReactElement;
+  /** Drawn at this text size in every panel, in the panel's colours: a size between the panels'. */
+  readonly textScale?: number;
 }
 
 export interface GalleryEntry {
@@ -339,6 +345,18 @@ function entryWithWide<P extends object>(
     ],
   };
 }
+
+/** The strip's four figures on a wide page at 130% text: still one row, under the stacking step. */
+const kpiStripFourAcrossLargerText: GalleryState = {
+  name: "fourAcrossAt130",
+  textScale: KPI_STRIP_FOUR_ACROSS_TEXT_SCALE,
+  render: () =>
+    createElement(
+      PageLayoutContext.Provider,
+      { value: WIDE_PAGE },
+      createElement(KpiStrip, kpiStripWideStates.fourAcross),
+    ),
+};
 
 /**
  * The dialog is the platform's alert, so the gallery shows a button that opens it rather than
@@ -495,7 +513,13 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entryWithWide("HeroFigure", HeroFigure, heroFigureStates, heroFigureWideStates),
   entry("NetWorthTrendBars", NetWorthTrendBars, netWorthTrendBarsStates),
   entry("NetWorthBasisLine", NetWorthBasisLine, netWorthBasisLineStates),
-  entryWithWide("KpiStrip", KpiStrip, kpiStripStates, kpiStripWideStates),
+  {
+    component: "KpiStrip",
+    states: [
+      ...entryWithWide("KpiStrip", KpiStrip, kpiStripStates, kpiStripWideStates).states,
+      kpiStripFourAcrossLargerText,
+    ],
+  },
   entry("TaxRatesStatusBanner", TaxRatesStatusBanner, taxRatesStatusBannerStates),
   entry("CurrencyInput", CurrencyInput, currencyInputStates),
   entry("FormField", FormField, formFieldStates),

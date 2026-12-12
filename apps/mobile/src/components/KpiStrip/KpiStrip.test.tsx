@@ -10,7 +10,11 @@ import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { KpiStrip } from "./KpiStrip";
 import type { KpiStripProps } from "./KpiStrip";
-import { kpiStripStates, kpiStripWideStates } from "./KpiStrip.states";
+import {
+  KPI_STRIP_FOUR_ACROSS_TEXT_SCALE,
+  kpiStripStates,
+  kpiStripWideStates,
+} from "./KpiStrip.states";
 
 // Jest turns every image into the number 1, so each tile gets a name the tests can tell apart.
 jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-light");
@@ -444,6 +448,28 @@ describe("KpiStrip", () => {
         await onPage(kpiStripWideStates.threeAcross, 1376, "wide");
         expect(direction()).toBe("column");
         expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
+      });
+
+      it("at 130% text four still share the row, the phone's setting or the gallery's", async () => {
+        windowSize(1024, KPI_STRIP_FOUR_ACROSS_TEXT_SCALE);
+        await onPage(kpiStripWideStates.fourAcross, 840, "wide");
+        expect(direction()).toBe("row");
+        expect(inStrip()).toHaveLength(4);
+        await screen.unmount();
+        // The gallery's state: the theme at 130%, the phone's own setting at 100%.
+        windowSize(1024, 1);
+        await render(
+          <ThemeProvider scheme="light" textScale={KPI_STRIP_FOUR_ACROSS_TEXT_SCALE}>
+            <PageLayoutContext.Provider value={pageLayoutFor("wide", 840, 40)}>
+              <KpiStrip {...kpiStripWideStates.fourAcross} />
+            </PageLayoutContext.Provider>
+          </ThemeProvider>,
+        );
+        expect(direction()).toBe("row");
+        expect(inStrip()).toHaveLength(4);
+        for (const id of inStrip()) {
+          expect(viewStyle(screen.getByTestId(String(id)).props.style)).toMatchObject({ flex: 1 });
+        }
       });
 
       it("five figures keep the phone's layout: web's strip is four across at most", async () => {

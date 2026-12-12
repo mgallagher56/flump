@@ -61,4 +61,19 @@ describe("Gallery", () => {
     },
     RENDER_TIMEOUT_MS,
   );
+
+  it(
+    "draws a state with its own text size at that size in every panel: KpiStrip's four at 130%",
+    async () => {
+      const strip = GALLERY.find((e) => e.component === "KpiStrip");
+      expect(strip?.states.find((s) => s.name === "fourAcrossAt130")?.textScale).toBe(1.3);
+      await render(
+        <ThemeProvider scheme="light">
+          <Gallery />
+        </ThemeProvider>,
+      );
+      expect(screen.getAllByText("fourAcrossAt130")).toHaveLength(PANELS.length);
+    },
+    RENDER_TIMEOUT_MS,
+  );
 });

@@ -77,7 +77,8 @@ export interface KpiStripProps {
   onAddSpending?: () => void;
   /**
    * With `items`: every figure on its own line at any text size, as web's strip of four stacks on a
-   * phone (the Retirement screen, S21). Off by default: two sit side by side.
+   * phone (the Retirement screen, S21). Off by default: two sit side by side. It applies on a phone
+   * or a narrow page only: on a wide page up to four figures share one row, as web's strip from `sm`.
    */
   stackAll?: boolean;
   /** Defaults to "kpi-strip". */
@@ -443,7 +444,11 @@ export function KpiStrip({
       );
     };
     // On a wide page (tablet plan, piece 3) every figure sits in one row, three or four across, as
-    // web's strip from `sm`; from 150% text they still stack.
+    // web's strip from `sm`; from 150% text they still stack. This is its own tree, not the narrow
+    // layouts below restyled: crossing 840 draws the cards afresh, so an open explanation or working
+    // ("How this is worked out") closes. Only a wide page draws it, and none passes `items` yet
+    // (Home's strip is `strip`); a wide page that does should keep one tree here first, as
+    // `HeroFigure` does. A phone crossing 150% text, where the cards stack, draws them afresh too.
     if (wide && !stacked && items.length > 1 && items.length <= ONE_ROW_MOST) {
       return (
         <LevelRow style={styles.row} testID={testID}>

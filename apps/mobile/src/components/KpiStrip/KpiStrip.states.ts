@@ -172,3 +172,9 @@ export const kpiStripWideStates = {
   threeAcross: kpiStripStates.mortgageFigures,
   fourAcross: kpiStripStates.retirementFigures,
 } satisfies Record<string, KpiStripProps>;
+
+/**
+ * The text size the gallery also shows `fourAcross` at: 130%, a common larger setting still under
+ * the 150% step where the figures stack, so four still share the row, each card narrower.
+ */
+export const KPI_STRIP_FOUR_ACROSS_TEXT_SCALE = 1.3;
