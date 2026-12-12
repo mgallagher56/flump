@@ -93,7 +93,7 @@ describe("More", () => {
     // Moved from the header, whose strip over the page held only it here (12 December 2026).
     await more();
     // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
-    const group = screen.getByTestId("more-theme-track");
+    const group = screen.getByTestId("more-theme");
     expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
       "radiogroup",
       "Colour theme",

@@ -174,7 +174,7 @@ describe("Sidebar", () => {
     // As on a phone's More: the choice is in the menu, not in a strip over the pages.
     await sidebar(sidebarStates.defaultPages);
     // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
-    const group = screen.getByTestId("sidebar-theme-track");
+    const group = screen.getByTestId("sidebar-theme");
     expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
       "radiogroup",
       "Colour theme",

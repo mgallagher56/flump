@@ -39,23 +39,18 @@ export function ThemeSwitch({ testID = "theme-switch" }: ThemeSwitchProps) {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { preference, setPreference } = useThemeChoice();
   return (
-    <View style={styles.row} testID={testID}>
-      {/* The group carries the name for a screen reader, so the words are read once. */}
-      <Text
-        textStyle="label.md"
-        wholeWords
-        style={styles.label}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
+    // The row is the radio group, named by its words, which stay readable inside it as in
+    // OptionList: a screen reader hears "Colour theme" before the three choices.
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={PHONE.themeTitle}
+      style={styles.row}
+      testID={testID}
+    >
+      <Text textStyle="label.md" wholeWords style={styles.label} testID={`${testID}-label`}>
         {PHONE.themeTitle}
       </Text>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={PHONE.themeTitle}
-        style={styles.track}
-        testID={`${testID}-track`}
-      >
+      <View style={styles.track} testID={`${testID}-track`}>
         {CHOICES.map((choice, index) => {
           const chosen = choice.value === preference;
           return (
