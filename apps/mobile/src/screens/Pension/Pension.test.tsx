@@ -510,10 +510,17 @@ describe("Pension", () => {
       expect(screen.getByTestId("pension-details-form-later")).toHaveTextContent(
         OFFLINE_EDITS.formNote,
       );
+      // Nothing waits yet: no state line under the hero.
+      expect(screen.queryByTestId("pension-hero-status")).toBeNull();
       await fireEvent.changeText(screen.getByTestId("pension-details-form-employee"), "6");
       await press("pension-details-form-save");
       await settle();
       expect(api.calls.some((c) => c.method === "PATCH")).toBe(false);
+      // The page says its change is not sent yet, under the hero and in what is read with it.
+      expect(screen.getByTestId("pension-hero-status")).toHaveTextContent(OFFLINE_EDITS.notSent);
+      expect(
+        screen.getByLabelText(new RegExp(`^Total in your pots, .*, ${OFFLINE_EDITS.notSent}$`)),
+      ).toBeOnTheScreen();
       expect(screen.queryByTestId("pension-details-form")).toBeNull();
       // The kept change carries the typed 6% and the version it was made against.
       expect(phone.saved()).toEqual([

@@ -944,6 +944,8 @@ describe("Retirement", () => {
       expect(screen.getByTestId("retirement-plan-form-later")).toHaveTextContent(
         OFFLINE_EDITS.formNote,
       );
+      // Nothing waits yet: no state line under the hero.
+      expect(screen.queryByTestId("retirement-hero-status")).toBeNull();
       const age = screen.getByLabelText(PLAN_DETAILS.retirementAge);
       await fireEvent.changeText(age, "66");
       await fireEvent.press(screen.getByText("Save plan"));
@@ -952,6 +954,11 @@ describe("Retirement", () => {
       expect(screen.getByTestId("retirement-plan-form-status")).toHaveTextContent(
         OFFLINE_EDITS.kept,
       );
+      // The page says its change is not sent yet, under the hero and in what is read with it.
+      expect(screen.getByTestId("retirement-hero-status")).toHaveTextContent(OFFLINE_EDITS.notSent);
+      expect(
+        screen.getByLabelText(new RegExp(`^Estimated .*, ${OFFLINE_EDITS.notSent}$`)),
+      ).toBeOnTheScreen();
       // Only the field changed is kept: the rest of the form went unchanged.
       expect(phone.saved()).toEqual([
         expect.objectContaining({

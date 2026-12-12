@@ -1,9 +1,10 @@
 /**
  * Hands the edits waiting to sync (`outbox.ts`, 11 December 2026) to the write hooks and screens.
  * While the session is signed in (Flump answers) it sends what waits: when the session comes back,
- * when the app comes back to the front, and after each new edit made online. A read that lands
- * while an edit to it waits is shown with the edit again, so a refresh never hides a change the
- * person made.
+ * when the app comes back to the front, after each new edit made online, and when a read lands
+ * while edits wait (a save kept because Flump could not be reached with the network up), and on a
+ * timer with backoff while any wait (`sendRetry.ts`). A read that lands while an edit to it waits
+ * is shown with the edit again, so a refresh never hides a change the person made.
  */
 import type { ApiClient } from "@flump/api-client";
 import { hashKey } from "@tanstack/react-query";
@@ -19,9 +20,23 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
-import { createOutbox } from "./outbox";
+import { OFFLINE_EDITS } from "../copy/offline";
+import { holdReads } from "./holdReads";
+import { createOutbox, waitsToSend } from "./outbox";
 import type { EditsDevice, Outbox, OutboxState, QueuedEdit } from "./outbox";
 import { OUTBOX_KINDS } from "./outboxKinds";
+import { startSendRetry } from "./sendRetry";
+import type { Foreground } from "./sendRetry";
+
+/** The app's own place in front or behind, as React Native reports it. */
+const appForeground: Foreground = {
+  // "unknown" at launch on some phones counts as in front; only the background pauses.
+  active: () => AppState.currentState !== "background",
+  subscribe(listener) {
+    const sub = AppState.addEventListener("change", listener);
+    return () => sub.remove();
+  },
+};
 
 export interface OutboxContextValue {
   outbox: Outbox;
@@ -91,15 +106,67 @@ export function OutboxProvider({
         return;
       }
       const updatedAt: number = event.query.state.dataUpdatedAt;
-      // Its own writes come back here as updates too: they are not shown again.
+      // Its own writes come back here as updates too: they are not shown again. A read Flump just
+      // answered (not one written here) sends an unanswered add again before showing it.
       showing = true;
       try {
-        outbox.showIn(queryKey, updatedAt);
+        outbox.showIn(queryKey, updatedAt, event.action.manual !== true);
       } finally {
         showing = false;
       }
     });
   }, [outbox, queryClient]);
+
+  // A read an edit waits in is kept in memory until the edit is with Flump: dropped while no page
+  // observed it, it could not be read again while Flump does not answer, and the edit would vanish.
+  useEffect(() => {
+    if (!outbox) {
+      return;
+    }
+    let shown = "";
+    let release = () => {};
+    const follow = () => {
+      const keys = outbox.shownKeys();
+      const next = JSON.stringify(keys);
+      if (next === shown) {
+        return;
+      }
+      shown = next;
+      release();
+      release = holdReads(queryClient, keys);
+    };
+    follow();
+    const stop = outbox.subscribe(follow);
+    return () => {
+      stop();
+      release();
+    };
+  }, [outbox, queryClient]);
+
+  // Flump answered a read: a save kept because Flump could not be reached (with the network up)
+  // goes now, as it does when the session comes back.
+  useEffect(() => {
+    if (!outbox || offline) {
+      return;
+    }
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (event.type !== "updated" || event.action.type !== "success" || event.action.manual) {
+        return;
+      }
+      const { edits, sending } = outbox.getState();
+      if (!sending && waitsToSend(edits)) {
+        void outbox.flush();
+      }
+    });
+  }, [outbox, offline, queryClient]);
+
+  // And on a timer with backoff while saves wait, for a page that never reads again.
+  useEffect(() => {
+    if (!outbox || offline) {
+      return;
+    }
+    return startSendRetry(outbox, appForeground);
+  }, [outbox, offline]);
 
   // Read on start (offline too, so the saved edits show), sent whenever Flump answers.
   useEffect(() => {
@@ -145,7 +212,16 @@ export function useOutboxState(): OutboxState {
   return useSyncExternalStore(subscribe, getState);
 }
 
-/** The ids of the rows with an edit waiting to sync, for the "Waiting to sync" marker. */
+/**
+ * "Not sent yet" while a change to any of `rows` (the profile, the retirement plan, an account)
+ * waits on this phone, for a page's state line; null otherwise.
+ */
+export function useNotSentNote(rows: ReadonlyArray<string>): string | null {
+  const waiting = useWaitingRows();
+  return rows.some((row) => waiting.has(row)) ? OFFLINE_EDITS.notSent : null;
+}
+
+/** The ids of the rows with an edit waiting to be sent, for the "Not sent yet" marker. */
 export function useWaitingRows(): ReadonlySet<string> {
   const { edits } = useOutboxState();
   return useMemo(() => new Set(edits.map((edit: QueuedEdit) => edit.target)), [edits]);

@@ -49,7 +49,8 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
-import { fieldValues, isLocalRow, localRowId, valuesReplaced } from "./outbox";
+import { cannotReach, fieldValues, isLocalRow, localRowId, valuesReplaced } from "./outbox";
+import type { Outbox } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
@@ -547,21 +548,27 @@ export function useWorkLogWrites(): WorkLogWrites {
       if (!parsed.success) {
         return "invalid";
       }
-      if (later) {
-        // Kept under the sheet's own key, so the add is sent once however often it is tried.
+      // Kept under the sheet's own key, so the add is sent once however often it is tried;
+      // `sentAt` when a send already left the phone, so it is replayed under that key.
+      const keep = async (queue: Outbox, sentAt?: number): Promise<InvoicingWriteResult> => {
         try {
-          await later.add({
+          await queue.add({
             id: idempotencyKey,
             kind: "workLog.add",
             target: localRowId(idempotencyKey),
             body: parsed.data,
             idempotencyKey,
+            ...(sentAt !== undefined && { sentAt }),
           });
           return "saved";
         } catch {
           return "failed";
         }
+      };
+      if (later) {
+        return keep(later);
       }
+      const sentAt = Date.now();
       try {
         await need(api).request("/work-logs", {
           method: "POST",
@@ -572,6 +579,10 @@ export function useWorkLogWrites(): WorkLogWrites {
         await refreshWorkLogs();
         return "saved";
       } catch (error) {
+        // Flump could not be reached (the network may be up): kept to send when it answers.
+        if (outbox && cannotReach(error)) {
+          return keep(outbox.outbox, sentAt);
+        }
         const result = isBusyKey(error) ? "failed" : await handleWriteError(error);
         if (result === "failed") {
           // A POST that timed out may still have landed on the server.
@@ -580,7 +591,7 @@ export function useWorkLogWrites(): WorkLogWrites {
         return result;
       }
     },
-    [api, handleWriteError, later, refreshWorkLogs],
+    [api, handleWriteError, later, outbox, refreshWorkLogs],
   );
 
   const update = useCallback(
@@ -593,7 +604,7 @@ export function useWorkLogWrites(): WorkLogWrites {
       // waiting: kept on the phone and sent in turn, never under a local id, never overtaking.
       const queue =
         later ?? (outbox && (isLocalRow(id) || outbox.outbox.waitsFor(id)) ? outbox.outbox : null);
-      if (queue) {
+      const keep = async (into: Outbox): Promise<InvoicingWriteResult> => {
         const current = queryClient
           .getQueryData<Array<AppWorkLogEntry>>(queryKeys.workLogs())
           ?.find((row) => row.id === id);
@@ -602,7 +613,7 @@ export function useWorkLogWrites(): WorkLogWrites {
           return "refused";
         }
         try {
-          await queue.update({
+          await into.update({
             kind: "workLog.update",
             target: id,
             body: parsed.data,
@@ -612,10 +623,14 @@ export function useWorkLogWrites(): WorkLogWrites {
         } catch {
           return "failed";
         }
-        if (!later) {
+        return "saved";
+      };
+      if (queue) {
+        const result = await keep(queue);
+        if (result === "saved" && !later) {
           void queue.flush();
         }
-        return "saved";
+        return result;
       }
       const ifMatch = ifMatchOf(id);
       if (!ifMatch) {
@@ -632,6 +647,11 @@ export function useWorkLogWrites(): WorkLogWrites {
         await refreshWorkLogs();
         return "saved";
       } catch (error) {
+        // Flump could not be reached (the network may be up): kept with the version sent, so a
+        // change whose answer was lost merges as already there.
+        if (outbox && cannotReach(error)) {
+          return keep(outbox.outbox);
+        }
         return failedRefreshes(await handleWriteError(error));
       }
     },

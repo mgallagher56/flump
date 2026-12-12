@@ -44,7 +44,8 @@ import {
   zoneSummarySaved,
 } from "../../copy/pay";
 import { SAVE } from "../../copy/settings";
-import { useOutboxContext } from "../../data/OutboxProvider";
+import { PROFILE_ROW } from "../../data/outbox";
+import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import type { PayProfile } from "../../data/pay";
 import { useProfile, useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -59,6 +60,8 @@ import { createStyles } from "./Pay.styles";
 
 /** The Pay tab sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
+/** What the page is worked out from that a change waiting on this phone can be to. */
+const PAY_ROWS = [PROFILE_ROW];
 
 /** The website pages the Pay tab links to: what the app does not have. */
 export interface PayWebLinks {
@@ -290,6 +293,8 @@ function Ready({
     }
   }, [toast, onMessage]);
   const toasts = useRef(0);
+  // A change to the pay details waiting on this phone: said under the hero and read with it.
+  const notSent = useNotSentNote(PAY_ROWS);
   const edit = offline ? undefined : () => setSheetOpen(true);
   const { state, savedSalary } = page;
 
@@ -310,6 +315,7 @@ function Ready({
         emptyAction={
           edit ? { label: HERO.addSalary, onPress: edit, testID: "pay-hero-action" } : undefined
         }
+        status={notSent}
         testID="pay-hero"
       />
     );
@@ -331,6 +337,7 @@ function Ready({
               ? { label: HERO.addDetails, onPress: edit, testID: "pay-hero-action" }
               : undefined
           }
+          status={notSent}
           testID="pay-hero"
         />
         <KpiStrip items={[salaryCard]} testID="pay-figures" />
@@ -345,6 +352,7 @@ function Ready({
           label={HERO.label}
           value={state.monthly}
           caption={HERO.typed}
+          status={notSent}
           testID="pay-hero"
         />
         <EmptyState
@@ -362,6 +370,7 @@ function Ready({
         state={state}
         taxYear={rates.ratesYear}
         onOpenPayCalculator={onOpenPayCalculator}
+        notSent={notSent}
       />
     );
   }
@@ -424,11 +433,14 @@ function WorkedOut({
   state,
   taxYear,
   onOpenPayCalculator,
+  notSent,
 }: {
   page: PayPage;
   state: WorkedOutState;
   taxYear: string;
   onOpenPayCalculator: (page: PayPage) => void;
+  /** "Not sent yet" while a change to the pay details waits on this phone. */
+  notSent: string | null;
 }) {
   const { strip, loanLeftOutNotice, otherAssumptions, payAfterPension, shareNotTakenHome } = state;
   const v = state.takeHome;
@@ -477,6 +489,7 @@ function WorkedOut({
         estimateLabel={HERO.estimateLabel}
         caption={loanLeftOutNotice ?? HERO.workedOut}
         working={w.takeHome}
+        status={notSent}
         testID="pay-hero"
       />
       <KpiStrip

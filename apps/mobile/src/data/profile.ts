@@ -17,7 +17,8 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
 import { useApi } from "./ApiProvider";
-import { fieldValues, PROFILE_ROW, valuesReplaced } from "./outbox";
+import { cannotReach, fieldValues, PROFILE_ROW, valuesReplaced } from "./outbox";
+import type { Outbox } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 import { writeAnswer } from "./writeAnswer";
@@ -297,13 +298,14 @@ export function useSaveProfile(): SaveProfile {
         // Offline, or with a change to the profile still waiting: kept on the phone (11 December
         // 2026), shown at once, and sent in turn when Flump answers, never overtaking.
         const waiting = later ?? (outbox?.outbox.waitsFor(PROFILE_ROW) ? outbox.outbox : null);
-        if (waiting) {
+        // Kept with the version read, so a change whose answer was lost merges as already there.
+        const keep = async (into: Outbox): Promise<SaveResult> => {
           const parsed = UpdateProfileRequest.safeParse(update);
           if (!parsed.success) {
             return "failed";
           }
           try {
-            await waiting.update({
+            await into.update({
               kind: "profile.update",
               target: PROFILE_ROW,
               body: parsed.data,
@@ -313,10 +315,14 @@ export function useSaveProfile(): SaveProfile {
           } catch {
             return "failed";
           }
-          if (!later) {
+          return "saved";
+        };
+        if (waiting) {
+          const result = await keep(waiting);
+          if (result === "saved" && !later) {
             void waiting.flush();
           }
-          return "saved";
+          return result;
         }
         try {
           const saved = await patchProfile(api, update, current?.updatedAt);
@@ -327,6 +333,10 @@ export function useSaveProfile(): SaveProfile {
           }));
           return "saved";
         } catch (error) {
+          // Flump could not be reached (the network may be up): kept to send when it answers.
+          if (outbox && cannotReach(error)) {
+            return keep(outbox.outbox);
+          }
           if (!isConflict(error)) {
             return "failed";
           }

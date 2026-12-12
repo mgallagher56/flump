@@ -84,6 +84,12 @@ export interface HeroFigureProps {
    * Its "i" is on the small stamp, as a working's is, so every hero's button looks the same.
    */
   explain?: string;
+  /**
+   * A short state line under the figure that names no amount ("Not sent yet" while a change to
+   * what the figure is worked out from waits on this phone). Read with the figure, and shown where
+   * amounts are hidden too.
+   */
+  status?: string | null;
   testID?: string;
 }
 
@@ -118,12 +124,14 @@ export function HeroFigure({
   captionWorking,
   estimateLabel,
   explain,
+  status,
   testID,
 }: HeroFigureProps) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const amountsHidden = useAmountsHidden();
+  const statusTestID = testID ? `${testID}-status` : undefined;
 
   if (loading) {
     const heights = skeletonHeights(theme, fontScale);
@@ -174,6 +182,11 @@ export function HeroFigure({
           <Money value={null} size="lg" color="secondary" />
         )}
         {emptyPrompt ? <Text color="onCardSecondary">{emptyPrompt}</Text> : null}
+        {status ? (
+          <Text textStyle="body.sm" color="onCardSecondary" testID={statusTestID}>
+            {status}
+          </Text>
+        ) : null}
         {emptyAction ? (
           <Button
             label={emptyAction.label}
@@ -196,7 +209,7 @@ export function HeroFigure({
   const line = shownChange ? shownChange.spoken : shownCaption;
   const shownEstimate = known && estimateLabel ? estimateLabel : null;
   const spokenFigure = masked ? HIDE_AMOUNTS.spoken : (text ?? spokenPounds(value, signed));
-  const spoken = [label, shownEstimate, spokenFigure, line].filter(Boolean).join(", ");
+  const spoken = [label, shownEstimate, spokenFigure, line, status].filter(Boolean).join(", ");
   const shownWorking = known && !masked && working ? working : null;
   // The working, when there is one, replaces the free-text explanation (G15), as on a KPI card.
   const shownExplain = known && !shownWorking && explain ? explain : null;
@@ -300,6 +313,15 @@ export function HeroFigure({
             {shownCaption}
           </Text>
         ) : null}
+        {status && !shownCaptionWorking ? (
+          <Text
+            textStyle="body.sm"
+            color={known ? "onHero" : "onCardSecondary"}
+            testID={statusTestID}
+          >
+            {status}
+          </Text>
+        ) : null}
       </View>
       {shownCaptionWorking ? (
         <FigureWorking
@@ -311,6 +333,12 @@ export function HeroFigure({
             {shownCaption}
           </Text>
         </FigureWorking>
+      ) : null}
+      {/* After the caption's working, so the lines keep their order; read with the figure. */}
+      {status && shownCaptionWorking ? (
+        <Text textStyle="body.sm" color="onHero" testID={statusTestID} {...hiddenFromReader}>
+          {status}
+        </Text>
       ) : null}
       {children}
     </>
