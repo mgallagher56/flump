@@ -14,7 +14,7 @@ import { FeatureStatesService } from "../../src/features/feature-states.service"
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, truncateAll } from "./support";
+import { bootAuthzHarness, truncateAll, USER_A } from "./support";
 import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
@@ -55,7 +55,7 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
   const line = { category: "housing", name: "Rent", amount: 900 };
 
   beforeAll(async () => {
-    h = await bootAuthzHarness({ env: { BETA_ADMIN_USER_IDS: "user_A" } });
+    h = await bootAuthzHarness({ env: { BETA_ADMIN_USER_IDS: USER_A } });
   }, 60_000);
 
   afterAll(async () => {
