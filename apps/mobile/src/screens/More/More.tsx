@@ -10,8 +10,7 @@ import { SIGN_OUT } from "../../copy/auth";
 import { appVersionLine, MORE_SETTINGS_HEADING, SEND_FEEDBACK } from "../../copy/navigation";
 import { SETTINGS } from "../../copy/settings";
 import { appVersion } from "../../device/appVersion";
-import { MORE_FOOTER } from "../../navigation/navItems";
-import { moreEntries } from "../../navigation/pageSwitches";
+import { moreEntries, moreFooterEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { DevLinks } from "../DevLinks/DevLinks";
@@ -144,7 +143,7 @@ export function More({
             {MORE_SETTINGS_HEADING}
           </Text>
           <View style={styles.grid} testID="more-footer-grid">
-            {MORE_FOOTER.map((page) => (
+            {moreFooterEntries(barPageKeys).map((page) => (
               <Pressable
                 key={page.key}
                 accessibilityRole="link"

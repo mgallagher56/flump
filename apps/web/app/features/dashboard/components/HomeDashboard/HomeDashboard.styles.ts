@@ -72,7 +72,6 @@ export const noticeLeadLine = cva({
   base: { display: "block", marginBottom: "1" },
 });
 
-/** A small text link to Net worth history, under the check-in row. */
 /** Your accounts and Net worth history, one line under the cards: 16px below them (12px + 4px). */
 export const accountsLinks = cva({
   base: {
@@ -84,7 +83,8 @@ export const accountsLinks = cva({
   },
 });
 
-export const historyLink = cva({
+/** A small text link in that line: Your accounts or Net worth history. */
+export const homeTextLink = cva({
   base: {
     textStyle: "label.sm",
     color: "primary",

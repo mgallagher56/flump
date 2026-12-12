@@ -5,7 +5,8 @@
  * data and functions, so web's `mobileNavParity.test.tsx` runs both over every combination of
  * switchable pages and fails when they drift.
  */
-import { MORE_GROUPS } from "./navItems";
+import { DEFAULT_PHONE_TABS } from "@flump/api-contract";
+import { MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
 
 /** Web's `AppPageKey`: the pages a person can switch on and off. */
@@ -82,7 +83,7 @@ export type MoreEntry =
     };
 
 /** The default middle tab page keys (when `phoneTabs` is null or omitted). */
-const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(["budget", "takeHome", "savings"]);
+const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(DEFAULT_PHONE_TABS);
 
 /** Profile facts beyond `enabledPages` that gate conditional More items. */
 export interface MoreNavFacts {
@@ -168,6 +169,16 @@ export function groupHolding(
     (entry) => entry.kind === "group" && entry.pages.some((page) => page.key === pageKey),
   );
   return group?.key ?? null;
+}
+
+/**
+ * More's footer tiles less any the tab bar already shows, as web's drawer footer leaves out a row
+ * the phone bar shows: Accounts, when the person picked it as a tab.
+ */
+export function moreFooterEntries(
+  barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
+): ReadonlyArray<(typeof MORE_FOOTER)[number]> {
+  return MORE_FOOTER.filter((page) => !barPageKeys.has(page.key));
 }
 
 /**

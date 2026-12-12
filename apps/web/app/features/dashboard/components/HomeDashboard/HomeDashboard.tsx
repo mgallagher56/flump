@@ -64,7 +64,7 @@ import { WorkLogRow } from "../WorkLogRow/WorkLogRow";
 import {
   dashboardHeader,
   accountsLinks,
-  historyLink,
+  homeTextLink,
   housekeepingGroup,
   noticeLeadLine,
   sectionsRegion,
@@ -523,7 +523,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         {hasAccounts ? (
           <div className={accountsLinks()}>
             <Link
-              className={historyLink()}
+              className={homeTextLink()}
               data-testid="home-accounts-link"
               id="home-accounts-link"
               to={ACCOUNTS_ROUTE}
@@ -531,7 +531,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
               Your accounts
             </Link>
             <Link
-              className={historyLink()}
+              className={homeTextLink()}
               data-testid="home-net-worth-history-link"
               id="home-net-worth-history-link"
               to={HISTORY_ROUTE}

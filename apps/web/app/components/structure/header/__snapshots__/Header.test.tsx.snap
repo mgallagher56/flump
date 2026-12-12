@@ -1866,7 +1866,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                 </g>
               </g>
             </svg>
-            Accounts
+            accounts
           </a>
           <div>
             AvatarMenu

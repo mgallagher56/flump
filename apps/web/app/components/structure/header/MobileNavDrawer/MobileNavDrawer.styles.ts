@@ -60,6 +60,11 @@ export const footerGridLink = cva({
       true: { ...navPillCurrent, fontWeight: "bold" },
       false: {},
     },
+    /** Left out where the header or the phone bar already shows the row (`drawerFooterRows`). */
+    hide: {
+      navInline: { _navInline: { display: "none" } },
+      navCollapsed: { _navCollapsed: { display: "none" } },
+    },
   },
 });
 

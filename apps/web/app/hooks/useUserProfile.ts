@@ -65,7 +65,7 @@ export interface UserProfile {
   dashboardWidgetOrder: Array<string>;
   /**
    * The phone bar's three middle tabs (phone tab keys from @flump/api-contract); null = the
-   * default tabs (Accounts, Budget, Pay).
+   * default tabs (Budget, Pay, Savings).
    */
   phoneTabs?: Array<string> | null;
   /**

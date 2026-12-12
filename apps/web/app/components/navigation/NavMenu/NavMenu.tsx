@@ -191,7 +191,7 @@ const NavMenuLink: FC<{
         ? mobileLink({ active: isActive, hide })
         : cx(buttonVariants({ variant: isActive ? "secondary" : "ghost" }), navPillLink())
     }
-    end={to === "/app/accounts" || to === "/"}
+    end={to === "/"}
     to={to}
     onClick={onClick}
   >

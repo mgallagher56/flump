@@ -6,6 +6,7 @@ import AccountsLink from "./AccountsLink";
 // The shared setup swaps NavLink for a stub that is never active; the current-page mark is the
 // behaviour under test, so this file uses the real router.
 vi.unmock("react-router");
+// The shared i18n mock returns the key, so the link reads "accounts" here ("Accounts" in the app).
 
 const renderAt = (path: string) =>
   render(
@@ -19,7 +20,7 @@ const renderAt = (path: string) =>
 describe("AccountsLink", () => {
   it("links to the accounts page by name", () => {
     renderAt("/app/budget");
-    const link = screen.getByRole("link", { name: "Accounts" });
+    const link = screen.getByRole("link", { name: "accounts" });
     expect(link.getAttribute("href")).toBe("/app/accounts");
     expect(link.getAttribute("aria-current")).toBeNull();
   });
@@ -28,7 +29,7 @@ describe("AccountsLink", () => {
     "is the current page on %s",
     (path) => {
       renderAt(path);
-      expect(screen.getByRole("link", { name: "Accounts" }).getAttribute("aria-current")).toBe(
+      expect(screen.getByRole("link", { name: "accounts" }).getAttribute("aria-current")).toBe(
         "page",
       );
     },
@@ -36,6 +37,6 @@ describe("AccountsLink", () => {
 
   it("is not the current page on Home", () => {
     renderAt("/");
-    expect(screen.getByRole("link", { name: "Accounts" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: "accounts" }).getAttribute("aria-current")).toBeNull();
   });
 });
