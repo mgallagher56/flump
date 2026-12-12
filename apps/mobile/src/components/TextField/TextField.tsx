@@ -21,7 +21,10 @@ export interface TextFieldProps {
   inputMode?: TextInputProps["inputMode"];
   /** Defaults to true. */
   editable?: boolean;
-  /** Several lines that grow with the text (a message), starting three lines high. */
+  /**
+   * Several lines that grow with the text (a message), starting three lines high and scrolling
+   * inside the field past four.
+   */
   multiline?: boolean;
   /** The most characters the field takes. */
   maxLength?: number;

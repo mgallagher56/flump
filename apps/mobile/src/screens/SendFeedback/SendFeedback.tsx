@@ -87,7 +87,7 @@ export function SendFeedback({
   };
 
   return (
-    <Screen edges={["right", "left", "bottom"]} testID="send-feedback">
+    <Screen edges={["right", "left", "bottom"]} keyboardAware testID="send-feedback">
       <SendFeedbackForm
         status={status}
         error={error}

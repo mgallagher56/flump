@@ -15,9 +15,9 @@ describe("run-ios-flows.sh", () => {
     const { result, calls } = runIos({ themes: "light dark" });
     expect(result.status).toBe(0);
     const flows = flowCalls(calls);
-    // Forty-two flows in each theme, as run-android-flows.sets.test.ts counts them.
-    expect(flows.filter((c) => c.endsWith(" light"))).toHaveLength(42);
-    expect(flows.filter((c) => c.endsWith(" dark"))).toHaveLength(42);
+    // Forty-three flows in each theme, as run-android-flows.sets.test.ts counts them.
+    expect(flows.filter((c) => c.endsWith(" light"))).toHaveLength(43);
+    expect(flows.filter((c) => c.endsWith(" dark"))).toHaveLength(43);
     for (const flow of flows) {
       const before = calls.slice(0, calls.indexOf(flow));
       const lastStop = before.lastIndexOf(`xcrun simctl terminate ${BOOTED} app.flump.mobile`);
@@ -102,7 +102,7 @@ describe("run-ios-flows.sh", () => {
     const { result, calls } = runIos({ failFlow: "not-invited" });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Flow not-invited failed in light");
-    expect(flowCalls(calls)).toHaveLength(42);
+    expect(flowCalls(calls)).toHaveLength(43);
   });
 
   it("runs the smoke set or a list of flows, and fails on a missing screenshot", () => {

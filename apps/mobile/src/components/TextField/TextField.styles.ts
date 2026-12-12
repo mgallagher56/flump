@@ -35,9 +35,12 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["density.controlPadY"],
       color: theme.colors["text.primary"],
     },
-    // Three lines' worth of room to start, the text at the top; it grows with what is typed.
+    // Three lines' worth of room to start, the text at the top; it grows with what is typed up to
+    // four, then scrolls inside itself, so a long note never pushes its form's buttons under the
+    // keyboard (Send feedback, iPhone device check, 12 Dec 2026).
     multilineInput: {
       minHeight: theme.sizes["control.lg"] * 3,
+      maxHeight: theme.sizes["control.lg"] * 4,
       textAlignVertical: "top",
     },
   });
