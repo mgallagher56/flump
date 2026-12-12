@@ -6,7 +6,8 @@ const BAR_HEIGHT = 8;
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    base: { gap: theme.spacing["3"] },
+    // Grows to its row's height beside a taller card in a wide page's goal grid; no effect stacked.
+    base: { gap: theme.spacing["3"], flexGrow: 1 },
     header: { gap: theme.spacing["1"] },
     lines: { gap: theme.spacing["1"] },
     // The fill and the rest share the track by flex, so no width is worked out here.

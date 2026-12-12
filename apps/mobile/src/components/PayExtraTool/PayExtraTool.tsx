@@ -21,6 +21,7 @@ import { DataList } from "../DataList/DataList";
 import { FormField } from "../FormField/FormField";
 import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList/OptionList";
+import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { Text } from "../Text/Text";
 import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
 import { createStyles } from "./PayExtraTool.styles";
@@ -61,7 +62,8 @@ function monthLabel(offset: number, today: Date): string {
  * Web's "Pay extra each month" (E12 S11), with a typed amount in place of the slider and web's
  * yearly table and summary sentence in place of its chart: the extra payment, the payoff order,
  * the change as the outcome (a prompt at £0, since the debt-free date is in the strip above), one
- * supporting row, and the table behind "Show data". Every figure is the engine's
+ * supporting row, and the table behind "Show data". On a wide page the extra payment sits beside
+ * the rest, as web's `SimulatorSplitLayout` (tablet plan, piece 3). Every figure is the engine's
  * (`selectPayExtra`); it reads and writes scenario state only, never saved data.
  */
 export function PayExtraTool({
@@ -107,8 +109,11 @@ export function PayExtraTool({
     ? payExtraSummary(payExtra.active.months, payExtra.active.totalInterest, active.label)
     : PAY_EXTRA.summaryNotPaid;
 
-  return (
-    <View style={styles.base} testID={testID}>
+  // Web's split: the extra payment and its left-over help on the left, the payoff order, the
+  // outcome and the table on the right on a wide page; stacked 16 apart, as before, anywhere else.
+  // One tree, so the typed figure and an open table stay as the tablet turns.
+  const controls = (
+    <>
       <FormField
         label={PAY_EXTRA.extra}
         hint={PAY_EXTRA.extraInfo}
@@ -151,6 +156,10 @@ export function PayExtraTool({
           {monthlySurplusLeavesOut}
         </Text>
       ) : null}
+    </>
+  );
+  const results = (
+    <>
       <OptionList
         label={PAY_EXTRA.order}
         hint={payExtra.sameResult ? PAY_EXTRA.sameResult : active.hint}
@@ -225,6 +234,7 @@ export function PayExtraTool({
           />
         </CollapsibleDrawer>
       </View>
-    </View>
+    </>
   );
+  return <SimulatorSplitLayout controls={controls} results={results} testID={testID} />;
 }

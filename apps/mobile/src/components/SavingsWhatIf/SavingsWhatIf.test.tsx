@@ -4,9 +4,11 @@ import {
   selectSavingsForecast,
 } from "@flump/finance-engine/savings";
 import type { DepositTimelineValues, SavingsForecastValues } from "@flump/finance-engine/savings";
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import type { ChartFigureProps } from "../ChartFigure/ChartFigure";
 import { SavingsWhatIf } from "./SavingsWhatIf";
@@ -70,6 +72,17 @@ function StatefulSavingsWhatIf({
     />
   );
 }
+
+const whatIfAt = (width: number | null, initialTool: SavingsTool = "forecast") => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider
+      value={width === null ? NARROW_PAGE_LAYOUT : pageLayoutFor("wide", width, 40)}
+    >
+      <StatefulSavingsWhatIf initialTool={initialTool} />
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
+const splitStyle = (id: string) => viewStyle(screen.getByTestId(id).props.style);
 
 describe("SavingsWhatIf", () => {
   it("How it could grow: web's typed fields, the result, the chart and its data", async () => {
@@ -253,5 +266,50 @@ describe("SavingsWhatIf", () => {
     } finally {
       mockChartHidden = false;
     }
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("Grow: the fields beside the outcome from 840; stacked 12 apart under it, as before", async () => {
+      await render(whatIfAt(839));
+      expect(splitStyle("savings-what-if-grow").flexDirection).toBeUndefined();
+      expect(splitStyle("savings-what-if-grow").gap).toBe(12);
+      expect(splitStyle("savings-what-if-grow-controls").gap).toBe(12);
+      await screen.rerender(whatIfAt(840));
+      expect(splitStyle("savings-what-if-grow")).toMatchObject({ flexDirection: "row", gap: 24 });
+      const controls = within(screen.getByTestId("savings-what-if-grow-controls"));
+      expect(controls.getByLabelText("Monthly amount")).toBeOnTheScreen();
+      expect(controls.getByLabelText("Years ahead")).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("savings-what-if-grow-results")).getByTestId(
+          "savings-what-if-grow-outcome",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("Target: the two fields beside the outcome from 840", async () => {
+      await render(whatIfAt(null, "deposit"));
+      expect(splitStyle("savings-what-if-target").flexDirection).toBeUndefined();
+      expect(splitStyle("savings-what-if-target").gap).toBe(12);
+      await screen.rerender(whatIfAt(840, "deposit"));
+      expect(splitStyle("savings-what-if-target").flexDirection).toBe("row");
+      expect(
+        within(screen.getByTestId("savings-what-if-target-results")).getByTestId(
+          "savings-what-if-target-outcome",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("keeps a typed figure in the same field as the page turns across 840", async () => {
+      await render(whatIfAt(840));
+      const field = screen.getByTestId("savings-what-if-grow-monthly");
+      await fireEvent.changeText(field, "450");
+      const outcome = screen.getByTestId("savings-what-if-grow-outcome").props.children;
+      await screen.rerender(whatIfAt(839));
+      expect(screen.getByTestId("savings-what-if-grow-monthly")).toBe(field);
+      expect(field).toHaveDisplayValue("450");
+      expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe(outcome);
+      await screen.rerender(whatIfAt(840));
+      expect(screen.getByTestId("savings-what-if-grow-monthly")).toBe(field);
+    });
   });
 });

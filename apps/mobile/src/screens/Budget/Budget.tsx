@@ -192,7 +192,7 @@ export function Budget({
     return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
-    <Screen edges={TAB_EDGES} testID="budget" onRefresh={onRefresh} ref={screenRef}>
+    <Screen edges={TAB_EDGES} column="wide" testID="budget" onRefresh={onRefresh} ref={screenRef}>
       {/* The title is the header's page title (AppHeader); its line opens the page. */}
       <Text color="secondary">{BUDGET.subtitle}</Text>
       <Body

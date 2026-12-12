@@ -4,6 +4,5 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     base: { gap: theme.spacing["3"] },
-    list: { gap: theme.spacing["3"] },
     action: { alignSelf: "flex-start" },
   });

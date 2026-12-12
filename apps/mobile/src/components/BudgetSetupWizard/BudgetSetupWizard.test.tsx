@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { doubleTap } from "../../testing/doubleTap";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetSetupWizard } from "./BudgetSetupWizard";
@@ -35,6 +36,16 @@ const names = (fn: jest.Mock<ReturnType<AddEntry>, Parameters<AddEntry>>) =>
   fn.mock.calls.map(([entry]) => entry.name);
 
 describe("BudgetSetupWizard", () => {
+  it("keeps to web's 720 in the middle, so a wide page's steps stay one column", async () => {
+    const { props, ui } = setup();
+    await render(ui(props));
+    expect(viewStyle(screen.getByTestId("budget-wizard").props.style)).toMatchObject({
+      alignSelf: "center",
+      width: "100%",
+      maxWidth: 720,
+    });
+  });
+
   it("setup: the welcome, then the choice; adding puts in every common item with no amount", async () => {
     const { props, ui, onAddEntry } = setup();
     await render(ui(props));

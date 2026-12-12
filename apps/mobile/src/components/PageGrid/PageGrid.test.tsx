@@ -44,6 +44,26 @@ function LayoutProbe({ id }: { id: string }) {
 }
 
 describe("PageGrid", () => {
+  it("with gap 3: 12 down the phone's column, and 12 between rows and cells on a wide page", async () => {
+    await draw(pageGridStates.closeGap, null);
+    expect(viewStyle(screen.getByTestId("page-grid").props.style)).toMatchObject({ gap: 12 });
+    await screen.rerender(
+      <ThemeProvider scheme="light">
+        <PageLayoutContext.Provider value={pageLayoutFor("wide", 840, 40)}>
+          <PageGrid {...pageGridStates.closeGap} />
+        </PageLayoutContext.Provider>
+      </ThemeProvider>,
+    );
+    expect(viewStyle(screen.getByTestId("page-grid").props.style)).toMatchObject({ gap: 12 });
+    expect(viewStyle(screen.getByTestId("page-grid-row-0").props.style)).toMatchObject({
+      flexDirection: "row",
+      gap: 12,
+    });
+    // Three cards, odd rule off: the last keeps a cell's width beside an empty share.
+    expect(rows()).toEqual([["card-Card 1", "card-Card 2"], ["card-Card 3"]]);
+    expect(empties(1)).toBe(1);
+  });
+
   it("on a phone (no wide page) is one column with the page's gap, in order", async () => {
     await draw(pageGridStates.twoAcross, null);
     expect(screen.queryAllByTestId(/^page-grid-row-/)).toHaveLength(0);

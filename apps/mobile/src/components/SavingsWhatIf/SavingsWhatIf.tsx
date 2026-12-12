@@ -33,6 +33,7 @@ import { InfoTip } from "../InfoTip/InfoTip";
 import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList/OptionList";
 import { PercentInput } from "../PercentInput/PercentInput";
+import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
@@ -138,8 +139,10 @@ function Grow({
     [result.points],
   );
   const goal = goalSentence(forecast.goal, forecast.goalSearchYears);
-  return (
-    <View style={styles.panel} testID={testID}>
+  // Web's `SavingsForecast` split: the fields and options on the left, the outcome, chart and data
+  // on the right on a wide page; stacked 12 apart, as before, anywhere else. One tree throughout.
+  const controls = (
+    <>
       <FormField
         label={FORECAST.monthly}
         hint={FORECAST.monthlyHint}
@@ -219,79 +222,76 @@ function Grow({
           </FormField>
         </View>
       </CollapsibleDrawer>
-      {result.flat ? (
-        <Text color="secondary" testID={`${testID}-prompt`}>
-          {FORECAST.prompt}
-        </Text>
-      ) : (
-        <>
-          <View
-            accessible
-            accessibilityLabel={[
-              estimatedBalanceIn(values.years),
-              formatEstimate(result.final),
-              goal,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            style={styles.result}
-            testID={`${testID}-result`}
-          >
-            <Text textStyle="label.md" color="secondary">
-              {estimatedBalanceIn(values.years)}
-            </Text>
-            <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
-              {formatEstimate(result.final)}
-            </Text>
-            {goal ? (
-              <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-goal-line`}>
-                {goal}
-              </Text>
-            ) : null}
-          </View>
-          <ChartFigure
-            points={fractions.map((fraction) => ({ fraction, carried: false }))}
-            title={FORECAST.chartTitle}
-            summary={forecastChartSummary(values.todaysMoney)}
-            endLabel={inYears(values.years)}
-            testID={`${testID}-chart`}
-          />
-          <CollapsibleDrawer
-            label={SHOW_DATA.show}
-            openLabel={SHOW_DATA.hide}
-            testID={`${testID}-data`}
-          >
-            <View style={styles.panel}>
-              <DataList
-                rows={[
-                  {
-                    id: "paid-in",
-                    label: FORECAST.paidIn,
-                    figure: formatWholePounds(result.paidIn),
-                  },
-                  {
-                    id: "interest",
-                    label: FORECAST.interest,
-                    figure: formatEstimate(result.interest),
-                  },
-                ]}
-                testID={`${testID}-split`}
-              />
-              <DataList
-                caption={FORECAST.tableCaption}
-                rows={result.points.map((p) => ({
-                  id: String(p.year),
-                  label: String(startYear + p.year),
-                  figure: formatWholePounds(p.balance),
-                }))}
-                testID={`${testID}-table`}
-              />
-            </View>
-          </CollapsibleDrawer>
-        </>
-      )}
-    </View>
+    </>
   );
+  const results = result.flat ? (
+    <Text color="secondary" testID={`${testID}-prompt`}>
+      {FORECAST.prompt}
+    </Text>
+  ) : (
+    <>
+      <View
+        accessible
+        accessibilityLabel={[estimatedBalanceIn(values.years), formatEstimate(result.final), goal]
+          .filter(Boolean)
+          .join(", ")}
+        style={styles.result}
+        testID={`${testID}-result`}
+      >
+        <Text textStyle="label.md" color="secondary">
+          {estimatedBalanceIn(values.years)}
+        </Text>
+        <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
+          {formatEstimate(result.final)}
+        </Text>
+        {goal ? (
+          <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-goal-line`}>
+            {goal}
+          </Text>
+        ) : null}
+      </View>
+      <ChartFigure
+        points={fractions.map((fraction) => ({ fraction, carried: false }))}
+        title={FORECAST.chartTitle}
+        summary={forecastChartSummary(values.todaysMoney)}
+        endLabel={inYears(values.years)}
+        testID={`${testID}-chart`}
+      />
+      <CollapsibleDrawer
+        label={SHOW_DATA.show}
+        openLabel={SHOW_DATA.hide}
+        testID={`${testID}-data`}
+      >
+        <View style={styles.panel}>
+          <DataList
+            rows={[
+              {
+                id: "paid-in",
+                label: FORECAST.paidIn,
+                figure: formatWholePounds(result.paidIn),
+              },
+              {
+                id: "interest",
+                label: FORECAST.interest,
+                figure: formatEstimate(result.interest),
+              },
+            ]}
+            testID={`${testID}-split`}
+          />
+          <DataList
+            caption={FORECAST.tableCaption}
+            rows={result.points.map((p) => ({
+              id: String(p.year),
+              label: String(startYear + p.year),
+              figure: formatWholePounds(p.balance),
+            }))}
+            testID={`${testID}-table`}
+          />
+        </View>
+      </CollapsibleDrawer>
+    </>
+  );
+  return <SimulatorSplitLayout controls={controls} results={results} gap="3" testID={testID} />;
 }
 
 function Target({
@@ -309,8 +309,10 @@ function Target({
   });
   const handleTarget = (field: TargetField) =>
     unreadable.read(field, (value) => onDepositChange(field, value));
-  return (
-    <View style={styles.panel} testID={testID}>
+  // Web's `DepositTimeline` split: the two fields on the left, the outcome on the right on a wide
+  // page; stacked 12 apart, as before, anywhere else.
+  const controls = (
+    <>
       <FormField
         label={DEPOSIT.target}
         error={unreadable.has("targetDeposit") ? unreadableError("money") : null}
@@ -333,40 +335,42 @@ function Target({
           testID={`${testID}-monthly`}
         />
       </FormField>
-      {deposit.kind === "months" ? (
-        <View
-          accessible
-          accessibilityLabel={[
-            DEPOSIT.outcomeLabel,
-            formatSavingsDuration(deposit.months),
-            reachedBy ? `${DEPOSIT.reachedBy} ${reachedByLabel(reachedBy)}` : null,
-            stillToSave(deposit.stillToSave),
-          ]
-            .filter(Boolean)
-            .join(", ")}
-          style={styles.result}
-          testID={`${testID}-result`}
-        >
-          <Text textStyle="label.md" color="secondary">
-            {DEPOSIT.outcomeLabel}
-          </Text>
-          <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
-            {formatSavingsDuration(deposit.months)}
-          </Text>
-          {reachedBy ? (
-            <Text tabular testID={`${testID}-reached-by`}>
-              {`${DEPOSIT.reachedBy}: ${reachedByLabel(reachedBy)}`}
-            </Text>
-          ) : null}
-          <Text textStyle="body.sm" color="secondary" tabular>
-            {stillToSave(deposit.stillToSave)}
-          </Text>
-        </View>
-      ) : (
-        <Text color="secondary" testID={`${testID}-outcome`}>
-          {depositOutcomeText(deposit)}
-        </Text>
-      )}
-    </View>
+    </>
   );
+  const results =
+    deposit.kind === "months" ? (
+      <View
+        accessible
+        accessibilityLabel={[
+          DEPOSIT.outcomeLabel,
+          formatSavingsDuration(deposit.months),
+          reachedBy ? `${DEPOSIT.reachedBy} ${reachedByLabel(reachedBy)}` : null,
+          stillToSave(deposit.stillToSave),
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        style={styles.result}
+        testID={`${testID}-result`}
+      >
+        <Text textStyle="label.md" color="secondary">
+          {DEPOSIT.outcomeLabel}
+        </Text>
+        <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
+          {formatSavingsDuration(deposit.months)}
+        </Text>
+        {reachedBy ? (
+          <Text tabular testID={`${testID}-reached-by`}>
+            {`${DEPOSIT.reachedBy}: ${reachedByLabel(reachedBy)}`}
+          </Text>
+        ) : null}
+        <Text textStyle="body.sm" color="secondary" tabular>
+          {stillToSave(deposit.stillToSave)}
+        </Text>
+      </View>
+    ) : (
+      <Text color="secondary" testID={`${testID}-outcome`}>
+        {depositOutcomeText(deposit)}
+      </Text>
+    );
+  return <SimulatorSplitLayout controls={controls} results={results} gap="3" testID={testID} />;
 }

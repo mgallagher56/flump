@@ -139,7 +139,7 @@ export function Pay({
     return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
-    <Screen edges={TAB_EDGES} testID="pay" onRefresh={onRefresh} ref={screenRef}>
+    <Screen edges={TAB_EDGES} column="wide" testID="pay" onRefresh={onRefresh} ref={screenRef}>
       {/* The title is the header's page title (AppHeader). */}
       <Text color="secondary">{PAY.description}</Text>
       <Body

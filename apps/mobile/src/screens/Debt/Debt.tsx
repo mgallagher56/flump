@@ -115,7 +115,7 @@ export function Debt({
   }
   const hasDebts = data.status === "ready" && data.page.hasDebts;
   return (
-    <Screen edges={EDGES} testID="debt" onRefresh={onRefresh} scrollRef={jump.scroll}>
+    <Screen edges={EDGES} column="wide" testID="debt" onRefresh={onRefresh} scrollRef={jump.scroll}>
       {/* The title is the header's page title. With no debts the empty state explains, as web's. */}
       {hasDebts ? <Text color="secondary">{DEBT.description}</Text> : null}
       <Body
@@ -315,6 +315,8 @@ function Ready({
           {PROMO_REVERT_ASSUMED_LINE}
         </Text>
       ) : null}
+      {/* Its y is the jump's scroll offset, so it stays a direct child of the page's content on a
+          wide page too (never in a grid or split, whose y would be the cell's). */}
       <View
         testID="debt-list-section"
         onLayout={(e) => {

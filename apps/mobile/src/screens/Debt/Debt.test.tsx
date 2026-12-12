@@ -1,5 +1,5 @@
 import { dark, light } from "@flump/tokens/native";
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
@@ -8,6 +8,8 @@ import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
+import { layOutScreen } from "../../testing/pageWidth";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Debt } from "./Debt";
 
@@ -41,6 +43,8 @@ async function debt(
   return { ...props, probe };
 }
 
+/** "row" where the node with this test id is side by side (a wide page), else stacked. */
+const flow = (id: string) => viewStyle(screen.getByTestId(id).props.style).flexDirection;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
@@ -483,6 +487,78 @@ describe("Debt", () => {
       // lucide's triangle-alert and circle-alert paths: neither is in the app's shapes, nor here.
       expect(json).not.toContain("m21.73 18-8-14");
       expect(json).not.toContain('"x1":"12","x2":"12","y1":"8","y2":"12"');
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    // The focus spies of an earlier test are still in place: start each count from nothing.
+    beforeEach(() => jest.restoreAllMocks());
+
+    it("from 840 the extra payment sits beside the outcome; Your debts stays full width", async () => {
+      await debt(fakeApi(routes(ownerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await user().press(screen.getByTestId("debt-what-if-toggle"));
+      await layOutScreen("debt", 839);
+      expect(flow("pay-extra")).toBeUndefined();
+      await layOutScreen("debt", 840);
+      expect(flow("pay-extra")).toBe("row");
+      expect(
+        within(screen.getByTestId("pay-extra-controls")).getByTestId("pay-extra-extra"),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("pay-extra-results")).getByTestId("pay-extra-result"),
+      ).toBeOnTheScreen();
+      // "Your debts" is outside the zone, a direct part of the page.
+      expect(within(screen.getByTestId("debt-what-if")).queryByTestId("debt-list")).toBeNull();
+    });
+
+    it("keeps the typed extra as the tablet turns across 840", async () => {
+      await debt(fakeApi(routes(ownerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await layOutScreen("debt", 1024);
+      await user().press(screen.getByTestId("debt-what-if-toggle"));
+      const input = screen.getByTestId("pay-extra-extra");
+      await fireEvent.changeText(input, "100");
+      await layOutScreen("debt", 839);
+      expect(flow("pay-extra")).toBeUndefined();
+      expect(screen.getByTestId("pay-extra-extra")).toBe(input);
+      expect(input).toHaveDisplayValue("100");
+      await layOutScreen("debt", 840);
+      expect(screen.getByTestId("pay-extra-extra")).toBe(input);
+      expect(input).toHaveDisplayValue("100");
+    });
+
+    it("on a wide page Update your details still scrolls to Your debts and focuses its heading", async () => {
+      const focus = jest
+        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
+        .mockImplementation(() => {});
+      const focusEvent = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      await debt(fakeApi(routes(ownerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await layOutScreen("debt", 1024);
+      // The list is a child of the scroll content itself, so its layout y is the scroll offset.
+      const section = screen.getByTestId("debt-list-section");
+      const around: Array<string> = [];
+      for (let node = section.parent; node; node = node.parent) {
+        const id = node.props.testID;
+        if (typeof id === "string") {
+          around.push(id);
+        }
+      }
+      expect(around.filter((id) => /split|page-grid|-row/.test(id))).toEqual([]);
+      await fireEvent(section, "layout", {
+        nativeEvent: { layout: { x: 0, y: 512, width: 944, height: 300 } },
+      });
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      await user().press(screen.getByTestId("debt-what-if-toggle"));
+      expect(flow("pay-extra")).toBe("row");
+      focus.mockClear();
+      focusEvent.mockClear();
+      await user().press(screen.getByRole("button", { name: "Update your details" }));
+      expect(scrollTo).toHaveBeenCalledWith({ y: 512, animated: false });
+      expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(1);
     });
   });
 });

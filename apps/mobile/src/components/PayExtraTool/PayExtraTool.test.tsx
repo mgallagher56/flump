@@ -1,7 +1,9 @@
 import { compareAvalancheAndSnowball } from "@flump/finance-engine/debt";
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PayExtraTool } from "./PayExtraTool";
 import type { PayExtraToolProps } from "./PayExtraTool";
@@ -25,6 +27,17 @@ function StatefulPayExtra() {
     />
   );
 }
+
+const payExtraAt = (width: number | null) => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider
+      value={width === null ? NARROW_PAGE_LAYOUT : pageLayoutFor("wide", width, 40)}
+    >
+      <StatefulPayExtra />
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
+const payExtraFlow = () => viewStyle(screen.getByTestId("pay-extra").props.style).flexDirection;
 
 describe("PayExtraTool", () => {
   it("at £0: the prompt in place of a change, and the interest at minimum payments", async () => {
@@ -141,5 +154,41 @@ describe("PayExtraTool", () => {
 
   it.each(Object.entries(payExtraToolStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<PayExtraTool {...props} />);
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("from 840 the extra payment sits beside the order, outcome and table; stacked 16 apart under it", async () => {
+      await render(payExtraAt(null));
+      expect(payExtraFlow()).toBeUndefined();
+      expect(viewStyle(screen.getByTestId("pay-extra").props.style).gap).toBe(16);
+      await screen.rerender(payExtraAt(839));
+      expect(payExtraFlow()).toBeUndefined();
+      await screen.rerender(payExtraAt(840));
+      expect(payExtraFlow()).toBe("row");
+      const controls = within(screen.getByTestId("pay-extra-controls"));
+      expect(controls.getByTestId("pay-extra-extra")).toBeOnTheScreen();
+      expect(controls.queryByTestId("pay-extra-order")).toBeNull();
+      const results = within(screen.getByTestId("pay-extra-results"));
+      expect(results.getByTestId("pay-extra-order")).toBeOnTheScreen();
+      expect(results.getByTestId("pay-extra-result")).toBeOnTheScreen();
+      expect(results.getByTestId("pay-extra-summary")).toBeOnTheScreen();
+    });
+
+    it("keeps the typed extra and the open table as the page turns across 840", async () => {
+      await render(payExtraAt(839));
+      const input = screen.getByTestId("pay-extra-extra");
+      await fireEvent.changeText(input, "100");
+      await userEvent.setup().press(screen.getByRole("button", { name: "Show data" }));
+      expect(screen.getByTestId("pay-extra-table")).toBeOnTheScreen();
+      await screen.rerender(payExtraAt(840));
+      expect(payExtraFlow()).toBe("row");
+      expect(screen.getByTestId("pay-extra-extra")).toBe(input);
+      expect(input).toHaveDisplayValue("100");
+      expect(screen.getByText("Debt-free 10 months sooner")).toBeOnTheScreen();
+      expect(screen.getByTestId("pay-extra-table")).toBeOnTheScreen();
+      await screen.rerender(payExtraAt(839));
+      expect(screen.getByTestId("pay-extra-extra")).toBe(input);
+      expect(screen.getByTestId("pay-extra-table")).toBeOnTheScreen();
+    });
   });
 });

@@ -8,6 +8,7 @@ import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { DataList } from "../DataList/DataList";
 import { FormField } from "../FormField/FormField";
 import { formatSignedPounds, Money, spokenPounds } from "../Money/Money";
+import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { Text } from "../Text/Text";
 import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
 import { createStyles } from "./PayChangeTool.styles";
@@ -43,7 +44,8 @@ const signedRow = (id: string, label: string, value: number) => ({
  * Web's "Change your pay": one input and one outcome, with a typed amount in place of web's
  * slider (a minus for less pay), then what changes each month from the engine's parts. The
  * outcome is the engine's (`selectPayChange`), shown with its sign ("+£283 a month") and read as
- * one item with its label. It holds scenario state only: nothing here is saved or sent.
+ * one item with its label. On a wide page the input sits beside the outcome (web's split). It holds
+ * scenario state only: nothing here is saved or sent.
  */
 export function PayChangeTool({
   change,
@@ -66,30 +68,34 @@ export function PayChangeTool({
         signedRow("takeHome", PAY_PART_LABELS.takeHome, payChange.parts.takeHome),
       ]
     : [];
-  return (
-    <View style={styles.base} testID={testID}>
-      <FormField
-        label={PAY_CHANGE.label}
-        hint={PAY_CHANGE.hint}
-        error={unreadable.has("change") ? unreadableError("money") : null}
-      >
-        <CurrencyInput
-          value={change}
-          allowNegative
-          // Held inside the range once focus leaves, never mid-typing: the engine holds the
-          // figure it works out meanwhile (`selectPayChange`), and the outcome says so.
-          holdOnBlur={(value) => Math.min(PAY_CHANGE_MAX, Math.max(min, value))}
-          onValueChange={(value, text) => {
-            // A lone minus is a fall on its way, not words that cannot be read.
-            if (LONE_MINUS.test(text)) {
-              return;
-            }
-            read(value, text);
-          }}
-          accessibilityLabel={PAY_CHANGE.label}
-          testID={`${testID}-amount`}
-        />
-      </FormField>
+  // Web's `PayChangeTool` split: the input on the left, the outcome and its parts on the right on
+  // a wide page; stacked 16 apart, as before, anywhere else. One tree, so the field keeps its words.
+  const controls = (
+    <FormField
+      label={PAY_CHANGE.label}
+      hint={PAY_CHANGE.hint}
+      error={unreadable.has("change") ? unreadableError("money") : null}
+    >
+      <CurrencyInput
+        value={change}
+        allowNegative
+        // Held inside the range once focus leaves, never mid-typing: the engine holds the
+        // figure it works out meanwhile (`selectPayChange`), and the outcome says so.
+        holdOnBlur={(value) => Math.min(PAY_CHANGE_MAX, Math.max(min, value))}
+        onValueChange={(value, text) => {
+          // A lone minus is a fall on its way, not words that cannot be read.
+          if (LONE_MINUS.test(text)) {
+            return;
+          }
+          read(value, text);
+        }}
+        accessibilityLabel={PAY_CHANGE.label}
+        testID={`${testID}-amount`}
+      />
+    </FormField>
+  );
+  const results = (
+    <>
       <View
         accessible
         accessibilityLabel={`${PAY_CHANGE.result}, ${spokenPounds(monthly, true)} ${PAY_CHANGE.unit}`}
@@ -107,6 +113,7 @@ export function PayChangeTool({
       {rows.length > 0 ? (
         <DataList caption={PAY_CHANGE.partsHeading} rows={rows} testID={`${testID}-parts`} />
       ) : null}
-    </View>
+    </>
   );
+  return <SimulatorSplitLayout controls={controls} results={results} testID={testID} />;
 }

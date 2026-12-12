@@ -1,5 +1,5 @@
 import { etagFor } from "@flump/api-contract";
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
@@ -20,8 +20,10 @@ import { bodyField, savedFrom } from "../../testing/bodies";
 import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
+import { layOutScreen } from "../../testing/pageWidth";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
+import { viewStyle } from "../../testing/styles";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { Budget } from "./Budget";
 import type { BudgetProps, BudgetWebLinks } from "./Budget";
@@ -73,6 +75,8 @@ async function budget(
   };
 }
 
+/** "row" where the node with this test id is side by side (a wide page), else stacked. */
+const flow = (id: string) => viewStyle(screen.getByTestId(id).props.style).flexDirection;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 /** Lets every read answer and the screen hear of it, inside act. */
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
@@ -81,6 +85,11 @@ const HERO = /^Left over each month, £125, /;
 const MONEY_LASTS = "How long your money lasts";
 /** Opens "How long your money lasts", closed by default (collapsible sections, choice B). */
 const openMoneyLasts = () => user().press(screen.getByRole("button", { name: MONEY_LASTS }));
+/** Opens the runway what-if inside it. */
+const openRunway = () =>
+  user().press(
+    screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
+  );
 
 /** Every test id on screen, in the order a screen reader meets them. */
 function testIdsInOrder(): Array<string> {
@@ -1156,6 +1165,60 @@ describe("Budget", () => {
     // 2,085 - 950 = 1,135.
     expect(await screen.findByLabelText(/^Left over each month, £1,135, /)).toBeOnTheScreen();
     expect(RENTER_FACTS.monthlyTakeHome).toBe(2085);
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("from 840 the result card sits beside what it counts and the runway splits; under it, today's column", async () => {
+      await budget(fakeApi(routes(renterHousehold())));
+      await screen.findByLabelText(HERO);
+      await openMoneyLasts();
+      await openRunway();
+      await layOutScreen("budget", 839);
+      expect(flow("breathing-room-row")).toBeUndefined();
+      expect(flow("runway-split")).toBeUndefined();
+      await layOutScreen("budget", 840);
+      expect(flow("breathing-room-row")).toBe("row");
+      expect(flow("runway-split")).toBe("row");
+      // The inputs on the left, the outcome and its options on the right.
+      expect(
+        within(screen.getByTestId("runway-split-controls")).getByTestId("runway-lump"),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("runway-split-results")).getByTestId("runway-outcome"),
+      ).toBeOnTheScreen();
+      // The category list stays full width, outside the row.
+      expect(
+        within(screen.getByTestId("breathing-room-row")).queryByTestId("budget-categories"),
+      ).toBeNull();
+      expect(screen.getByTestId("budget-categories")).toBeOnTheScreen();
+    });
+
+    it("keeps typed what-if figures and the open options as the tablet turns across 840", async () => {
+      await budget(fakeApi(routes(renterHousehold())));
+      await screen.findByLabelText(HERO);
+      await layOutScreen("budget", 839);
+      await openMoneyLasts();
+      await openRunway();
+      const lump = screen.getByTestId("runway-lump");
+      await fireEvent.changeText(lump, "5000");
+      await settle();
+      await user().press(
+        screen.getByRole("button", { name: "Accounts and income in this illustration" }),
+      );
+      const outcome = screen.getByTestId("runway-outcome").props.children;
+      await layOutScreen("budget", 840);
+      expect(flow("runway-split")).toBe("row");
+      expect(screen.getByTestId("runway-lump")).toBe(lump);
+      expect(lump).toHaveDisplayValue("5000");
+      expect(screen.getByTestId("runway-outcome").props.children).toBe(outcome);
+      expect(
+        screen.getByRole("button", { name: "Accounts and income in this illustration" }).props
+          .accessibilityState,
+      ).toMatchObject({ expanded: true });
+      await layOutScreen("budget", 839);
+      expect(screen.getByTestId("runway-lump")).toBe(lump);
+      expect(lump).toHaveDisplayValue("5000");
+    });
   });
 });
 

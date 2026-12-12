@@ -84,6 +84,23 @@ describe("SimulatorSplitLayout", () => {
     expect(screen.getByTestId("probe").props.children).toBe("false");
   });
 
+  it("with no results the controls keep the page's layout, so a tool inside can split itself", async () => {
+    await render(tree({ controls: <Probe /> }, 1024));
+    expect(screen.getByTestId("probe").props.children).toBe("true");
+    await screen.rerender(tree({ controls: <Probe /> }, 839));
+    expect(screen.getByTestId("probe").props.children).toBe("false");
+  });
+
+  it("with gap 3: 12 apart stacked and down each column, 24 apart side by side", async () => {
+    await render(tree(simulatorSplitLayoutStates.closeGap, null));
+    expect(style("simulator-split")).toMatchObject({ gap: 12 });
+    expect(style("simulator-split-controls")).toMatchObject({ gap: 12 });
+    expect(style("simulator-split-results")).toMatchObject({ gap: 12 });
+    await screen.rerender(tree(simulatorSplitLayoutStates.closeGap, 840));
+    expect(style("simulator-split")).toMatchObject({ flexDirection: "row", gap: 24 });
+    expect(style("simulator-split-controls")).toMatchObject({ gap: 12, flexGrow: 5 });
+  });
+
   it("keeps the inputs mounted, words and all, when the tablet turns across 840", async () => {
     const props = { controls: <Field />, results: <Text>Outcome</Text> };
     const { rerender } = await render(tree(props, 1024));

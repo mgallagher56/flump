@@ -11,6 +11,7 @@ import { GoalCard } from "../GoalCard/GoalCard";
 import { GoalForm } from "../GoalForm/GoalForm";
 import type { GoalFormValues } from "../GoalForm/GoalForm";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { PageGrid } from "../PageGrid/PageGrid";
 import { Screen } from "../Screen/Screen";
 import type { ScreenHandle } from "../Screen/Screen";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
@@ -266,7 +267,9 @@ export function SavingsGoals({
         </Text>
       ) : null}
       {status === "ready" && items.length > 0 ? (
-        <View style={styles.list}>
+        // Web's goal list: two across on a wide page, 12 apart, an odd last card keeping its
+        // cell. The cards hold no input (their forms open in a sheet), so a re-wrap loses nothing.
+        <PageGrid gap="3" maxColumns={2} oddLastSpans={false} testID={`${testID}-grid`}>
           {items.map((item) => {
             const goal = records.find((r) => r.id === item.id);
             return (
@@ -292,7 +295,7 @@ export function SavingsGoals({
               />
             );
           })}
-        </View>
+        </PageGrid>
       ) : null}
       {status === "ready" && summary !== null && items.length > 1 ? (
         <Text tabular testID={`${testID}-summary`}>

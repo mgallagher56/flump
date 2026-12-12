@@ -1,6 +1,6 @@
 import { etagFor, UserProfileResponse } from "@flump/api-contract";
 import { dark, light } from "@flump/tokens/native";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
@@ -10,6 +10,8 @@ import { queryKeys } from "../../data/queryKeys";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { layOutScreen } from "../../testing/pageWidth";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pay } from "./Pay";
 import type { PayWebLinks } from "./Pay";
@@ -97,6 +99,8 @@ async function pay(
   return { onSignOut, onOpenPension, onOpenPayCalculator, queryClient };
 }
 
+/** "row" where the node with this test id is side by side (a wide page), else stacked. */
+const flow = (id: string) => viewStyle(screen.getByTestId(id).props.style).flexDirection;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
@@ -504,6 +508,50 @@ describe("Pay", () => {
       expect(onOpenPayCalculator).toHaveBeenCalledTimes(1);
       expect(onOpenPayCalculator.mock.calls[0][0]).toMatchObject({ savedSalary: 32_000 });
       expect(Linking.openURL).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    const FIELD = "Change in pay a year, before tax";
+
+    it("from 840 the what-if's input sits beside its outcome; the hero, strip and details span", async () => {
+      await pay(fakeApi(routes(payHousehold())));
+      await screen.findByLabelText(HERO);
+      await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
+      await layOutScreen("pay", 839);
+      expect(flow("pay-change")).toBeUndefined();
+      await layOutScreen("pay", 840);
+      expect(flow("pay-change")).toBe("row");
+      expect(
+        within(screen.getByTestId("pay-change-controls")).getByLabelText(FIELD),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("pay-change-results")).getByLabelText(
+          "Change in take-home pay, plus £283 a month",
+        ),
+      ).toBeOnTheScreen();
+      // The saved figures are outside the zone, full width.
+      expect(within(screen.getByTestId("pay-what-if")).queryByTestId("pay-hero")).toBeNull();
+      expect(
+        within(screen.getByTestId("pay-what-if")).queryByTestId("pay-details-drawer"),
+      ).toBeNull();
+    });
+
+    it("keeps a typed change in the same field as the tablet turns across 840", async () => {
+      await pay(fakeApi(routes(payHousehold())));
+      await screen.findByLabelText(HERO);
+      await layOutScreen("pay", 839);
+      await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
+      const field = screen.getByLabelText(FIELD);
+      await user().clear(field);
+      await user().type(field, "10000");
+      await layOutScreen("pay", 840);
+      expect(flow("pay-change")).toBe("row");
+      expect(screen.getByLabelText(FIELD)).toBe(field);
+      expect(screen.getByLabelText("Change in take-home pay, plus £566 a month")).toBeOnTheScreen();
+      await layOutScreen("pay", 839);
+      expect(screen.getByLabelText(FIELD)).toBe(field);
+      expect(screen.getByLabelText("Change in take-home pay, plus £566 a month")).toBeOnTheScreen();
     });
   });
 
