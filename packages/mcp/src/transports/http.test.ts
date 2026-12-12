@@ -887,6 +887,42 @@ describe("isToolAvailable per verified caller", () => {
     expect(new Set(seen)).toEqual(new Set(["stranger"]));
     expect(await listTools(handlerFor("friend", onlyFriends))).toContain('"simulate_retirement"');
   });
+
+  const lookedUp = (
+    userId: string,
+    toolFilterFor: (v: VerifiedToken) => Promise<(name: string) => boolean>,
+    isToolAvailable?: (name: string, v: VerifiedToken) => boolean,
+  ) =>
+    new HttpMcpHandler({
+      dataProvider: noDataProvider,
+      tokenStore: { findTokenByHash: async () => record(userId), recordRequest: async () => {} },
+      toolFilterFor,
+      ...(isToolAvailable && { isToolAvailable }),
+    });
+
+  it("awaits the looked-up filter with the verified caller and leaves its rejects out", async () => {
+    const seen: Array<string> = [];
+    const handler = lookedUp("stranger", async (v) => {
+      seen.push(v.userId);
+      return (name) => name !== "list_work_log";
+    });
+    const text = await listTools(handler);
+    expect(text).toContain('"list_accounts"');
+    expect(text).not.toContain('"name":"list_work_log"');
+    expect(new Set(seen)).toEqual(new Set(["stranger"]));
+  });
+
+  it("keeps a tool only when both filters keep it", async () => {
+    const handler = lookedUp(
+      "stranger",
+      async () => (name) => name !== "list_work_log",
+      onlyFriends,
+    );
+    const text = await listTools(handler);
+    expect(text).toContain('"list_accounts"');
+    expect(text).not.toContain('"name":"list_work_log"');
+    expect(text).not.toContain('"name":"simulate_retirement"');
+  });
 });
 
 /** A real failed-attempt limiter with its three methods spied and answered. */

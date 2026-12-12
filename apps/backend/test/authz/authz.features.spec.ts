@@ -90,9 +90,11 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     ran("GET /features");
   });
 
-  it("GET /features: with nothing set every area is on, for everyone", async () => {
-    expect(await featuresOf(h.tokens.a)).toEqual([...FEATURE_KEYS]);
-    expect(await featuresOf(h.tokens.b)).toEqual([...FEATURE_KEYS]);
+  it("GET /features: with nothing set every area is on for everyone, up to its older switch", async () => {
+    // HOUSEHOLD_ENABLED is unset here, so household stays off under its ceiling (env-ceilings.ts).
+    const open = FEATURE_KEYS.filter((key) => key !== "household");
+    expect(await featuresOf(h.tokens.a)).toEqual(open);
+    expect(await featuresOf(h.tokens.b)).toEqual(open);
     ran("GET /features");
   });
 
@@ -127,5 +129,29 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     const b = await h.call("post", "/budget-entries", h.tokens.b, line);
     expect(b.status).toBe(404);
     expect(b.body.code).toBe("feature_disabled");
+  });
+
+  it("the folded switches: bank connect and AI tokens follow their flags too", async () => {
+    // In tests both older switches are open (not production), so the flag alone decides here.
+    expect((await h.call("get", "/bank-connections/capability", h.tokens.b)).body).toEqual({
+      enabled: true,
+    });
+    await setState("bankSync", "off");
+    await setState("connectAi", "off");
+    const connect = await h.call("post", "/bank-connections", h.tokens.b, {
+      institutionId: "monzo",
+    });
+    expect(connect.status).toBe(404);
+    expect(connect.body.code).toBe("feature_disabled");
+    expect((await h.call("get", "/bank-connections/capability", h.tokens.b)).body).toEqual({
+      enabled: false,
+    });
+    const token = await h.call("post", "/mcp-tokens", h.tokens.b, { name: "Laptop" });
+    expect(token.status).toBe(404);
+    expect(token.body.code).toBe("feature_disabled");
+    // Listing tokens is never gated, so a user can always see and revoke what they made.
+    expect((await h.call("get", "/mcp-tokens", h.tokens.b)).status).toBe(200);
+    const rows = await h.dataSource.query(`SELECT count(*)::int AS n FROM "mcp_tokens"`);
+    expect(rows[0].n).toBe(0);
   });
 });

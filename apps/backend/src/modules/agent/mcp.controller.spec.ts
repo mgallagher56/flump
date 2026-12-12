@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, ParseUUIDPipe } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
-import { McpAllowlistGuard, McpKillSwitchGuard } from "../../auth/mcp-access";
+import { McpKillSwitchGuard } from "../../auth/mcp-access";
 import { McpPatGuard } from "./mcp-pat.guard";
 import type { McpTokenService } from "./mcp-token.service";
 import { McpController } from "./mcp.controller";
@@ -156,23 +156,23 @@ describe("McpController", () => {
   });
 
   describe("guard wiring (E29-T8)", () => {
-    it("gates token creation and the context pack in order: kill switch, auth, allowlist", () => {
-      const expected = [McpKillSwitchGuard, AuthGuard, McpAllowlistGuard];
+    it("gates token creation and the context pack in order: kill switch, then auth", () => {
+      // The allow-list is the connectAi rollout flag's ceiling now: the feature gate checks both.
+      const expected = [McpKillSwitchGuard, AuthGuard];
       expect(guardsOf("createToken")).toEqual(expected);
       expect(guardsOf("getContextPack")).toEqual(expected);
     });
 
-    it("puts the kill switch on both /mcp handlers, with no allowlist guard (the handler owns auth)", () => {
+    it("puts only the kill switch on both /mcp handlers (the handler owns auth)", () => {
       for (const method of ["handleMcpPost", "handleMcpGet"] as const) {
         expect(guardsOf(method)).toEqual([McpKillSwitchGuard]);
       }
     });
 
-    it("leaves list and revoke without the allowlist so users can always revoke", () => {
+    it("leaves list and revoke ungated so users can always revoke", () => {
       for (const method of ["listTokens", "revokeToken"] as const) {
         const guards = guardsOf(method);
         expect(guards).toEqual([AuthGuard]);
-        expect(guards).not.toContain(McpAllowlistGuard);
         expect(guards).not.toContain(McpKillSwitchGuard);
       }
     });

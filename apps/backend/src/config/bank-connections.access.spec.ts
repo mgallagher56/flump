@@ -1,6 +1,5 @@
-import { NotFoundException } from "@nestjs/common";
-import { afterEach, describe, expect, it } from "vite-plus/test";
-import { BankConnectionsEnabledGuard, isBankConnectionAllowed } from "./bank-connections.access";
+import { describe, expect, it } from "vite-plus/test";
+import { isBankConnectionAllowed } from "./bank-connections.access";
 
 describe("isBankConnectionAllowed", () => {
   it("is off in production by default", () => {
@@ -40,33 +39,5 @@ describe("isBankConnectionAllowed", () => {
         "",
       ),
     ).toBe(false);
-  });
-});
-
-const ctx = (userId: string) =>
-  ({ switchToHttp: () => ({ getRequest: () => ({ user: { id: userId } }) }) }) as never;
-
-describe("BankConnectionsEnabledGuard", () => {
-  const original = { ...process.env };
-  afterEach(() => {
-    process.env = { ...original };
-  });
-
-  it("answers 404 feature_disabled in production for non-allowlisted users", () => {
-    process.env.NODE_ENV = "production";
-    delete process.env.BANK_CONNECTIONS_ENABLED;
-    process.env.BANK_CONNECTIONS_ALLOWED_USER_IDS = "owner";
-    const guard = new BankConnectionsEnabledGuard();
-
-    expect(guard.canActivate(ctx("owner"))).toBe(true);
-    try {
-      guard.canActivate(ctx("stranger"));
-      expect.unreachable();
-    } catch (error) {
-      expect(error).toBeInstanceOf(NotFoundException);
-      expect((error as NotFoundException).getResponse()).toMatchObject({
-        error: "feature_disabled",
-      });
-    }
   });
 });

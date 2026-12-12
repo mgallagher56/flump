@@ -20,6 +20,7 @@ vi.mock("@flump/mcp", async (importOriginal) => {
 });
 
 import { DEV_BYPASS_TOKEN, DEV_USER } from "../../auth/dev-bypass.verifier";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { at, must } from "../../testing/must";
 import { UserProfileService } from "../profile/user-profile.service";
@@ -76,7 +77,7 @@ function agentData(
 function build(mode: "workos" | "dev") {
   const config = { get: vi.fn().mockReturnValue(undefined) };
   const nothing = {} as never;
-  return new McpService(nothing, nothing, config as never, mode, nothing, nothing);
+  return new McpService(nothing, nothing, config as never, mode, nothing, nothing, ALL_AREAS_ON);
 }
 
 const make = (record = vi.fn().mockResolvedValue(undefined)) => {
@@ -90,6 +91,7 @@ const make = (record = vi.fn().mockResolvedValue(undefined)) => {
     "workos",
     audit as never,
     adapter as never,
+    ALL_AREAS_ON,
   );
   return { service, audit, adapter, options: at(handlerOptions, 0) };
 };
@@ -108,6 +110,7 @@ describe("McpService audit and staging wiring (E17 re-plan PR D)", () => {
       "workos",
       {} as never,
       {} as never,
+      ALL_AREAS_ON,
       store,
     );
     expect(at(handlerOptions, 0).limitStore).toBe(store);
@@ -309,7 +312,7 @@ describe("McpService dev token wiring", () => {
     };
     const nothing = {} as never;
     const configured = { get: vi.fn((name: string) => settings[name]) };
-    new McpService(nothing, nothing, configured as never, "workos", nothing, nothing);
+    new McpService(nothing, nothing, configured as never, "workos", nothing, nothing, ALL_AREAS_ON);
     expect(at(handlerOptions, 0).expectedAudience).toBe("https://mcp.example.test");
     expect(at(handlerOptions, 0).authServerUrl).toBe("https://auth.example.test");
     // Unset (or empty): the documented defaults, the "flump-mcp" audience and WorkOS's API.
@@ -344,6 +347,7 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
       "workos",
       audit as never,
       {} as never,
+      ALL_AREAS_ON,
     );
     return { service, agentData };
   };
@@ -387,6 +391,7 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
       "workos",
       audit as never,
       {} as never,
+      ALL_AREAS_ON,
     );
     await expect(service.getInput(caller(true, ["mcp:read:anonymized"]) as never)).rejects.toBe(
       failure,
@@ -416,6 +421,7 @@ describe("McpService.getContextPack anonymises by default", () => {
       "workos",
       {} as never,
       {} as never,
+      ALL_AREAS_ON,
     );
     await service.getContextPack("u1");
     expect(agentData.getUserFinancialData).toHaveBeenCalledWith("u1", {
@@ -495,12 +501,13 @@ describe("McpService.getContextPack for a brand-new user", () => {
       retirementPlans as never,
     );
     const service = new McpService(
-      new McpTokenService(mcpTokens as never, fakeAuthGate()),
+      new McpTokenService(mcpTokens as never, fakeAuthGate(), ALL_AREAS_ON),
       dataService,
       config as never,
       "workos",
       {} as never,
       {} as never,
+      ALL_AREAS_ON,
     );
 
     const { pack, markdown } = await service.getContextPack(userId);
