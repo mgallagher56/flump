@@ -35,6 +35,21 @@ claims_identity() {
   echo "$1 $start"
 }
 
+# True when the claim held by $1 ("<pid> <start>", as written by claims_identity) is still held:
+# its process exists, and is the same process. A start that cannot be read (ps or /proc gave
+# nothing, then or now) counts as the same, so a failed read never hands a live run's claim to
+# another. (The cost: a claim written without a start, whose pid a later long-lived process reuses,
+# stays held until that one exits.)
+claims_alive() {
+  local pid="${1%% *}" started now
+  started="${1#* }"
+  case "$pid" in '' | *[!0-9]*) return 1 ;; esac
+  kill -0 "$pid" 2> /dev/null || ps -p "$pid" > /dev/null 2>&1 || return 1
+  now="$(claims_identity "$pid")"
+  now="${now#* }"
+  [ -z "$now" ] || [ -z "$started" ] || [ "$now" = "$started" ]
+}
+
 # True when the folder $1 was last changed over a minute ago.
 claims_old() {
   [ -n "$(find "$1" -maxdepth 0 -mmin +1 2> /dev/null)" ]
@@ -52,20 +67,19 @@ claims_take() {
   # saw the same dead holder cannot both win it. A takeover lock left by a run killed inside this
   # step is cleared after a minute.
   if ! mkdir "$dir.takeover" 2> /dev/null; then
-    # Renamed first, so the lock removed is the old one this run looked at, never a fresh one.
+    # Renamed first, so the lock removed is almost always the old one this run looked at.
     if claims_old "$dir.takeover" && mv "$dir.takeover" "$dir.takeover.old.$claims_owner" 2> /dev/null; then
       rm -rf "$dir.takeover.old.$claims_owner"
     fi
     return 1
   fi
-  local holder pid taken=1
+  local holder taken=1
   holder="$(cat "$dir/owner" 2> /dev/null || true)"
-  pid="${holder%% *}"
   if [ -z "$holder" ]; then
     # The folder is made before its owner file is written: an empty owner is a claim being made
     # now, unless it is over a minute old (its run was killed between the two).
     claims_old "$dir" && taken=0
-  elif [ "$holder" != "$(claims_identity "$pid")" ]; then
+  elif ! claims_alive "$holder"; then
     taken=0
   fi
   if [ "$taken" = 0 ]; then
@@ -80,9 +94,12 @@ claims_take() {
   return "$taken"
 }
 
-# True when this run holds the claim named $1.
+# True when this run holds the claim named $1. The pid alone decides it: while this run is alive no
+# other process has its pid, and a claim left under that pid by an earlier, dead run is free anyway.
 claims_mine() {
-  [ "$(cat "$claims_root/$1/owner" 2> /dev/null || true)" = "$(claims_identity "$claims_owner")" ]
+  local holder
+  holder="$(cat "$claims_root/$1/owner" 2> /dev/null || true)"
+  [ "${holder%% *}" = "$claims_owner" ]
 }
 
 claims_holder() {

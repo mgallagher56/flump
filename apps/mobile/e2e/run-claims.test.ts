@@ -103,6 +103,16 @@ release_claims
     expect(result.stderr).toContain("is in use by another flow run");
   });
 
+  it("never takes a live run's claim when its start time was not read", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    // The owner a run writes when it could not read its own start time: the pid alone.
+    mkdirSync(join(claims, "android-emulator-5554"));
+    writeFileSync(join(claims, "android-emulator-5554", "owner"), `${process.pid} \n`);
+    const result = bash(claims, `claim_device android emulator-5554 emulator-5554`);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("is in use by another flow run");
+  });
+
   it("takes over a claim with no owner only once it is a minute old", () => {
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
     mkdirSync(join(claims, "ios-AAAA"));
