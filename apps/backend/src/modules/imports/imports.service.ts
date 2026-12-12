@@ -31,6 +31,8 @@ import type {
   RevertRow,
   StagedBalance,
 } from "../../entities/import-batch.entity";
+import { assertChangeAreasOn } from "../../features/change-kind-areas";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { newAccountFields } from "../finance/account-writes";
 import { syncBalancesToNewestRecord } from "../snapshots/balance-rule";
 import { londonYearMonth } from "../snapshots/london-date";
@@ -142,6 +144,7 @@ export class ImportsService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     @Inject(CHANGE_HANDLERS) private readonly handlers: ChangeHandlers,
+    private readonly features: FeatureStatesService,
   ) {}
 
   async stage(
@@ -294,6 +297,12 @@ export class ImportsService {
     now: Date = new Date(),
   ): Promise<ImportBatchView> {
     const { key, batchId, changes } = parseStageChanges(input);
+    // Rollout flags: a change set never stages a write to an area that is off for the caller.
+    await assertChangeAreasOn(
+      this.features,
+      userId,
+      changes.map((c) => c.kind),
+    );
 
     return this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
@@ -982,6 +991,12 @@ export class ImportsService {
     if (ticked.filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
       throw new BadRequestException(ACCOUNT_CHANGES_CAP);
     }
+    // Rollout flags: checked again at commit, since an area may have been switched off since.
+    await assertChangeAreasOn(
+      this.features,
+      userId,
+      ticked.map((c) => c.kind),
+    );
     if (ticked.some((c) => c.action === "delete") && input?.confirmDeletes !== true) {
       throw new BadRequestException({
         code: "delete_confirmation_required",

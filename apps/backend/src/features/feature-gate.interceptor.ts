@@ -5,7 +5,7 @@ import { from, Observable, switchMap } from "rxjs";
 import { FeatureStatesService } from "./feature-states.service";
 
 /** The answer for a route whose area is switched off for the caller. */
-const featureDisabledException = () =>
+export const featureDisabledException = () =>
   new NotFoundException({
     code: "feature_disabled",
     message: "This part of Flump is not available yet.",

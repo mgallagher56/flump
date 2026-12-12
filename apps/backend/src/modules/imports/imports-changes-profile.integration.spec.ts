@@ -11,6 +11,7 @@ import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { RetirementService } from "../retirement/retirement.service";
 import { ImportsService } from "./imports.service";
@@ -135,7 +136,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await ds.query("CREATE SCHEMA public");
       await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       await ds.runMigrations();
-      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+      svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
       retirement = new RetirementService(ds.getRepository(RetirementPlan));
     });
 

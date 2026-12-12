@@ -7,6 +7,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { ImportsService } from "./imports.service";
 
@@ -88,7 +89,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
 
     it("gives each new account its own id and history, then reverts them all", async () => {
-      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
       const staged = await svc.stage(
         OWNER_ID,
         {
@@ -136,7 +137,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("restores every overwritten row, and today's balance follows the newest month left", async () => {
-      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS);
+      const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
       const current = await insertAccount("Current account", "Current", 500);
       const saving = await insertAccount("Saver", "Saving", 2000);
       await insertManual(current, 9, 300);
