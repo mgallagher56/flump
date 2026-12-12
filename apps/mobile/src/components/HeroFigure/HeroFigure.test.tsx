@@ -1,12 +1,15 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, processColor, StyleSheet } from "react-native";
-import { asElement } from "../../testing/hostTree";
+import { asElement, stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { HeroFigure } from "./HeroFigure";
-import { heroFigureStates } from "./HeroFigure.states";
+import type { HeroFigureProps } from "./HeroFigure";
+import { heroFigureStates, heroFigureWideStates } from "./HeroFigure.states";
 
 // Jest turns every image into the number 1, so each tile gets a name the tests can tell apart.
 jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-light");
@@ -46,6 +49,32 @@ const height = (part: string) =>
   StyleSheet.flatten(
     screen.getByTestId(`h-skeleton-${part}`, { includeHiddenElements: true }).props.style,
   ).height;
+
+/**
+ * A wide page's layout at a window width, with the 40 point gutters (Screen's at 840 and up), as
+ * `Screen` gives it; `column` "column" is a tablet page left in its one column.
+ */
+const onPage = (width: number, props: HeroFigureProps, column: "wide" | "column" = "wide") => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider value={pageLayoutFor(column, width, 40)}>
+      <HeroFigure {...props} testID="h" />
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
+const withAside: HeroFigureProps = {
+  label: "Net worth",
+  value: 52_100,
+  aside: <Text testID="aside">Bars</Text>,
+  children: <Text testID="child">Under</Text>,
+};
+/** The aside under the figure: no body, and after the children, in the hero's own order. */
+const expectAsideUnder = () => {
+  expect(screen.queryByTestId("h-body")).toBeNull();
+  const order = screen
+    .getByTestId("h")
+    .children.map((child) => stringProp(asElement(child), "testID"));
+  expect(order).toEqual(["h-grain-clip", undefined, "child", "aside"]);
+};
 
 describe("HeroFigure", () => {
   it("shows the label, the figure in whole pounds and the caption", async () => {
@@ -389,6 +418,83 @@ describe("HeroFigure", () => {
       </ThemeProvider>,
     );
     expect(screen.queryByTestId("h-skeleton-slot", { includeHiddenElements: true })).toBeNull();
+  });
+
+  describe("an aside (tablet plan, piece 3)", () => {
+    // The normal text size (Jest's window reads 2): the text size is the theme's where a test sets it.
+    beforeEach(() => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 });
+    });
+
+    it("sits beside the figure at the end on a wide page, read after the figure", async () => {
+      // 840 wide: 840 - 80 = 760 of page, 760 - 2 x (20 + 1) = 718 inside the hero, over 480.
+      await render(onPage(840, withAside));
+      expect(boxOf("h-body")).toMatchObject({ flexDirection: "row", alignItems: "flex-end" });
+      expect(boxOf("h-aside")).toMatchObject({ width: "40%", alignItems: "flex-end" });
+      expect(screen.getByTestId("h-aside")).toContainElement(screen.getByTestId("aside"));
+      // The figure and the children stay in the first box, before the aside.
+      const [content] = screen.getByTestId("h-body").children;
+      expect(asElement(content)).toContainElement(screen.getByTestId("child"));
+      expect(asElement(content)).toContainElement(screen.getByTestId("h-figure"));
+    });
+
+    it("goes under the figure, after the children, on a phone, a narrow page or at large text", async () => {
+      // 839: under the wide step, so the page is one column.
+      await render(onPage(839, withAside));
+      expectAsideUnder();
+      await screen.unmount();
+      // A tablet page that is not wide.
+      await render(onPage(1376, withAside, "column"));
+      expectAsideUnder();
+      await screen.unmount();
+      // A phone: no page layout at all.
+      await render(
+        <ThemeProvider scheme="light">
+          <HeroFigure {...withAside} testID="h" />
+        </ThemeProvider>,
+      );
+      expectAsideUnder();
+      await screen.unmount();
+      // 840 at 150% text: 718 / 1.5 = 478.7, under web's 30rem (480), so the aside goes under.
+      await render(
+        <ThemeProvider scheme="light" textScale={1.5}>
+          <PageLayoutContext.Provider value={pageLayoutFor("wide", 840, 40)}>
+            <HeroFigure {...withAside} testID="h" />
+          </PageLayoutContext.Provider>
+        </ThemeProvider>,
+      );
+      expectAsideUnder();
+      await screen.unmount();
+      // At 1.49 it still fits: 718 / 1.49 = 481.9.
+      await render(
+        <ThemeProvider scheme="light" textScale={1.49}>
+          <PageLayoutContext.Provider value={pageLayoutFor("wide", 840, 40)}>
+            <HeroFigure {...withAside} testID="h" />
+          </PageLayoutContext.Provider>
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId("h-aside")).toContainElement(screen.getByTestId("aside"));
+    });
+
+    it("is not drawn while the figure is unknown, as on web", async () => {
+      await render(onPage(1024, { ...withAside, value: null, caption: "Recorded in October" }));
+      expect(screen.getByText("Not set")).toBeOnTheScreen();
+      expect(screen.queryByTestId("aside")).toBeNull();
+      expect(screen.getByTestId("child")).toBeOnTheScreen();
+    });
+
+    it("loading keeps the aside's room beside the blocks on a wide page, under them elsewhere", async () => {
+      await render(onPage(1024, heroFigureWideStates.loadingBeside));
+      const slot = screen.getByTestId("h-skeleton-slot", HIDDEN);
+      expect(StyleSheet.flatten(slot.props.style).height).toBe(112);
+      expect(boxOf("h-skeleton-body")).toMatchObject({ flexDirection: "row" });
+      await screen.unmount();
+      await render(onPage(839, heroFigureWideStates.loadingBeside));
+      expect(screen.queryByTestId("h-skeleton-body", HIDDEN)).toBeNull();
+      expect(screen.getByTestId("h-skeleton-slot", HIDDEN)).toBeTruthy();
+    });
   });
 
   it.each(Object.entries(heroFigureStates).filter(([name]) => name !== "loading"))(

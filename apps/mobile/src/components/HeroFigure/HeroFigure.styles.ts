@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import type { IconName } from "../../navigation/navItems";
+import type { PageLayout } from "../../theme/pageColumn";
 import { textStyle } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import type { HeroChange } from "./HeroFigure";
@@ -32,6 +33,30 @@ export function skeletonHeights(theme: Theme, fontScale: number) {
 
 /** The hero card's edge. The grain layer sits inside it, so its corners are this much tighter. */
 const HERO_BORDER_WIDTH = 1;
+
+/**
+ * Web's hero `WIDE_CARD` (30rem): from this inside width, in points at the normal text size, the
+ * aside sits beside the figure. Divided by the text size, as web's rem follows the root font size,
+ * so at large text the aside goes back under the figure rather than squeezing it.
+ */
+const ASIDE_BESIDE_FROM = 480;
+
+/** The aside's share of the hero's width beside the figure; what it draws may stop short of it. */
+const ASIDE_SHARE = "40%";
+
+/**
+ * Whether the hero's aside sits beside the figure: only on a wide page (tablet plan, piece 3) whose
+ * hero is wide enough for both at this text size. Everywhere else, phones included, it goes where
+ * the hero's children go. A gallery preview passes its own text scale, as `skeletonHeights`.
+ */
+export function asideBeside(theme: Theme, layout: PageLayout, fontScale: number): boolean {
+  if (!layout.wide) {
+    return false;
+  }
+  const scale = theme.textScale === 1 ? fontScale : theme.textScale;
+  const inside = layout.contentWidth - 2 * (theme.spacing["5"] + HERO_BORDER_WIDTH);
+  return inside / scale >= ASIDE_BESIDE_FROM;
+}
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -83,4 +108,14 @@ export const createStyles = (theme: Theme) =>
     figureBlock: { width: FIGURE_BLOCK_WIDTH },
     lineBlock: { width: LINE_BLOCK_WIDTH },
     slotBlock: { alignSelf: "stretch" },
+    // Web's hero `body`, `content` and `aside` on a wide card: the figure's block takes what the
+    // aside leaves, the aside lines up at the end, and both sit on the bottom edge.
+    body: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      justifyContent: "space-between",
+      gap: theme.spacing["4"],
+    },
+    content: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: theme.spacing["3"] },
+    aside: { width: ASIDE_SHARE, alignItems: "flex-end" },
   });

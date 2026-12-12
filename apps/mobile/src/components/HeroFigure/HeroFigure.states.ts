@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../NetWorthTrendBars/NetWorthTrendBars.states";
+import { TREND_FILL_MAX_HEIGHT } from "../NetWorthTrendBars/NetWorthTrendBars.styles";
 import type { HeroFigureProps } from "./HeroFigure";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
@@ -92,5 +93,27 @@ export const heroFigureStates = {
     value: null,
     loading: true,
     loadingLabel: "Loading your net worth",
+  },
+} satisfies Record<string, HeroFigureProps>;
+
+/**
+ * On a wide page (tablet plan, piece 3; the gallery shows them as on one): Home's trend bars as the
+ * hero's aside, beside the figure, and the loading blocks with the aside's room kept beside them.
+ * On a phone the same props draw the bars under the figure, as `withBars`.
+ */
+export const heroFigureWideStates = {
+  barsBeside: {
+    label: "Net worth",
+    value: 52_100,
+    change: { direction: "up", text: "£320 since October", spoken: "up £320 since October" },
+    aside: createElement(NetWorthTrendBars, { ...netWorthTrendBarsStates.sevenMonths, fill: true }),
+  },
+  loadingBeside: {
+    label: "Net worth",
+    value: null,
+    loading: true,
+    loadingLabel: "Loading your net worth",
+    loadingSlotHeight: TREND_FILL_MAX_HEIGHT,
+    loadingSlotAside: true,
   },
 } satisfies Record<string, HeroFigureProps>;

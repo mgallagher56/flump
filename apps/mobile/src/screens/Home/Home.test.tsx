@@ -1,6 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking, StyleSheet } from "react-native";
+import { AccessibilityInfo, Dimensions, Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { household, MONTH, NOW, routes } from "../../features/check-in/checkInTestData";
@@ -8,11 +8,11 @@ import type { BudgetSeed } from "../../features/check-in/checkInTestData";
 import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import { bodyField } from "../../testing/bodies";
-import { stringProp } from "../../testing/hostTree";
+import { asElement, stringProp } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
-import { textStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { Home } from "./Home";
 
 /** Today 2026-11 (NOW): two accounts recorded in September, October and November. */
@@ -665,6 +665,117 @@ function withFacts(
 ) {
   return routes(h, { "GET /user-profile": () => ({ ...h.profile, ...facts }), ...overrides });
 }
+
+/** Lays Home out at a width, as the tablet does on first draw or a turn. */
+const layOut = (width: number) =>
+  act(async () => {
+    await fireEvent(screen.getByTestId("home"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 1000 } },
+    });
+  });
+const trend = () => screen.getByTestId("net-worth-trend");
+const drawing = () => viewStyle(screen.getByTestId("net-worth-trend-drawing", HIDDEN).props.style);
+/** The phone's page: the bars under the figure at 76 points, the rows one under the other. */
+const expectPhonePage = () => {
+  expect(screen.queryByTestId("home-hero-body")).toBeNull();
+  expect(screen.getByTestId("home-hero")).toContainElement(trend());
+  expect(drawing()).toMatchObject({ width: 213, height: 76 });
+  expect(screen.queryByTestId("home-rows")).toBeNull();
+  expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
+  expect(screen.getByTestId("work-log-row")).toBeOnTheScreen();
+  expect(viewStyle(screen.getByTestId("check-in-row").props.style).flexGrow).toBeUndefined();
+  expect(viewStyle(screen.getByTestId("work-log-row").props.style).flexGrow).toBeUndefined();
+};
+
+describe("Home on a tablet (tablet plan, piece 3)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    // A 1024 point window at the normal text size (Jest's window reads 750 at 200%).
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      width: 1024,
+      height: 768,
+      scale: 2,
+      fontScale: 1,
+    });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("from 840 the bars sit beside the figure, larger, and the rows side by side; at 839 the phone's page", async () => {
+    await home(fakeApi(routes(household(RISING))), NOW, jest.fn());
+    await screen.findByTestId("home-hero");
+    await screen.findByTestId("check-in-row");
+    await layOut(840);
+    // The figure first, then the bars at the hero's end, read in that order.
+    const [content, aside] = screen.getByTestId("home-hero-body").children.map(asElement);
+    expect(content).toContainElement(screen.getByTestId("home-hero-figure"));
+    expect(aside).toBe(screen.getByTestId("home-hero-aside"));
+    expect(aside).toContainElement(trend());
+    expect(drawing()).toMatchObject({ width: "100%", aspectRatio: 2.8 });
+    // The check-in row, then Log work, in one row of two.
+    const row = screen.getByTestId("home-rows-row-0");
+    const cells = row.children.map(asElement);
+    expect(cells).toHaveLength(2);
+    expect(cells[0]).toContainElement(screen.getByTestId("check-in-row"));
+    expect(cells[1]).toContainElement(screen.getByTestId("work-log-row"));
+    // Each card as tall as the row, so the two end on one line.
+    expect(viewStyle(screen.getByTestId("check-in-row").props.style).flexGrow).toBe(1);
+    expect(viewStyle(screen.getByTestId("work-log-row").props.style).flexGrow).toBe(1);
+    await layOut(839);
+    expectPhonePage();
+  });
+
+  it("a lone row takes the whole width on a wide page", async () => {
+    await home(fakeApi(routes(household(RISING))));
+    await screen.findByTestId("check-in-row");
+    await layOut(1024);
+    const cells = screen.getByTestId("home-rows-row-0").children.map(asElement);
+    expect(cells).toHaveLength(1);
+    expect(cells[0]).toContainElement(screen.getByTestId("check-in-row"));
+  });
+
+  it("no rows to show: no grid at all on a wide page", async () => {
+    const h = household(RISING, { latestCompletedMonth: MONTH, latestStartedMonth: MONTH });
+    await home(fakeApi(routes(h)));
+    await screen.findByTestId("home-hero");
+    await settle();
+    await layOut(1024);
+    expect(screen.queryByTestId("check-in-row")).toBeNull();
+    expect(screen.queryByTestId("home-rows")).toBeNull();
+  });
+
+  it("a tap on the bars beside the figure names the month, under the bars in the aside", async () => {
+    await home(fakeApi(routes(household(RISING))));
+    await screen.findByTestId("home-hero");
+    await layOut(1376);
+    await fireEvent(screen.getByTestId("net-worth-trend-drawing", HIDDEN), "layout", {
+      nativeEvent: { layout: { width: 313.6, height: 112 } },
+    });
+    // Three bars at 12, 134 and 256 units, October's share running to (134 + 256) / 2 = 195.
+    // 1.12 points a unit, so 210 points is 187.5 units: October (210 units would be November).
+    await fireEvent.press(screen.getByTestId("net-worth-trend-touch", HIDDEN), {
+      nativeEvent: { locationX: 210 },
+    });
+    const readout = screen.getByTestId("net-worth-trend-readout", HIDDEN);
+    expect(readout).toHaveTextContent("October 2026: £51,780");
+    expect(screen.getByTestId("home-hero-aside")).toContainElement(readout);
+  });
+
+  it("on a 390 point phone the page is today's", async () => {
+    jest.spyOn(Dimensions, "get").mockReturnValue({
+      width: 390,
+      height: 844,
+      scale: 3,
+      fontScale: 1,
+    });
+    await home(fakeApi(routes(household(RISING))), NOW, jest.fn());
+    await screen.findByTestId("check-in-row");
+    await layOut(390);
+    expectPhonePage();
+  });
+});
 
 describe("Home's two-figure strip (S5b)", () => {
   beforeEach(() => {

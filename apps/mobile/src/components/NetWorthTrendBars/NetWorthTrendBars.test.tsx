@@ -1,5 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { viewStyle } from "../../testing/styles";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { hitBounds, NetWorthTrendBars } from "./NetWorthTrendBars";
@@ -194,6 +195,47 @@ describe("NetWorthTrendBars", () => {
       // The bar centres at 256; a tap at the far left still reads it.
       await tapAt(5);
       expect(readout()).toHaveTextContent("October 2026: £4,000");
+    });
+
+    it("filling a wide box: the drawing scales up in proportion, and the taps with it", async () => {
+      await draw("fill");
+      // The whole drawing at most 112 high: 112 x 280 / 100 = 313.6 wide, its height following
+      // the drawing's 2.8 proportion, so the viewBox is never letterboxed.
+      expect(viewStyle(props("net-worth-trend").style)).toMatchObject({
+        width: "100%",
+        maxWidth: 313.6,
+      });
+      expect(viewStyle(props("net-worth-trend-drawing").style)).toMatchObject({
+        width: "100%",
+        aspectRatio: 2.8,
+      });
+      // Laid out 313.6 wide: 1.12 points a unit. June (centre 93.33) runs to July's share, which
+      // starts halfway to July's centre: (93.33 + 134) / 2 = 113.67 units.
+      await fireEvent(screen.getByTestId("net-worth-trend-drawing", hidden), "layout", {
+        nativeEvent: { layout: { width: 313.6, height: 112 } },
+      });
+      // 126 points / 1.12 = 112.5 units: still June (June runs to 113.67 units). Unscaled, 126
+      // units would be July.
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", hidden), {
+        nativeEvent: { locationX: 126 },
+      });
+      expect(readout()).toHaveTextContent("June 2026: £50,100");
+      // 128 points / 1.12 = 114.3 units: July.
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", hidden), {
+        nativeEvent: { locationX: 128 },
+      });
+      expect(readout()).toHaveTextContent("July 2026: £50,900");
+      expect(viewStyle(readout()?.props.style)).toMatchObject({ width: "100%" });
+    });
+
+    it("left off, the phone's 76 point drawing as today", async () => {
+      await draw("sevenMonths");
+      expect(viewStyle(props("net-worth-trend-drawing").style)).toMatchObject({
+        width: 213,
+        height: 76,
+        maxWidth: "100%",
+      });
+      expect(viewStyle(props("net-worth-trend").style)).toEqual({ alignSelf: "stretch" });
     });
 
     it("is one touch the screen reader passes by", async () => {

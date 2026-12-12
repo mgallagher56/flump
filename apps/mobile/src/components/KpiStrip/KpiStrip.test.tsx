@@ -6,10 +6,11 @@ import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { HideAmountsContext } from "../../theme/hideAmounts";
+import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { KpiStrip } from "./KpiStrip";
 import type { KpiStripProps } from "./KpiStrip";
-import { kpiStripStates } from "./KpiStrip.states";
+import { kpiStripStates, kpiStripWideStates } from "./KpiStrip.states";
 
 // Jest turns every image into the number 1, so each tile gets a name the tests can tell apart.
 jest.mock("../../../assets/grain/grain-standard-light.webp", () => "standard-light");
@@ -47,6 +48,20 @@ const tileOf = async (testID: string) => {
 };
 
 const direction = () => viewStyle(screen.getByTestId("kpi-strip").props.style).flexDirection;
+
+/** The strip on a page of this width and column, as `Screen` lays it out (40 point sides). */
+async function onPage(props: KpiStripProps, width: number, column: "wide" | "column") {
+  await render(
+    <ThemeProvider scheme="light">
+      <PageLayoutContext.Provider value={pageLayoutFor(column, width, 40)}>
+        <KpiStrip {...props} />
+      </PageLayoutContext.Provider>
+    </ThemeProvider>,
+  );
+}
+/** The test ids of the strip's own children, in order. */
+const inStrip = () =>
+  screen.getByTestId("kpi-strip").children.map((child) => stringProp(asElement(child), "testID"));
 
 describe("KpiStrip", () => {
   beforeEach(() => {
@@ -396,6 +411,49 @@ describe("KpiStrip", () => {
       for (const key of ["sp", "pensions", "isa-savings", "housing"]) {
         expect(screen.getByTestId(`kpi-strip-${key}`)).toBeTruthy();
       }
+    });
+
+    describe("on a wide page (tablet plan, piece 3)", () => {
+      it("from 840 three or four figures share one row, stackAll or not", async () => {
+        windowSize(1024, 1);
+        await onPage(kpiStripWideStates.threeAcross, 840, "wide");
+        expect(direction()).toBe("row");
+        expect(inStrip()).toEqual(["kpi-strip-balance", "kpi-strip-rate", "kpi-strip-ltv"]);
+        await screen.unmount();
+        await onPage(kpiStripWideStates.fourAcross, 840, "wide");
+        expect(direction()).toBe("row");
+        expect(inStrip()).toEqual([
+          "kpi-strip-sp",
+          "kpi-strip-pensions",
+          "kpi-strip-isa-savings",
+          "kpi-strip-housing",
+        ]);
+      });
+
+      it("at 839, on a page left in one column, or at 150% text it is the phone's strip", async () => {
+        windowSize(1024, 1);
+        await onPage(kpiStripWideStates.threeAcross, 839, "wide");
+        expect(direction()).toBe("column");
+        expect(screen.getByTestId("kpi-strip-row")).toBeTruthy();
+        await screen.unmount();
+        await onPage(kpiStripWideStates.fourAcross, 1376, "column");
+        expect(direction()).toBe("column");
+        expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
+        await screen.unmount();
+        windowSize(1024, 1.5);
+        await onPage(kpiStripWideStates.threeAcross, 1376, "wide");
+        expect(direction()).toBe("column");
+        expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
+      });
+
+      it("five figures keep the phone's layout: web's strip is four across at most", async () => {
+        windowSize(1024, 1);
+        const items = kpiStripStates.retirementFigures.items;
+        const extra = { key: "extra", label: "Extra", value: 10 };
+        await onPage({ items: [...items, extra] }, 1376, "wide");
+        expect(direction()).toBe("column");
+        expect(screen.getByTestId("kpi-strip-row")).toBeTruthy();
+      });
     });
 
     it("without stackAll, four figures put the first two side by side", async () => {
