@@ -127,6 +127,7 @@ import {
   CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
   etagFor,
+  IdempotencyKey,
   SnapshotMonth,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
@@ -1612,12 +1613,24 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   /**
    * `POST /feedback` as the backend: the strict body, then 201 with the new note's id. The words
    * are never kept, only the count. Under `Idempotency-Key` (keyed per person, as the backend's
-   * interceptor) the same body replays the first answer and another body is refused.
+   * interceptor) the same body replays the first answer and another body is refused; a key that is
+   * not 1 to 255 printable ASCII characters is 400 validation_failed, as there.
    */
   async function handleFeedbackPost(session: Session, req: IncomingMessage, res: ServerResponse) {
     const raw = await readJson(req);
     if (raw === undefined) {
       return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
+    // The key before the body, as the backend's interceptor runs before its body pipe.
+    const key = req.headers["idempotency-key"];
+    if (typeof key === "string" && !IdempotencyKey.safeParse(key).success) {
+      return apiError(res, 400, "validation_failed", "Request failed validation", [
+        {
+          path: "headers.idempotency-key",
+          code: "invalid_string",
+          message: "must be 1 to 255 printable ASCII characters",
+        },
+      ]);
     }
     const body = CreateFeedbackRequest.safeParse(raw);
     if (!body.success) {
@@ -1628,7 +1641,6 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       }));
       return apiError(res, 400, "validation_failed", "The request is not valid.", issues);
     }
-    const key = req.headers["idempotency-key"];
     const slot = typeof key === "string" ? `${session.userId}:${key}` : undefined;
     const sent = JSON.stringify(body.data);
     const seen = slot === undefined ? undefined : feedbackKeys.get(slot);

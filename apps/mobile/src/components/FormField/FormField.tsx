@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { ViewInstance } from "react-native";
 import { FieldFrame } from "../../device/keyboardInset";
+import type { FieldFrameValue } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { createStyles } from "./FormField.styles";
@@ -50,11 +51,12 @@ export function FormField({ label, hint, error, children, testID }: FormFieldPro
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const frame = useRef<ViewInstance>(null);
+  const frameValue = useMemo<FieldFrameValue>(() => ({ view: frame }), []);
   const resets = useContext(FieldResets);
   return (
     <View ref={frame} style={styles.base} testID={testID}>
       <Text textStyle="label.md">{label}</Text>
-      <FieldFrame.Provider value={frame}>
+      <FieldFrame.Provider value={frameValue}>
         <FieldError.Provider key={resets} value={error ?? null}>
           {children}
         </FieldError.Provider>

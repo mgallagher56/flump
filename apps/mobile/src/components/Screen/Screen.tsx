@@ -34,6 +34,7 @@ import type { Edge } from "react-native-safe-area-context";
 import {
   ScrollFieldIntoView,
   scrollToShowField,
+  scrollToShowFrame,
   useKeyboardInset,
 } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
@@ -444,12 +445,15 @@ export function Screen({
   // The frame (`FormField`) of the field that last gained focus, kept with that field so every
   // later try (the keyboard opening, a content-size change as its error line appears) brings the
   // whole frame up while that field still has focus.
-  const focusedFrame = useRef<{ field: unknown; frame: ViewInstance } | null>(null);
+  const focusedFrame = useRef<{ field: unknown; frame: ViewInstance; keepEnd: boolean } | null>(
+    null,
+  );
   const showFocusedField = useCallback(
-    (frame?: ViewInstance | null) => {
+    (frame?: ViewInstance | null, options?: { keepEnd?: boolean }) => {
       if (frame !== undefined) {
         const focused = TextInput.State.currentlyFocusedInput();
-        focusedFrame.current = frame && focused ? { field: focused, frame } : null;
+        focusedFrame.current =
+          frame && focused ? { field: focused, frame, keepEnd: options?.keepEnd ?? false } : null;
       }
       if (room === 0) {
         return;
@@ -460,24 +464,23 @@ export function Screen({
       if (!field || !scroller || !content) {
         return;
       }
-      const scrollFor = (y: number, height: number) => {
-        const to = scrollToShowField({
-          fieldY: y,
-          fieldHeight: height,
-          scrollY: scrollY.current,
-          viewport: viewport.current,
-          inset: room,
-          margin,
-          covered: coveredTop(),
-        });
+      const scrollTo = (to: number | null) => {
         if (to !== null) {
           scrollUntilThere(to);
         }
       };
+      const inView = () => ({
+        scrollY: scrollY.current,
+        viewport: viewport.current,
+        inset: room,
+        margin,
+        covered: coveredTop(),
+      });
       const showInput = () =>
         field.measureLayout(
           content,
-          (_x, y, _w, height) => scrollFor(y, height),
+          (_x, y, _w, height) =>
+            scrollTo(scrollToShowField({ ...inView(), fieldY: y, fieldHeight: height })),
           () => {},
         );
       const held = focusedFrame.current;
@@ -485,17 +488,29 @@ export function Screen({
         showInput();
         return;
       }
+      // The frame while it fits; when it does not (long lines at 200% text, a small phone), the box
+      // itself, or with `keepEnd` the frame's end as far as the box allows (`scrollToShowFrame`).
       held.frame.measureLayout(
         content,
-        (_x, y, _w, height) => {
-          // A frame taller than the room above the keyboard (long lines at 200% text) would be
-          // lined up by its top, leaving the box itself behind the keyboard: show the box then.
-          if (height + margin > viewport.current - room - coveredTop()) {
-            showInput();
-            return;
-          }
-          scrollFor(y, height);
-        },
+        (_x, frameY, _w, frameHeight) =>
+          field.measureLayout(
+            content,
+            (_fx, fieldY, _fw, fieldHeight) =>
+              scrollTo(
+                scrollToShowFrame({
+                  ...inView(),
+                  frameY,
+                  frameHeight,
+                  fieldY,
+                  fieldHeight,
+                  keepEnd: held.keepEnd,
+                }),
+              ),
+            () =>
+              scrollTo(
+                scrollToShowField({ ...inView(), fieldY: frameY, fieldHeight: frameHeight }),
+              ),
+          ),
         showInput,
       );
     },

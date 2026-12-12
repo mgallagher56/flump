@@ -1,7 +1,12 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
 import type { KeyboardEvent } from "react-native";
-import { scrollToShowField, useKeyboardInset, useKeyboardShown } from "./keyboardInset";
+import {
+  scrollToShowField,
+  scrollToShowFrame,
+  useKeyboardInset,
+  useKeyboardShown,
+} from "./keyboardInset";
 
 describe("scrollToShowField", () => {
   // A 700 point scroll area with a 330 point keyboard leaves 370 points to see, from scrollY.
@@ -46,6 +51,47 @@ describe("scrollToShowField", () => {
     expect(scrollToShowField({ ...pinned, fieldY: 1500 })).toBe(1202);
     // Taller than the 220 left between header and keyboard: its start just below the header.
     expect(scrollToShowField({ ...pinned, fieldY: 900, fieldHeight: 300 })).toBe(734);
+  });
+});
+
+describe("scrollToShowFrame", () => {
+  // An iPhone SE: a 700 point scroll area with a 357 point keyboard leaves 343 points to see.
+  const se = { viewport: 700, inset: 357, margin: 16, scrollY: 0 };
+  // Send feedback's message down to Send: from 1,000, 400 high (the failed alert showing), the
+  // message box 100 down in it, 116 high. 400 + 16 = 416 does not fit in 343.
+  const tooTall = { ...se, frameY: 1000, frameHeight: 400, fieldY: 1100, fieldHeight: 116 };
+
+  it("a frame that fits shows whole, keepEnd or not", () => {
+    const fits = { ...se, frameY: 1000, frameHeight: 300, fieldY: 1040, fieldHeight: 116 };
+    // 1,000 + 300 + 16 - 343 = 973.
+    expect(scrollToShowFrame(fits)).toBe(973);
+    expect(scrollToShowFrame({ ...fits, keepEnd: true })).toBe(973);
+  });
+
+  it("too tall, without keepEnd: the box alone, as before (every FormField)", () => {
+    // 1,100 + 116 + 16 - 343 = 889: the frame's end, at 1,416, stays behind the keyboard.
+    expect(scrollToShowFrame(tooTall)).toBe(889);
+  });
+
+  it("too tall, with keepEnd: the frame's end just above the keyboard, the box still in view", () => {
+    // 1,000 + 400 + 16 - 343 = 1,073: 1,073 to 1,416 shows the box (1,100 to 1,216) and Send.
+    expect(scrollToShowFrame({ ...tooTall, keepEnd: true })).toBe(1073);
+    // Already there: no scroll.
+    expect(scrollToShowFrame({ ...tooTall, keepEnd: true, scrollY: 1073 })).toBeNull();
+  });
+
+  it("too tall, with keepEnd, when the box and the end cannot both show: the box's top wins", () => {
+    // The box 40 down: its end-aligned 1,073 would put its top (1,040) off the top. 1,040 - 16.
+    expect(scrollToShowFrame({ ...tooTall, keepEnd: true, fieldY: 1040 })).toBe(1024);
+    // Under a 50 point pinned header: 1,040 - 16 - 50 = 974.
+    expect(scrollToShowFrame({ ...tooTall, keepEnd: true, fieldY: 1040, covered: 50 })).toBe(974);
+  });
+
+  it("with keepEnd, a box taller than the room itself shows its start", () => {
+    // 340 + 16 > 343: the box's top, 1,050 - 16 = 1,034.
+    expect(scrollToShowFrame({ ...tooTall, keepEnd: true, fieldY: 1050, fieldHeight: 340 })).toBe(
+      1034,
+    );
   });
 });
 

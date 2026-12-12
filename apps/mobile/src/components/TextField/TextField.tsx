@@ -5,6 +5,7 @@ import type { TextInputProps } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { numericKeyboardProps } from "../../device/numericKeyboard";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { useFieldName } from "../FormField/FormField";
 import { createStyles } from "./TextField.styles";
 
@@ -23,7 +24,7 @@ export interface TextFieldProps {
   editable?: boolean;
   /**
    * Several lines that grow with the text (a message), starting three lines high and scrolling
-   * inside the field past four.
+   * inside the field past four, at the text size in force.
    */
   multiline?: boolean;
   /** The most characters the field takes. */
@@ -54,7 +55,8 @@ export function TextField({
   const spokenName = useFieldName(accessibilityLabel);
   // In a form, the field scrolls above the keyboard when it gains focus.
   const showField = useScrollFieldIntoView();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const textScale = useTextScale();
+  const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   const [focused, setFocused] = useState(false);
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
   const preview = theme.textScale !== 1;

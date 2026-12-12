@@ -1,7 +1,7 @@
 import { dark, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
-import { useContext, useEffect } from "react";
+import { createRef, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import {
   Animated,
@@ -11,6 +11,7 @@ import {
   Platform,
   StatusBar,
   TextInput,
+  View,
 } from "react-native";
 import type { ScrollViewProps, StyleProp, ViewInstance, ViewStyle } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
@@ -97,7 +98,7 @@ function Probe({
 }) {
   const show = useScrollFieldIntoView();
   const frame = useContext(FieldFrame);
-  useEffect(() => onReady(show, frame?.current), [onReady, show, frame]);
+  useEffect(() => onReady(show, frame?.view.current), [onReady, show, frame]);
   return null;
 }
 
@@ -895,6 +896,55 @@ describe("Screen", () => {
     );
     await act(async () => showAlone());
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 1200, animated: false });
+    jest.restoreAllMocks();
+  });
+
+  it("a frame marked keepEnd that is taller than the room brings its end up, not the box alone (Send feedback review)", async () => {
+    const listeners = keyboardListeners();
+    // The message box: 1,100 down, 116 high.
+    focusFieldAt(1100, 116);
+    const scrollTo = jest.fn();
+    let show = notYet;
+    // The message down to Send, from 1,000 and 400 high (a failed send's alert showing).
+    const reach = createRef<ViewInstance>();
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen
+          testID="s"
+          keyboardAware
+          scrollRef={(node) => {
+            if (node) {
+              Object.assign(node, { scrollTo, getInnerViewRef: () => ({}) });
+            }
+          }}
+        >
+          <View ref={reach} />
+          <FieldFrame.Provider value={{ view: reach, keepEnd: true }}>
+            <Probe
+              onReady={(ready) => {
+                show = ready;
+              }}
+            />
+          </FieldFrame.Provider>
+        </Screen>
+      </ThemeProvider>,
+    );
+    Object.assign(reach.current ?? {}, {
+      measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
+        done(0, 1000, 300, 400),
+    });
+    const [view] = rootChildren();
+    if (!view) {
+      throw new Error("expected the scroll view");
+    }
+    await act(async () =>
+      callProp(scroller() ?? view, "onLayout", { nativeEvent: { layout: { height: 700 } } }),
+    );
+    await act(async () => show());
+    await openKeyboard(listeners);
+    // 364 of room; 400 + 16 does not fit. Its end: 1,000 + 400 + 16 - 364 = 1,052, which keeps the
+    // box (1,100 to 1,216) in view. The box alone would be 1,100 + 116 + 16 - 364 = 868.
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1052, animated: false });
     jest.restoreAllMocks();
   });
 

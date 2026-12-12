@@ -1,12 +1,27 @@
 import { StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
+import { textStyle } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
-import { inputTextStyle } from "../Text/Text.styles";
+import { inputTextStyle, scaledTextStyle } from "../Text/Text.styles";
+
+/** A multiline field starts this many lines high and grows to `MULTILINE_MOST_LINES`. */
+const MULTILINE_FIRST_LINES = 3;
+const MULTILINE_MOST_LINES = 4;
+
+/**
+ * A multiline field `lines` lines high at the text size in force (`useTextScale`: the phone's, or a
+ * gallery preview's), with the input's padding above and below. The lines are body.md's line
+ * height, which the multiline input draws (`multilineInput`), scaled as the phone scales the text.
+ */
+function multilineHeight(theme: Theme, lines: number, textScale: number): number {
+  const line = textStyle("body.md").lineHeight ?? 0;
+  return lines * line * textScale + 2 * theme.spacing["density.controlPadY"];
+}
 
 /** The box's edge. The text input runs over it, so the input itself is the full 48 high. */
 const INPUT_BORDER = CONTROL_BORDER_WIDTH;
 
-export const createStyles = (theme: Theme) =>
+export const createStyles = (theme: Theme, textScale: number) =>
   StyleSheet.create({
     box: {
       flexDirection: "row",
@@ -37,10 +52,12 @@ export const createStyles = (theme: Theme) =>
     },
     // Three lines' worth of room to start, the text at the top; it grows with what is typed up to
     // four, then scrolls inside itself, so a long note never pushes its form's buttons under the
-    // keyboard (Send feedback, iPhone device check, 12 Dec 2026).
+    // keyboard (Send feedback, iPhone device check, 12 Dec 2026). Lines at body.md's line height,
+    // so at 200% text four lines are still four lines, not two.
     multilineInput: {
-      minHeight: theme.sizes["control.lg"] * 3,
-      maxHeight: theme.sizes["control.lg"] * 4,
+      lineHeight: scaledTextStyle("body.md", theme).lineHeight,
+      minHeight: multilineHeight(theme, MULTILINE_FIRST_LINES, textScale),
+      maxHeight: multilineHeight(theme, MULTILINE_MOST_LINES, textScale),
       textAlignVertical: "top",
     },
   });
