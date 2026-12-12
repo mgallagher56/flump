@@ -41,6 +41,11 @@ export interface HomeProps {
   onOpenCheckIn: () => void;
   /** Net worth history (S6), opened from the trend bars and the link under them. */
   onOpenHistory: () => void;
+  /**
+   * Your accounts, from the link under the hero: Accounts is not a default tab (owner, 12 Dec
+   * 2026), so Home is its main way in beside More.
+   */
+  onOpenAccounts: () => void;
   /** Opens the app's net worth choices (Settings, E12 S9). */
   onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
@@ -75,6 +80,7 @@ export function Home({
   onSignOut,
   onOpenCheckIn,
   onOpenHistory,
+  onOpenAccounts,
   onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
@@ -109,6 +115,7 @@ export function Home({
         checkIn={checkIn}
         onOpenCheckIn={onOpenCheckIn}
         onOpenHistory={onOpenHistory}
+        onOpenAccounts={onOpenAccounts}
         onRefresh={onRefresh}
         onChangeWhatCounts={onChangeWhatCounts}
         onAddAccount={onAddAccount}
@@ -128,6 +135,7 @@ function HomeBody({
   checkIn,
   onOpenCheckIn,
   onOpenHistory,
+  onOpenAccounts,
   onRefresh,
   onChangeWhatCounts,
   onAddAccount,
@@ -142,6 +150,7 @@ function HomeBody({
   checkIn: CheckInDataState;
   onOpenCheckIn: () => void;
   onOpenHistory: () => void;
+  onOpenAccounts: () => void;
   onRefresh: () => Promise<void>;
   onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
@@ -172,6 +181,7 @@ function HomeBody({
         home={home}
         skeleton={skeleton}
         onOpenHistory={onOpenHistory}
+        onOpenAccounts={onOpenAccounts}
         onChangeWhatCounts={onChangeWhatCounts}
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
@@ -248,6 +258,7 @@ function NetWorth({
   home,
   skeleton,
   onOpenHistory,
+  onOpenAccounts,
   onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
@@ -255,6 +266,7 @@ function NetWorth({
   home: Exclude<HomeDataState, { status: "notSetUp" }>;
   skeleton: boolean;
   onOpenHistory: () => void;
+  onOpenAccounts: () => void;
   onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
@@ -325,6 +337,13 @@ function NetWorth({
             2026, in place of plan 9.9's touch on the bars opening history). */}
         {hero.trend ? <NetWorthTrendBars trend={hero.trend} /> : null}
       </HeroFigure>
+      <Button
+        label={HOME.yourAccounts}
+        variant="link"
+        accessibilityRole="link"
+        testID="home-open-accounts"
+        onPress={onOpenAccounts}
+      />
       {hero.trend ? (
         <Button
           label={ACCOUNTS.seeHowItHasChanged}

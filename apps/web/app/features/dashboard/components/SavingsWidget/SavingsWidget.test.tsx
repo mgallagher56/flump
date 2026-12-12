@@ -23,5 +23,9 @@ describe("SavingsWidget", () => {
   it('reads "Not set" when there is no savings account', () => {
     renderWidget({ totalSavingsBalance: 0, accountsCount: 0 });
     expect(screen.getByText("Not set")).toBeTruthy();
+    // Savings' own add form, not the Accounts page (owner, 12 Dec 2026).
+    expect(screen.getByRole("link", { name: /Add a savings account/ }).getAttribute("href")).toBe(
+      "/app/savings?add=1",
+    );
   });
 });

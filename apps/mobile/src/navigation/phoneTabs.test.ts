@@ -37,10 +37,10 @@ describe("phoneTabs", () => {
         enabledPages: ["accounts", "budget", "tax"],
         employmentType: "employed",
       }),
-    ).toEqual(["invoicing", "accounts", "budget"]);
+    ).toEqual(["invoicing", "budget", "takeHome"]);
     expect(
       resolveMobilePhoneTabs({ phoneTabs: pick, enabledPages: [], employmentType: "employed" }),
-    ).toEqual(["debt", "mortgage", "accounts"]);
+    ).toEqual(["debt", "mortgage", "budget"]);
     expect(isPhoneTabEnabled([], "invoicing")).toBe(false);
     expect(phoneTabLabel("invoicing")).toBe("Work log");
   });
@@ -61,7 +61,7 @@ describe("phoneTabs", () => {
         phoneTabs: ["tax", "debt", "mortgage"],
         enabledPages: [],
       }),
-    ).toEqual(["debt", "mortgage", "accounts"]);
+    ).toEqual(["debt", "mortgage", "budget"]);
 
     // Retirement follows Pension: when Pension is switched off, both are skipped.
     expect(
@@ -78,7 +78,8 @@ describe("phoneTabs", () => {
         phoneTabs: ["debt", "mortgage", "pension"],
         enabledPages: ["savings"],
       }),
-    ).toEqual(["takeHome", "savings", "accounts"]);
+      // Only Pay and Savings are on (both defaults); the last slot takes the first default, Budget.
+    ).toEqual(["takeHome", "savings", "budget"]);
   });
 
   it("treats takeHome as always on and Retirement as following Pension", () => {
@@ -109,7 +110,7 @@ describe("phoneTabs", () => {
   });
 
   it("pickOf keeps switched-off picks visible in the picker", () => {
-    expect(pickOf(null)).toEqual(["accounts", "budget", "takeHome"]);
+    expect(pickOf(null)).toEqual(["budget", "takeHome", "savings"]);
     expect(pickOf(["tax", "debt", "mortgage"])).toEqual(["tax", "debt", "mortgage"]);
   });
 

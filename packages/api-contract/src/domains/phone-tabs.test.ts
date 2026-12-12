@@ -14,7 +14,7 @@ const except =
     !off.includes(key);
 
 describe("phone tab keys", () => {
-  it("are the ten agreed pages (Work log added 10 Dec 2026), with accounts, budget and take-home as the default", () => {
+  it("are the ten agreed pages (Work log added 10 Dec 2026), with budget, take-home and savings as the default (accounts left the default 12 Dec 2026)", () => {
     expect([...PHONE_TAB_KEYS]).toEqual([
       "accounts",
       "budget",
@@ -27,7 +27,7 @@ describe("phone tab keys", () => {
       "mortgage",
       "invoicing",
     ]);
-    expect(DEFAULT_PHONE_TABS).toEqual(["accounts", "budget", "takeHome"]);
+    expect(DEFAULT_PHONE_TABS).toEqual(["budget", "takeHome", "savings"]);
   });
 
   it("isPhoneTabKey accepts listed keys only", () => {
@@ -40,8 +40,8 @@ describe("phone tab keys", () => {
 
 describe("resolvePhoneTabs", () => {
   it("shows the default three when nothing is saved", () => {
-    expect(resolvePhoneTabs(null, all)).toEqual(["accounts", "budget", "takeHome"]);
-    expect(resolvePhoneTabs(undefined, all)).toEqual(["accounts", "budget", "takeHome"]);
+    expect(resolvePhoneTabs(null, all)).toEqual(["budget", "takeHome", "savings"]);
+    expect(resolvePhoneTabs(undefined, all)).toEqual(["budget", "takeHome", "savings"]);
   });
 
   it("shows a saved pick in the order saved", () => {
@@ -62,21 +62,22 @@ describe("resolvePhoneTabs", () => {
   });
 
   it("fills from the full list in order once the defaults are used up or off", () => {
-    // Pick savings, tax (off), pension. Defaults: accounts and budget are off, takeHome is on.
+    // Pick savings, tax (off), pension. Defaults: budget is off, takeHome is on.
     // So savings, pension, takeHome.
     expect(
       resolvePhoneTabs(["savings", "tax", "pension"], except("tax", "accounts", "budget")),
     ).toEqual(["savings", "pension", "takeHome"]);
-    // Defaults all off and nothing saved: the first on keys in list order are tax, savings, pension.
-    expect(resolvePhoneTabs(null, except("accounts", "budget", "takeHome"))).toEqual([
+    // Defaults all off and nothing saved: the first on keys in list order are accounts, tax and
+    // pension (budget, takeHome and savings are off).
+    expect(resolvePhoneTabs(null, except("budget", "takeHome", "savings"))).toEqual([
+      "accounts",
       "tax",
-      "savings",
       "pension",
     ]);
   });
 
   it("never repeats a key, and drops unknown keys", () => {
-    expect(resolvePhoneTabs(["tax", "tax", "home"], all)).toEqual(["tax", "accounts", "budget"]);
+    expect(resolvePhoneTabs(["tax", "tax", "home"], all)).toEqual(["tax", "budget", "takeHome"]);
   });
 
   it("uses only the first three saved keys", () => {
@@ -91,9 +92,9 @@ describe("resolvePhoneTabs", () => {
     // Only debt is on: debt first, then the defaults fill the two holes.
     expect(resolvePhoneTabs(["debt", "tax", "savings"], (key) => key === "debt")).toEqual([
       "debt",
-      "accounts",
       "budget",
+      "takeHome",
     ]);
-    expect(resolvePhoneTabs(null, () => false)).toEqual(["accounts", "budget", "takeHome"]);
+    expect(resolvePhoneTabs(null, () => false)).toEqual(["budget", "takeHome", "savings"]);
   });
 });

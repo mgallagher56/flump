@@ -1,4 +1,4 @@
-# E12 S4: the tab bar and the More list. Signs in, visits each tab (Home, Accounts, Budget, Pay,
+# E12 S4: the tab bar and the More list. Signs in, visits each tab (Home, Accounts from Home, Budget, Pay,
 # More), opens More from the header's menu button and one More page, then a link the app does not
 # know, with a screenshot of each.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
@@ -15,21 +15,21 @@ appId: app.flump.mobile
 # The five tabs share one row at the normal text size: each is to the right of the one before it,
 # so a fifth tab pushed onto a second row (device check, 26 November 2026) fails here.
 - assertVisible:
-    id: "tab-accounts"
-    rightOf:
-      id: "tab-home"
-- assertVisible:
     id: "tab-budget"
     rightOf:
-      id: "tab-accounts"
+      id: "tab-home"
 - assertVisible:
     id: "tab-taxAndPay"
     rightOf:
       id: "tab-budget"
 - assertVisible:
-    id: "tab-more"
+    id: "tab-savings"
     rightOf:
       id: "tab-taxAndPay"
+- assertVisible:
+    id: "tab-more"
+    rightOf:
+      id: "tab-savings"
 - assertNotVisible:
     id: "tab-more"
     below:
@@ -37,8 +37,15 @@ appId: app.flump.mobile
 - takeScreenshot: tab-home-${THEME}
 # Navigation is checked by test id: a button's words depend on whether the build has the web app's
 # address, so the flow checks ids, not labels.
+# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts row opens it, with or
+# without accounts (Home's Your accounts link shows only beside a net worth figure).
 - tapOn:
-    id: "tab-accounts"
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-accounts"
+- tapOn:
+    id: "more-row-accounts"
 # Accounts is the app's own list since S6.
 - extendedWaitUntil:
     visible:

@@ -802,148 +802,6 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
               class="pos_relative flex-sh_0"
             >
               <a
-                href="/app/accounts"
-              >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-scale d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px"
-                  data-form="auto"
-                  fill="none"
-                  focusable="false"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  width="16"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <g
-                    data-glyph-form="solid"
-                  >
-                    <g
-                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                    >
-                      <path
-                        d="M12 3.5v17"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                      />
-                      <path
-                        d="M8 20.5h8"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                      />
-                      <path
-                        d="M5.5 6.5h13"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                      />
-                      <path
-                        d="M5.5 6.5 3 13.5"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                      />
-                      <path
-                        d="M5.5 6.5 8 13.5"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                      />
-                      <path
-                        d="M18.5 6.5 16 13.5"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                      />
-                      <path
-                        d="M18.5 6.5 21 13.5"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                      />
-                      <path
-                        d="M2.5 14h6a3 3 0 0 1-6 0Z"
-                        fill="currentColor"
-                        stroke="currentColor"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                      />
-                      <path
-                        d="M15.5 14h6a3 3 0 0 1-6 0Z"
-                        fill="currentColor"
-                        stroke="currentColor"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                      />
-                    </g>
-                  </g>
-                  <g
-                    data-glyph-form="line"
-                    display="none"
-                  >
-                    <g
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="1.75"
-                      transform="translate(12 12) scale(0.92) translate(-12 -12)"
-                    >
-                      <path
-                        d="M12 3.5v17"
-                      />
-                      <path
-                        d="M8 20.5h8"
-                      />
-                      <path
-                        d="M5.5 6.5h13"
-                      />
-                      <path
-                        d="M5.5 6.5 3 13.5"
-                      />
-                      <path
-                        d="M5.5 6.5 8 13.5"
-                      />
-                      <path
-                        d="M18.5 6.5 16 13.5"
-                      />
-                      <path
-                        d="M18.5 6.5 21 13.5"
-                      />
-                      <path
-                        d="M2.5 14h6a3 3 0 0 1-6 0Z"
-                      />
-                      <path
-                        d="M15.5 14h6a3 3 0 0 1-6 0Z"
-                      />
-                    </g>
-                  </g>
-                </svg>
-                <span>
-                  accounts
-                </span>
-              </a>
-            </li>
-            <li
-              class="pos_relative flex-sh_0"
-            >
-              <a
                 href="/app/budget"
               >
                 <svg
@@ -962,7 +820,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_i_"
+                      id="glyph_r_h_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -987,7 +845,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_i_)"
+                      mask="url(#glyph_r_h_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1061,7 +919,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_j_"
+                      id="glyph_r_i_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -1118,7 +976,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_j_)"
+                      mask="url(#glyph_r_i_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1195,7 +1053,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                   >
                     <mask
                       height="24"
-                      id="glyph_r_l_"
+                      id="glyph_r_k_"
                       maskUnits="userSpaceOnUse"
                       width="24"
                       x="0"
@@ -1228,7 +1086,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
                       </g>
                     </mask>
                     <g
-                      mask="url(#glyph_r_l_)"
+                      mask="url(#glyph_r_k_)"
                     >
                       <g
                         transform="translate(12 12) scale(0.92) translate(-12 -12)"
@@ -1874,6 +1732,142 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
               </button>
             </fieldset>
           </div>
+          <a
+            href="/app/accounts"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-scale d_inline-block flex-sh_0 c_currentColor va_middle w_16px h_16px c_primary flex-sh_0"
+              data-form="auto"
+              fill="none"
+              focusable="false"
+              height="16"
+              viewBox="0 0 24 24"
+              width="16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <g
+                data-glyph-form="solid"
+              >
+                <g
+                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                >
+                  <path
+                    d="M12 3.5v17"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
+                  <path
+                    d="M8 20.5h8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
+                  <path
+                    d="M5.5 6.5h13"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
+                  <path
+                    d="M5.5 6.5 3 13.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
+                  <path
+                    d="M5.5 6.5 8 13.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
+                  <path
+                    d="M18.5 6.5 16 13.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
+                  <path
+                    d="M18.5 6.5 21 13.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                  />
+                  <path
+                    d="M2.5 14h6a3 3 0 0 1-6 0Z"
+                    fill="currentColor"
+                    stroke="currentColor"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M15.5 14h6a3 3 0 0 1-6 0Z"
+                    fill="currentColor"
+                    stroke="currentColor"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  />
+                </g>
+              </g>
+              <g
+                data-glyph-form="line"
+                display="none"
+              >
+                <g
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  transform="translate(12 12) scale(0.92) translate(-12 -12)"
+                >
+                  <path
+                    d="M12 3.5v17"
+                  />
+                  <path
+                    d="M8 20.5h8"
+                  />
+                  <path
+                    d="M5.5 6.5h13"
+                  />
+                  <path
+                    d="M5.5 6.5 3 13.5"
+                  />
+                  <path
+                    d="M5.5 6.5 8 13.5"
+                  />
+                  <path
+                    d="M18.5 6.5 16 13.5"
+                  />
+                  <path
+                    d="M18.5 6.5 21 13.5"
+                  />
+                  <path
+                    d="M2.5 14h6a3 3 0 0 1-6 0Z"
+                  />
+                  <path
+                    d="M15.5 14h6a3 3 0 0 1-6 0Z"
+                  />
+                </g>
+              </g>
+            </svg>
+            Accounts
+          </a>
           <div>
             AvatarMenu
           </div>

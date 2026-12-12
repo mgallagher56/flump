@@ -11,8 +11,15 @@ appId: app.flump.mobile
       SCENARIO: '{"data": "empty"}'
 - runFlow: ../subflows/launch-signed-out.yaml
 - runFlow: ../subflows/sign-in-to-home.yaml
+# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts row opens it, with or
+# without accounts (Home's Your accounts link shows only beside a net worth figure).
 - tapOn:
-    id: "tab-accounts"
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-accounts"
+- tapOn:
+    id: "more-row-accounts"
 - extendedWaitUntil:
     visible:
       id: "accounts-empty"
@@ -85,8 +92,15 @@ appId: app.flump.mobile
 # A student loan needs its repayment plan: web's words, and the form stays.
 # With an account listed there is no button on the page (build spec, 10 Dec 2026): the quick
 # actions plus above the tab bar holds the page's "Add account" under "On this page".
+# Accounts is not a default tab (owner, 12 Dec 2026): More's Accounts row opens it, with or
+# without accounts (Home's Your accounts link shows only beside a net worth figure).
 - tapOn:
-    id: "tab-accounts"
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-accounts"
+- tapOn:
+    id: "more-row-accounts"
 - extendedWaitUntil:
     visible:
       id: "accounts-hero"

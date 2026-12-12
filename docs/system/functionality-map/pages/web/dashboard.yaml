@@ -3,7 +3,7 @@ app: web
 route: /
 title: Your money
 auth: required
-purpose: See your net worth with its change since last month, recent trend and a link to net worth history, the left-over and what-you-owe strip, setup and monthly check-in prompts, a Log work row for people who work for themselves (opens Work log and invoicing at its add form), and summary cards for each enabled money area, which can be shown, hidden and reordered.
+purpose: See your net worth with its change since last month, recent trend and links to your accounts and net worth history (Home is the main way into Accounts, which is not a menu area), the left-over and what-you-owe strip, setup and monthly check-in prompts, a Log work row for people who work for themselves (opens Work log and invoicing at its add form), and summary cards for each enabled money area, which can be shown, hidden and reordered; a card's add link opens that area's own add form (Cards and loans, Savings, Pension).
 route_file: apps/web/app/routes/_index.tsx
 
 sections:

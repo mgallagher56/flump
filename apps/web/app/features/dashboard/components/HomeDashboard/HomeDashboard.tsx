@@ -22,7 +22,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { isSelfEmployedWorkVisible } from "~/components/navigation/navConfig";
+import { ACCOUNTS_ROUTE, isSelfEmployedWorkVisible } from "~/components/navigation/navConfig";
 import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
@@ -63,6 +63,7 @@ import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel/WidgetVisibility
 import { WorkLogRow } from "../WorkLogRow/WorkLogRow";
 import {
   dashboardHeader,
+  accountsLinks,
   historyLink,
   housekeepingGroup,
   noticeLeadLine,
@@ -516,17 +517,28 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
         {/* After the check-in row, so a keyboard user still reaches the check-in first. */}
         {showsWorkLog ? <WorkLogRow /> : null}
-        {/* The month-by-month record. After the check-in row, so a keyboard user reaches the
-            check-in first, as before this link was added. */}
+        {/* The accounts behind the figure and the month-by-month record. After the check-in row,
+            so a keyboard user reaches the check-in first, as before these links were added.
+            Accounts is not a menu area (owner, 12 Dec 2026): Home is its main way in. */}
         {hasAccounts ? (
-          <Link
-            className={historyLink()}
-            data-testid="home-net-worth-history-link"
-            id="home-net-worth-history-link"
-            to={HISTORY_ROUTE}
-          >
-            Net worth history
-          </Link>
+          <div className={accountsLinks()}>
+            <Link
+              className={historyLink()}
+              data-testid="home-accounts-link"
+              id="home-accounts-link"
+              to={ACCOUNTS_ROUTE}
+            >
+              Your accounts
+            </Link>
+            <Link
+              className={historyLink()}
+              data-testid="home-net-worth-history-link"
+              id="home-net-worth-history-link"
+              to={HISTORY_ROUTE}
+            >
+              Net worth history
+            </Link>
+          </div>
         ) : null}
       </div>
 

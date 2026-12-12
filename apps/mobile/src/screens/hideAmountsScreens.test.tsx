@@ -105,6 +105,7 @@ const homeUi = (
     onSignOut={jest.fn()}
     onOpenCheckIn={jest.fn()}
     onOpenHistory={jest.fn()}
+    onOpenAccounts={jest.fn()}
     onChangeWhatCounts={jest.fn()}
     onAddAccount={jest.fn()}
     onAddEstimate={jest.fn()}

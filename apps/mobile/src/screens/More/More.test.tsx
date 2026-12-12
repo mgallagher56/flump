@@ -63,15 +63,17 @@ describe("More", () => {
       "Savings and pension",
       "Debt and borrowing",
       // Every group has a heading, the last one too (device check).
-      "Settings and tools",
+      "Accounts, settings and tools",
     ]);
     expect(screen.getAllByRole("link").map((row) => stringProp(row, "testID"))).toEqual([
       "more-row-profile",
-      "more-row-savings",
+      // Savings is a default tab (12 Dec 2026), so its group shows Pension and Retirement.
       "more-row-pension",
       "more-row-retirement",
       "more-row-debt",
       "more-row-mortgage",
+      // Accounts leads the footer: shared data, not a page group (owner, 12 Dec 2026).
+      "more-row-accounts",
       "more-row-settings",
       "more-row-connectAi",
       "more-row-tools",
@@ -106,7 +108,7 @@ describe("More", () => {
       "Pay",
       "Savings and pension",
       "Debt and borrowing",
-      "Settings and tools",
+      "Accounts, settings and tools",
     ]);
     expect(screen.getByRole("link", { name: "Work log and invoicing" })).toBeTruthy();
     await userEvent.setup().press(screen.getByRole("link", { name: "Self Assessment" }));
@@ -125,7 +127,7 @@ describe("More", () => {
       "Pay",
       "Savings and pension",
       "Debt and borrowing",
-      "Settings and tools",
+      "Accounts, settings and tools",
     ]);
     await userEvent.setup().press(screen.getByRole("link", { name: "Work log and invoicing" }));
     expect(onOpenPage.mock.calls).toEqual([["invoicing"]]);
@@ -146,7 +148,7 @@ describe("More", () => {
   it("drops switched-off pages, and a group left with one page becomes its row", async () => {
     const { onOpenPage } = await more(["savings", "debt"]);
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Settings and tools",
+      "Accounts, settings and tools",
     ]);
     expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
     // Debt and borrowing collapses under the group's name and opens Cards and loans.
@@ -193,7 +195,7 @@ describe("More", () => {
         within(grid)
           .getAllByRole("link")
           .map((tile) => stringProp(tile, "testID")),
-      ).toEqual(["more-row-settings", "more-row-connectAi", "more-row-tools"]);
+      ).toEqual(["more-row-accounts", "more-row-settings", "more-row-connectAi", "more-row-tools"]);
       expect(within(grid).queryByRole("button", { name: "Sign out" })).toBeNull();
     });
 

@@ -37,9 +37,9 @@ describe("<PhoneTabsSetting />", () => {
     expect(section.textContent).toContain(PHONE_TABS_DESCRIPTION);
   });
 
-  test("nothing saved: Accounts, Budget and Pay, and the default button is off", () => {
+  test("nothing saved: Budget, Pay and Savings, and the default button is off", () => {
     setup();
-    expect(values()).toEqual(["accounts", "budget", "takeHome"]);
+    expect(values()).toEqual(["budget", "takeHome", "savings"]);
     expect(screen.getByRole("button", { name: "Use the default tabs" })).toHaveProperty(
       "disabled",
       true,
@@ -85,10 +85,10 @@ describe("<PhoneTabsSetting />", () => {
 
   test("saves a new page straight away and says Saved", async () => {
     const { onSave } = setup();
-    await userEvent.selectOptions(slot("Third tab"), "savings");
-    expect(onSave).toHaveBeenCalledWith({ phoneTabs: ["accounts", "savings", "takeHome"] });
+    await userEvent.selectOptions(slot("Third tab"), "debt");
+    expect(onSave).toHaveBeenCalledWith({ phoneTabs: ["budget", "debt", "savings"] });
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: "Saved", tone: "positive" }));
-    expect(values()).toEqual(["accounts", "savings", "takeHome"]);
+    expect(values()).toEqual(["budget", "debt", "savings"]);
   });
 
   test("picking a page another tab has swaps the two, so no page shows twice", async () => {
@@ -102,7 +102,7 @@ describe("<PhoneTabsSetting />", () => {
     const { onSave } = setup({ phoneTabs: ["debt", "pension", "mortgage"] });
     await userEvent.click(screen.getByRole("button", { name: "Use the default tabs" }));
     expect(onSave).toHaveBeenCalledWith({ phoneTabs: null });
-    expect(values()).toEqual(["accounts", "budget", "takeHome"]);
+    expect(values()).toEqual(["budget", "takeHome", "savings"]);
   });
 
   test("says when a picked page is switched off", () => {

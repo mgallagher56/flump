@@ -101,6 +101,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         marketingOrigin={ORIGIN}
         onOpenCheckIn={noop}
         onOpenHistory={noop}
+        onOpenAccounts={noop}
         onChangeWhatCounts={noop}
         onAddAccount={noop}
         onAddEstimate={noop}

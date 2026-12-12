@@ -1,6 +1,7 @@
 import type { FigureWorking, PensionRateShare } from "@flump/finance-engine";
 import { formatNumber, Money } from "@repo/ui";
 import type { FC } from "react";
+import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
@@ -36,7 +37,7 @@ export const PensionWidget: FC<PensionWidgetProps> = ({ data, potInStrip = false
         link={
           known
             ? { to: "/app/pension", label: "Open pension" }
-            : { to: "/app/accounts", label: "Add a pension" }
+            : { to: QUICK_ACTION_ROUTES.addPensionPot, label: "Add a pension" }
         }
         title="Pension"
         working={known ? (data.potsWorking ?? null) : null}

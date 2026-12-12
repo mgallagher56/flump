@@ -62,7 +62,10 @@ describe("DebtWidget", () => {
     };
     renderWidget(data);
     expect(screen.getByText("Not set")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Add your rates/ })).toBeTruthy();
+    // Rates are set on each debt on Cards and loans, not on the Accounts page.
+    expect(screen.getByRole("link", { name: /Add your rates/ }).getAttribute("href")).toBe(
+      "/app/debt",
+    );
     expect(debtCardShowsEstimate(data)).toBe(false);
   });
 
@@ -73,7 +76,10 @@ describe("DebtWidget", () => {
 
   it("offers to add a debt when there is none", () => {
     renderWidget(null);
-    expect(screen.getByRole("link", { name: /Add a debt/ })).toBeTruthy();
+    // Opens Cards and loans' own add form, not the Accounts page (owner, 12 Dec 2026).
+    expect(screen.getByRole("link", { name: /Add a debt/ }).getAttribute("href")).toBe(
+      "/app/debt?add=1",
+    );
     expect(debtCardShowsEstimate(null)).toBe(false);
   });
 });

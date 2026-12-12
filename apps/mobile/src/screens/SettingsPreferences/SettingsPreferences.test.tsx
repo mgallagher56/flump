@@ -162,6 +162,7 @@ describe("SettingsPreferences", () => {
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
+          onOpenAccounts={jest.fn()}
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
@@ -226,6 +227,7 @@ describe("SettingsPreferences", () => {
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
+          onOpenAccounts={jest.fn()}
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
@@ -740,26 +742,27 @@ describe("SettingsPreferences", () => {
     await settle();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
+    // The default tabs are Budget, Pay and Savings (12 Dec 2026).
     await user.press(screen.getByTestId("settings-phone-tab-3"));
-    await user.press(screen.getByRole("radio", { name: "Savings" }));
+    await user.press(screen.getByRole("radio", { name: "Debt" }));
     await settle();
     expect(patches(api)).toEqual([
       {
         method: "PATCH",
         path: "/user-profile",
-        body: { phoneTabs: ["accounts", "savings", "takeHome"] },
+        body: { phoneTabs: ["budget", "debt", "savings"] },
         ifMatch: `"${NOW().toISOString()}"`,
       },
     ]);
     expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
-    expect(screen.getByRole("button", { name: "Third tab, Savings" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Third tab, Debt" })).toBeOnTheScreen();
 
     await user.press(screen.getByTestId("settings-phone-tab-2"));
-    await user.press(screen.getByRole("radio", { name: "Pay" }));
+    await user.press(screen.getByRole("radio", { name: "Savings" }));
     await settle();
-    expect(patches(api)[1]?.body).toEqual({ phoneTabs: ["takeHome", "savings", "accounts"] });
-    expect(screen.getByRole("button", { name: "Second tab, Pay" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Fourth tab, Accounts" })).toBeOnTheScreen();
+    expect(patches(api)[1]?.body).toEqual({ phoneTabs: ["savings", "debt", "budget"] });
+    expect(screen.getByRole("button", { name: "Second tab, Savings" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Fourth tab, Budget" })).toBeOnTheScreen();
   });
 
   it("Phone tabs Use the default tabs sends null and disables the button again", async () => {
@@ -785,7 +788,7 @@ describe("SettingsPreferences", () => {
         ifMatch: `"${NOW().toISOString()}"`,
       },
     ]);
-    expect(screen.getByRole("button", { name: "Second tab, Accounts" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Second tab, Budget" })).toBeOnTheScreen();
     expect(
       screen.getByTestId("settings-phone-tabs-default").props.accessibilityState,
     ).toMatchObject({ disabled: true });

@@ -203,12 +203,12 @@ describe("app lock with the signed-in routes", () => {
   it("a tab comes back as that tab, with the tab bar", async () => {
     const { router } = await openLocked("/");
     expect(await screen.findByLabelText("Main navigation")).toBeOnTheScreen();
-    await act(async () => appRouter.navigate("/accounts"));
-    expect(router.getPathname()).toBe("/accounts");
+    await act(async () => appRouter.navigate("/budget"));
+    expect(router.getPathname()).toBe("/budget");
     await timedLockThenUnlock();
-    expect(router.getPathname()).toBe("/accounts");
+    expect(router.getPathname()).toBe("/budget");
     expect(screen.getByLabelText("Main navigation")).toBeOnTheScreen();
-    expect(screen.getByRole("tab", { name: /Accounts/, selected: true })).toBeOnTheScreen();
+    expect(screen.getByRole("tab", { name: /Budget/, selected: true })).toBeOnTheScreen();
   });
 
   it("signing out from the lock screen restores nothing for the next sign-in", async () => {

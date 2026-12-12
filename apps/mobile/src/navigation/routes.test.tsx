@@ -282,9 +282,9 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("home-hero")).toBeOnTheScreen();
     expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
       "tab-home",
-      "tab-accounts",
       "tab-budget",
       "tab-taxAndPay",
+      "tab-savings",
       "tab-more",
     ]);
     expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
@@ -495,7 +495,7 @@ describe("the signed-in routes", () => {
   });
 
   it.each([
-    ["/accounts", "Accounts"],
+    ["/budget", "Budget"],
     ["/more", "More"],
   ])("flump:/%s opens that tab", async (url, name) => {
     await openApp(url);
@@ -879,10 +879,11 @@ describe("the signed-in routes", () => {
   });
 
   describe("accounts (S6)", () => {
-    it("the Accounts tab lists the accounts; a row opens its page, with Back to the list", async () => {
+    it("Home's Your accounts lists the accounts; a row opens its page, with Back to the list", async () => {
       const { router } = await openApp("/");
       const user = userEvent.setup();
-      await user.press(tab("Accounts"));
+      // Accounts is not a default tab (owner, 12 Dec 2026): Home links it under the hero.
+      await user.press(await screen.findByRole("link", { name: "Your accounts" }));
       expect(router.getPathname()).toBe("/accounts");
       const row = await screen.findByRole("link", { name: /^Mortgage, £185,000/ });
       await user.press(row);
@@ -1026,7 +1027,7 @@ describe("the signed-in routes", () => {
         "tab-home",
         "tab-debt",
         "tab-mortgage",
-        "tab-accounts",
+        "tab-budget",
         "tab-more",
       ]);
     });
@@ -1145,12 +1146,12 @@ describe("the signed-in routes", () => {
       await openApp("/", { status: "signedIn" }, data, undefined, {
         "GET /user-profile": () => fail("client", 403),
       });
-      await screen.findByTestId("tab-accounts");
+      await screen.findByTestId("tab-savings");
       expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
         "tab-home",
-        "tab-accounts",
         "tab-budget",
         "tab-taxAndPay",
+        "tab-savings",
         "tab-more",
       ]);
     });
@@ -1167,7 +1168,7 @@ describe("the signed-in routes", () => {
           return attempts === 1 ? fail("unavailable") : h.profile;
         },
       });
-      await screen.findByTestId("tab-accounts");
+      await screen.findByTestId("tab-savings");
       const state = current.queryClient.getQueryState(queryKeys.userProfile());
       // Drawn after one failed attempt, while the read is still pending its retry.
       expect(attempts).toBe(1);
@@ -1175,9 +1176,9 @@ describe("the signed-in routes", () => {
       expect(state?.fetchFailureCount).toBe(1);
       expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
         "tab-home",
-        "tab-accounts",
         "tab-budget",
         "tab-taxAndPay",
+        "tab-savings",
         "tab-more",
       ]);
       // The retry answers: the saved tabs replace the defaults.
@@ -1312,9 +1313,9 @@ describe("the signed-in routes", () => {
       await openApp("/", { status: "restoredOffline" }, h);
       expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
         "tab-home",
-        "tab-accounts",
         "tab-budget",
         "tab-taxAndPay",
+        "tab-savings",
         "tab-more",
       ]);
     });

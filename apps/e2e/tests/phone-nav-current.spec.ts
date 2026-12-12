@@ -22,13 +22,14 @@ interface Case {
 
 const CASES: Array<Case> = [
   { path: "/", bar: "Home", drawer: null },
-  { path: "/app/accounts", bar: "Accounts", drawer: null },
-  { path: "/app/accounts/history", bar: "Accounts", drawer: null },
+  // Accounts is not a default tab (owner, 12 Dec 2026): the drawer's first footer row marks it.
+  { path: "/app/accounts", bar: null, drawer: "Accounts" },
+  { path: "/app/accounts/history", bar: null, drawer: "Accounts" },
   { path: "/app/budget", bar: "Budget", drawer: null },
   { path: "/app/take-home", bar: "Pay", drawer: null },
   // Self Assessment lives under Pay; the drawer lists it only when the page is switched on.
   { path: "/app/self-assessment", bar: "Pay", drawer: "Self Assessment", optional: true },
-  { path: "/app/savings", bar: null, drawer: "Savings" },
+  { path: "/app/savings", bar: "Savings", drawer: null },
   { path: "/app/pension", bar: null, drawer: "Pension" },
   { path: "/app/debt", bar: null, drawer: "Cards and loans" },
   { path: "/app/mortgage", bar: null, drawer: "Mortgage" },
@@ -105,9 +106,9 @@ test.describe("phone navigation marks the current page", () => {
     await expect(page).toHaveURL(/\/app\/mortgage$/);
     await expect(page.locator(`${BAR} [aria-current="page"]`)).toHaveCount(0);
     // Read the moment Budget stops being current, not polled: the fill used to fade out, so an
-    // early frame still showed Budget filled. It must already draw like Accounts.
+    // early frame still showed Budget filled. It must already draw like Pay.
     expect(await look(page, "Budget"), "Budget straight after leaving Budget").toBe(
-      await look(page, "Accounts"),
+      await look(page, "Pay"),
     );
     await expect(page.getByRole("heading", { level: 1, name: "Your mortgage" })).toBeVisible();
   });
@@ -131,6 +132,6 @@ test.describe("phone navigation marks the current page", () => {
 
     await expect(page.locator(`${BAR} [aria-current="page"]`)).toHaveCount(0);
     // The finger is still over Budget's slot: it must draw like its neighbours, not darker.
-    expect(await look(page, "Budget")).toBe(await look(page, "Accounts"));
+    expect(await look(page, "Budget")).toBe(await look(page, "Pay"));
   });
 });

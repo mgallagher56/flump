@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import type { DebtSummary } from "~/utils/debtSummary";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
@@ -47,9 +48,9 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null }) => {
       line={line}
       link={
         !hasDebt
-          ? { to: "/app/accounts", label: "Add a debt" }
+          ? { to: QUICK_ACTION_ROUTES.addDebt, label: "Add a debt" }
           : aprUnknown
-            ? { to: "/app/accounts", label: "Add your rates" }
+            ? { to: "/app/debt", label: "Add your rates" }
             : { to: "/app/debt", label: "Open cards and loans" }
       }
       title="Cards and loans"

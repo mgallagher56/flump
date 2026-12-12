@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
 import { navLabel, TABLET_INLINE_KEYS } from "~/components/navigation/buildNavManifest";
 import {
+  ACCOUNTS_ROUTE,
   AUTH_NAV_ROUTES,
   bottomBarTabs,
   DEFAULT_BOTTOM_BAR_TABS,
@@ -45,11 +46,15 @@ const isUnder = (pathname: string, route: string) =>
   pathname === route || pathname.startsWith(`${route}/`);
 
 /**
- * Which footer row is the current page. Settings and Connect AI share `/app/settings`, so the tab
+ * Which footer row is the current page: Accounts on any accounts page (the list, an account,
+ * net worth history). Settings and Connect AI share `/app/settings`, so the tab
  * decides between them; a plain NavLink would mark both. Profile has no row of its own: it is
  * reached through Settings, so it marks Settings.
  */
 export function currentFooterRow(pathname: string, search: string): FooterRowKey | undefined {
+  if (isUnder(pathname, ACCOUNTS_ROUTE)) {
+    return "accounts";
+  }
   if (isUnder(pathname, "/tools")) {
     return "tools";
   }
