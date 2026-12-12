@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.55.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.54.0...flump/backend-v1.55.0) (2026-12-12)
+
+
+### Features ✨
+
+* **backend:** rollout flags with a server gate on each area's routes ([e7321b4](https://github.com/mgallagher56/flump/commit/e7321b4f7553049cbb14abb034611396a04bb409))
+* **backend:** store "Send feedback" notes and add the admin feedback inbox API ([97d3fde](https://github.com/mgallagher56/flump/commit/97d3fde1a81f4e9b286446439383d2532be01084))
+* **imports:** lift the 1,000 cap on account, balance and goal changes ([d889273](https://github.com/mgallagher56/flump/commit/d889273836ef6330fd3e935f876d2a61e8f4f016))
+
+
+### Bug Fixes 🪲
+
+* **backend:** cap account changes at 100 from worst-case data, lock accounts in id order ([9ca4dab](https://github.com/mgallagher56/flump/commit/9ca4dab5dfcd14f5ae1c6cf9db59742c396f0648))
+* **backend:** cap account edits and deletes at 250 a change set ([e8531c5](https://github.com/mgallagher56/flump/commit/e8531c524a10b9df30b9f76f26680558aa619cb5))
+* **backend:** change sets respect rollout flags at stage and commit ([b7444c0](https://github.com/mgallagher56/flump/commit/b7444c01f5f60dc7ab0b71c50d929bd21df50007))
+* **backend:** group, lock and clock batched balance writes; test their refusals ([53e6c9f](https://github.com/mgallagher56/flump/commit/53e6c9ff51efb48ceb408fb82fdea8f210b98bbf))
+* **backend:** lock balance accounts at the first balance write, batch work log adds ([21e43f1](https://github.com/mgallagher56/flump/commit/21e43f13825e3a565945ffe1faa4bb53b06b2021))
+* **backend:** lock mortgages an account undo unlinks, measure one-row fillers at the cap ([005f8d8](https://github.com/mgallagher56/flump/commit/005f8d8aaa6841ab0355948f01ea5bf64171a6e0))
+* **backend:** order the feedback migration after main's receipt storage migration ([fe9f6f8](https://github.com/mgallagher56/flump/commit/fe9f6f8542e203941d1cd31868c75c09b84bcc5a))
+* **feedback:** 12-month retention and GitHub issue from the owner's own summary ([69bd32c](https://github.com/mgallagher56/flump/commit/69bd32c76c55828651cf9492d32ff49ec3b27195))
+* **feedback:** apply review findings to Send feedback and the inbox ([1638d3e](https://github.com/mgallagher56/flump/commit/1638d3ec7fea9d8dd532f40be85a2f511f012c65))
+
+
+### Documentation 📙
+
+* **legal:** privacy notice 0.8 covers "Send feedback" notes ([8bdebe2](https://github.com/mgallagher56/flump/commit/8bdebe270938850471b1db27bc945901abf52ac1))
+* name both deadlock victims for a mortgage linked during an undo ([394f0d2](https://github.com/mgallagher56/flump/commit/394f0d20a4aadddf52b1b4ed8708987db9947577))
+
+
+### Performance ⚡️
+
+* **backend:** commit and undo change-set balances in batches ([e67c76e](https://github.com/mgallagher56/flump/commit/e67c76ebea76f68e44ce24ddbea81e579b084217))
+
+
+### Tests 🧪
+
+* **backend:** build the flag spec's user ids at runtime ([e3baa57](https://github.com/mgallagher56/flump/commit/e3baa5759d82fce181d1eaed7116fa49cd802b14))
+* **imports:** name the fixed test owners without the word user ([8edb348](https://github.com/mgallagher56/flump/commit/8edb348d07f327dd690ea29b75388bdcbd3c2cf5))
+* **imports:** name the mixed-accounts bench owner ownerId ([d855547](https://github.com/mgallagher56/flump/commit/d855547369fde69070f0bd2522f947638e081139))
+
 ## [1.54.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.53.0...flump/backend-v1.54.0) (2026-12-11)
 
 
