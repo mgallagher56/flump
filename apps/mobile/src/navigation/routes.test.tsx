@@ -1579,20 +1579,21 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await screen.findByTestId("home");
     await act(async () => windowOf(599, 820));
     await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
-    await act(async () => appRouter.navigate("/savings"));
-    await waitFor(() => expect(router.getPathname()).toBe("/page/savings"));
+    // Pension, as Savings is a default tab now (12 Dec 2026).
+    await act(async () => appRouter.navigate("/pension"));
+    await waitFor(() => expect(router.getPathname()).toBe("/page/pension"));
     expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
   });
 
   it("a page kept on narrowing is let go once left: arriving there again opens it stacked", async () => {
-    const { router } = await openApp("/savings");
-    await screen.findByTestId("savings");
+    const { router } = await openApp("/pension");
+    await screen.findByTestId("pension");
     await act(async () => windowOf(599, 820));
     await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeOnTheScreen());
     await userEvent.setup().press(tab("Home"));
     expect(router.getPathname()).toBe("/");
-    await act(async () => appRouter.navigate("/savings"));
-    await waitFor(() => expect(router.getPathname()).toBe("/page/savings"));
+    await act(async () => appRouter.navigate("/pension"));
+    await waitFor(() => expect(router.getPathname()).toBe("/page/pension"));
     expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
   });
 
