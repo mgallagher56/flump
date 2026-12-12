@@ -80,7 +80,22 @@ saved_appearance="$(xcrun simctl ui "$udid" appearance)"
 saved_js_location="$(xcrun simctl spawn "$udid" defaults read -g RCT_jsLocation 2> /dev/null || true)"
 # A value on a run's port range was left by a run that was killed before it could put it back.
 if [[ $saved_js_location =~ ^localhost:(808[2-9]|809[0-9]|81[0-2][0-9]|813[01])$ ]]; then saved_js_location=""; fi
+# Flows open flump:// links with Maestro's openLink, which on iOS is `xcrun simctl openurl`. iOS
+# asks "Open in Flump?" the first time a sender opens a scheme, and that sender here is the
+# simulator's bridge, not the app or a person. The answer is kept in the simulator's
+# launchservices.schemeapproval preferences; Expo writes it when it opens a link itself, so a
+# simulator used with `expo run:ios` never asks, but one that only had the build installed does,
+# and the alert stays up over every later flow. The runner gives the approval itself, as Expo
+# does, and puts the setting back at the end.
+approval_domain=com.apple.launchservices.schemeapproval
+approval_key="com.apple.CoreSimulator.CoreSimulatorBridge-->flump"
+saved_approval="$(xcrun simctl spawn "$udid" defaults read "$approval_domain" "$approval_key" 2> /dev/null || true)"
 restore_simulator() {
+  if [ -n "$saved_approval" ]; then
+    xcrun simctl spawn "$udid" defaults write "$approval_domain" "$approval_key" "$saved_approval" || true
+  else
+    xcrun simctl spawn "$udid" defaults delete "$approval_domain" "$approval_key" 2> /dev/null || true
+  fi
   case "$saved_appearance" in
     light | dark) xcrun simctl ui "$udid" appearance "$saved_appearance" || true ;;
   esac
@@ -92,6 +107,7 @@ restore_simulator() {
 }
 trap restore_simulator EXIT
 xcrun simctl spawn "$udid" defaults write -g RCT_jsLocation "localhost:${metro_port}"
+xcrun simctl spawn "$udid" defaults write "$approval_domain" "$approval_key" "$app_id"
 
 mkdir -p "$out"
 failed=0
