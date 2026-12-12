@@ -1,6 +1,6 @@
 import { createTokenStore, REFRESH_TOKEN_KEY } from "../auth/tokenStore";
 import { THEME_KEY } from "./storageKeys";
-import { createThemePreferenceStore, nextThemePreference, THEME_CYCLE } from "./themePreference";
+import { createThemePreferenceStore } from "./themePreference";
 import type { SyncSecureStoreLike } from "./themePreference";
 
 const ACCESSIBLE = 7; // Stands in for expo-secure-store's WHEN_UNLOCKED_THIS_DEVICE_ONLY.
@@ -78,14 +78,5 @@ describe("the stored theme choice", () => {
     await createTokenStore(store, ACCESSIBLE).clear();
     expect(items.has(REFRESH_TOKEN_KEY)).toBe(false);
     expect(createThemePreferenceStore(store, ACCESSIBLE).read()).toBe("dark");
-  });
-});
-
-describe("the header's cycle", () => {
-  it("goes System, Light, Dark, then System again, as web's ThemeToggle", () => {
-    expect(THEME_CYCLE).toEqual(["system", "light", "dark"]);
-    expect(nextThemePreference("system")).toBe("light");
-    expect(nextThemePreference("light")).toBe("dark");
-    expect(nextThemePreference("dark")).toBe("system");
   });
 });

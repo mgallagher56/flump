@@ -68,6 +68,11 @@ export const createStyles = (theme: Theme) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
     },
+    // The colour theme switch at the foot, its words in line with the rows' stamps.
+    theme: {
+      paddingHorizontal: theme.spacing["3"],
+      paddingVertical: theme.spacing["2"],
+    },
     // The menu over everything, beside the sidebar's Add.
     layer: { ...StyleSheet.absoluteFill, zIndex: zIndex.overlay },
     scrim: { ...StyleSheet.absoluteFill, backgroundColor: theme.colors["surface.scrim"] },

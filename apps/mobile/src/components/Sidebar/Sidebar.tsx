@@ -20,6 +20,7 @@ import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
 import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
 import { Text } from "../Text/Text";
+import { ThemeSwitch } from "../ThemeSwitch/ThemeSwitch";
 import { createMenuAreaPadding, createStyles, ROW_STAMP_SIZE } from "./Sidebar.styles";
 
 /** What the plus menu holds for the focused page, as the sidebar's Add shows it. */
@@ -151,7 +152,7 @@ function Row({
  * the tab bar from 600 points wide: the Flump logo and name; Add, which opens the plus's menu for
  * the page in view; Home; every page the person has switched on in web's groups and names (a group
  * left with one page is one row, as in More); then Settings, Connect AI and Calculators, the
- * person's Profile row, Send feedback and Sign out. Groups open and close; the one holding the
+ * colour theme switch (as on a phone's More), the person's Profile row, Send feedback and Sign out. Groups open and close; the one holding the
  * current page starts open, and opens again when the current page moves into it. The current row
  * is announced as selected and drawn in the primary subtle fill and primary ink; closed, the group
  * holding it is drawn and announced so in its place. A tap on the current row does nothing on its
@@ -351,6 +352,10 @@ export function Sidebar({
                 <View style={styles.spacer} />
                 <View style={styles.footer}>
                   {MORE_FOOTER.map((page) => pageRow(page, false))}
+                  {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
+                  <View style={styles.theme}>
+                    <ThemeSwitch testID="sidebar-theme" />
+                  </View>
                   <Row
                     label={trimmedName || SETTINGS.profile}
                     // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
