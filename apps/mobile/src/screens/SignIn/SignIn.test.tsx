@@ -1,5 +1,6 @@
+import { legalPage } from "@flump/business-details";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Linking, StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SignIn } from "./SignIn";
@@ -29,7 +30,37 @@ async function show(props: Partial<SignInProps> = {}, scheme: "light" | "dark" =
   return all;
 }
 
+type Node = ReturnType<typeof screen.getByTestId>;
+
+/** The nearest native view holding `node`: the one whose style places it. */
+function hostAbove(node: Node): Node {
+  let parent = node.parent;
+  while (parent && typeof parent.type !== "string") {
+    parent = parent.parent;
+  }
+  if (!parent) {
+    throw new Error("no native view above");
+  }
+  return parent;
+}
+
 describe("SignIn", () => {
+  it("the card and the legal links are one column up to 560, centred, never stretched left", async () => {
+    await show();
+    const card = screen.getByTestId("sign-in-card");
+    const legal = screen.getByRole("link", { name: legalPage("privacy").title });
+    const stack = StyleSheet.flatten(hostAbove(card).props.style);
+    // A stretched child held to its maxWidth starts at the left edge: on an iPad's 720 column the
+    // card sat 160 left of centre. Centred by the stack, it fills a phone's width as before.
+    expect(stack.alignItems).toBe("center");
+    for (const column of [card, hostAbove(legal)]) {
+      const style = StyleSheet.flatten(column.props.style);
+      expect(style.maxWidth).toBe(560);
+      expect(style.width).toBe("100%");
+      expect(style.alignSelf).toBeUndefined();
+    }
+  });
+
   it("shows the name, the tagline, Sign in and Create account", async () => {
     await show();
     expect(screen.getByRole("header", { name: "Flump" })).toBeOnTheScreen();
