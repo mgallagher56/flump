@@ -56,7 +56,7 @@ interface MobileSettings {
   PHONE_TABS: Record<string, string> & { slotLabels: ReadonlyArray<string> };
   QUICK_ACTIONS: Record<string, string>;
   checkInDayLabel(day: number): string;
-  themeCycleLabel(current: ThemePreference, next: ThemePreference): string;
+  THEME_SWITCH: Record<ThemePreference, string>;
 }
 
 const load = async () =>
@@ -170,22 +170,15 @@ describe("the mobile Settings say what web's Settings say", () => {
     expect(tab).toContain(`${SECURITY.changePassword}\n            </Button>`);
   });
 
-  it.each([
-    ["system", "light"],
-    ["light", "dark"],
-    ["dark", "system"],
-  ] as const)(
-    "the header button on %s is named as web's ThemeToggle names it",
-    async (current, next) => {
-      const { themeCycleLabel } = await load();
+  it.each(["system", "light", "dark"] as const)(
+    "the menu's theme switch names %s as web's ThemeToggle names it",
+    async (value) => {
+      const { THEME_SWITCH } = await load();
       const markup = renderToStaticMarkup(
-        createElement(ThemeToggle, { preference: current, onChange: () => {}, variant: "cycle" }),
+        createElement(ThemeToggle, { preference: "system", onChange: () => {} }),
       );
-      const opening = 'aria-label="';
-      const start = markup.indexOf(opening) + opening.length;
-      const label = markup.slice(start, markup.indexOf('"', start));
-      expect(start).toBeGreaterThan(opening.length - 1);
-      expect(themeCycleLabel(current, next)).toBe(label);
+      expect(markup).toContain(`aria-label="${THEME_SWITCH[value]}"`);
+      expect(markup).toContain(`data-testid="theme-toggle-${value}"`);
     },
   );
 

@@ -5,24 +5,17 @@ import { OptionList } from "../../components/OptionList/OptionList";
 import { Screen } from "../../components/Screen/Screen";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
-import { MOTION, PHONE } from "../../copy/settings";
-import type { ThemePreference } from "../../device/themePreference";
+import { MOTION, PHONE, THEME_OPTIONS } from "../../copy/settings";
 import { useHideAmountsChoice } from "../../theme/hideAmounts";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";
 import { AppLockRow } from "../AppLockRow/AppLockRow";
 import { createStyles } from "./SettingsPhone.styles";
 
-const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
-  { value: "system", label: PHONE.system },
-  { value: "light", label: PHONE.light },
-  { value: "dark", label: PHONE.dark },
-];
-
 /**
  * Settings, This phone (E12 S9, plan 9.10; CROSS-PLATFORM X9): choices kept on this phone only.
- * The colour theme writes the same stored choice as the header's button; Hide amounts (E12 S18)
- * masks figures; Motion holds the lasting Reduce motion switch; App lock gates the app. Works
+ * The colour theme writes the same stored choice as the menu's switch (More, the sidebar); Hide
+ * amounts (E12 S18) masks figures; Motion holds the lasting Reduce motion switch; App lock gates the app. Works
  * offline: nothing here talks to Flump.
  */
 export function SettingsPhone() {
