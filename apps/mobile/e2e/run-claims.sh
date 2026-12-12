@@ -35,6 +35,16 @@ claims_identity() {
   echo "$1 $start"
 }
 
+# With E2E_CLAIMS_TRACE set to a file, every claim decision is added to it as one line (time, this
+# run, the subshell, the claim and what was seen), so a test that sees two runs win one claim can
+# show how. Off by default; the runners never set it.
+claims_trace() {
+  if [ -n "${E2E_CLAIMS_TRACE:-}" ]; then
+    echo "$(date +%s.%N 2> /dev/null || date +%s) run=$claims_owner shell=${BASHPID:-?} $*" >> "$E2E_CLAIMS_TRACE"
+  fi
+  return 0
+}
+
 # True when the claim held by $1 ("<pid> <start>", as written by claims_identity) is still held:
 # its process exists, and is the same process. A start that cannot be read (ps or /proc gave
 # nothing, then or now) counts as the same, so a failed read never hands a live run's claim to
@@ -43,10 +53,18 @@ claims_identity() {
 claims_alive() {
   local pid="${1%% *}" started now
   started="${1#* }"
-  case "$pid" in '' | *[!0-9]*) return 1 ;; esac
-  kill -0 "$pid" 2> /dev/null || ps -p "$pid" > /dev/null 2>&1 || return 1
+  case "$pid" in '' | *[!0-9]*)
+    claims_trace "alive? holder='$1' bad pid"
+    return 1
+    ;;
+  esac
+  if ! kill -0 "$pid" 2> /dev/null && ! ps -p "$pid" > /dev/null 2>&1; then
+    claims_trace "alive? holder='$1' no such process"
+    return 1
+  fi
   now="$(claims_identity "$pid")"
   now="${now#* }"
+  claims_trace "alive? holder='$1' started='$started' now='$now'"
   [ -z "$now" ] || [ -z "$started" ] || [ "$now" = "$started" ]
 }
 
@@ -61,6 +79,7 @@ claims_take() {
   mkdir -p "$claims_root"
   if mkdir "$dir" 2> /dev/null; then
     claims_identity "$claims_owner" > "$dir/owner"
+    claims_trace "$1 made owner='$(cat "$dir/owner" 2> /dev/null || true)'"
     return 0
   fi
   # Taking over a claim whose holder has gone is done under a second lock, so two runs that both
@@ -70,7 +89,9 @@ claims_take() {
     # Renamed first, so the lock removed is almost always the old one this run looked at.
     if claims_old "$dir.takeover" && mv "$dir.takeover" "$dir.takeover.old.$claims_owner" 2> /dev/null; then
       rm -rf "$dir.takeover.old.$claims_owner"
+      claims_trace "$1 cleared an old takeover lock"
     fi
+    claims_trace "$1 takeover lock busy"
     return 1
   fi
   local holder taken=1
@@ -82,12 +103,15 @@ claims_take() {
   elif ! claims_alive "$holder"; then
     taken=0
   fi
+  claims_trace "$1 takeover holder='$holder' take=$([ "$taken" = 0 ] && echo yes || echo no)"
   if [ "$taken" = 0 ]; then
     rm -rf "$dir"
     if mkdir "$dir" 2> /dev/null; then
       claims_identity "$claims_owner" > "$dir/owner"
+      claims_trace "$1 took over owner='$(cat "$dir/owner" 2> /dev/null || true)'"
     else
       taken=1
+      claims_trace "$1 lost the remake"
     fi
   fi
   rm -rf "$dir.takeover"

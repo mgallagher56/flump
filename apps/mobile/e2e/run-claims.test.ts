@@ -7,7 +7,14 @@
  * a run lets go of everything it claimed.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -184,14 +191,23 @@ release_claims
       ["-c", `bash "$OUT/a.sh" & bash "$OUT/b.sh" & wait; cat "$OUT/a" "$OUT/b"`],
       {
         encoding: "utf8",
-        env: { ...process.env, OUT: claims, E2E_CLAIMS: join(claims, "store") },
+        env: {
+          ...process.env,
+          OUT: claims,
+          E2E_CLAIMS: join(claims, "store"),
+          E2E_CLAIMS_TRACE: join(claims, "trace"),
+        },
       },
     );
     const lines = both.stdout.trim().split("\n");
     expect(lines).toHaveLength(2);
     const [a = [], b = []] = lines.map((line) => line.split(" "));
+    // On a clash, the failure shows every claim decision both runs made, so CI says how it happened.
+    const trace = existsSync(join(claims, "trace"))
+      ? readFileSync(join(claims, "trace"), "utf8")
+      : "";
     for (const i of [0, 1, 2]) {
-      expect(a[i]).not.toBe(b[i]);
+      expect({ claimed: a[i], trace }).not.toEqual({ claimed: b[i], trace });
     }
     for (const [, metro, fixture] of [a, b]) {
       expect(Number(metro)).toBeGreaterThanOrEqual(8082);
