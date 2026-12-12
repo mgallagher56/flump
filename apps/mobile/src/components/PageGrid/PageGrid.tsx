@@ -87,7 +87,12 @@ function rowsOf(cells: ReadonlyArray<Cell>, columns: number): Array<Array<Cell>>
  * 840 and three from 1024 where `maxColumns` allows, with the density gap both ways and every card
  * in a row as tall as the tallest. Reading order is the children's order, row by row. A cell is
  * laid out as a phone page (one column), so a grid or split inside it stays narrow. On a phone, or
- * any page that is not wide, it is one column with the page's gap: the same as today.
+ * any page that is not wide, it is one column with the page's gap: the same as today, and with one
+ * column (`maxColumns` 1) every cell is laid out as a phone page.
+ *
+ * Crossing a column step (840, 1024) re-wraps the cells into new rows, so their content is drawn
+ * afresh: keep a grid's cells to cards that hold no input, and put a tool's fields in a
+ * `SimulatorSplitLayout`, which keeps one tree.
  */
 function PageGridRoot({
   children,
@@ -109,11 +114,13 @@ function PageGridRoot({
     [layout.contentWidth, gap, columns],
   );
   if (columns < 2) {
+    // One column (a phone, or `maxColumns` 1 on a wide page): each cell is the grid's one column,
+    // so it is laid out narrow too, never told the page is wide.
     return (
       <View style={styles.base} testID={testID}>
         {cells.map((cell) => (
           <View key={cell.key} testID={cell.testID}>
-            {cell.node}
+            <PageLayoutContext.Provider value={cellLayout}>{cell.node}</PageLayoutContext.Provider>
           </View>
         ))}
       </View>

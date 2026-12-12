@@ -53,7 +53,8 @@ export function pageColumnMax(column: PageColumn, width: number): number {
 /**
  * The room either side of a page's content in a box this wide: the gutter, or more where the box is
  * wider than the column (at most `max`) plus its gutters, so the column sits in the middle. Whole
- * points, so the two sides never differ by a hairline.
+ * points, so the two sides never differ by a hairline, rounded up so the content never runs a
+ * point past `max` on an odd width (839 wide: 60 either side and 719 between, not 59 and 721).
  */
 export function pageSide(
   theme: Pick<Theme, "spacing">,
@@ -61,7 +62,7 @@ export function pageSide(
   max: number = PAGE_COLUMN_MAX,
 ): number {
   const gutter = pageGutter(theme, width);
-  return Math.max(gutter, Math.floor((width - max) / 2));
+  return Math.max(gutter, Math.ceil((width - max) / 2));
 }
 
 /** How many columns a page grid takes. */
@@ -131,12 +132,13 @@ export const PageAreaWidthContext = createContext<number | null>(null);
  * Where a page's column sits across the box the pages fill (the window, or beside the sidebar the
  * area right of it), for something drawn above the page (a header, a notice) so it lines up with
  * the column of the page under it. A page pads the left and right safe areas, so the column is
- * centred in what is left between them. `column` is the page's own (`useRouteColumn`), so a header
- * lines up with a wide page too.
+ * centred in what is left between them. Over a wide page, `wideSide` is the room the page itself
+ * keeps either side of its content (`useRouteWideSide`): taken as it is, so the header follows the
+ * page's own wide decision exactly rather than deciding again from the window's width.
  */
 export function useWindowPageSides(
   theme: Pick<Theme, "spacing">,
-  column: PageColumn = "column",
+  wideSide: number | null = null,
 ): WindowPageSides {
   const window = useWindowDimensions();
   const width = useContext(PageAreaWidthContext) ?? window.width;
@@ -145,6 +147,6 @@ export function useWindowPageSides(
   const insetLeft = insets?.left ?? 0;
   const insetRight = insets?.right ?? 0;
   const inner = Math.max(0, width - insetLeft - insetRight);
-  const side = pageSide(theme, inner, pageColumnMax(column, inner));
+  const side = wideSide ?? pageSide(theme, inner);
   return { side, left: insetLeft + side, right: insetRight + side };
 }

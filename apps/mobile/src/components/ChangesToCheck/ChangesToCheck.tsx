@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
-import { useRouteColumn } from "../../navigation/routeColumn";
+import { useRouteWideSide } from "../../navigation/routeColumn";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useWindowPageSides } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -65,7 +65,7 @@ export function ChangesToCheck({
 function ChangesBanner({ items, framed, testID }: Required<ChangesToCheckProps>) {
   const theme = useTheme();
   // Above the page, lined up with the page's column.
-  const { left, right } = useWindowPageSides(theme, useRouteColumn());
+  const { left, right } = useWindowPageSides(theme, useRouteWideSide());
   const styles = useMemo(() => createStyles(theme, { left, right }), [theme, left, right]);
   const motion = useMotionPreference();
   const [open, setOpen] = useState(false);

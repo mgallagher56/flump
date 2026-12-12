@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { SCENARIO } from "../../copy/budget";
-import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FieldResets } from "../FormField/FormField";
@@ -69,8 +68,10 @@ export interface ScenarioZoneProps {
  * The one home for a what-if on a screen, as web's `ScenarioZone`: the dashed illustration card (no
  * fill, a dashed `border.input` edge, 24 point corners), a heading with the "Illustration, not
  * saved" chip and its dashed ring, the saved figures it starts from, the inputs, the outcome and the projection
- * notice. On a wide page the inputs sit beside the outcome (`SimulatorSplitLayout`); reset, the
- * footer and the notice stay full width below. Nothing in it saves or sends anything, and there is
+ * notice. The inputs and the outcome always go through `SimulatorSplitLayout`: beside each other on
+ * a wide page, stacked 16 apart (as the zone's own gap) anywhere else, in one tree either way, so
+ * turning a tablet across 840 keeps a field's focus and words. Reset, the footer and the notice
+ * stay full width below. Nothing in it saves or sends anything, and there is
  * no "apply". It opens and closes with no animation, so there is nothing for Reduce Motion to stop.
  */
 export function ScenarioZone({
@@ -95,9 +96,6 @@ export function ScenarioZone({
 }: ScenarioZoneProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  // On a wide page the inputs sit beside the outcome; anywhere else the zone is drawn as it always
-  // was. Turning across 840 redraws the inputs, whose values live with the caller.
-  const { wide } = usePageLayout();
   const [ownOpened, setOwnOpened] = useState(false);
   // Each reset draws the fields afresh (`FieldResets`), so words a field could not read go with the
   // figures, while the rest of the zone (an open drawer, a choice made) stays as it was.
@@ -172,24 +170,18 @@ export function ScenarioZone({
       </View>
       {open ? (
         <View style={styles.content} testID={`${testID}-content`}>
-          {wide ? (
-            <SimulatorSplitLayout
-              testID={`${testID}-split`}
-              controls={inputs}
-              results={
-                outcome || extra ? (
-                  <>
-                    {outcome}
-                    {extra}
-                  </>
-                ) : null
-              }
-            />
-          ) : (
-            inputs
-          )}
-          {wide ? null : outcome}
-          {wide ? null : extra}
+          <SimulatorSplitLayout
+            testID={`${testID}-split`}
+            controls={inputs}
+            results={
+              outcome || extra ? (
+                <>
+                  {outcome}
+                  {extra}
+                </>
+              ) : null
+            }
+          />
           {isModified && onReset ? (
             <Button
               label={SCENARIO.reset}

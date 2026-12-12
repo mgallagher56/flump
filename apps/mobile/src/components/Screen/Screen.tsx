@@ -40,7 +40,7 @@ import {
   useKeyboardInset,
 } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
-import { setRouteColumn } from "../../navigation/routeColumn";
+import { claimWideRoute } from "../../navigation/routeColumn";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import {
   PageAreaWidthContext,
@@ -297,17 +297,19 @@ export function Screen({
   const ownColumn: PageColumn = sheet || claimAround ? "column" : column;
   const side = pageSide(theme, width, pageColumnMax(ownColumn, width));
   const layout = useMemo(() => pageLayoutFor(ownColumn, width, side), [ownColumn, width, side]);
-  // The page's column goes to its route before it is drawn, so the header above lines up with it
-  // in the same frame. A sheet leaves the page's column alone.
+  // A page whose own layout came out wide claims its route before it is drawn, with the side it
+  // worked out, so the header above takes the same room in the same frame (never deciding "wide"
+  // again from another width). Only a wide layout claims, and each cleanup takes back only its own
+  // claim, so a page in its one column (or a second Screen on the route) cannot clear it. A sheet's
+  // layout is never wide, so it leaves the page's column alone.
   const routeKey = useContext(NavigationRouteContext)?.key;
-  const publishes = routeKey !== undefined && !sheet && !claimAround;
+  const wideSide = layout.wide ? side : null;
   useLayoutEffect(() => {
-    if (!publishes) {
+    if (routeKey === undefined || wideSide === null) {
       return;
     }
-    setRouteColumn(routeKey, column);
-    return () => setRouteColumn(routeKey, null);
-  }, [publishes, routeKey, column]);
+    return claimWideRoute(routeKey, wideSide);
+  }, [routeKey, wideSide]);
   const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   // Under a held header the page's top space is already above the header: the content starts
   // the same gap below the header's rule as the header ends above it, not the page's top again.

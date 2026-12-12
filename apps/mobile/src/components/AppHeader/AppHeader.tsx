@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
-import { useRouteColumn } from "../../navigation/routeColumn";
+import { useRouteWideSide } from "../../navigation/routeColumn";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useWindowPageSides } from "../../theme/pageColumn";
@@ -71,7 +71,7 @@ export function AppHeader({
   const { width, height } = useWindowDimensions();
   // The title lines up with the page's column under it: the gutter on a phone, centred on a tablet.
   // The bar pads the left and right safe areas, as the page does.
-  const { side, left, right } = useWindowPageSides(theme, useRouteColumn(routeKey));
+  const { side, left, right } = useWindowPageSides(theme, useRouteWideSide(routeKey));
   const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   const textScale = useTextScale();
   // A header measured too tall for this title, text size and window keeps its title out until one
