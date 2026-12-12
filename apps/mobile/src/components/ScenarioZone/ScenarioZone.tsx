@@ -30,7 +30,11 @@ export interface ScenarioZoneProps {
   summary?: string;
   /** The inputs. Mounted only while open; their values live with the caller, so none is lost. */
   children: ReactNode;
-  /** The outcome, under the inputs (STYLE-GUIDE 12.5 on a phone), beside them on a wide page. */
+  /**
+   * The outcome, under the inputs (STYLE-GUIDE 12.5 on a phone), beside them on a wide page. While
+   * there is none, pass `null` rather than leaving it out, so the inputs keep one layout (see
+   * `SimulatorSplitLayout`).
+   */
   result?: ReactNode;
   /** Below the outcome: more inputs one step away. */
   extra?: ReactNode;
@@ -120,6 +124,10 @@ export function ScenarioZone({
     </View>
   );
   const outcome = result ? <View testID={`${testID}-result`}>{result}</View> : null;
+  // Whether the zone has an outcome column is the caller's choice (it passes `result` or `extra`
+  // at all), not whether one is drawn right now, so the inputs keep one layout as it comes and
+  // goes. A zone with neither leaves its inputs the page's layout, so a tool in them splits itself.
+  const hasResultsSlot = result !== undefined || extra !== undefined;
 
   return (
     <View style={styles.base} testID={testID}>
@@ -174,12 +182,14 @@ export function ScenarioZone({
             testID={`${testID}-split`}
             controls={inputs}
             results={
-              outcome || extra ? (
-                <>
-                  {outcome}
-                  {extra}
-                </>
-              ) : null
+              hasResultsSlot ? (
+                outcome || extra ? (
+                  <>
+                    {outcome}
+                    {extra}
+                  </>
+                ) : null
+              ) : undefined
             }
           />
           {isModified && onReset ? (

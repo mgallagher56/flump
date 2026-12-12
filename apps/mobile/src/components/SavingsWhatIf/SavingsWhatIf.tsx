@@ -79,7 +79,8 @@ export interface SavingsWhatIfProps {
  * "How it could grow" (monthly amount, rate and years, with today's money and a goal one step
  * away; the result, a one-series chart and web's outcome sentences, the goal as a sentence only,
  * ruling 4) and "Time to a target". Every figure is the engine's, passed in; it reads and writes
- * scenario state only, never saved data.
+ * scenario state only, never saved data. On a wide page each tool's fields sit in 4 twelfths beside
+ * its outcome in 8, as web's `SavingsForecast` and `DepositTimeline` (`controlsSpan={4}`).
  */
 export function SavingsWhatIf({
   tool,
@@ -291,7 +292,15 @@ function Grow({
       </CollapsibleDrawer>
     </>
   );
-  return <SimulatorSplitLayout controls={controls} results={results} gap="3" testID={testID} />;
+  return (
+    <SimulatorSplitLayout
+      controls={controls}
+      results={results}
+      controlsSpan={4}
+      gap="3"
+      testID={testID}
+    />
+  );
 }
 
 function Target({
@@ -372,5 +381,13 @@ function Target({
         {depositOutcomeText(deposit)}
       </Text>
     );
-  return <SimulatorSplitLayout controls={controls} results={results} gap="3" testID={testID} />;
+  return (
+    <SimulatorSplitLayout
+      controls={controls}
+      results={results}
+      controlsSpan={4}
+      gap="3"
+      testID={testID}
+    />
+  );
 }
