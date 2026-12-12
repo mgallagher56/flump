@@ -4,7 +4,8 @@
 // PROFILE_WRITES the number of profile saves, so a what-if input that sent a request fails the
 // flow; TAX_WRITES the number of tax record writes saved (S13); RETIREMENT_PLAN_WRITES the
 // number of retirement plan saves applied (S21); INVOICING_WRITES the number of work log, invoice
-// and invoicing settings writes applied (S23). Any may be left out.
+// and invoicing settings writes applied (S23); FEEDBACK_SENT the number of feedback notes stored
+// (Send feedback). Any may be left out.
 // FIXTURE_PORT is the run's fixture server (the runners pass it with -e); 8787 by hand.
 const fixtureOrigin = `http://127.0.0.1:${typeof FIXTURE_PORT === "undefined" ? "8787" : FIXTURE_PORT}`;
 const res = http.get(`${fixtureOrigin}/__fixture/stats`);
@@ -37,4 +38,7 @@ if (
 }
 if (typeof INVOICING_WRITES !== "undefined" && String(stats.invoicingWrites) !== INVOICING_WRITES) {
   throw new Error(`Expected ${INVOICING_WRITES} invoicing writes, got ${stats.invoicingWrites}`);
+}
+if (typeof FEEDBACK_SENT !== "undefined" && String(stats.feedbackSent) !== FEEDBACK_SENT) {
+  throw new Error(`Expected ${FEEDBACK_SENT} feedback notes, got ${stats.feedbackSent}`);
 }

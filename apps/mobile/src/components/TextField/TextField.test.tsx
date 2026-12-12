@@ -76,14 +76,15 @@ describe("TextField", () => {
     expect(box().backgroundColor).toBe(light.colors["surface.sunken"]);
   });
 
-  it("multiline: takes several lines up to its limit, starting three lines high with the text at the top", async () => {
+  it("multiline: takes several lines up to its limit, starting three lines high with the text at the top and growing to four", async () => {
     await render(ui({ multiline: true, maxLength: 4000 }));
     const input = screen.getByLabelText("First name");
     expect(input.props.multiline).toBe(true);
     expect(input.props.maxLength).toBe(4000);
-    // control.lg is 48: three lines' worth is 144.
+    // control.lg is 48: three lines' worth is 144, and it stops growing at four, 192.
     expect(viewStyle(input.props.style)).toMatchObject({
       minHeight: 144,
+      maxHeight: 192,
       textAlignVertical: "top",
     });
     expect(box().alignItems).toBe("stretch");

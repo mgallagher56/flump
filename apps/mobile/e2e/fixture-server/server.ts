@@ -50,6 +50,12 @@
  *                                           when sent, If-Match against the plan's version (412
  *                                           precondition_failed); kept until the next reset, counted
  *                                           as `retirementPlanWrites` (S21 PR C)
+ *   POST /v1/feedback                        bearer; the strict CreateFeedbackRequest body, 201 with
+ *                                           the new note's id; under `Idempotency-Key` the same key
+ *                                           and body replay the first answer and the same key with
+ *                                           another body is 422 idempotency_key_reused, as the
+ *                                           backend's interceptor; counted as `feedbackSent`, replays
+ *                                           left out (Send feedback, 12 Dec 2026)
  *   GET  /v1/user-profile/export             bearer; the export as an attachment with the backend's
  *                                           file name (S9); open to people not invited or who
  *                                           have not agreed to the terms, as the backend
@@ -117,6 +123,7 @@ import type { AddressInfo } from "node:net";
 import {
   CreateAccountRequest,
   CreateBudgetEntryRequest,
+  CreateFeedbackRequest,
   CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
   etagFor,
@@ -473,6 +480,8 @@ interface FixtureCounts {
   retirementPlanWrites: number;
   /** Invoicing writes that were applied, replays left out (S23 PR D). */
   invoicingWrites: number;
+  /** Feedback notes stored (`POST /feedback`), replays left out (Send feedback). */
+  feedbackSent: number;
 }
 
 interface FixtureStats extends FixtureCounts {
@@ -501,6 +510,7 @@ const ZERO_COUNTS: FixtureCounts = {
   taxWrites: 0,
   retirementPlanWrites: 0,
   invoicingWrites: 0,
+  feedbackSent: 0,
 };
 
 /** The backend's recent sign-in window for a deletion (`auth/recent-login.ts`). */
@@ -629,6 +639,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   let retirementPlans: Partial<Record<keyof typeof HOUSEHOLDS, RetirementPlanDto>> = {};
   /** MCP connection tokens created during a flow, kept until a reset (S16). */
   let mcpTokens: Array<McpTokenDto> = [];
+  /** Each `Idempotency-Key` sent with a note: the body it came with and the id it was given. */
+  const feedbackKeys = new Map<string, { body: string; id: string }>();
   let lastAuthorizeMaxAge: string | null = null;
   /** The account is erased (S9): reads answer 410 account_deleted. */
   let erased = false;
@@ -893,6 +905,13 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return;
       }
       return handleProfilePatch(session, req, res);
+    }
+    if (req.method === "POST" && path === "/feedback") {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      return handleFeedbackPost(session, req, res);
     }
     if (req.method === "GET" && path === "/retirement-plan") {
       const session = invitedSession(req, res);
@@ -1591,6 +1610,48 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   }
 
   /**
+   * `POST /feedback` as the backend: the strict body, then 201 with the new note's id. The words
+   * are never kept, only the count. Under `Idempotency-Key` (keyed per person, as the backend's
+   * interceptor) the same body replays the first answer and another body is refused.
+   */
+  async function handleFeedbackPost(session: Session, req: IncomingMessage, res: ServerResponse) {
+    const raw = await readJson(req);
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
+    const body = CreateFeedbackRequest.safeParse(raw);
+    if (!body.success) {
+      const issues = body.error.issues.map((i) => ({
+        path: ["body", ...i.path.map(String)].join("."),
+        code: i.code,
+        message: i.message,
+      }));
+      return apiError(res, 400, "validation_failed", "The request is not valid.", issues);
+    }
+    const key = req.headers["idempotency-key"];
+    const slot = typeof key === "string" ? `${session.userId}:${key}` : undefined;
+    const sent = JSON.stringify(body.data);
+    const seen = slot === undefined ? undefined : feedbackKeys.get(slot);
+    if (seen) {
+      if (seen.body !== sent) {
+        return apiError(
+          res,
+          422,
+          "idempotency_key_reused",
+          "This Idempotency-Key was used with another request.",
+        );
+      }
+      return json(res, 201, { id: seen.id });
+    }
+    const id = randomUUID();
+    if (slot !== undefined) {
+      feedbackKeys.set(slot, { body: sent, id });
+    }
+    counts.feedbackSent += 1;
+    return json(res, 201, { id });
+  }
+
+  /**
    * The export (S9): as the backend, open to a person who is not invited or has not agreed to the
    * terms (`@AllowUninvited`, `@AllowWithoutTerms`), but not to an erased account.
    */
@@ -1739,6 +1800,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     profileUpdatedAt = new Date(now()).toISOString();
     retirementPlans = {};
     mcpTokens = [];
+    feedbackKeys.clear();
     codes.clear();
     refreshTokens.clear();
     spent.clear();

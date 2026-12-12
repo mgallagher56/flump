@@ -27,14 +27,14 @@ describe("run-android-flows.sh", () => {
     const { result, calls } = run();
     expect(result.status).toBe(0);
     const flows = calls.filter((c) => c.startsWith("maestro "));
-    // Forty-two flows in each theme (account-add, account-delete, account-detail,
+    // Forty-three flows in each theme (account-add, account-delete, account-detail,
     // account-edit, accounts-list, budget, calculators, check-in-backend-down,
     // check-in-walkthrough, connect-ai, debt, delete-account, engine-check, home-empty, home-strip,
     // home-with-data, invoicing, mortgage, mortgage-estimates, net-worth-history, not-invited, not-set-up,
-    // onboarding, older-backend, pay, pension, retirement, savings, self-assessment, session-ended,
+    // onboarding, older-backend, pay, pension, retirement, savings, self-assessment, send-feedback, session-ended,
     // settings-export, settings-hide-amounts, settings-net-worth, settings-theme, sign-in, sign-in-after-sign-out,
     // sign-in-denied, sign-out, signed-out-calculators, tabs, terms-required, update-required).
-    expect(flows).toHaveLength(84);
+    expect(flows).toHaveLength(86);
     for (const flow of flows) {
       const at = calls.indexOf(flow);
       const before = calls.slice(0, at);
@@ -49,7 +49,7 @@ describe("run-android-flows.sh", () => {
     const { result, calls } = run({ failFlow: "not-invited" });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Flow not-invited failed in light");
-    expect(calls.filter((c) => c.startsWith("maestro "))).toHaveLength(84);
+    expect(calls.filter((c) => c.startsWith("maestro "))).toHaveLength(86);
   });
 
   it("fails, without retrying, when the screens are still alive after the force-stop", () => {

@@ -106,6 +106,8 @@ export const SHOTS = [
   "signed-out-calculator",
   "connect-ai-created",
   "connect-ai-disconnected",
+  "send-feedback-form",
+  "send-feedback-sent",
 ];
 
 export function run(

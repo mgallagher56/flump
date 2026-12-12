@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { FEEDBACK } from "../../copy/feedback";
+import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { stringProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -47,6 +48,32 @@ describe("SendFeedbackForm", () => {
     expect(messageField().props.multiline).toBe(true);
     expect(messageField().props.maxLength).toBe(4000);
     expect(screen.getByRole("button", { name: "Send feedback" })).toBeOnTheScreen();
+  });
+
+  it("the message brings itself, the lines under it and Send above the keyboard, on focus and as it grows (iPhone device check)", async () => {
+    const show = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <ScrollFieldIntoView.Provider value={show}>
+          <SendFeedbackForm {...sendFeedbackFormStates.empty} />
+        </ScrollFieldIntoView.Provider>
+      </ThemeProvider>,
+    );
+    await fireEvent(messageField(), "focus");
+    await fireEvent(messageField(), "contentSizeChange", {
+      nativeEvent: { contentSize: { width: 300, height: 200 } },
+    });
+    expect(show).toHaveBeenCalledTimes(2);
+    // Not the message's FormField alone, which ends at the hint and left Send under the keyboard.
+    // Jest's View is a component instance: named here by its test id (a failed toBe on the
+    // instance itself would print the whole tree).
+    const frameIds = show.mock.calls.map(
+      ([frame]: [{ props?: { testID?: unknown } } | null]) => frame?.props?.testID,
+    );
+    expect(frameIds).toEqual(["send-feedback-form-reach", "send-feedback-form-reach"]);
+    const reach = screen.getByTestId("send-feedback-form-reach");
+    expect(within(reach).getByTestId("send-feedback-form-send")).toBeOnTheScreen();
+    expect(within(reach).getByTestId("send-feedback-form-cancel")).toBeOnTheScreen();
   });
 
   it("refuses an empty form, says why on each field, reads out the first and sends nothing", async () => {

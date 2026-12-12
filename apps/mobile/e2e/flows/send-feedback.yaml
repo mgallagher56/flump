@@ -1,0 +1,83 @@
+# Send feedback (spec 11 Dec 2026, Phone): opens the form from More's row, presses Send with
+# nothing filled in (both field errors show and nothing is sent), then chooses "An idea", types a
+# note and presses Send with the keyboard still up, then sees the thank-you and closes back to
+# More. Send is pressed without closing the keyboard on purpose: the message has several lines, so
+# return adds a line, and the iPhone device check (12 Dec 2026) found Send under the keyboard. On
+# iOS Maestro taps a control's whole frame, so a Send left under the keyboard taps the keyboard and
+# the thank-you never shows. `scripts/assert-account-data.js` with `FEEDBACK_SENT` fails the flow
+# unless exactly one note reached the fixture server. The failures, offline and the retry keys stay
+# in Jest (`SendFeedback.test.tsx`, `SendFeedbackForm.test.tsx`). No retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: "{}"
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- runFlow:
+    file: ../subflows/tap-tab.yaml
+    env:
+      TAB: "tab-more"
+# Above Sign out, with the version line under both, so it reaches the middle.
+- scrollUntilVisible:
+    element:
+      id: "more-send-feedback"
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    id: "more-send-feedback"
+- extendedWaitUntil:
+    visible:
+      id: "send-feedback-form"
+    timeout: 10000
+- assertVisible: "Tell us about a bug, a problem or an idea."
+- takeScreenshot: send-feedback-form-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "send-feedback-form-send"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "send-feedback-form-send"
+- assertVisible: "Write your message"
+- scrollUntilVisible:
+    element:
+      id: "send-feedback-form-kind-error"
+    direction: UP
+    centerElement: true
+    timeout: 10000
+- assertVisible: "Choose what it is about"
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      FEEDBACK_SENT: "0"
+- tapOn:
+    id: "send-feedback-form-kind-idea"
+- runFlow:
+    file: ../subflows/assert-radio-checked.yaml
+    env:
+      ID: "send-feedback-form-kind-idea"
+- tapOn:
+    id: "send-feedback-form-message"
+- inputText: "The check-in could remember where I stopped."
+# The keyboard stays up: the form brings the message, its lines and Send above it.
+- tapOn:
+    id: "send-feedback-form-send"
+- extendedWaitUntil:
+    visible:
+      id: "send-feedback-form-sent-text"
+    timeout: 15000
+- assertVisible: "Feedback sent. Thank you for taking the time."
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      FEEDBACK_SENT: "1"
+- takeScreenshot: send-feedback-sent-${THEME}
+- tapOn:
+    id: "send-feedback-form-close"
+- extendedWaitUntil:
+    visible:
+      id: "more-send-feedback"
+    timeout: 10000

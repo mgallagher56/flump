@@ -1,8 +1,10 @@
 import { FEEDBACK_MESSAGE_MAX } from "@flump/api-contract";
 import type { FeedbackKind } from "@flump/api-contract";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
+import type { ViewInstance } from "react-native";
 import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "../../copy/feedback";
+import { FieldFrame } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
@@ -60,6 +62,9 @@ export function SendFeedbackForm({
   const [kind, setKind] = useState<FeedbackKind | null>(initialKind);
   const [message, setMessage] = useState(initialMessage);
   const [tried, setTried] = useState(false);
+  // The message, the lines under it and the buttons: what the screen brings above the keyboard
+  // while the message has focus, so Send is in reach as you type (iPhone device check, 12 Dec 2026).
+  const reach = useRef<ViewInstance>(null);
   const sending = status === "sending";
 
   if (status === "sent") {
@@ -123,45 +128,51 @@ export function SendFeedbackForm({
           </Text>
         ) : null}
       </View>
-      <FormField
-        label={FEEDBACK.messageLabel}
-        hint={FEEDBACK.privacyHint}
-        error={tried ? messageProblem : null}
-      >
-        <TextField
-          value={message}
-          onChangeText={(text) => {
-            setMessage(text);
-            onEdit?.();
-          }}
-          accessibilityLabel={FEEDBACK.messageLabel}
-          multiline
-          maxLength={FEEDBACK_MESSAGE_MAX}
-          editable={!sending}
-          testID={`${testID}-message`}
-        />
-      </FormField>
-      <Text textStyle="body.sm" color="secondary">
-        {FEEDBACK.smallPrint}
-      </Text>
-      {status === "failed" ? (
-        <InlineAlert message={error ?? FEEDBACK.failed} testID={`${testID}-error`} />
-      ) : null}
-      <View style={styles.actions}>
-        <Button
-          label={FEEDBACK.cancel}
-          variant="ghost"
-          disabled={sending}
-          testID={`${testID}-cancel`}
-          onPress={onClose}
-        />
-        <Button
-          label={sending ? FEEDBACK.sending : FEEDBACK.send}
-          pending={sending}
-          disabled={offline}
-          testID={`${testID}-send`}
-          onPress={submit}
-        />
+      <View ref={reach} style={styles.reach} testID={`${testID}-reach`}>
+        <FormField
+          label={FEEDBACK.messageLabel}
+          hint={FEEDBACK.privacyHint}
+          error={tried ? messageProblem : null}
+        >
+          {/* Its FormField alone ends at the hint, leaving Send under the keyboard: a multiline
+              field has no return key to close it, and dragging the page to Send closes it. */}
+          <FieldFrame.Provider value={reach}>
+            <TextField
+              value={message}
+              onChangeText={(text) => {
+                setMessage(text);
+                onEdit?.();
+              }}
+              accessibilityLabel={FEEDBACK.messageLabel}
+              multiline
+              maxLength={FEEDBACK_MESSAGE_MAX}
+              editable={!sending}
+              testID={`${testID}-message`}
+            />
+          </FieldFrame.Provider>
+        </FormField>
+        <Text textStyle="body.sm" color="secondary">
+          {FEEDBACK.smallPrint}
+        </Text>
+        {status === "failed" ? (
+          <InlineAlert message={error ?? FEEDBACK.failed} testID={`${testID}-error`} />
+        ) : null}
+        <View style={styles.actions}>
+          <Button
+            label={FEEDBACK.cancel}
+            variant="ghost"
+            disabled={sending}
+            testID={`${testID}-cancel`}
+            onPress={onClose}
+          />
+          <Button
+            label={sending ? FEEDBACK.sending : FEEDBACK.send}
+            pending={sending}
+            disabled={offline}
+            testID={`${testID}-send`}
+            onPress={submit}
+          />
+        </View>
       </View>
     </View>
   );
