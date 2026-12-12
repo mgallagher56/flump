@@ -276,6 +276,9 @@ describe("SavingsWhatIf", () => {
       expect(splitStyle("savings-what-if-grow-controls").gap).toBe(12);
       await screen.rerender(whatIfAt(840));
       expect(splitStyle("savings-what-if-grow")).toMatchObject({ flexDirection: "row", gap: 24 });
+      // Web's 4 and 8 twelfths (`controlsSpan={4}` on SavingsForecast).
+      expect(splitStyle("savings-what-if-grow-controls")).toMatchObject({ flexGrow: 4 });
+      expect(splitStyle("savings-what-if-grow-results")).toMatchObject({ flexGrow: 8 });
       const controls = within(screen.getByTestId("savings-what-if-grow-controls"));
       expect(controls.getByLabelText("Monthly amount")).toBeOnTheScreen();
       expect(controls.getByLabelText("Years ahead")).toBeOnTheScreen();
@@ -292,6 +295,9 @@ describe("SavingsWhatIf", () => {
       expect(splitStyle("savings-what-if-target").gap).toBe(12);
       await screen.rerender(whatIfAt(840, "deposit"));
       expect(splitStyle("savings-what-if-target").flexDirection).toBe("row");
+      // Web's 4 and 8 twelfths (`controlsSpan={4}` on DepositTimeline).
+      expect(splitStyle("savings-what-if-target-controls")).toMatchObject({ flexGrow: 4 });
+      expect(splitStyle("savings-what-if-target-results")).toMatchObject({ flexGrow: 8 });
       expect(
         within(screen.getByTestId("savings-what-if-target-results")).getByTestId(
           "savings-what-if-target-outcome",

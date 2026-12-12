@@ -1,16 +1,15 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/**
- * Web's `SimulatorSplitLayout` (`packages/ui/src/patterns/SimulatorSplitLayout`): on a phone the
- * controls then the results in one column 16 apart (web's `gap: 4`, or 12 for a tool whose fields
- * sit 12 apart); on a wide page the controls
- * in the left 5 (or 4) twelfths and the results in the rest, 24 apart (web's `gap: 6` from `lg`),
- * each column starting at the top.
- */
 /** The gap down each column, and between them stacked: 16 (web's `gap: 4`) or 12. */
 export type SimulatorSplitGap = "3" | "4";
 
+/**
+ * Web's `SimulatorSplitLayout` (`packages/ui/src/patterns/SimulatorSplitLayout`): on a phone the
+ * controls then the results in one column 16 apart (web's `gap: 4`, or 12 for a tool whose fields
+ * sit 12 apart); on a wide page the controls in the left 5 (or 4) twelfths and the results in the
+ * rest, 24 apart (web's `gap: 6` from `lg`), each column starting at the top.
+ */
 export const createStyles = (theme: Theme, gap: SimulatorSplitGap = "4") =>
   StyleSheet.create({
     stacked: { alignSelf: "stretch", gap: theme.spacing[gap] },

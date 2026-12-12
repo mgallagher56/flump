@@ -505,6 +505,40 @@ describe("Savings", () => {
       expect(screen.getByTestId("savings-tools-grow-monthly")).toBe(field);
       expect(field).toHaveDisplayValue("450");
     });
+
+    it("Time to a target: beside its outcome from 840, as web's 4 and 8, keeping a typed target as the tablet turns", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await layOutScreen("savings", 840);
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
+      await u.press(screen.getByRole("radio", { name: "Time to a target" }));
+      expect(flow("savings-tools-target")).toBe("row");
+      expect(
+        viewStyle(screen.getByTestId("savings-tools-target-controls").props.style),
+      ).toMatchObject({
+        flexGrow: 4,
+      });
+      expect(
+        viewStyle(screen.getByTestId("savings-tools-target-results").props.style),
+      ).toMatchObject({
+        flexGrow: 8,
+      });
+      const field = screen.getByTestId("savings-tools-target-amount");
+      await fireEvent.changeText(field, "25000");
+      const outcome = screen.getByTestId("savings-tools-target-outcome").props.children;
+      expect(outcome).toBeTruthy();
+      await layOutScreen("savings", 839);
+      expect(flow("savings-tools-target")).toBeUndefined();
+      expect(screen.getByRole("radio", { name: "Time to a target" })).toBeChecked();
+      expect(screen.getByTestId("savings-tools-target-amount")).toBe(field);
+      expect(field).toHaveDisplayValue("25000");
+      expect(screen.getByTestId("savings-tools-target-outcome").props.children).toBe(outcome);
+      await layOutScreen("savings", 840);
+      expect(flow("savings-tools-target")).toBe("row");
+      expect(screen.getByTestId("savings-tools-target-amount")).toBe(field);
+      expect(field).toHaveDisplayValue("25000");
+    });
   });
 
   describe("Your goals", () => {

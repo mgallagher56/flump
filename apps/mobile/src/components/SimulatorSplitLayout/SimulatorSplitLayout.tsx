@@ -9,7 +9,11 @@ import type { SimulatorSplitGap } from "./SimulatorSplitLayout.styles";
 export interface SimulatorSplitLayoutProps {
   /** The inputs. First in reading order, and the left column on a wide page. */
   controls: ReactNode;
-  /** The outcome and what follows it. After the controls, and the right column on a wide page. */
+  /**
+   * The outcome and what follows it. After the controls, and the right column on a wide page.
+   * Leave it out (undefined) only for a split that never has results; for results that come and
+   * go, pass `null` (or `false`) while there are none, so the controls keep one layout throughout.
+   */
   results?: ReactNode;
   /** How many of 12 columns the controls take on a wide page: 5 (the default) or 4, as web's. */
   controlsSpan?: 4 | 5;
@@ -28,8 +32,16 @@ export interface SimulatorSplitLayoutProps {
  * `SimulatorSplitLayout` from `lg`: the controls in 5 (or 4) twelfths on the left, the results in
  * the rest. Anywhere else, the controls then the results in one column, as on a phone today. A
  * screen reader meets the controls first either way. Each column is laid out as a phone page, so
- * nothing inside it spreads out again. With no results the controls take the whole width and keep
- * the page's own layout, so a tool inside them (a what-if zone's one input panel) can split itself.
+ * nothing inside it spreads out again.
+ *
+ * The controls' layout follows whether the caller gives a results slot at all, never whether the
+ * results are drawn right now. With `results` left out (undefined) the controls take the whole
+ * width and keep the page's own layout, so a tool inside them (a what-if zone's one input panel)
+ * can split itself. With a results slot, even an empty one (`null` or `false`), the controls are
+ * laid out as a phone page throughout: while it is empty they take the whole width, and when the
+ * results arrive the columns form around them. So results appearing or going never changes the
+ * layout a `PageGrid` or a split inside the controls sees, which would redraw it and lose a field's
+ * focus and words. A caller whose results come and go passes `null` while there are none.
  *
  * Unlike web's, the controls column is not sticky: both columns scroll with the page. A calculator
  * that must keep its outcome in view holds it in `Screen`'s `header` or `stickyHeader` instead.
@@ -44,14 +56,16 @@ export function SimulatorSplitLayout({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme, gap), [theme, gap]);
   const page = usePageLayout();
-  const hasResults = results !== undefined && results !== null && results !== false;
+  // The slot, not its content right now, decides the controls' layout (see above).
+  const hasResultsSlot = results !== undefined;
+  const hasResults = hasResultsSlot && results !== null && results !== false;
   const split = page.wide && hasResults;
   // One tree either way, so turning the tablet moves the inputs without remounting them (a field
   // keeps its focus and words). Inside two columns the page is narrow: nothing spreads out again.
-  // Controls alone have the whole width, so they keep the page's layout.
+  // Controls with no results slot have the whole width for good, so they keep the page's layout.
   return (
     <View style={split ? styles.split : styles.stacked} testID={testID}>
-      <PageLayoutContext.Provider value={hasResults ? NARROW_PAGE_LAYOUT : page}>
+      <PageLayoutContext.Provider value={hasResultsSlot ? NARROW_PAGE_LAYOUT : page}>
         <View
           style={
             split

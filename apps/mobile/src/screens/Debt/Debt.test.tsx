@@ -111,6 +111,9 @@ describe("Debt", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+    // React Native's test setup makes AccessibilityInfo's focus calls plain mocks, which a spy on
+    // them reuses and restoring leaves as they were: clear their calls so each test counts its own.
+    jest.clearAllMocks();
   });
 
   describe("phone equals web", () => {
@@ -491,9 +494,6 @@ describe("Debt", () => {
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {
-    // The focus spies of an earlier test are still in place: start each count from nothing.
-    beforeEach(() => jest.restoreAllMocks());
-
     it("from 840 the extra payment sits beside the outcome; Your debts stays full width", async () => {
       await debt(fakeApi(routes(ownerHousehold())));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
@@ -529,36 +529,35 @@ describe("Debt", () => {
     });
 
     it("on a wide page Update your details still scrolls to Your debts and focuses its heading", async () => {
-      const focus = jest
-        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
-        .mockImplementation(() => {});
-      const focusEvent = jest
-        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
-        .mockImplementation(() => {});
       await debt(fakeApi(routes(ownerHousehold())));
       expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
       await layOutScreen("debt", 1024);
-      // The list is a child of the scroll content itself, so its layout y is the scroll offset.
+      // The list sits straight in the page's scroll content, in no grid or split, so its layout y
+      // is the scroll offset.
       const section = screen.getByTestId("debt-list-section");
-      const around: Array<string> = [];
-      for (let node = section.parent; node; node = node.parent) {
-        const id = node.props.testID;
-        if (typeof id === "string") {
-          around.push(id);
-        }
-      }
-      expect(around.filter((id) => /split|page-grid|-row/.test(id))).toEqual([]);
+      const content = section.parent;
+      expect(content?.parent?.type).toBe("RCTScrollView");
+      expect(content?.parent?.children).toContain(content);
       await fireEvent(section, "layout", {
         nativeEvent: { layout: { x: 0, y: 512, width: 944, height: 300 } },
       });
       const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
       await user().press(screen.getByTestId("debt-what-if-toggle"));
       expect(flow("pay-extra")).toBe("row");
-      focus.mockClear();
-      focusEvent.mockClear();
+      // Watched from here, so only the focus move this press makes is counted.
+      const focus = jest
+        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
+        .mockImplementation(() => {});
+      const focusEvent = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
       await user().press(screen.getByRole("button", { name: "Update your details" }));
       expect(scrollTo).toHaveBeenCalledWith({ y: 512, animated: false });
+      // One focus move to the "Your debts" heading, by node or by event.
       expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(1);
+      if (focusEvent.mock.calls.length) {
+        expect(focusEvent.mock.calls[0]?.[1]).toBe("focus");
+      }
     });
   });
 });

@@ -5,6 +5,7 @@ import { stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { PageGrid } from "../PageGrid/PageGrid";
 import { Text } from "../Text/Text";
 import { SimulatorSplitLayout } from "./SimulatorSplitLayout";
 import type { SimulatorSplitLayoutProps } from "./SimulatorSplitLayout";
@@ -89,6 +90,36 @@ describe("SimulatorSplitLayout", () => {
     expect(screen.getByTestId("probe").props.children).toBe("true");
     await screen.rerender(tree({ controls: <Probe /> }, 839));
     expect(screen.getByTestId("probe").props.children).toBe("false");
+  });
+
+  it("with an empty results slot the controls take the whole width, laid out as a phone page", async () => {
+    await render(tree({ controls: <Probe />, results: null }, 1024));
+    expect(style("simulator-split").flexDirection).toBeUndefined();
+    expect(screen.queryByTestId("simulator-split-results")).toBeNull();
+    expect(screen.getByTestId("probe").props.children).toBe("false");
+  });
+
+  it("keeps the inputs mounted, words and all, as the results come and go", async () => {
+    // A field inside a grid inside the controls: a change of the controls' layout would re-wrap the
+    // grid and draw the field afresh, so this holds only if the layout stays put.
+    const controls = (
+      <PageGrid>
+        <Field />
+        <Text>Beside the field</Text>
+      </PageGrid>
+    );
+    const at = (results: SimulatorSplitLayoutProps["results"]) => tree({ controls, results }, 1024);
+    const { rerender } = await render(at(null));
+    const field = screen.getByTestId("field");
+    await fireEvent.changeText(field, "2000");
+    await rerender(at(<Text>Outcome</Text>));
+    expect(style("simulator-split").flexDirection).toBe("row");
+    expect(screen.getByTestId("field")).toBe(field);
+    expect(screen.getByTestId("field").props.value).toBe("2000");
+    await rerender(at(false));
+    expect(screen.queryByTestId("simulator-split-results")).toBeNull();
+    expect(screen.getByTestId("field")).toBe(field);
+    expect(screen.getByTestId("field").props.value).toBe("2000");
   });
 
   it("with gap 3: 12 apart stacked and down each column, 24 apart side by side", async () => {
