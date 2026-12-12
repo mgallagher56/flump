@@ -2,7 +2,7 @@ import type { CreateAccountRequest, SaveHomePairRequest } from "@flump/api-contr
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../entities/account.entity";
-import { ALL_AREAS_ON } from "../../testing/feature-states";
+import { ALL_AREAS_ON, FakeFeatureStates } from "../../testing/feature-states";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository, fakeListQueryBuilder } from "../../testing/in-memory-repository";
 import { withManager } from "../../testing/with-manager";
@@ -410,5 +410,28 @@ describe("FinanceController & FinanceService", () => {
     await expect(controller.updateAccount(userB, "acc-of-userA", { balance: 1 })).rejects.toThrow(
       NotFoundException,
     );
+  });
+});
+
+describe("GET bank-connections/capability", () => {
+  class BrokenStates extends FakeFeatureStates {
+    override async isEnabled(): Promise<boolean> {
+      throw new Error("feature_states unreadable");
+    }
+  }
+  const req = { user: { id: "u1" } };
+
+  it("answers the bankSync flag", async () => {
+    const { service } = createMocks();
+    const on = new FinanceController(service, ALL_AREAS_ON);
+    const off = new FinanceController(service, new FakeFeatureStates(new Set(["bankSync"])));
+    expect(await on.getBankConnectionCapability(req)).toEqual({ enabled: true });
+    expect(await off.getBankConnectionCapability(req)).toEqual({ enabled: false });
+  });
+
+  it("answers not available when the flags cannot be read, rather than failing", async () => {
+    const { service } = createMocks();
+    const controller = new FinanceController(service, new BrokenStates());
+    expect(await controller.getBankConnectionCapability(req)).toEqual({ enabled: false });
   });
 });
