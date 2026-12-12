@@ -40,7 +40,7 @@ claims_identity() {
 # show how. Off by default; the runners never set it.
 claims_trace() {
   if [ -n "${E2E_CLAIMS_TRACE:-}" ]; then
-    echo "$(date +%s.%N 2> /dev/null || date +%s) run=$claims_owner shell=${BASHPID:-?} $*" >> "$E2E_CLAIMS_TRACE"
+    { echo "$(date +%s.%N 2> /dev/null || date +%s) run=$claims_owner shell=${BASHPID:-?} $*" >> "$E2E_CLAIMS_TRACE"; } 2> /dev/null || true
   fi
   return 0
 }
