@@ -61,6 +61,20 @@ describe("TermsRequired", () => {
     expect(JSON.stringify(screen.toJSON())).not.toContain("RNSVGRadialGradient");
   });
 
+  it("the welcome panel is the card's column, centred: never stretched left of a tablet's centre", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <TermsRequired marketingOrigin={ORIGIN} onRetry={() => {}} />
+      </ThemeProvider>,
+    );
+    const panel = screen.getByTestId("terms-welcome-panel", { includeHiddenElements: true });
+    const style = viewStyle(panel.props.style);
+    // Stretched and held to 560, it started at the left edge of a 720 column, off the card.
+    expect(style.maxWidth).toBe(560);
+    expect(style.width).toBe("100%");
+    expect(style.alignSelf).toBeUndefined();
+  });
+
   it("the data rights sit under the card as quiet rows, with Sign out, not in it (A6)", async () => {
     await renderWithSession(
       <TermsRequired
