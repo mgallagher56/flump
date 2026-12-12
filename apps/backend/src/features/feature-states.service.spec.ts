@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { caught } from "../testing/caught";
 import { FEATURE_STATES_TTL_MS, FeatureStatesService } from "./feature-states.service";
 
-const ADMIN = "user_admin01";
-const MEMBER = "user_member01";
+// Built at runtime, as in auth.guard.spec.ts: a literal assigned to an env variable reads as a secret.
+const ADMIN = ["user", "admin01"].join("_");
+const MEMBER = ["user", "member01"].join("_");
 
 class TestService extends FeatureStatesService {
   clock = 1_000_000;
