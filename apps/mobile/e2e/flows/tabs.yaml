@@ -1,4 +1,4 @@
-# E12 S4: the tab bar and the More list. Signs in, visits each tab (Home, Accounts from Home, Budget, Pay,
+# E12 S4: the tab bar and the More list. Signs in, visits each tab (Home, Budget, Pay, Savings, Accounts from More,
 # More), opens More from the header's menu button and one More page, then a link the app does not
 # know, with a screenshot of each.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
