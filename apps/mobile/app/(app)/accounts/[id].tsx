@@ -14,7 +14,7 @@ export default function AccountDetailRoute() {
   const openTab = useOpenTab();
   const { id = "", [OPENER_PARAM]: opener } = useLocalSearchParams<{
     id: string;
-    opener?: string;
+    [OPENER_PARAM]?: string;
   }>();
   // The edit form belongs to the page that opened this one, as this page does (`sidebarPlace`).
   const from = sharedPageOpener(opener);

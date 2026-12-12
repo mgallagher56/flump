@@ -11,7 +11,7 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
 export default function NetWorthHistoryRoute() {
   const shell = useShell();
   // The add form belongs to the page that opened this one, as this page does (`sidebarPlace`).
-  const from = sharedPageOpener(useLocalSearchParams<{ opener?: string }>()[OPENER_PARAM]);
+  const from = sharedPageOpener(useLocalSearchParams<{ [OPENER_PARAM]?: string }>()[OPENER_PARAM]);
   return (
     <OfflineReading>
       <NetWorthHistory

@@ -1,6 +1,7 @@
 import { legalPage } from "@flump/business-details";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
+import { hostAbove } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SignIn } from "./SignIn";
@@ -28,20 +29,6 @@ async function show(props: Partial<SignInProps> = {}, scheme: "light" | "dark" =
     </ThemeProvider>,
   );
   return all;
-}
-
-type Node = ReturnType<typeof screen.getByTestId>;
-
-/** The nearest native view holding `node`: the one whose style places it. */
-function hostAbove(node: Node): Node {
-  let parent = node.parent;
-  while (parent && typeof parent.type !== "string") {
-    parent = parent.parent;
-  }
-  if (!parent) {
-    throw new Error("no native view above");
-  }
-  return parent;
 }
 
 describe("SignIn", () => {

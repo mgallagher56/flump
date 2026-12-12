@@ -94,3 +94,18 @@ export function callProp(
   }
   handler(...args);
 }
+
+/** A node a query found (`getByTestId` and the like). */
+type FoundNode = ReturnType<typeof screen.getByTestId>;
+
+/** The nearest native view holding `node`: the one whose style places it. */
+export function hostAbove(node: FoundNode): FoundNode {
+  let parent = node.parent;
+  while (parent && typeof parent.type !== "string") {
+    parent = parent.parent;
+  }
+  if (!parent) {
+    throw new Error("no native view above");
+  }
+  return parent;
+}

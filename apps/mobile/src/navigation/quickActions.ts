@@ -11,6 +11,7 @@ import { useOpenTab } from "./openTab";
 import { isPageEnabled, isSelfEmployedWorkVisible } from "./pageSwitches";
 import type { MoreNavFacts, PageKey } from "./pageSwitches";
 import { OPENER_PARAM } from "./sidebarNav";
+import type { SharedPageOpener } from "./sidebarNav";
 
 /**
  * The phone quick actions (Marc, 10 Dec 2026 build spec): what each key opens, which page it
@@ -39,9 +40,10 @@ export const openLogWork = () =>
 
 /**
  * The account add form (E12 S8), opened on a starting type when one is given, and told which page
- * opened it (`opener`, see `sidebarPlace`) when a page does.
+ * opened it (`opener`, see `sidebarPlace`) when a page does. The global Add and plus quick actions
+ * deliberately pass no opener: a global menu, so the sidebar marks Accounts.
  */
-export function openAddAccount(type?: string, opener?: string): void {
+export function openAddAccount(type?: string, opener?: SharedPageOpener): void {
   const params: Record<string, string> = {};
   if (type !== undefined) {
     params.type = type;

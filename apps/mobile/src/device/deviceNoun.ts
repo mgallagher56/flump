@@ -17,15 +17,17 @@ export interface DeviceFacts {
 }
 
 /**
- * "iPad" on an iPad, "tablet" on an Android device whose smallest screen side is at least 600 dp,
- * otherwise "phone" (an iPhone, an Android phone, and anything else).
+ * "iPad" on an iPad, "device" on an Android device whose smallest screen side is at least 600 dp,
+ * otherwise "phone" (an iPhone, an Android phone, and anything else). A large Android screen may
+ * be a foldable unfolded, a Chromebook or a desktop window, not a tablet, and the noun is fixed at
+ * startup, so it says "device". An iPad app running on a Mac also says "iPad": accepted.
  */
 export function deviceNounFor({ os, isPad, screen }: DeviceFacts): DeviceNoun {
   if (os === "ios") {
     return isPad ? "iPad" : "phone";
   }
   if (os === "android") {
-    return Math.min(screen.width, screen.height) >= TABLET_SMALLEST_SIDE ? "tablet" : "phone";
+    return Math.min(screen.width, screen.height) >= TABLET_SMALLEST_SIDE ? "device" : "phone";
   }
   return "phone";
 }

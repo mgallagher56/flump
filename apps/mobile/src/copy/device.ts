@@ -1,5 +1,5 @@
 /**
- * The device the words name: "this phone", "this iPad" or "this tablet". The app is one app for
+ * The device the words name: "this phone", "this iPad" or "this device". The app is one app for
  * phones and tablets (11 December 2026), so copy that names the device reads it from here rather
  * than saying "phone". The noun is worked out once from the device as the app starts
  * (`src/device/deviceNoun.ts`, called by `app/_layout.tsx`); until then, and wherever nothing sets
@@ -8,7 +8,7 @@
  */
 
 /** What the person calls the device in their hand. */
-export type DeviceNoun = "phone" | "iPad" | "tablet";
+export type DeviceNoun = "phone" | "iPad" | "device";
 
 let current: DeviceNoun = "phone";
 
@@ -17,7 +17,7 @@ export function setDeviceNoun(noun: DeviceNoun): void {
   current = noun;
 }
 
-/** "phone", "iPad" or "tablet", mid-sentence. */
+/** "phone", "iPad" or "device", mid-sentence. */
 export const deviceNoun = (): DeviceNoun => current;
 
 /** "this phone", mid-sentence. */
