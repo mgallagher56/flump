@@ -524,12 +524,14 @@ describe("Pay", () => {
       expect(patch).not.toHaveBeenCalled();
       expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
       expect(screen.getByTestId("pay-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
-      // The same £2,333 a month as the online save below works out by hand.
+      // The same £2,333 a month as the online save below works out by hand, marked and read as not
+      // sent yet while the change waits on this phone.
       expect(
         screen.getByLabelText(
-          "Monthly take-home pay, Unverified estimate, £2,333, After tax and deductions",
+          `Monthly take-home pay, Unverified estimate, £2,333, After tax and deductions, ${OFFLINE_EDITS.notSent}`,
         ),
       ).toBeOnTheScreen();
+      expect(screen.getByTestId("pay-hero-status")).toHaveTextContent(OFFLINE_EDITS.notSent);
       expect(phone.saved()).toEqual([
         expect.objectContaining({
           kind: "profile.update",

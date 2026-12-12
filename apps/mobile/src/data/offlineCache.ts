@@ -91,6 +91,10 @@ function isPhoneOnlyRow(row: unknown): boolean {
 type ReadName = keyof typeof CACHED_READS;
 const isReadName = (name: string): name is ReadName => Object.hasOwn(CACHED_READS, name);
 const READ_NAMES = Object.keys(CACHED_READS).filter(isReadName);
+/** The key of every read the cache can put back. */
+export const CACHED_READ_KEYS: ReadonlyArray<QueryKey> = READ_NAMES.map(
+  (name) => CACHED_READS[name].key,
+);
 const isOptional = (name: ReadName): boolean =>
   (CACHED_READS[name] as CachedRead).optional === true;
 const OPTIONAL_KEYS = new Set(

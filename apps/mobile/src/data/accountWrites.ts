@@ -27,7 +27,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useApi } from "./ApiProvider";
-import { fieldValues, valuesReplaced } from "./outbox";
+import { cannotReach, fieldValues, valuesReplaced } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
@@ -275,7 +275,19 @@ export function useAccountWrites(): AccountWrites {
           void outbox.outbox.flush();
           return result;
         }
-        return settle(() => patchAccount(api, id, body, updatedAt), queryClient);
+        const send = { unreached: false };
+        const result = await settle(async () => {
+          try {
+            await patchAccount(api, id, body, updatedAt);
+          } catch (error) {
+            send.unreached = cannotReach(error);
+            throw error;
+          }
+        }, queryClient);
+        // Flump could not be reached (the network may be up): kept, sent with the same version.
+        return send.unreached && outbox
+          ? updateLater(outbox.outbox, queryClient, id, body, updatedAt)
+          : result;
       },
       remove: (id) =>
         settle(() => deleteAccountById(api, id), queryClient, {

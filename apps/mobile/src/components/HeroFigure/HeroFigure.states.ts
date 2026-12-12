@@ -72,6 +72,21 @@ export const heroFigureStates = {
     explain:
       "Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, after income tax, in today's prices, middle growth case.",
   },
+  /** Pay's hero while a change to the pay details waits on this phone (12 December 2026). */
+  notSentYet: {
+    label: "Monthly take-home pay",
+    value: 2107,
+    caption: "After tax and deductions",
+    estimateLabel: "Unverified estimate",
+    status: "Not sent yet",
+  },
+  /** With no figure: the state line under the prompt, beside the one action. */
+  notSentYetNoFigure: {
+    label: "Monthly take-home pay",
+    value: null,
+    emptyPrompt: "Add your yearly salary to see your take-home pay.",
+    status: "Not sent yet",
+  },
   loading: {
     label: "Net worth",
     value: null,

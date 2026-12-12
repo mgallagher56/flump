@@ -22,10 +22,13 @@ import { AppAccountDetailList, AppAccountList, AppCheckIns, putSnapshot } from "
 import {
   CHECK_IN_KEYS,
   checkInMonthOf,
+  checkInWrites,
   hideCheckIn,
   isSourceField,
+  londonMonth,
   monthFigures,
   monthFlags,
+  monthValueName,
   monthVersion,
   showCheckIn,
   snapshotIfMatch,
@@ -34,8 +37,16 @@ import {
 } from "./checkInEdit";
 import { createWorkLogEntry, fetchAllWorkLogs, patchWorkLogEntry } from "./invoicing";
 import type { AppWorkLogEntry } from "./invoicing";
-import { fieldValues } from "./outbox";
-import type { EditFields, EditKind, EditKindSpec, QueuedEdit, SavedRow, Sent } from "./outbox";
+import { fieldValues, isLocalRow, rowValueName } from "./outbox";
+import type {
+  EditFields,
+  EditKind,
+  EditKindSpec,
+  QueuedEdit,
+  SavedRow,
+  Sent,
+  WrittenValue,
+} from "./outbox";
 import { fetchProfile, patchProfile } from "./profile";
 import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
@@ -86,6 +97,29 @@ function addedRow(edit: QueuedEdit): AppBudgetEntry | null {
   };
 }
 
+/**
+ * `rows` with Flump's saved row in place of the one shown for it, and never twice. An add whose
+ * row is not shown (held back while a list read again was checked against Flump, `showIn`) is put
+ * in front, unless that list already has it under Flump's id.
+ */
+function withSaved<T extends { id?: string | null }>(
+  rows: ReadonlyArray<T> | undefined,
+  target: string,
+  saved: T,
+): Array<T> {
+  const list = rows ?? [];
+  if (!list.some((row) => row.id === target)) {
+    const isAdd = isLocalRow(target);
+    return isAdd && !list.some((row) => row.id === saved.id) ? [saved, ...list] : [...list];
+  }
+  return list.flatMap((row) => {
+    if (row.id === target) {
+      return [saved];
+    }
+    return row.id === saved.id ? [] : [row];
+  });
+}
+
 /** Flump's answer to a budget save, written over the row it was for. */
 function budgetSent(edit: QueuedEdit, saved: AppBudgetEntry): Sent {
   return {
@@ -93,7 +127,7 @@ function budgetSent(edit: QueuedEdit, saved: AppBudgetEntry): Sent {
     version: versionOf(saved),
     land: (queryClient) =>
       writeAnswer<BudgetRows>(queryClient, budgetKey, (rows) =>
-        (rows ?? []).map((row) => (row.id === edit.target ? saved : row)),
+        withSaved(rows, edit.target, saved),
       ),
   };
 }
@@ -199,6 +233,27 @@ function accountWith(
   );
 }
 
+/**
+ * What an account change set once it landed at `landedAt`: its own fields and, for a new balance,
+ * that month's figure too, as Flump records a balance update as the account's figure for the
+ * London month it lands in (not the month it was kept in).
+ */
+function accountWrites(edit: QueuedEdit, landedAt: number): ReadonlyArray<WrittenValue> {
+  const own = Object.entries(edit.body).map(([field, value]) => ({
+    name: rowValueName(edit.kind, edit.target, field),
+    field,
+    value,
+  }));
+  const balance = edit.body.balance;
+  if (typeof balance !== "number") {
+    return own;
+  }
+  return [
+    ...own,
+    { name: monthValueName(edit.target, londonMonth(landedAt)), from: "balance", value: balance },
+  ];
+}
+
 /** Once an account change is with Flump: its months and the check-in months are read again. */
 async function accountLanded(queryClient: QueryClient) {
   const keys: Array<QueryKey> = [accountsKey, queryKeys.accountDetails(), queryKeys.checkIns()];
@@ -216,6 +271,7 @@ const accountUpdate: EditKindSpec = {
     await patchAccount(api, edit.target, edit.body, edit.version);
     return { id: null, version: null, land: accountLanded };
   },
+  writes: accountWrites,
   show: (queryClient, edit, updatedAt) => accountWith(queryClient, edit, edit.body, updatedAt),
   hide: (queryClient, edit) => accountWith(queryClient, edit, edit.base ?? {}),
   async current(api, edit): Promise<SavedRow | null> {
@@ -350,7 +406,7 @@ function workLogSent(edit: QueuedEdit, saved: AppWorkLogEntry): Sent {
     version: versionOf(saved),
     land: (queryClient) =>
       writeAnswer<WorkLogRows>(queryClient, workLogsKey, (rows) =>
-        (rows ?? []).map((row) => (row.id === edit.target ? saved : row)),
+        withSaved(rows, edit.target, saved),
       ),
   };
 }
@@ -492,6 +548,7 @@ const checkInSave: EditKindSpec = {
   sentVersion: (edit) => snapshotIfMatch(edit.version) ?? null,
   // How each figure was given is not in the month as read.
   unread: isSourceField,
+  writes: checkInWrites,
   show: (queryClient, edit, updatedAt) => showCheckIn(queryClient, edit, updatedAt !== undefined),
   hide: (queryClient, edit) => hideCheckIn(queryClient, edit),
   async current(api, edit): Promise<SavedRow> {

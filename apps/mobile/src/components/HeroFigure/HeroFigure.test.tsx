@@ -76,6 +76,43 @@ describe("HeroFigure", () => {
     );
   });
 
+  it("a state line (a change not sent yet) shows under the caption and is read last with the figure", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure {...heroFigureStates.notSentYet} testID="hero" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("hero-status")).toHaveTextContent("Not sent yet");
+    expect(
+      screen.getByLabelText(
+        "Monthly take-home pay, Unverified estimate, £2,107, After tax and deductions, Not sent yet",
+      ).props.accessible,
+    ).toBe(true);
+  });
+
+  it("with no figure, the state line still shows under the prompt", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure {...heroFigureStates.notSentYetNoFigure} testID="hero" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("hero-status")).toHaveTextContent("Not sent yet");
+  });
+
+  it("without a state line there is none, and nothing is added to what is read", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure {...heroFigureStates.estimate} testID="hero" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("hero-status")).toBeNull();
+    expect(
+      screen.getByLabelText(
+        "Monthly take-home pay, Unverified estimate, £2,107, After tax and deductions",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it("shows Not set for an unknown figure and no caption when there is none", async () => {
     await render(
       <ThemeProvider scheme="light">

@@ -27,7 +27,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
 import { useApi } from "./ApiProvider";
-import { fieldValues, RETIREMENT_PLAN_ROW, sameValue, valuesReplaced } from "./outbox";
+import { cannotReach, fieldValues, RETIREMENT_PLAN_ROW, sameValue, valuesReplaced } from "./outbox";
 import type { Outbox } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
@@ -189,6 +189,11 @@ export function useSaveRetirementPlan(): SaveRetirementPlan {
           await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
           return "saved";
         } catch (error) {
+          // Flump could not be reached (the network may be up): kept with the version sent, so a
+          // save whose answer was lost merges as already there.
+          if (outbox && cannotReach(error)) {
+            return keepPlanChange(outbox.outbox, queryClient, body, updatedAt);
+          }
           if (!isConflict(error)) {
             return "failed";
           }

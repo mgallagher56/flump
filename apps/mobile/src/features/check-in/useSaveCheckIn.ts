@@ -16,6 +16,7 @@ import { useCallback, useRef } from "react";
 import { useApi } from "../../data/ApiProvider";
 import { putSnapshot } from "../../data/checkIn";
 import { checkInEdit, checkInTarget, landSnapshot } from "../../data/checkInEdit";
+import { cannotReach } from "../../data/outbox";
 import { useOutboxContext } from "../../data/OutboxProvider";
 
 export interface SaveCheckIn {
@@ -58,8 +59,18 @@ export function useSaveCheckIn(month: string): SaveCheckIn {
         try {
           landSnapshot(queryClient, await putSnapshot(api, month, body));
           return true;
-        } catch {
-          return false;
+        } catch (error) {
+          if (!outbox || !cannotReach(error)) {
+            return false;
+          }
+          // Flump could not be reached (the network may be up): kept with the month's versions as
+          // read, so answers whose save landed with the answer lost merge as already there.
+          try {
+            await outbox.outbox.update(checkInEdit(queryClient, month, body, steps));
+            return true;
+          } catch {
+            return false;
+          }
         }
       };
       const result = queue.current.then(run, run);

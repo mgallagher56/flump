@@ -19,11 +19,12 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import type { UpsertSnapshotResponse } from "@flump/api-contract";
-import { isDebtAccountType } from "@flump/finance-engine/check-in";
+import { getUkCalendarDate, isDebtAccountType } from "@flump/finance-engine/check-in";
 import type { CheckInStep, SnapshotPayload } from "@flump/finance-engine/check-in";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { AppAccountDetailList, AppAccountList, AppCheckIns } from "./checkIn";
-import type { EditFields, FieldValue, QueuedEdit } from "./outbox";
+import { rowValueName } from "./outbox";
+import type { EditFields, FieldValue, QueuedEdit, WrittenValue } from "./outbox";
 import { queryKeys } from "./queryKeys";
 
 type Details = ReturnType<typeof AppAccountDetailList.parse>;
@@ -99,6 +100,31 @@ export function monthFigures(rows: Details | undefined, month: string): EditFiel
     }
   }
   return figures;
+}
+
+/** The London month, "YYYY-MM", at `at` on the phone's clock: Flump's month for a balance update. */
+export const londonMonth = (at: number) => getUkCalendarDate(new Date(at)).slice(0, 7);
+
+/** The shared name of an account's figure for one month (`WrittenValue`). */
+export const monthValueName = (accountId: string, month: string) => `month:${accountId}:${month}`;
+
+/**
+ * What a check-in set once it landed at `landedAt`: each account's figure for its month, its other
+ * fields as its own, and, when that month is the London month it landed in, each account's balance,
+ * which follows that figure.
+ */
+export function checkInWrites(edit: QueuedEdit, landedAt: number): ReadonlyArray<WrittenValue> {
+  const month = checkInMonthOf(edit.target);
+  const thisMonth = month !== null && month === londonMonth(landedAt);
+  return Object.entries(edit.body).flatMap(([field, value]): Array<WrittenValue> => {
+    if (month === null || !isAccountField(field)) {
+      return [{ name: rowValueName(edit.kind, edit.target, field), field, value }];
+    }
+    const figure = { name: monthValueName(field, month), field, value };
+    return thisMonth
+      ? [figure, { name: rowValueName("account.update", field, "balance"), from: field, value }]
+      : [figure];
+  });
 }
 
 /**

@@ -418,3 +418,79 @@ describe("profileFullName", () => {
     expect(profileFullName(undefined)).toBeNull();
   });
 });
+
+/** Online, with an empty outbox; the PATCH answers with `firstAnswer` once, then saves. */
+async function online(firstAnswer: () => never) {
+  const phone = memoryOutboxDevice();
+  let patches = 0;
+  const api = fakeApi({
+    "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+    "PATCH /user-profile": () => {
+      patches += 1;
+      if (patches === 1) {
+        firstAnswer();
+      }
+      return { checkInDay: 4, updatedAt: "2026-11-21T10:00:00.000Z" };
+    },
+  });
+  const queryClient = testQueryClient();
+  let save: SaveProfile | undefined;
+  const { ui } = withApi(
+    <OutboxProvider
+      device={phone.device}
+      api={api.client}
+      queryClient={queryClient}
+      offline={false}
+    >
+      <Harness onSave={(s) => (save = s)} />
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("true"));
+  let result: string | undefined;
+  await act(async () => {
+    result = await save?.({ checkInDay: 4 });
+  });
+  return { phone, api, queryClient, result };
+}
+
+describe("useSaveProfile when Flump cannot be reached with the network up (device check, 12 December 2026)", () => {
+  it.each([
+    ["no answer (no route to Flump, or a timeout)", () => fail("unavailable")],
+    ["a 502 from the gateway", () => fail("server", 502)],
+    ["a 503 from the gateway", () => fail("server", 503)],
+    ["a 504 from the gateway", () => fail("server", 504)],
+  ])(
+    "%s: the save is kept with the version read, and goes once Flump answers a read",
+    async (_name, answer) => {
+      const { phone, api, queryClient, result } = await online(answer);
+      expect(result).toBe("saved");
+      expect(phone.saved()).toEqual([
+        expect.objectContaining({
+          kind: "profile.update",
+          body: { checkInDay: 4 },
+          version: UPDATED_AT,
+        }),
+      ]);
+      // Flump answers again: the next read lands, and the kept change goes with its If-Match.
+      await act(async () => {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
+      });
+      await waitFor(() => expect(phone.saved()).toEqual([]));
+      const patches = api.calls.filter((call) => call.method === "PATCH");
+      expect(patches).toHaveLength(2);
+      expect(patches[1]?.ifMatch).toBe(`"${UPDATED_AT}"`);
+    },
+  );
+
+  it.each([
+    ["a 500 from Flump itself", () => fail("server", 500)],
+    ["a 400 from Flump", () => fail("client", 400)],
+  ])("%s: Flump answered, so nothing is kept and the save says failed", async (_name, answer) => {
+    const { phone, result } = await online(answer);
+    expect(result).toBe("failed");
+    expect(phone.saved()).toEqual([]);
+  });
+});

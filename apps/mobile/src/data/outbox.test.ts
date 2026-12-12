@@ -22,6 +22,8 @@ import {
   OUTBOX_FORMAT,
   readOutboxFile,
   sameValue,
+  valuesReplaced,
+  withLanded,
 } from "./outbox";
 import type { EditFields, QueuedEdit } from "./outbox";
 import { OUTBOX_KINDS } from "./outboxKinds";
@@ -1244,6 +1246,124 @@ describe("work log adds and changes (owner, 11 December 2026)", () => {
     expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
   });
 
+  describe("an add whose answer was lost (a 502) when a list read again lands (review, 12 December 2026)", () => {
+    const SAVED_ID = "22222222-2222-4222-8222-222222222209";
+    const BODY = { date: "2026-12-11", description: "Workshop", hoursWorked: 2.5, hourlyRate: 80 };
+    const SAVED = { ...ENTRY, ...BODY, id: SAVED_ID, amount: 200, updatedAt: V3 };
+    async function lostAdd(landed: boolean, fetched = true) {
+      let release: (value: unknown) => void = ignore;
+      const { outbox, api, queryClient } = setup({
+        "POST /work-logs": () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      });
+      queryClient.setQueryData(queryKeys.workLogs(), [ENTRY]);
+      // Its first send left the phone a minute ago; Flump's answer never came.
+      await outbox.add({
+        id: "w1",
+        kind: "workLog.add",
+        target: localRowId("w1"),
+        body: BODY,
+        idempotencyKey: "w1",
+        sentAt: NOW - 60_000,
+      });
+      // The list is read again: with Flump's row when the lost send had landed.
+      queryClient.setQueryData(queryKeys.workLogs(), landed ? [SAVED, ENTRY] : [ENTRY]);
+      outbox.showIn(queryKeys.workLogs(), NOW, fetched);
+      return { outbox, api, queryClient, release: () => release({ entry: SAVED }) };
+    }
+
+    it("it had landed: the list shows Flump's row alone while the add goes again under its key", async () => {
+      const { outbox, api, queryClient, release } = await lostAdd(true);
+      expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
+      await tick();
+      expect(api.calls.filter((c) => c.method === "POST").map((c) => c.idempotencyKey)).toEqual([
+        "w1",
+      ]);
+      // Flump replays its answer under the key: still one row.
+      release();
+      await outbox.flush();
+      await tick();
+      expect(outbox.getState().edits).toEqual([]);
+      expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
+    });
+
+    it("it had not landed: once sent it shows under Flump's id, once", async () => {
+      const { outbox, queryClient, release } = await lostAdd(false);
+      await tick();
+      release();
+      await outbox.flush();
+      await tick();
+      expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
+    });
+
+    it("a list put back (not read from Flump) shows the add at once, and sends nothing", async () => {
+      const { api, queryClient } = await lostAdd(false, false);
+      await tick();
+      expect(workLogs(queryClient).map((row) => row.id)).toEqual(["local-w1", ENTRY.id]);
+      expect(api.calls.filter((c) => c.method === "POST")).toEqual([]);
+    });
+
+    it("a run already going when the list lands: the add shows only once its own send is answered (review, 12 December 2026)", async () => {
+      const gate: Gate = { release: ignore };
+      let releasePost: (value: unknown) => void = ignore;
+      const { outbox, api, queryClient } = setup({
+        [`PATCH /budget-entries/${gym().id}`]: () =>
+          new Promise((resolve) => {
+            gate.release = resolve;
+          }),
+        "POST /work-logs": () =>
+          new Promise((resolve) => {
+            releasePost = resolve;
+          }),
+      });
+      queryClient.setQueryData(queryKeys.workLogs(), [ENTRY]);
+      await outbox.update({
+        kind: "budget.update",
+        target: gym().id,
+        body: { amount: 40 },
+        base: { amount: 35 },
+        version: V1,
+      });
+      // A run is sending the budget change when the add's lost send is kept.
+      const run = outbox.flush();
+      while (api.calls.length === 0) {
+        await tick();
+      }
+      await outbox.add({
+        id: "w1",
+        kind: "workLog.add",
+        target: localRowId("w1"),
+        body: BODY,
+        idempotencyKey: "w1",
+        sentAt: NOW - 60_000,
+      });
+      // The list is read again with Flump's row: the lost send had landed.
+      queryClient.setQueryData(queryKeys.workLogs(), [SAVED, ENTRY]);
+      outbox.showIn(queryKeys.workLogs(), NOW, true);
+      // The run going ends; it never sent the add, so the add is still not shown.
+      gate.release(gym({ amount: 40, updatedAt: V3 }));
+      await run;
+      await tick();
+      expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
+      while (!api.calls.some((c) => c.method === "POST")) {
+        await tick();
+      }
+      expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
+      // Flump replays its answer under the key: one row, never two.
+      releasePost({ entry: SAVED });
+      while (outbox.getState().edits.length > 0) {
+        await tick();
+      }
+      await tick();
+      expect(workLogs(queryClient).map((row) => row.id)).toEqual([SAVED_ID, ENTRY.id]);
+      expect(api.calls.filter((c) => c.method === "POST").map((c) => c.idempotencyKey)).toEqual([
+        "w1",
+      ]);
+    });
+  });
+
   it("a change shows at once with its amount worked out again, and goes with If-Match", async () => {
     const { outbox, api, queryClient } = setup({
       "PATCH /work-logs/22222222-2222-4222-8222-222222222201": (body: unknown) => ({
@@ -1951,5 +2071,389 @@ describe("monthly check-ins (11 December 2026)", () => {
     // A later keep of the card sends only the versions it still knows.
     expect(monthVersion(rows, MONTH)).toBe(`"${V1}"`);
     expect(answered(queryClient).accounts?.[0]?.balance).toBe(1500);
+  });
+});
+
+/** Flump's month, plus a balance update that records the account's figure for this month. */
+const withBalanceUpdate = (calls: Calls) => {
+  const month = flumpMonth(READ)(calls);
+  return {
+    ...month,
+    [`PATCH /accounts/${CURRENT}`]: (body: unknown) => {
+      const balance = fieldValues(body)?.balance;
+      // As `upsertCurrentMonthHistory`: the new balance is November's figure, written at V3.
+      void month[PUT]({ values: [{ accountId: CURRENT, value: balance }] });
+      return { id: CURRENT, balance, updatedAt: V3 };
+    },
+  };
+};
+
+/** Flump's month with a balance update, where the account PATCHes after the first fail as `later`. */
+const balanceThen = (rows: ReadonlyArray<ReturnType<typeof row>>, later: () => never) => {
+  let patches = 0;
+  return (calls: Calls) => {
+    const month = flumpMonth(rows)(calls);
+    return {
+      ...month,
+      [`PATCH /accounts/${CURRENT}`]: (body: unknown) => {
+        patches += 1;
+        if (patches > 1) {
+          later();
+        }
+        const balance = fieldValues(body)?.balance;
+        void month[PUT]({ values: [{ accountId: CURRENT, value: balance }] });
+        return { id: CURRENT, balance, updatedAt: V3 };
+      },
+    };
+  };
+};
+
+/** November's current account figure saved as 1,300 on another device, at V2. */
+const ELSEWHERE_1300 = [
+  row(CURRENT, 10, 1100),
+  row(CURRENT, 11, 1300, V2),
+  row(CARD, 11, -650),
+  row(ISA, 10, 15_500),
+];
+
+const quickBalance = (balance: number, base: number) => ({
+  kind: "account.update" as const,
+  target: CURRENT,
+  body: { balance },
+  base: { balance: base },
+  version: V1,
+});
+const novemberCheckIn = (queryClient: QueryClient) =>
+  checkInEdit(
+    queryClient,
+    MONTH,
+    answer([{ accountId: CURRENT, value: 1350, source: "manual" }]),
+    STEPS,
+  );
+const lastPut = (api: ReturnType<typeof setup>["api"]) =>
+  api.calls.filter((call) => call.method === "PUT").at(-1);
+
+describe("bases from what this phone landed (device check and review, 12 December 2026)", () => {
+  /** 20 November 2026, noon in London: November is this month, as MONTH is. */
+  const IN_NOVEMBER = Date.UTC(2026, 10, 20, 12, 0, 0);
+  it("a quick balance update then a check-in of the same month: the phone's own balance is no clash", async () => {
+    const { outbox, api, queryClient, clock } = seeded(withBalanceUpdate);
+    clock.now = IN_NOVEMBER;
+    // The quick update: 1,204 to 1,300, kept first. Then the check-in gives 1,350.
+    await outbox.update(quickBalance(1300, 1204));
+    await outbox.update(novemberCheckIn(queryClient));
+    // Kept as read from Flump: nothing has landed yet.
+    expect(outbox.getState().edits[1]?.base).toEqual({ [CURRENT]: 1204 });
+    await outbox.flush();
+    // The balance lands (November now 1,300 at V3), so the check-in's base becomes 1,300. It is
+    // refused once (412), read again and merged: 1,300 is the phone's own, so 1,350 goes with the
+    // new version and nothing asks.
+    expect(lastPut(api)).toMatchObject({
+      ifMatch: `"${V3}", "${V1}"`,
+      body: { values: [{ accountId: CURRENT, value: 1350, source: "manual" }], checkIn: true },
+    });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("a balance update kept on 31 October that lands on 1 November is November's figure: no clash", async () => {
+    const { outbox, api, queryClient, clock } = seeded(withBalanceUpdate);
+    // 23:30 on 31 October in London (GMT since 25 October).
+    clock.now = Date.UTC(2026, 9, 31, 23, 30, 0);
+    await outbox.update(quickBalance(1300, 1204));
+    await outbox.update(novemberCheckIn(queryClient));
+    // Sent at 00:30 on 1 November: Flump records 1,300 as November's figure.
+    clock.now = Date.UTC(2026, 10, 1, 0, 30, 0);
+    await outbox.flush();
+    expect(outbox.getState().edits).toEqual([]);
+    expect(lastPut(api)).toMatchObject({
+      ifMatch: `"${V3}", "${V1}"`,
+      body: { values: [{ accountId: CURRENT, value: 1350, source: "manual" }] },
+    });
+  });
+
+  it("balance X, a check-in, then balance Y: Y is not folded ahead of the check-in, and takes its figure as base", async () => {
+    // Y's own send cannot reach Flump, so it stays to be looked at.
+    const { outbox, api, queryClient, clock } = seeded(
+      balanceThen(READ, () => fail("unavailable")),
+    );
+    clock.now = IN_NOVEMBER;
+    await outbox.update(quickBalance(1300, 1204));
+    await outbox.update(novemberCheckIn(queryClient));
+    await outbox.update(quickBalance(1400, 1350));
+    expect(outbox.getState().edits.map((e) => [e.kind, e.body.balance ?? e.body[CURRENT]])).toEqual(
+      [
+        ["account.update", 1300],
+        ["checkIn.save", 1350],
+        ["account.update", 1400],
+      ],
+    );
+    await outbox.flush();
+    // Sent in the order made: 1,300, then the check-in (merged with no clash), then 1,400.
+    const sent = api.calls.filter((call) => call.method !== "GET").map((call) => call.method);
+    expect(sent).toEqual(["PATCH", "PUT", "PUT", "PATCH"]);
+    // What waits is Y alone, its base the check-in's 1,350 as November's balance now stands.
+    const [left] = outbox.getState().edits;
+    expect(outbox.getState().edits).toHaveLength(1);
+    expect(left).toMatchObject({ body: { balance: 1400 }, base: { balance: 1350 } });
+    expect(left?.check).toBeUndefined();
+  });
+
+  it("an earlier balance update discarded changes no base: a figure saved elsewhere still asks", async () => {
+    const { outbox, queryClient, clock } = seeded(flumpMonth(ELSEWHERE_1300));
+    clock.now = IN_NOVEMBER;
+    await outbox.update(quickBalance(1300, 1204));
+    await outbox.update(novemberCheckIn(queryClient));
+    const [balance] = outbox.getState().edits;
+    await outbox.discard(balance?.id ?? "");
+    await outbox.flush();
+    // 1,300 was saved on another device, not by this phone: a real clash.
+    const [checkIn] = outbox.getState().edits;
+    expect(checkIn?.base).toEqual({ [CURRENT]: 1204 });
+    expect(checkIn?.check).toMatchObject({ reason: "clash", theirs: { [CURRENT]: 1300 } });
+  });
+
+  it("an earlier balance update refused and held changes no base: a figure saved elsewhere still asks", async () => {
+    const { outbox, queryClient, clock } = seeded((calls) => ({
+      ...flumpMonth(ELSEWHERE_1300)(calls),
+      [`PATCH /accounts/${CURRENT}`]: () => fail("client", 400),
+    }));
+    clock.now = IN_NOVEMBER;
+    await outbox.update(quickBalance(1300, 1204));
+    await outbox.update(novemberCheckIn(queryClient));
+    await outbox.flush();
+    const [held, checkIn] = outbox.getState().edits;
+    expect(held?.check?.reason).toBe("refused");
+    expect(checkIn?.base).toEqual({ [CURRENT]: 1204 });
+    expect(checkIn?.check).toMatchObject({ reason: "clash", theirs: { [CURRENT]: 1300 } });
+  });
+
+  it("a check-in of this month lands, then a balance update waits: the balance's base is the check-in's figure", async () => {
+    const { outbox, queryClient, clock } = seeded((calls) => ({
+      ...flumpMonth(READ)(calls),
+      [`PATCH /accounts/${CURRENT}`]: () => fail("unavailable"),
+    }));
+    clock.now = IN_NOVEMBER;
+    await outbox.update(novemberCheckIn(queryClient));
+    // Read from Flump's figures (1,204), as a balance update could be made from a stale read.
+    await outbox.update(quickBalance(1400, 1204));
+    expect(outbox.getState().edits[1]?.base).toEqual({ balance: 1204 });
+    await outbox.flush();
+    expect(outbox.getState().edits).toEqual([
+      expect.objectContaining({ body: { balance: 1400 }, base: { balance: 1350 } }),
+    ]);
+  });
+
+  it("a change to a row whose earlier change is held for the person keeps its base as read", async () => {
+    const { outbox, queryClient } = setup(refusedOnce(gym({ amount: 50, updatedAt: V2 })));
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: gym().id,
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    // Flump has 50 elsewhere: a clash, held for the person, which may never be sent.
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check?.reason).toBe("clash");
+    await outbox.update({
+      kind: "budget.update",
+      target: gym().id,
+      body: { amount: 45 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    expect(outbox.getState().edits[1]?.base).toEqual({ amount: 35 });
+  });
+
+  it("a change kept behind the same row's change being sent takes that change's value once it lands", async () => {
+    let release: (value: unknown) => void = ignore;
+    let patches = 0;
+    const { outbox, queryClient } = setup({
+      [`PATCH /budget-entries/${gym().id}`]: () => {
+        patches += 1;
+        if (patches > 1) {
+          fail("unavailable");
+        }
+        return new Promise((resolve) => {
+          release = resolve;
+        });
+      },
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: gym().id,
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    const run = outbox.flush();
+    await tick();
+    // Read from a list fetched again meanwhile (35): kept as read until the 40 lands.
+    await outbox.update({
+      kind: "budget.update",
+      target: gym().id,
+      body: { amount: 45 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    expect(outbox.getState().edits[1]?.base).toEqual({ amount: 35 });
+    release(gym({ amount: 40, updatedAt: V3 }));
+    await run;
+    expect(outbox.getState().edits).toEqual([
+      expect.objectContaining({ body: { amount: 45 }, base: { amount: 40 } }),
+    ]);
+  });
+});
+
+describe("an edit being sent (review, 12 December 2026)", () => {
+  const GYM = "11111111-1111-4111-8111-111111111111";
+
+  it("is not discarded: it may land, and it lands as kept", async () => {
+    const gate: Gate = { release: ignore };
+    const { outbox, api, queryClient, store } = setup({
+      [`PATCH /budget-entries/${GYM}`]: () =>
+        new Promise((resolve) => {
+          gate.release = resolve;
+        }),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: GYM,
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    const [sending] = outbox.getState().edits;
+    const run = outbox.flush();
+    while (api.calls.length === 0) {
+      await tick();
+    }
+    expect(await outbox.discard(sending?.id ?? "")).toBe(false);
+    expect(outbox.getState().edits.map((e) => e.id)).toEqual([sending?.id]);
+    expect(budget(queryClient)[0]?.amount).toBe(40);
+    gate.release(gym({ amount: 40, updatedAt: V3 }));
+    await run;
+    expect(outbox.getState().edits).toEqual([]);
+    expect(store.text).toBeNull();
+  });
+
+  it("a waiting edit is still discarded, and says so", async () => {
+    const { outbox, queryClient } = setup();
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: GYM,
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    expect(await outbox.discard(outbox.getState().edits[0]?.id ?? "")).toBe(true);
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("one no longer kept when it lands changes no base, earlier or later", () => {
+    const edit = (id: string, amount: number, base: number): QueuedEdit => ({
+      id,
+      kind: "budget.update",
+      queuedAt: NOW,
+      target: GYM,
+      body: { amount },
+      base: { amount: base },
+      version: V1,
+    });
+    const held: QueuedEdit = { ...edit("h", 30, 35), check: { reason: "refused", kind: "client" } };
+    const later = edit("b", 45, 35);
+    // `a` (35 to 40) landed after it had left the list: neither base takes its 40.
+    expect(withLanded(OUTBOX_KINDS, [held, later], edit("a", 40, 35), NOW)).toEqual([held, later]);
+  });
+});
+
+describe("a new change's base is what Flump holds, not this phone's own kept value (review, 12 December 2026)", () => {
+  const GYM = "11111111-1111-4111-8111-111111111111";
+  /** The change as a screen makes it: its base read from the list as shown. */
+  const fromScreen = (queryClient: QueryClient, amount: number) => ({
+    kind: "budget.update" as const,
+    target: GYM,
+    body: { amount },
+    base: valuesReplaced(fieldValues(budget(queryClient)[0]), { amount }),
+    version: V1,
+  });
+
+  it("an earlier change being sent, then refused: the later base stays Flump's 35", async () => {
+    // Released, the send is refused (400).
+    const gate: Gate = { release: ignore };
+    const { outbox, api, queryClient } = setup({
+      [`PATCH /budget-entries/${GYM}`]: () =>
+        new Promise((_resolve, reject) => {
+          gate.release = () => {
+            reject(new BackendError("client", "/fake", 400));
+          };
+        }),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update(fromScreen(queryClient, 40));
+    const run = outbox.flush();
+    while (api.calls.length === 0) {
+      await tick();
+    }
+    // The list shows the phone's 40 while it is on its way; Flump holds 35.
+    expect(budget(queryClient)[0]?.amount).toBe(40);
+    await outbox.update(fromScreen(queryClient, 45));
+    expect(outbox.getState().edits[1]).toMatchObject({
+      body: { amount: 45 },
+      base: { amount: 35 },
+    });
+    gate.release(null);
+    await run;
+    const [refused, later] = outbox.getState().edits;
+    expect(refused?.check).toMatchObject({ reason: "refused" });
+    expect(later).toMatchObject({ body: { amount: 45 }, base: { amount: 35 } });
+  });
+
+  it("an earlier change held for the person: the later base is Flump's 35, not the 40 shown", async () => {
+    const { outbox, queryClient } = setup({
+      [`PATCH /budget-entries/${GYM}`]: () => fail("client", 400),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update(fromScreen(queryClient, 40));
+    await outbox.flush();
+    expect(outbox.getState().edits[0]?.check?.reason).toBe("refused");
+    expect(budget(queryClient)[0]?.amount).toBe(40);
+    await outbox.update(fromScreen(queryClient, 45));
+    expect(outbox.getState().edits[1]).toMatchObject({
+      body: { amount: 45 },
+      base: { amount: 35 },
+    });
+  });
+
+  it("an earlier change that lands gives the later one its value, as before", async () => {
+    const gate: Gate = { release: ignore };
+    let patches = 0;
+    const { outbox, api, queryClient } = setup({
+      [`PATCH /budget-entries/${GYM}`]: () => {
+        patches += 1;
+        if (patches > 1) {
+          fail("unavailable");
+        }
+        return new Promise((resolve) => {
+          gate.release = resolve;
+        });
+      },
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update(fromScreen(queryClient, 40));
+    const run = outbox.flush();
+    while (api.calls.length === 0) {
+      await tick();
+    }
+    await outbox.update(fromScreen(queryClient, 45));
+    gate.release(gym({ amount: 40, updatedAt: V3 }));
+    await run;
+    expect(outbox.getState().edits).toEqual([
+      expect.objectContaining({ body: { amount: 45 }, base: { amount: 40 } }),
+    ]);
   });
 });

@@ -23,7 +23,8 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
-import { fieldValues, isLocalRow, localRowId, valuesReplaced } from "./outbox";
+import { cannotReach, fieldValues, isLocalRow, localRowId, valuesReplaced } from "./outbox";
+import type { Outbox } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 import { writeAnswer } from "./writeAnswer";
@@ -208,7 +209,8 @@ export interface BudgetWrites {
  * sends the current version (web's `updateEntry`); the caller keeps what was typed.
  *
  * Offline (11 December 2026) an add or a change is kept on the phone and shown at once, and sent
- * when Flump answers again (`outbox.ts`). A delete still needs a connection, except of a row added
+ * when Flump answers again (`outbox.ts`); so is one made online that cannot reach Flump (`cannotReach`).
+ * A delete still needs a connection, except of a row added
  * offline and not sent yet, which is simply not sent.
  */
 export function useBudgetWrites(): BudgetWrites {
@@ -223,29 +225,37 @@ export function useBudgetWrites(): BudgetWrites {
   );
   const add = useCallback(
     async (entry: NewBudgetEntry, idempotencyKey: string): Promise<BudgetWriteResult> => {
-      if (later) {
+      // Kept under the add's own key; `sentAt` when a send already left the phone, so it is
+      // replayed under that key and never saved twice.
+      const keep = async (queue: Outbox, sentAt?: number): Promise<BudgetWriteResult> => {
         try {
-          await later.add({
+          await queue.add({
             id: idempotencyKey,
             kind: "budget.add",
             target: localRowId(idempotencyKey),
             body: CreateBudgetEntryRequest.parse(entry),
             idempotencyKey,
+            ...(sentAt !== undefined && { sentAt }),
           });
           return "saved";
         } catch {
           return "failed";
         }
+      };
+      if (later) {
+        return keep(later);
       }
+      const sentAt = Date.now();
       try {
         const created = await createBudgetEntry(api, entry, idempotencyKey);
         await setRows((rows) => [...rows, created]);
         return "saved";
-      } catch {
-        return "failed";
+      } catch (error) {
+        // Flump could not be reached (the network may be up): kept to send when it answers.
+        return outbox && cannotReach(error) ? keep(outbox.outbox, sentAt) : "failed";
       }
     },
-    [api, later, setRows],
+    [api, later, outbox, setRows],
   );
   const update = useCallback(
     async (id: string, change: BudgetEntryUpdate): Promise<BudgetWriteResult> => {
@@ -254,29 +264,37 @@ export function useBudgetWrites(): BudgetWrites {
       // this change in turn behind it, online too: never sent under a local id, never overtaking.
       const queue =
         later ?? (outbox && (isLocalRow(id) || outbox.outbox.waitsFor(id)) ? outbox.outbox : null);
-      if (queue) {
+      // Sent with the version read, so a change whose answer was lost merges as already there.
+      const keep = async (into: Outbox): Promise<BudgetWriteResult> => {
         try {
           const body = UpdateBudgetEntryRequest.parse(change);
-          await queue.update({
+          await into.update({
             kind: "budget.update",
             target: id,
             body,
             base: valuesReplaced(fieldValues(current), body),
             version: current?.updatedAt ?? null,
           });
-          if (!later) {
-            void queue.flush();
-          }
           return "saved";
         } catch {
           return "failed";
         }
+      };
+      if (queue) {
+        const result = await keep(queue);
+        if (result === "saved" && !later) {
+          void queue.flush();
+        }
+        return result;
       }
       try {
         const saved = await updateBudgetEntry(api, id, change, current?.updatedAt);
         await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
         return "saved";
       } catch (error) {
+        if (outbox && cannotReach(error)) {
+          return keep(outbox.outbox);
+        }
         if (!isConflict(error)) {
           return "failed";
         }
@@ -302,8 +320,8 @@ export function useBudgetWrites(): BudgetWrites {
           return "failed";
         }
         // Never saved: dropping it is the whole delete, online or not.
-        await outbox?.outbox.discard(waitingAdd.id);
-        return "saved";
+        const dropped = await outbox?.outbox.discard(waitingAdd.id);
+        return dropped === true ? "saved" : "failed";
       }
       if (later || isLocalRow(id)) {
         return "failed";

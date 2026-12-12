@@ -21,8 +21,20 @@
  *   lost is replayed by the server, never saved twice. The server forgets a key after 24 hours
  *   (`IDEMPOTENCY_KEY_TTL_HOURS`), so an add whose first send left the phone longer ago than that
  *   is never sent blind again: it asks the person (`maybeSaved`), with the list read again beside it.
+ * - A save made online that cannot reach Flump (`cannotReach`: no answer, a timeout, a gateway's
+ *   502, 503 or 504) is kept here too, as one made offline is: an add under the key its first send
+ *   carried (marked sent), a change with the version it was sent against.
+ * - An edit's base is what it replaced as read from Flump. When an edit from this phone lands, the
+ *   values it set there (`writes`, by the London month it landed in) become the base of each later
+ *   edit that replaces the same values (`withLanded`), so a merge never reads this phone's own
+ *   value as a change made on another device. An edit held, discarded or refused changes no base.
+ *   A new change's base is read from the screens, which show this phone's kept edits, so a value
+ *   one of them set is taken back to what it replaced (`flumpBase`) until it lands.
+ * - An edit being sent is never discarded: it may land whatever the phone does.
  * - Edits to a row wait behind an earlier edit to the same row that needs the person.
- * - An edit to a row added offline and not sent yet is folded into that add.
+ * - An edit to a row added offline and not sent yet is folded into that add. A change is folded
+ *   into a waiting change of the same row only when no edit kept after that one sets the same
+ *   values, so a later value never goes ahead of an edit made before it.
  * - Nothing here logs, and the file holds only what the person typed and the values it replaced.
  */
 import { BACKEND_ERROR_KINDS, BackendError } from "@flump/api-client";
@@ -316,7 +328,33 @@ export interface EditKindSpec {
    * rows gone, to send again, or null when nothing of it is left. Rejects as `current` does.
    */
   withoutGone?(api: ApiClient, edit: QueuedEdit): Promise<QueuedEdit | null>;
+  /**
+   * Every stored value the edit set when it landed at `landedAt`, by a name all kinds share, where
+   * it sets more than its own row's fields: a balance update also sets the figure for the month it
+   * landed in, and a check-in of that month the balance. Without this, each body field names its
+   * own row's field.
+   */
+  writes?(edit: QueuedEdit, landedAt: number): ReadonlyArray<WrittenValue>;
 }
+
+/**
+ * A stored value an edit sets when it lands: its shared name (`account:<id>:balance`,
+ * `month:<account id>:<YYYY-MM>`), the body field that holds it in this edit if any, and the value.
+ */
+export interface WrittenValue {
+  name: string;
+  field?: string;
+  /**
+   * Without `field`: the body field the value is taken from (a balance update's `balance` for the
+   * month's figure), so the value it replaced is that field's `base`.
+   */
+  from?: string;
+  value: FieldValue;
+}
+
+/** The shared name of a row's field: an add and a change to the same row name it alike. */
+export const rowValueName = (kind: EditKind, target: string, field: string) =>
+  `${kind.split(".")[0]}:${target}:${field}`;
 
 /**
  * The phone's side of the waiting edits (`authDeps.ts`): the sealed store, whose file it is, new
@@ -347,11 +385,15 @@ export interface Outbox {
   add(edit: Omit<QueuedEdit, "queuedAt">): Promise<void>;
   /**
    * Keeps a change to a row: folded into the waiting add when the row was added offline, or into a
-   * waiting change of the same row (each field keeps its first `base`).
+   * waiting change of the same row (each field keeps its first `base`). `base` may be read from
+   * the screens: a value an edit still kept here set is taken back to what that edit replaced.
    */
   update(edit: Omit<QueuedEdit, "queuedAt" | "id">): Promise<void>;
-  /** Drops an edit (the person chose not to keep it); its reads are put right. */
-  discard(id: string): Promise<void>;
+  /**
+   * Drops an edit (the person chose not to keep it); its reads are put right. False, and nothing
+   * dropped, when a run is sending it (it may land) or it could not be dropped on the phone.
+   */
+  discard(id: string): Promise<boolean>;
   /**
    * The person's answer to a clash: "mine" sends the phone's values over what is saved now;
    * "theirs" keeps what is saved for the clashing fields and sends the rest, if any. To a lost add:
@@ -363,8 +405,12 @@ export interface Outbox {
   flush(): Promise<void>;
   /** The reads some waiting edit shows in: `showIn` puts the edits back after one is fetched. */
   shownKeys(): ReadonlyArray<QueryKey>;
-  /** Shows every waiting edit in `key`'s cached read again (after it was fetched or restored). */
-  showIn(key: QueryKey, updatedAt?: number): void;
+  /**
+   * Shows every waiting edit in `key`'s cached read again (after it was fetched or restored). With
+   * `fetched` (a read Flump just answered), an add whose send left the phone and was not answered
+   * is sent again first and shown only if it still waits, so the list never shows it twice.
+   */
+  showIn(key: QueryKey, updatedAt?: number, fetched?: boolean): void;
   /** Forgets every edit, in memory and on the phone. Never rejects. */
   wipe(): Promise<void>;
   /** Sends with this client from now on (the session made a new one, or has none). */
@@ -464,6 +510,42 @@ function groupFields(value: FieldValue | undefined): ReadonlyMap<string, FieldVa
   return new Map<string, FieldValue>(Object.entries(value));
 }
 
+/** An add whose send left the phone with no answer: Flump may hold it already, under its key. */
+const sentUnanswered = (edit: QueuedEdit) => edit.sentAt !== undefined && !edit.check;
+
+/**
+ * Whether a run would send any of `edits`: one not held for the person and not behind an earlier
+ * edit to the same row that is.
+ */
+export function waitsToSend(edits: ReadonlyArray<QueuedEdit>): boolean {
+  const held = new Set<string>();
+  for (const edit of edits) {
+    if (edit.check) {
+      held.add(edit.target);
+    } else if (!held.has(edit.target)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** A gateway's answer while Flump itself is down or restarting: Flump did not answer. */
+const GATEWAY_STATUSES: ReadonlySet<number> = new Set([502, 503, 504]);
+
+/**
+ * Whether a request failed because Flump could not be reached, with or without a network: no
+ * answer at all (no connection, a timeout) or a gateway's 502, 503 or 504. An answer from Flump
+ * itself (a 4xx, a 500) is not this. A write the outbox keeps that fails so is kept to send later,
+ * as one made offline is, and a run stops on it.
+ */
+export function cannotReach(error: unknown): boolean {
+  return (
+    error instanceof BackendError &&
+    (error.kind === "unavailable" ||
+      (error.status !== undefined && GATEWAY_STATUSES.has(error.status)))
+  );
+}
+
 /**
  * Why a send failed, in the terms the run acts on. A 409 to an add is its key still being handled
  * (it waits); to a change it is Flump's own rule refusing it (a work log entry now on an invoice),
@@ -489,7 +571,7 @@ function failureOf(
     return "offline";
   }
   if (
-    error.kind === "unavailable" ||
+    cannotReach(error) ||
     error.kind === "server" ||
     error.kind === "rate-limited" ||
     error.kind === "bad-response"
@@ -499,6 +581,61 @@ function failureOf(
     return "offline";
   }
   return error.kind;
+}
+
+type EditKinds = Readonly<Record<EditKind, EditKindSpec>>;
+
+/** The stored values `edit` sets, had it landed at `at`. */
+function writtenWith(kinds: EditKinds, edit: QueuedEdit, at: number): ReadonlyArray<WrittenValue> {
+  const spec = kinds[edit.kind];
+  if (spec.writes) {
+    return spec.writes(edit, at);
+  }
+  return Object.entries(edit.body).map(([field, value]) => ({
+    name: rowValueName(edit.kind, edit.target, field),
+    field,
+    value,
+  }));
+}
+
+/**
+ * The list once `landed` is with Flump, at `at`: it is gone, and each edit kept after it that
+ * replaces a value it set has that value, as Flump now holds it, for its base. The base was read
+ * from Flump before this phone's own edit landed, so without this the merge would read this
+ * phone's value as a change made on another device and ask about a clash with itself. Only what
+ * landed is carried: an edit held, refused or discarded never changes a later base.
+ */
+export function withLanded(
+  kinds: EditKinds,
+  edits: ReadonlyArray<QueuedEdit>,
+  landed: QueuedEdit,
+  at: number,
+): ReadonlyArray<QueuedEdit> {
+  const from = edits.findIndex((e) => e.id === landed.id);
+  if (from === -1) {
+    // No longer kept (never so while it is sent, see `discard`): where it stood in the order is
+    // not known, so no edit is known to come after it, and no base is changed.
+    return edits;
+  }
+  const set = new Map(writtenWith(kinds, landed, at).map((w) => [w.name, w.value]));
+  return edits.flatMap((e, index): Array<QueuedEdit> => {
+    if (index === from) {
+      return [];
+    }
+    if (index < from || !e.base) {
+      return [e];
+    }
+    const base = new Map(Object.entries(e.base));
+    let changed = false;
+    for (const { name, field } of writtenWith(kinds, e, at)) {
+      const value = set.get(name);
+      if (field !== undefined && value !== undefined) {
+        base.set(field, value);
+        changed = true;
+      }
+    }
+    return [changed ? { ...e, base: Object.fromEntries(base) } : e];
+  });
 }
 
 export function createOutbox(deps: {
@@ -522,6 +659,8 @@ export function createOutbox(deps: {
   let again = false;
   /** The edit a run is sending now: never folded into, so its answer cannot drop a change. */
   let inFlight: string | null = null;
+  /** Edits being discarded: a run does not start sending one. */
+  const dropping = new Set<string>();
   let epoch = 0;
   let client = deps.api;
   const listeners = new Set<(next: OutboxState) => void>();
@@ -600,12 +739,39 @@ export function createOutbox(deps: {
     return keys;
   }
 
-  function showIn(key: QueryKey, updatedAt?: number) {
+  function showIn(key: QueryKey, updatedAt?: number, fetched = false) {
+    // An add whose send left the phone may be in a list just fetched from Flump already, under
+    // Flump's id: shown too, it would be there twice. Only Flump knows, by its key, so it is sent
+    // again first (replayed if it landed) and shown only if it still waits after that.
+    const resend = fetched && client !== null;
+    let held = false;
     for (const edit of state.edits) {
-      if (showsIn(edit, key)) {
-        deps.kinds[edit.kind].show(deps.queryClient, edit, updatedAt);
+      if (!showsIn(edit, key)) {
+        continue;
       }
+      if (resend && deps.kinds[edit.kind].mode === "add" && sentUnanswered(edit)) {
+        held = true;
+        continue;
+      }
+      deps.kinds[edit.kind].show(deps.queryClient, edit, updatedAt);
     }
+    if (held) {
+      void freshRun().then(() => showIn(key));
+    }
+  }
+
+  /**
+   * A run that starts from now, so an add held above is sent again before it shows. A run already
+   * going may have passed it, or stopped on it, before this hold: its end decides nothing, so the
+   * run asked for after it is the one waited for.
+   */
+  function freshRun(): Promise<void> {
+    const current = running;
+    if (!current) {
+      return flush();
+    }
+    again = true;
+    return current.then(() => running ?? undefined);
   }
 
   /** Puts `edit`'s reads right after it is dropped: read again, with what still waits shown. */
@@ -668,6 +834,17 @@ export function createOutbox(deps: {
     showEdit(kept);
   }
 
+  const writtenBy = (edit: QueuedEdit, at: number) => writtenWith(deps.kinds, edit, at);
+
+  /** Whether some edit kept after `waiting` sets a value `edit` sets: `edit` may not go ahead of it. */
+  function overtakes(edits: ReadonlyArray<QueuedEdit>, waiting: QueuedEdit, edit: QueuedEdit) {
+    const at = deps.now();
+    const names = new Set(writtenBy(edit, at).map((w) => w.name));
+    return edits
+      .slice(edits.indexOf(waiting) + 1)
+      .some((later) => writtenBy(later, at).some((w) => names.has(w.name)));
+  }
+
   /** The new list with `edit` kept, and the edit as it now stands (folded, merged or new). */
   function withUpdate(
     edits: ReadonlyArray<QueuedEdit>,
@@ -682,10 +859,11 @@ export function createOutbox(deps: {
       const folded = { ...pendingAdd, body: { ...pendingAdd.body, ...edit.body } };
       return [edits.map((e) => (e.id === pendingAdd.id ? folded : e)), folded];
     }
-    const waiting = edits.find(
-      (e) => open(e) && e.kind === edit.kind && deps.kinds[e.kind].mode === "update",
-    );
-    if (waiting) {
+    // The latest waiting change to the row: an earlier one may sit before an edit kept since.
+    const waiting = edits
+      .filter((e) => open(e) && e.kind === edit.kind && deps.kinds[e.kind].mode === "update")
+      .at(-1);
+    if (waiting && !overtakes(edits, waiting, newEdit)) {
       // One change per row: later values win, each field keeps the value first replaced.
       const merged: QueuedEdit = {
         ...waiting,
@@ -697,26 +875,78 @@ export function createOutbox(deps: {
     return [[...edits, newEdit], newEdit];
   }
 
+  /**
+   * `edit`'s base as Flump holds it. The caller reads it from the screens, which show this phone's
+   * edits still kept here (waiting, being sent, held or refused): a value one of them set is this
+   * phone's, not Flump's, so the first such edit's own base for it is taken instead. Once that edit
+   * lands, `withLanded` gives the later base its value; held, refused or discarded, it never does.
+   */
+  function flumpBase(edits: ReadonlyArray<QueuedEdit>, edit: QueuedEdit): QueuedEdit {
+    if (!edit.base) {
+      return edit;
+    }
+    const at = deps.now();
+    const replaced = new Map<string, FieldValue>();
+    for (const earlier of edits) {
+      for (const { name, field, from } of earlier.base ? writtenBy(earlier, at) : []) {
+        const source = field ?? from;
+        const value = source === undefined ? undefined : earlier.base?.[source];
+        if (value !== undefined && !replaced.has(name)) {
+          replaced.set(name, value);
+        }
+      }
+    }
+    const base = new Map(Object.entries(edit.base));
+    for (const { name, field } of writtenBy(edit, at)) {
+      const value = replaced.get(name);
+      if (field !== undefined && value !== undefined && base.has(field)) {
+        base.set(field, value);
+      }
+    }
+    return { ...edit, base: Object.fromEntries(base) };
+  }
+
   async function update(edit: Omit<QueuedEdit, "queuedAt" | "id">) {
     await load();
-    const newEdit: QueuedEdit = { ...edit, id: deps.newId(), queuedAt: deps.now() };
-    let kept = newEdit;
+    const made: QueuedEdit = { ...edit, id: deps.newId(), queuedAt: deps.now() };
+    let kept = made;
     await commit((edits) => {
-      const [next, shown] = withUpdate(edits, edit, newEdit);
+      const newEdit = flumpBase(edits, made);
+      const [next, shown] = withUpdate(edits, newEdit, newEdit);
       kept = shown;
       return next;
     });
     showEdit(kept);
   }
 
-  async function discard(id: string) {
+  async function discard(id: string): Promise<boolean> {
     await load();
     const edit = state.edits.find((e) => e.id === id);
     if (!edit) {
-      return;
+      return true;
     }
-    await commit((edits) => withoutEdit(edits, edit)).catch(() => undefined);
+    if (inFlight === id) {
+      // On its way to Flump: it may land whatever is done here, so it is not dropped.
+      return false;
+    }
+    // A run does not start sending it while it is being dropped.
+    dropping.add(id);
+    const kept = { dropped: false };
+    try {
+      await commit((edits) => {
+        kept.dropped = inFlight !== id;
+        return kept.dropped ? withoutEdit(edits, edit) : edits;
+      });
+    } catch {
+      kept.dropped = false;
+    } finally {
+      dropping.delete(id);
+    }
+    if (!kept.dropped) {
+      return false;
+    }
     await unshow(edit);
+    return true;
   }
 
   /**
@@ -786,6 +1016,12 @@ export function createOutbox(deps: {
       await unshow(edit);
     }
     void flush();
+  }
+
+  /** `edit` is with Flump now: it goes, and its values become the later edits' bases. */
+  async function settle(edit: QueuedEdit) {
+    const at = deps.now();
+    await commit((edits) => withLanded(deps.kinds, edits, edit, at)).catch(() => undefined);
   }
 
   /** Replaces one edit (by id) in memory and on the phone; a missing one stays missing. */
@@ -890,7 +1126,7 @@ export function createOutbox(deps: {
       if (epoch !== startedAt) {
         return false;
       }
-      await replace(current.id, null);
+      await settle(current);
       if (spec.mode === "add") {
         await retarget(current.target, sent);
       }
@@ -1000,8 +1236,8 @@ export function createOutbox(deps: {
     }
     if (allMine) {
       // Already there (an earlier send landed and its answer was lost, or the same change was made
-      // elsewhere): nothing to send.
-      await replace(edit.id, null);
+      // elsewhere): nothing to send. Flump holds its values, so later bases take them.
+      await settle(edit);
       await row.land(deps.queryClient).catch(() => undefined);
       return "landed";
     }
@@ -1037,6 +1273,11 @@ export function createOutbox(deps: {
           continue;
         }
         if (edit.check || blocked.has(edit.target)) {
+          blocked.add(edit.target);
+          continue;
+        }
+        if (dropping.has(edit.id)) {
+          // Being discarded: never sent. What follows on its row waits for the next run.
           blocked.add(edit.target);
           continue;
         }

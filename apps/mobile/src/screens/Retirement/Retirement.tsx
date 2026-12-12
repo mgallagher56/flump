@@ -44,7 +44,8 @@ import {
 } from "../../copy/retirement";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
-import { useOutboxContext } from "../../data/OutboxProvider";
+import { PROFILE_ROW, RETIREMENT_PLAN_ROW } from "../../data/outbox";
+import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { useRetirementPlan, useSaveRetirementPlan } from "../../data/retirementPlan";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import {
@@ -67,6 +68,8 @@ import { createStyles } from "./Retirement.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
+/** What the page is worked out from that a change waiting on this phone can be to. */
+const RETIREMENT_ROWS = [RETIREMENT_PLAN_ROW, PROFILE_ROW];
 
 /** The website pages the Retirement screen links to: what the app does not have yet. */
 export interface RetirementWebLinks {
@@ -244,6 +247,8 @@ function Ready({
   // the change here to send on reconnect; otherwise offline shows the saved values read only.
   const keepsEdits = useOutboxContext() !== null;
   const savesLater = offline && keepsEdits;
+  // A change waiting on this phone to the plan or to the profile it reads: said under the hero.
+  const notSent = useNotSentNote(RETIREMENT_ROWS);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
@@ -391,6 +396,7 @@ function Ready({
         emptyPrompt={hero.emptyPrompt ?? undefined}
         emptyAction={heroAction}
         explain={hero.explain}
+        status={notSent}
         testID="retirement-hero"
       />
       {page.refusalLine ? (

@@ -981,6 +981,30 @@ describe("the retirement plan's own age (S21 ruling 1)", () => {
     expect(store.wipe).not.toHaveBeenCalled();
   });
 
+  it("a plan no page observes stays in memory for the whole offline spell, and goes once back online", async () => {
+    // Android device check: the Retirement page, opened minutes after an offline start, said Flump
+    // could not be reached. The plan was put back once, observed by no page, and dropped after the
+    // query client's 5 minute `gcTime`.
+    const store = storeWithPlan(NOW_MS - HOUR, NOW_MS - 2 * HOUR);
+    const cache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
+    const app = fakeApp({ status: "restoredOffline" }, { offlineCache: cache });
+    const { queryClient } = await start(app);
+    expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
+    const planKey = ["flump", "retirement-plan"];
+    expect(queryClient.getQueryData(planKey)).toEqual(
+      expect.objectContaining({ retirementAge: 65 }),
+    );
+    // Twenty minutes offline: four times the default `gcTime`.
+    await act(async () => jest.advanceTimersByTimeAsync(20 * 60_000));
+    expect(queryClient.getQueryData(planKey)).toEqual(
+      expect.objectContaining({ retirementAge: 65 }),
+    );
+    // Back online the hold goes: unobserved, the plan is dropped as any read is.
+    await act(async () => app.set({ status: "signedIn" }));
+    await act(async () => jest.advanceTimersByTimeAsync(6 * 60_000));
+    expect(queryClient.getQueryData(planKey)).toBeUndefined();
+  });
+
   it("a plan within 7 days stays on its page", async () => {
     let clock = NOW_MS;
     const store = storeWithPlan(NOW_MS - HOUR, NOW_MS - 7 * DAY + 2 * HOUR);

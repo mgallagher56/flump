@@ -43,7 +43,8 @@ import {
   ZONE,
 } from "../../copy/pension";
 import { useCheckInQueries } from "../../data/checkIn";
-import { useOutboxContext } from "../../data/OutboxProvider";
+import { PROFILE_ROW } from "../../data/outbox";
+import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
@@ -207,6 +208,12 @@ function Ready({
   const savesLater = offline && keepsEdits;
   const detailsBlocked = offline && !keepsEdits;
   const saveProfile = useSaveProfile();
+  // A change waiting on this phone to the pension details (the profile) or to a pot (an account):
+  // said under the hero and read with it.
+  const notSent = useNotSentNote([
+    PROFILE_ROW,
+    ...page.pots.flatMap((pot: PensionPagePot & { id?: string }) => (pot.id ? [pot.id] : [])),
+  ]);
   const [editingDetails, setEditingDetails] = useState(false);
   const [zoneOpen, setZoneOpen] = useState(false);
   const [edit, setEdit] = useState<ScenarioEdit | null>(null);
@@ -297,6 +304,7 @@ function Ready({
             : { label: PENSION.addPot, onPress: onAddPot, testID: "pension-hero-add" }
         }
         working={hasPots ? page.potsWorking : null}
+        status={notSent}
         testID="pension-hero"
       />
       <KpiStrip

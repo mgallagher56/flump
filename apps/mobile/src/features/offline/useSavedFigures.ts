@@ -5,6 +5,8 @@
  *   when the connection drops mid-session with no sealed file (none written yet, or no cache on
  *   this phone), the figures already in memory are the ones shown, with their own time;
  * - tries a quiet reconnect every 30 seconds and whenever the app comes back to the front;
+ * - keeps every read it can show in memory for the whole spell (`holdReads`), so no page's read is
+ *   dropped while nothing observes it;
  * - once signed in again, marks every read stale, so the screens fetch fresh figures at once;
  * - checks the figures' age each minute while they show, and past 7 days (or with the clock turned
  *   back) forgets them and leaves the offline screen in their place.
@@ -13,7 +15,8 @@ import { QueryClientContext } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { isOptionalRead } from "../../data/offlineCache";
+import { holdReads, keysWithData } from "../../data/holdReads";
+import { CACHED_READ_KEYS, isOptionalRead } from "../../data/offlineCache";
 import type { OfflineCache, SavedFigures } from "../../data/offlineCache";
 import { queryKeys } from "../../data/queryKeys";
 
@@ -115,6 +118,20 @@ export function useSavedFigures({
         setPhase("done");
       });
   }, [offline, canRead, cache, queryClient, phase, canReadNow]);
+
+  // Every read this spell can show stays in memory until the app is back online: the sealed reads
+  // are put back only once per spell, so a read no page observes (the retirement plan, the work log)
+  // would otherwise be dropped after the query client's `gcTime` and its page would show `Offline`.
+  // Held again once the restore is done, so the reads it put back are held too.
+  useEffect(() => {
+    if (!offline || !queryClient) {
+      return;
+    }
+    return holdReads(queryClient, [
+      ...CACHED_READ_KEYS,
+      ...keysWithData(queryClient, queryKeys.all),
+    ]);
+  }, [offline, queryClient, phase]);
 
   // Past the age limit while on screen: forgotten, and the offline screen takes their place.
   useEffect(() => {
