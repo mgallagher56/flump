@@ -1,7 +1,7 @@
 import { TREND_MAX_GAP_DOTS } from "@flump/finance-engine/net-worth";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine/net-worth";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "../../copy/home";
@@ -13,6 +13,7 @@ import { Text } from "../Text/Text";
 import {
   createStyles,
   MARK_OPACITY,
+  readoutFitScale,
   TREND_VIEW as V,
   trendInk,
   xFor,
@@ -32,6 +33,9 @@ export interface NetWorthTrendBarsProps {
 }
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** Holds the readout's line, with `fill`, until a bar is tapped. */
+const NO_BREAK_SPACE = "\u00a0";
 
 /** Where amounts are hidden (E12 S18): every bar at the engine's level height, 60% of the plot. */
 const HIDDEN_LEVEL = 60;
@@ -95,7 +99,8 @@ function trendSummary(trend: NetWorthTrend): string {
  *
  * With `fill` (beside the hero's figure on a wide page) the drawing scales up with its box: the
  * viewBox keeps its proportion and each bar's share is taken of the measured width, so the hit
- * areas scale with the bars.
+ * areas scale with the bars. The readout's line is kept there before any tap and holds one line,
+ * shrinking to fit, so a tap never changes the drawing's height (`trendFillHeight` is that height).
  */
 export function NetWorthTrendBars({
   trend,
@@ -103,6 +108,7 @@ export function NetWorthTrendBars({
   testID = "net-worth-trend",
 }: NetWorthTrendBarsProps) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const ink = trendInk(theme);
   const hidden = useAmountsHidden();
@@ -212,10 +218,25 @@ export function NetWorthTrendBars({
           </View>
         </Pressable>
       </View>
-      {activeBar ? (
+      {fill ? (
+        // Kept before and after a tap, one line high, so the box around the bars never changes
+        // height: a no-break space holds the line until a bar is tapped.
         <Text
           color="onHero"
-          style={fill ? styles.readoutFill : styles.readout}
+          style={styles.readoutFill}
+          tabular
+          lineClamp={1}
+          adjustsFontSizeToFit
+          minimumFontScale={readoutFitScale(theme, fontScale)}
+          testID={activeBar ? `${testID}-readout` : `${testID}-readout-kept`}
+          textStyle="label.sm"
+        >
+          {activeBar ? readoutLine(activeBar, hidden) : NO_BREAK_SPACE}
+        </Text>
+      ) : activeBar ? (
+        <Text
+          color="onHero"
+          style={styles.readout}
           tabular
           testID={`${testID}-readout`}
           textStyle="label.sm"

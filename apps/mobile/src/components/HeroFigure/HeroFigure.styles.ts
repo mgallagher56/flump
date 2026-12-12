@@ -42,7 +42,11 @@ const HERO_BORDER_WIDTH = 1;
 const ASIDE_BESIDE_FROM = 480;
 
 /** The aside's share of the hero's width beside the figure; what it draws may stop short of it. */
-const ASIDE_SHARE = "40%";
+const ASIDE_SHARE = 0.4;
+
+/** The hero's width inside its padding and edge, on a page of this layout. */
+const heroInside = (theme: Theme, layout: PageLayout): number =>
+  layout.contentWidth - 2 * (theme.spacing["5"] + HERO_BORDER_WIDTH);
 
 /**
  * Whether the hero's aside sits beside the figure: only on a wide page (tablet plan, piece 3) whose
@@ -54,8 +58,17 @@ export function asideBeside(theme: Theme, layout: PageLayout, fontScale: number)
     return false;
   }
   const scale = theme.textScale === 1 ? fontScale : theme.textScale;
-  const inside = layout.contentWidth - 2 * (theme.spacing["5"] + HERO_BORDER_WIDTH);
-  return inside / scale >= ASIDE_BESIDE_FROM;
+  return heroInside(theme, layout) / scale >= ASIDE_BESIDE_FROM;
+}
+
+/**
+ * How wide the hero's aside is on a wide page, in points: its share beside the figure, or the
+ * hero's whole inside under it. What the loading state sizes the aside's room from (Home's trend
+ * bars, with `trendFillHeight`), so the loaded aside takes the same height.
+ */
+export function asideWidth(theme: Theme, layout: PageLayout, fontScale: number): number {
+  const inside = Math.max(0, heroInside(theme, layout));
+  return asideBeside(theme, layout, fontScale) ? inside * ASIDE_SHARE : inside;
 }
 
 export const createStyles = (theme: Theme) =>
@@ -109,7 +122,9 @@ export const createStyles = (theme: Theme) =>
     lineBlock: { width: LINE_BLOCK_WIDTH },
     slotBlock: { alignSelf: "stretch" },
     // Web's hero `body`, `content` and `aside` on a wide card: the figure's block takes what the
-    // aside leaves, the aside lines up at the end, and both sit on the bottom edge.
+    // aside leaves, the aside lines up at the end, and both sit on the bottom edge. The same three
+    // boxes hold the hero everywhere, so crossing the beside rule (a turn, a Split View resize)
+    // restyles them rather than drawing the hero afresh: an open working and a tapped bar stay.
     body: {
       flexDirection: "row",
       alignItems: "flex-end",
@@ -117,5 +132,10 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["4"],
     },
     content: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: theme.spacing["3"] },
-    aside: { width: ASIDE_SHARE, alignItems: "flex-end" },
+    aside: { width: `${ASIDE_SHARE * 100}%` as const, alignItems: "flex-end" },
+    // The same boxes with the aside under the figure (a phone, a narrow page, large text): one
+    // column with the hero's own gap, so each line sits where it did as the hero's own child.
+    bodyUnder: { gap: theme.spacing["3"] },
+    contentUnder: { gap: theme.spacing["3"] },
+    asideUnder: {},
   });

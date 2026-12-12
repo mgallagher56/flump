@@ -35,7 +35,13 @@ function PanelBody({ entry, title }: { entry: GalleryEntry; title: string }) {
           <Text textStyle="label.sm" color="muted">
             {state.name}
           </Text>
-          {state.render()}
+          {state.textScale === undefined ? (
+            state.render()
+          ) : (
+            <ThemeProvider scheme={theme.scheme} textScale={state.textScale}>
+              {state.render()}
+            </ThemeProvider>
+          )}
         </View>
       ))}
     </View>

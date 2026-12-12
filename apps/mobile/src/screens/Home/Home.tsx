@@ -1,15 +1,17 @@
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
-import { useContext } from "react";
+import { useContext, useMemo } from "react";
+import { useWindowDimensions } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { asideWidth } from "../../components/HeroFigure/HeroFigure.styles";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
 import {
-  TREND_FILL_MAX_HEIGHT,
   TREND_PLOT_HEIGHT,
+  trendFillHeight,
 } from "../../components/NetWorthTrendBars/NetWorthTrendBars.styles";
 import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { Screen } from "../../components/Screen/Screen";
@@ -32,14 +34,13 @@ import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
+import { createStyles } from "./Home.styles";
 
 /** Home sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
-
-/** A row's card as tall as its grid row on a wide page, so two side by side end on one line. */
-const FILL_CELL = { flexGrow: 1 } as const;
 
 export interface HomeProps {
   /** Sign out, offered by the terms screen; otherwise it lives in the More list (S4). */
@@ -227,6 +228,10 @@ function HomeBody({
  * row), each straight on the page elsewhere, as on a phone. Only rows that show are given, so the
  * grid never keeps a cell for nothing. The setup checklist stays above them, full width: it can
  * hide itself and holds whether it is open, which a grid cell would lose when the page turns.
+ *
+ * Crossing 840 swaps the plain rows for the grid, so both rows are drawn afresh: that loses nothing,
+ * as each is a heading, a line and a button that hold no state. Keep it so: a row that holds state
+ * belongs above the grid, as the checklist does.
  */
 function Rows({
   row,
@@ -313,7 +318,10 @@ function NetWorth({
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
   // On a wide page the bars are the hero's aside, beside the figure and larger.
-  const { wide } = usePageLayout();
+  const layout = usePageLayout();
+  const { wide } = layout;
+  const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   if (home.status === "error") {
     // Never "Add an account" or £0 for a failed read; out of step never blames the connection.
     return (
@@ -337,8 +345,13 @@ function NetWorth({
         loading
         loadingLabel={HOME.loading}
         // Room for the trend bars, which every household with a recorded month has: a hero
-        // without them (no check-in yet) is that much shorter when it arrives.
-        loadingSlotHeight={wide ? TREND_FILL_MAX_HEIGHT : TREND_PLOT_HEIGHT}
+        // without them (no check-in yet) is that much shorter when it arrives. On a wide page, the
+        // height the filling bars take in the aside's width, worked out as they lay it out.
+        loadingSlotHeight={
+          wide
+            ? trendFillHeight(theme, asideWidth(theme, layout, fontScale), fontScale)
+            : TREND_PLOT_HEIGHT
+        }
         loadingSlotAside
         testID="home-hero-loading"
       />
@@ -407,8 +420,10 @@ function NetWorth({
  * (owner choice, 10 Dec 2026).
  */
 function WorkLogRow({ onOpen, fill }: { onOpen: () => void; fill: boolean }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <Card testID="work-log-row" style={fill ? FILL_CELL : undefined}>
+    <Card testID="work-log-row" style={fill ? styles.fillCell : undefined}>
       <Text accessibilityRole="header" textStyle="heading.sm">
         {WORK_LOG_ROW.heading}
       </Text>
@@ -433,8 +448,10 @@ function CheckInRow({
   /** As tall as its grid row, on a wide page. */
   fill: boolean;
 }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <Card testID="check-in-row" style={fill ? FILL_CELL : undefined}>
+    <Card testID="check-in-row" style={fill ? styles.fillCell : undefined}>
       <Text accessibilityRole="header" textStyle="heading.sm">
         {CHECK_IN.rowHeading}
       </Text>

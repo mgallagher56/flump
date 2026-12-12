@@ -1,7 +1,11 @@
+import { spacing, textStyles } from "@flump/tokens/native";
 import { createElement } from "react";
 import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../NetWorthTrendBars/NetWorthTrendBars.states";
-import { TREND_FILL_MAX_HEIGHT } from "../NetWorthTrendBars/NetWorthTrendBars.styles";
+import {
+  TREND_FILL_MAX_WIDTH,
+  trendFillHeight,
+} from "../NetWorthTrendBars/NetWorthTrendBars.styles";
 import type { HeroFigureProps } from "./HeroFigure";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
@@ -113,7 +117,12 @@ export const heroFigureWideStates = {
     value: null,
     loading: true,
     loadingLabel: "Loading your net worth",
-    loadingSlotHeight: TREND_FILL_MAX_HEIGHT,
+    // The bars at their largest, with the readout's line, at the normal text size: 112 + 4 + 16.8.
+    loadingSlotHeight: trendFillHeight(
+      { spacing, textStyles, textScale: 1 },
+      TREND_FILL_MAX_WIDTH,
+      1,
+    ),
     loadingSlotAside: true,
   },
 } satisfies Record<string, HeroFigureProps>;

@@ -176,12 +176,17 @@ export function HeroFigure({
         style={[styles.block, styles.slotBlock, { height: loadingSlotHeight }]}
       />
     ) : null;
+    // The aside's room is in the loaded hero's three boxes whichever way they lie, so a turn while
+    // loading restyles them in place, as the loaded hero does.
     return (
       <Card key="loading" testID={testID} style={styles.plain}>
-        {slot && loadingSlotAside && beside ? (
-          <View style={styles.body} testID={`${testID ?? "hero"}-skeleton-body`}>
-            <View style={styles.content}>{blocks}</View>
-            <View style={styles.aside}>{slot}</View>
+        {slot && loadingSlotAside ? (
+          <View
+            style={beside ? styles.body : styles.bodyUnder}
+            testID={`${testID ?? "hero"}-skeleton-body`}
+          >
+            <View style={beside ? styles.content : styles.contentUnder}>{blocks}</View>
+            <View style={beside ? styles.aside : styles.asideUnder}>{slot}</View>
           </View>
         ) : (
           <>
@@ -287,6 +292,7 @@ export function HeroFigure({
         accessibilityLabel={spoken}
         accessibilityState={{ busy: false }}
         style={styles.group}
+        testID={testID ? `${testID}-group` : undefined}
       >
         {besideLabel ? null : labelNode}
         {shownEstimate ? (
@@ -367,8 +373,6 @@ export function HeroFigure({
         </Text>
       ) : null}
       {children}
-      {/* Under the figure (a phone, or large text): where the children go, read after them. */}
-      {known && !beside ? aside : null}
     </>
   );
   if (!known) {
@@ -378,6 +382,8 @@ export function HeroFigure({
       </Card>
     );
   }
+  // With no aside the figure has the whole width, in the boxes' under styles.
+  const side = beside && Boolean(aside);
   return (
     <View key="loaded" style={styles.hero} testID={testID}>
       <View
@@ -389,16 +395,28 @@ export function HeroFigure({
       >
         <GrainLayer strength="figure" testID={testID ? `${testID}-grain` : undefined} />
       </View>
-      {aside && beside ? (
-        <View style={styles.body} testID={testID ? `${testID}-body` : undefined}>
-          <View style={styles.content}>{content}</View>
-          <View style={styles.aside} testID={testID ? `${testID}-aside` : undefined}>
+      {/* One tree on every width: beside the figure or under it (a phone, or large text, where the
+          aside goes after the children and is read after them), only the boxes' styles change. So
+          crossing the beside rule keeps an open working and the aside's own state (a tapped bar). */}
+      <View
+        style={side ? styles.body : styles.bodyUnder}
+        testID={testID ? `${testID}-body` : undefined}
+      >
+        <View
+          style={side ? styles.content : styles.contentUnder}
+          testID={testID ? `${testID}-content` : undefined}
+        >
+          {content}
+        </View>
+        {aside ? (
+          <View
+            style={side ? styles.aside : styles.asideUnder}
+            testID={testID ? `${testID}-aside` : undefined}
+          >
             {aside}
           </View>
-        </View>
-      ) : (
-        content
-      )}
+        ) : null}
+      </View>
     </View>
   );
 }

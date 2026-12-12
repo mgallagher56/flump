@@ -1,12 +1,18 @@
-import { dark, light } from "@flump/tokens/native";
+import { dark, light, spacing, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 import { viewStyle } from "../../testing/styles";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { hitBounds, NetWorthTrendBars } from "./NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "./NetWorthTrendBars.states";
+import { TREND_FILL_MAX_WIDTH, trendFillHeight } from "./NetWorthTrendBars.styles";
 
 const hidden = { includeHiddenElements: true } as const;
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 /** How react-native-svg holds a fill: the colour as an ARGB number. */
 const paint = (hex: string) => ({
   type: 0,
@@ -226,6 +232,56 @@ describe("NetWorthTrendBars", () => {
       });
       expect(readout()).toHaveTextContent("July 2026: £50,900");
       expect(viewStyle(readout()?.props.style)).toMatchObject({ width: "100%" });
+    });
+
+    it("filling, the readout's line is kept before any tap, one line that shrinks to fit", async () => {
+      // The normal text size (Jest's window reads 2).
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 });
+      await draw("fill");
+      // Before a tap: the line held by a no-break space, so a tap never adds a line.
+      const kept = screen.getByTestId("net-worth-trend-readout-kept", hidden);
+      expect(kept.props.children).toBe("\u00a0");
+      expect(kept.props.numberOfLines).toBe(1);
+      expect(kept.props.adjustsFontSizeToFit).toBe(true);
+      // At the normal text size it never shrinks below it.
+      expect(kept.props.minimumFontScale).toBe(1);
+      const style = viewStyle(kept.props.style);
+      await fireEvent(screen.getByTestId("net-worth-trend-drawing", hidden), "layout", {
+        nativeEvent: { layout: { width: 313.6, height: 112 } },
+      });
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", hidden), {
+        nativeEvent: { locationX: 300 },
+      });
+      const shown = screen.getByTestId("net-worth-trend-readout", hidden);
+      expect(shown).toHaveTextContent("October 2026: £52,100");
+      expect(shown.props.numberOfLines).toBe(1);
+      expect(viewStyle(shown.props.style)).toEqual(style);
+      expect(screen.queryByTestId("net-worth-trend-readout-kept", hidden)).toBeNull();
+    });
+
+    it("filling at 200% text, the readout may shrink to the normal size, never under it", async () => {
+      await render(
+        <ThemeProvider scheme="light" textScale={2}>
+          <NetWorthTrendBars {...netWorthTrendBarsStates.fill} />
+        </ThemeProvider>,
+      );
+      expect(props("net-worth-trend-readout-kept").minimumFontScale).toBe(0.5);
+    });
+
+    it("trendFillHeight is the filling drawing's height: the plot in proportion, then the readout's line", () => {
+      const theme = { spacing, textStyles, textScale: 1 };
+      // Beside the figure at 840: the aside is 40% of 718, 287.2 wide: 287.2 / 2.8 = 102.57, then
+      // 4 above the readout's 16.8 point line.
+      expect(trendFillHeight(theme, 287.2, 1)).toBe(123.37);
+      // From 313.6 wide the plot stops at 112.
+      expect(trendFillHeight(theme, TREND_FILL_MAX_WIDTH, 1)).toBe(132.8);
+      expect(trendFillHeight(theme, 902, 1)).toBe(132.8);
+      // The readout's line grows with the text size: 16.8 x 1.3 = 21.84.
+      expect(trendFillHeight(theme, 902, 1.3)).toBe(137.84);
+      // A gallery preview's own scale wins over the phone's.
+      expect(trendFillHeight({ ...theme, textScale: 1.3 }, 902, 2)).toBe(137.84);
     });
 
     it("left off, the phone's 76 point drawing as today", async () => {

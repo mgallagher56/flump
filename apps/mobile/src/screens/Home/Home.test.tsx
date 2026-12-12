@@ -674,11 +674,16 @@ const layOut = (width: number) =>
     });
   });
 const trend = () => screen.getByTestId("net-worth-trend");
+/** The height the loading hero keeps for the trend bars. */
+const loadingSlot = () =>
+  viewStyle(screen.getByTestId("home-hero-loading-skeleton-slot", HIDDEN).props.style).height;
 const drawing = () => viewStyle(screen.getByTestId("net-worth-trend-drawing", HIDDEN).props.style);
 /** The phone's page: the bars under the figure at 76 points, the rows one under the other. */
 const expectPhonePage = () => {
-  expect(screen.queryByTestId("home-hero-body")).toBeNull();
-  expect(screen.getByTestId("home-hero")).toContainElement(trend());
+  // The hero's boxes in the phone's one column with its 12 point gap, the bars after the figure.
+  expect(viewStyle(screen.getByTestId("home-hero-body").props.style)).toEqual({ gap: 12 });
+  expect(viewStyle(screen.getByTestId("home-hero-aside").props.style)).toEqual({});
+  expect(screen.getByTestId("home-hero-aside")).toContainElement(trend());
   expect(drawing()).toMatchObject({ width: 213, height: 76 });
   expect(screen.queryByTestId("home-rows")).toBeNull();
   expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
@@ -761,6 +766,38 @@ describe("Home on a tablet (tablet plan, piece 3)", () => {
     const readout = screen.getByTestId("net-worth-trend-readout", HIDDEN);
     expect(readout).toHaveTextContent("October 2026: £51,780");
     expect(screen.getByTestId("home-hero-aside")).toContainElement(readout);
+  });
+
+  it("loading: the bars' room is the height the loaded bars take, at 840 and from about 906", async () => {
+    let answer: ((value: unknown) => void) | undefined;
+    const h = household(RISING);
+    await home(
+      fakeApi(
+        routes(h, {
+          "GET /accounts": () =>
+            new Promise((resolve) => {
+              answer = resolve;
+            }),
+        }),
+      ),
+    );
+    await layOut(840);
+    await act(async () => jest.advanceTimersByTimeAsync(200));
+    // 840: the aside is 40% of 718, 287.2 wide, so the bars are 287.2 / 2.8 = 102.57 high (not
+    // 112), with the readout's kept line under them: 4 + 16.8.
+    expect(loadingSlot()).toBe(123.37);
+    // From about 906 the bars reach their 112 points: 1024's aside is 360.8 wide, held at 313.6.
+    await layOut(1024);
+    expect(loadingSlot()).toBe(132.8);
+    await act(async () => {
+      answer?.(h.accounts);
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    // The loaded bars at 1024 fill the aside in the drawing's proportion, up to the same 313.6.
+    expect(viewStyle(screen.getByTestId("net-worth-trend").props.style)).toMatchObject({
+      maxWidth: 313.6,
+    });
+    expect(screen.getByTestId("net-worth-trend-readout-kept", HIDDEN)).toBeTruthy();
   });
 
   it("on a 390 point phone the page is today's", async () => {

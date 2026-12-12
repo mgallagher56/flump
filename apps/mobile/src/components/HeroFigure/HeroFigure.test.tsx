@@ -1,11 +1,16 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { createElement } from "react";
 import { AccessibilityInfo, Dimensions, processColor, StyleSheet } from "react-native";
-import { asElement, stringProp } from "../../testing/hostTree";
+import type { ViewStyle } from "react-native";
+import { asElement, hostElements, numberProp, stringProp } from "../../testing/hostTree";
+import type { HostElement } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
+import { netWorthTrendBarsStates } from "../NetWorthTrendBars/NetWorthTrendBars.states";
 import { Text } from "../Text/Text";
 import { HeroFigure } from "./HeroFigure";
 import type { HeroFigureProps } from "./HeroFigure";
@@ -67,14 +72,68 @@ const withAside: HeroFigureProps = {
   aside: <Text testID="aside">Bars</Text>,
   children: <Text testID="child">Under</Text>,
 };
-/** The aside under the figure: no body, and after the children, in the hero's own order. */
-const expectAsideUnder = () => {
-  expect(screen.queryByTestId("h-body")).toBeNull();
-  const order = screen
-    .getByTestId("h")
+/** The test ids of a view's own children, in order. */
+const childIDs = (testID: string) =>
+  screen
+    .getByTestId(testID, HIDDEN)
     .children.map((child) => stringProp(asElement(child), "testID"));
-  expect(order).toEqual(["h-grain-clip", undefined, "child", "aside"]);
+/**
+ * The boxes as a phone draws them: one column with the hero's own 12 point gap and nothing else, so
+ * each line sits where it did as the hero's own child. The same boxes as beside, restyled.
+ */
+const UNDER = {
+  body: { gap: 12 },
+  content: { gap: 12 },
+  aside: {},
+} as const;
+/** The aside under the figure: the boxes in a column, the aside after the children. */
+const expectAsideUnder = () => {
+  expect(boxOf("h-body")).toEqual(UNDER.body);
+  expect(boxOf("h-content")).toEqual(UNDER.content);
+  expect(boxOf("h-aside")).toEqual(UNDER.aside);
+  expect(childIDs("h")).toEqual(["h-grain-clip", "h-body"]);
+  expect(childIDs("h-body")).toEqual(["h-content", "h-aside"]);
+  expect(childIDs("h-content")).toEqual(["h-group", "child"]);
+  expect(screen.getByTestId("h-aside")).toContainElement(screen.getByTestId("aside"));
 };
+/** What layout sees of one host element: its type, its own style and line limit, its children. */
+interface Shape {
+  readonly type: string;
+  readonly style: ViewStyle;
+  readonly lines: number | undefined;
+  readonly children: ReadonlyArray<Shape>;
+}
+const shapeOf = (node: HostElement): Shape => ({
+  type: node.type,
+  style: viewStyle(node.props.style),
+  lines: numberProp(node, "numberOfLines"),
+  children: node.children.flatMap((child) => {
+    const element = asElement(child);
+    return element ? [shapeOf(element)] : [];
+  }),
+});
+/**
+ * What the box with this test id draws, as layout sees it: each host view and text with its own
+ * style and line limit, in order. Two the same take the same height.
+ */
+const shapeOfBox = (testID: string): Shape | undefined => {
+  const box = hostElements().find((element) => stringProp(element, "testID") === testID);
+  return box ? shapeOf(box) : undefined;
+};
+/** Home's hero at a width: the bars fill their box on a wide page only, as Home draws them. */
+const heroWithWorkingAt = (width: number): HeroFigureProps => ({
+  label: "Net worth",
+  value: 52_100,
+  working: {
+    kind: "formula",
+    figureLabel: "net worth",
+    sentence: "£60,000 you own − £7,900 you owe = £52,100 net worth.",
+  },
+  aside: createElement(NetWorthTrendBars, {
+    ...netWorthTrendBarsStates.sevenMonths,
+    fill: width >= 840,
+  }),
+});
 
 describe("HeroFigure", () => {
   it("shows the label, the figure in whole pounds and the caption", async () => {
@@ -488,12 +547,95 @@ describe("HeroFigure", () => {
     it("loading keeps the aside's room beside the blocks on a wide page, under them elsewhere", async () => {
       await render(onPage(1024, heroFigureWideStates.loadingBeside));
       const slot = screen.getByTestId("h-skeleton-slot", HIDDEN);
-      expect(StyleSheet.flatten(slot.props.style).height).toBe(112);
+      // The bars at their largest (112) and the readout's kept line (4 + 16.8).
+      expect(StyleSheet.flatten(slot.props.style).height).toBe(132.8);
       expect(boxOf("h-skeleton-body")).toMatchObject({ flexDirection: "row" });
       await screen.unmount();
+      // Under 840 the same boxes in the phone's column, the slot after the blocks.
       await render(onPage(839, heroFigureWideStates.loadingBeside));
-      expect(screen.queryByTestId("h-skeleton-body", HIDDEN)).toBeNull();
+      expect(boxOf("h-skeleton-body")).toEqual(UNDER.body);
+      expect(childIDs("h-skeleton-body")).toHaveLength(2);
       expect(screen.getByTestId("h-skeleton-slot", HIDDEN)).toBeTruthy();
+    });
+
+    it("on a phone a hero with no aside keeps the phone's boxes, at any width", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <HeroFigure label="Net worth" value={52_100} caption="Recorded in October" testID="h" />
+        </ThemeProvider>,
+      );
+      expect(boxOf("h-body")).toEqual(UNDER.body);
+      expect(boxOf("h-content")).toEqual(UNDER.content);
+      expect(childIDs("h-body")).toEqual(["h-content"]);
+      await screen.unmount();
+      // Nothing to sit beside: the figure keeps the whole width on a wide page too.
+      await render(onPage(1376, { label: "Net worth", value: 52_100 }));
+      expect(boxOf("h-body")).toEqual(UNDER.body);
+    });
+
+    it("at 150% text from the phone's own setting (the theme at 1), the aside goes under at 840", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1.5 });
+      await render(onPage(840, withAside));
+      expectAsideUnder();
+      await screen.unmount();
+      // The same setting at 1376: 1376 - 80 = 1296 of page, 1254 inside, / 1.5 = 836, beside.
+      await render(onPage(1376, withAside));
+      expect(boxOf("h-body")).toMatchObject({ flexDirection: "row" });
+    });
+
+    it("crossing 840 keeps an open working and a tapped bar: the hero is restyled, not drawn afresh", async () => {
+      await render(onPage(1024, heroWithWorkingAt(1024)));
+      expect(boxOf("h-body")).toMatchObject({ flexDirection: "row" });
+      await userEvent
+        .setup()
+        .press(screen.getByRole("button", { name: "How net worth is worked out" }));
+      expect(screen.getByText(/you own/)).toBeOnTheScreen();
+      await fireEvent(screen.getByTestId("net-worth-trend-drawing", HIDDEN), "layout", {
+        nativeEvent: { layout: { width: 213, height: 76 } },
+      });
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", HIDDEN), {
+        nativeEvent: { locationX: 10 },
+      });
+      expect(screen.getByTestId("net-worth-trend-readout", HIDDEN)).toHaveTextContent(
+        "April 2026: £49,000",
+      );
+      // The window narrows under 840 (a turn, a Split View resize), then widens again.
+      for (const width of [839, 1024]) {
+        await screen.rerender(onPage(width, heroWithWorkingAt(width)));
+        expect(screen.getByText(/you own/)).toBeOnTheScreen();
+        expect(screen.getByTestId("net-worth-trend-readout", HIDDEN)).toHaveTextContent(
+          "April 2026: £49,000",
+        );
+      }
+      expect(boxOf("h-body")).toMatchObject({ flexDirection: "row" });
+    });
+
+    it("a tap on the filling bars beside the figure leaves the aside's height as it was", async () => {
+      // The hero's body sits its boxes on the bottom edge, so an aside that grew would move the
+      // figure. Jest lays nothing out: the aside draws the same boxes, styles and line limits
+      // before and after the tap, which is what its height is made of.
+      await render(onPage(840, heroFigureWideStates.barsBeside));
+      const before = shapeOfBox("h-aside");
+      // The bars and the readout's kept line under them.
+      expect(before?.children[0]?.children).toHaveLength(2);
+      await fireEvent(screen.getByTestId("net-worth-trend-drawing", HIDDEN), "layout", {
+        nativeEvent: { layout: { width: 287.2, height: 102.57 } },
+      });
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", HIDDEN), {
+        nativeEvent: { locationX: 280 },
+      });
+      expect(screen.getByTestId("net-worth-trend-readout", HIDDEN)).toHaveTextContent(
+        "October 2026: £52,100",
+      );
+      expect(shapeOfBox("h-aside")).toEqual(before);
+      // Tapped again, cleared: still the same.
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", HIDDEN), {
+        nativeEvent: { locationX: 280 },
+      });
+      expect(screen.queryByTestId("net-worth-trend-readout", HIDDEN)).toBeNull();
+      expect(shapeOfBox("h-aside")).toEqual(before);
     });
   });
 
