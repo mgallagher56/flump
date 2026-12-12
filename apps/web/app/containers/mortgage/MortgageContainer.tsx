@@ -42,6 +42,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
+import AddEditAccountsDialogBtn, {
+  ACCOUNTS_ACTION,
+} from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
+import { ACCOUNTS_ROUTE } from "~/components/navigation/navConfig";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts/MortgageAlerts";
 import { MortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog/MortgageEditDialog";
@@ -52,9 +56,10 @@ import { MortgageTracker } from "~/features/mortgage/components/MortgageTracker/
 import { OverpaymentSimulator } from "~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulator";
 import { OverpayVsSaveCompare } from "~/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare";
 import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool/RateChangeTool";
+import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
-import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
+import { normalizeProfile, useSavedProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.mortgage";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
@@ -174,6 +179,16 @@ const MortgageContainer: FC = () => {
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
   const [isEditing, setIsEditing] = useState(false);
+  // Mortgage adds its own account in place (owner, 12 Dec 2026: Accounts is the shared data, not
+  // where an area sends people to add): the home form, opened on this kind, saved by Accounts'
+  // action. "?add=1" (Home's "Add your mortgage") opens it on arrival.
+  const [addRequestKey, setAddRequestKey] = useState(0);
+  const { partnerMode } = useSavedProfile();
+  const openAddMortgage = () => {
+    setIsEditing(false);
+    setAddRequestKey((key) => key + 1);
+  };
+  useAddParam(openAddMortgage);
   const [editLoanAmount, setEditLoanAmount] = useState<number>(userProfile?.mortgageBalance ?? 0);
   // Held as strings so a cleared field stays empty instead of showing 0.
   const [editInterestRate, setEditInterestRate] = useState("");
@@ -763,43 +778,56 @@ const MortgageContainer: FC = () => {
   const homeFromAccounts = homeAmbiguous;
 
   const editDialog = (
-    <MortgageEditDialog
-      canSaveFigures={canSaveFigures}
-      canSaveTerm={canSaveTerm}
-      editFixEndDate={editFixEndDate}
-      editInterestRate={editInterestRate}
-      editLoanAmount={editLoanAmount}
-      editMortgageType={editMortgageType}
-      editPayment={editPayment}
-      editTermMonths={editTermMonths}
-      editTermYears={editTermYears}
-      mortgageAccounts={categoryAccounts}
-      open={isEditing}
-      propertyCategory={propertyCategory}
-      saveError={saveError}
-      selectedAccountId={selectedAccountId}
-      onAddAccount={() => void navigate("/app/accounts")}
-      onEditFixEndDateChange={(value) => {
-        setEditFixEndDate(value);
-        setEditFixEndTouched(true);
-      }}
-      onEditInterestRateChange={setEditInterestRate}
-      editMonthlyPayment={editMonthlyPayment}
-      editHomeValue={homeFromAccounts ? null : editHomeValue}
-      homeSharePercent={homeSharePercent}
-      mortgageSharePercent={mortgageSharePercent}
-      homeValueMode={homeFromAccounts ? "fromAccounts" : "input"}
-      onEditHomeValueChange={setEditHomeValue}
-      onEditLoanAmountChange={setEditLoanAmount}
-      onEditMonthlyPaymentChange={setEditMonthlyPayment}
-      onEditMortgageTypeChange={setEditMortgageType}
-      onEditTermMonthsChange={setEditTermMonths}
-      onEditTermYearsChange={setEditTermYears}
-      onOpenChange={setIsEditing}
-      onSave={() => void handleSaveMortgageDetails()}
-      onSelectAccount={selectAccount}
-      saving={saving}
-    />
+    <>
+      <MortgageEditDialog
+        canSaveFigures={canSaveFigures}
+        canSaveTerm={canSaveTerm}
+        editFixEndDate={editFixEndDate}
+        editInterestRate={editInterestRate}
+        editLoanAmount={editLoanAmount}
+        editMortgageType={editMortgageType}
+        editPayment={editPayment}
+        editTermMonths={editTermMonths}
+        editTermYears={editTermYears}
+        mortgageAccounts={categoryAccounts}
+        open={isEditing}
+        propertyCategory={propertyCategory}
+        saveError={saveError}
+        selectedAccountId={selectedAccountId}
+        onAddAccount={openAddMortgage}
+        onEditFixEndDateChange={(value) => {
+          setEditFixEndDate(value);
+          setEditFixEndTouched(true);
+        }}
+        onEditInterestRateChange={setEditInterestRate}
+        editMonthlyPayment={editMonthlyPayment}
+        editHomeValue={homeFromAccounts ? null : editHomeValue}
+        homeSharePercent={homeSharePercent}
+        mortgageSharePercent={mortgageSharePercent}
+        homeValueMode={homeFromAccounts ? "fromAccounts" : "input"}
+        onEditHomeValueChange={setEditHomeValue}
+        onEditLoanAmountChange={setEditLoanAmount}
+        onEditMonthlyPaymentChange={setEditMonthlyPayment}
+        onEditMortgageTypeChange={setEditMortgageType}
+        onEditTermMonthsChange={setEditTermMonths}
+        onEditTermYearsChange={setEditTermYears}
+        onOpenChange={setIsEditing}
+        onSave={() => void handleSaveMortgageDetails()}
+        onSelectAccount={selectAccount}
+        saving={saving}
+      />
+      {/* Mounted on the first request only; it then opens on each new key. */}
+      {addRequestKey > 0 && (
+        <AddEditAccountsDialogBtn
+          action={ACCOUNTS_ACTION}
+          initialSubtype={isBtl ? "rental" : "home"}
+          initialType="Mortgage"
+          openRequestKey={addRequestKey}
+          partnerMode={partnerMode}
+          showTrigger={false}
+        />
+      )}
+    </>
   );
 
   // Someone with no mortgage on record may not have one, so the empty view assumes nothing.
@@ -881,7 +909,7 @@ const MortgageContainer: FC = () => {
             {header}
             <EmptyState
               action={
-                <Button onClick={() => void navigate("/app/accounts")}>
+                <Button onClick={openAddMortgage}>
                   {isBtl
                     ? "Add a buy to let mortgage"
                     : assumesNoMortgage
@@ -891,7 +919,7 @@ const MortgageContainer: FC = () => {
               }
               description={
                 isBtl
-                  ? "If a property you let has a mortgage, add it on Accounts to see its payment and loan to value here."
+                  ? "If a property you let has a mortgage, add it to see its payment and loan to value here."
                   : assumesNoMortgage
                     ? "If you have a mortgage, add it to see your payment and when the term ends."
                     : "Your details say you have a mortgage, but no mortgage account has been added. Add one to see your figures here."
@@ -1042,7 +1070,8 @@ const MortgageContainer: FC = () => {
                   Add the property value
                 </Button>
               ) : (
-                <Button size="sm" variant="ghost" onClick={() => void navigate("/app/accounts")}>
+                // The edit form holds the home's value too, as it does a rental's.
+                <Button size="sm" variant="ghost" onClick={startEditing}>
                   Add your home&apos;s value
                 </Button>
               )
@@ -1073,7 +1102,7 @@ const MortgageContainer: FC = () => {
       />
 
       {isBtl ? (
-        <BtlOverview properties={btlProperties} onManage={() => void navigate("/app/accounts")} />
+        <BtlOverview properties={btlProperties} onManage={() => void navigate(ACCOUNTS_ROUTE)} />
       ) : null}
 
       <MortgageSummary

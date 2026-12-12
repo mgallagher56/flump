@@ -190,6 +190,22 @@ describe("adding a home or property", () => {
   });
 });
 
+describe("adding from another page", () => {
+  test("with an action, the home form posts to it (Mortgage adds in place, saved by Accounts)", async () => {
+    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [] });
+    const { getByLabelText, getAllByText, getByText, user } = customRender(
+      <AddEditAccountsDialogBtn action="/app/accounts?index" initialType="Mortgage" />,
+    );
+    await user.click(getByText("addAccount"));
+    await user.type(getByLabelText("Name"), "Home");
+    await user.click(getAllByText("addAccount").at(-1));
+    expect(mocks.mockFetcherSubmit.mock.calls.at(-1)?.[1]).toEqual({
+      method: "POST",
+      action: "/app/accounts?index",
+    });
+  });
+});
+
 describe("editing a home and its mortgage", () => {
   test.each(["p1", "m1"])("opening either row (%s) opens the same pair", async (id) => {
     const { getByLabelText, queryByLabelText, queryByRole } = await openEdit(id, [home, mortgage]);

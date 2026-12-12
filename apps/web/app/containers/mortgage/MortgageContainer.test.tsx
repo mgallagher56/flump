@@ -85,6 +85,20 @@ let loaderData: LoaderData = defaultLoaderData();
 const mockNavigate = vi.fn();
 const mockRevalidate = vi.fn();
 let searchParams = new URLSearchParams();
+// The shared account form needs a data router; here it is a stub that shows what it was opened with.
+vi.mock("~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog", () => ({
+  ACCOUNTS_ACTION: "/app/accounts?index",
+  default: (props: { action?: string; initialType?: string; initialSubtype?: string }) => (
+    <div
+      data-action={props.action}
+      data-subtype={props.initialSubtype}
+      data-testid="add-account-form"
+      id="add-account-form"
+      data-type={props.initialType}
+    />
+  ),
+}));
+
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
@@ -248,8 +262,13 @@ describe("<MortgageContainer />", () => {
       expect(container.textContent).not.toMatch(/What you owe on your mortgage|payoff date/);
       expect(queryByText(/150,000/)).toBeNull();
       expect(countNotSet(container)).toBe(0);
+      // Mortgage adds its own account in place (owner, 12 Dec 2026), saved by Accounts' action.
       fireEvent.click(getByRole("button", { name: "Add a mortgage" }));
-      expect(mockNavigate).toHaveBeenCalledWith("/app/accounts");
+      const form = screen.getByTestId("add-account-form");
+      expect(form.getAttribute("data-type")).toBe("Mortgage");
+      expect(form.getAttribute("data-subtype")).toBe("home");
+      expect(form.getAttribute("data-action")).toBe("/app/accounts?index");
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     test("details that say there is a mortgage but no account keep the factual empty state", () => {
@@ -392,8 +411,11 @@ describe("<MortgageContainer />", () => {
       const { container, getByRole, queryByRole } = customRender(<MortgageContainer />);
       expect(countNotSet(container)).toBe(1);
       expect(queryByRole("button", { name: "Show loan to value bands" })).toBeNull();
+      // The mortgage's own form holds the home's value (owner, 12 Dec 2026), as for a rental.
       fireEvent.click(getByRole("button", { name: "Add your home's value" }));
-      expect(mockNavigate).toHaveBeenCalledWith("/app/accounts");
+      expect(screen.getByRole("dialog")).toBeDefined();
+      expect(screen.getByLabelText("What your home is worth")).toBeDefined();
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     test("cost details are a quiet drawer, closed at first, and there is no bands drawer", () => {
@@ -734,7 +756,10 @@ describe("<MortgageContainer />", () => {
       expect(getByText("No buy to let mortgage added")).toBeDefined();
       expect(container.textContent).not.toMatch(/999,999|111,111/);
       fireEvent.click(getByRole("button", { name: "Add a buy to let mortgage" }));
-      expect(mockNavigate).toHaveBeenCalledWith("/app/accounts");
+      const form = screen.getByTestId("add-account-form");
+      expect(form.getAttribute("data-type")).toBe("Mortgage");
+      expect(form.getAttribute("data-subtype")).toBe("rental");
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     test("buy to let saves balance, rate, repayment type and property value on its accounts", async () => {

@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 77 | Sections: 510 | Excluded routes: 24
+Mapped pages: 77 | Sections: 511 | Excluded routes: 24
 
 ## web
 
@@ -211,7 +211,7 @@ Mapped pages: 77 | Sections: 510 | Excluded routes: 24
 ### mortgage: Your mortgage
 
 - Route: `/app/mortgage` (auth: `required`, file: `apps/web/app/routes/app.mortgage.tsx`)
-- Purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
+- Purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates. A mortgage, and a home value, are added here in place (?add=1 opens the add form), not on Accounts.
 
 | Section                  | Component                                                                                       | Facts read                                                                                                                                                            | Figures                                                                     |
 | ------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -225,6 +225,7 @@ Mapped pages: 77 | Sections: 510 | Excluded routes: 24
 | `scenario-zone`          | `apps/web/app/containers/mortgage/MortgageContainer.tsx`                                        | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | `mortgage-payment`, `mortgage-rate-comparison`, `mortgage-fix-end-estimate` |
 | `cost-details-drawer`    | `apps/web/app/features/mortgage/components/MortgageTracker/MortgageTracker.tsx`                 | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | -                                                                           |
 | `edit-dialog`            | `apps/web/app/features/mortgage/components/MortgageEditDialog/MortgageEditDialog.tsx`           | `account-balance`, `account-rate`, `account-monthly-amount`, `mortgage-term-and-fix-end`, `repayment-type`, `home-value`                                              | -                                                                           |
+| `add-account-dialog`     | `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx`               | `account-name`, `account-type`, `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`                                       | -                                                                           |
 
 ### mortgage-estimates: Mortgage estimates
 
@@ -855,7 +856,7 @@ Mapped pages: 77 | Sections: 510 | Excluded routes: 24
 ### mobile-mortgage: Your mortgage
 
 - Route: `/mortgage` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/mortgage.tsx`)
-- Purpose: Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts.
+- Purpose: Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Manage). A home value is added through the mortgage form in place.
 
 | Section                  | Component                                                        | Facts read                                                                                                                                                            | Figures                                        |
 | ------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |

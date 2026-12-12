@@ -179,6 +179,9 @@ interface LinkMortgageTarget {
   updatedAt?: string;
 }
 
+/** The accounts list's action, which saves every account form: for areas that add in place. */
+export const ACCOUNTS_ACTION = "/app/accounts?index";
+
 interface AddEditAccountsDialogBtnProp {
   accountId?: string;
   /**
@@ -215,6 +218,11 @@ interface AddEditAccountsDialogBtnProp {
   /** Show sole/joint ownership and share controls for sole/new accounts (profile preference). */
   partnerMode?: boolean;
   /**
+   * Where the form posts. Left out, the current route's action (Accounts and an account's page);
+   * an area adding its own account in place (Mortgage) posts to `ACCOUNTS_ACTION`.
+   */
+  action?: string;
+  /**
    * False when the page draws its own Add account button (a `PageAction`) and opens the dialog
    * with `openRequestKey` or `defaultOpen`: only the dialog renders here.
    */
@@ -250,6 +258,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   linkMortgage,
   openRequestKey = 0,
   partnerMode = false,
+  action,
   showTrigger = true,
 }) => {
   const { accounts = [] }: { accounts?: Array<AccountOption> } =
@@ -449,7 +458,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     saveOutcome.begin();
     void fetcher.submit(
       { intent: "saveHome", requestId, payload: JSON.stringify(request) },
-      { method: "POST" },
+      { method: "POST", action },
     );
   };
 
@@ -490,7 +499,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
             ...versionField(linkMortgage, "linkMortgageVersion"),
           }),
       },
-      { method: "POST" },
+      { method: "POST", action },
     );
   };
 
@@ -515,7 +524,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 mortgageIds: homeDelete?.mortgageIds.join(",") ?? "",
               }),
         },
-        { method: "POST" },
+        { method: "POST", action },
       );
       return;
     }
@@ -524,10 +533,11 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
         intent: "delete",
         accountId: accountId || "",
       },
-      { method: "POST" },
+      { method: "POST", action },
     );
   }, [
     accountId,
+    action,
     fetcher,
     deleteOutcome.begin,
     homeMode,

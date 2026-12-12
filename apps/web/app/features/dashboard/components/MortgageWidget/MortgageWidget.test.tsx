@@ -23,4 +23,11 @@ describe("MortgageWidget", () => {
     renderWidget(0, false);
     expect(screen.getByText("Not set")).toBeTruthy();
   });
+
+  it("Add your mortgage opens Mortgage's own add form, not Accounts", () => {
+    renderWidget(0, false);
+    expect(screen.getByRole("link", { name: /Add your mortgage/ }).getAttribute("href")).toBe(
+      "/app/mortgage?add=1",
+    );
+  });
 });

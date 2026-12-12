@@ -3,7 +3,7 @@ app: mobile
 route: /mortgage
 title: Your mortgage
 auth: required
-purpose: Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts.
+purpose: Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts (buy to let Manage). A home value is added through the mortgage form in place.
 route_file: apps/mobile/app/(app)/(tabs)/mortgage.tsx
 
 sections:

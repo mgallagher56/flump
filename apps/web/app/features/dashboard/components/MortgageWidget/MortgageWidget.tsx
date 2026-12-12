@@ -26,7 +26,7 @@ export const MortgageWidget: FC<MortgageWidgetProps> = ({ data }) => {
       link={
         known
           ? { to: "/app/mortgage", label: "Open mortgage" }
-          : { to: "/app/accounts", label: "Add your mortgage" }
+          : { to: "/app/mortgage?add=1", label: "Add your mortgage" }
       }
       title="Mortgage"
       working={known ? (data.working ?? null) : null}
