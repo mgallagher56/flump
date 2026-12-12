@@ -78,14 +78,34 @@ describe("run-ios-flows.sh", () => {
       fixturePort: "8789",
     });
     expect(given.result.status).toBe(0);
-    expect(given.seen).toEqual(["localhost:8083 8789", "localhost:8083 8789"]);
+    expect(given.seen).toEqual([
+      "localhost:8083 8789 app.flump.mobile",
+      "localhost:8083 8789 app.flump.mobile",
+    ]);
     // No setting before the run: none after it, even when a flow fails.
     expect(given.jsLocation).toBeUndefined();
     expect(runIos({ flowSet: "smoke", failFlow: "sign-in" }).jsLocation).toBeUndefined();
     // A setting of the user's own is put back, and the ports default to 8081 and 8787.
     const own = runIos({ flowSet: "smoke", jsLocation: "192.168.1.5:8081" });
-    expect(own.seen).toEqual(["localhost:8081 8787", "localhost:8081 8787"]);
+    expect(own.seen).toEqual([
+      "localhost:8081 8787 app.flump.mobile",
+      "localhost:8081 8787 app.flump.mobile",
+    ]);
     expect(own.jsLocation).toBe("192.168.1.5:8081");
+  });
+
+  it("approves the simulator to open flump:// links before any flow, and puts the approval back", () => {
+    // iOS asks "Open in Flump?" the first time `simctl openurl` opens the scheme, and openLink is
+    // that command: without the approval the alert stays up over every later flow.
+    const fresh = runIos({ flowSet: "smoke" });
+    expect(fresh.result.status).toBe(0);
+    expect(fresh.seen.every((line) => line.endsWith(" app.flump.mobile"))).toBe(true);
+    expect(fresh.approval).toBeUndefined();
+    expect(runIos({ flowSet: "smoke", failFlow: "sign-in" }).approval).toBeUndefined();
+    // One the simulator already held is put back as it was.
+    expect(runIos({ flowSet: "smoke", approval: "host.exp.Exponent" }).approval).toBe(
+      "host.exp.Exponent",
+    );
   });
 
   it("stops with a clear message when no simulator is booted or the app is not installed", () => {
