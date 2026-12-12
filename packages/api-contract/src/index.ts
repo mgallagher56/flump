@@ -4,6 +4,7 @@ export * from "./domains/bank-connections.js";
 export * from "./domains/beta.js";
 export * from "./domains/budget.js";
 export * from "./domains/feedback.js";
+export * from "./domains/features.js";
 export * from "./domains/household.js";
 export * from "./domains/imports.js";
 export * from "./domains/invoicing.js";

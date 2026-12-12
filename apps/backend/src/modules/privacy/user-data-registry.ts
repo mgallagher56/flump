@@ -1264,6 +1264,8 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "proof of erasure: a keyed hash of the user id and timestamps, no user id and no personal data",
   Household:
     "a household's id and creation time only; who is in it lives in household_members (a linked table)",
+  FeatureState:
+    "the rollout state the owner set for an area of Flump: an area key, off, testers or on, and when; no user id (testers are the beta admins)",
   ReceiptObjectDeletion:
     "the queue of receipt objects to delete from storage: an opaque object key and when, no user id; erasure queues the person's objects here so they are deleted after the rows",
 };
