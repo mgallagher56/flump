@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PayChangeTool } from "./PayChangeTool";
 import type { PayChangeToolProps } from "./PayChangeTool";
@@ -27,6 +29,17 @@ function StatefulPayChange() {
     />
   );
 }
+
+const payChangeAt = (width: number | null) => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider
+      value={width === null ? NARROW_PAGE_LAYOUT : pageLayoutFor("wide", width, 40)}
+    >
+      <StatefulPayChange />
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
+const payChangeFlow = () => viewStyle(screen.getByTestId("pay-change").props.style).flexDirection;
 
 describe("PayChangeTool", () => {
   it("shows the typed change and the engine's change with its sign, read as one item", async () => {
@@ -131,5 +144,36 @@ describe("PayChangeTool", () => {
 
   it.each(Object.entries(payChangeToolStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<PayChangeTool {...props} />);
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("puts the input beside the outcome from 840, stacked 16 apart under it and on a phone", async () => {
+      await render(payChangeAt(null));
+      expect(payChangeFlow()).toBeUndefined();
+      expect(viewStyle(screen.getByTestId("pay-change").props.style).gap).toBe(16);
+      await screen.rerender(payChangeAt(839));
+      expect(payChangeFlow()).toBeUndefined();
+      await screen.rerender(payChangeAt(840));
+      expect(payChangeFlow()).toBe("row");
+      expect(
+        within(screen.getByTestId("pay-change-controls")).getByLabelText(LABEL),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("pay-change-results")).getByTestId("pay-change-outcome"),
+      ).toBeOnTheScreen();
+    });
+
+    it("keeps the typed change in the same field as the page turns across 840", async () => {
+      await render(payChangeAt(839));
+      const field = screen.getByLabelText(LABEL);
+      await fireEvent.changeText(field, "5000");
+      await screen.rerender(payChangeAt(840));
+      expect(screen.getByLabelText(LABEL)).toBe(field);
+      expect(field).toHaveDisplayValue("5000");
+      expect(screen.getByTestId("pay-change-figure")).toHaveTextContent("+£283");
+      await screen.rerender(payChangeAt(839));
+      expect(screen.getByLabelText(LABEL)).toBe(field);
+      expect(field).toHaveDisplayValue("5000");
+    });
   });
 });

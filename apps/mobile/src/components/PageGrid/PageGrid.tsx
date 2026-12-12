@@ -5,6 +5,7 @@ import { NARROW_PAGE_LAYOUT, PageLayoutContext, usePageLayout } from "../../them
 import type { GridColumns, PageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./PageGrid.styles";
+import type { PageGridGap } from "./PageGrid.styles";
 
 interface PageGridItemProps {
   children: ReactNode;
@@ -26,6 +27,11 @@ export interface PageGridProps {
    * `widgetGrid` odd rule, so the grid never leaves a hole. Defaults to true.
    */
   oddLastSpans?: boolean;
+  /**
+   * The gap between cells both ways, and down the one column on a phone: the density gap (16) by
+   * default, or a grid's own, as web's goal list's 12 (`gap: 3`).
+   */
+  gap?: PageGridGap;
   testID?: string;
 }
 
@@ -98,14 +104,15 @@ function PageGridRoot({
   children,
   maxColumns = 2,
   oddLastSpans = true,
+  gap: gapKey = "density.gap",
   testID = "page-grid",
 }: PageGridProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const styles = useMemo(() => createStyles(theme, gapKey), [theme, gapKey]);
   const layout = usePageLayout();
   const columns = Math.min(layout.columns, maxColumns);
   const cells = Children.toArray(children).map(cellOf);
-  const gap = theme.spacing["density.gap"];
+  const gap = theme.spacing[gapKey];
   const cellLayout = useMemo<PageLayout>(
     () => ({
       ...NARROW_PAGE_LAYOUT,

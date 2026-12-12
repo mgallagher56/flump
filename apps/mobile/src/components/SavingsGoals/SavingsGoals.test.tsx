@@ -1,7 +1,9 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import type { AccountGoalWrites, GoalWriteResult } from "../../data/accountGoals";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SavingsGoals } from "./SavingsGoals";
 import type { SavingsGoalsProps } from "./SavingsGoals";
@@ -50,6 +52,23 @@ async function confirmAlert(
 }
 
 afterEach(() => jest.restoreAllMocks());
+
+const goalsAt = (width: number | null) => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider
+      value={width === null ? NARROW_PAGE_LAYOUT : pageLayoutFor("wide", width, 40)}
+    >
+      <SavingsGoals {...savingsGoalsStates.three} />
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
+/** The goal ids in each row, top to bottom. */
+const goalRows = () =>
+  screen.queryAllByTestId(/^savings-goals-grid-row-/).map((row) =>
+    within(row)
+      .queryAllByTestId(/^savings-goals-goal-g\d$/)
+      .map((card) => String(card.props.testID)),
+  );
 
 describe("SavingsGoals", () => {
   beforeEach(() => jest.useRealTimers());
@@ -263,4 +282,29 @@ describe("SavingsGoals", () => {
       await expectHoldsAtDoubleText(<SavingsGoals {...props} />);
     },
   );
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("on a phone and under 840: one column 12 apart, as before", async () => {
+      await render(goalsAt(null));
+      expect(goalRows()).toEqual([]);
+      expect(viewStyle(screen.getByTestId("savings-goals-grid").props.style).gap).toBe(12);
+      await screen.rerender(goalsAt(839));
+      expect(goalRows()).toEqual([]);
+    });
+
+    it("from 840 two across, 12 apart, the third keeping a cell's width; still two from 1024", async () => {
+      for (const width of [840, 1024]) {
+        await render(goalsAt(width));
+        expect(goalRows()).toEqual([
+          ["savings-goals-goal-g1", "savings-goals-goal-g2"],
+          ["savings-goals-goal-g3"],
+        ]);
+        expect(screen.getAllByTestId("savings-goals-grid-empty")).toHaveLength(1);
+        expect(viewStyle(screen.getByTestId("savings-goals-grid-row-0").props.style).gap).toBe(12);
+        // Each card grows to its row's height.
+        expect(viewStyle(screen.getByTestId("savings-goals-goal-g1").props.style).flexGrow).toBe(1);
+        await screen.unmount();
+      }
+    });
+  });
 });

@@ -74,6 +74,15 @@ export const savingsGoalsStates = {
     items,
     summary: "With every goal spent today, your savings would be £5,100.",
   },
+  /** Three goals: two across on a wide page, the third keeping a cell's width (web's list). */
+  three: {
+    ...base,
+    status: "ready",
+    items: [
+      ...items,
+      { ...holiday, id: "g3", title: "New car", progress: "£400 of £8,000 saved.", percent: 5 },
+    ],
+  },
   /** No goals yet: the sentence and "Add a goal". */
   empty: { ...base, status: "ready", items: [], records: [] },
   /** The goals could not be read. */

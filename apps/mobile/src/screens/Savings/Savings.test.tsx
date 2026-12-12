@@ -13,6 +13,8 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { hostElements, stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
+import { layOutScreen } from "../../testing/pageWidth";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Savings } from "./Savings";
 
@@ -49,6 +51,8 @@ async function savings(api: Api, { offline = false }: { offline?: boolean } = {}
   return { ...props, probe };
 }
 
+/** "row" where the node with this test id is side by side (a wide page), else stacked. */
+const flow = (id: string) => viewStyle(screen.getByTestId(id).props.style).flexDirection;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 /** A saved goal as the backend answers it. */
 const goalDto = (accountId: string, label: string, targetAmount: number): AccountGoalDto => ({
@@ -456,6 +460,50 @@ describe("Savings", () => {
       ]);
       await props.probe.press("Add account");
       expect(props.onAddAccount).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("from 840 the goals sit two across and the what-if splits; under it, today's column", async () => {
+      const h = savingsOwnerHousehold();
+      const goals = [
+        goalDto(h.idOf("Cash ISA"), "Holiday", 3000),
+        goalDto(h.idOf("Easy access savings"), "Car", 9000),
+      ];
+      await savings(fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })));
+      expect(await screen.findByText("Holiday")).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
+      await layOutScreen("savings", 839);
+      expect(screen.queryAllByTestId(/^savings-goals-grid-row-/)).toHaveLength(0);
+      expect(flow("savings-tools-grow")).toBeUndefined();
+      await layOutScreen("savings", 840);
+      expect(screen.queryAllByTestId(/^savings-goals-grid-row-/)).toHaveLength(1);
+      expect(flow("savings-tools-grow")).toBe("row");
+      // Web keeps the goals two across on the widest page too.
+      await layOutScreen("savings", 1376);
+      expect(screen.queryAllByTestId(/^savings-goals-grid-row-/)).toHaveLength(1);
+      // The accounts list stays full width above the goals, as web's.
+      const ids = testIdsInOrder();
+      expect(ids.indexOf("savings-goals")).toBeGreaterThan(ids.indexOf("savings-list"));
+      expect(ids.filter((id) => id.startsWith("page-grid") || id.endsWith("-row-0"))).toEqual([
+        "savings-goals-grid-row-0",
+      ]);
+    });
+
+    it("keeps a typed what-if figure as the tablet turns across 840", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      await layOutScreen("savings", 840);
+      await user().press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
+      const field = screen.getByTestId("savings-tools-grow-monthly");
+      await fireEvent.changeText(field, "450");
+      await layOutScreen("savings", 839);
+      expect(flow("savings-tools-grow")).toBeUndefined();
+      expect(screen.getByTestId("savings-tools-grow-monthly")).toBe(field);
+      expect(field).toHaveDisplayValue("450");
+      await layOutScreen("savings", 840);
+      expect(screen.getByTestId("savings-tools-grow-monthly")).toBe(field);
+      expect(field).toHaveDisplayValue("450");
     });
   });
 

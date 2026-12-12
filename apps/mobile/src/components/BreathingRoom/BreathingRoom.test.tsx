@@ -3,7 +3,14 @@ import type { ReactElement } from "react";
 import { createElement } from "react";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import {
+  NARROW_PAGE_LAYOUT,
+  pageLayoutFor,
+  PageLayoutContext,
+  usePageLayout,
+} from "../../theme/pageColumn";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
@@ -12,6 +19,11 @@ import type { BreathingRoomProps } from "./BreathingRoom";
 import { breathingRoomStates } from "./BreathingRoom.states";
 
 const HIDDEN = { includeHiddenElements: true } as const;
+
+/** Says whether the what-if under the row is told its page is wide. */
+function WhatIfProbe() {
+  return <Text testID="what-if-probe">{String(usePageLayout().wide)}</Text>;
+}
 const TITLE = "How long your money lasts";
 
 const wrap = (ui: ReactElement, store: SectionOpenStore) => (
@@ -27,6 +39,8 @@ const draw = (props: BreathingRoomProps, store = memorySectionOpenStore()) =>
 function drawOpen(props: BreathingRoomProps) {
   return draw(props, memorySectionOpenStore({ "budget.money-lasts": true }));
 }
+
+const breathingRow = () => viewStyle(screen.getByTestId("breathing-room-row").props.style);
 
 describe("BreathingRoom", () => {
   it("starts closed to a summary that still says the saved figure", async () => {
@@ -89,6 +103,61 @@ describe("BreathingRoom", () => {
     await drawOpen({ ...breathingRoomStates.renter, onViewSavings });
     await userEvent.setup().press(screen.getByRole("link", { name: "View your savings accounts" }));
     expect(onViewSavings).toHaveBeenCalledTimes(1);
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    const open = memorySectionOpenStore({ "budget.money-lasts": true });
+    const at = (width: number | null) =>
+      wrap(
+        <PageLayoutContext.Provider
+          value={width === null ? NARROW_PAGE_LAYOUT : pageLayoutFor("wide", width, 40)}
+        >
+          <BreathingRoom {...breathingRoomStates.renter} whatIf={<WhatIfProbe />} />
+        </PageLayoutContext.Provider>,
+        open,
+      );
+    it("puts the result card beside what it counts from 840, web's 28rem then the rest", async () => {
+      await render(at(840));
+      expect(breathingRow()).toMatchObject({
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 24,
+      });
+      expect(viewStyle(screen.getByTestId("breathing-room-result").props.style)).toMatchObject({
+        width: 448,
+        flexShrink: 1,
+      });
+      expect(viewStyle(screen.getByTestId("breathing-room-basis").props.style)).toMatchObject({
+        flex: 1,
+      });
+      // The what-if is under the row, full width, and told the page is wide so it can split.
+      expect(screen.getByTestId("what-if-probe")).toHaveTextContent("true");
+    });
+
+    it("on a phone and under 840 the card then what it counts, 12 apart, as today", async () => {
+      for (const width of [null, 839]) {
+        await render(at(width));
+        expect(breathingRow().flexDirection).toBeUndefined();
+        expect(breathingRow().gap).toBe(12);
+        expect(screen.getByTestId("breathing-room-result").props.style).toBeUndefined();
+        expect(
+          viewStyle(screen.getByTestId("breathing-room-basis").props.style).flex,
+        ).toBeUndefined();
+        expect(screen.getByTestId("what-if-probe")).toHaveTextContent("false");
+        await screen.unmount();
+      }
+    });
+
+    it("keeps the open drawer open as the page turns across 840", async () => {
+      await render(at(839));
+      await userEvent.setup().press(screen.getByRole("button", { name: "Show what counts" }));
+      expect(screen.getByLabelText("Easy access savings, £8,200")).toBeOnTheScreen();
+      await screen.rerender(at(840));
+      expect(breathingRow().flexDirection).toBe("row");
+      expect(screen.getByLabelText("Easy access savings, £8,200")).toBeOnTheScreen();
+      await screen.rerender(at(839));
+      expect(screen.getByLabelText("Easy access savings, £8,200")).toBeOnTheScreen();
+    });
   });
 
   it("the drawer says what each entry counts as, with no switch", async () => {

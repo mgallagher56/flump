@@ -25,4 +25,6 @@ export const simulatorSplitLayoutStates = {
   narrowControls: { controls, results, controlsSpan: 4 },
   /** No results yet: the controls take the whole width. */
   controlsOnly: { controls },
+  /** A tool whose fields sit 12 apart on a phone (Savings' panels): 12 apart stacked. */
+  closeGap: { controls, results, gap: "3" },
 } satisfies Record<string, SimulatorSplitLayoutProps>;

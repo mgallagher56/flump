@@ -110,6 +110,7 @@ export function Savings({
   return (
     <Screen
       edges={EDGES}
+      column="wide"
       testID="savings"
       onRefresh={() => Promise.all([refreshAll(), refreshGoals()]).then(() => undefined)}
     >

@@ -35,6 +35,8 @@ export const pageGridStates = {
   oddLast: { children: cards(3) },
   /** Three cards with the odd rule off: the last keeps a cell's width. */
   oddLastKept: { children: cards(3), oddLastSpans: false },
+  /** Web's goal list: 12 apart both ways, an odd last card keeping a cell's width. */
+  closeGap: { children: cards(3), gap: "3", oddLastSpans: false },
   /** Six cards, up to three across from 1024. */
   threeAcross: { children: cards(6), maxColumns: 3 },
   /** A full-width card between two rows. */
