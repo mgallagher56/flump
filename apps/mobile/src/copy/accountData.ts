@@ -8,6 +8,7 @@
  * either side changes alone. Everything else here is the app's own: web has no app lock, no share
  * sheet and no in-place re-authentication.
  */
+import { thisDevice, thisDeviceStart } from "./device";
 
 /** Web's `RESET_FINANCIAL_DATA_CONFIRMATION`. */
 export const RESET_PHRASE = "RESET";
@@ -115,7 +116,9 @@ export const EXPORT = {
   /** Said before the file is shared (decided by the coordinator, 27 November 2026). */
   beforeSharing:
     "The file holds all your figures. Once you share it, Flump can no longer protect it.",
-  shared: "Flump has removed its copy of the file from this phone.",
+  get shared() {
+    return `Flump has removed its copy of the file from ${thisDevice()}.`;
+  },
 } as const;
 
 /** The app's own reset outcome beyond web's: the request had no answer in time. */
@@ -156,7 +159,9 @@ export const ACCOUNT_DELETED_CLOSE = "Close";
 export const APP_LOCK = {
   label: "App lock",
   hint: "Asks for your face, fingerprint or passcode when you open Flump, and after a minute away.",
-  noScreenLock: "Set a screen lock on this phone to use app lock.",
+  get noScreenLock() {
+    return `Set a screen lock on ${thisDevice()} to use app lock.`;
+  },
   /** Android only: FLAG_SECURE is set while app lock is on. */
   screenshotsOff: "Screenshots of Flump are off while app lock is on.",
   failed: "We could not change app lock. Try again.",
@@ -170,8 +175,9 @@ export const LOCKED = {
   heading: "Flump is locked",
   body: "Confirm it is you with your face, fingerprint or passcode to carry on.",
   unlock: "Unlock",
-  noScreenLock:
-    "This phone no longer has a screen lock, so Flump cannot open. Sign out, then sign in again.",
+  get noScreenLock() {
+    return `${thisDeviceStart()} no longer has a screen lock, so Flump cannot open. Sign out, then sign in again.`;
+  },
 } as const;
 
 /** The iOS Face ID permission sentence (`app.config.ts`). */

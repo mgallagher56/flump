@@ -10,10 +10,12 @@ import { SessionProvider, useSession } from "../src/auth/SessionProvider";
 import type { AppSession, StartProblem } from "../src/auth/SessionProvider";
 import { loadSignInConfig } from "../src/config";
 import { HOME_TITLE } from "../src/copy/brand";
+import { setDeviceNoun } from "../src/copy/device";
 import { ApiProvider } from "../src/data/ApiProvider";
 import { OutboxProvider } from "../src/data/OutboxProvider";
 import { createQueryClient } from "../src/data/queryClient";
 import { startQuietPlanRead } from "../src/data/retirementPlan";
+import { workOutDeviceNoun } from "../src/device/deviceNoun";
 import { hideLogBoxInFixtureBuild, isFixtureBuild } from "../src/device/fixtureLogBox";
 import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
 import { deviceSectionOpenStore } from "../src/device/sectionOpen";
@@ -85,6 +87,9 @@ const FORCE_REDUCED_MOTION = isFixtureBuild(fixtureSource, { devBuild: __DEV__ }
 
 // The splash screen stays up until the root view has laid out (`SplashRoot`).
 holdSplashScreen();
+
+// The words name the device in the person's hand: "this iPad", "this tablet" (`copy/device.ts`).
+setDeviceNoun(workOutDeviceNoun());
 
 const styles = StyleSheet.create({ root: { flex: 1 } });
 

@@ -11,6 +11,8 @@
  */
 import { ordinalDay } from "@flump/format";
 import type { ThemePreference } from "../device/themePreference";
+import { deviceNoun, thisDevice, yourDevices } from "./device";
+import type { DeviceNoun } from "./device";
 
 export const SETTINGS = {
   /** Web's drawer row and page title (`settings` in common.json). */
@@ -125,11 +127,25 @@ export const SECURITY = {
 export const PHONE = {
   /** Web's `ThemeToggle` group name. */
   themeTitle: "Colour theme",
-  themeHint: "System follows your phone's setting. Your choice stays on this phone.",
+  get themeHint() {
+    return `System follows ${yourDevices()} setting. Your choice stays on ${thisDevice()}.`;
+  },
   system: "System",
   light: "Light",
   dark: "Dark",
 } as const;
+
+/**
+ * Hide amounts' hint on each device, written out whole: with the noun filled in, the copy check
+ * would see only "Home and Accounts" and read the line as title case.
+ */
+const HIDE_AMOUNTS_HINT: Readonly<Record<DeviceNoun, string>> = {
+  phone:
+    "Hides the figures on Home and Accounts on this phone. The check-in and anything you are editing stay readable.",
+  iPad: "Hides the figures on Home and Accounts on this iPad. The check-in and anything you are editing stay readable.",
+  tablet:
+    "Hides the figures on Home and Accounts on this tablet. The check-in and anything you are editing stay readable.",
+};
 
 /**
  * Hide amounts on This phone (E12 S18), mobile only: web has no such switch. The mask is the same
@@ -137,7 +153,9 @@ export const PHONE = {
  */
 export const HIDE_AMOUNTS = {
   label: "Hide amounts",
-  hint: "Hides the figures on Home and Accounts on this phone. The check-in and anything you are editing stay readable.",
+  get hint() {
+    return HIDE_AMOUNTS_HINT[deviceNoun()];
+  },
   /** Android only: the guard sets FLAG_SECURE while hide amounts is on. */
   screenshotsOff: "While this is on, screenshots are off and the app switcher shows a blank card.",
   /** Drawn in place of every amount on Home and the Accounts list while hidden. */
@@ -166,10 +184,15 @@ export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: strin
 /** Local monthly check-in day reminder on Preferences (device-only, mobile only). */
 export const CHECK_IN_REMINDER = {
   label: "Remind me on check-in day",
-  hint: "Sends a reminder on this phone at 9am on your check-in day.",
-  permissionDenied:
-    "Notifications are off for Flump. Allow them in your phone's settings to turn on reminders.",
-  openPhoneSettings: "Open phone settings",
+  get hint() {
+    return `Sends a reminder on ${thisDevice()} at 9am on your check-in day.`;
+  },
+  get permissionDenied() {
+    return `Notifications are off for Flump. Allow them in ${yourDevices()} settings to turn on reminders.`;
+  },
+  get openPhoneSettings() {
+    return `Open ${deviceNoun()} settings`;
+  },
   notificationTitle: "Time for your monthly check-in",
   notificationBody: "Update your balances to see how your net worth has changed.",
   channelName: "Monthly check-in",
