@@ -45,6 +45,11 @@ export const createStyles = (theme: Theme) =>
     tilePressed: { backgroundColor: theme.colors["surface.subtle"] },
     // The word may wrap inside its tile, never run past the border.
     tileLabel: { flexShrink: 1 },
+    // The colour theme switch under the tiles, its words lined up with the heading's.
+    theme: {
+      paddingHorizontal: theme.spacing["1"],
+      paddingVertical: theme.spacing["2"],
+    },
     // Send feedback and Sign out sit apart at the foot, under a hairline, as web's drawer footer.
     signOut: {
       paddingTop: theme.spacing["3"],

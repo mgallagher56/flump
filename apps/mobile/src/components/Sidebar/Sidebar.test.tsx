@@ -170,6 +170,21 @@ describe("Sidebar", () => {
     expect(screen.getAllByTestId("sidebar-row-profile").at(-1)).toHaveTextContent("Profile");
   });
 
+  it("holds the colour theme switch at the foot, after Calculators and before Profile", async () => {
+    // As on a phone's More: the choice is in the menu, not in a strip over the pages.
+    await sidebar(sidebarStates.defaultPages);
+    // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
+    const group = screen.getByTestId("sidebar-theme-track");
+    expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
+      "radiogroup",
+      "Colour theme",
+    ]);
+    const order = screen
+      .getAllByTestId(/^(sidebar-row-tools|sidebar-theme|sidebar-row-profile)$/)
+      .map((node) => stringProp(node, "testID"));
+    expect(order).toEqual(["sidebar-row-tools", "sidebar-theme", "sidebar-row-profile"]);
+  });
+
   it("sends feedback and signs out from the foot", async () => {
     const { onSendFeedback, onSignOut } = await sidebar(sidebarStates.defaultPages);
     await userEvent.setup().press(screen.getByTestId("sidebar-send-feedback"));

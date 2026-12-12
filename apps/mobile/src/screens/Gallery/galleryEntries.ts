@@ -241,8 +241,8 @@ import { Text } from "../../components/Text/Text";
 import { textStates } from "../../components/Text/Text.states";
 import { TextField } from "../../components/TextField/TextField";
 import { textFieldStates } from "../../components/TextField/TextField.states";
-import { ThemeCycleButton } from "../../components/ThemeCycleButton/ThemeCycleButton";
-import { themeCycleButtonStates } from "../../components/ThemeCycleButton/ThemeCycleButton.states";
+import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
+import { themeSwitchStates } from "../../components/ThemeSwitch/ThemeSwitch.states";
 import { Toast } from "../../components/Toast/Toast";
 import { toastStates } from "../../components/Toast/Toast.states";
 import { TokenGradient } from "../../components/TokenGradient/TokenGradient";
@@ -469,8 +469,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("Switch", Switch, switchStates),
   entry("OptionList", OptionList as ComponentType<OptionListProps<string>>, optionListStates),
   entry("TextField", TextField, textFieldStates),
-  entry("ThemeCycleButton", ThemeCycleButton, themeCycleButtonStates),
   entry("PauseMotionButton", PauseMotionButton, pauseMotionButtonStates),
+  entry("ThemeSwitch", ThemeSwitch, themeSwitchStates),
   entry("ExportDataSection", ExportDataSection, exportDataSectionStates),
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),

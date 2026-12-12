@@ -89,6 +89,26 @@ describe("More", () => {
     expect(screen.queryByText("Self Assessment")).toBeNull();
   });
 
+  it("holds the colour theme switch after the Settings tiles, before Send feedback", async () => {
+    // Moved from the header, whose strip over the page held only it here (12 December 2026).
+    await more();
+    // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
+    const group = screen.getByTestId("more-theme-track");
+    expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
+      "radiogroup",
+      "Colour theme",
+    ]);
+    const order = screen
+      .getAllByTestId(/^(more-row-tools|more-theme|more-send-feedback)$/)
+      .map((node) => stringProp(node, "testID"));
+    expect(order).toEqual(["more-row-tools", "more-theme", "more-send-feedback"]);
+    expect(screen.getAllByRole("radio").map((r) => stringProp(r, "accessibilityLabel"))).toEqual([
+      "System theme",
+      "Light theme",
+      "Dark theme",
+    ]);
+  });
+
   it("shows the person's name on the top Profile row and opens Profile when pressed", async () => {
     const { onOpenProfile } = await more(undefined, "Sam Taylor");
     await userEvent.setup().press(screen.getByRole("link", { name: "Profile, Sam Taylor" }));

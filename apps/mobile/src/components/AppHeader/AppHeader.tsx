@@ -7,7 +7,7 @@ import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useWindowPageSides } from "../../theme/pageColumn";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
-import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
 import { OrbGroup } from "../OrbGroup/OrbGroup";
@@ -16,7 +16,6 @@ import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { PauseMotionButton } from "../PauseMotionButton/PauseMotionButton";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
-import { ThemeCycleButton } from "../ThemeCycleButton/ThemeCycleButton";
 import { createStyles, HEADER_MAX_SHARE } from "./AppHeader.styles";
 
 export interface AppHeaderProps {
@@ -42,12 +41,14 @@ export interface AppHeaderProps {
 }
 
 /**
- * The top bar over each tab and each page stacked on them (E12 S4, plan 9.7): Back on a stacked
- * page, and, as web's phone top bar, Pause motion where orbs drift (A4, G6), the colour theme button (System, Light, Dark, E12 S9) and a
- * menu button that opens the More list. Under it, the screen's name as the page title at web's
- * `pageTitle` size (W1 spec 4), on the canvas below the bar's border as the prototype draws it,
- * with the area's orbs at its end; at large text the title takes their room, as on web.
- * One header everywhere, not the platform's on stacked pages.
+ * The top of each tab and each page stacked on them (E12 S4, plan 9.7): one band on the canvas
+ * with a line under it. Its buttons sit at the top of the band, with no line of their own: Back on
+ * a stacked page, Pause motion where orbs drift (A4, G6) and, on a phone's tabs, a menu button that
+ * opens More. Under them, the screen's name as the page title at web's `pageTitle` size (W1
+ * spec 4), with the area's orbs at its end; at large text the title takes their room, as on web.
+ * Where there is no button (More itself, a tab beside the tablet sidebar) there is no button row,
+ * so the title starts the band. The colour theme choice is in the menu (More and the sidebar) and
+ * on Settings, This phone, not here. One header everywhere, not the platform's on stacked pages.
  *
  * The sticky part stays small: from 150% text, or wherever the header would take more than a
  * quarter of the screen, the title leaves it for the top of the page's scroll content (`Screen`)
@@ -63,7 +64,6 @@ export function AppHeader({
   titleAlwaysScrolls = false,
 }: AppHeaderProps) {
   const theme = useTheme();
-  const { preference, setPreference } = useThemeChoice();
   const motion = useMotionPreference();
   // The orbs draw nothing under Reduce transparency or Increase contrast: nothing to pause then.
   const plainSurfaces = usePlainSurfaces();
@@ -114,6 +114,10 @@ export function AppHeader({
     orbsFit(theme, titleWidth, textScale)
       ? orbArea
       : undefined;
+  const showPause = orbs !== undefined && !motion.system && !plainSurfaces;
+  // The row is drawn only for a button: an empty row was the strip above the title on More and
+  // beside the tablet sidebar, once the theme button that filled it moved to the menu.
+  const hasButtons = onBack !== undefined || onOpenMenu !== undefined || showPause;
   return (
     <SafeAreaView
       edges={["top", "right", "left"]}
@@ -121,42 +125,47 @@ export function AppHeader({
       onLayout={onLayout}
       testID="header-shell"
     >
-      <View testID="header-bar" style={[styles.row, onBack ? styles.rowWithBack : null]}>
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={BACK}
-            testID="header-back"
-            style={styles.menu}
-            onPress={onBack}
-          >
-            <Icon name="chevron-left" color="primary" />
-          </Pressable>
-        ) : null}
-        <View style={styles.spacer} />
-        {/* Web's Pause motion, first in the bar's actions: only where orbs move, and gone while the
-            phone already asks for reduced motion or the orbs draw plain, when nothing moves. */}
-        {orbs && !motion.system && !plainSurfaces ? (
-          <PauseMotionButton paused={motion.chosen} onChange={motion.setChosen} />
-        ) : null}
-        <ThemeCycleButton preference={preference} onChange={setPreference} />
-        {onOpenMenu ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={OPEN_MENU}
-            testID="header-menu"
-            style={styles.menu}
-            onPress={onOpenMenu}
-          >
-            <Icon name="menu" color="primary" />
-          </Pressable>
-        ) : null}
-      </View>
+      {hasButtons ? (
+        <View testID="header-bar" style={[styles.row, onBack ? styles.rowWithBack : null]}>
+          {onBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={BACK}
+              testID="header-back"
+              style={styles.menu}
+              onPress={onBack}
+            >
+              <Icon name="chevron-left" color="primary" />
+            </Pressable>
+          ) : null}
+          <View style={styles.spacer} />
+          {/* Web's Pause motion, first in the bar's actions: only where orbs move, and gone while
+              the phone already asks for reduced motion or the orbs draw plain, when nothing moves. */}
+          {showPause ? (
+            <PauseMotionButton paused={motion.chosen} onChange={motion.setChosen} />
+          ) : null}
+          {onOpenMenu ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={OPEN_MENU}
+              testID="header-menu"
+              style={styles.menu}
+              onPress={onOpenMenu}
+            >
+              <Icon name="menu" color="primary" />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {/* A page with no name (an unknown link) has no heading, not an empty one. */}
       {title && !titleScrolls ? (
         <View
           testID="header-title-block"
-          style={[styles.titleBlock, orbs ? styles.titleBlockWithOrbs : null]}
+          style={[
+            styles.titleBlock,
+            hasButtons ? styles.titleBlockUnderButtons : null,
+            orbs ? styles.titleBlockWithOrbs : null,
+          ]}
         >
           <Text
             accessibilityRole="header"

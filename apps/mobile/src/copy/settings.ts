@@ -1,7 +1,7 @@
 /**
  * Settings words (E12 S9, plan 9.10), copied from web so both apps say the same: the settings tabs
  * (`settings-tabs.ts`), `ProfileTab`, `NetWorthChoices`, `CheckInDaySetting`, `SecurityTab`,
- * web's conflict message (`services/conflict.ts`) and the header's colour theme button
+ * web's conflict message (`services/conflict.ts`) and the colour theme choice
  * (`ThemeToggle`). Web's `settingsCopyParity.test.tsx` pins each one to web's own. The words only
  * the app needs (This phone, the website links) follow web's style. Replaced by `packages/copy`
  * when P5 lands.
@@ -146,9 +146,22 @@ export const HIDE_AMOUNTS = {
   spoken: "Hidden",
 } as const;
 
-/** Web's cycle button label: "Colour theme: system. Change to light". */
-export const themeCycleLabel = (current: ThemePreference, next: ThemePreference): string =>
-  `Colour theme: ${current}. Change to ${next}`;
+/** Web's segmented `ThemeToggle` names for the menu's icon switch (System, Light, Dark). */
+export const THEME_SWITCH = {
+  system: "System theme",
+  light: "Light theme",
+  dark: "Dark theme",
+} as const;
+
+/**
+ * The colour theme choices in web's order (`ThemeToggle`): This phone's rows. The menu's switch
+ * (`ThemeSwitch`, More and the sidebar) writes the same stored choice.
+ */
+export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
+  { value: "system", label: PHONE.system },
+  { value: "light", label: PHONE.light },
+  { value: "dark", label: PHONE.dark },
+];
 
 /** Local monthly check-in day reminder on Preferences (device-only, mobile only). */
 export const CHECK_IN_REMINDER = {

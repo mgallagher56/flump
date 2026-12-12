@@ -1,7 +1,7 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo, Appearance } from "react-native";
-import { AppHeader } from "../../components/AppHeader/AppHeader";
+import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
@@ -65,20 +65,18 @@ describe("SettingsPhone", () => {
     expect(store.read()).toBe("system");
   });
 
-  it("the header's button and the rows write one choice and agree", async () => {
+  it("the menu's switch and the rows write one choice and agree", async () => {
     await render(
       <ThemeProvider store={memoryThemePreferenceStore("system")}>
-        <AppHeader title="This phone" />
+        <ThemeSwitch />
         <SettingsPhone />
       </ThemeProvider>,
     );
     const user = userEvent.setup();
-    await user.press(screen.getByTestId("header-theme"));
-    expect(checked()).toEqual(["Light"]);
+    await user.press(screen.getByRole("radio", { name: "Light theme" }));
+    expect(checked()).toEqual(["Light theme", "Light"]);
     await user.press(screen.getByRole("radio", { name: "Dark" }));
-    expect(screen.getByTestId("header-theme").props.accessibilityLabel).toBe(
-      "Colour theme: dark. Change to system",
-    );
+    expect(checked()).toEqual(["Dark theme", "Dark"]);
   });
 
   it("Hide amounts (E12 S18): a switch after the theme, off, that changes the choice at once", async () => {
@@ -100,7 +98,10 @@ describe("SettingsPhone", () => {
       if (Array.isArray(node)) {
         return node.forEach(walk);
       }
-      const { props, children } = node as { props?: { testID?: string }; children?: unknown };
+      const { props, children } = node as {
+        props?: { testID?: string };
+        children?: unknown;
+      };
       if (props?.testID === "settings-theme" || props?.testID === "hide-amounts-switch") {
         ids.push(props.testID);
       }
