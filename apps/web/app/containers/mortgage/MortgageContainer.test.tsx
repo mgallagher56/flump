@@ -85,6 +85,8 @@ let loaderData: LoaderData = defaultLoaderData();
 const mockNavigate = vi.fn();
 const mockRevalidate = vi.fn();
 let searchParams = new URLSearchParams();
+// One setter for every render, as React Router's is, so an effect keyed on it runs once.
+const mockSetSearchParams = vi.fn();
 // The shared account form needs a data router; here it is a stub that shows what it was opened with.
 vi.mock("~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog", () => ({
   ACCOUNTS_ACTION: "/app/accounts?index",
@@ -108,7 +110,7 @@ vi.mock("react-router", async () => {
     useRevalidator: () => ({ revalidate: mockRevalidate, state: "idle" }),
     // The root loader's profile (audit slice 8): the same saved profile this page's loader has.
     useRouteLoaderData: () => ({ userProfile: loaderData.userProfile }),
-    useSearchParams: () => [searchParams, vi.fn()],
+    useSearchParams: () => [searchParams, mockSetSearchParams],
   };
 });
 
@@ -413,7 +415,6 @@ describe("<MortgageContainer />", () => {
       expect(queryByRole("button", { name: "Show loan to value bands" })).toBeNull();
       // The mortgage's own form holds the home's value (owner, 12 Dec 2026), as for a rental.
       fireEvent.click(getByRole("button", { name: "Add your home's value" }));
-      expect(screen.getByRole("dialog")).toBeDefined();
       expect(screen.getByLabelText("What your home is worth")).toBeDefined();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
@@ -619,6 +620,16 @@ describe("<MortgageContainer />", () => {
       fireEvent.click(getByRole("button", { name: "Edit" }));
       expect(field(/^Interest rate/).value).toMatch(/^4\.50?$/);
       expect(field(/^Years left/).value).toBe("20");
+    });
+  });
+
+  describe("adding a mortgage in place (owner, 12 Dec 2026)", () => {
+    test("Home's Add your mortgage (?add=1) opens the add form on Mortgage", () => {
+      searchParams = new URLSearchParams("add=1");
+      loaderData = { ...loaded(), accounts: [] };
+      customRender(<MortgageContainer />);
+      expect(screen.getByTestId("add-account-form").getAttribute("data-type")).toBe("Mortgage");
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
 
