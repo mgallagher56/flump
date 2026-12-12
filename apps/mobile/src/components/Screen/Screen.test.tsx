@@ -1,6 +1,7 @@
 import { dark, spacing } from "@flump/tokens/native";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
+import { NavigationRouteContext } from "expo-router/react-navigation";
 import { createRef, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import {
@@ -17,10 +18,12 @@ import type { ScrollViewProps, StyleProp, ViewInstance, ViewStyle } from "react-
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
+import { setRouteColumn, useRouteColumn } from "../../navigation/routeColumn";
 import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { FormField } from "../FormField/FormField";
 import { Text } from "../Text/Text";
@@ -208,6 +211,21 @@ const stickyPage = (pinned: boolean) => (
 const expectBottomEdge = (value: "additive" | "off", id = "s") =>
   expect(screen.getByTestId(id)).toHaveProp("edges", expect.objectContaining({ bottom: value }));
 
+/** What the page tells its content, and the column its route says it runs in. */
+function LayoutProbe() {
+  const layout = usePageLayout();
+  const column = useRouteColumn("tools-1");
+  return (
+    <Text testID="probe">{`${layout.wide} ${layout.columns} ${layout.contentWidth} ${column}`}</Text>
+  );
+}
+const layoutProbe = () => String(screen.getByTestId("probe").props.children);
+const onRoute = (children: ReactNode) => (
+  <NavigationRouteContext.Provider value={{ key: "tools-1", name: "tools" }}>
+    <ThemeProvider scheme="light">{children}</ThemeProvider>
+  </NavigationRouteContext.Provider>
+);
+
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
     await render(
@@ -316,6 +334,110 @@ describe("Screen", () => {
         marginHorizontal: -side(),
         paddingHorizontal: side(),
       });
+    });
+  });
+
+  describe("a wide page (tablet plan, piece 3)", () => {
+    afterEach(async () => act(async () => setRouteColumn("tools-1", null)));
+
+    it("runs up to 1200 from 840 and spreads its content out, in two columns then three", async () => {
+      await render(
+        onRoute(
+          <Screen testID="s" column="wide">
+            <LayoutProbe />
+          </Screen>,
+        ),
+      );
+      // 839: the 720 column, floor((839 - 720) / 2) = 59 either side, one column of 721.
+      await layOut(839);
+      expect(side()).toBe(59);
+      expect(layoutProbe()).toBe("false 1 721 wide");
+      // 840: wide, the 40 gutter, 840 - 80 = 760 between, two columns.
+      await layOut(840);
+      expect(side()).toBe(spacing["page.gutter.lg"]);
+      expect(layoutProbe()).toBe("true 2 760 wide");
+      await layOut(1023);
+      expect(layoutProbe()).toBe("true 2 943 wide");
+      await layOut(1024);
+      expect(layoutProbe()).toBe("true 3 944 wide");
+      // 1376: (1376 - 1200) / 2 = 88 either side.
+      await layOut(1376);
+      expect(side()).toBe(88);
+      expect(layoutProbe()).toBe("true 3 1200 wide");
+    });
+
+    it("a page left in its one column stays at 720 and tells its content so", async () => {
+      await render(
+        onRoute(
+          <Screen testID="s">
+            <LayoutProbe />
+          </Screen>,
+        ),
+      );
+      await layOut(1376);
+      expect(side()).toBe(328);
+      expect(layoutProbe()).toBe("false 1 720 column");
+    });
+
+    it("a sheet never goes wide and leaves the page's column to the page", async () => {
+      await render(
+        onRoute(
+          <Screen testID="s" sheet column="wide">
+            <LayoutProbe />
+          </Screen>,
+        ),
+      );
+      await layOut(1376);
+      expect(side()).toBe(328);
+      expect(layoutProbe()).toBe("false 1 720 column");
+    });
+
+    it("a sheet's page inside a wide page stays one column and does not take the route back", async () => {
+      await render(
+        onRoute(
+          <Screen testID="page" column="wide">
+            <Screen testID="s" column="wide">
+              <LayoutProbe />
+            </Screen>
+          </Screen>,
+        ),
+      );
+      await layOut(1376);
+      // 720 between its sides: the inner Screen did not go wide, nor did it change the route's
+      // column, which the page around it said was wide.
+      expect(layoutProbe()).toBe("false 1 720 wide");
+    });
+
+    it("gives the route back to the one column when the wide page goes", async () => {
+      const { unmount } = await render(
+        onRoute(
+          <Screen testID="s" column="wide">
+            <Text>Tools</Text>
+          </Screen>,
+        ),
+      );
+      const { result } = await renderHook(() => useRouteColumn("tools-1"));
+      expect(result.current).toBe("wide");
+      await unmount();
+      expect(result.current).toBe("column");
+    });
+
+    it("on a phone a wide page is the same as any other", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+      await render(
+        onRoute(
+          <Screen testID="s" column="wide">
+            <LayoutProbe />
+          </Screen>,
+        ),
+      );
+      expect(side()).toBe(spacing["page.gutter.sm"]);
+      await layOut(390);
+      expect(side()).toBe(spacing["page.gutter.sm"]);
+      expect(layoutProbe()).toBe("false 1 358 wide");
+      jest.restoreAllMocks();
     });
   });
 

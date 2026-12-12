@@ -82,4 +82,16 @@ describe("Skeleton", () => {
       }
     },
   );
+
+  it("runs no wider than the page's one column, from the start, as the state it stands in for", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Skeleton label="Loading" testID="skeleton" />
+      </ThemeProvider>,
+    );
+    expect(viewStyle(screen.getByTestId("skeleton").props.style)).toMatchObject({
+      alignSelf: "stretch",
+      maxWidth: 720,
+    });
+  });
 });

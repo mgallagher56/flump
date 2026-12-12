@@ -137,6 +137,8 @@ import { OrbGroup } from "../../components/OrbGroup/OrbGroup";
 import type { OrbGroupProps } from "../../components/OrbGroup/OrbGroup";
 import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
+import { PageGrid } from "../../components/PageGrid/PageGrid";
+import { pageGridStates } from "../../components/PageGrid/PageGrid.states";
 import { PauseMotionButton } from "../../components/PauseMotionButton/PauseMotionButton";
 import { pauseMotionButtonStates } from "../../components/PauseMotionButton/PauseMotionButton.states";
 import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
@@ -219,6 +221,8 @@ import type { SidebarProps } from "../../components/Sidebar/Sidebar";
 import { sidebarStates } from "../../components/Sidebar/Sidebar.states";
 import { SignedOutAccountPrompt } from "../../components/SignedOutAccountPrompt/SignedOutAccountPrompt";
 import { signedOutAccountPromptStates } from "../../components/SignedOutAccountPrompt/SignedOutAccountPrompt.states";
+import { SimulatorSplitLayout } from "../../components/SimulatorSplitLayout/SimulatorSplitLayout";
+import { simulatorSplitLayoutStates } from "../../components/SimulatorSplitLayout/SimulatorSplitLayout.states";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { skeletonStates } from "../../components/Skeleton/Skeleton.states";
 import { StampDutyEstimate } from "../../components/StampDutyEstimate/StampDutyEstimate";
@@ -261,6 +265,7 @@ import { workLogEntryFormStates } from "../../components/WorkLogEntryForm/WorkLo
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
 import type { WorkLogListProps } from "../../components/WorkLogList/WorkLogList";
 import { workLogListStates } from "../../components/WorkLogList/WorkLogList.states";
+import { PAGE_GRID_THREE_FROM, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 
 interface GalleryState {
@@ -283,6 +288,32 @@ function entry<P extends object>(
     states: Object.entries(states).map(([name, props]) => ({
       name,
       render: () => createElement(Component, props),
+    })),
+  };
+}
+
+/** A wide page's layout at 1024 points, where a grid takes up to three columns. */
+const WIDE_PAGE = pageLayoutFor("wide", PAGE_GRID_THREE_FROM, 0);
+
+/**
+ * A layout that spreads out only on a wide page (tablet plan, piece 3), shown as on one, whatever
+ * the gallery's own width.
+ */
+function wideEntry<P extends object>(
+  component: string,
+  Component: ComponentType<P>,
+  states: Record<string, P>,
+): GalleryEntry {
+  return {
+    component,
+    states: Object.entries(states).map(([name, props]) => ({
+      name,
+      render: () =>
+        createElement(
+          PageLayoutContext.Provider,
+          { value: WIDE_PAGE },
+          createElement(Component, props),
+        ),
     })),
   };
 }
@@ -486,6 +517,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("QuickBalanceUpdate", QuickBalanceUpdate, quickBalanceUpdateStates),
   entry("ProjectionNotice", ProjectionNotice, projectionNoticeStates),
   entry("ScenarioZone", ScenarioZone, scenarioZoneStates),
+  wideEntry("PageGrid", PageGrid, pageGridStates),
+  wideEntry("SimulatorSplitLayout", SimulatorSplitLayout, simulatorSplitLayoutStates),
   entry("DebtHelpLink", DebtHelpLink, debtHelpLinkStates),
   entry("BudgetCategoryList", BudgetCategoryList, budgetCategoryListStates),
   entry("BreathingRoom", BreathingRoom, breathingRoomStates),

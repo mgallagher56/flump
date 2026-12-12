@@ -1,11 +1,13 @@
 // The context file alone: the package's tabs entry loads the whole navigator and Expo's runtime.
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
+import { NavigationRouteContext } from "expo-router/react-navigation";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -38,8 +40,16 @@ import {
   useKeyboardInset,
 } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
+import { setRouteColumn } from "../../navigation/routeColumn";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
-import { PageAreaWidthContext, pageSide } from "../../theme/pageColumn";
+import {
+  PageAreaWidthContext,
+  pageColumnMax,
+  pageLayoutFor,
+  PageLayoutContext,
+  pageSide,
+} from "../../theme/pageColumn";
+import type { PageColumn } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
@@ -99,6 +109,12 @@ export interface ScreenProps {
    * status bar's own height on the canvas colour instead. iOS's page sheet starts below the bar.
    */
   sheet?: boolean;
+  /**
+   * "wide" lets the page run up to `PAGE_WIDE_MAX` (1200) once it is 840 or more wide, and tells
+   * its content (`usePageLayout`) so a `PageGrid` or `SimulatorSplitLayout` spreads out. Under 840,
+   * and always in a sheet, it is the one column of at most 720 like any other page.
+   */
+  column?: PageColumn;
   testID?: string;
 }
 
@@ -214,7 +230,8 @@ const FOLLOW_FRAMES = 20;
 
 /**
  * The page around every screen: the canvas colour, safe areas, the gutter and spacing. On a tablet
- * the content is one column of at most `PAGE_COLUMN_MAX` in the middle of the page. At
+ * the content is one column of at most `PAGE_COLUMN_MAX` in the middle of the page, or up to
+ * `PAGE_WIDE_MAX` on a wide page (`column`) from 840. At
  * large text the header hands over the page title (`AppHeader`), drawn here first in the content
  * so it scrolls away under the bar.
  */
@@ -232,6 +249,7 @@ export function Screen({
   stickyHeader,
   stickyHeaderPinned = false,
   sheet = false,
+  column = "column",
   testID,
 }: ScreenProps) {
   const theme = useTheme();
@@ -273,10 +291,23 @@ export function Screen({
   const paddedSides =
     (pageEdges.includes("left") ? (insets?.left ?? 0) : 0) +
     (pageEdges.includes("right") ? (insets?.right ?? 0) : 0);
-  const side = pageSide(
-    theme,
-    Math.max(0, (laidOutWidth ?? (sheet ? 0 : areaWidth)) - paddedSides),
-  );
+  const width = Math.max(0, (laidOutWidth ?? (sheet ? 0 : areaWidth)) - paddedSides);
+  // A sheet (or a Screen inside another, which is a sheet's page) is narrower than the page under
+  // it and never goes wide.
+  const ownColumn: PageColumn = sheet || claimAround ? "column" : column;
+  const side = pageSide(theme, width, pageColumnMax(ownColumn, width));
+  const layout = useMemo(() => pageLayoutFor(ownColumn, width, side), [ownColumn, width, side]);
+  // The page's column goes to its route before it is drawn, so the header above lines up with it
+  // in the same frame. A sheet leaves the page's column alone.
+  const routeKey = useContext(NavigationRouteContext)?.key;
+  const publishes = routeKey !== undefined && !sheet && !claimAround;
+  useLayoutEffect(() => {
+    if (!publishes) {
+      return;
+    }
+    setRouteColumn(routeKey, column);
+    return () => setRouteColumn(routeKey, null);
+  }, [publishes, routeKey, column]);
   const styles = useMemo(() => createStyles(theme, side), [theme, side]);
   // Under a held header the page's top space is already above the header: the content starts
   // the same gap below the header's rule as the header ends above it, not the page's top again.
@@ -615,20 +646,22 @@ export function Screen({
       testID={testID}
       onLayout={onPageLayout}
     >
-      {header ? (
-        <View style={styles.header} testID={testID ? `${testID}-header` : undefined}>
-          {header}
-        </View>
-      ) : null}
-      <KeyboardClaim.Provider value={claim}>
-        {keyboardAware || scroll ? (
-          <ScrollFieldIntoView.Provider value={showFocusedField}>
-            {page}
-          </ScrollFieldIntoView.Provider>
-        ) : (
-          page
-        )}
-      </KeyboardClaim.Provider>
+      <PageLayoutContext.Provider value={layout}>
+        {header ? (
+          <View style={styles.header} testID={testID ? `${testID}-header` : undefined}>
+            {header}
+          </View>
+        ) : null}
+        <KeyboardClaim.Provider value={claim}>
+          {keyboardAware || scroll ? (
+            <ScrollFieldIntoView.Provider value={showFocusedField}>
+              {page}
+            </ScrollFieldIntoView.Provider>
+          ) : (
+            page
+          )}
+        </KeyboardClaim.Provider>
+      </PageLayoutContext.Provider>
       {overlay ? (
         <SafeAreaView
           pointerEvents="box-none"

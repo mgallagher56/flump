@@ -1,7 +1,8 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { ScenarioZone } from "./ScenarioZone";
@@ -14,6 +15,18 @@ const draw = (props: ScenarioZoneProps, scheme: "light" | "dark" = "light") =>
       <ScenarioZone {...props} />
     </ThemeProvider>,
   );
+
+const drawAt = (width: number | null) =>
+  render(
+    <ThemeProvider scheme="light">
+      <PageLayoutContext.Provider
+        value={width === null ? pageLayoutFor("column", 390, 16) : pageLayoutFor("wide", width, 40)}
+      >
+        <ScenarioZone {...scenarioZoneStates.modified} />
+      </PageLayoutContext.Provider>
+    </ThemeProvider>,
+  );
+const split = () => screen.getByTestId("scenario-zone-split");
 
 describe("ScenarioZone", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -173,5 +186,31 @@ describe("ScenarioZone", () => {
 
   it.each(Object.entries(scenarioZoneStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<ScenarioZone {...props} />);
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("puts the inputs beside the outcome; reset and the notice stay full width below", async () => {
+      await drawAt(1024);
+      expect(viewStyle(split().props.style)).toMatchObject({ flexDirection: "row" });
+      expect(
+        within(screen.getByTestId("scenario-zone-split-controls")).getByText("The inputs go here."),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("scenario-zone-split-results")).getByTestId(
+          "scenario-zone-result",
+        ),
+      ).toBeOnTheScreen();
+      expect(within(split()).queryByTestId("scenario-zone-reset")).toBeNull();
+      expect(within(split()).queryByTestId("scenario-zone-notice")).toBeNull();
+      expect(screen.getByTestId("scenario-zone-reset")).toBeOnTheScreen();
+      expect(screen.getByTestId("scenario-zone-notice")).toBeOnTheScreen();
+    });
+
+    it("on a phone, or a wide page under 840, it is drawn as before: no split", async () => {
+      await drawAt(null);
+      expect(screen.queryByTestId("scenario-zone-split")).toBeNull();
+      await drawAt(839);
+      expect(screen.queryByTestId("scenario-zone-split")).toBeNull();
+    });
   });
 });

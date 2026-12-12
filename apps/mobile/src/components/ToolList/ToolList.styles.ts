@@ -14,6 +14,10 @@ export const createStyles = (theme: Theme) =>
     rowStacked: { alignItems: "flex-start" },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
     pressed: { backgroundColor: theme.colors["surface.subtle"] },
+    // On a wide page each tool is its own card, as tall as the tallest in its row, the whole card
+    // pressable.
+    tileCard: { flexGrow: 1 },
+    tile: { flexGrow: 1 },
     // The words wrap at large text rather than clip.
     words: { flex: 1, gap: theme.spacing["1"] },
   });
