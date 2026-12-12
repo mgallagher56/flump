@@ -1,5 +1,5 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
@@ -23,7 +23,7 @@ describe("ThemeSwitch", () => {
       </ThemeProvider>,
     );
     // Not `accessible` itself (as OptionList), which would make one element of it on iOS: by id.
-    const group = screen.getByTestId("theme-switch-track");
+    const group = screen.getByTestId("theme-switch");
     expect([group.props.accessibilityRole, group.props.accessibilityLabel]).toEqual([
       "radiogroup",
       "Colour theme",
@@ -48,9 +48,8 @@ describe("ThemeSwitch", () => {
     for (const id of ["system", "light", "dark"]) {
       expect(screen.getByTestId(`theme-switch-${id}-icon`, HIDDEN)).toBeTruthy();
     }
-    // The words show, but the group's name is read once, not the label as well.
-    expect(screen.queryByText("Colour theme")).toBeNull();
-    expect(screen.getByText("Colour theme", HIDDEN)).toBeTruthy();
+    // The words show and stay readable inside the group, so its name is heard (OptionList).
+    expect(within(group).getByText("Colour theme")).toBeOnTheScreen();
   });
 
   it("marks the stored choice and writes a new one, and the app draws in it", async () => {
@@ -73,6 +72,19 @@ describe("ThemeSwitch", () => {
     ) as ViewStyle;
     expect(chosen.backgroundColor).toBe(dark.colors["surface.card"]);
     await view.unmount();
+  });
+
+  it("pressing the chosen one changes nothing", async () => {
+    const store = memoryThemePreferenceStore("dark");
+    const write = jest.spyOn(store, "write");
+    await render(
+      <ThemeProvider store={store}>
+        <ThemeSwitch />
+      </ThemeProvider>,
+    );
+    await userEvent.setup().press(screen.getByRole("radio", { name: "Dark theme" }));
+    expect(write).not.toHaveBeenCalled();
+    expect(store.read()).toBe("dark");
   });
 
   it("the chosen segment is raised on the card colour, the others sit in the track", async () => {
