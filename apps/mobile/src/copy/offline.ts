@@ -1,3 +1,5 @@
+import { deviceNoun, thisDevice } from "./device";
+
 /**
  * The words around saved figures shown offline (E12 S7). Neutral, en-GB, and true: the time is
  * when Flump last sent them, never when the app opened.
@@ -22,26 +24,35 @@ export const SAVE_NEEDS_CONNECTION =
  */
 export const OFFLINE_EDITS = {
   /** In the saved figures notice, replacing "Changes need a connection." on pages that keep them. */
-  someKept: "Some changes need a connection. Others are kept on this phone until you reconnect.",
+  get someKept() {
+    return `Some changes need a connection. Others are kept on ${thisDevice()} until you reconnect.`;
+  },
   /** How many edits wait, in the same notice. */
   waiting: (count: number) =>
     count === 1
       ? "1 change is not sent yet. It is sent when you reconnect."
       : `${count} changes are not sent yet. They are sent when you reconnect.`,
   /** On a form opened offline: Save works and keeps the change here. */
-  formNote:
-    "You are offline. Saving keeps this change on your phone and sends it when you reconnect.",
+  get formNote() {
+    return `You are offline. Saving keeps this change on your ${deviceNoun()} and sends it when you reconnect.`;
+  },
   /**
    * On the check-in opened offline. Its own words: it saves several answers, and "keep" is already
    * the check-in's word for leaving a figure as it is.
    */
-  checkInNote: "You are offline. Your answers are saved on this phone and sent when you reconnect.",
+  get checkInNote() {
+    return `You are offline. Your answers are saved on ${thisDevice()} and sent when you reconnect.`;
+  },
   /** On the finished check-in while its answers are still on this phone. */
-  checkInWaiting: "Your answers are saved on this phone. They are sent when you reconnect.",
+  get checkInWaiting() {
+    return `Your answers are saved on ${thisDevice()}. They are sent when you reconnect.`;
+  },
   /** Beside a row with a change not sent yet. */
   notSent: "Not sent yet",
   /** The toast after an offline save. */
-  kept: "Saved on this phone. It is sent when you reconnect.",
+  get kept() {
+    return `Saved on ${thisDevice()}. It is sent when you reconnect.`;
+  },
   /** Above the changes that need the person, online or offline. */
   checkTitle: "Changes to check",
   /**
@@ -49,9 +60,13 @@ export const OFFLINE_EDITS = {
    * never as the subject of a verb, so a lower-case name or a plural one reads correctly.
    */
   clash: (what: string) => `Another device also saved a change to ${what}. Choose which to keep.`,
-  onThisPhone: "On this phone",
+  get onThisPhone() {
+    return `On ${thisDevice()}`;
+  },
   savedElsewhere: "Saved on another device",
-  keepMine: "Keep the version on this phone",
+  get keepMine() {
+    return `Keep the version on ${thisDevice()}`;
+  },
   keepTheirs: "Keep the version from the other device",
   gone: (what: string) => `Another device deleted ${what}, so this change cannot be sent.`,
   refused: (what: string) =>
@@ -67,8 +82,8 @@ export const OFFLINE_EDITS = {
   /** Above the page: how many changes wait for the person's choice. */
   toCheck: (count: number) =>
     count === 1
-      ? "1 change made on this phone needs you to choose what happens to it."
-      : `${count} changes made on this phone need you to choose what happens to them.`,
+      ? `1 change made on ${thisDevice()} needs you to choose what happens to it.`
+      : `${count} changes made on ${thisDevice()} need you to choose what happens to them.`,
   checkThem: "Choose now",
   closeCheck: "Close",
   /**
@@ -102,8 +117,8 @@ export const OFFLINE_EDITS = {
   /** The sign-out confirmation, when edits wait. */
   signOutLoses: (count: number) =>
     count === 1
-      ? "1 change on this phone is not sent yet. Signing out deletes it."
-      : `${count} changes on this phone are not sent yet. Signing out deletes them.`,
+      ? `1 change on ${thisDevice()} is not sent yet. Signing out deletes it.`
+      : `${count} changes on ${thisDevice()} are not sent yet. Signing out deletes them.`,
 } as const;
 
 /** The sign-out confirmation's words, led by what is lost when changes wait on this phone. */

@@ -11,6 +11,7 @@
  * plans come from the engine (`STEP_LABELS`, `STEPPER_LABELS`) or are listed here as web lists them.
  */
 import type { HousingStatus } from "@flump/finance-engine/onboarding";
+import { thisDevice } from "./device";
 
 /** Web's `OnboardingHeader`. */
 export const HEADER = {
@@ -178,7 +179,9 @@ export const REVIEW = {
   saving: "Saving…",
   savedNotes: {
     partial: `Some of your details are saved. Select "${FINISH_LABEL}" again to save the rest.`,
-    unconfirmed: `We could not confirm your details were saved. They are still on this phone. Select "${FINISH_LABEL}" again.`,
+    get unconfirmed() {
+      return `We could not confirm your details were saved. They are still on ${thisDevice()}. Select "${FINISH_LABEL}" again.`;
+    },
   },
   aMonth: (amount: string) => `${amount} a month`,
 } as const;
@@ -210,12 +213,14 @@ export const REVIEW_HOUSING_COST: Partial<Record<HousingStatus, string>> = {
 
 /** Web's `useFinishOnboarding` and `draft.ts` errors, with "on this phone". */
 export const SAVE_ERRORS = {
-  finish:
-    "We could not save your details. They are still on this phone. Check your connection and try again.",
+  get finish() {
+    return `We could not save your details. They are still on ${thisDevice()}. Check your connection and try again.`;
+  },
   partial:
     "We saved some of your details, but not all. Check your connection, then finish again to save the rest.",
-  saveAndExit:
-    "We could not save your details. They are still on this phone. Check your connection and try again.",
+  get saveAndExit() {
+    return `We could not save your details. They are still on ${thisDevice()}. Check your connection and try again.`;
+  },
   /** Web's toast after Finish. */
   saved: "Details saved",
 } as const;

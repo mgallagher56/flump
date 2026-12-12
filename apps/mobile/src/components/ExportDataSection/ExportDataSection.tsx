@@ -22,8 +22,14 @@ export interface ExportDataSectionProps {
   quiet?: boolean;
 }
 
-const MESSAGES: Partial<Record<ExportState, { text: string; tone: "info" | "danger" }>> = {
-  shared: { text: EXPORT.shared, tone: "info" },
+// Read as the section draws: `EXPORT.shared` names the device, set once the app starts.
+const MESSAGES: Partial<Record<ExportState, { readonly text: string; tone: "info" | "danger" }>> = {
+  shared: {
+    get text() {
+      return EXPORT.shared;
+    },
+    tone: "info",
+  },
   rateLimited: { text: WEB_EXPORT.rateLimited, tone: "danger" },
   failed: { text: WEB_EXPORT.failed, tone: "danger" },
 };

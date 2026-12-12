@@ -4,6 +4,7 @@
  * heading and body are web's (`RouteErrorState`, kind `not-invited`), so both apps say the same.
  */
 import type { SignInNotice } from "../auth/sessionMachine";
+import { thisDevice } from "./device";
 
 export const SIGN_IN = "Sign in";
 export const CREATE_ACCOUNT = "Create account";
@@ -23,8 +24,8 @@ export const NOT_INVITED_BODY =
   "Flump is in a private test. If you were expecting an invitation, check you signed in with the address it was sent to. If you were sent an invite link, open it again while signed in.";
 
 export const SESSION_ENDED_HEADING = "You have been signed out";
-export const SESSION_ENDED_BODY =
-  "Your sign-in has ended, so we removed it from this phone. Sign in again to carry on.";
+export const sessionEndedBody = (): string =>
+  `Your sign-in has ended, so we removed it from ${thisDevice()}. Sign in again to carry on.`;
 
 export const OFFLINE_HEADING = "We could not reach Flump";
 export const OFFLINE_BODY = "You are still signed in. Check your connection and try again.";
@@ -65,9 +66,9 @@ export const CHECK_AGAIN = "Check again";
  * what was seen.
  */
 export const SIGN_OUT_CONFIRM_TITLE = "Sign out of Flump?";
-const SIGN_OUT_CONFIRM_BASE =
-  "This removes your sign-in from this phone. Your data stays in your Flump account.";
+const signOutConfirmBase = (): string =>
+  `This removes your sign-in from ${thisDevice()}. Your data stays in your Flump account.`;
 export const signOutConfirmMessage = (platform: "ios" | "android"): string =>
   platform === "android"
-    ? `${SIGN_OUT_CONFIRM_BASE} If you sign in with Google, the Google account in this phone's browser can sign you back in without a password.`
-    : SIGN_OUT_CONFIRM_BASE;
+    ? `${signOutConfirmBase()} If you sign in with Google, the Google account in ${thisDevice()}'s browser can sign you back in without a password.`
+    : signOutConfirmBase();
