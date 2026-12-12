@@ -74,9 +74,9 @@ export const Mobile: Story = {
   args: mobileArgs,
   play: async ({ canvasElement }) => {
     const menu = within(canvasElement).getByTestId("nav-menu-mobile");
-    await expect(within(menu).getByRole("link", { name: /^accounts$/i })).toHaveAttribute(
+    await expect(within(menu).getByRole("link", { name: /^budget$/i })).toHaveAttribute(
       "href",
-      "/app/accounts",
+      "/app/budget",
     );
   },
 };

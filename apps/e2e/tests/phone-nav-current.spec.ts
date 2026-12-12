@@ -44,9 +44,13 @@ const BAR = 'nav[aria-label="Main navigation"]';
 const DRAWER = '[data-testid="mobile-nav-drawer"]';
 
 const currentLabels = (page: Page, scope: string) =>
-  page
-    .locator(`${scope} [aria-current="page"]`)
-    .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replaceAll(/\s+/g, " ").trim()));
+  page.locator(`${scope} [aria-current="page"]`).evaluateAll((els) =>
+    els
+      // A row hidden at this width (Savings kept in the drawer for tablets while it is a phone
+      // tab) is out of the accessibility tree, so it marks nothing for the person.
+      .filter((el) => el.getClientRects().length > 0)
+      .map((el) => (el.textContent ?? "").replaceAll(/\s+/g, " ").trim()),
+  );
 
 /** How a bar tab draws: its fill and text colour. */
 const look = (page: Page, name: string) =>

@@ -162,7 +162,7 @@ describe("root ErrorBoundary", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(<Stub initialEntries={["/"]} />, { container: document });
     await screen.findByRole("heading", { name: "We could not load this page" });
-    expect(primaryNavHrefs()).toContain("/app/accounts");
+    expect(primaryNavHrefs()).toContain("/app/budget");
     expect(screen.queryByRole("link", { name: "logIn" })).toBeNull();
   });
 
@@ -181,7 +181,7 @@ describe("root ErrorBoundary", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(<Stub initialEntries={["/broken"]} />, { container: document });
     await screen.findByRole("heading", { name: "We could not load this page" });
-    expect(primaryNavHrefs()).toContain("/app/accounts");
+    expect(primaryNavHrefs()).toContain("/app/budget");
     expect(screen.queryByRole("link", { name: "logIn" })).toBeNull();
     expect(screen.getByRole("button", { name: "accountMenu" })).toBeDefined();
   });
@@ -215,7 +215,7 @@ describe("root ErrorBoundary", () => {
     render(<Stub initialEntries={["/"]} />, { container: document });
     fireEvent.click(await screen.findByRole("link", { name: "Go slow" }));
     await screen.findByRole("heading", { name: "We could not reach Flump" });
-    expect(primaryNavHrefs()).toContain("/app/accounts");
+    expect(primaryNavHrefs()).toContain("/app/budget");
     expect(screen.queryByRole("link", { name: "logIn" })).toBeNull();
     expect(screen.getByRole("button", { name: "accountMenu" })).toBeDefined();
   });
@@ -257,7 +257,7 @@ describe("root App 404", () => {
   it("an unknown /app/* URL keeps the signed-in header and offers one way back", async () => {
     renderUnknownAppUrl(mockUser);
     expect(await screen.findByRole("heading", { name: "We cannot find that page" })).toBeDefined();
-    expect(primaryNavHrefs()).toContain("/app/accounts");
+    expect(primaryNavHrefs()).toContain("/app/budget");
     const main = screen.getByRole("main");
     expect(within(main).getAllByRole("link")).toHaveLength(1);
     expect(within(main).getByRole("link", { name: "Back to home" }).getAttribute("href")).toBe("/");
