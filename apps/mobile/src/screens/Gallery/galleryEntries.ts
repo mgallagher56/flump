@@ -74,7 +74,10 @@ import { GrainLayer } from "../../components/GrainLayer/GrainLayer";
 import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
 import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
-import { heroFigureStates } from "../../components/HeroFigure/HeroFigure.states";
+import {
+  heroFigureStates,
+  heroFigureWideStates,
+} from "../../components/HeroFigure/HeroFigure.states";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
 import { hideAmountsSettingStates } from "../../components/HideAmountsSetting/HideAmountsSetting.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
@@ -97,7 +100,7 @@ import { invoiceEditFormStates } from "../../components/InvoiceEditForm/InvoiceE
 import { InvoicingSettingsForm } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
 import { invoicingSettingsFormStates } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm.states";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
-import { kpiStripStates } from "../../components/KpiStrip/KpiStrip.states";
+import { kpiStripStates, kpiStripWideStates } from "../../components/KpiStrip/KpiStrip.states";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
 import { MarkPaidForm } from "../../components/MarkPaidForm/MarkPaidForm";
@@ -319,6 +322,25 @@ function wideEntry<P extends object>(
 }
 
 /**
+ * A component's phone states, then the states it draws differently on a wide page (tablet plan,
+ * piece 3), shown as on one: one gallery entry per component folder.
+ */
+function entryWithWide<P extends object>(
+  component: string,
+  Component: ComponentType<P>,
+  states: Record<string, P>,
+  wideStates: Record<string, P>,
+): GalleryEntry {
+  return {
+    component,
+    states: [
+      ...entry(component, Component, states).states,
+      ...wideEntry(component, Component, wideStates).states,
+    ],
+  };
+}
+
+/**
  * The dialog is the platform's alert, so the gallery shows a button that opens it rather than
  * opening one alert per panel on arrival.
  */
@@ -470,10 +492,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("Skeleton", Skeleton, skeletonStates),
   entry("GrainLayer", GrainLayerPreview, grainLayerStates),
   entry("TokenGradient", TokenGradientPreview, tokenGradientStates),
-  entry("HeroFigure", HeroFigure, heroFigureStates),
+  entryWithWide("HeroFigure", HeroFigure, heroFigureStates, heroFigureWideStates),
   entry("NetWorthTrendBars", NetWorthTrendBars, netWorthTrendBarsStates),
   entry("NetWorthBasisLine", NetWorthBasisLine, netWorthBasisLineStates),
-  entry("KpiStrip", KpiStrip, kpiStripStates),
+  entryWithWide("KpiStrip", KpiStrip, kpiStripStates, kpiStripWideStates),
   entry("TaxRatesStatusBanner", TaxRatesStatusBanner, taxRatesStatusBannerStates),
   entry("CurrencyInput", CurrencyInput, currencyInputStates),
   entry("FormField", FormField, formFieldStates),

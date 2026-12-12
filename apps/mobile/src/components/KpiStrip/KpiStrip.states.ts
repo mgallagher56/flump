@@ -163,3 +163,12 @@ export const kpiStripStates = {
     })),
   },
 } satisfies Record<string, KpiStripProps>;
+
+/**
+ * On a wide page (tablet plan, piece 3; the gallery shows them as on one): every figure in one row,
+ * as web's strip from `sm`. The same props stack as above on a phone.
+ */
+export const kpiStripWideStates = {
+  threeAcross: kpiStripStates.mortgageFigures,
+  fourAcross: kpiStripStates.retirementFigures,
+} satisfies Record<string, KpiStripProps>;

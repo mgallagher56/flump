@@ -46,6 +46,19 @@ export const netWorthTrendBarsStates = {
       ["2026-09", 4000],
     ]),
   },
+  /** Beside the hero's figure on a wide page: the plot takes its box's width, up to 112 high. */
+  fill: {
+    fill: true,
+    trend: trendOf([
+      ["2026-04", 49_000],
+      ["2026-05", 49_600],
+      ["2026-06", 50_100],
+      ["2026-07", 50_900],
+      ["2026-08", 51_200],
+      ["2026-09", 51_780],
+      ["2026-10", 52_100],
+    ]),
+  },
   oneMonth: { trend: trendOf([["2026-10", 4000]]) },
   level: {
     trend: trendOf([

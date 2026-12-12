@@ -11,6 +11,7 @@ import { useWindowDimensions, View } from "react-native";
 import { STRIP, spokenPounds } from "../../copy/home";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -84,6 +85,9 @@ export interface KpiStripProps {
 }
 
 type Styles = ReturnType<typeof createStyles>;
+
+/** The most figures web's strip puts in one row (its `columns` is capped at 4). */
+const ONE_ROW_MOST = 4;
 
 interface KpiCardProps {
   label: string;
@@ -369,7 +373,8 @@ function SecondCell({
  * each month (or short, or the budget's income only, or a refusal's notice), then what the person
  * owes or, with no debt, their pension pots. Everything comes from the engine's `selectHomeStrip`;
  * this draws it. With no budget the strip is one prompt, which hides the second figure too (web's
- * `KpiStrip` rule). The cells stay side by side at any width and stack from 150% text.
+ * `KpiStrip` rule). The cells stay side by side at any width and stack from 150% text. With
+ * `items` on a wide page (tablet plan, piece 3) up to four figures share one row, as web's strip.
  */
 export function KpiStrip({
   strip,
@@ -387,6 +392,7 @@ export function KpiStrip({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = stacks(theme, fontScale);
   const layout = stacked ? styles.column : styles.row;
+  const { wide } = usePageLayout();
 
   if (!loading && items) {
     if (items.length === 0) {
@@ -436,6 +442,15 @@ export function KpiStrip({
         />
       );
     };
+    // On a wide page (tablet plan, piece 3) every figure sits in one row, three or four across, as
+    // web's strip from `sm`; from 150% text they still stack.
+    if (wide && !stacked && items.length > 1 && items.length <= ONE_ROW_MOST) {
+      return (
+        <LevelRow style={styles.row} testID={testID}>
+          {items.map((item) => card(item, true))}
+        </LevelRow>
+      );
+    }
     // Two figures sit side by side; a third goes full width underneath (the approved Mortgage
     // capture, S11). From 150% text every figure stacks.
     if (stacked || stackAll || items.length === 1) {

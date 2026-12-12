@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -14,7 +15,7 @@ import { InfoTip } from "../InfoTip/InfoTip";
 import { Money, spokenPounds } from "../Money/Money";
 import { fitScale } from "../Money/Money.styles";
 import { Text } from "../Text/Text";
-import { CHANGE_ICON, createStyles, skeletonHeights } from "./HeroFigure.styles";
+import { asideBeside, CHANGE_ICON, createStyles, skeletonHeights } from "./HeroFigure.styles";
 
 /** One change under the figure, already in words (web's `KpiDelta`). */
 export interface HeroChange {
@@ -56,12 +57,21 @@ export interface HeroFigureProps {
   loadingLabel?: string;
   /** While loading: the height of what `children` will draw (the trend bars), kept as one block. */
   loadingSlotHeight?: number;
+  /** While loading: the slot stands for an `aside`, so it is drawn where the aside will be. */
+  loadingSlotAside?: boolean;
   /** The figure is a change: "+£2,575", read "plus £2,575" (web's `signDisplay: "always"`). */
   signed?: boolean;
   /** With no figure, the words in its place; defaults to "Not set" (web's `notSetLabel`). */
   notSetLabel?: string;
   /** Drawn under the figure and its change (the trend bars), with its own text alternative. */
   children?: ReactNode;
+  /**
+   * One small drawing beside the figure, as web's hero `aside` (Home's trend bars): at the end of
+   * the hero on a wide page (tablet plan, piece 3) with room for both at this text size, otherwise
+   * where `children` go, under the figure. It carries its own text alternative and is read after
+   * the figure. Not drawn while the figure is unknown, as on web.
+   */
+  aside?: ReactNode;
   /**
    * The engine's working for a known figure (W5, G15): a small stamp "i" beside the label that
    * opens "How this is worked out" in place. Left out while the figure is unknown.
@@ -117,9 +127,11 @@ export function HeroFigure({
   loading = false,
   loadingLabel,
   loadingSlotHeight,
+  loadingSlotAside = false,
   signed = false,
   notSetLabel,
   children,
+  aside,
   working,
   captionWorking,
   estimateLabel,
@@ -131,38 +143,52 @@ export function HeroFigure({
   const { fontScale } = useWindowDimensions();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const amountsHidden = useAmountsHidden();
+  const beside = asideBeside(theme, usePageLayout(), fontScale);
   const statusTestID = testID ? `${testID}-status` : undefined;
 
   if (loading) {
     const heights = skeletonHeights(theme, fontScale);
     // Keyed apart from the loaded hero, so the loaded one is a new view: Android kept the busy
     // state on the reused view and read the loaded figure out as "busy" (device check, S6).
-    return (
-      <Card key="loading" testID={testID} style={styles.plain}>
-        <View
-          accessible
-          accessibilityLabel={loadingLabel ?? label}
-          accessibilityState={{ busy: true }}
-          style={styles.group}
-        >
-          {(["label", "figure", "line"] as const).map((part) => (
-            <View
-              key={part}
-              testID={`${testID ?? "hero"}-skeleton-${part}`}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={[styles.block, styles[`${part}Block`], { height: heights[part] }]}
-            />
-          ))}
-        </View>
-        {loadingSlotHeight ? (
+    const blocks = (
+      <View
+        accessible
+        accessibilityLabel={loadingLabel ?? label}
+        accessibilityState={{ busy: true }}
+        style={styles.group}
+      >
+        {(["label", "figure", "line"] as const).map((part) => (
           <View
-            testID={`${testID ?? "hero"}-skeleton-slot`}
+            key={part}
+            testID={`${testID ?? "hero"}-skeleton-${part}`}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={[styles.block, styles.slotBlock, { height: loadingSlotHeight }]}
+            style={[styles.block, styles[`${part}Block`], { height: heights[part] }]}
           />
-        ) : null}
+        ))}
+      </View>
+    );
+    const slot = loadingSlotHeight ? (
+      <View
+        testID={`${testID ?? "hero"}-skeleton-slot`}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.block, styles.slotBlock, { height: loadingSlotHeight }]}
+      />
+    ) : null;
+    return (
+      <Card key="loading" testID={testID} style={styles.plain}>
+        {slot && loadingSlotAside && beside ? (
+          <View style={styles.body} testID={`${testID ?? "hero"}-skeleton-body`}>
+            <View style={styles.content}>{blocks}</View>
+            <View style={styles.aside}>{slot}</View>
+          </View>
+        ) : (
+          <>
+            {blocks}
+            {slot}
+          </>
+        )}
       </Card>
     );
   }
@@ -341,6 +367,8 @@ export function HeroFigure({
         </Text>
       ) : null}
       {children}
+      {/* Under the figure (a phone, or large text): where the children go, read after them. */}
+      {known && !beside ? aside : null}
     </>
   );
   if (!known) {
@@ -361,7 +389,16 @@ export function HeroFigure({
       >
         <GrainLayer strength="figure" testID={testID ? `${testID}-grain` : undefined} />
       </View>
-      {content}
+      {aside && beside ? (
+        <View style={styles.body} testID={testID ? `${testID}-body` : undefined}>
+          <View style={styles.content}>{content}</View>
+          <View style={styles.aside} testID={testID ? `${testID}-aside` : undefined}>
+            {aside}
+          </View>
+        </View>
+      ) : (
+        content
+      )}
     </View>
   );
 }

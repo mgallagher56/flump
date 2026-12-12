@@ -24,6 +24,16 @@ export const TREND_PLOT_HEIGHT = 76;
 const TREND_PLOT_WIDTH = Math.round((TREND_PLOT_HEIGHT * TREND_VIEW.width) / TREND_VIEW.height);
 
 /**
+ * With `fill` (beside the hero's figure on a wide page, tablet plan piece 3): the plot takes its
+ * box's width, in the drawing's proportion, up to this height. 112 points is 7rem: about half as
+ * tall again as the phone's bars, still under the figure's block beside it.
+ */
+export const TREND_FILL_MAX_HEIGHT = 112;
+
+/** The widest a filling plot runs: 112 high in the drawing's 280 by 100 proportion, 313.6. */
+export const TREND_FILL_MAX_WIDTH = (TREND_FILL_MAX_HEIGHT * TREND_VIEW.width) / TREND_VIEW.height;
+
+/**
  * Earlier bars, gap dots and the zero line at 60% of the hero's ink, the latest bar at full
  * strength: web's `MARK_OPACITY`, which clears 3:1 on `surface.hero` in both themes (its
  * working is in web's component).
@@ -56,4 +66,11 @@ export const createStyles = (theme: Theme) =>
       marginTop: theme.spacing["1"],
       textAlign: "right",
     },
+    // `fill`: the whole drawing (and the readout under it, ending where the bars end) as wide as its
+    // box up to `TREND_FILL_MAX_WIDTH`, so a parent that lines its children up at the end puts the
+    // bars there. The height follows the drawing's proportion, so the viewBox is never letterboxed
+    // and a tap's share of the measured width is its share of the drawing.
+    rootFill: { width: "100%", maxWidth: TREND_FILL_MAX_WIDTH },
+    plotFill: { width: "100%", aspectRatio: TREND_VIEW.width / TREND_VIEW.height },
+    readoutFill: { width: "100%", marginTop: theme.spacing["1"], textAlign: "right" },
   });

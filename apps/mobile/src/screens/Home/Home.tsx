@@ -7,7 +7,11 @@ import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
-import { TREND_PLOT_HEIGHT } from "../../components/NetWorthTrendBars/NetWorthTrendBars.styles";
+import {
+  TREND_FILL_MAX_HEIGHT,
+  TREND_PLOT_HEIGHT,
+} from "../../components/NetWorthTrendBars/NetWorthTrendBars.styles";
+import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { Screen } from "../../components/Screen/Screen";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
@@ -27,11 +31,15 @@ import type { HomeDataState } from "../../features/home/useHomeData";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
+import { usePageLayout } from "../../theme/pageColumn";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 
 /** Home sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
+
+/** A row's card as tall as its grid row on a wide page, so two side by side end on one line. */
+const FILL_CELL = { flexGrow: 1 } as const;
 
 export interface HomeProps {
   /** Sign out, offered by the terms screen; otherwise it lives in the More list (S4). */
@@ -75,6 +83,9 @@ export interface HomeProps {
  * work for themselves. Offline is the shell's (the route shows
  * `Offline`); terms and setup are their own screens in the tab. With Hide amounts on (E12 S18)
  * every amount here, saved figures offline included, is the mask.
+ *
+ * On a wide tablet window (tablet plan, piece 3) the page runs wide: the trend bars sit beside the
+ * figure and the check-in and Log work rows side by side. Under 840 it is the phone's page.
  */
 export function Home({
   onSignOut,
@@ -171,8 +182,9 @@ function HomeBody({
   if (home.status === "notSetUp") {
     return <NotSetUp edges={TAB_EDGES} />;
   }
+  const row = checkInRow(checkIn, londonToday(now()));
   return (
-    <Screen edges={TAB_EDGES} testID="home" onRefresh={onRefresh}>
+    <Screen edges={TAB_EDGES} column="wide" testID="home" onRefresh={onRefresh}>
       {/* Above the hero, where web's dashboard puts TaxRatesStatusBanner (HomeDashboard). */}
       {home.status === "ready" && home.strip.status === "ready" ? (
         <TaxRatesStatusBanner rates={home.strip.value.ratesNotice} />
@@ -198,18 +210,43 @@ function HomeBody({
           {...checklist.inputs}
           dismissed={checklist.dismissed}
           skipError={checklist.skipError}
-          anotherNoticeShows={checkInRow(checkIn, londonToday(now())) !== null}
+          anotherNoticeShows={row !== null}
           offline={offline}
           onOpenStep={onOpenSetupStep}
           onSkipStep={checklist.onSkipStep}
           onDismiss={checklist.onDismiss}
         />
       ) : null}
-      <CheckInRow data={checkIn} onOpen={onOpenCheckIn} now={now} />
-      {/* After the check-in row, as web's dashboard. */}
-      {onLogWork ? <WorkLogRow onOpen={onLogWork} /> : null}
+      <Rows row={row} onOpenCheckIn={onOpenCheckIn} onLogWork={onLogWork} />
     </Screen>
   );
+}
+
+/**
+ * The check-in and Log work rows: side by side on a wide page (`PageGrid`, a lone one across the
+ * row), each straight on the page elsewhere, as on a phone. Only rows that show are given, so the
+ * grid never keeps a cell for nothing. The setup checklist stays above them, full width: it can
+ * hide itself and holds whether it is open, which a grid cell would lose when the page turns.
+ */
+function Rows({
+  row,
+  onOpenCheckIn,
+  onLogWork,
+}: {
+  row: ReturnType<typeof checkInRow>;
+  onOpenCheckIn: () => void;
+  onLogWork?: () => void;
+}) {
+  const { wide } = usePageLayout();
+  const cells = [
+    row ? <CheckInRow key="check-in" row={row} onOpen={onOpenCheckIn} fill={wide} /> : null,
+    // After the check-in row, as web's dashboard.
+    onLogWork ? <WorkLogRow key="work-log" onOpen={onLogWork} fill={wide} /> : null,
+  ].filter((cell) => cell !== null);
+  if (!wide || cells.length === 0) {
+    return <>{cells}</>;
+  }
+  return <PageGrid testID="home-rows">{cells}</PageGrid>;
 }
 
 /**
@@ -275,6 +312,8 @@ function NetWorth({
 }) {
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
+  // On a wide page the bars are the hero's aside, beside the figure and larger.
+  const { wide } = usePageLayout();
   if (home.status === "error") {
     // Never "Add an account" or £0 for a failed read; out of step never blames the connection.
     return (
@@ -299,7 +338,8 @@ function NetWorth({
         loadingLabel={HOME.loading}
         // Room for the trend bars, which every household with a recorded month has: a hero
         // without them (no check-in yet) is that much shorter when it arrives.
-        loadingSlotHeight={TREND_PLOT_HEIGHT}
+        loadingSlotHeight={wide ? TREND_FILL_MAX_HEIGHT : TREND_PLOT_HEIGHT}
+        loadingSlotAside
         testID="home-hero-loading"
       />
     ) : null;
@@ -331,12 +371,12 @@ function NetWorth({
         value={hero.netWorth}
         change={hero.change ? changeLine(hero.change, hero.currentMonth) : null}
         working={hero.working}
+        // A tap on a bar names its month and figure; history is the link below (Marc, 10 Dec
+        // 2026, in place of plan 9.9's touch on the bars opening history). Under the figure on a
+        // phone, as the hero's children were.
+        aside={hero.trend ? <NetWorthTrendBars trend={hero.trend} fill={wide} /> : null}
         testID="home-hero"
-      >
-        {/* A tap on a bar names its month and figure; history is the link below (Marc, 10 Dec
-            2026, in place of plan 9.9's touch on the bars opening history). */}
-        {hero.trend ? <NetWorthTrendBars trend={hero.trend} /> : null}
-      </HeroFigure>
+      />
       <Button
         label={HOME.yourAccounts}
         variant="link"
@@ -366,9 +406,9 @@ function NetWorth({
  * Web's `WorkLogRow`: one line and one button that opens Work log and invoicing at its add sheet
  * (owner choice, 10 Dec 2026).
  */
-function WorkLogRow({ onOpen }: { onOpen: () => void }) {
+function WorkLogRow({ onOpen, fill }: { onOpen: () => void; fill: boolean }) {
   return (
-    <Card testID="work-log-row">
+    <Card testID="work-log-row" style={fill ? FILL_CELL : undefined}>
       <Text accessibilityRole="header" textStyle="heading.sm">
         {WORK_LOG_ROW.heading}
       </Text>
@@ -384,20 +424,17 @@ function WorkLogRow({ onOpen }: { onOpen: () => void }) {
  * `selectCheckInPartDone`, never worked out here.
  */
 function CheckInRow({
-  data,
+  row,
   onOpen,
-  now,
+  fill,
 }: {
-  data: CheckInDataState;
+  row: NonNullable<ReturnType<typeof checkInRow>>;
   onOpen: () => void;
-  now: () => Date;
+  /** As tall as its grid row, on a wide page. */
+  fill: boolean;
 }) {
-  const row = checkInRow(data, londonToday(now()));
-  if (!row) {
-    return null;
-  }
   return (
-    <Card testID="check-in-row">
+    <Card testID="check-in-row" style={fill ? FILL_CELL : undefined}>
       <Text accessibilityRole="header" textStyle="heading.sm">
         {CHECK_IN.rowHeading}
       </Text>

@@ -21,6 +21,12 @@ import {
 export interface NetWorthTrendBarsProps {
   /** From `selectNetWorthTrend`: the bars and their geometry. Draw nothing when it is null. */
   trend: NetWorthTrend;
+  /**
+   * Opt-in: the plot takes its box's width, its height in the drawing's proportion up to
+   * `TREND_FILL_MAX_HEIGHT` (beside the hero's figure on a wide page). Off, it is the phone's 76
+   * point drawing.
+   */
+  fill?: boolean;
   /** Defaults to "net-worth-trend". */
   testID?: string;
 }
@@ -86,8 +92,16 @@ function trendSummary(trend: NetWorthTrend): string {
  * one touch, at least 48 points each way, and the tap picks the bar whose share of the width it
  * lands in, each bar's share reaching halfway to its neighbours. Tapping the same bar again clears
  * it. Screen readers already hear every month in the summary, so the touch is no stop for them.
+ *
+ * With `fill` (beside the hero's figure on a wide page) the drawing scales up with its box: the
+ * viewBox keeps its proportion and each bar's share is taken of the measured width, so the hit
+ * areas scale with the bars.
  */
-export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWorthTrendBarsProps) {
+export function NetWorthTrendBars({
+  trend,
+  fill = false,
+  testID = "net-worth-trend",
+}: NetWorthTrendBarsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const ink = trendInk(theme);
@@ -123,13 +137,13 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
       accessibilityRole="image"
       accessibilityLabel={hidden ? HIDE_AMOUNTS.spoken : trendSummary(trend)}
       testID={testID}
-      style={styles.root}
+      style={fill ? styles.rootFill : styles.root}
     >
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         onLayout={(event: LayoutChangeEvent) => setPlotWidth(event.nativeEvent.layout.width)}
-        style={styles.plot}
+        style={fill ? styles.plotFill : styles.plot}
         testID={`${testID}-drawing`}
       >
         <Pressable
@@ -201,7 +215,7 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
       {activeBar ? (
         <Text
           color="onHero"
-          style={styles.readout}
+          style={fill ? styles.readoutFill : styles.readout}
           tabular
           testID={`${testID}-readout`}
           textStyle="label.sm"
