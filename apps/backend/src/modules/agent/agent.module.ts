@@ -13,6 +13,7 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { FeaturesModule } from "../../features/features.module";
 import { SecurityModule } from "../../security/security.module";
 import { FinanceModule } from "../finance/finance.module";
 import { ImportsModule } from "../imports/imports.module";
@@ -44,6 +45,8 @@ import { McpService } from "./mcp.service";
       UserProfile,
       WorkLogEntry,
     ]),
+    // Rollout flags: connectAi for tokens and the MCP tools each area owns, imports for staging.
+    FeaturesModule,
     FinanceModule,
     ImportsModule,
     // Also the AuthGate: an AI token works only while its owner is in the beta and has agreed to

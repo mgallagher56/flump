@@ -47,7 +47,7 @@ describe("FeatureStatesService", () => {
   it("with no saved state every area is on for everyone", async () => {
     const { service, query } = serviceWith(async () => []);
     expect(await service.isEnabled("budget", MEMBER)).toBe(true);
-    expect(await service.enabledFor(MEMBER)).toContain("household");
+    expect(await service.enabledFor(MEMBER)).toContain("savings");
     expect(query).toHaveBeenCalledWith(`SELECT "key", "state" FROM "feature_states"`);
   });
 
@@ -61,6 +61,34 @@ describe("FeatureStatesService", () => {
     expect(await service.isEnabled("debt", ADMIN)).toBe(false);
     expect(await service.enabledFor(MEMBER)).not.toContain("savings");
     expect(await service.enabledFor(ADMIN)).toContain("savings");
+  });
+
+  describe("the older switches as ceilings", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("keeps an area its switch closes off even while its flag is on", async () => {
+      vi.stubEnv("HOUSEHOLD_ENABLED", "false");
+      vi.stubEnv("BANK_CONNECTIONS_ENABLED", "false");
+      vi.stubEnv("BANK_CONNECTIONS_ALLOWED_USER_IDS", ADMIN);
+      const { service } = serviceWith(async () => []);
+      expect(await service.isEnabled("household", ADMIN)).toBe(false);
+      expect(await service.isEnabled("bankSync", MEMBER)).toBe(false);
+      expect(await service.isEnabled("bankSync", ADMIN)).toBe(true);
+      const member = await service.enabledFor(MEMBER);
+      expect(member).not.toContain("household");
+      expect(member).not.toContain("bankSync");
+      expect(member).toContain("budget");
+      expect(await service.enabledFor(ADMIN)).toContain("bankSync");
+    });
+
+    it("never opens an area past its switch: the flag off wins over the switch on", async () => {
+      vi.stubEnv("HOUSEHOLD_ENABLED", "true");
+      const { service } = serviceWith(async () => [{ key: "household", state: "off" }]);
+      expect(await service.isEnabled("household", ADMIN)).toBe(false);
+      expect(await service.enabledFor(ADMIN)).not.toContain("household");
+    });
   });
 
   it("ignores a row whose key the code no longer has", async () => {

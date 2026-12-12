@@ -16,8 +16,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
 import { STAGED_REF_PREFIX } from "../../changes/change-handler";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import { ImportsService } from "../imports/imports.service";
@@ -85,6 +85,7 @@ export class McpImportsAdapter implements McpImportProvider {
   constructor(
     private readonly imports: ImportsService,
     @Inject(RateLimitStore) private readonly rateLimits: RateLimitStore,
+    private readonly features: FeatureStatesService,
   ) {}
 
   async stageImport(token: VerifiedToken, input: McpStageImportInput): Promise<McpImportBatch> {
@@ -97,7 +98,7 @@ export class McpImportsAdapter implements McpImportProvider {
     token: VerifiedToken,
     input: McpStageImportInput,
   ): Promise<McpImportBatch> {
-    this.authorize(token);
+    await this.authorize(token);
     const parsed = StageImportRequest.safeParse(input);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -129,7 +130,7 @@ export class McpImportsAdapter implements McpImportProvider {
     token: VerifiedToken,
     input: McpStageChangesInput,
   ): Promise<McpImportBatch> {
-    this.authorize(token);
+    await this.authorize(token);
     // The contract schema checks the shape first. `id` is carried as `targetId` until resolved.
     const parsed = StageChangesRequest.safeParse({
       ...(input.batchId !== undefined && { batchId: input.batchId }),
@@ -265,15 +266,18 @@ export class McpImportsAdapter implements McpImportProvider {
   }
 
   async getImportStatus(token: VerifiedToken, batchId: string): Promise<McpImportBatch> {
-    this.authorize(token);
+    await this.authorize(token);
     if (!UUID.test(batchId)) {
       throw notFound();
     }
     return toMcpBatch(await this.run(() => this.imports.get(token.userId, batchId)));
   }
 
-  /** Server-side scope check, plus the same owner-only rollout gate as ImportsAccessGuard. */
-  private authorize(token: VerifiedToken): void {
+  /**
+   * Server-side scope check, plus the `imports` rollout flag the session routes carry (its ceiling
+   * is the MCP allow-list, features/env-ceilings.ts), answered as a missing import.
+   */
+  private async authorize(token: VerifiedToken): Promise<void> {
     if (!token.scopes.includes(WRITE_STAGE_SCOPE)) {
       throw new FlumpToolError(
         "INSUFFICIENT_SCOPE",
@@ -283,7 +287,7 @@ export class McpImportsAdapter implements McpImportProvider {
         },
       );
     }
-    if (!isMcpUserAllowed(readMcpAccessConfig(process.env), token.userId)) {
+    if (!(await this.run(() => this.features.isEnabled("imports", token.userId)))) {
       throw notFound();
     }
   }
