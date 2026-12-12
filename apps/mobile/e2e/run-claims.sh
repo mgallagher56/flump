@@ -18,10 +18,21 @@ claims_made=()
 # The run that owns the claims: the runner's own shell, not a subshell such as $(claim_device).
 claims_owner="$$"
 
-# Who holds a claim, as "<pid> <start time>": a pid alone could be reused by a later process. The
-# time is read in one locale and time zone, so runs started from different shells agree on it.
+# Who holds a claim, as "<pid> <start time>": a pid alone could be reused by a later process.
+# On Linux the start time is the clock ticks since boot in /proc/<pid>/stat (field 22, counted after
+# the command name, which may hold spaces), fixed when the process starts. ps's lstart is not used
+# there: ps adds it to a boot time worked out from the wall clock, which moves by a second when the
+# clock is adjusted (as on CI virtual machines), so a live run's claim could read as gone and be
+# taken over. Elsewhere (macOS) lstart is stored with the process; it is read in one locale and time
+# zone, so runs started from different shells agree on it.
 claims_identity() {
-  echo "$1 $(LC_ALL=C TZ=UTC0 ps -o lstart= -p "$1" 2> /dev/null | tr -s ' ' || true)"
+  local start=""
+  if [ -r "/proc/$1/stat" ]; then
+    start="$(sed 's/.*) //' "/proc/$1/stat" 2> /dev/null | cut -d ' ' -f 20 || true)"
+  else
+    start="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p "$1" 2> /dev/null | tr -s ' ' || true)"
+  fi
+  echo "$1 $start"
 }
 
 # True when the folder $1 was last changed over a minute ago.

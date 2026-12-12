@@ -137,6 +137,20 @@ release_claims
     expect(result.stdout.trim()).toBe("kept");
   });
 
+  // On Linux a run is named by its start in clock ticks since boot, which never moves; ps's lstart
+  // follows wall clock adjustments, which let one run take another's live device on CI.
+  const linuxOnly = existsSync("/proc/self/stat") ? it : it.skip;
+  linuxOnly("names a run by its start in ticks since boot, not by the wall clock", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    const result = bash(
+      claims,
+      `echo "$(claims_identity "$$")"; echo "$$ $(sed 's/.*) //' /proc/$$/stat | cut -d ' ' -f 20)"`,
+    );
+    const [identity, expected] = result.stdout.trim().split("\n");
+    expect(identity).toMatch(/^\d+ \d+$/);
+    expect(identity).toBe(expected);
+  });
+
   it("gives two runs at once different devices and different ports", () => {
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
     // Two shells claim together. Each stays alive, holding its claims, until both have written what
