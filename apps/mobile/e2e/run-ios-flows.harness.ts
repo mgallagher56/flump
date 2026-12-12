@@ -26,6 +26,8 @@ export function runIos(
     skipShot?: string;
     /** The simulator's RCT_jsLocation before the run. */
     jsLocation?: string;
+    /** The simulator's link approval for flump:// before the run. */
+    approval?: string;
     metroPort?: string;
     fixturePort?: string;
   } = {},
@@ -38,6 +40,11 @@ export function runIos(
   const jsLocation = join(dir, "js-location");
   if (opts.jsLocation !== undefined) {
     writeFileSync(jsLocation, opts.jsLocation);
+  }
+  // The simulator's approval for the bridge to open flump:// links: none unless the test gives one.
+  const approval = join(dir, "approval");
+  if (opts.approval !== undefined) {
+    writeFileSync(approval, opts.approval);
   }
   const booted = (opts.booted ?? [`    iPhone 18 Pro (${BOOTED}) (Booted) `])
     .map((line) => `printf '%s\\n' '${line}'`)
@@ -59,17 +66,24 @@ case "$1 $3" in
       "read -g RCT_jsLocation") cat "${jsLocation}" 2> /dev/null || exit 1 ;;
       "write -g RCT_jsLocation") echo "$7" > "${jsLocation}" ;;
       "delete -g RCT_jsLocation") rm "${jsLocation}" 2> /dev/null || exit 1 ;;
+      "read com.apple.launchservices.schemeapproval com.apple.CoreSimulator.CoreSimulatorBridge-->flump")
+        cat "${approval}" 2> /dev/null || exit 1 ;;
+      "write com.apple.launchservices.schemeapproval com.apple.CoreSimulator.CoreSimulatorBridge-->flump")
+        echo "$7" > "${approval}" ;;
+      "delete com.apple.launchservices.schemeapproval com.apple.CoreSimulator.CoreSimulatorBridge-->flump")
+        rm "${approval}" 2> /dev/null || exit 1 ;;
       *) exit 1 ;;
     esac ;;
   *) exit 1 ;;
 esac
 `;
-  // What each flow saw: the simulator's RCT_jsLocation and the fixture port Maestro was given.
+  // What each flow saw: the simulator's RCT_jsLocation, the fixture port Maestro was given and the
+  // app approved to open flump:// links.
   const seen = join(dir, "seen.log");
   const maestro = `#!/usr/bin/env bash
 for arg in "$@"; do [[ $arg == THEME=* ]] && theme=\${arg#THEME=}; done
 port=; for arg in "$@"; do [[ $arg == FIXTURE_PORT=* ]] && port=\${arg#FIXTURE_PORT=}; done
-echo "$(cat "${jsLocation}" 2> /dev/null) $port" >> "${seen}"
+echo "$(cat "${jsLocation}" 2> /dev/null) $port $(cat "${approval}" 2> /dev/null)" >> "${seen}"
 flow=\${@: -1}; flow=\${flow##*/}; flow=\${flow%.yaml}
 echo "maestro $1 $2 $flow $theme" >> "${log}"
 for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
@@ -105,5 +119,6 @@ exit 0
     appearance: readFileSync(appearance, "utf8").trim(),
     seen: existsSync(seen) ? readFileSync(seen, "utf8").trim().split("\n") : [],
     jsLocation: existsSync(jsLocation) ? readFileSync(jsLocation, "utf8").trim() : undefined,
+    approval: existsSync(approval) ? readFileSync(approval, "utf8").trim() : undefined,
   };
 }
