@@ -102,9 +102,9 @@ describe("run-ios-flows.sh", () => {
     expect(fresh.seen.every((line) => line.endsWith(" app.flump.mobile"))).toBe(true);
     expect(fresh.approval).toBeUndefined();
     expect(runIos({ flowSet: "smoke", failFlow: "sign-in" }).approval).toBeUndefined();
-    // One the simulator already held is left as it was.
-    expect(runIos({ flowSet: "smoke", approval: "app.flump.mobile" }).approval).toBe(
-      "app.flump.mobile",
+    // One the simulator already held is put back as it was.
+    expect(runIos({ flowSet: "smoke", approval: "host.exp.Exponent" }).approval).toBe(
+      "host.exp.Exponent",
     );
   });
 
