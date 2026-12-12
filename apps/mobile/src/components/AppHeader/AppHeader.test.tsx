@@ -50,6 +50,13 @@ const pause = () => screen.queryByRole("togglebutton", { name: "Pause motion" })
 const phone = (fontScale: number) =>
   jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
 
+const titleSide = () =>
+  viewStyle(screen.getByTestId("header-title-block").props.style).marginHorizontal;
+const wideWindow = () =>
+  jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue({ width: 1376, height: 1032, scale: 2, fontScale: 1 });
+
 describe("AppHeader", () => {
   it("names the screen as a header and has a named 48 point menu button that opens More", async () => {
     jest.useRealTimers();
@@ -441,6 +448,49 @@ describe("AppHeader", () => {
       await act(async () => {});
       expect(stickyTitle()).toHaveTextContent("Net worth history");
       expect(pageTitle()).toBeNull();
+    });
+  });
+
+  describe("over a wide page (tablet plan, piece 3)", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it("lines the title up with the wide page's column under it, and with the one column otherwise", async () => {
+      wideWindow();
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader title="Calculators" routeKey="accounts-1" />
+          <Screen edges={[]} testID="page" column="wide">
+            <Text>Tools</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      // (1376 - 1200) / 2 = 88 either side, as the page's own.
+      expect(titleSide()).toBe(88);
+      await screen.rerender(
+        <ThemeProvider scheme="light">
+          <AppHeader title="Calculators" routeKey="accounts-1" />
+          <Screen edges={[]} testID="page">
+            <Text>Tools</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      // (1376 - 720) / 2 = 328.
+      expect(titleSide()).toBe(328);
+    });
+
+    it("a sheet over the wide page leaves the title where the page puts it", async () => {
+      wideWindow();
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader title="Calculators" routeKey="accounts-1" />
+          <Screen edges={[]} testID="page" column="wide">
+            <Screen edges={[]} sheet testID="sheet">
+              <Text>Sheet</Text>
+            </Screen>
+          </Screen>
+        </ThemeProvider>,
+      );
+      expect(titleSide()).toBe(88);
     });
   });
 });

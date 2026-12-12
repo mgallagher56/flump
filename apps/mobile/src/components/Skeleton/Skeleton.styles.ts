@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import { PAGE_COLUMN_MAX } from "../../theme/pageColumn";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** How wide the last block is, so the placeholder reads as a paragraph and not a table. */
@@ -11,7 +12,8 @@ const LAST_LINE_WIDTH = "60%";
  */
 export const createStyles = (theme: Theme, fontScale: number) =>
   StyleSheet.create({
-    base: { alignSelf: "stretch", gap: theme.spacing["2"] },
+    // At most the page's one column, from the start, as the state it stands in for.
+    base: { alignSelf: "stretch", maxWidth: PAGE_COLUMN_MAX, gap: theme.spacing["2"] },
     line: {
       height:
         theme.textStyles["body.md"].lineHeight *

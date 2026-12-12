@@ -4,11 +4,17 @@ import type { ReactNode } from "react";
 import { Dimensions } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import {
+  gridColumnsFor,
   MOBILE_WIDTH_STEPS,
   PAGE_COLUMN_MAX,
+  PAGE_GRID_THREE_FROM,
+  PAGE_WIDE_MAX,
+  pageColumnMax,
   pageGutter,
+  pageLayoutFor,
   PageAreaWidthContext,
   pageSide,
+  usePageLayout,
   useWindowPageSides,
 } from "./pageColumn";
 
@@ -66,6 +72,56 @@ describe("pageSide", () => {
   });
 });
 
+describe("a wide page (tablet plan, piece 3)", () => {
+  it("runs up to web's 1200 main column from 840, and is the 720 column under it", () => {
+    expect([PAGE_WIDE_MAX, PAGE_GRID_THREE_FROM]).toEqual([1200, 1024]);
+    expect(pageColumnMax("wide", MOBILE_WIDTH_STEPS.wide - 1)).toBe(PAGE_COLUMN_MAX);
+    expect(pageColumnMax("wide", MOBILE_WIDTH_STEPS.wide)).toBe(PAGE_WIDE_MAX);
+    expect(pageColumnMax("column", 1376)).toBe(PAGE_COLUMN_MAX);
+  });
+
+  it("centres a wide page's content past 1200 plus its gutters", () => {
+    // (1376 - 1200) / 2 = 88; at 840 the 40 gutter, since 840 is under 1200 plus 80.
+    expect(pageSide(theme, 1376, PAGE_WIDE_MAX)).toBe(88);
+    expect(pageSide(theme, 840, PAGE_WIDE_MAX)).toBe(LG);
+    // The default max is still the one column: (1376 - 720) / 2 = 328.
+    expect(pageSide(theme, 1376)).toBe(328);
+  });
+
+  it.each([
+    [320, 1],
+    [MOBILE_WIDTH_STEPS.wide - 1, 1],
+    [MOBILE_WIDTH_STEPS.wide, 2],
+    [PAGE_GRID_THREE_FROM - 1, 2],
+    [PAGE_GRID_THREE_FROM, 3],
+    [1376, 3],
+  ])("a grid at %i points takes %i columns", (width, columns) => {
+    expect(gridColumnsFor(width)).toBe(columns);
+  });
+
+  it("never takes more columns than the grid allows", () => {
+    expect(gridColumnsFor(1376, 2)).toBe(2);
+    expect(gridColumnsFor(1376, 1)).toBe(1);
+    expect(gridColumnsFor(900, 3)).toBe(2);
+  });
+
+  it("spreads out only on a wide page at 840 or more", () => {
+    expect(pageLayoutFor("wide", 839, 59)).toEqual({ wide: false, contentWidth: 721, columns: 1 });
+    expect(pageLayoutFor("wide", 840, 40)).toEqual({ wide: true, contentWidth: 760, columns: 2 });
+    expect(pageLayoutFor("wide", 1024, 40)).toEqual({ wide: true, contentWidth: 944, columns: 3 });
+    expect(pageLayoutFor("column", 1376, 328)).toEqual({
+      wide: false,
+      contentWidth: 720,
+      columns: 1,
+    });
+  });
+
+  it("outside a page the layout is the phone's: one column", async () => {
+    const { result } = await renderHook(() => usePageLayout());
+    expect(result.current).toEqual({ wide: false, contentWidth: 0, columns: 1 });
+  });
+});
+
 /** `useWindowPageSides` in a window this wide with these side safe areas. */
 const sidesAt = async (width: number, left: number, right: number) => {
   // useWindowDimensions reads Dimensions, as TabBar's and KpiStrip's tests set it.
@@ -93,6 +149,21 @@ describe("useWindowPageSides", () => {
     expect(sides.left).toBe(84 + sides.side);
     expect(sides.right).toBe(sides.side);
     expect(1376 - sides.left - sides.right).toBe(PAGE_COLUMN_MAX);
+  });
+
+  it("lines up with a wide page's column, from 840 only", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1376, height: 1000, scale: 2, fontScale: 1 });
+    const wide = await renderHook(() => useWindowPageSides(theme, "wide"));
+    // (1376 - 1200) / 2 = 88 either side.
+    expect(wide.result.current).toEqual({ side: 88, left: 88, right: 88 });
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 839, height: 1000, scale: 2, fontScale: 1 });
+    const under = await renderHook(() => useWindowPageSides(theme, "wide"));
+    // Under 840 the 720 column: floor((839 - 720) / 2) = 59.
+    expect(under.result.current.side).toBe(59);
   });
 });
 

@@ -4,6 +4,7 @@ import { render, renderHook, screen, within } from "@testing-library/react-nativ
 import type { ReactElement, ReactNode } from "react";
 import { View } from "react-native";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
+import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { SheetModal } from "./SheetModal";
@@ -24,7 +25,28 @@ async function sheet(cover: ReactElement | null, visible = true) {
   );
 }
 
+/** Says whether what it is drawn in is laid out wide. */
+function WideProbe() {
+  return <Text testID="wide-probe">{String(usePageLayout().wide)}</Text>;
+}
+
 describe("SheetModal", () => {
+  it("lays out what it holds as one column, even over a wide page (tablet plan, piece 3)", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <PageLayoutContext.Provider value={pageLayoutFor("wide", 1376, 88)}>
+          <WideProbe />
+          <SheetModal visible presentationStyle="pageSheet" testID="probe-sheet">
+            <WideProbe />
+          </SheetModal>
+        </PageLayoutContext.Provider>
+      </ThemeProvider>,
+    );
+    const [page, sheetContent] = screen.getAllByTestId("wide-probe");
+    expect(page?.props.children).toBe("true");
+    expect(sheetContent?.props.children).toBe("false");
+  });
+
   it("with the app switcher cover on (SessionGate provides it on iOS only), draws the cover inside the sheet, over its page", async () => {
     await sheet(COVER);
     const modal = screen.getByTestId("probe-sheet");

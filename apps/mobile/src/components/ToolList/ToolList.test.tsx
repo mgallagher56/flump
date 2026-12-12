@@ -1,8 +1,9 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
+import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ToolList } from "./ToolList";
 import type { ToolListProps } from "./ToolList";
@@ -21,6 +22,22 @@ const at = (textScale: number) =>
       <ToolList {...toolListStates.one} />
     </ThemeProvider>,
   );
+
+const wide = (width: number) =>
+  render(
+    <ThemeProvider scheme="light">
+      <PageLayoutContext.Provider value={pageLayoutFor("wide", width, 40)}>
+        <ToolList {...toolListStates.all} />
+      </PageLayoutContext.Provider>
+    </ThemeProvider>,
+  );
+const rowSlugs = () =>
+  screen.getAllByTestId(/^tool-list-row-/).map((row) =>
+    within(row)
+      .getAllByRole("link")
+      .map((link) => stringProp(link, "testID")),
+  );
+const slugs = toolListStates.all.tools.map((tool) => `tool-list-${tool.slug}`);
 
 describe("ToolList", () => {
   it("lists every tool as one link, in the order given, named by its title and line", async () => {
@@ -120,6 +137,40 @@ describe("ToolList", () => {
       );
       expect(description.props.numberOfLines).toBeUndefined();
       expect(description.props.onTextLayout).toBeDefined();
+    });
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("puts each tool on a card of its own, two across as web's ToolsGrid, in the same order", async () => {
+      await wide(1376);
+      // Eight tools, two across even where three would fit: four full rows.
+      expect(rowSlugs()).toEqual([
+        slugs.slice(0, 2),
+        slugs.slice(2, 4),
+        slugs.slice(4, 6),
+        slugs.slice(6, 8),
+      ]);
+      expect(screen.getAllByRole("link").map((link) => stringProp(link, "testID"))).toEqual(slugs);
+    });
+
+    it("is the one card list under 840, as on a phone", async () => {
+      await wide(839);
+      expect(screen.queryAllByTestId(/^tool-list-row-/)).toHaveLength(0);
+      expect(screen.getAllByRole("link")).toHaveLength(8);
+    });
+
+    it("a tool card still opens its slug", async () => {
+      const onOpen = jest.fn();
+      await render(
+        <ThemeProvider scheme="light">
+          <PageLayoutContext.Provider value={pageLayoutFor("wide", 1024, 40)}>
+            <ToolList {...toolListStates.all} onOpen={onOpen} />
+          </PageLayoutContext.Provider>
+        </ThemeProvider>,
+      );
+      const [first] = toolListStates.all.tools;
+      await userEvent.setup().press(screen.getByTestId(`tool-list-${first?.slug}`));
+      expect(onOpen).toHaveBeenCalledWith(first?.slug);
     });
   });
 });

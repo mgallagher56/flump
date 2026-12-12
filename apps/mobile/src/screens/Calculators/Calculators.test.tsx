@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Text } from "../../components/Text/Text";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -14,6 +14,15 @@ async function show(onOpenTool = jest.fn()) {
   );
   return onOpenTool;
 }
+
+/** Lays the page out at a width, as the tablet does on first draw or a turn. */
+const layOut = async (width: number) =>
+  act(async () => {
+    await fireEvent(screen.getByTestId("calculators"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 1000 } },
+    });
+  });
+const rows = () => screen.queryAllByTestId(/^tool-list-row-/).length;
 
 describe("Calculators", () => {
   it("has web's line without 'No account needed', then the eight tools in web's order", async () => {
@@ -70,5 +79,19 @@ describe("Calculators", () => {
     await expectHoldsAtDoubleText(
       <Calculators signedOut onOpenTool={jest.fn()} footer={<Text>Sign in prompt</Text>} />,
     );
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("runs wide from 840, the tools two across in four rows, and is today's list under it", async () => {
+      await show();
+      await layOut(839);
+      expect(rows()).toBe(0);
+      await layOut(840);
+      expect(rows()).toBe(4);
+      // Three would fit from 1024, but web's grid keeps the eight tools two across.
+      await layOut(1376);
+      expect(rows()).toBe(4);
+      expect(screen.getAllByRole("link")).toHaveLength(8);
+    });
   });
 });

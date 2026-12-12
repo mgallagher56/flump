@@ -1,0 +1,98 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { useState } from "react";
+import { TextInput } from "react-native";
+import { stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
+import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
+import { SimulatorSplitLayout } from "./SimulatorSplitLayout";
+import type { SimulatorSplitLayoutProps } from "./SimulatorSplitLayout";
+import { simulatorSplitLayoutStates } from "./SimulatorSplitLayout.states";
+
+/** The split on a wide page this wide (the 40 gutter either side), or outside any page (null). */
+const tree = (props: SimulatorSplitLayoutProps, width: number | null) => {
+  const split = <SimulatorSplitLayout {...props} />;
+  return (
+    <ThemeProvider scheme="light">
+      {width === null ? (
+        split
+      ) : (
+        <PageLayoutContext.Provider value={pageLayoutFor("wide", width, 40)}>
+          {split}
+        </PageLayoutContext.Provider>
+      )}
+    </ThemeProvider>
+  );
+};
+
+const style = (id: string) => viewStyle(screen.getByTestId(id).props.style);
+
+/** The order a screen reader meets the two columns in: the tree's order. */
+const order = () =>
+  screen.getAllByTestId(/^simulator-split-(controls|results)$/).map((n) => stringProp(n, "testID"));
+
+/** A field holding its own words, as a tool's input does while it is typed in. */
+function Field() {
+  const [value, setValue] = useState("");
+  return <TextInput testID="field" value={value} onChangeText={setValue} />;
+}
+
+function Probe() {
+  return <Text testID="probe">{String(usePageLayout().wide)}</Text>;
+}
+
+describe("SimulatorSplitLayout", () => {
+  it("on a phone: the controls then the results in one column, 16 apart", async () => {
+    await render(tree(simulatorSplitLayoutStates.split, null));
+    expect(style("simulator-split")).toMatchObject({ gap: 16 });
+    expect(style("simulator-split").flexDirection).toBeUndefined();
+    expect(order()).toEqual(["simulator-split-controls", "simulator-split-results"]);
+  });
+
+  it("stays one column on a wide page under 840", async () => {
+    await render(tree(simulatorSplitLayoutStates.split, 839));
+    expect(style("simulator-split").flexDirection).toBeUndefined();
+  });
+
+  it("from 840 on a wide page: the controls in 5 twelfths, the results in 7, controls read first", async () => {
+    await render(tree(simulatorSplitLayoutStates.split, 840));
+    expect(style("simulator-split")).toMatchObject({
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 24,
+    });
+    expect(style("simulator-split-controls")).toMatchObject({ flexGrow: 5, flexBasis: 0 });
+    expect(style("simulator-split-results")).toMatchObject({ flexGrow: 7, flexBasis: 0 });
+    expect(order()).toEqual(["simulator-split-controls", "simulator-split-results"]);
+  });
+
+  it("with controlsSpan 4: 4 and 8 twelfths", async () => {
+    await render(tree(simulatorSplitLayoutStates.narrowControls, 1024));
+    expect(style("simulator-split-controls")).toMatchObject({ flexGrow: 4 });
+    expect(style("simulator-split-results")).toMatchObject({ flexGrow: 8 });
+  });
+
+  it("with no results the controls take the whole width", async () => {
+    await render(tree(simulatorSplitLayoutStates.controlsOnly, 1024));
+    expect(style("simulator-split").flexDirection).toBeUndefined();
+    expect(screen.queryByTestId("simulator-split-results")).toBeNull();
+  });
+
+  it("lays each column out as a phone page", async () => {
+    await render(tree({ controls: <Probe />, results: <Text>Outcome</Text> }, 1024));
+    expect(screen.getByTestId("probe").props.children).toBe("false");
+  });
+
+  it("keeps the inputs mounted, words and all, when the tablet turns across 840", async () => {
+    const props = { controls: <Field />, results: <Text>Outcome</Text> };
+    const { rerender } = await render(tree(props, 1024));
+    await fireEvent.changeText(screen.getByTestId("field"), "2000");
+    await rerender(tree(props, 760));
+    expect(style("simulator-split").flexDirection).toBeUndefined();
+    expect(screen.getByTestId("field").props.value).toBe("2000");
+    await rerender(tree(props, 1024));
+    expect(style("simulator-split").flexDirection).toBe("row");
+    expect(screen.getByTestId("field").props.value).toBe("2000");
+  });
+});

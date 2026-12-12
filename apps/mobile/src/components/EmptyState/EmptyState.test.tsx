@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { EmptyState } from "./EmptyState";
@@ -58,5 +59,17 @@ describe("EmptyState", () => {
 
   it.each(Object.entries(emptyStateStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<EmptyState {...props} />);
+  });
+
+  it("runs no wider than the page's one column, from the start, so a wide page reads the same", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <EmptyState {...emptyStateStates.noAction} testID="empty" />
+      </ThemeProvider>,
+    );
+    expect(viewStyle(screen.getByTestId("empty").props.style)).toMatchObject({
+      alignSelf: "stretch",
+      maxWidth: 720,
+    });
   });
 });
