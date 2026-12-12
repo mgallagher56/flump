@@ -43,11 +43,12 @@ describe("Sidebar", () => {
     // Accounts is current: no group holds it, so both groups start closed.
     expect(rowIds()).toEqual([
       "sidebar-row-home",
-      "sidebar-row-accounts",
       "sidebar-row-budget",
       "sidebar-row-takeHome",
       "sidebar-group-savingsAndPension",
       "sidebar-group-borrowing",
+      // Accounts sits with Settings, not among the areas (owner, 12 Dec 2026).
+      "sidebar-row-accounts",
       "sidebar-row-settings",
       "sidebar-row-connectAi",
       "sidebar-row-tools",
