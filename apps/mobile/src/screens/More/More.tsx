@@ -6,6 +6,7 @@ import { ListRow } from "../../components/ListRow/ListRow";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
 import { SIGN_OUT } from "../../copy/auth";
 import { appVersionLine, MORE_SETTINGS_HEADING, SEND_FEEDBACK } from "../../copy/navigation";
 import { SETTINGS } from "../../copy/settings";
@@ -47,8 +48,9 @@ const ROW_STAMP = { tone: "teal", size: 24 } as const;
  * `MobileNavDrawer` at 390): the person's Profile row at the top, the pages the person has switched
  * on (`pageSwitches.ts`, E12 S9) as labelled sections on one card, in web's groups and order (with
  * a single-page group shown as its own row with no heading); Settings, Connect AI and Calculators as
- * a compact set of tiles, two columns while two fit; Send feedback (web's avatar menu and footer
- * have it; it opens the in-app form) and Sign out apart at the foot, then the build's version.
+ * a compact set of tiles, two columns while two fit, then the colour theme switch; Send feedback
+ * (web's avatar menu and footer have it; it opens the in-app form) and Sign out apart at the foot,
+ * then the build's version.
  * Every row icon is a stamp. In a development build the device check, gallery and sign-in check
  * links sit at the foot (moved from Home in S5); `DevLinks` is stripped from a production export.
  */
@@ -162,6 +164,10 @@ export function More({
                 </Text>
               </Pressable>
             ))}
+          </View>
+          {/* The colour theme, here in the menu rather than in a strip over the page. */}
+          <View style={styles.theme}>
+            <ThemeSwitch testID="more-theme" />
           </View>
           <View style={styles.signOut}>
             <ListRow

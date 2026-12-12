@@ -19,8 +19,8 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
     },
-    // The bar's buttons, with the border under them: the page title sits below it on the canvas,
-    // as in the prototype's phone captures.
+    // The bar's buttons, at the top of the one band: no line between them and the title, so the
+    // header reads as one bar, not a strip of buttons stacked on a title bar.
     row: {
       flexDirection: "row",
       alignItems: "center",
@@ -28,8 +28,6 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       paddingLeft: theme.spacing["page.gutter.sm"],
       paddingRight: theme.spacing["1"],
       paddingVertical: theme.spacing["1"],
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.border,
     },
     // Back sits where the gutter would, at the start of the bar.
     rowWithBack: { paddingLeft: theme.spacing["1"] },
@@ -41,13 +39,16 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       marginTop: theme.spacing["4"],
       marginBottom: theme.spacing["2"],
     },
+    // Under the buttons the title sits close, in the same band; with no buttons it keeps the full
+    // space under the status bar.
+    titleBlockUnderButtons: { marginTop: theme.spacing["1"] },
     // With orbs the band is at least the orb group's height, so the orbs sit inside the header and
     // never hang over the rows scrolled under it; the clip keeps anything ornamental inside too.
     titleBlockWithOrbs: { minHeight: ORB_GROUP_BOX.height, overflow: "hidden" },
     // Web's title stops the orb group's width short of the edge (PageHeader.styles, 112px).
     titleBesideOrbs: { paddingRight: ORB_GROUP_BOX.width },
     // The glyph keeps this padding inside the button: at 200% text the icon fills 48 points, so the
-    // button grows rather than put the glyph against the screen edge (ThemeCycleButton matches).
+    // button grows rather than put the glyph against the screen edge (PauseMotionButton matches).
     menu: {
       alignItems: "center",
       justifyContent: "center",

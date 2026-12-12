@@ -9,14 +9,6 @@ import { THEME_KEY } from "./storageKeys";
 
 export type ThemePreference = "system" | "light" | "dark";
 
-/** The order web's one header button cycles through (`ThemeToggle`'s `cycle` variant). */
-export const THEME_CYCLE: ReadonlyArray<ThemePreference> = ["system", "light", "dark"];
-
-export function nextThemePreference(current: ThemePreference): ThemePreference {
-  const index = THEME_CYCLE.indexOf(current);
-  return THEME_CYCLE[(index + 1) % THEME_CYCLE.length] ?? "system";
-}
-
 /** The expo-secure-store calls this needs, so tests pass a memory store. */
 export interface SyncSecureStoreLike {
   getItem(key: string, options: { keychainAccessible: number }): string | null;

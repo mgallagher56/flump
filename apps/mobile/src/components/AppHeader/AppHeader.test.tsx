@@ -68,14 +68,14 @@ describe("AppHeader", () => {
   });
 
   it("every header button keeps its glyph off the screen edge by the same padding", async () => {
-    // Device check at 200% text: the icon grows to fill its 48 point button, so the theme button
+    // Device check at 200% text: the icon grows to fill its 48 point button, so the end button
     // sat against the right edge. Each button pads its glyph alike, and grows instead.
     await render(
       <ThemeProvider scheme="light">
         <AppHeader title="Pension" onBack={() => {}} onOpenMenu={() => {}} />
       </ThemeProvider>,
     );
-    for (const name of ["Back", "Open More", /Colour theme/]) {
+    for (const name of ["Back", "Open More"]) {
       const control = screen.getByRole("button", { name });
       expect(StyleSheet.flatten(control.props.style)).toMatchObject({
         padding: spacing["2"],
@@ -108,54 +108,40 @@ describe("AppHeader", () => {
     expect(screen.getByRole("button", { name: "Back" })).toBeOnTheScreen();
   });
 
-  it("has no menu button where there is nothing to open (More itself), only the theme button", async () => {
+  it("draws no button row where there is no button (More itself, a tab beside the tablet sidebar)", async () => {
+    // The strip above the title (12 December 2026): the row held only the theme button there.
     await render(
       <ThemeProvider scheme="light">
         <AppHeader title="More" />
       </ThemeProvider>,
     );
-    expect(screen.getAllByRole("button").map((b) => stringProp(b, "accessibilityLabel"))).toEqual([
-      "Colour theme: system. Change to light",
-    ]);
+    expect(screen.queryByTestId("header-bar")).toBeNull();
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.getByRole("header", { name: "More" })).toBeOnTheScreen();
   });
 
-  it("the theme button cycles the one stored choice: System, Light, Dark, then System", async () => {
-    jest.useRealTimers();
-    const user = userEvent.setup();
+  it("has no colour theme button: the choice is in the menu and on This phone", async () => {
     await render(
       <ThemeProvider store={memoryThemePreferenceStore("system")}>
-        <AppHeader title="Home" onOpenMenu={jest.fn()} />
+        <AppHeader title="Pension" onBack={() => {}} onOpenMenu={() => {}} />
       </ThemeProvider>,
     );
-    const labels: Array<string> = [];
-    for (let i = 0; i < 4; i += 1) {
-      const button = screen.getByTestId("header-theme");
-      labels.push(button.props.accessibilityLabel);
-      await user.press(button);
-    }
-    expect(labels).toEqual([
-      "Colour theme: system. Change to light",
-      "Colour theme: light. Change to dark",
-      "Colour theme: dark. Change to system",
-      "Colour theme: system. Change to light",
+    expect(screen.getAllByRole("button").map((b) => stringProp(b, "accessibilityLabel"))).toEqual([
+      "Back",
+      "Open More",
     ]);
-    // Four presses left it on Light; one more chooses Dark, and the header draws in it.
-    await user.press(screen.getByTestId("header-theme"));
-    const bar = StyleSheet.flatten(
-      (screen.toJSON() as unknown as { props: { style: ViewStyle } }).props.style,
-    );
-    expect(bar?.backgroundColor).toBe(dark.colors["surface.canvas"]);
+    expect(screen.queryByLabelText(/Colour theme/)).toBeNull();
   });
 
   it.each([
     ["light", light],
     ["dark", dark],
   ] as const)(
-    "%s: sits on the canvas with a border under the buttons, the title below it",
+    "%s: one band on the canvas with one line at its foot, none between the buttons and the title",
     async (scheme, set) => {
       await render(
         <ThemeProvider scheme={scheme}>
-          <AppHeader title="Home" />
+          <AppHeader title="Home" onOpenMenu={() => {}} />
         </ThemeProvider>,
       );
       const bar = StyleSheet.flatten(
@@ -167,11 +153,11 @@ describe("AppHeader", () => {
         borderBottomWidth: 1,
         borderBottomColor: set.colors.border,
       });
-      expect(StyleSheet.flatten(screen.getByTestId("header-bar").props.style)).toMatchObject({
-        borderBottomWidth: 1,
-        borderBottomColor: set.colors.border,
-      });
-      // The title is outside the bordered row, so the border runs between the buttons and it.
+      // No second line under the buttons: two lines drew a strip of buttons over a title bar.
+      expect(
+        StyleSheet.flatten(screen.getByTestId("header-bar").props.style).borderBottomWidth,
+      ).toBeUndefined();
+      // The title is below the buttons' row, in the same band.
       expect(within(screen.getByTestId("header-bar")).queryByRole("header")).toBeNull();
       expect(screen.getByRole("header", { name: "Home" })).toBeOnTheScreen();
     },
@@ -293,7 +279,7 @@ describe("AppHeader", () => {
       const controls = within(bar)
         .getAllByRole(/button|togglebutton/)
         .map((control) => stringProp(control, "testID"));
-      expect(controls).toEqual(["header-pause-motion", "header-theme", "header-menu"]);
+      expect(controls).toEqual(["header-pause-motion", "header-menu"]);
       expect(pause()?.props.accessibilityState).toMatchObject({ checked: false });
       await userEvent.setup().press(screen.getByRole("togglebutton", { name: "Pause motion" }));
       expect(store.read()).toBe(true);
