@@ -1,9 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
-import type { CanActivate, ExecutionContext } from "@nestjs/common";
-
 /**
  * Bank connection access (E19 D3-B). One switch, off for everyone except allowlisted owner
- * accounts. Reading and disconnecting existing connections is never gated.
+ * accounts. Reading and disconnecting existing connections is never gated. Since the rollout
+ * flags (12 Dec 2026) this switch is the ceiling over the `bankSync` flag, which gates connect
+ * and refresh through the API manifest (features/env-ceilings.ts).
  *
  * - `BANK_CONNECTIONS_ALLOWED_USER_IDS`: comma-separated WorkOS user ids that may connect.
  * - `BANK_CONNECTIONS_ENABLED=true`: open to every signed-in user. Defaults to off in
@@ -29,19 +28,4 @@ export function isBankConnectionAllowed(
     return false;
   }
   return env.NODE_ENV !== "production";
-}
-
-@Injectable()
-export class BankConnectionsEnabledGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest();
-    if (isBankConnectionAllowed(process.env, request.user?.id)) {
-      return true;
-    }
-    throw new NotFoundException({
-      statusCode: 404,
-      error: "feature_disabled",
-      message: "Bank connections are not available for this account.",
-    });
-  }
 }

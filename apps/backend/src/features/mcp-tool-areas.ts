@@ -1,0 +1,42 @@
+import type { FeatureKey } from "@flump/api-contract";
+
+/**
+ * The AI connection tools that belong to one area, by tool name. While that area is off for the
+ * caller, the tool is not registered on their MCP server: it is missing from tools/list and the
+ * schema resource, and stage_changes refuses the kinds it hides. A tool not listed here reads
+ * across areas (the snapshot, accounts, balances, the profile and plan, the tax year position),
+ * like the shared web reads that carry no flag, and stays while Connect AI is on.
+ */
+export const MCP_TOOL_AREAS = {
+  get_budget_summary: "budget",
+  list_budget_entries: "budget",
+  list_tax_records: "selfAssessment",
+  list_work_log: "workLog",
+  list_invoices: "workLog",
+  get_retirement_picture: "retirement",
+  simulate_retirement: "retirement",
+  list_savings_goals: "savingsGoals",
+  get_debt_overview: "debt",
+  simulate_debt_payoff: "debt",
+  compare_mortgage_overpay_vs_invest: "mortgage",
+  get_balance_history: "netWorthHistory",
+  stage_import: "imports",
+  get_import_status: "imports",
+  stage_changes: "imports",
+} as const satisfies Readonly<Record<string, FeatureKey>>;
+
+const AREA_BY_TOOL = new Map<string, FeatureKey>(Object.entries(MCP_TOOL_AREAS));
+
+/** The area a tool belongs to, or undefined for a tool that reads across areas. */
+export function mcpToolArea(toolName: string): FeatureKey | undefined {
+  return AREA_BY_TOOL.get(toolName);
+}
+
+/** The tool filter for a caller whose areas on are `enabled`. */
+export function mcpToolFilter(enabled: ReadonlyArray<FeatureKey>): (toolName: string) => boolean {
+  const on = new Set(enabled);
+  return (toolName) => {
+    const area = mcpToolArea(toolName);
+    return area === undefined || on.has(area);
+  };
+}

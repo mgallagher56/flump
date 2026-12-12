@@ -10,10 +10,11 @@ import { grantConsent, withdrawConsent } from "../../audit/consents";
 import { AUTH_GATE } from "../../auth/auth-gate";
 import type { AuthGate } from "../../auth/auth-gate";
 import { isBetaUserIdAllowedByEnv } from "../../auth/beta-access";
-import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
+import { readMcpAccessConfig } from "../../auth/mcp-access";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, PageRequest } from "../../contract/pagination";
 import { McpToken } from "../../entities/mcp-token.entity";
+import { FeatureStatesService } from "../../features/feature-states.service";
 
 const PAT_EXPIRY_DAYS = [7, 30, 90, 365] as const;
 const DEFAULT_PAT_EXPIRY_DAYS = 90;
@@ -33,6 +34,7 @@ export class McpTokenService implements McpTokenStoreAdapter {
     @InjectRepository(McpToken)
     private readonly mcpTokenRepository: McpTokenRepo,
     @Inject(AUTH_GATE) private readonly gate: AuthGate,
+    private readonly features: FeatureStatesService,
   ) {}
 
   // --- McpTokenStoreAdapter implementation ---
@@ -42,15 +44,15 @@ export class McpTokenService implements McpTokenStoreAdapter {
     if (!found) {
       return null;
     }
-    // E29-T8: a token is unusable while the kill switch is on, or when its owner is not on the MCP
-    // allowlist and MCP is not open. Listing and revoking tokens is not gated by the MCP
-    // allowlist so users can revoke during an outage (those routes sit behind AuthGuard).
-    const access = readMcpAccessConfig(process.env);
-    if (!access.enabled) {
+    // E29-T8: a token is unusable while the kill switch is on, or while the connectAi rollout flag
+    // is off for its owner (its ceiling is the MCP allowlist, features/env-ceilings.ts). Listing
+    // and revoking tokens is not gated so users can revoke during an outage (those routes sit
+    // behind AuthGuard).
+    if (!readMcpAccessConfig(process.env).enabled) {
       return null;
     }
-    if (!isMcpUserAllowed(access, found.userId)) {
-      this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=mcp_allowlist`);
+    if (!(await this.features.isEnabled("connectAi", found.userId))) {
+      this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=connect_ai_off`);
       return null;
     }
     // The membership and the terms are asked of the AuthGate together: one round trip after the

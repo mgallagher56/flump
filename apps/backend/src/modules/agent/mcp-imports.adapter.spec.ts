@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RateLimitStore } from "../../security/rate-limit.store";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import type { ImportBatchView } from "../imports/imports.service";
 import { retirementPlanHandler } from "../retirement/retirement-plan-change.handler";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
@@ -91,7 +92,7 @@ const make = () => {
   };
   const store = new RateLimitStore();
   return {
-    adapter: new McpImportsAdapter(imports as never, store),
+    adapter: new McpImportsAdapter(imports as never, store, ALL_AREAS_ON),
     imports,
     store,
   };

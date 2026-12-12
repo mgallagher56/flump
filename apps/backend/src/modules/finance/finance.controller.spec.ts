@@ -2,6 +2,7 @@ import type { CreateAccountRequest, SaveHomePairRequest } from "@flump/api-contr
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../entities/account.entity";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository, fakeListQueryBuilder } from "../../testing/in-memory-repository";
 import { withManager } from "../../testing/with-manager";
@@ -36,7 +37,7 @@ const createScopedController = () => {
     { get: vi.fn() },
   );
   return {
-    controller: new FinanceController(service),
+    controller: new FinanceController(service, ALL_AREAS_ON),
     accountRepo,
     accountDetailRepo,
     transactionRepo,
@@ -139,7 +140,7 @@ const createMocks = () => {
     mockConfig,
   );
 
-  const controller = new FinanceController(service);
+  const controller = new FinanceController(service, ALL_AREAS_ON);
 
   return {
     controller,
@@ -297,7 +298,10 @@ describe("FinanceController & FinanceService", () => {
       deleteAccount: vi.fn().mockResolvedValue({ success: true }),
     };
 
-    const controller = new FinanceController(mockFinanceService as unknown as FinanceService);
+    const controller = new FinanceController(
+      mockFinanceService as unknown as FinanceService,
+      ALL_AREAS_ON,
+    );
 
     const userReq = { user: { id: "user-123" } };
     // Responses never carry the owner id (BE-09, audit L3).

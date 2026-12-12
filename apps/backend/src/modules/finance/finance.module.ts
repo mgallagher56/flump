@@ -6,6 +6,7 @@ import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { FeaturesModule } from "../../features/features.module";
 import { BankingModule } from "../banking/banking.module";
 import { AccountGoalService } from "./account-goal.service";
 import { AccountIntakeService } from "./account-intake.service";
@@ -24,6 +25,7 @@ import { FinanceService } from "./finance.service";
       UserProfile,
     ]),
     BankingModule,
+    FeaturesModule,
   ],
   controllers: [FinanceController],
   providers: [AccountIntakeService, AccountGoalService, FinanceService],

@@ -5,6 +5,7 @@ import { DataSource } from "typeorm";
 import { z } from "zod";
 import { isBetaAdmin } from "../auth/beta-access";
 import { parseRows } from "../common/parse-rows";
+import { envAllows } from "./env-ceilings";
 import { featuresOnFor, isOnFor, stateOf } from "./feature-flags";
 
 /**
@@ -39,14 +40,19 @@ export class FeatureStatesService {
     this.cached = null;
   }
 
-  /** The areas on for this caller, in `FEATURE_KEYS` order. */
+  /**
+   * The areas on for this caller, in `FEATURE_KEYS` order: the flag allows it and so does the
+   * area's older switch, if it has one (env-ceilings.ts).
+   */
   async enabledFor(userId: string): Promise<Array<FeatureKey>> {
-    return featuresOnFor(await this.saved(), isBetaAdmin(process.env, userId));
+    const flagged = featuresOnFor(await this.saved(), isBetaAdmin(process.env, userId));
+    return flagged.filter((key) => envAllows(key, process.env, userId));
   }
 
-  /** Whether one area is on for this caller. */
+  /** Whether one area is on for this caller, by the same two rules as `enabledFor`. */
   async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
-    return isOnFor(stateOf(key, await this.saved()), isBetaAdmin(process.env, userId));
+    const flagged = isOnFor(stateOf(key, await this.saved()), isBetaAdmin(process.env, userId));
+    return flagged && envAllows(key, process.env, userId);
   }
 
   /**

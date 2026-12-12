@@ -19,7 +19,7 @@ import {
 import type { Request, Response } from "express";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
-import { McpAllowlistGuard, McpKillSwitchGuard } from "../../auth/mcp-access";
+import { McpKillSwitchGuard } from "../../auth/mcp-access";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { AgentAuditService } from "./agent-audit.service";
@@ -111,7 +111,7 @@ export class McpController {
   @Post("mcp-tokens")
   @HttpCode(201)
   @RateLimit("tokenMint")
-  @UseGuards(McpKillSwitchGuard, AuthGuard, McpAllowlistGuard)
+  @UseGuards(McpKillSwitchGuard, AuthGuard)
   async createToken(@Req() req: AuthenticatedRequest, @Body() body: CreateMcpTokenRequest) {
     return this.tokenService.createPatToken(req.user.id, body.name, {
       expiryDays: body.expiryDays,
@@ -162,7 +162,7 @@ export class McpController {
    */
   @Get("mcp-tokens/context-pack")
   @HttpCode(200)
-  @UseGuards(McpKillSwitchGuard, AuthGuard, McpAllowlistGuard)
+  @UseGuards(McpKillSwitchGuard, AuthGuard)
   async getContextPack(@Req() req: AuthenticatedRequest, @Query("anonymize") anonymize?: string) {
     const shouldAnonymize = anonymize !== "false";
     return this.mcpService.getContextPack(req.user.id, shouldAnonymize);

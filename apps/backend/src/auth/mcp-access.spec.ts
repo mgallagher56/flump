@@ -1,9 +1,8 @@
-import { NotFoundException, ServiceUnavailableException } from "@nestjs/common";
+import { ServiceUnavailableException } from "@nestjs/common";
 import type { ExecutionContext } from "@nestjs/common";
 import { describe, expect, it } from "vite-plus/test";
 import {
   isMcpUserAllowed,
-  McpAllowlistGuard,
   McpKillSwitchGuard,
   mcpAllowedOriginsBootWarning,
   mcpOpenAccessBootWarning,
@@ -106,18 +105,6 @@ describe("guards", () => {
       process.env = original;
     }
   });
-
-  it("allowlist guard answers 404 feature_disabled for others in production", () => {
-    set({ NODE_ENV: "production", MCP_ALLOWED_USER_IDS: "owner", MCP_OPEN_ACCESS: "" });
-    try {
-      expect(new McpAllowlistGuard().canActivate(ctx({ id: "owner" }))).toBe(true);
-      expect(() => new McpAllowlistGuard().canActivate(ctx({ id: "friend" }))).toThrow(
-        NotFoundException,
-      );
-    } finally {
-      process.env = original;
-    }
-  });
 });
 
 describe("mcpAllowedOriginsBootWarning", () => {
@@ -151,22 +138,5 @@ describe("mcpAllowedOriginsBootWarning", () => {
     expect(w).toMatch(
       /^MCP_ALLOWED_ORIGINS has invalid entries \(ftp:\/\/files\.example, https:\/\/a\.example\/app, xhttps:\/\/b\.example\);/,
     );
-  });
-});
-
-describe("McpAllowlistGuard without a signed-in user", () => {
-  it("answers 404 rather than failing when request.user is missing", () => {
-    const original = process.env;
-    process.env = {
-      ...original,
-      NODE_ENV: "production",
-      MCP_ALLOWED_USER_IDS: "owner",
-      MCP_OPEN_ACCESS: "",
-    };
-    try {
-      expect(() => new McpAllowlistGuard().canActivate(ctx())).toThrow(NotFoundException);
-    } finally {
-      process.env = original;
-    }
   });
 });
