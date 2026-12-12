@@ -50,6 +50,8 @@ export const CONNECT_AI_ROUTE = "/app/settings?tab=connect-ai";
 
 /** Your accounts: the balances every area draws on, reached from Home, the header and the drawer. */
 export const ACCOUNTS_ROUTE = "/app/accounts";
+/** The accounts list's action, which saves every account form: for areas that add in place. */
+export const ACCOUNTS_ACTION = `${ACCOUNTS_ROUTE}?index`;
 
 /**
  * The rows under the pages in the phone drawer, signed in: Your accounts (shared data, not an area,
@@ -206,7 +208,7 @@ export function filterNavRoutes(
     )
     .filter((item) => (item.children ? item.children.length > 0 : isItemVisible(item)))
     .map((item) => {
-      if (!item.children || item.children.length !== 1) {
+      if (item.children?.length !== 1) {
         return item;
       }
       const [only] = item.children;
