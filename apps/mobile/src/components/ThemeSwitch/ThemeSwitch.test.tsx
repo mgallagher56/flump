@@ -1,9 +1,9 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -12,6 +12,14 @@ import { themeSwitchStates } from "./ThemeSwitch.states";
 const HIDDEN = { includeHiddenElements: true } as const;
 
 const radios = () => screen.getAllByRole("radio");
+
+const checked = () =>
+  radios()
+    .filter((r) => r.props.accessibilityState.checked)
+    .map((r) => stringProp(r, "accessibilityLabel"));
+
+const segmentStyle = (id: string) =>
+  viewStyle(screen.getByTestId(`theme-switch-${id}`).props.style);
 
 describe("ThemeSwitch", () => {
   beforeEach(() => jest.useRealTimers());
@@ -59,18 +67,11 @@ describe("ThemeSwitch", () => {
         <ThemeSwitch />
       </ThemeProvider>,
     );
-    const checked = () =>
-      radios()
-        .filter((r) => r.props.accessibilityState.checked)
-        .map((r) => stringProp(r, "accessibilityLabel"));
     expect(checked()).toEqual(["Light theme"]);
     await userEvent.setup().press(screen.getByRole("radio", { name: "Dark theme" }));
     expect(checked()).toEqual(["Dark theme"]);
     expect(store.read()).toBe("dark");
-    const chosen = StyleSheet.flatten(
-      screen.getByTestId("theme-switch-dark").props.style,
-    ) as ViewStyle;
-    expect(chosen.backgroundColor).toBe(dark.colors["surface.card"]);
+    expect(segmentStyle("dark").backgroundColor).toBe(dark.colors["surface.card"]);
     await view.unmount();
   });
 
@@ -93,10 +94,8 @@ describe("ThemeSwitch", () => {
         <ThemeSwitch />
       </ThemeProvider>,
     );
-    const style = (id: string) =>
-      StyleSheet.flatten(screen.getByTestId(`theme-switch-${id}`).props.style) as ViewStyle;
-    expect(style("system").backgroundColor).toBe(light.colors["surface.card"]);
-    expect(style("light").backgroundColor).toBeUndefined();
+    expect(segmentStyle("system").backgroundColor).toBe(light.colors["surface.card"]);
+    expect(segmentStyle("light").backgroundColor).toBeUndefined();
   });
 
   it.each(Object.entries(themeSwitchStates))("%s holds at 200%% text", async (_name, props) => {
