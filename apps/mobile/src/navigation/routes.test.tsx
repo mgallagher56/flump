@@ -1,5 +1,5 @@
 import { selectPayPage } from "@flump/finance-engine/pay";
-import { userEvent } from "@testing-library/react-native";
+import { userEvent, within } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { act, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
 import { DeviceEventEmitter, Dimensions, Linking } from "react-native";
@@ -1439,6 +1439,9 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
   });
 });
 
+/** Settings' detail pane showing this page, beside the list on a wide page. */
+const settingsPane = (key: string) => within(screen.getByTestId(`settings-pane-${key}`));
+
 /** Sets the window's size and tells the app, as a turn or a Split View resize does. */
 function windowOf(width: number, height: number) {
   const size = { width, height, scale: 2, fontScale: 1 };
@@ -1724,5 +1727,67 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await userEvent.setup().press(tab("More"));
     expect(router.getPathname()).toBe("/more");
     expect(await screen.findByTestId("more-groups")).toBeOnTheScreen();
+  });
+
+  describe("Settings as list and detail (tablet plan, piece 3)", () => {
+    it("the list sits beside Profile; a row picks its page in place and the path stays /settings", async () => {
+      const { router } = await openApp("/settings");
+      expect(await screen.findByTestId("settings-list-detail")).toBeOnTheScreen();
+      expect(await settingsPane("profile").findByTestId("profile-money-basics")).toBeOnTheScreen();
+      // Beside the list, Profile has no link back to it.
+      expect(screen.queryByTestId("profile-open-settings")).toBeNull();
+      expect(screen.getByRole("button", { name: "Profile" })).toBeSelected();
+      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
+      expect(router.getPathname()).toBe("/settings");
+      expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
+      expect(await settingsPane("security").findByTestId("settings-security")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Security" })).toBeSelected();
+      expect(screen.getByTestId("sidebar-row-settings")).toBeSelected();
+    });
+
+    it("flump://settings/security still opens its own page", async () => {
+      const { router } = await openApp("/settings/security");
+      expect(await screen.findByTestId("settings-security")).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/settings/security");
+      expect(screen.queryByTestId("settings-list-detail")).toBeNull();
+    });
+
+    it("a page opened from a pane goes on top; Back returns to the list with that pane", async () => {
+      const { router } = await openApp("/settings");
+      await screen.findByTestId("settings-list-detail");
+      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
+      await userEvent
+        .setup()
+        .press(await settingsPane("security").findByRole("link", { name: "Connect AI" }));
+      expect(router.getPathname()).toBe("/page/connectAi");
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/settings");
+      expect(settingsPane("security").getByTestId("settings-security")).toBeOnTheScreen();
+    });
+
+    it("turned to portrait with a page picked, that page opens on its own, with Back to the list", async () => {
+      const { router } = await openApp("/settings");
+      await screen.findByTestId("settings-list-detail");
+      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
+      await act(async () => windowOf(820, 1180));
+      await waitFor(() => expect(router.getPathname()).toBe("/settings/security"));
+      expect(appStack(router)).toEqual(["(tabs)", "settings/index", "settings/security"]);
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/settings");
+      expect(screen.queryByTestId("settings-list-detail")).toBeNull();
+      expect(screen.getByRole("link", { name: "Security" })).toBeOnTheScreen();
+    });
+
+    it("turned to portrait under a page pushed from a pane, that page stays on top", async () => {
+      const { router } = await openApp("/settings");
+      await screen.findByTestId("settings-list-detail");
+      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
+      await userEvent
+        .setup()
+        .press(await settingsPane("security").findByRole("link", { name: "Connect AI" }));
+      await act(async () => windowOf(820, 1180));
+      expect(router.getPathname()).toBe("/page/connectAi");
+      expect(appStack(router)).toEqual(["(tabs)", "settings/index", "page/[key]"]);
+    });
   });
 });

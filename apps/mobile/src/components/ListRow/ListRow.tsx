@@ -24,6 +24,11 @@ export interface ListRowProps {
   accessibilityRole?: "link" | "button";
   /** The name a screen reader reads, where the label alone says too little ("Profile, Sam Taylor"). */
   accessibilityLabel?: string;
+  /**
+   * In a list that picks what a pane beside it shows (`ListDetailLayout`): true marks the row shown
+   * and a screen reader says it is selected. Left out, the row is a plain row.
+   */
+  selected?: boolean;
   testID?: string;
 }
 
@@ -41,6 +46,7 @@ export function ListRow({
   onPress,
   accessibilityRole = "link",
   accessibilityLabel,
+  selected,
   testID,
 }: ListRowProps) {
   const theme = useTheme();
@@ -67,11 +73,12 @@ export function ListRow({
     <Pressable
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       testID={testID}
       style={({ pressed }) => [
         styles.row,
         stacked ? styles.rowStacked : null,
-        pressed ? styles.pressed : null,
+        selected ? styles.selected : pressed ? styles.pressed : null,
       ]}
       onPress={onPress}
     >
@@ -83,14 +90,14 @@ export function ListRow({
               {trailing}
             </View>
           ) : null}
-          <Text style={styles.labelStacked} wholeWords>
+          <Text style={[styles.labelStacked, selected ? styles.labelSelected : null]} wholeWords>
             {label}
           </Text>
         </>
       ) : (
         <>
           {leading}
-          <Text style={styles.label} wholeWords>
+          <Text style={[styles.label, selected ? styles.labelSelected : null]} wholeWords>
             {label}
           </Text>
           {trailing}

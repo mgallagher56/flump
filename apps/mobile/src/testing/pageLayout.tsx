@@ -4,7 +4,7 @@
  */
 import { screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
+import type { ViewStyle } from "react-native";
 import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../theme/pageColumn";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { isStyle, viewStyle } from "./styles";

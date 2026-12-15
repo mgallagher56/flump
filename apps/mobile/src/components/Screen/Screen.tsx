@@ -44,6 +44,7 @@ import { claimWideRoute } from "../../navigation/routeColumn";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import {
   PageAreaWidthContext,
+  PAGE_COLUMN_MAX,
   pageColumnMax,
   pageLayoutFor,
   PageLayoutContext,
@@ -115,6 +116,12 @@ export interface ScreenProps {
    * and always in a sheet, it is the one column of at most 720 like any other page.
    */
   column?: PageColumn;
+  /**
+   * With `column="wide"`, once the page is wide its content fills the page and does not scroll:
+   * the page holds panes that scroll themselves (`ListDetailLayout`). Under 840 it scrolls as any
+   * other page.
+   */
+  fillWhenWide?: boolean;
   testID?: string;
 }
 
@@ -126,6 +133,27 @@ const ALL_EDGES: ReadonlyArray<Edge> = ["top", "right", "bottom", "left"];
  * behind the sheet neither pads nor scrolls for a field typed in the sheet. Returns the release.
  */
 const KeyboardClaim = createContext<(() => () => void) | null>(null);
+
+/**
+ * What already sits under a page's content and so under the keyboard too (the tab bar, or the
+ * bottom safe area the page pads), for a pane in it, whose bottom is the page's.
+ */
+const PageBelow = createContext(0);
+
+/** True inside a detail pane (`ScreenPane`). */
+const PaneContext = createContext(false);
+
+/**
+ * The detail pane of a list and detail page (`ListDetailLayout`): a `Screen` inside it is a pane of
+ * the page around it, not a page of its own. It pads no safe-area edge and no gutter (the page
+ * already does), never goes wide nor publishes a column for its route, draws no scrolling title,
+ * and still makes room for the keyboard over the page's bottom, so a low field scrolls above it.
+ */
+export function ScreenPane({ children }: { children: ReactNode }) {
+  return <PaneContext.Provider value>{children}</PaneContext.Provider>;
+}
+
+const NO_EDGES: ReadonlyArray<Edge> = [];
 
 /** Where the page is scrolled, read now or followed as it changes; for the sticky slot. */
 interface ScrollFollower {
@@ -250,6 +278,7 @@ export function Screen({
   stickyHeaderPinned = false,
   sheet = false,
   column = "column",
+  fillWhenWide = false,
   testID,
 }: ScreenProps) {
   const theme = useTheme();
@@ -266,6 +295,8 @@ export function Screen({
   }, []);
   // A sheet's Screen inside this one handles the keyboard itself while it is shown.
   const claimAround = useContext(KeyboardClaim);
+  const pane = useContext(PaneContext);
+  const belowAround = useContext(PageBelow);
   // The tab bar under a tab page. A sheet is its own window over the tab bar, so not below it.
   const tabBarAround = useContext(BottomTabBarHeightContext);
   // Beside the tablet sidebar the tabs draw no bar and report 0: nothing under the page holds the
@@ -276,8 +307,9 @@ export function Screen({
   // inset again: a blank strip above the bar (phone look, PR 1195: Work log as a tab). A page that
   // is both a tab and a pushed page (`useOnBarTab`) passes its edges once; the bar decides.
   const withBar = useMemo(
-    () => (tabBar === undefined ? edges : edges.filter((edge) => edge !== "bottom")),
-    [tabBar, edges],
+    () =>
+      pane ? NO_EDGES : tabBar === undefined ? edges : edges.filter((edge) => edge !== "bottom"),
+    [pane, tabBar, edges],
   );
   const overlayEdges = useMemo(() => withBar.filter((edge) => edge !== "top"), [withBar]);
   const statusBarTop = sheet && Platform.OS === "android" && edges.includes("top");
@@ -291,11 +323,15 @@ export function Screen({
   const paddedSides =
     (pageEdges.includes("left") ? (insets?.left ?? 0) : 0) +
     (pageEdges.includes("right") ? (insets?.right ?? 0) : 0);
-  const width = Math.max(0, (laidOutWidth ?? (sheet ? 0 : areaWidth)) - paddedSides);
-  // A sheet (or a Screen inside another, which is a sheet's page) is narrower than the page under
-  // it and never goes wide.
+  const width = Math.max(0, (laidOutWidth ?? (sheet || pane ? 0 : areaWidth)) - paddedSides);
+  // A sheet (or a Screen inside another, which is a sheet's page or a pane) is narrower than the
+  // page under it and never goes wide.
   const ownColumn: PageColumn = sheet || claimAround ? "column" : column;
-  const side = pageSide(theme, width, pageColumnMax(ownColumn, width));
+  // A pane keeps no gutter of its own (the page's is around it): its content runs the pane's
+  // width, at most one column of 720 in its middle.
+  const side = pane
+    ? Math.max(0, Math.ceil((width - PAGE_COLUMN_MAX) / 2))
+    : pageSide(theme, width, pageColumnMax(ownColumn, width));
   const layout = useMemo(() => pageLayoutFor(ownColumn, width, side), [ownColumn, width, side]);
   // A page whose own layout came out wide claims its route before it is drawn, with the side it
   // worked out, so the header above takes the same room in the same frame (never deciding "wide"
@@ -311,14 +347,20 @@ export function Screen({
     return claimWideRoute(routeKey, wideSide);
   }, [routeKey, wideSide]);
   const styles = useMemo(() => createStyles(theme, side), [theme, side]);
+  // A wide page of panes fills the page; the panes scroll, and keep the page's top space themselves.
+  const fills = fillWhenWide && layout.wide;
+  const scrolls = scroll && !fills;
   // Under a held header the page's top space is already above the header: the content starts
   // the same gap below the header's rule as the header ends above it, not the page's top again.
   const content = [
     styles.content,
     centred ? styles.centred : null,
     header ? styles.underHeader : null,
+    fills ? styles.fill : null,
   ];
-  const scrollingTitle = useScrollingTitle();
+  // A pane is part of its page, whose title is already drawn.
+  const routeTitle = useScrollingTitle();
+  const scrollingTitle = pane ? null : routeTitle;
   const titleNode = scrollingTitle ? (
     <Text accessibilityRole="header" textStyle="pageTitle" wholeWords testID="page-title">
       {scrollingTitle}
@@ -400,10 +442,11 @@ export function Screen({
   // Android's sheet window is told nothing of the safe area (see `sheet`), so it pads no bottom
   // inset under its content: the whole keyboard covers it.
   const padsBottom = pageEdges.includes("bottom") && !(sheet && Platform.OS === "android");
-  const below = tabBar ?? (padsBottom ? bottomInset : 0);
+  // A pane's bottom is its page's: what sits under the page sits under the pane.
+  const below = pane ? belowAround : (tabBar ?? (padsBottom ? bottomInset : 0));
   const overlap = Math.max(0, keyboard - below);
   // Every scrolling page makes room for the keyboard while it is open, form or not.
-  const room = (keyboardAware || scroll) && claims === 0 ? overlap : 0;
+  const room = (keyboardAware || scrolls) && claims === 0 ? overlap : 0;
   const [overlayHeight, setOverlayHeight] = useState(0);
   useEffect(() => {
     if (!overlay) {
@@ -414,7 +457,8 @@ export function Screen({
   // The quick actions plus floats over the bottom of a tab or stacked page: room below the content
   // lets the last row scroll clear of it. A sheet is its own window, with no plus over it.
   const quickActionsAround = useContext(QuickActionsRoomContext);
-  const quickActionsRoom = sheet || claimAround ? 0 : quickActionsAround;
+  // A pane runs to the bottom of its page, under the plus too.
+  const quickActionsRoom = sheet || (claimAround && !pane) ? 0 : quickActionsAround;
   const viewport = useRef(0);
   const margin = theme.spacing["density.gap"];
   // While pinned, the header covers the top of the scroll area once stuck: its backdrop, from the
@@ -592,7 +636,7 @@ export function Screen({
     },
     onContentSizeChange: keyboardAware || room > 0 ? () => showFocusedField() : undefined,
   };
-  const page = scroll ? (
+  const page = scrolls ? (
     <StickyPinnedContext.Provider value={sticky}>
       <ScrollView
         ref={setScroller}
@@ -655,13 +699,18 @@ export function Screen({
           </View>
         ) : null}
         <KeyboardClaim.Provider value={claim}>
-          {keyboardAware || scroll ? (
-            <ScrollFieldIntoView.Provider value={showFocusedField}>
-              {page}
-            </ScrollFieldIntoView.Provider>
-          ) : (
-            page
-          )}
+          {/* Only the Screen right inside a pane is one: a sheet opened from it is its own page. */}
+          <PaneContext.Provider value={false}>
+            <PageBelow.Provider value={below}>
+              {keyboardAware || scrolls ? (
+                <ScrollFieldIntoView.Provider value={showFocusedField}>
+                  {page}
+                </ScrollFieldIntoView.Provider>
+              ) : (
+                page
+              )}
+            </PageBelow.Provider>
+          </PaneContext.Provider>
         </KeyboardClaim.Provider>
       </PageLayoutContext.Provider>
       {overlay ? (

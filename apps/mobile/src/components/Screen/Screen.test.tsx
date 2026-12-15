@@ -19,6 +19,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
 import { QuickActionsRoomContext } from "../../navigation/pageActions";
 import { useRouteWideSide } from "../../navigation/routeColumn";
+import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
@@ -27,7 +28,7 @@ import { usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { FormField } from "../FormField/FormField";
 import { Text } from "../Text/Text";
-import { Screen } from "./Screen";
+import { Screen, ScreenPane } from "./Screen";
 import type { ScreenHandle } from "./Screen";
 import { screenStates } from "./Screen.states";
 
@@ -225,6 +226,17 @@ const onRoute = (children: ReactNode) => (
     <ThemeProvider scheme="light">{children}</ThemeProvider>
   </NavigationRouteContext.Provider>
 );
+
+/** The room below the content of the first scroll view drawn: a pane's, where the page fills. */
+const paneBottom = () => flat(scrollViews()[0]?.props.contentContainerStyle).paddingBottom;
+
+/** Lays out the page around a pane (`page`) at a width. */
+const layOutPage = (width: number) =>
+  act(async () => {
+    await fireEvent(screen.getByTestId("page"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 1000 } },
+    });
+  });
 
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
@@ -1706,5 +1718,130 @@ describe("Screen", () => {
     await openKeyboard(listeners);
     expect(scrollTo).not.toHaveBeenCalled();
     jest.restoreAllMocks();
+  });
+
+  describe("a detail pane (ScreenPane, tablet plan, piece 3: Settings)", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    const INSETS = { top: 0, right: 0, bottom: 34, left: 0 };
+
+    /** A wide page of panes, 1376 wide, with a page in its detail pane. */
+    const panes = (pane: ReactNode) => (
+      <SafeAreaInsetsContext.Provider value={INSETS}>
+        <QuickActionsRoomContext.Provider value={72}>
+          {onRoute(
+            <Screen testID="page" edges={["right", "bottom", "left"]} column="wide" fillWhenWide>
+              <ScreenPane>{pane}</ScreenPane>
+            </Screen>,
+          )}
+        </QuickActionsRoomContext.Provider>
+      </SafeAreaInsetsContext.Provider>
+    );
+
+    it("the wide page fills and does not scroll; under 840 it scrolls as any other page", async () => {
+      await render(panes(null));
+      await layOutPage(1376);
+      expect(scrollViews()).toHaveLength(0);
+      await layOutPage(839);
+      expect(scrollViews()).toHaveLength(1);
+    });
+
+    it("pads no safe-area edge, keeps the plus's room and makes room for the keyboard over the page's bottom", async () => {
+      const listeners = keyboardListeners();
+      await render(
+        panes(
+          <Screen testID="s" edges={["right", "bottom", "left"]}>
+            <Text>Pane</Text>
+          </Screen>,
+        ),
+      );
+      await layOutPage(1376);
+      expect(screen.getByTestId("s")).toHaveProp("edges", {
+        top: "off",
+        right: "off",
+        bottom: "off",
+        left: "off",
+      });
+      // A sheet opened from the pane is its own page, with its own edges.
+      await screen.rerender(
+        panes(
+          <Screen testID="s" edges={["right", "bottom", "left"]}>
+            <Text>Pane</Text>
+            <Screen testID="sheet" sheet edges={["right", "bottom", "left"]}>
+              <Text>Sheet</Text>
+            </Screen>
+          </Screen>,
+        ),
+      );
+      expectBottomEdge("additive", "sheet");
+      await screen.rerender(
+        panes(
+          <Screen testID="s" edges={["right", "bottom", "left"]}>
+            <Text>Pane</Text>
+          </Screen>,
+        ),
+      );
+      // The page's own scroll is gone: the pane's is the only one.
+      expect(scrollViews()).toHaveLength(1);
+      // page.top.sm (20) plus the plus's 72.
+      expect(paneBottom()).toBe(92);
+      await openKeyboard(listeners);
+      // The page pads the 34 point bottom safe area under the pane: 336 - 34 = 302 of keyboard
+      // over it, so 20 + 302 + 72 = 394.
+      expect(paneBottom()).toBe(394);
+    });
+
+    it("a low field in the pane scrolls above the keyboard", async () => {
+      const listeners = keyboardListeners();
+      focusFieldAt(900, 56);
+      const scrollTo = jest.fn();
+      await render(
+        panes(
+          <Screen
+            testID="s"
+            scrollRef={(node) => {
+              if (node) {
+                Object.assign(node, {
+                  scrollTo,
+                  getInnerViewRef: () => ({ name: "pane content" }),
+                });
+              }
+            }}
+          >
+            <Text>Pane</Text>
+          </Screen>,
+        ),
+      );
+      await layOutPage(1376);
+      expect(scrollViews()).toHaveLength(1);
+      await act(async () => {
+        callProp(scrollViews()[0], "onLayout", { nativeEvent: { layout: { height: 700 } } });
+      });
+      await openKeyboard(listeners);
+      // The field's end (956) clears the keyboard's 302 over a 700 high pane, with the 16 gap:
+      // 956 + 16 - (700 - 302) = 574.
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 574 }));
+    });
+
+    it("never goes wide, never takes its route's column, and draws no title of its own", async () => {
+      setScrollingTitle("tools-1", "Settings");
+      const view = await render(
+        panes(
+          <Screen testID="s">
+            <LayoutProbe />
+          </Screen>,
+        ),
+      );
+      await layOutPage(1376);
+      await layOut(1000);
+      // 1000 wide in one column of 720; the route keeps the page's wide side, 88.
+      expect(layoutProbe()).toBe("false 1 720 88");
+      // The page draws the title once, above its panes.
+      expect(screen.getAllByTestId("page-title")).toHaveLength(1);
+      const { result } = await renderHook(() => useRouteWideSide("tools-1"));
+      await view.rerender(panes(null));
+      expect(result.current).toBe(88);
+      setScrollingTitle("tools-1", null);
+    });
   });
 });

@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Card } from "../../components/Card/Card";
+import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { SETTINGS } from "../../copy/settings";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Settings.styles";
 
@@ -20,32 +24,110 @@ const SETTINGS_PAGES = [
 
 export type SettingsPageKey = (typeof SETTINGS_PAGES)[number]["key"];
 
+/** The pages shown beside the list on a wide page. Connect AI opens on its own page there too. */
+export type SettingsPaneKey = Exclude<SettingsPageKey, "connectAi">;
+
+const isPaneKey = (key: SettingsPageKey): key is SettingsPaneKey => key !== "connectAi";
+
 export interface SettingsProps {
-  /** Opens a Settings page (`/settings/<key>`, or Profile or Connect AI). */
+  /**
+   * Opens a Settings page (`/settings/<key>`, or Profile or Connect AI): a row on a phone, and the
+   * picked page when the page narrows under 840, so the person stays on it.
+   */
   onOpen: (key: SettingsPageKey) => void;
+  /**
+   * The page a row shows beside the list on a wide page (840 and more). Left out, every row opens
+   * its own page, as on a phone.
+   */
+  pane?: (key: SettingsPaneKey) => ReactNode;
 }
 
 /**
- * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), choices kept on this phone
- * (This phone), Connect AI, Security and Data. Motion lives in This phone.
+ * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), choices kept
+ * on this phone (This phone), Connect AI, Security and Data. Motion lives in This phone.
  */
-export function Settings({ onOpen }: SettingsProps) {
+export function Settings({ onOpen, pane }: SettingsProps) {
+  // Held here, outside the page: crossing 840 draws the page's content afresh (it stops or starts
+  // scrolling), and the page picked has to outlive that.
+  const [picked, setPicked] = useState<SettingsPaneKey | null>(null);
+  const wasSplit = useRef<boolean | null>(null);
+  const onSplit = useCallback(
+    (split: boolean) => {
+      if (wasSplit.current === true && !split && picked !== null) {
+        onOpen(picked);
+      }
+      wasSplit.current = split;
+    },
+    [picked, onOpen],
+  );
+  return (
+    <Screen edges={["right", "bottom", "left"]} column="wide" fillWhenWide testID="settings">
+      <SettingsBody
+        onOpen={onOpen}
+        pane={pane}
+        picked={picked}
+        onPick={setPicked}
+        onSplit={onSplit}
+      />
+    </Screen>
+  );
+}
+
+interface SettingsBodyProps extends SettingsProps {
+  picked: SettingsPaneKey | null;
+  onPick: (key: SettingsPaneKey) => void;
+  /** Told whether the list sits beside a page, each time that may have changed. */
+  onSplit: (split: boolean) => void;
+}
+
+/**
+ * The list on a phone or a narrow page. On a wide page (tablet plan, piece 3, as web's settings
+ * tabs) the list sits beside the picked page: Profile until a row is picked, then the last one
+ * picked. A row picks its page in place; Connect AI still opens on its own page.
+ *
+ * Narrowing under 840 with a picked page opens it on its own page, so the person stays on it.
+ * That page is drawn afresh: a value typed in the pane and not yet saved is not carried over.
+ */
+function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { wide } = usePageLayout();
+  const split = wide && pane !== undefined;
+  const shown: SettingsPaneKey = picked ?? "profile";
+  useEffect(() => onSplit(split), [split, onSplit]);
+  const list = (
+    <Card variant="glass" padding="sm" testID="settings-pages">
+      {SETTINGS_PAGES.map((page) => {
+        const inPane = split && isPaneKey(page.key);
+        return (
+          <ListRow
+            key={page.key}
+            label={page.label}
+            testID={page.testID}
+            accessibilityRole={inPane ? "button" : "link"}
+            selected={inPane ? page.key === shown : undefined}
+            onPress={() => (isPaneKey(page.key) && split ? onPick(page.key) : onOpen(page.key))}
+          />
+        );
+      })}
+    </Card>
+  );
+  if (!split) {
+    return <View style={styles.page}>{list}</View>;
+  }
+  const label = SETTINGS_PAGES.find((page) => page.key === shown)?.label ?? "";
   return (
-    <Screen edges={["right", "bottom", "left"]} testID="settings">
-      <View style={styles.page}>
-        <Card variant="glass" padding="sm" testID="settings-pages">
-          {SETTINGS_PAGES.map((page) => (
-            <ListRow
-              key={page.key}
-              label={page.label}
-              testID={page.testID}
-              onPress={() => onOpen(page.key)}
-            />
-          ))}
-        </Card>
-      </View>
-    </Screen>
+    <ListDetailLayout
+      list={list}
+      detail={
+        <View key={shown} style={styles.pane} testID={`settings-pane-${shown}`}>
+          <Text accessibilityRole="header" textStyle="heading.md" style={styles.paneTitle}>
+            {label}
+          </Text>
+          {pane?.(shown)}
+        </View>
+      }
+      testID="settings-list-detail"
+    />
   );
 }

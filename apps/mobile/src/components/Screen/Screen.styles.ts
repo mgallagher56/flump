@@ -21,6 +21,8 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       gap: theme.spacing["density.gap"],
     },
     centred: { justifyContent: "center", alignItems: "center" },
+    // A wide page of panes: the panes keep the top and bottom space, each in its own scroll.
+    fill: { flexGrow: 1, flexShrink: 1, paddingVertical: 0 },
     underHeader: { paddingTop: theme.spacing["density.gap"] },
     /** The same box pinned or not, so nothing below it moves when pinning flips. */
     stickyHeader: {
