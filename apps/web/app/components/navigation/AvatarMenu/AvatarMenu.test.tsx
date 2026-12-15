@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import customRender from "~/testUtils/customRender";
 import AvatarMenu from "./AvatarMenu";
 
@@ -148,5 +149,18 @@ describe("<AvatarMenu />", () => {
     fireEvent.click(trigger);
     expect(screen.queryByRole("menu")).toBeNull();
     hydration.hydrated = true;
+  });
+
+  it("leaves out Connect AI and Calculators while their areas are not open", () => {
+    customRender(
+      <RolloutFeaturesContext.Provider value={["pay", "budget"]}>
+        <AvatarMenu user={{ id: "1" }} />
+      </RolloutFeaturesContext.Provider>,
+    );
+    open();
+    const labels = screen.getAllByRole("menuitem").map((el) => el.textContent);
+    expect(labels).toContain("settings");
+    expect(labels).not.toContain("connectAi");
+    expect(labels).not.toContain("calculators");
   });
 });

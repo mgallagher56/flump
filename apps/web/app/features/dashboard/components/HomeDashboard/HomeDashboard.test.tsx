@@ -3,6 +3,7 @@ import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { DebtSummary } from "~/utils/debtSummary";
 import { HomeDashboard, selectSectionCards } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
@@ -356,6 +357,19 @@ describe("HomeDashboard", () => {
     expect(screen.getByRole("link", { name: "Log work" })).toBeTruthy();
     mockEmploymentType.current = null;
     mockEnabledPages.current = null;
+  });
+
+  it("leaves out the accounts links whose areas are not open", () => {
+    render(
+      <MemoryRouter>
+        <RolloutFeaturesContext.Provider value={["pay", "budget", "accountsList"]}>
+          <HomeDashboard {...noDebt} />
+        </RolloutFeaturesContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Your accounts" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Net worth history" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
   });
 
   it("has no history link when net worth is unknown", () => {

@@ -1,7 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { APP_FOOTER_LINKS, AppFooter, appFooterLegalLinks, appFooterLine } from "./AppFooter";
+import {
+  APP_FOOTER_LINKS,
+  AppFooter,
+  appFooterLegalLinks,
+  appFooterLine,
+  appFooterLinks,
+} from "./AppFooter";
 
 vi.mock("react-router", () => ({
   useRouteLoaderData: () => ({ marketingUrl: "https://flump.example" }),
@@ -87,5 +93,14 @@ describe("AppFooter", () => {
     const { container } = render(<AppFooter />);
     expect(container.querySelector("footer")).not.toBeNull();
     expect(container.querySelectorAll("[style]")).toHaveLength(0);
+  });
+
+  it("drops the calculator links while that area is not open, and keeps them when flags are unknown", () => {
+    expect(appFooterLinks(null)).toBe(APP_FOOTER_LINKS);
+    expect(appFooterLinks(["calculators"])).toBe(APP_FOOTER_LINKS);
+    const keys = appFooterLinks(["pay"]).map((link) => link.key);
+    expect(keys).not.toContain("tools");
+    expect(keys).not.toContain("tools-short");
+    expect(keys).toContain("settings");
   });
 });
