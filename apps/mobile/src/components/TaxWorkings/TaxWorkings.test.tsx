@@ -7,7 +7,7 @@ import type { PageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TaxWorkings } from "./TaxWorkings";
 import type { TaxWorkingsProps } from "./TaxWorkings";
-import { taxWorkingsStates } from "./TaxWorkings.states";
+import { taxWorkingsStates, taxWorkingsWideStates } from "./TaxWorkings.states";
 
 const draw = (props: TaxWorkingsProps) =>
   render(
@@ -121,6 +121,15 @@ describe("TaxWorkings", () => {
         }),
       ).toBeOnTheScreen();
     });
+
+    it.each(Object.entries(taxWorkingsWideStates))(
+      "the gallery's %s sits in two fifths and three at 1024",
+      async (_name, props) => {
+        await drawWide(props);
+        expect(style("tax-workings-figures")).toMatchObject({ flexGrow: 2, flexBasis: 0 });
+        expect(style("tax-workings-lines")).toMatchObject({ flexGrow: 3, flexBasis: 0 });
+      },
+    );
 
     it("with no workings the figures keep their two fifths, as web's grid", async () => {
       await drawWide(taxWorkingsStates.unknown);
