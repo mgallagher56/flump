@@ -16,6 +16,7 @@ import {
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { OptionList } from "../OptionList/OptionList";
+import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { Text } from "../Text/Text";
 import { ToolInputs } from "../ToolInputs/ToolInputs";
 import { useSettledAnnouncement } from "../ToolOutcome/ToolOutcome";
@@ -64,7 +65,9 @@ const POUNDS = { min: 0, max: Number.POSITIVE_INFINITY, step: 1 } as const;
  * property is is never prefilled (E39 MA7); the first-time buyer question shows only where the
  * regime has a relief. The figure, its tax's name, the short-deposit note and the two dates are
  * the engine's (`stampDutyView`, through `calculatePropertyTransactionTax` only). Scenario only:
- * nothing is stored or sent.
+ * nothing is stored or sent. On a wide page the price and questions sit beside the figure (layout
+ * law 3's `SimulatorSplitLayout`); web's panel does not split yet and stays one column at every
+ * width, a difference the parity log records.
  */
 export function StampDutyEstimate({
   initiallyOpen = false,
@@ -110,78 +113,96 @@ function Panel({
       : null;
   useSettledAnnouncement(shown ? stampDutyAnnouncement(shown.label, shown.figure) : undefined);
 
+  // On a wide page the price and the two questions sit in 5 twelfths beside the figure and its notes
+  // in 7, so the questions never run the page's whole width above the figure (layout law 3; web's
+  // panel does not split yet). Stacked 16 apart, as before, anywhere else. One tree throughout.
   return (
     <View style={styles.panel} testID={`${testID}-panel`}>
-      {view.usesEstimate ? (
-        <Text textStyle="body.sm" color="secondary" testID={`${testID}-basis`}>
-          {STAMP_DUTY.basis}
-        </Text>
-      ) : (
-        <ToolInputs
-          fields={[
-            {
-              key: "propertyPriceGbp",
-              label: STAMP_DUTY.price,
-              kind: "money",
-              limit: POUNDS,
-              value: propertyPriceGbp,
-            },
-          ]}
-          onChange={(_key, value) => onPropertyPriceChange(value)}
-          testID={`${testID}-inputs`}
-        />
-      )}
-      <OptionList
-        label={STAMP_DUTY.place}
-        options={PLACES}
-        value={jurisdiction}
-        onChange={onJurisdictionChange}
-        testID={`${testID}-place`}
+      <SimulatorSplitLayout
+        controls={
+          <>
+            {view.usesEstimate ? (
+              <Text textStyle="body.sm" color="secondary" testID={`${testID}-basis`}>
+                {STAMP_DUTY.basis}
+              </Text>
+            ) : (
+              <ToolInputs
+                fields={[
+                  {
+                    key: "propertyPriceGbp",
+                    label: STAMP_DUTY.price,
+                    kind: "money",
+                    limit: POUNDS,
+                    value: propertyPriceGbp,
+                  },
+                ]}
+                onChange={(_key, value) => onPropertyPriceChange(value)}
+                testID={`${testID}-inputs`}
+              />
+            )}
+            <OptionList
+              label={STAMP_DUTY.place}
+              options={PLACES}
+              value={jurisdiction}
+              onChange={onJurisdictionChange}
+              testID={`${testID}-place`}
+            />
+            {view.asksFirstTimeBuyer ? (
+              <OptionList
+                label={STAMP_DUTY.firstTimeBuyer}
+                hint={STAMP_DUTY.firstTimeBuyerHint}
+                options={YES_NO}
+                value={
+                  allFirstTimeBuyersMainHome === null
+                    ? null
+                    : allFirstTimeBuyersMainHome
+                      ? "yes"
+                      : "no"
+                }
+                onChange={(value) => onAllFirstTimeBuyersMainHomeChange(value === "yes")}
+                testID={`${testID}-first-time`}
+              />
+            ) : null}
+          </>
+        }
+        results={
+          <>
+            {shown ? (
+              // The figure, the short note and the dates read as one stop, as SavedMortgage's result.
+              <View
+                accessible
+                accessibilityLabel={[`${shown.label}: ${shown.figure}`, shortNote, dates]
+                  .filter(Boolean)
+                  .join(", ")}
+                style={styles.result}
+                testID={`${testID}-result`}
+              >
+                <Text textStyle="label.md" tabular testID={`${testID}-figure`}>
+                  {`${shown.label}: ${shown.figure}`}
+                </Text>
+                {shortNote ? (
+                  <Text textStyle="body.sm" color="secondary" testID={`${testID}-short`}>
+                    {shortNote}
+                  </Text>
+                ) : null}
+                {dates ? (
+                  <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-dates`}>
+                    {dates}
+                  </Text>
+                ) : null}
+              </View>
+            ) : (
+              <Text textStyle="body.sm" color="secondary" testID={`${testID}-empty`}>
+                {PROMPTS[view.prompt]}
+              </Text>
+            )}
+            <Text textStyle="body.sm" color="secondary">
+              {STAMP_DUTY.notIncluded}
+            </Text>
+          </>
+        }
+        testID={`${testID}-split`}
       />
-      {view.asksFirstTimeBuyer ? (
-        <OptionList
-          label={STAMP_DUTY.firstTimeBuyer}
-          hint={STAMP_DUTY.firstTimeBuyerHint}
-          options={YES_NO}
-          value={
-            allFirstTimeBuyersMainHome === null ? null : allFirstTimeBuyersMainHome ? "yes" : "no"
-          }
-          onChange={(value) => onAllFirstTimeBuyersMainHomeChange(value === "yes")}
-          testID={`${testID}-first-time`}
-        />
-      ) : null}
-      {shown ? (
-        // The figure, the short note and the dates read as one stop, as SavedMortgage's result.
-        <View
-          accessible
-          accessibilityLabel={[`${shown.label}: ${shown.figure}`, shortNote, dates]
-            .filter(Boolean)
-            .join(", ")}
-          style={styles.result}
-          testID={`${testID}-result`}
-        >
-          <Text textStyle="label.md" tabular testID={`${testID}-figure`}>
-            {`${shown.label}: ${shown.figure}`}
-          </Text>
-          {shortNote ? (
-            <Text textStyle="body.sm" color="secondary" testID={`${testID}-short`}>
-              {shortNote}
-            </Text>
-          ) : null}
-          {dates ? (
-            <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-dates`}>
-              {dates}
-            </Text>
-          ) : null}
-        </View>
-      ) : (
-        <Text textStyle="body.sm" color="secondary" testID={`${testID}-empty`}>
-          {PROMPTS[view.prompt]}
-        </Text>
-      )}
-      <Text textStyle="body.sm" color="secondary">
-        {STAMP_DUTY.notIncluded}
-      </Text>
     </View>
   );
 }

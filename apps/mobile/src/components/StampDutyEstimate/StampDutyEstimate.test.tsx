@@ -1,7 +1,8 @@
 import type { UkPropertyTaxJurisdiction } from "@flump/finance-engine/mortgage-estimates";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { StampDutyEstimate } from "./StampDutyEstimate";
@@ -37,6 +38,12 @@ function Fed({ prices }: { prices: Array<number | null> }) {
 }
 
 const figure = (): string => String(screen.getByTestId("stamp-duty-figure").props.children);
+
+const fedAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <Fed prices={[]} />
+  </AtPageWidth>
+);
 
 describe("StampDutyEstimate", () => {
   it("starts closed behind web's words, and opens to the price, the place and the prompt", async () => {
@@ -166,5 +173,39 @@ describe("StampDutyEstimate", () => {
 
   it("holds at 200% text", async () => {
     await expectHoldsAtDoubleText(<StampDutyEstimate {...stampDutyEstimateStates.england} />);
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("from 840 the price and questions in 5 twelfths beside the figure; stacked 16 apart under it", async () => {
+      await render(fedAt(null));
+      expect(styleOf("stamp-duty-split").flexDirection).toBeUndefined();
+      expect(styleOf("stamp-duty-split").gap).toBe(16);
+      expect(styleOf("stamp-duty-split-controls").gap).toBe(16);
+      expect(styleOf("stamp-duty-panel").paddingTop).toBe(12);
+      await screen.rerender(fedAt(839));
+      expect(styleOf("stamp-duty-split").flexDirection).toBeUndefined();
+      await screen.rerender(fedAt(840));
+      expect(styleOf("stamp-duty-split")).toMatchObject({ flexDirection: "row", gap: 24 });
+      expect(styleOf("stamp-duty-split-controls")).toMatchObject({ flexGrow: 5 });
+      expect(styleOf("stamp-duty-split-results")).toMatchObject({ flexGrow: 7 });
+      const controls = within(screen.getByTestId("stamp-duty-split-controls"));
+      expect(controls.getByLabelText("Property price")).toBeOnTheScreen();
+      expect(controls.getByLabelText("Where is the property?")).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("stamp-duty-split-results")).getByTestId("stamp-duty-empty"),
+      ).toBeOnTheScreen();
+    });
+
+    it("keeps the typed price as the page turns across 840", async () => {
+      await render(fedAt(839));
+      const price = screen.getByLabelText("Property price");
+      await fireEvent.changeText(price, "300000");
+      await screen.rerender(fedAt(840));
+      expect(styleOf("stamp-duty-split").flexDirection).toBe("row");
+      expect(screen.getByLabelText("Property price")).toBe(price);
+      expect(price).toHaveDisplayValue("300000");
+      await screen.rerender(fedAt(839));
+      expect(screen.getByLabelText("Property price")).toBe(price);
+    });
   });
 });

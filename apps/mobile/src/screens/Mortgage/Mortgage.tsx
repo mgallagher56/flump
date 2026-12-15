@@ -17,6 +17,7 @@ import {
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -64,6 +65,8 @@ import { useMortgageData } from "../../features/mortgage/useMortgageData";
 import type { MortgageChoice, MortgageDataState } from "../../features/mortgage/useMortgageData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
+import { factGridStyles } from "../../theme/factGrid";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -175,7 +178,7 @@ export function Mortgage({
   }
   const page = data.status === "ready" ? data.page : null;
   return (
-    <Screen edges={EDGES} testID="mortgage" onRefresh={refreshAll}>
+    <Screen edges={EDGES} column="wide" testID="mortgage" onRefresh={refreshAll}>
       {/* The title is the header's page title. With no mortgage the empty state explains, as web's. */}
       {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
       {/* Web's header action on a phone: outlined, at its own width. */}
@@ -297,6 +300,8 @@ function Ready({
   rateChangeHandled,
   today,
 }: { page: MortgagePageFromRows; btlTerm: number } & ReadyProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   // Restored offline (E12 S7): no add or edit, since each writes. The what-if stays.
   const offline = useContext(ShellContext)?.offline ?? false;
   const editChosen = () =>
@@ -321,7 +326,7 @@ function Ready({
   if (!page.isComplete) {
     // At most two plain figures, one prompt and one button: no strip of "Not set" and no zone.
     return (
-      <Card variant="glass" testID="mortgage-prompt">
+      <Card variant="glass" style={styles.prompt} testID="mortgage-prompt">
         {page.partialFigures.map((figure) => {
           const value =
             figure.kind === "rate"
@@ -683,8 +688,13 @@ function BtlProperties({
   );
 }
 
-const row = (label: string, value: number, testID: string) => (
-  <View accessible accessibilityLabel={`${label}, ${formatWholePounds(value)}`} testID={testID}>
+const row = (label: string, value: number, testID: string, cell: StyleProp<ViewStyle>) => (
+  <View
+    accessible
+    accessibilityLabel={`${label}, ${formatWholePounds(value)}`}
+    style={cell}
+    testID={testID}
+  >
     <Text textStyle="label.md" color="secondary">
       {label}
     </Text>
@@ -692,8 +702,16 @@ const row = (label: string, value: number, testID: string) => (
   </View>
 );
 
-/** Web's `MortgageTracker` behind "Show cost details": the saved figures only. */
+/**
+ * Web's `MortgageTracker` behind "Show cost details": the saved figures only. On a wide page the
+ * costs sit three across, as web's cost list from `sm` (24 across); anywhere else one under
+ * another, as before.
+ */
 function CostDetails({ page }: { page: MortgagePageFromRows }) {
+  const theme = useTheme();
+  const { wide } = usePageLayout();
+  const grid = useMemo(() => factGridStyles(theme, 3, "3", "6"), [theme]);
+  const cell = wide ? grid.cell : undefined;
   const interestOnly = page.mortgageType === "interest-only";
   const cost = calculateMortgageCostSummary(
     page.loanAmount,
@@ -707,9 +725,13 @@ function CostDetails({ page }: { page: MortgagePageFromRows }) {
         <Text color="secondary">{COST.empty}</Text>
       ) : (
         <View testID="mortgage-cost-details">
-          {row(COST.totalInterest, cost.totalInterest, "mortgage-cost-interest")}
-          {row(COST.totalPaid, cost.totalPaid, "mortgage-cost-total")}
-          {interestOnly ? row(COST.loanAtEnd, page.loanAmount, "mortgage-cost-loan-at-end") : null}
+          <View style={wide ? grid.grid : undefined} testID="mortgage-cost-list">
+            {row(COST.totalInterest, cost.totalInterest, "mortgage-cost-interest", cell)}
+            {row(COST.totalPaid, cost.totalPaid, "mortgage-cost-total", cell)}
+            {interestOnly
+              ? row(COST.loanAtEnd, page.loanAmount, "mortgage-cost-loan-at-end", cell)
+              : null}
+          </View>
           <Text tabular>{interestShare(cost.interestPercentage)}</Text>
           <Text textStyle="body.sm" color="secondary" tabular>
             {loanLegend(interestOnly, page.loanAmount)}

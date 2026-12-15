@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RateChangeTool } from "./RateChangeTool";
@@ -52,6 +53,20 @@ function StatefulSavedRateChange() {
 }
 
 const headline = () => screen.getByTestId("rate-change-outcome-headline");
+
+const savedAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <StatefulSavedRateChange />
+  </AtPageWidth>
+);
+const newLoanAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <Fed seen={[]} />
+  </AtPageWidth>
+);
+/** The order a screen reader meets the two columns in: the tree's order. */
+const columns = () =>
+  screen.getAllByTestId(/^rate-change-(controls|results)$/).map((n) => String(n.props.testID));
 
 describe("RateChangeTool", () => {
   it("saved mortgage: the basis line, the payment now and 1 point either way", async () => {
@@ -199,5 +214,56 @@ describe("RateChangeTool", () => {
 
   it.each(Object.entries(rateChangeToolStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<RateChangeTool {...props} />);
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("saved mortgage: from 840 the basis and change in 5 twelfths beside the payments; stacked 12 apart under it", async () => {
+      await render(savedAt(null));
+      expect(styleOf("rate-change").flexDirection).toBeUndefined();
+      expect(styleOf("rate-change").gap).toBe(12);
+      await screen.rerender(savedAt(839));
+      expect(styleOf("rate-change").flexDirection).toBeUndefined();
+      await screen.rerender(savedAt(840));
+      // Web's 5 and 7 twelfths (`controlsSpan={5}` on RateChangeTool).
+      expect(styleOf("rate-change")).toMatchObject({ flexDirection: "row", gap: 24 });
+      expect(styleOf("rate-change-controls")).toMatchObject({ flexGrow: 5 });
+      expect(styleOf("rate-change-results")).toMatchObject({ flexGrow: 7 });
+      const controls = within(screen.getByTestId("rate-change-controls"));
+      expect(controls.getByTestId("rate-change-basis")).toBeOnTheScreen();
+      expect(controls.getByTestId("rate-change-delta")).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("rate-change-results")).getByTestId("rate-change-result"),
+      ).toBeOnTheScreen();
+    });
+
+    it("saved mortgage: keeps the typed change as the page turns across 840", async () => {
+      await render(savedAt(839));
+      const input = screen.getByTestId("rate-change-delta");
+      await fireEvent.changeText(input, "2");
+      await screen.rerender(savedAt(840));
+      expect(screen.getByTestId("rate-change-delta")).toBe(input);
+      expect(input).toHaveDisplayValue("2");
+      expect(screen.getByTestId("rate-change-comparisons")).toBeOnTheScreen();
+      await screen.rerender(savedAt(839));
+      expect(screen.getByTestId("rate-change-delta")).toBe(input);
+    });
+
+    it("new loan: the payments above the inputs 16 apart under 840, the inputs first and left from 840", async () => {
+      await render(newLoanAt(null));
+      expect(columns()).toEqual(["rate-change-results", "rate-change-controls"]);
+      expect(styleOf("rate-change").gap).toBe(16);
+      await screen.rerender(newLoanAt(839));
+      expect(columns()).toEqual(["rate-change-results", "rate-change-controls"]);
+      const loan = screen.getByLabelText("Loan amount");
+      await fireEvent.changeText(loan, "250000");
+      await screen.rerender(newLoanAt(840));
+      expect(styleOf("rate-change")).toMatchObject({ flexDirection: "row", gap: 24 });
+      expect(columns()).toEqual(["rate-change-controls", "rate-change-results"]);
+      expect(styleOf("rate-change-controls")).toMatchObject({ flexGrow: 5 });
+      expect(screen.getByLabelText("Loan amount")).toHaveDisplayValue("250000");
+      await screen.rerender(newLoanAt(839));
+      expect(columns()).toEqual(["rate-change-results", "rate-change-controls"]);
+      expect(screen.getByLabelText("Loan amount")).toHaveDisplayValue("250000");
+    });
   });
 });

@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MortgageEstimateTools } from "./MortgageEstimateTools";
@@ -33,6 +34,35 @@ function Fed({ seen }: { seen: Array<[string, unknown]> }) {
 }
 
 const headline = (id: string) => screen.getByTestId(`estimate-tools-${id}-outcome-headline`);
+
+function FedTool({ initial }: { initial: "from-payment" | "from-income" }) {
+  const [tool, setTool] = useState<"from-payment" | "from-income">(initial);
+  const [values, setValues] = useState<EstimateToolValues>(
+    mortgageEstimateToolsStates.fromPayment.values,
+  );
+  return (
+    <MortgageEstimateTools
+      {...mortgageEstimateToolsStates.fromPayment}
+      tool={tool}
+      onToolChange={(next) => setTool(next)}
+      values={values}
+      onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
+    />
+  );
+}
+const toolsAt = (
+  width: number | null,
+  initial: "from-payment" | "from-income" = "from-payment",
+) => (
+  <AtPageWidth width={width}>
+    <FedTool initial={initial} />
+  </AtPageWidth>
+);
+/** The order a screen reader meets a tool's two columns in: the tree's order. */
+const columns = (id: string) =>
+  screen
+    .getAllByTestId(new RegExp(`^estimate-tools-${id}-(controls|results)$`))
+    .map((n) => String(n.props.testID).replace(`estimate-tools-${id}-`, ""));
 
 describe("MortgageEstimateTools", () => {
   it("offers web's tools as a choice, read for the group by web's name", async () => {
@@ -198,4 +228,47 @@ describe("MortgageEstimateTools", () => {
       await expectHoldsAtDoubleText(<MortgageEstimateTools {...props} />);
     },
   );
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it.each(["payment", "income"] as const)(
+      "%s: the outcome above the inputs 16 apart under 840; the inputs in 5 twelfths, first and left, from 840",
+      async (id) => {
+        const initial = id === "payment" ? "from-payment" : "from-income";
+        await render(toolsAt(null, initial));
+        expect(columns(id)).toEqual(["results", "controls"]);
+        expect(styleOf(`estimate-tools-${id}`).gap).toBe(16);
+        expect(styleOf(`estimate-tools-${id}-controls`).gap).toBe(16);
+        await screen.rerender(toolsAt(839, initial));
+        expect(columns(id)).toEqual(["results", "controls"]);
+        expect(styleOf(`estimate-tools-${id}`).flexDirection).toBeUndefined();
+        await screen.rerender(toolsAt(840, initial));
+        expect(columns(id)).toEqual(["controls", "results"]);
+        // Web's 5 and 7 twelfths (`controlsSpan={5}` on LoanFromPaymentTool and IncomeMultipleTool).
+        expect(styleOf(`estimate-tools-${id}`)).toMatchObject({ flexDirection: "row", gap: 24 });
+        expect(styleOf(`estimate-tools-${id}-controls`)).toMatchObject({ flexGrow: 5 });
+        expect(styleOf(`estimate-tools-${id}-results`)).toMatchObject({ flexGrow: 7 });
+        const controls = within(screen.getByTestId(`estimate-tools-${id}-controls`));
+        expect(controls.getByTestId(`estimate-tools-${id}-deposit-toggle`)).toBeOnTheScreen();
+        expect(
+          within(screen.getByTestId(`estimate-tools-${id}-results`)).getByTestId(
+            `estimate-tools-${id}-outcome-headline`,
+          ),
+        ).toBeOnTheScreen();
+      },
+    );
+
+    it("keeps a typed payment and the open deposit drawer as the page turns across 840", async () => {
+      await render(toolsAt(839));
+      await fireEvent.changeText(screen.getByLabelText("Monthly payment"), "1200");
+      await userEvent.setup().press(screen.getByTestId("estimate-tools-payment-deposit-toggle"));
+      expect(screen.getByLabelText("Deposit")).toBeOnTheScreen();
+      await screen.rerender(toolsAt(840));
+      expect(columns("payment")).toEqual(["controls", "results"]);
+      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1200");
+      expect(screen.getByLabelText("Deposit")).toBeOnTheScreen();
+      await screen.rerender(toolsAt(839));
+      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1200");
+      expect(screen.getByLabelText("Deposit")).toBeOnTheScreen();
+    });
+  });
 });

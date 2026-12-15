@@ -7,6 +7,9 @@ import { NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { styleOf } from "../../testing/pageLayout";
+import { pageContentSide } from "../../testing/pageSide";
+import { layOutScreen } from "../../testing/pageWidth";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MortgageEstimates } from "./MortgageEstimates";
 
@@ -473,5 +476,39 @@ describe("MortgageEstimates", () => {
         }
       },
     );
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("runs wide from 840: web's 1,200 column, the 720 column under it", async () => {
+      await estimates(fakeApi(routes(owner())));
+      await screen.findByLabelText("Take-home pay, £3,538");
+      // 839: the 720 column in the middle, (839 - 720) / 2 rounded up = 60 either side.
+      await layOutScreen("mortgage-estimates", 839);
+      expect(pageContentSide()).toBe(60);
+      // 840: wide, the 40 gutter; 1376: (1376 - 1200) / 2 = 88 either side.
+      await layOutScreen("mortgage-estimates", 840);
+      expect(pageContentSide()).toBe(40);
+      await layOutScreen("mortgage-estimates", 1376);
+      expect(pageContentSide()).toBe(88);
+    });
+
+    it("keeps a typed property price and an open section as the tablet turns across 840, split from 840", async () => {
+      await estimates(fakeApi(routes(owner())));
+      await screen.findByLabelText("Take-home pay, £3,538");
+      await layOutScreen("mortgage-estimates", 1024);
+      const u = user();
+      await u.press(screen.getByTestId("mortgage-estimates-stamp-duty-toggle"));
+      const price = screen.getByLabelText("Property price");
+      await u.type(price, "300000");
+      for (const width of [839, 840]) {
+        await layOutScreen("mortgage-estimates", width);
+        // The tool and the stamp duty section put their inputs beside their outcome from 840 only.
+        for (const id of ["estimate-tools-payment", "mortgage-estimates-stamp-duty-split"]) {
+          expect(styleOf(id).flexDirection).toBe(width < 840 ? undefined : "row");
+        }
+        expect(screen.getByLabelText("Property price")).toBe(price);
+        expect(price).toHaveDisplayValue("300,000");
+      }
+    });
   });
 });

@@ -1,6 +1,7 @@
 import type { MortgageScenarioValues } from "@flump/finance-engine/mortgage";
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { FieldResets } from "../FormField/FormField";
@@ -46,6 +47,12 @@ function StatefulMortgageWhatIf() {
 /** The Overpay outcome, the interest saved and the payment with the extra, as one label. */
 const overpayResult = () =>
   String(screen.getByTestId("mortgage-what-if-overpay-result").props.accessibilityLabel);
+
+const overpayAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <StatefulMortgageWhatIf />
+  </AtPageWidth>
+);
 
 describe("MortgageWhatIf", () => {
   it("Overpay at £0: the prompt, the rate assumption and no table columns for the extra", async () => {
@@ -313,5 +320,43 @@ describe("MortgageWhatIf", () => {
 
   it.each(Object.entries(mortgageWhatIfStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<MortgageWhatIf {...props} />);
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("Overpay: from 840 the extra in 4 twelfths beside the outcome; stacked 12 apart under it", async () => {
+      await render(overpayAt(null));
+      expect(styleOf("mortgage-what-if-overpay").flexDirection).toBeUndefined();
+      expect(styleOf("mortgage-what-if-overpay").gap).toBe(12);
+      expect(styleOf("mortgage-what-if-overpay-results").gap).toBe(12);
+      await screen.rerender(overpayAt(839));
+      expect(styleOf("mortgage-what-if-overpay").flexDirection).toBeUndefined();
+      await screen.rerender(overpayAt(840));
+      expect(styleOf("mortgage-what-if-overpay")).toMatchObject({ flexDirection: "row", gap: 24 });
+      // Web's 4 and 8 twelfths (`controlsSpan={4}` on OverpaymentSimulator).
+      expect(styleOf("mortgage-what-if-overpay-controls")).toMatchObject({ flexGrow: 4 });
+      expect(styleOf("mortgage-what-if-overpay-results")).toMatchObject({ flexGrow: 8 });
+      const controls = within(screen.getByTestId("mortgage-what-if-overpay-controls"));
+      expect(controls.getByTestId("mortgage-what-if-overpay-extra")).toBeOnTheScreen();
+      const results = within(screen.getByTestId("mortgage-what-if-overpay-results"));
+      expect(results.getByTestId("mortgage-what-if-overpay-result")).toBeOnTheScreen();
+      expect(results.getByTestId("mortgage-what-if-overpay-summary")).toBeOnTheScreen();
+      // The tool choice and Starting figures run the zone's width, as web's.
+      expect(controls.queryByTestId("mortgage-what-if-starting-toggle")).toBeNull();
+    });
+
+    it("keeps the typed extra and the open table as the page turns across 840", async () => {
+      await render(overpayAt(839));
+      const input = screen.getByTestId("mortgage-what-if-overpay-extra");
+      await fireEvent.changeText(input, "200");
+      await userEvent.setup().press(screen.getByRole("button", { name: "Show data" }));
+      expect(screen.getByTestId("mortgage-what-if-overpay-table")).toBeOnTheScreen();
+      await screen.rerender(overpayAt(840));
+      expect(styleOf("mortgage-what-if-overpay").flexDirection).toBe("row");
+      expect(screen.getByTestId("mortgage-what-if-overpay-extra")).toBe(input);
+      expect(input).toHaveDisplayValue("200");
+      expect(screen.getByTestId("mortgage-what-if-overpay-table")).toBeOnTheScreen();
+      await screen.rerender(overpayAt(839));
+      expect(screen.getByTestId("mortgage-what-if-overpay-extra")).toBe(input);
+    });
   });
 });

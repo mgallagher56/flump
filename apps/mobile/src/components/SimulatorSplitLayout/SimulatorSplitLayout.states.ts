@@ -27,4 +27,6 @@ export const simulatorSplitLayoutStates = {
   controlsOnly: { controls },
   /** A tool whose fields sit 12 apart on a phone (Savings' panels): 12 apart stacked. */
   closeGap: { controls, results, gap: "3" },
+  /** A tool that leads with its outcome on a phone (Mortgage estimates): results above, stacked. */
+  resultsFirst: { controls, results, stackedOrder: "results-first" },
 } satisfies Record<string, SimulatorSplitLayoutProps>;

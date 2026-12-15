@@ -91,7 +91,7 @@ export function MortgageEstimates({
     return <NotSetUp edges={EDGES} />;
   }
   return (
-    <Screen edges={EDGES} testID="mortgage-estimates" onRefresh={refreshAll}>
+    <Screen edges={EDGES} column="wide" testID="mortgage-estimates" onRefresh={refreshAll}>
       {/* The title is the header's page title; the description shows once, under it. */}
       <Text color="secondary">{ESTIMATES.description}</Text>
       <Body
