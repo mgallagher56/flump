@@ -132,6 +132,16 @@ describe("SimulatorSplitLayout", () => {
     expect(style("simulator-split-controls")).toMatchObject({ gap: 12, flexGrow: 5 });
   });
 
+  it("with gap 6: 24 apart stacked and down each column, 24 apart side by side", async () => {
+    await render(tree(simulatorSplitLayoutStates.wideGap, null));
+    expect(style("simulator-split")).toMatchObject({ gap: 24 });
+    expect(style("simulator-split-controls")).toMatchObject({ gap: 24 });
+    expect(style("simulator-split-results")).toMatchObject({ gap: 24 });
+    await screen.rerender(tree(simulatorSplitLayoutStates.wideGap, 840));
+    expect(style("simulator-split")).toMatchObject({ flexDirection: "row", gap: 24 });
+    expect(style("simulator-split-results")).toMatchObject({ gap: 24, flexGrow: 7 });
+  });
+
   it("keeps the inputs mounted, words and all, when the tablet turns across 840", async () => {
     const props = { controls: <Field />, results: <Text>Outcome</Text> };
     const { rerender } = await render(tree(props, 1024));

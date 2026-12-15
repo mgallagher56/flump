@@ -1,10 +1,18 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { InvoiceCard } from "./InvoiceCard";
 import type { InvoiceCardProps } from "./InvoiceCard";
 import { invoiceCardStates } from "./InvoiceCard.states";
+
+/** The issued invoice with VAT in a page this wide (null: a phone). */
+const issuedAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <InvoiceCard {...invoiceCardStates.issuedWithVat} />
+  </AtPageWidth>
+);
 
 async function renderCard(props: InvoiceCardProps, scheme: "light" | "dark" = "light") {
   await render(
@@ -142,6 +150,26 @@ describe("InvoiceCard", () => {
       expect(tree).not.toContain(tokens.colors["status.danger.solid"]);
       await screen.unmount();
     }
+  });
+
+  it("on a wide page from 840 the totals sit four across, each label over its figure, as web's", async () => {
+    const id = "invoice-card-33333333-3333-4333-8333-333333333302";
+    await render(issuedAt(null));
+    // A phone: one line each, label then figure, 8 apart.
+    expect(styleOf(`${id}-totals`)).toMatchObject({ gap: 8 });
+    expect(styleOf(`${id}-totals`).flexWrap).toBeUndefined();
+    expect(styleOf(`${id}-vat-row`)).toMatchObject({ flexDirection: "row" });
+    const total = screen.getByTestId(`${id}-total`);
+    await screen.rerender(issuedAt(839));
+    expect(styleOf(`${id}-totals`).flexWrap).toBeUndefined();
+    await screen.rerender(issuedAt(840));
+    expect(styleOf(`${id}-totals`)).toMatchObject({ flexWrap: "wrap", rowGap: 12 });
+    for (const part of ["hours", "subtotal", "vat", "total"]) {
+      // A quarter each, 12 between: 6 either side of each cell.
+      expect(styleOf(`${id}-${part}-row`)).toMatchObject({ width: "25%", paddingHorizontal: 6 });
+      expect(styleOf(`${id}-${part}-row`).flexDirection).toBeUndefined();
+    }
+    expect(screen.getByTestId(`${id}-total`)).toBe(total);
   });
 
   it.each(Object.entries(invoiceCardStates))("%s holds at 200%% text", async (_name, props) => {

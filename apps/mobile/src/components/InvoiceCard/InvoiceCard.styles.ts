@@ -21,6 +21,8 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "space-between",
       gap: theme.spacing["2"],
     },
+    /** A wide page's grid cell: the label over the figure, as web's totals. */
+    totalCell: { gap: theme.spacing["1"] },
     /** Hours and money line up in columns (AGENTS.md section 2). */
     figure: { fontVariant: ["tabular-nums"] },
     actions: {

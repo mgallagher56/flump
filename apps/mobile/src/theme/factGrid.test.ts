@@ -24,6 +24,12 @@ describe("factGridStyles", () => {
     expect(cell).toEqual({ width: `${100 / 3}%`, paddingHorizontal: 12 });
   });
 
+  it("four across, 12 both ways: a quarter each (an invoice's totals)", () => {
+    const { grid, cell } = factGridStyles(theme, 4, "3", "3");
+    expect(grid.rowGap).toBe(12);
+    expect(cell).toEqual({ width: "25%", paddingHorizontal: 6 });
+  });
+
   it("the outer cells line up with the card: a cell's content is (width - gaps) / columns", () => {
     // On a 600 card, three across with 24 between: (600 - 2 * 24) / 3 = 184 each.
     const { grid, cell } = factGridStyles(theme, 3, "3", "6");

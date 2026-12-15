@@ -2,6 +2,7 @@ import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
+import { AtPageWidth } from "../../testing/pageLayout";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
@@ -50,6 +51,13 @@ const tileOf = async (testID: string) => {
   });
   return stringProp(asElement(layer.children[0]), "source");
 };
+
+/** Web's Invoicing strip of four in a page this wide (null: a phone). */
+const invoicingStripAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <KpiStrip {...kpiStripStates.invoicingFigures} />
+  </AtPageWidth>
+);
 
 const direction = () => viewStyle(screen.getByTestId("kpi-strip").props.style).flexDirection;
 
@@ -480,6 +488,43 @@ describe("KpiStrip", () => {
         expect(direction()).toBe("column");
         expect(screen.getByTestId("kpi-strip-row")).toBeTruthy();
       });
+    });
+
+    it("wideRow: web's four in one row from 840 on a wide page, each on its own line under it", async () => {
+      await render(invoicingStripAt(null));
+      expect(direction()).toBe("column");
+      const first = screen.getByTestId("kpi-strip-unbilled-hours");
+      await screen.rerender(invoicingStripAt(839));
+      expect(direction()).toBe("column");
+      await screen.rerender(invoicingStripAt(840));
+      expect(direction()).toBe("row");
+      for (const key of ["unbilled-hours", "unbilled-amount", "outstanding-invoices"]) {
+        // Each takes an equal share of the row.
+        expect(viewStyle(screen.getByTestId(`kpi-strip-${key}`).props.style)).toMatchObject({
+          flex: 1,
+        });
+      }
+      // Restyled, not drawn afresh.
+      expect(screen.getByTestId("kpi-strip-unbilled-hours")).toBe(first);
+    });
+
+    it("wideRow: at 150% text the four stack even on a wide page", async () => {
+      windowSize(1024, 1.5);
+      await render(
+        <AtPageWidth width={1024}>
+          <KpiStrip {...kpiStripStates.invoicingFigures} />
+        </AtPageWidth>,
+      );
+      expect(direction()).toBe("column");
+    });
+
+    it("stackAll without wideRow stays stacked on a wide page (Retirement)", async () => {
+      await render(
+        <AtPageWidth width={1024}>
+          <KpiStrip {...kpiStripStates.retirementFigures} />
+        </AtPageWidth>,
+      );
+      expect(direction()).toBe("column");
     });
 
     it("without stackAll, four figures put the first two side by side", async () => {

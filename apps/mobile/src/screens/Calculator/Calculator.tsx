@@ -47,7 +47,7 @@ import type {
   UkTaxRegion,
 } from "@flump/finance-engine/calculators";
 import { formatDuration, formatPercent } from "@flump/format";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, useWindowDimensions, View } from "react-native";
 import { Button } from "../../components/Button/Button";
@@ -59,6 +59,7 @@ import { formatPounds, formatWholePounds } from "../../components/Money/Money";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { Screen } from "../../components/Screen/Screen";
 import { SelectField } from "../../components/SelectField/SelectField";
+import { SimulatorSplitLayout } from "../../components/SimulatorSplitLayout/SimulatorSplitLayout";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Switch } from "../../components/Switch/Switch";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
@@ -119,6 +120,7 @@ import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { findTool } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import type { WebLink } from "../../navigation/webLink";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Calculator.styles";
 
@@ -193,6 +195,10 @@ export function Calculator({ slug, guide, fromPay, footer }: CalculatorProps) {
  * nothing is held and title, line, outcome and inputs all scroll in order. The block stays in one
  * place in the React tree either way (Screen's `stickyHeader`), so pinning or unpinning never
  * remounts the outcome and its announcement is read once (S18 ruling 11).
+ *
+ * A wide page (tablet plan, piece 3, from 840) is web's tool page: the line across the top, then
+ * the inputs beside the outcome (`ToolBody`). The outcome is in its column there, so nothing is
+ * held. The announcement is read here, from a part that stays put as the outcome moves.
  */
 function ToolPage({
   page: { slug, guide, footer },
@@ -212,8 +218,11 @@ function ToolPage({
   const scrollingTitle = useScrollingTitle();
   const { height: screenHeight } = useWindowDimensions();
   const [heldHeight, setHeldHeight] = useState<number | null>(null);
+  // Whether the page came out wide: only `Screen` knows, so the held block reads it and says.
+  const [wide, setWide] = useState(false);
   useSettledAnnouncement(announcement);
   const pinned =
+    !wide &&
     scrollingTitle === null &&
     outcome !== undefined &&
     heldHeight !== null &&
@@ -222,24 +231,18 @@ function ToolPage({
   // header id only while pinned, as Screen's header slot did.
   const stickyHeader = (
     <View testID={pinned ? `calculator-${slug}-header` : undefined}>
-      <View
-        style={styles.held}
-        testID="calculator-held"
-        onLayout={(event) => {
-          const next = event.nativeEvent.layout.height;
-          setHeldHeight((was) => (was === next ? was : next));
-        }}
-      >
-        <Text color="secondary" testID="calculator-description">
-          {tool?.description ?? ""}
-        </Text>
-        {outcome ? <View testID="calculator-outcome">{outcome}</View> : null}
-      </View>
+      <Held
+        description={tool?.description ?? ""}
+        outcome={outcome}
+        onWide={setWide}
+        onHeight={(next) => setHeldHeight((was) => (was === next ? was : next))}
+      />
     </View>
   );
   return (
     <Screen
       edges={EDGES}
+      column="wide"
       keyboardAware
       stickyHeader={stickyHeader}
       stickyHeaderPinned={pinned}
@@ -261,6 +264,40 @@ function ToolPage({
       ) : null}
       {footer}
     </Screen>
+  );
+}
+
+/**
+ * The block that may be held: the line, then the outcome on a phone or a page under 840. On a wide
+ * page the outcome sits beside the inputs (`ToolBody`), so the line is all there is. Drawn inside
+ * `Screen`, it tells the page whether it came out wide (before paint, so nothing is pinned wide).
+ */
+function Held({
+  description,
+  outcome,
+  onWide,
+  onHeight,
+}: {
+  description: string;
+  outcome: ReactNode;
+  onWide: (wide: boolean) => void;
+  onHeight: (height: number) => void;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { wide } = usePageLayout();
+  useLayoutEffect(() => onWide(wide), [wide, onWide]);
+  return (
+    <View
+      style={styles.held}
+      testID="calculator-held"
+      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+    >
+      <Text color="secondary" testID="calculator-description">
+        {description}
+      </Text>
+      {outcome && !wide ? <View testID="calculator-outcome">{outcome}</View> : null}
+    </View>
   );
 }
 
@@ -313,16 +350,53 @@ function ToolLayout({
   /** The notice's own first sentence: web's "Unverified estimate" lead on the tax tools. */
   noticeLead?: string;
 }) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <ToolPage page={page} outcome={outcome} announcement={announcement}>
-      <View style={styles.tool}>
-        {inputs}
+      <ToolBody
+        outcome={outcome}
+        inputs={inputs}
+        drawers={drawers}
+        notice={notice}
+        noticeLead={noticeLead}
+      />
+    </ToolPage>
+  );
+}
+
+/**
+ * The tool under the line, as web's tool pages' `SimulatorSplitLayout`: the inputs (with their own
+ * drawers) in 5 twelfths on the left of a wide page, and the outcome, the drawers that explain it
+ * and the notice in the rest. On a phone or a page under 840 the outcome is in the held block
+ * above, and the inputs, drawers and notice follow one another 24 apart as before. The inputs stay
+ * in one place in the tree as the tablet turns, so what is typed and an open drawer stay.
+ */
+function ToolBody({
+  outcome,
+  inputs,
+  drawers,
+  notice,
+  noticeLead,
+}: {
+  outcome: ReactNode;
+  inputs: ReactNode;
+  drawers?: ReactNode;
+  notice: boolean;
+  noticeLead?: string;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { wide } = usePageLayout();
+  // Nothing in the results column on a phone (a refused estimate): an empty slot, so no gap opens.
+  const results =
+    wide || drawers || notice ? (
+      <>
+        {wide ? <View testID="calculator-outcome">{outcome}</View> : null}
         {drawers ? <View style={styles.drawers}>{drawers}</View> : null}
         {notice ? <ProjectionNotice lead={noticeLead} /> : null}
-      </View>
-    </ToolPage>
+      </>
+    ) : null;
+  return (
+    <SimulatorSplitLayout controls={inputs} results={results} gap="6" testID="calculator-tool" />
   );
 }
 

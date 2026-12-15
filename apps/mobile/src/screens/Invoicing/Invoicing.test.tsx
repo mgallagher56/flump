@@ -17,7 +17,7 @@ import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
 import type { ReactNode } from "react";
-import { Alert, Linking } from "react-native";
+import { Alert, Dimensions, Linking } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
@@ -40,9 +40,14 @@ import { SELF_EMPLOYED, taxRecord } from "../../features/tax/selfAssessmentTestD
 import { InvoicingReading } from "../../navigation/sectionPages";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { hostElements } from "../../testing/hostTree";
 import { memoryCsvShare } from "../../testing/memoryCsvShare";
 import { memoryPdfShare } from "../../testing/memoryPdfShare";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { styleOf } from "../../testing/pageLayout";
+import { pageContentSide } from "../../testing/pageSide";
+import { layOutScreen } from "../../testing/pageWidth";
+import { isStyle, viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Invoicing } from "./Invoicing";
 
@@ -2171,5 +2176,100 @@ describe("Invoicing screen: the work log offline (owner, 11 December 2026)", () 
         version: ENTRY_UNBILLED_2.updatedAt,
       }),
     ]);
+  });
+});
+
+/** The padding either side of the content of the scroll view inside this view. */
+const sideIn = (testID: string) => {
+  const elements = hostElements();
+  const at = elements.findIndex((node) => node.props.testID === testID);
+  const scroller = elements.slice(at).find((node) => node.type === "RCTScrollView");
+  const style: unknown = scroller?.props.contentContainerStyle;
+  if (!isStyle(style)) {
+    throw new Error(`expected a scrolling page in ${testID}`);
+  }
+  return Number(viewStyle(style).paddingHorizontal);
+};
+
+describe("Invoicing screen on a tablet (tablet plan, piece 3)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    // A tablet at the normal text size, so the strip's figures may sit side by side.
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("runs wide from 840: web's 1,200 column, the 720 column under it", async () => {
+    await renderInvoicing(fakeApi(routesFor()));
+    await screen.findByTestId("invoicing-strip");
+    // 839: the 720 column in the middle, (839 - 720) / 2 rounded up = 60 either side.
+    await layOutScreen("invoicing", 839);
+    expect(pageContentSide()).toBe(60);
+    // 840: wide, the 40 gutter; 1376: (1376 - 1200) / 2 = 88 either side.
+    await layOutScreen("invoicing", 840);
+    expect(pageContentSide()).toBe(40);
+    await layOutScreen("invoicing", 1376);
+    expect(pageContentSide()).toBe(88);
+  });
+
+  it("the four figures sit in one row from 840, as web's strip of four, one under another below", async () => {
+    await renderInvoicing(fakeApi(routesFor()));
+    await screen.findByTestId("invoicing-strip");
+    const hours = screen.getByTestId("invoicing-strip-unbilled-hours");
+    for (const width of [839, 840, 839]) {
+      await layOutScreen("invoicing", width);
+      expect(styleOf("invoicing-strip").flexDirection).toBe(width < 840 ? "column" : "row");
+      expect(screen.getByTestId("invoicing-strip-unbilled-hours")).toBe(hours);
+    }
+  });
+
+  it("keeps the section, typed settings and their focus as the tablet turns, the fields three across from 840", async () => {
+    await renderInvoicing(fakeApi(routesFor()));
+    await openSettings();
+    await layOutScreen("invoicing", 1024);
+    const name = settingsField("business-name");
+    await user().clear(name);
+    await user().type(name, "Ada Works");
+    for (const width of [839, 840]) {
+      await layOutScreen("invoicing", width);
+      expect(styleOf("invoicing-settings-form-fields").flexWrap).toBe(
+        width < 840 ? undefined : "wrap",
+      );
+      expect(screen.getByTestId("invoicing-settings-section")).toBeOnTheScreen();
+      expect(settingsField("business-name")).toBe(name);
+      expect(name.props.value).toBe("Ada Works");
+    }
+  });
+
+  it("the invoices stay one under another, full width as web's list, each card's totals four across from 840", async () => {
+    await renderInvoicing(fakeApi(routesFor()));
+    await openInvoices();
+    const id = card(ISSUED);
+    await layOutScreen("invoicing", 839);
+    expect(styleOf(`${id}-totals`).flexWrap).toBeUndefined();
+    await layOutScreen("invoicing", 840);
+    expect(styleOf(`${id}-totals`).flexWrap).toBe("wrap");
+    expect(styleOf(`${id}-subtotal-row`)).toMatchObject({ width: "25%" });
+    // The cards themselves keep the section's one column (web's invoiceCardList), 16 apart.
+    expect(styleOf("invoicing-invoices-section")).toMatchObject({ gap: 16 });
+    expect(styleOf("invoicing-invoices-section").flexDirection).toBeUndefined();
+  });
+
+  it("a sheet keeps one column on a wide page", async () => {
+    await renderInvoicing(fakeApi(routesFor()));
+    await screen.findByTestId("invoicing-strip");
+    await layOutScreen("invoicing", 1024);
+    await user().press(screen.getByTestId("invoicing-add-work-log"));
+    expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
+    await layOutScreen("work-log-sheet", 1024);
+    // The sheet's 720 column in the middle: (1024 - 720) / 2 = 152 either side, never the 40 of
+    // a wide page.
+    expect(sideIn("work-log-sheet")).toBe(152);
   });
 });
