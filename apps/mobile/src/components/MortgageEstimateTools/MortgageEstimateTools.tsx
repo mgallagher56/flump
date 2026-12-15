@@ -110,9 +110,10 @@ function rateHelper(view: LoanFromPaymentView): string {
 /**
  * "Estimate a mortgage"'s tools (E12 S22), web's `LoanFromPaymentTool` and `IncomeMultipleTool`
  * with typed fields in place of sliders: on a phone one column with the outcome above the inputs,
- * on a wide page the inputs in 5 twelfths beside the outcome, as web's (`controlsSpan={5}`). Every figure,
- * prompt, band, limit and row is the engine's (`loanFromPaymentView`, `incomeMultipleView`); this
- * lays them out and reads and writes scenario state only, never saved data.
+ * on a wide page the inputs in 5 twelfths beside the outcome, as web's
+ * (`controlsSpan={5}`). Every figure, prompt, band, limit and row is the engine's
+ * (`loanFromPaymentView`, `incomeMultipleView`); this lays them out and reads and writes scenario
+ * state only, never saved data.
  */
 export function MortgageEstimateTools({
   values,

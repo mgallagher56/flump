@@ -1,7 +1,10 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** Web's `promptBlock` keeps the partial state's card to `maxWidth: 720px`. */
+/**
+ * Web's `promptBlock` width (`maxWidth: 720px`); it equals `PAGE_COLUMN_MAX` only by chance, so it
+ * stays its own constant.
+ */
 const PROMPT_MAX = 720;
 
 export const createStyles = (_theme: Theme) =>
