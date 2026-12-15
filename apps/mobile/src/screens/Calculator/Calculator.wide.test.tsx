@@ -111,6 +111,23 @@ describe("Calculator on a tablet (tablet plan, piece 3)", () => {
     },
   );
 
+  it("turning wide to narrow holds nothing on the line's wide height, only once measured again", async () => {
+    await show(OVERDRAFT);
+    await layOutScreen(`calculator-${OVERDRAFT}`, 1024);
+    // Wide, the held block is the line alone: short enough to pin on a phone.
+    await heldIs(10);
+    expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+    await layOutScreen(`calculator-${OVERDRAFT}`, 839);
+    // That height was measured wide, so it does not pin the line and outcome now under 840.
+    expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+    // Measured again with the outcome in it: a third of the screen or more, still nothing held.
+    await heldIs(Dimensions.get("window").height / 3);
+    expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+    // A narrow block under a third pins, as on a phone.
+    await heldIs(Dimensions.get("window").height / 3 - 1);
+    expect(screen.getByTestId(`calculator-${OVERDRAFT}-header`)).toBeOnTheScreen();
+  });
+
   it("keeps a typed figure, an open input drawer and an open explainer as the tablet turns across 840", async () => {
     await show(SECTION24);
     await layOutScreen(`calculator-${SECTION24}`, 1024);

@@ -153,6 +153,12 @@ const PIN_SHARE = 1 / 3;
 /** The tool's place on the page, handed to its layout. */
 type Page = Pick<CalculatorProps, "slug" | "guide" | "footer">;
 
+/** The held block's height, with whether the page was wide when it was measured. */
+interface HeldMeasure {
+  wide: boolean;
+  height: number;
+}
+
 /**
  * One calculator (E12 S14, plan 9.10g), as web's `/tools/<slug>`: the line under the title (the
  * header names the tool), the outcome above the inputs, closed drawers, the one projection notice,
@@ -198,7 +204,11 @@ export function Calculator({ slug, guide, fromPay, footer }: CalculatorProps) {
  *
  * A wide page (tablet plan, piece 3, from 840) is web's tool page: the line across the top, then
  * the inputs beside the outcome (`ToolBody`). The outcome is in its column there, so nothing is
- * held. The announcement is read here, from a part that stays put as the outcome moves.
+ * held. Unlike the inputs, the outcome is drawn afresh as the page crosses 840: it moves between
+ * the held block and its column. That is safe because it holds no state of its own (every figure
+ * comes from the tool's inputs, which stay put), and its announcement is read here in `ToolPage`,
+ * a part that stays put, so crossing 840 does not read it again. A screen reader's focus on the
+ * outcome is dropped as it moves, as on any part drawn afresh.
  */
 function ToolPage({
   page: { slug, guide, footer },
@@ -217,10 +227,17 @@ function ToolPage({
   const tool = findTool(slug);
   const scrollingTitle = useScrollingTitle();
   const { height: screenHeight } = useWindowDimensions();
-  const [heldHeight, setHeldHeight] = useState<number | null>(null);
+  const [heldMeasure, setHeldMeasure] = useState<HeldMeasure | null>(null);
   // Whether the page came out wide: only `Screen` knows, so the held block reads it and says.
   const [wide, setWide] = useState(false);
   useSettledAnnouncement(announcement);
+  // A height measured at the other wideness is stale: wide, the block is the line alone, so turning
+  // narrow would otherwise pin the line and the outcome on the line's height, then unpin them once
+  // the block is measured again. Until it is, nothing is held.
+  const heldHeight = heldMeasure !== null && heldMeasure.wide === wide ? heldMeasure.height : null;
+  // Turning narrow to wide, the one commit before `Held`'s layout effect says so still has `wide`
+  // false here, so it may be drawn pinned; the effect's update lands before paint, so that commit
+  // is never seen and the held block is not remounted by it (the outer View stays the same element).
   const pinned =
     !wide &&
     scrollingTitle === null &&
@@ -235,7 +252,11 @@ function ToolPage({
         description={tool?.description ?? ""}
         outcome={outcome}
         onWide={setWide}
-        onHeight={(next) => setHeldHeight((was) => (was === next ? was : next))}
+        onMeasure={(next) =>
+          setHeldMeasure((was) =>
+            was !== null && was.wide === next.wide && was.height === next.height ? was : next,
+          )
+        }
       />
     </View>
   );
@@ -276,12 +297,12 @@ function Held({
   description,
   outcome,
   onWide,
-  onHeight,
+  onMeasure,
 }: {
   description: string;
   outcome: ReactNode;
   onWide: (wide: boolean) => void;
-  onHeight: (height: number) => void;
+  onMeasure: (measure: HeldMeasure) => void;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -291,7 +312,7 @@ function Held({
     <View
       style={styles.held}
       testID="calculator-held"
-      onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+      onLayout={(event) => onMeasure({ wide, height: event.nativeEvent.layout.height })}
     >
       <Text color="secondary" testID="calculator-description">
         {description}

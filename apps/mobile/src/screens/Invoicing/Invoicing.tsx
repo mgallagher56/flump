@@ -955,8 +955,8 @@ function Ready({
   return (
     <>
       {toast ? <Toast key={toast.count} message={toast.message} testID="invoicing-toast" /> : null}
-      {/* From 840 the four figures sit in one row, as web's strip of four (`wideRow`). */}
-      <KpiStrip items={kpiItems} stackAll wideRow testID="invoicing-strip" />
+      {/* From 840 the four figures sit in one row, as web's strip of four (KpiStrip's wide rule). */}
+      <KpiStrip items={kpiItems} stackAll testID="invoicing-strip" />
       <MtdNotice
         copy={mtdNoticeCopy(mtdPosition)}
         onOpenLink={(href) => void Linking.openURL(href)}
