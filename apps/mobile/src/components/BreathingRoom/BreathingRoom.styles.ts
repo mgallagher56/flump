@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Web's result column from `lg`: `minmax(0, 28rem)`, 448 points at the base 16. */
-export const BREATHING_ROOM_RESULT_MAX = 448;
+const BREATHING_ROOM_RESULT_MAX = 448;
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
