@@ -68,7 +68,8 @@ export function SimulatorSplitLayout({
   const hasResults = hasResultsSlot && results !== null && results !== false;
   const split = page.wide && hasResults;
   // Keyed columns, so a stacked results-first split turning across 840 moves its columns rather
-  // than drawing them afresh: the inputs keep their words and focus either way round.
+  // than drawing them afresh: the inputs keep their words either way round (tests prove the
+  // words; that focus survives too is not tested and may need a device check).
   const resultsFirst = !split && stackedOrder === "results-first";
   const controlsColumn = (
     <View
@@ -97,7 +98,8 @@ export function SimulatorSplitLayout({
     </View>
   ) : null;
   // One tree either way, so turning the tablet moves the inputs without remounting them (a field
-  // keeps its focus and words). Inside two columns the page is narrow: nothing spreads out again.
+  // should keep its focus as well as its words; only the words are tested). Inside two columns
+  // the page is narrow: nothing spreads out again.
   // Controls with no results slot have the whole width for good, so they keep the page's layout.
   return (
     <View style={split ? styles.split : styles.stacked} testID={testID}>
