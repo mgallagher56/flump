@@ -3,7 +3,8 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    // One column: the basis or price, the two questions, the figure, then the notes.
-    panel: { gap: theme.spacing["4"], paddingTop: theme.spacing["3"] },
+    // Under the drawer's toggle; the split lays out the basis or price, the two questions, the
+    // figure and the notes, 16 apart in one column on a phone.
+    panel: { paddingTop: theme.spacing["3"] },
     result: { gap: theme.spacing["1"] },
   });

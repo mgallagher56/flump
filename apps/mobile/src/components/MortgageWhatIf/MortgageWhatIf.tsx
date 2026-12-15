@@ -5,6 +5,7 @@ import type {
   RepaymentType,
 } from "@flump/finance-engine/mortgage";
 import { useContext, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SHOW_DATA } from "../../copy/accounts";
 import {
@@ -29,6 +30,7 @@ import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList/OptionList";
 import { PercentInput } from "../PercentInput/PercentInput";
 import { RateChangeTool } from "../RateChangeTool/RateChangeTool";
+import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { Text } from "../Text/Text";
 import { unreadableError, useUnreadable, withKey } from "../ToolInputs/ToolInputs";
 import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
@@ -186,14 +188,22 @@ function Overpay({
       />
     </FormField>
   );
+  // Web's `OverpaymentSimulator` split: the extra in 4 twelfths beside the outcome, summary and
+  // table in 8 on a wide page; stacked 12 apart, as before, anywhere else. One tree throughout.
+  const split = (results: ReactNode) => (
+    <SimulatorSplitLayout
+      controls={field}
+      results={results}
+      controlsSpan={4}
+      gap="3"
+      testID={testID}
+    />
+  );
   if (!selected) {
-    return (
-      <View style={styles.panel} testID={testID}>
-        {field}
-        <Text color="secondary" testID={`${testID}-empty`}>
-          {overpayEmptyPrompt(values.loanAmount, values.interestRate, values.remainingTerm)}
-        </Text>
-      </View>
+    return split(
+      <Text color="secondary" testID={`${testID}-empty`}>
+        {overpayEmptyPrompt(values.loanAmount, values.interestRate, values.remainingTerm)}
+      </Text>,
     );
   }
   const { result } = selected;
@@ -209,9 +219,8 @@ function Overpay({
   const row = hasOverpayment
     ? `${interestOnly ? OVERPAY.interestPaymentWithExtra : OVERPAY.paymentWithExtra}: ${formatWholePounds(selected.paymentWithExtra)}`
     : null;
-  return (
-    <View style={styles.panel} testID={testID}>
-      {field}
+  return split(
+    <>
       <View
         accessible
         accessibilityLabel={[hasOverpayment ? label : null, figure, note, row]
@@ -273,7 +282,7 @@ function Overpay({
           testID={`${testID}-table`}
         />
       </CollapsibleDrawer>
-    </View>
+    </>,
   );
 }
 

@@ -1,7 +1,10 @@
 import { estimateHomeEquity, formatYearsLeft } from "@flump/finance-engine/mortgage";
 import { useMemo } from "react";
 import { View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { DETAILS, equityShareSubline, MORTGAGE } from "../../copy/mortgage";
+import { factGridStyles } from "../../theme/factGrid";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -34,11 +37,27 @@ export interface MortgageDetailsProps {
 }
 
 /** One fact, read as label and value together. */
-function Fact({ label, value, testID }: { label: string; value: string; testID?: string }) {
+function Fact({
+  label,
+  value,
+  cell,
+  testID,
+}: {
+  label: string;
+  value: string;
+  /** The grid cell's style on a wide page. */
+  cell: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <View accessible accessibilityLabel={`${label}, ${value}`} style={styles.row} testID={testID}>
+    <View
+      accessible
+      accessibilityLabel={`${label}, ${value}`}
+      style={[styles.row, cell]}
+      testID={testID}
+    >
       <Text textStyle="label.md" color="secondary">
         {label}
       </Text>
@@ -52,6 +71,8 @@ function Fact({ label, value, testID }: { label: string; value: string; testID?:
  * button, the Saved line, and the saved facts the hero and strip do not already show: type, the
  * mortgage account, repayment type, years left and "Your equity" (the engine's
  * `estimateHomeEquity`, at the person's own share, in the ordinary text colour whatever its sign).
+ * On a wide page the facts sit two across, as web's details list from `sm` (16 down, 24 across);
+ * anywhere else one under another, 8 apart, as before.
  */
 export function MortgageDetails({
   isBtl,
@@ -65,6 +86,9 @@ export function MortgageDetails({
 }: MortgageDetailsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { wide } = usePageLayout();
+  const grid = useMemo(() => factGridStyles(theme, 2, "4", "6"), [theme]);
+  const cell = wide ? grid.cell : undefined;
   const equity = homeEquity ? estimateHomeEquity(homeEquity) : null;
   const share = homeEquity
     ? equityShareSubline(
@@ -100,39 +124,47 @@ export function MortgageDetails({
         <Text textStyle="body.sm" color="secondary" testID={`${testID}-saved`}>
           {savedLine}
         </Text>
-        <Fact label={DETAILS.type} value={isBtl ? MORTGAGE.btl : MORTGAGE.residential} />
-        <Fact label={DETAILS.account} value={accountName ?? DETAILS.noneLinked} />
-        <Fact
-          label={DETAILS.repaymentType}
-          value={mortgageType === "repayment" ? DETAILS.repayment : DETAILS.interestOnly}
-        />
-        {!isBtl && remainingTerm > 0 ? (
+        <View style={wide ? grid.grid : styles.facts} testID={`${testID}-facts`}>
           <Fact
-            label={DETAILS.yearsLeft}
-            value={formatYearsLeft(remainingTerm)}
-            testID={`${testID}-years-left`}
+            label={DETAILS.type}
+            value={isBtl ? MORTGAGE.btl : MORTGAGE.residential}
+            cell={cell}
           />
-        ) : null}
-        {equity ? (
-          <View
-            accessible
-            accessibilityLabel={[DETAILS.equity, formatWholePounds(equity.yours), share]
-              .filter(Boolean)
-              .join(", ")}
-            style={styles.row}
-            testID={`${testID}-equity`}
-          >
-            <Text textStyle="label.md" color="secondary">
-              {DETAILS.equity}
-            </Text>
-            <Money value={equity.yours} size="md" />
-            {share ? (
-              <Text textStyle="body.sm" color="secondary">
-                {share}
+          <Fact label={DETAILS.account} value={accountName ?? DETAILS.noneLinked} cell={cell} />
+          <Fact
+            label={DETAILS.repaymentType}
+            value={mortgageType === "repayment" ? DETAILS.repayment : DETAILS.interestOnly}
+            cell={cell}
+          />
+          {!isBtl && remainingTerm > 0 ? (
+            <Fact
+              label={DETAILS.yearsLeft}
+              value={formatYearsLeft(remainingTerm)}
+              cell={cell}
+              testID={`${testID}-years-left`}
+            />
+          ) : null}
+          {equity ? (
+            <View
+              accessible
+              accessibilityLabel={[DETAILS.equity, formatWholePounds(equity.yours), share]
+                .filter(Boolean)
+                .join(", ")}
+              style={[styles.row, cell]}
+              testID={`${testID}-equity`}
+            >
+              <Text textStyle="label.md" color="secondary">
+                {DETAILS.equity}
               </Text>
-            ) : null}
-          </View>
-        ) : null}
+              <Money value={equity.yours} size="md" />
+              {share ? (
+                <Text textStyle="body.sm" color="secondary">
+                  {share}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
       </Card>
     </View>
   );

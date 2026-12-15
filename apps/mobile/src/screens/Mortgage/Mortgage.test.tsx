@@ -8,6 +8,10 @@ import { NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
+import { styleOf } from "../../testing/pageLayout";
+import { pageContentSide } from "../../testing/pageSide";
+import { layOutScreen } from "../../testing/pageWidth";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Mortgage } from "./Mortgage";
 import type { MortgageWebLinks } from "./Mortgage";
@@ -633,6 +637,66 @@ describe("Mortgage", () => {
       await screen.findByLabelText(OWNER_HERO);
       await settle();
       expect(api.calls.some((call) => call.path === "/tax-records")).toBe(false);
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("runs wide from 840: web's 1,200 column, the 720 column under it", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      // 839: the 720 column in the middle, (839 - 720) / 2 rounded up = 60 either side.
+      await layOutScreen("mortgage", 839);
+      expect(pageContentSide()).toBe(60);
+      // 840: wide, the 40 gutter; 1376: (1376 - 1200) / 2 = 88 either side.
+      await layOutScreen("mortgage", 840);
+      expect(pageContentSide()).toBe(40);
+      await layOutScreen("mortgage", 1376);
+      expect(pageContentSide()).toBe(88);
+    });
+
+    it("keeps a typed overpayment and the tool chosen as the tablet turns across 840, split from 840", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      await layOutScreen("mortgage", 1024);
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show estimate: overpay or a new rate" }));
+      const extra = screen.getByTestId("mortgage-what-if-overpay-extra");
+      await u.type(extra, "200");
+      await settle();
+      for (const width of [839, 840]) {
+        await layOutScreen("mortgage", width);
+        // Web's OverpaymentSimulator: the extra beside the outcome from 840 only.
+        expect(
+          viewStyle(screen.getByTestId("mortgage-what-if-overpay").props.style).flexDirection,
+        ).toBe(width < 840 ? undefined : "row");
+        expect(screen.getByTestId("mortgage-what-if-overpay-extra")).toBe(extra);
+        expect(screen.getByTestId("mortgage-what-if-overpay-row").props.children).toBe(
+          "Monthly payment with the extra: £1,450",
+        );
+      }
+    });
+
+    it("Your details two across and the costs three across from 840, as web's lists from sm", async () => {
+      await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      await user().press(screen.getByRole("button", { name: "Show cost details" }));
+      for (const width of [839, 840]) {
+        await layOutScreen("mortgage", width);
+        // Under 840 one under another, as on a phone.
+        expect(styleOf("mortgage-details-facts").flexWrap).toBe(width < 840 ? undefined : "wrap");
+        expect(styleOf("mortgage-details-equity").width).toBe(width < 840 ? undefined : "50%");
+        expect(styleOf("mortgage-cost-list").flexWrap).toBe(width < 840 ? undefined : "wrap");
+        expect(styleOf("mortgage-cost-interest").width).toBe(
+          width < 840 ? undefined : `${100 / 3}%`,
+        );
+      }
+    });
+
+    it("the partial state's card keeps to 720 on a wide page, as web's prompt", async () => {
+      await mortgage(fakeApi(routes(withMortgage({ termMonths: null }))));
+      expect(await screen.findByLabelText("Remaining balance, £186,000")).toBeOnTheScreen();
+      await layOutScreen("mortgage", 1376);
+      expect(viewStyle(screen.getByTestId("mortgage-prompt").props.style).maxWidth).toBe(720);
     });
   });
 });

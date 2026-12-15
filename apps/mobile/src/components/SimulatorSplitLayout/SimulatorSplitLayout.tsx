@@ -23,6 +23,12 @@ export interface SimulatorSplitLayoutProps {
    * side the columns are 24 apart either way, as web's from `lg`.
    */
   gap?: SimulatorSplitGap;
+  /**
+   * Stacked (a phone, or a page under 840), "results-first" puts the outcome above the inputs, for
+   * a tool whose phone layout leads with its outcome (Mortgage estimates' tools). Side by side the
+   * controls always come first, on the left, as web's. Defaults to "controls-first".
+   */
+  stackedOrder?: "controls-first" | "results-first";
   /** Defaults to "simulator-split". */
   testID?: string;
 }
@@ -51,6 +57,7 @@ export function SimulatorSplitLayout({
   results,
   controlsSpan = 5,
   gap = "4",
+  stackedOrder = "controls-first",
   testID = "simulator-split",
 }: SimulatorSplitLayoutProps) {
   const theme = useTheme();
@@ -60,34 +67,42 @@ export function SimulatorSplitLayout({
   const hasResultsSlot = results !== undefined;
   const hasResults = hasResultsSlot && results !== null && results !== false;
   const split = page.wide && hasResults;
+  // Keyed columns, so a stacked results-first split turning across 840 moves its columns rather
+  // than drawing them afresh: the inputs keep their words and focus either way round.
+  const resultsFirst = !split && stackedOrder === "results-first";
+  const controlsColumn = (
+    <View
+      key="controls"
+      style={
+        split
+          ? [styles.column, styles.side, controlsSpan === 4 ? styles.span4 : styles.span5]
+          : styles.column
+      }
+      testID={`${testID}-controls`}
+    >
+      {controls}
+    </View>
+  );
+  const resultsColumn = hasResults ? (
+    <View
+      key="results"
+      style={
+        split
+          ? [styles.column, styles.side, controlsSpan === 4 ? styles.span8 : styles.span7]
+          : styles.column
+      }
+      testID={`${testID}-results`}
+    >
+      {results}
+    </View>
+  ) : null;
   // One tree either way, so turning the tablet moves the inputs without remounting them (a field
   // keeps its focus and words). Inside two columns the page is narrow: nothing spreads out again.
   // Controls with no results slot have the whole width for good, so they keep the page's layout.
   return (
     <View style={split ? styles.split : styles.stacked} testID={testID}>
       <PageLayoutContext.Provider value={hasResultsSlot ? NARROW_PAGE_LAYOUT : page}>
-        <View
-          style={
-            split
-              ? [styles.column, styles.side, controlsSpan === 4 ? styles.span4 : styles.span5]
-              : styles.column
-          }
-          testID={`${testID}-controls`}
-        >
-          {controls}
-        </View>
-        {hasResults ? (
-          <View
-            style={
-              split
-                ? [styles.column, styles.side, controlsSpan === 4 ? styles.span8 : styles.span7]
-                : styles.column
-            }
-            testID={`${testID}-results`}
-          >
-            {results}
-          </View>
-        ) : null}
+        {resultsFirst ? [resultsColumn, controlsColumn] : [controlsColumn, resultsColumn]}
       </PageLayoutContext.Provider>
     </View>
   );

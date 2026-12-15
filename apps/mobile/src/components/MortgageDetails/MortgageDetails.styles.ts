@@ -9,4 +9,6 @@ export const createStyles = (theme: Theme) =>
     edit: { alignSelf: "flex-start" },
     savedLine: { flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
     row: { gap: theme.spacing["1"] },
+    // The facts one under another, 8 apart: the card's own gap, as when they sat in it directly.
+    facts: { gap: theme.spacing["2"] },
   });

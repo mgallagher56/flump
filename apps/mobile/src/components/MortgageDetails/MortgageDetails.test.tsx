@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MortgageDetails } from "./MortgageDetails";
@@ -11,6 +12,13 @@ const draw = (props: MortgageDetailsProps) =>
       <MortgageDetails {...props} />
     </ThemeProvider>,
   );
+
+/** The home owner's details on a page this wide, or on a phone (null). */
+const at = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <MortgageDetails {...mortgageDetailsStates.owner} />
+  </AtPageWidth>
+);
 
 describe("MortgageDetails", () => {
   it("web's heading, the Saved line and each fact read as one item", async () => {
@@ -53,6 +61,32 @@ describe("MortgageDetails", () => {
     await draw(mortgageDetailsStates.offline);
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.getByLabelText("Mortgage account, None linked")).toBeOnTheScreen();
+  });
+
+  it("two across on a wide page, as web's details list from sm; one under another elsewhere, one tree", async () => {
+    const { rerender } = await render(at(null));
+    // A phone: the facts 8 apart, the card's own gap, each the full width.
+    expect(styleOf("mortgage-details-facts")).toEqual({ gap: 8 });
+    expect(styleOf("mortgage-details-equity").width).toBeUndefined();
+    const equity = screen.getByTestId("mortgage-details-equity");
+    await rerender(at(1024));
+    // Web's `gap: 16px 24px`: 16 down; 24 across as 12 either side of each cell, the grid 12 past
+    // each edge, so a cell is half of (width + 24) less 24, half of (width - 24).
+    expect(styleOf("mortgage-details-facts")).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      rowGap: 16,
+      marginHorizontal: -12,
+    });
+    expect(styleOf("mortgage-details-equity")).toMatchObject({
+      width: "50%",
+      paddingHorizontal: 12,
+    });
+    expect(styleOf("mortgage-details-years-left").width).toBe("50%");
+    // Restyled, not drawn afresh.
+    expect(screen.getByTestId("mortgage-details-equity")).toBe(equity);
+    await rerender(at(null));
+    expect(styleOf("mortgage-details-facts").flexDirection).toBeUndefined();
   });
 
   it.each(Object.entries(mortgageDetailsStates))("%s holds at 200%% text", async (_n, props) => {

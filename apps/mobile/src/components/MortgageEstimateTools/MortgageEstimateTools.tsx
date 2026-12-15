@@ -32,6 +32,7 @@ import {
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { OptionList } from "../OptionList/OptionList";
+import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { Text } from "../Text/Text";
 import { ToolInputs } from "../ToolInputs/ToolInputs";
 import { ToolOutcome } from "../ToolOutcome/ToolOutcome";
@@ -108,7 +109,8 @@ function rateHelper(view: LoanFromPaymentView): string {
 
 /**
  * "Estimate a mortgage"'s tools (E12 S22), web's `LoanFromPaymentTool` and `IncomeMultipleTool`
- * with typed fields in place of sliders, one column with the outcome above the inputs. Every figure,
+ * with typed fields in place of sliders: on a phone one column with the outcome above the inputs,
+ * on a wide page the inputs in 5 twelfths beside the outcome, as web's (`controlsSpan={5}`). Every figure,
  * prompt, band, limit and row is the engine's (`loanFromPaymentView`, `incomeMultipleView`); this
  * lays them out and reads and writes scenario state only, never saved data.
  */
@@ -166,8 +168,6 @@ function FromPayment({
   referenceDate,
   testID,
 }: PanelProps & { referenceDate: Date }) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
   const { monthlyPaymentGbp, annualRatePct, termYears, depositGbp, buyingCostsGbp } = values;
   const view = useMemo(
     () =>
@@ -192,63 +192,73 @@ function FromPayment({
   );
   const figure = view.figure ? spanText(view.figure) : null;
   const row = view.depositRow;
+  // Web's `LoanFromPaymentTool` split on a wide page: the inputs, rate notice and deposit drawer in
+  // 5 twelfths, then the outcome in 7. Stacked, the outcome comes first, 16 above, as before.
   return (
-    <View style={styles.panel} testID={testID}>
-      <ToolOutcome
-        headline={{
-          label: PAYMENT.result,
-          value: { kind: "text", text: figure ?? PROMPTS[view.prompt] },
-          caption: figure ? paymentNote(termYears) : undefined,
-        }}
-        supporting={depositSupporting(row)}
-        announcement={figure ? resultAnnouncement(PAYMENT.result, figure) : undefined}
-        testID={`${testID}-outcome`}
-      />
-      <ToolInputs
-        fields={[
-          {
-            key: "monthlyPaymentGbp",
-            label: PAYMENT.payment,
-            kind: "money",
-            limit: POUNDS,
-            value: monthlyPaymentGbp,
-          },
-          {
-            key: "annualRatePct",
-            label: PAYMENT.rate,
-            hint: rateHelper(view),
-            kind: "percent",
-            limit: LOAN_FROM_PAYMENT_LIMITS.ratePct,
-            value: annualRatePct,
-          },
-          {
-            key: "termYears",
-            label: PAYMENT.term,
-            kind: "number",
-            unit: PAYMENT.termUnit,
-            limit: LOAN_FROM_PAYMENT_LIMITS.termYears,
-            value: termYears,
-          },
-        ]}
-        onChange={(key, value) => {
-          if (key === "termYears") {
-            // A cleared term keeps the last one, as web's slider can never be blank.
-            if (value !== null) {
-              onChange("termYears", value);
-            }
-          } else {
-            onChange(key, value);
-          }
-        }}
-        testID={`${testID}-inputs`}
-      />
-      {view.showsStaleNotice ? (
-        <Text textStyle="body.sm" color="secondary" testID={`${testID}-stale`}>
-          {staleNotice(rateTableMonthLabel())}
-        </Text>
-      ) : null}
-      <DepositDrawer values={values} onChange={onChange} testID={`${testID}-deposit`} />
-    </View>
+    <SimulatorSplitLayout
+      controls={
+        <>
+          <ToolInputs
+            fields={[
+              {
+                key: "monthlyPaymentGbp",
+                label: PAYMENT.payment,
+                kind: "money",
+                limit: POUNDS,
+                value: monthlyPaymentGbp,
+              },
+              {
+                key: "annualRatePct",
+                label: PAYMENT.rate,
+                hint: rateHelper(view),
+                kind: "percent",
+                limit: LOAN_FROM_PAYMENT_LIMITS.ratePct,
+                value: annualRatePct,
+              },
+              {
+                key: "termYears",
+                label: PAYMENT.term,
+                kind: "number",
+                unit: PAYMENT.termUnit,
+                limit: LOAN_FROM_PAYMENT_LIMITS.termYears,
+                value: termYears,
+              },
+            ]}
+            onChange={(key, value) => {
+              if (key === "termYears") {
+                // A cleared term keeps the last one, as web's slider can never be blank.
+                if (value !== null) {
+                  onChange("termYears", value);
+                }
+              } else {
+                onChange(key, value);
+              }
+            }}
+            testID={`${testID}-inputs`}
+          />
+          {view.showsStaleNotice ? (
+            <Text textStyle="body.sm" color="secondary" testID={`${testID}-stale`}>
+              {staleNotice(rateTableMonthLabel())}
+            </Text>
+          ) : null}
+          <DepositDrawer values={values} onChange={onChange} testID={`${testID}-deposit`} />
+        </>
+      }
+      results={
+        <ToolOutcome
+          headline={{
+            label: PAYMENT.result,
+            value: { kind: "text", text: figure ?? PROMPTS[view.prompt] },
+            caption: figure ? paymentNote(termYears) : undefined,
+          }}
+          supporting={depositSupporting(row)}
+          announcement={figure ? resultAnnouncement(PAYMENT.result, figure) : undefined}
+          testID={`${testID}-outcome`}
+        />
+      }
+      stackedOrder="results-first"
+      testID={testID}
+    />
   );
 }
 
@@ -287,73 +297,83 @@ function FromIncome({ values, onChange, propertyTax, testID }: PanelProps) {
   const figure = view.figure ? spanText(view.figure) : null;
   // Web shows the income tool's deposit row only as a range.
   const row = view.depositRow?.loanToValuePct.kind === "range" ? view.depositRow : null;
+  // Web's `IncomeMultipleTool` split on a wide page: the incomes, multiples and deposit drawer in 5
+  // twelfths, then the outcome in 7. Stacked, the outcome comes first, 16 above, as before.
   return (
-    <View style={styles.panel} testID={testID}>
-      <ToolOutcome
-        headline={{
-          label: INCOME.result,
-          value: { kind: "text", text: figure ?? INCOME.prompt },
-          caption: view.note
-            ? incomeNote(view.note.incomeGbp, view.note.lowMultiple, view.note.highMultiple)
-            : undefined,
-        }}
-        supporting={depositSupporting(row)}
-        announcement={figure ? resultAnnouncement(INCOME.result, figure) : undefined}
-        testID={`${testID}-outcome`}
-      />
-      <ToolInputs
-        fields={[
-          {
-            key: "primaryAnnualIncomeGbp",
-            label: INCOME.primary,
-            kind: "money",
-            limit: POUNDS,
-            value: primaryAnnualIncomeGbp,
-          },
-          {
-            key: "secondAnnualIncomeGbp",
-            label: INCOME.second,
-            kind: "money",
-            limit: POUNDS,
-            value: secondAnnualIncomeGbp,
-          },
-        ]}
-        onChange={onChange}
-        testID={`${testID}-inputs`}
-      />
-      <View style={styles.multiples}>
-        <Text textStyle="label.md">{INCOME.multiples}</Text>
-        <ToolInputs
-          fields={[
-            {
-              key: "lowMultiple",
-              label: INCOME.low,
-              kind: "number",
-              limit: MULTIPLE,
-              value: lowMultiple,
-            },
-            {
-              key: "highMultiple",
-              label: INCOME.high,
-              kind: "number",
-              limit: MULTIPLE,
-              value: highMultiple,
-            },
-          ]}
-          onChange={(key, value) => {
-            // A cleared multiple keeps the one held, as web's field puts it back.
-            if (value !== null) {
-              onChange(key, value);
-            }
+    <SimulatorSplitLayout
+      controls={
+        <>
+          <ToolInputs
+            fields={[
+              {
+                key: "primaryAnnualIncomeGbp",
+                label: INCOME.primary,
+                kind: "money",
+                limit: POUNDS,
+                value: primaryAnnualIncomeGbp,
+              },
+              {
+                key: "secondAnnualIncomeGbp",
+                label: INCOME.second,
+                kind: "money",
+                limit: POUNDS,
+                value: secondAnnualIncomeGbp,
+              },
+            ]}
+            onChange={onChange}
+            testID={`${testID}-inputs`}
+          />
+          <View style={styles.multiples}>
+            <Text textStyle="label.md">{INCOME.multiples}</Text>
+            <ToolInputs
+              fields={[
+                {
+                  key: "lowMultiple",
+                  label: INCOME.low,
+                  kind: "number",
+                  limit: MULTIPLE,
+                  value: lowMultiple,
+                },
+                {
+                  key: "highMultiple",
+                  label: INCOME.high,
+                  kind: "number",
+                  limit: MULTIPLE,
+                  value: highMultiple,
+                },
+              ]}
+              onChange={(key, value) => {
+                // A cleared multiple keeps the one held, as web's field puts it back.
+                if (value !== null) {
+                  onChange(key, value);
+                }
+              }}
+              testID={`${testID}-multiples`}
+            />
+            <Text textStyle="body.sm" color="secondary">
+              {INCOME.hint}
+            </Text>
+          </View>
+          <DepositDrawer values={values} onChange={onChange} testID={`${testID}-deposit`} />
+        </>
+      }
+      results={
+        <ToolOutcome
+          headline={{
+            label: INCOME.result,
+            value: { kind: "text", text: figure ?? INCOME.prompt },
+            caption: view.note
+              ? incomeNote(view.note.incomeGbp, view.note.lowMultiple, view.note.highMultiple)
+              : undefined,
           }}
-          testID={`${testID}-multiples`}
+          supporting={depositSupporting(row)}
+          announcement={figure ? resultAnnouncement(INCOME.result, figure) : undefined}
+          testID={`${testID}-outcome`}
         />
-        <Text textStyle="body.sm" color="secondary">
-          {INCOME.hint}
-        </Text>
-      </View>
-      <DepositDrawer values={values} onChange={onChange} testID={`${testID}-deposit`} />
-    </View>
+      }
+      stackedOrder="results-first"
+      testID={testID}
+    />
   );
 }
 

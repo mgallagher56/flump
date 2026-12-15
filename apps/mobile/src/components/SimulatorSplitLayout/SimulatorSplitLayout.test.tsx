@@ -143,4 +143,22 @@ describe("SimulatorSplitLayout", () => {
     expect(style("simulator-split").flexDirection).toBe("row");
     expect(screen.getByTestId("field").props.value).toBe("2000");
   });
+
+  it("results-first: the outcome above the inputs stacked, the inputs first and left from 840, kept mounted", async () => {
+    const props: SimulatorSplitLayoutProps = {
+      ...simulatorSplitLayoutStates.resultsFirst,
+      controls: <Field />,
+    };
+    const { rerender } = await render(tree(props, 839));
+    expect(order()).toEqual(["simulator-split-results", "simulator-split-controls"]);
+    await fireEvent.changeText(screen.getByTestId("field"), "2000");
+    await rerender(tree(props, 840));
+    expect(style("simulator-split").flexDirection).toBe("row");
+    expect(order()).toEqual(["simulator-split-controls", "simulator-split-results"]);
+    expect(screen.getByTestId("field").props.value).toBe("2000");
+    await rerender(tree(props, 839));
+    expect(order()).toEqual(["simulator-split-results", "simulator-split-controls"]);
+    // Moved, not drawn afresh: the field's own state still holds the words.
+    expect(screen.getByTestId("field").props.value).toBe("2000");
+  });
 });
