@@ -52,10 +52,10 @@ const tileOf = async (testID: string) => {
   return stringProp(asElement(layer.children[0]), "source");
 };
 
-/** Web's Invoicing strip of four in a page this wide (null: a phone). */
-const invoicingStripAt = (width: number | null) => (
+/** The wide states' four figures (`stackAll`) in a page this wide (null: a phone). */
+const fourAt = (width: number | null, props: KpiStripProps = kpiStripWideStates.fourAcross) => (
   <AtPageWidth width={width}>
-    <KpiStrip {...kpiStripStates.invoicingFigures} />
+    <KpiStrip {...props} />
   </AtPageWidth>
 );
 
@@ -490,41 +490,49 @@ describe("KpiStrip", () => {
       });
     });
 
-    it("wideRow: web's four in one row from 840 on a wide page, each on its own line under it", async () => {
-      await render(invoicingStripAt(null));
+    it("four stackAll figures turning across 840 are restyled, not drawn afresh", async () => {
+      windowSize(1024, 1);
+      await render(fourAt(null));
       expect(direction()).toBe("column");
-      const first = screen.getByTestId("kpi-strip-unbilled-hours");
-      await screen.rerender(invoicingStripAt(839));
+      const first = screen.getByTestId("kpi-strip-sp");
+      await screen.rerender(fourAt(839));
       expect(direction()).toBe("column");
-      await screen.rerender(invoicingStripAt(840));
+      expect(screen.getByTestId("kpi-strip-sp")).toBe(first);
+      await screen.rerender(fourAt(840));
       expect(direction()).toBe("row");
-      for (const key of ["unbilled-hours", "unbilled-amount", "outstanding-invoices"]) {
-        // Each takes an equal share of the row.
-        expect(viewStyle(screen.getByTestId(`kpi-strip-${key}`).props.style)).toMatchObject({
-          flex: 1,
-        });
+      expect(screen.getByTestId("kpi-strip-sp")).toBe(first);
+      await screen.rerender(fourAt(839));
+      expect(direction()).toBe("column");
+      expect(screen.getByTestId("kpi-strip-sp")).toBe(first);
+    });
+
+    it("an open explanation on a stackAll figure stays open across 840", async () => {
+      windowSize(1024, 1);
+      const [head, ...others] = kpiStripWideStates.fourAcross.items;
+      if (!head) {
+        throw new Error("expected the wide states' figures");
       }
-      // Restyled, not drawn afresh.
-      expect(screen.getByTestId("kpi-strip-unbilled-hours")).toBe(first);
-    });
-
-    it("wideRow: at 150% text the four stack even on a wide page", async () => {
-      windowSize(1024, 1.5);
-      await render(
-        <AtPageWidth width={1024}>
-          <KpiStrip {...kpiStripStates.invoicingFigures} />
-        </AtPageWidth>,
-      );
+      const props: KpiStripProps = {
+        stackAll: true,
+        items: [{ ...head, explain: "What this figure counts." }, ...others],
+      };
+      const announce = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation(() => {});
+      await render(fourAt(839, props));
+      const tip = screen.getByTestId("kpi-strip-sp-explain");
+      await fireEvent.press(screen.getByTestId("kpi-strip-sp-explain-trigger"));
+      expect(screen.getByTestId("kpi-strip-sp-explain-body")).toBeOnTheScreen();
+      await screen.rerender(fourAt(840, props));
+      expect(direction()).toBe("row");
+      expect(screen.getByTestId("kpi-strip-sp-explain")).toBe(tip);
+      expect(screen.getByTestId("kpi-strip-sp-explain-body")).toBeOnTheScreen();
+      await screen.rerender(fourAt(839, props));
       expect(direction()).toBe("column");
-    });
-
-    it("stackAll without wideRow stays stacked on a wide page (Retirement)", async () => {
-      await render(
-        <AtPageWidth width={1024}>
-          <KpiStrip {...kpiStripStates.retirementFigures} />
-        </AtPageWidth>,
-      );
-      expect(direction()).toBe("column");
+      expect(screen.getByTestId("kpi-strip-sp-explain-body")).toBeOnTheScreen();
+      // Opened once, so announced once: the turns did not open it afresh.
+      expect(announce).toHaveBeenCalledTimes(1);
+      announce.mockClear();
     });
 
     it("without stackAll, four figures put the first two side by side", async () => {

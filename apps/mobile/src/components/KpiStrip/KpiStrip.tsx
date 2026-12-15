@@ -81,11 +81,6 @@ export interface KpiStripProps {
    * or a narrow page only: on a wide page up to four figures share one row, as web's strip from `sm`.
    */
   stackAll?: boolean;
-  /**
-   * With `stackAll`: on a wide page (from 840) at text under 150%, every figure in one row, as web's
-   * strip of four from `sm` (Invoicing, tablet plan piece 3). Anywhere else each on its own line.
-   */
-  wideRow?: boolean;
   /** Defaults to "kpi-strip". */
   testID?: string;
 }
@@ -196,12 +191,20 @@ function KpiCard({
   const spoken = [label, figure, caption, note].filter(Boolean).join(", ");
   const level = useContext(LabelLevelContext);
   // The outer view takes the row's tallest label height; the inner one measures this label's own.
+  // Stacked in a row's view (a strip that turns from one row to a column as a tablet crosses 840),
+  // the two views stay, plain and unmeasured, so the label's explanation or working is the same
+  // element either way and an open one stays open.
   const levelled = (node: ReactNode) =>
-    level && !stacked ? (
-      <View style={{ minHeight: level.minHeight }} testID={`${testID}-label-level`}>
+    level ? (
+      <View
+        style={stacked ? undefined : { minHeight: level.minHeight }}
+        testID={stacked ? undefined : `${testID}-label-level`}
+      >
         <View
-          onLayout={(event) => level.report(testID, event.nativeEvent.layout.height)}
-          testID={`${testID}-label-measure`}
+          onLayout={
+            stacked ? undefined : (event) => level.report(testID, event.nativeEvent.layout.height)
+          }
+          testID={stacked ? undefined : `${testID}-label-measure`}
         >
           {node}
         </View>
@@ -391,7 +394,6 @@ export function KpiStrip({
   onAddBudget,
   onAddSpending,
   stackAll = false,
-  wideRow = false,
   testID = "kpi-strip",
 }: KpiStripProps) {
   const theme = useTheme();
@@ -449,25 +451,19 @@ export function KpiStrip({
         />
       );
     };
-    // On a wide page (tablet plan, piece 3) every figure sits in one row, three or four across, as
-    // web's strip from `sm`; from 150% text they still stack. This is its own tree, not the narrow
-    // layouts below restyled: crossing 840 draws the cards afresh, so an open explanation or working
-    // ("How this is worked out") closes. Only a wide page draws it, and none passes `items` yet
-    // (Home's strip is `strip`); a wide page that does should keep one tree here first, as
-    // `HeroFigure` does. A phone crossing 150% text, where the cards stack, draws them afresh too.
-    if (wide && !stacked && items.length > 1 && items.length <= ONE_ROW_MOST) {
-      return (
-        <LevelRow style={styles.row} testID={testID}>
-          {items.map((item) => card(item, true))}
-        </LevelRow>
-      );
-    }
-    // Two figures sit side by side; a third goes full width underneath (the approved Mortgage
-    // capture, S11). From 150% text every figure stacks.
-    if (stacked || stackAll || items.length === 1) {
-      // One row on a wide page when asked (`wideRow`). The same row view either way, so turning the
-      // tablet only restyles it; at large text the figures stack on any width, as on a phone.
-      const inRow = wideRow && wide && !stacked && items.length > 1;
+    // On a wide page (tablet plan, piece 3) two to four figures sit in one row, as web's strip from
+    // `sm`, `stackAll` or not; from 150% text they still stack. Otherwise two figures sit side by
+    // side and a third goes full width underneath (the approved Mortgage capture, S11), and with
+    // `stackAll`, one figure or 150% text every figure stacks.
+    const inRow = wide && !stacked && items.length > 1 && items.length <= ONE_ROW_MOST;
+    // The row and the stack are one view restyled, so a `stackAll` strip turning across 840 keeps
+    // its cards and an open explanation or working ("How this is worked out") stays open. Two
+    // figures keep theirs too: their row below is the same view. Three or four without `stackAll`
+    // are not kept: under 840 the first two sit in a row of their own (`-row`) inside the strip, so
+    // crossing 840 moves them to another parent and draws the cards afresh; keeping them would mean
+    // one wrapping row on a phone in place of the nested one, a phone change this does not make. A
+    // phone crossing 150% text does the same with those three or four.
+    if (inRow || stacked || stackAll || items.length === 1) {
       return (
         <LevelRow style={inRow ? styles.row : styles.column} testID={testID}>
           {items.map((item) => card(item, inRow))}
