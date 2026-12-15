@@ -27,6 +27,7 @@ import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisL
 import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import type { DebtSummary } from "~/utils/debtSummary";
@@ -37,6 +38,7 @@ import {
   isPageEnabled,
 } from "~/utils/pageConfig";
 import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
+import { isFeatureOn, shownPages } from "~/utils/rollout";
 import { netWorthDelta } from "../../netWorthDelta";
 import type { PriorNetWorth } from "../../netWorthDelta";
 import {
@@ -236,10 +238,13 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       ? { status: "refused", notice: budgetData.budgetNotice }
       : { status: "unknown" };
 
-  // Enabled pages according to UserProfile, in the fixed canonical order.
+  const features = useRolloutFeatures();
+  // Enabled pages according to UserProfile, in the fixed canonical order, less any whose area is
+  // not open yet (rollout flags): the choice itself is kept for when it opens.
   const enabledPages = useMemo<Array<AppPageKey>>(
-    () => (profile.enabledPages as Array<AppPageKey>) || DEFAULT_ENABLED_PAGES,
-    [profile.enabledPages],
+    () =>
+      shownPages((profile.enabledPages as Array<AppPageKey>) || DEFAULT_ENABLED_PAGES, features),
+    [profile.enabledPages, features],
   );
   // The user's section order, kept in the profile beside which sections show. Sections the saved
   // order does not name (new ones) go at the end; nothing saved is the default order.
@@ -384,7 +389,9 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
 
   const hasAccounts = Boolean(checklistProps.hasAccounts || (accountsData?.accountsCount ?? 0) > 0);
   // The check-in row, when due, is Home's one notice: the setup-finished row then stays away (P27).
-  const checkInShows = Boolean(checkIn && hasAccounts && isCheckInDue(checkIn));
+  const checkInShows = Boolean(
+    checkIn && hasAccounts && isCheckInDue(checkIn) && isFeatureOn(features, "checkIn"),
+  );
 
   const hasData = (key: DashboardWidgetKey): boolean => {
     switch (key) {
@@ -443,9 +450,11 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const showsDebtEstimate = cards.includes("debt") && debtCardShowsEstimate(debtData);
   const showNotice = showsTaxEstimate || showsDebtEstimate;
   // The same people the Pay menu offers Work log and invoicing to (owner choice, 10 Dec 2026).
-  const showsWorkLog = isSelfEmployedWorkVisible(profile.enabledPages, isPageEnabled, {
-    selfEmployed: profile.employmentType === "self-employed",
-  });
+  const showsWorkLog =
+    isFeatureOn(features, "workLog") &&
+    isSelfEmployedWorkVisible(enabledPages, isPageEnabled, {
+      selfEmployed: profile.employmentType === "self-employed",
+    });
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
 
   return (

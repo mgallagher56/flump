@@ -1,8 +1,14 @@
 // @vitest-environment node
-import { QUICK_ACTION_KEYS } from "@flump/api-contract";
+import { FEATURE_KEYS, QUICK_ACTION_KEYS } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import { LOG_WORK_ROUTE } from "~/features/dashboard/components/WorkLogRow/WorkLogRow";
-import { isQuickActionAvailable, QUICK_ACTION_ROUTES, quickActionsFor } from "./quickActions";
+import {
+  isQuickActionAreaOn,
+  isQuickActionAvailable,
+  QUICK_ACTION_ROUTES,
+  quickActionsFor,
+} from "./quickActions";
 
 describe("QUICK_ACTION_ROUTES", () => {
   it("gives every quick action its deep link", () => {
@@ -75,5 +81,29 @@ describe("quickActionsFor", () => {
 
   it("an empty saved pick shows no quick actions", () => {
     expect(quickActionsFor({ quickActions: [], enabledPages: [] })).toEqual([]);
+  });
+});
+
+/** Every rollout flag on except the ones named. */
+const openAllBut = (...closed: Array<FeatureKey>) =>
+  FEATURE_KEYS.filter((k) => !closed.includes(k));
+
+describe("quick actions and rollout flags", () => {
+  const allPages = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
+
+  it("drops an action whose page's area or own area is closed", () => {
+    const profile = {
+      quickActions: ["addExpense", "checkIn", "addDebt"],
+      enabledPages: allPages,
+    };
+    expect(quickActionsFor(profile, openAllBut())).toEqual(["addExpense", "checkIn", "addDebt"]);
+    expect(quickActionsFor(profile, openAllBut("debt", "checkIn"))).toEqual(["addExpense"]);
+  });
+
+  it("isQuickActionAreaOn follows the action's own flag and its page's", () => {
+    expect(isQuickActionAreaOn("logWork", openAllBut("workLog"))).toBe(false);
+    expect(isQuickActionAreaOn("logWork", openAllBut("selfAssessment"))).toBe(true);
+    expect(isQuickActionAreaOn("addAccount", openAllBut("accountsList"))).toBe(false);
+    expect(isQuickActionAreaOn("addAccount", null)).toBe(true);
   });
 });

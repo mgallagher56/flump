@@ -3,6 +3,7 @@ import { Ellipsis } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
 import type { AppNavChild, AppNavItem } from "@repo/ui";
 import type { TFunction } from "i18next";
+import type { RolloutFeatures } from "~/utils/rollout";
 import enCommon from "../../../public/locales/en/common.json";
 import {
   AUTH_NAV_ROUTES,
@@ -77,6 +78,8 @@ export interface NavManifestOptions {
   enabledPages: Array<string>;
   isPageEnabled: (enabled: Array<string>, key: never) => boolean;
   selfEmployed?: boolean;
+  /** The areas on for this person (rollout flags); null shows every area. */
+  features?: RolloutFeatures;
   t: Translate;
 }
 
@@ -86,6 +89,7 @@ export function buildNavManifest({
   enabledPages,
   isPageEnabled,
   selfEmployed,
+  features = null,
   t,
 }: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline,
@@ -98,7 +102,7 @@ export function buildNavManifest({
     AUTH_NAV_ROUTES,
     enabledPages,
     isPageEnabled as Parameters<typeof filterNavRoutes>[2],
-    { selfEmployed: Boolean(selfEmployed) },
+    { selfEmployed: Boolean(selfEmployed), features },
   );
   // On tablets (navInline up to navWide) the bar shows the bottom bar's pages (Home, Accounts,
   // Budget, Pay) and the groups move into the menu, so every link keeps room to breathe at 768px.

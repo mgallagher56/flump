@@ -1,0 +1,51 @@
+import type { FeatureKey } from "@flump/api-contract";
+import type { AppPageKey } from "~/utils/pageConfig";
+
+/**
+ * The rollout flags as the web app sees them: the areas on for this person, or null when they could
+ * not be read. Null shows everything the person chose; the backend still refuses an area that is
+ * off, so the app never has to guess right for safety, only for tidiness.
+ */
+export type RolloutFeatures = ReadonlyArray<FeatureKey> | null;
+
+/** Whether an area is on. With the flags unknown (null), every area counts as on. */
+export function isFeatureOn(features: RolloutFeatures, key: FeatureKey): boolean {
+  return features === null || features.includes(key);
+}
+
+/**
+ * The rollout flag each switchable page belongs to. A page shows only when the person chose it
+ * (`enabledPages`) and its flag is on; the choice is kept while the flag is off, so it comes back
+ * as it was when the area opens.
+ */
+export const PAGE_FEATURE: Readonly<Record<AppPageKey, FeatureKey>> = {
+  accounts: "accountsList",
+  budget: "budget",
+  debt: "debt",
+  savings: "savings",
+  pension: "pension",
+  retirement: "retirement",
+  mortgage: "mortgage",
+  tax: "selfAssessment",
+};
+
+const isPageKey = (key: string): key is AppPageKey => Object.hasOwn(PAGE_FEATURE, key);
+
+/** The rollout flag of a page by its key, or undefined for a key that is not a page. */
+export function pageFeatureOf(key: string): FeatureKey | undefined {
+  return isPageKey(key) ? PAGE_FEATURE[key] : undefined;
+}
+
+/**
+ * The pages to show: the person's choice less any page whose area is off. Keys that are not
+ * pages pass through unchanged.
+ */
+export function shownPages<K extends string>(
+  enabledPages: ReadonlyArray<K>,
+  features: RolloutFeatures,
+): Array<K> {
+  return enabledPages.filter((key) => {
+    const area = pageFeatureOf(key);
+    return area === undefined || isFeatureOn(features, area);
+  });
+}

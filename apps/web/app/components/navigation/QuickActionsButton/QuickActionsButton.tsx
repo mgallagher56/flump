@@ -6,6 +6,7 @@ import type { MenuEntry, PageAction } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useNavigate } from "react-router";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import {
   QUICK_ACTION_ICONS,
   QUICK_ACTION_ROUTES,
@@ -118,6 +119,7 @@ export const QuickActionsButton: FC<QuickActionsButtonProps> = ({ user, profile 
   const navigate = useNavigate();
   const pageActions = useRegisteredPageActions();
   const [open, setOpen] = useState(false);
+  const features = useRolloutFeatures();
 
   if (!user) {
     return null;
@@ -125,7 +127,7 @@ export const QuickActionsButton: FC<QuickActionsButtonProps> = ({ user, profile 
 
   const items = buildQuickActionsMenu({
     pageActions,
-    quickActions: quickActionsFor(profile),
+    quickActions: quickActionsFor(profile, features),
     // The chosen entry runs once the menu has closed (the select closes it in the same event),
     // with focus put back on the plus first, so a dialog it opens returns focus there on closing.
     run: ({ onSelect, href }) => {

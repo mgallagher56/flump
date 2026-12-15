@@ -20,8 +20,11 @@ import NavMenu from "~/components/navigation/NavMenu/NavMenu";
 import type { DrawerHide } from "~/components/navigation/NavMenu/NavMenu";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { isPageEnabled } from "~/utils/pageConfig";
+import { isFeatureOn } from "~/utils/rollout";
+import type { RolloutFeatures } from "~/utils/rollout";
 import {
   footerGrid,
   footerGridLabel,
@@ -133,8 +136,12 @@ const IN_HEADER_FROM_NAV_INLINE: ReadonlySet<FooterRowKey> = new Set(["accounts"
  * header already shows it. Accounts shows in the header from the nav breakpoint, and in the phone
  * bar when the person picked it as a tab; where both hold it is left out altogether.
  */
-export function drawerFooterRows(barRoutes: ReadonlySet<string>) {
+export function drawerFooterRows(barRoutes: ReadonlySet<string>, features: RolloutFeatures = null) {
   return DRAWER_FOOTER_ROUTES.flatMap((row) => {
+    // A row whose area is off (rollout flags) is left out, as its pages are.
+    if ("feature" in row && !isFeatureOn(features, row.feature)) {
+      return [];
+    }
     const inHeader = IN_HEADER_FROM_NAV_INLINE.has(row.key);
     const inPhoneBar = barRoutes.has(row.route);
     if (inHeader && inPhoneBar) {
@@ -160,14 +167,16 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
     className: footerGridLink({ active: currentRow === row, hide }),
   });
 
+  const features = useRolloutFeatures();
   const enabled = profile.enabledPages || [];
-  const barRoutes = barRoutesOf(bottomBarTabs(profile));
+  const barRoutes = barRoutesOf(bottomBarTabs(profile, features));
   // Signed in, the bar shows the person's phone tabs. Signed out the drawer lists Home only, so
   // no `showWhen` item (Work log and invoicing) ever shows there.
   const signedInDrawer = user
     ? drawerLayout(
         filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, {
           selfEmployed: profile.employmentType === "self-employed",
+          features,
         }),
         barRoutes,
       )
@@ -186,7 +195,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
               data-testid="mobile-drawer-footer-grid"
               id="mobile-drawer-footer-grid"
             >
-              {drawerFooterRows(barRoutes).map((row) => (
+              {drawerFooterRows(barRoutes, features).map((row) => (
                 <Link
                   key={row.key}
                   {...rowProps(row.key, row.hide)}

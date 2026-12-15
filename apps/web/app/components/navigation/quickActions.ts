@@ -1,5 +1,5 @@
 import { resolveQuickActions } from "@flump/api-contract";
-import type { QuickActionKey } from "@flump/api-contract";
+import type { FeatureKey, QuickActionKey } from "@flump/api-contract";
 import {
   CalendarCheck,
   ClipboardList,
@@ -13,6 +13,8 @@ import type { IconComponent } from "@flump/icons/web";
 import { LOG_WORK_ROUTE } from "~/features/dashboard/components/WorkLogRow/WorkLogRow";
 import { isPageEnabled } from "~/utils/pageConfig";
 import type { AppPageKey } from "~/utils/pageConfig";
+import { isFeatureOn, PAGE_FEATURE } from "~/utils/rollout";
+import type { RolloutFeatures } from "~/utils/rollout";
 import { isSelfEmployedWorkVisible } from "./navConfig";
 import type { NavRouteFacts } from "./navConfig";
 
@@ -74,18 +76,41 @@ const QUICK_ACTION_PAGE: Readonly<Record<Exclude<QuickActionKey, "logWork">, App
   addSavingsAccount: "savings",
 };
 
+/** Each quick action's own rollout flag, beside its page's (`PAGE_FEATURE`). */
+const QUICK_ACTION_FEATURE: Readonly<Partial<Record<QuickActionKey, FeatureKey>>> = {
+  logWork: "workLog",
+  checkIn: "checkIn",
+};
+
+/** Whether a quick action's area is on (rollout flags): its own flag and its page's. */
+export const isQuickActionAreaOn = (key: QuickActionKey, features: RolloutFeatures): boolean => {
+  const own = QUICK_ACTION_FEATURE[key];
+  if (own !== undefined && !isFeatureOn(features, own)) {
+    return false;
+  }
+  return key === "logWork" || isFeatureOn(features, PAGE_FEATURE[QUICK_ACTION_PAGE[key]]);
+};
+
 /**
  * Whether a quick action's page is on for this person: off when its page is switched off in
- * Sections you use; Log work only for people who work for themselves (`isSelfEmployedWorkVisible`).
+ * Sections you use or its area is off (rollout flags); Log work only for people who work for
+ * themselves (`isSelfEmployedWorkVisible`).
  */
 export const isQuickActionAvailable = (
   enabledPages: Array<string> | null | undefined,
   key: QuickActionKey,
   facts: NavRouteFacts = {},
-): boolean =>
-  key === "logWork"
-    ? isSelfEmployedWorkVisible(enabledPages ?? [], isPageEnabled, facts)
-    : isPageEnabled(enabledPages, QUICK_ACTION_PAGE[key]);
+): boolean => {
+  const features = facts.features ?? null;
+  if (!isQuickActionAreaOn(key, features)) {
+    return false;
+  }
+  const isChosen = (list: Array<string> | null | undefined, page: AppPageKey) =>
+    isPageEnabled(list, page) && isFeatureOn(features, PAGE_FEATURE[page]);
+  return key === "logWork"
+    ? isSelfEmployedWorkVisible(enabledPages ?? [], isChosen, facts)
+    : isChosen(enabledPages, QUICK_ACTION_PAGE[key]);
+};
 
 /** The profile fields the quick actions read. */
 export interface QuickActionsProfile {
@@ -95,9 +120,13 @@ export interface QuickActionsProfile {
 }
 
 /** The person's quick actions, in their order, without ones whose page is not on for them. */
-export const quickActionsFor = (profile: QuickActionsProfile | null | undefined) =>
+export const quickActionsFor = (
+  profile: QuickActionsProfile | null | undefined,
+  features: RolloutFeatures = null,
+) =>
   resolveQuickActions(profile?.quickActions, (key) =>
     isQuickActionAvailable(profile?.enabledPages, key, {
       selfEmployed: profile?.employmentType === "self-employed",
+      features,
     }),
   );

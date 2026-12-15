@@ -19,8 +19,9 @@ import {
 import type { SelectOption } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { isQuickActionAvailable } from "~/components/navigation/quickActions";
+import { isQuickActionAreaOn, isQuickActionAvailable } from "~/components/navigation/quickActions";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { slotGrid, slotsFooter } from "./QuickActionsSetting.styles";
 
 /** The anchor the quick actions menu's "Choose quick actions" link points at. */
@@ -83,20 +84,24 @@ export const QuickActionsSetting: FC<QuickActionsSettingProps> = ({
   const [shown, setShown] = useState<{ from: string; pick: Array<QuickActionKey> } | null>(null);
   const pick = shown?.from === savedKey ? shown.pick : pickOf(quickActions);
 
-  const facts = { selfEmployed };
+  const features = useRolloutFeatures();
+  const facts = { selfEmployed, features };
   const isOn = (key: QuickActionKey) => isQuickActionAvailable(enabledPages, key, facts);
   // Log work is offered only to people who work for themselves (or kept if already picked);
   // every other action is offered, marked when its page is switched off.
   const options: ReadonlyArray<SelectOption> = [
     { value: "", label: QUICK_ACTION_NONE },
-    ...QUICK_ACTION_KEYS.filter((key) => key !== "logWork" || isOn(key) || pick.includes(key)).map(
-      (key) => ({
-        value: key,
-        label: isOn(key)
-          ? QUICK_ACTION_LABELS[key]
-          : `${QUICK_ACTION_LABELS[key]} ${QUICK_ACTIONS_SWITCHED_OFF}`,
-      }),
-    ),
+    // An action whose area is not open yet (rollout flags) is not offered at all.
+    ...QUICK_ACTION_KEYS.filter(
+      (key) =>
+        isQuickActionAreaOn(key, features) &&
+        (key !== "logWork" || isOn(key) || pick.includes(key)),
+    ).map((key) => ({
+      value: key,
+      label: isOn(key)
+        ? QUICK_ACTION_LABELS[key]
+        : `${QUICK_ACTION_LABELS[key]} ${QUICK_ACTIONS_SWITCHED_OFF}`,
+    })),
   ];
   const anySwitchedOff = pick.some((key) => !isOn(key));
 

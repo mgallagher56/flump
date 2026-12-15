@@ -10,11 +10,13 @@ import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useResponsive } from "~/context/ResponsiveContext";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isPageEnabled } from "~/utils/pageConfig";
+import { isFeatureOn } from "~/utils/rollout";
 
 import { compactOnly, wideOnly } from "./Header.styles";
 import MobileNavDrawer from "./MobileNavDrawer/MobileNavDrawer";
@@ -31,6 +33,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   // keeps the last known user when a failed data request dropped the root data (P17).
   const user = useRootUser();
   const { profile } = useUserProfile();
+  const features = useRolloutFeatures();
   const { pathname } = useLocation();
   // Below the nav breakpoint (phones) the top bar always keeps its menu button, beside the bottom
   // bar where that shows (owner ruling 2026-11-14): both open the same drawer.
@@ -48,9 +51,10 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         enabledPages: profile.enabledPages || [],
         isPageEnabled,
         selfEmployed: profile.employmentType === "self-employed",
+        features,
         t,
       }),
-    [user, profile.enabledPages, profile.employmentType, t],
+    [user, profile.enabledPages, profile.employmentType, features, t],
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const activeKey = findActiveNavKey(items, pathname);
@@ -88,7 +92,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
               <ThemeToggle onChange={setPreference} preference={preference} />
             </div>
             {/* Accounts is the data every area reads, not a menu area (owner, 12 Dec 2026). */}
-            {!!user && <AccountsLink />}
+            {!!user && isFeatureOn(features, "accountsList") && <AccountsLink />}
             {!!user && <AvatarMenu user={user} />}
             {!user && <UserLogin signUp="fromSm" />}
           </>
