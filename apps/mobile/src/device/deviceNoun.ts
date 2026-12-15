@@ -1,11 +1,6 @@
 import { Dimensions, Platform } from "react-native";
 import type { DeviceNoun } from "../copy/device";
-
-/**
- * Android's line between phone and tablet: a smallest screen side of 600 dp (sw600dp), the rule
- * `TabletOrientation.kt` in `modules/flump-device` turns the device by.
- */
-export const TABLET_SMALLEST_SIDE = 600;
+import { MOBILE_WIDTH_STEPS } from "../theme/pageColumn";
 
 /** What the device is, as the copy names it. */
 export interface DeviceFacts {
@@ -17,7 +12,8 @@ export interface DeviceFacts {
 }
 
 /**
- * "iPad" on an iPad, "device" on an Android device whose smallest screen side is at least 600 dp,
+ * "iPad" on an iPad, "device" on an Android device whose smallest screen side is at least 600 dp
+ * (sw600dp, `MOBILE_WIDTH_STEPS.tablet`, the rule `TabletOrientation.kt` turns the device by),
  * otherwise "phone" (an iPhone, an Android phone, and anything else). A large Android screen may
  * be a foldable unfolded, a Chromebook or a desktop window, not a tablet, and the noun is fixed at
  * startup, so it says "device". An iPad app running on a Mac also says "iPad": accepted.
@@ -27,7 +23,7 @@ export function deviceNounFor({ os, isPad, screen }: DeviceFacts): DeviceNoun {
     return isPad ? "iPad" : "phone";
   }
   if (os === "android") {
-    return Math.min(screen.width, screen.height) >= TABLET_SMALLEST_SIDE ? "device" : "phone";
+    return Math.min(screen.width, screen.height) >= MOBILE_WIDTH_STEPS.tablet ? "device" : "phone";
   }
   return "phone";
 }
