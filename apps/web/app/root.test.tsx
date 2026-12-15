@@ -15,6 +15,7 @@ import { resetRememberedRootUser, useRootUser } from "./hooks/useRootUser";
 import App, { ErrorBoundary, loader } from "./root";
 import * as splatRoute from "./routes/$";
 import { isInviteOnly } from "./services/beta-mode.server";
+import { forgetRootFeatures } from "./services/root-features.server";
 import { getAuthSession } from "./utils/auth.server";
 
 const ENV = { SENTRY_DSN: "", SENTRY_ENVIRONMENT: "", SENTRY_RELEASE: "" };
@@ -73,6 +74,12 @@ function renderRootBoundary(error: unknown) {
   ]);
   return render(<Stub initialEntries={["/"]} />, { container: document });
 }
+
+/** A backend that answers the rollout flags read with two areas and every other read with a profile. */
+const answerProfileAndFeatures: typeof fetch = async (url) =>
+  String(url).endsWith("/features")
+    ? jsonResponse({ features: ["pay", "budget"] })
+    : jsonResponse(profileFixture);
 
 describe("root ErrorBoundary", () => {
   afterEach(() => {
@@ -480,6 +487,14 @@ describe("root loader", () => {
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
     expect(logged).toContain("/user-profile");
     expect(logged).not.toContain("tok");
+  });
+
+  it("carries the rollout flags read beside the profile", async () => {
+    forgetRootFeatures();
+    globalThis.fetch = vi.fn(answerProfileAndFeatures);
+    const result = await loader({ ...args, context: new RouterContextProvider() });
+    expect(result.features).toEqual(["pay", "budget"]);
+    expect(result.userProfile).toEqual(profileFixture);
   });
 
   it("loads the profile on success", async () => {

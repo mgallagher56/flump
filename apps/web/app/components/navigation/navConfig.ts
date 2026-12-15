@@ -1,5 +1,5 @@
 import { DEFAULT_PHONE_TABS, resolvePhoneTabs } from "@flump/api-contract";
-import type { PhoneTabKey } from "@flump/api-contract";
+import type { FeatureKey, PhoneTabKey } from "@flump/api-contract";
 import {
   Bot,
   Briefcase,
@@ -19,14 +19,21 @@ import {
 import type { IconComponent } from "@flump/icons/web";
 import { isPageEnabled } from "~/utils/pageConfig";
 import type { AppPageKey } from "~/utils/pageConfig";
+import { isFeatureOn, PAGE_FEATURE, pageFeatureOf } from "~/utils/rollout";
+import type { RolloutFeatures } from "~/utils/rollout";
 
 export interface NavRouteItem {
   key: string;
   route?: string;
   icon?: IconComponent;
   description?: string;
-  /** Not a switchable module: always shown (e.g. Take-home pay). */
+  /** Not a switchable module: always shown (e.g. Take-home pay), while its `feature` is on. */
   alwaysOn?: boolean;
+  /**
+   * The rollout flag of an item that is not a switchable page (switchable pages use
+   * `PAGE_FEATURE`). While the area is off for the person, the item is left out.
+   */
+  feature?: FeatureKey;
   /**
    * Shown to people who work for themselves (`isSelfEmployedWorkVisible`) rather than by a switch
    * of its own.
@@ -60,10 +67,10 @@ export const ACCOUNTS_ACTION = `${ACCOUNTS_ROUTE}?index`;
  * label is the locale key. The mobile app's More list mirrors these (mobileNavParity.test.ts).
  */
 export const DRAWER_FOOTER_ROUTES = [
-  { key: "accounts", route: ACCOUNTS_ROUTE, icon: Scale },
+  { key: "accounts", route: ACCOUNTS_ROUTE, icon: Scale, feature: "accountsList" },
   { key: "settings", route: SETTINGS_ROUTE, icon: Settings },
-  { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot },
-  { key: "tools", label: "calculators", route: "/tools", icon: Calculator },
+  { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot, feature: "connectAi" },
+  { key: "tools", label: "calculators", route: "/tools", icon: Calculator, feature: "calculators" },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
 
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };
@@ -90,6 +97,7 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         description: "navTakeHomeDesc",
         icon: Calculator,
         alwaysOn: true,
+        feature: "pay",
       },
       {
         key: "tax",
@@ -104,6 +112,7 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         description: "navInvoicingDesc",
         icon: ClipboardList,
         showWhen: "selfEmployedWork",
+        feature: "workLog",
       },
     ],
   },
@@ -158,6 +167,7 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         description: "navMortgageEstimatesDesc",
         icon: HandCoins,
         alwaysOn: true,
+        feature: "mortgageEstimates",
       },
     ],
   },
@@ -166,6 +176,17 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
 export interface NavRouteFacts {
   /** The profile's main work (`employmentType`) is self-employed. */
   selfEmployed?: boolean;
+  /** The areas on for this person (rollout flags); absent or null shows every area. */
+  features?: RolloutFeatures;
+}
+
+/** Whether an item's area is on: its own `feature`, else its page's flag when it is a page. */
+function isNavItemAreaOn(item: NavRouteItem, features: RolloutFeatures = null): boolean {
+  if (item.feature !== undefined) {
+    return isFeatureOn(features, item.feature);
+  }
+  const page = pageFeatureOf(item.key);
+  return page === undefined || isFeatureOn(features, page);
 }
 
 /**
@@ -192,10 +213,16 @@ export function filterNavRoutes(
   isEnabled: (enabled: Array<string>, key: AppPageKey) => boolean,
   facts: NavRouteFacts = {},
 ): Array<NavRouteItem> {
+  // A page counts as chosen only while its area is on, so Self Assessment switched off also stops
+  // it from opening Work log below.
+  const features = facts.features ?? null;
+  const isChosen = (list: Array<string>, key: AppPageKey) =>
+    isEnabled(list, key) && isFeatureOn(features, PAGE_FEATURE[key]);
   const isItemVisible = (item: NavRouteItem) =>
-    item.showWhen === "selfEmployedWork"
-      ? isSelfEmployedWorkVisible(enabled, isEnabled, facts)
-      : Boolean(item.alwaysOn) || isEnabled(enabled, item.key as AppPageKey);
+    isNavItemAreaOn(item, features) &&
+    (item.showWhen === "selfEmployedWork"
+      ? isSelfEmployedWorkVisible(enabled, isChosen, facts)
+      : Boolean(item.alwaysOn) || isChosen(enabled, item.key as AppPageKey));
 
   return routes
     .map((item) =>
@@ -252,19 +279,41 @@ export const PHONE_TABS: Readonly<Record<PhoneTabKey, BottomBarTab>> = {
   },
 };
 
+/** The rollout flag of each phone tab that is not a switchable page. */
+const PHONE_TAB_FEATURE: Partial<Record<PhoneTabKey, FeatureKey>> = {
+  takeHome: "pay",
+  invoicing: "workLog",
+};
+
+/** Whether a phone tab's area is on (rollout flags). */
+export const isPhoneTabAreaOn = (key: PhoneTabKey, features: RolloutFeatures): boolean => {
+  const area = PHONE_TAB_FEATURE[key] ?? pageFeatureOf(key);
+  return area === undefined || isFeatureOn(features, area);
+};
+
 /**
  * Whether a phone tab's page is on for this person. Take-home pay is always on; Work log and
- * invoicing follows `isSelfEmployedWorkVisible`, as in the menus.
+ * invoicing follows `isSelfEmployedWorkVisible`, as in the menus. A tab whose area is off (rollout
+ * flags) is never on.
  */
 export const isPhoneTabEnabled = (
   enabledPages: Array<string> | null | undefined,
   key: PhoneTabKey,
   facts: NavRouteFacts = {},
-): boolean =>
-  key === "takeHome" ||
-  (key === "invoicing"
-    ? isSelfEmployedWorkVisible(enabledPages ?? [], isPageEnabled, facts)
-    : isPageEnabled(enabledPages, key));
+): boolean => {
+  const features = facts.features ?? null;
+  if (!isPhoneTabAreaOn(key, features)) {
+    return false;
+  }
+  const isChosen = (list: Array<string>, page: AppPageKey) =>
+    isPageEnabled(list, page) && isFeatureOn(features, PAGE_FEATURE[page]);
+  return (
+    key === "takeHome" ||
+    (key === "invoicing"
+      ? isSelfEmployedWorkVisible(enabledPages ?? [], isChosen, facts)
+      : isPageEnabled(enabledPages, key))
+  );
+};
 
 /** The profile fields the phone bar reads. */
 export interface PhoneBarProfile {
@@ -275,18 +324,28 @@ export interface PhoneBarProfile {
 
 /**
  * The phone bottom bar's tabs: Home, then the three the person picked in Settings
- * (`resolvePhoneTabs` skips switched-off pages and fills gaps from the defaults). With no profile
+ * (`resolvePhoneTabs` skips switched-off pages, and pages whose area is off, and fills gaps from
+ * the defaults). With no profile
  * (signed out) it is Home and the default three: Budget, Pay and Savings.
  */
-export function bottomBarTabs(profile?: PhoneBarProfile | null): Array<BottomBarTab> {
+export function bottomBarTabs(
+  profile?: PhoneBarProfile | null,
+  features: RolloutFeatures = null,
+): Array<BottomBarTab> {
   const middle = profile
     ? resolvePhoneTabs(profile.phoneTabs, (key) =>
         isPhoneTabEnabled(profile.enabledPages, key, {
           selfEmployed: profile.employmentType === "self-employed",
+          features,
         }),
       )
     : DEFAULT_PHONE_TABS;
-  return [HOME_TAB, ...middle.map((key) => PHONE_TABS[key])];
+  // `resolvePhoneTabs` tops the bar up to three with switched-off pages when too few are on; a page
+  // whose area is off is never offered, so in early access the bar can hold fewer.
+  return [
+    HOME_TAB,
+    ...middle.filter((key) => isPhoneTabAreaOn(key, features)).map((key) => PHONE_TABS[key]),
+  ];
 }
 
 /** The default bar (Home, Budget, Pay, Savings): signed out and the mobile app. */

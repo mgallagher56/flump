@@ -33,6 +33,7 @@ import { ResponsiveProvider } from "./context/ResponsiveContext";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell } from "./features/onboarding/focusedShell";
 import { useHydrated } from "./hooks/useHydrated";
+import { RolloutFeaturesContext } from "./hooks/useRolloutFeatures";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
 import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth";
@@ -60,9 +61,11 @@ import styles from "./index.css?url";
 import { sentryPublicEnv } from "./observability/env";
 import { securityMiddleware } from "./security/middleware.server";
 import { useNonce } from "./security/nonce";
+import { areaGateMiddleware } from "./services/area-gate.server";
 import { ACCOUNT_ERASED_PATH, BackendError, isAccountErased } from "./services/backend-error";
 import { isInviteOnly } from "./services/beta-mode.server";
 import { inviteGateMiddleware } from "./services/invite-gate.server";
+import { loadRootFeatures } from "./services/root-features.server";
 import { loadRootProfile } from "./services/root-profile.server";
 import { throwRouteError } from "./services/route-error.server";
 import {
@@ -73,6 +76,7 @@ import {
 } from "./services/terms-gate.server";
 import { ThemeContext } from "./ThemeContext";
 import { getAuthSession } from "./utils/auth.server";
+import type { RolloutFeatures } from "./utils/rollout";
 import { SHARE_IMAGE, shareMetaTags } from "./utils/shareMeta";
 import { watchLogoutForms } from "./utils/userStorage";
 
@@ -94,7 +98,13 @@ export const links = () => [
 
 // The invite and terms gates run inside the security middleware, so their answers get the same
 // headers. The terms gate runs after the invite gate: "not invited" comes before the terms.
-export const middleware = [securityMiddleware, inviteGateMiddleware, termsGateMiddleware];
+// The area gate runs last: a page of an area not open yet (rollout flags) is a missing page.
+export const middleware = [
+  securityMiddleware,
+  inviteGateMiddleware,
+  termsGateMiddleware,
+  areaGateMiddleware,
+];
 
 // A save refused with 412 reloads the profile too, so the next save sends its latest version.
 export const shouldRevalidate = revalidateRootData;
@@ -110,11 +120,21 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const { accessToken } = session;
   let userProfile: UserProfile | null = null;
   let notInvited = false;
+  // The profile read starts first (the invite gate may already have it), then the rollout flags
+  // beside it (reused for 30 s per session, so most page changes spend no backend call on them).
+  // The flags never fail the page: null shows what the person chose.
+  let profileRead: Promise<UserProfile> | null = null;
+  let featuresRead = Promise.resolve<RolloutFeatures>(null);
+  if (user && accessToken) {
+    profileRead = loadRootProfile(args.context, accessToken, args.request.signal);
+    featuresRead = loadRootFeatures(accessToken, args.request.signal);
+  }
 
   if (user && accessToken) {
     try {
       // Shared with the invite gate, which may already have read it for this request.
-      userProfile = await loadRootProfile(args.context, accessToken, args.request.signal);
+      userProfile = await (profileRead ??
+        loadRootProfile(args.context, accessToken, args.request.signal));
     } catch (error) {
       // An erased account (410) goes to the page that finishes the deletion, unless already there.
       if (
@@ -198,6 +218,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     user: notInvited ? null : user,
     notInvited,
     userProfile,
+    // The areas on for this person (rollout flags), or null when not known.
+    features: notInvited || userProfile === null ? null : await featuresRead,
     termsUpcoming,
     // The browser's only public config channel (E20-N8): the three non-secret Sentry keys that
     // entry.client.tsx reads from `window.ENV`. Never add a token, API URL or other secret here.
@@ -331,7 +353,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
 }
 
 export default function App() {
-  const { user, ENV, isMobileClient, notInvited, termsUpcoming, shareImage } =
+  const { user, ENV, isMobileClient, notInvited, termsUpcoming, shareImage, features } =
     useLoaderData<typeof loader>();
   const location = useLocation();
   const nonce = useNonce();
@@ -388,18 +410,20 @@ export default function App() {
         })}
       >
         <ThemeContext.Provider value={{ theme, preference, setPreference, toggleTheme }}>
-          <ResponsiveProvider serverIsMobile={isMobileClient}>
-            <AppShell focused={focused} user={user}>
-              <RouteOutlet />
-              {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
-              {termsUpcoming && !focused ? (
-                <TermsChangeNotice
-                  {...termsUpcoming}
-                  next={`${location.pathname}${location.search}`}
-                />
-              ) : null}
-            </AppShell>
-          </ResponsiveProvider>
+          <RolloutFeaturesContext.Provider value={features ?? null}>
+            <ResponsiveProvider serverIsMobile={isMobileClient}>
+              <AppShell focused={focused} user={user}>
+                <RouteOutlet />
+                {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
+                {termsUpcoming && !focused ? (
+                  <TermsChangeNotice
+                    {...termsUpcoming}
+                    next={`${location.pathname}${location.search}`}
+                  />
+                ) : null}
+              </AppShell>
+            </ResponsiveProvider>
+          </RolloutFeaturesContext.Provider>
         </ThemeContext.Provider>
         <ScrollRestoration getKey={scrollRestorationKey} nonce={nonce} />
         <Scripts nonce={nonce} />

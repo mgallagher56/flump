@@ -8,8 +8,10 @@ import { PhoneTabsSetting } from "~/features/settings/components/PhoneTabsSettin
 import { QuickActionsSetting } from "~/features/settings/components/QuickActionsSetting/QuickActionsSetting";
 import { SectionsYouUse } from "~/features/settings/components/SectionsYouUse/SectionsYouUse";
 import { tabGrid } from "~/features/settings/settings.styles";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { isFeatureOn } from "~/utils/rollout";
 import { generalStack } from "./GeneralTab.styles";
 
 export interface GeneralTabProps {
@@ -29,6 +31,7 @@ export interface GeneralTabProps {
  */
 export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) => {
   const { updateProfile } = useUserProfile();
+  const features = useRolloutFeatures();
   const basis = netWorthBasisFromProfile(profile);
 
   return (
@@ -48,7 +51,10 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) =>
         onSave={(update) => updateProfile(update)}
       />
       <div className={tabGrid()}>
-        <SectionsYouUse profile={profile} onSave={(update) => updateProfile(update)} />
+        {/* Self Assessment is its only switch: left out while that area is not open (rollout flags). */}
+        {isFeatureOn(features, "selfAssessment") && (
+          <SectionsYouUse profile={profile} onSave={(update) => updateProfile(update)} />
+        )}
 
         <NetWorthChoices
           countProperty={basis.countProperty}
@@ -58,10 +64,12 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) =>
           onSave={(update) => updateProfile(update)}
         />
 
-        <CheckInDaySetting
-          checkInDay={profile.checkInDay ?? null}
-          onSave={(update) => updateProfile(update)}
-        />
+        {isFeatureOn(features, "checkIn") && (
+          <CheckInDaySetting
+            checkInDay={profile.checkInDay ?? null}
+            onSave={(update) => updateProfile(update)}
+          />
+        )}
       </div>
       <MotionSetting />
     </div>

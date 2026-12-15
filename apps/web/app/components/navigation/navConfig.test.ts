@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { FEATURE_KEYS } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import { isPageEnabled } from "~/utils/pageConfig";
 import {
@@ -6,6 +8,8 @@ import {
   bottomBarTabs,
   DEFAULT_BOTTOM_BAR_TABS,
   filterNavRoutes,
+  isPhoneTabAreaOn,
+  isPhoneTabEnabled,
 } from "./navConfig";
 
 const keys = (routes: ReturnType<typeof filterNavRoutes>) =>
@@ -213,5 +217,51 @@ describe("bottomBarTabs", () => {
     // Debt and Savings are off. No default is on but Pay (already shown), so the full list gives
     // Mortgage; the last slot falls back to the first default not shown, Budget, which is off.
     expect(routes(tabs)).toEqual(["/", "/app/take-home", "/app/mortgage", "/app/budget"]);
+  });
+});
+
+/** Every rollout flag on except the ones named. */
+const openAllBut = (...closed: Array<FeatureKey>) =>
+  FEATURE_KEYS.filter((k) => !closed.includes(k));
+
+describe("rollout flags in the navigation", () => {
+  const allPages = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
+  const shown = (features: ReadonlyArray<FeatureKey> | null, selfEmployed = false) =>
+    keys(filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, { features, selfEmployed }));
+
+  it("leaves the menus as they are while every area is open or the flags are unknown", () => {
+    expect(shown(openAllBut())).toEqual(shown(null));
+  });
+
+  it("drops a chosen page whose area is closed, and an always-on page whose area is closed", () => {
+    const menu = shown(openAllBut("debt", "pay", "mortgageEstimates"));
+    expect(menu).not.toContain("debt");
+    expect(menu).not.toContain("takeHome");
+    expect(menu).not.toContain("mortgageEstimates");
+    // Mortgage is left alone in Debt and borrowing, which then collapses to one link to it.
+    const routes = filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, {
+      features: openAllBut("debt", "pay", "mortgageEstimates"),
+    }).map((r) => r.route);
+    expect(routes).toContain("/app/mortgage");
+  });
+
+  it("keeps Work log out when its own area is closed, or when Self Assessment is what opened it", () => {
+    expect(shown(openAllBut("workLog"), true)).not.toContain("invoicing");
+    expect(shown(openAllBut("selfAssessment"), false)).not.toContain("invoicing");
+    expect(shown(openAllBut("selfAssessment"), true)).toContain("invoicing");
+  });
+
+  it("never offers a phone tab whose area is closed, even to top the bar up", () => {
+    const profile = { phoneTabs: ["savings", "debt", "budget"], enabledPages: allPages };
+    const tabs = bottomBarTabs(profile, openAllBut("savings", "debt")).map((t) => t.to);
+    expect(tabs).not.toContain("/app/savings");
+    expect(tabs).not.toContain("/app/debt");
+    expect(tabs).toContain("/app/budget");
+  });
+
+  it("isPhoneTabEnabled answers no for a tab whose area is closed", () => {
+    expect(isPhoneTabEnabled(allPages, "takeHome", { features: openAllBut("pay") })).toBe(false);
+    expect(isPhoneTabEnabled(allPages, "takeHome", { features: openAllBut() })).toBe(true);
+    expect(isPhoneTabAreaOn("budget", openAllBut("budget"))).toBe(false);
   });
 });

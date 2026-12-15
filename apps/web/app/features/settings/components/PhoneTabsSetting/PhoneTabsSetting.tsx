@@ -14,8 +14,9 @@ import type { SelectOption } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { phoneTabLabel } from "~/components/navigation/buildNavManifest";
-import { isPhoneTabEnabled } from "~/components/navigation/navConfig";
+import { isPhoneTabAreaOn, isPhoneTabEnabled } from "~/components/navigation/navConfig";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { slotGrid, slotsFooter } from "./PhoneTabsSetting.styles";
 
 /** The anchor a link to this setting points at (/app/settings?tab=general#settings-phone-tabs). */
@@ -88,12 +89,15 @@ export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
   const [shown, setShown] = useState<{ from: string; pick: Array<PhoneTabKey> } | null>(null);
   const pick = shown?.from === savedKey ? shown.pick : pickOf(phoneTabs);
 
-  const facts = { selfEmployed };
+  const features = useRolloutFeatures();
+  const facts = { selfEmployed, features };
   const isOn = (key: PhoneTabKey) => isPhoneTabEnabled(enabledPages, key, facts);
   // Work log is offered only to people who work for themselves (or kept if already picked); every
-  // other page is offered, marked when switched off.
+  // other page is offered, marked when switched off. A page whose area is not open yet (rollout
+  // flags) is not offered at all.
   const options: ReadonlyArray<SelectOption> = PHONE_TAB_KEYS.filter(
-    (key) => key !== "invoicing" || isOn(key) || pick.includes(key),
+    (key) =>
+      isPhoneTabAreaOn(key, features) && (key !== "invoicing" || isOn(key) || pick.includes(key)),
   ).map((key) => ({
     value: key,
     label: isOn(key) ? phoneTabLabel(key) : `${phoneTabLabel(key)} ${PHONE_TABS_SWITCHED_OFF}`,

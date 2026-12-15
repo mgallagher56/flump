@@ -243,7 +243,7 @@ Mapped pages: 77 | Sections: 511 | Excluded routes: 24
 ### not-found: We cannot find that page
 
 - Route: `/*` (auth: `public`, file: `apps/web/app/routes/$.tsx`)
-- Purpose: Render an accessible 404 error page inside the app layout for any unmatched URL while preserving security headers.
+- Purpose: Render an accessible 404 error page inside the app layout for any unmatched URL, and for a page whose area is not open to the person yet (rollout flags, apps/web/app/services/area-gate.server.ts), while preserving security headers.
 
 | Section       | Component                                                                             | Facts read | Figures |
 | ------------- | ------------------------------------------------------------------------------------- | ---------- | ------- |

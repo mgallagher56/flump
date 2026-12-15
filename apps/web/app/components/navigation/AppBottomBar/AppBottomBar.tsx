@@ -4,6 +4,7 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useResponsive } from "~/context/ResponsiveContext";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { buildBottomBarItems, findActiveBottomBarKey, MORE_NAV_KEY } from "../buildNavManifest";
 import { bottomBarTabs, DEFAULT_BOTTOM_BAR_TABS } from "../navConfig";
 import type { PhoneBarProfile } from "../navConfig";
@@ -32,9 +33,10 @@ export const AppBottomBar: FC<AppBottomBarProps> = ({ user, profile, onMoreClick
   const { toggleMobileDrawer, isMobileDrawerOpen } = useResponsive();
 
   // A missing profile keeps the default bar, like the mobile app's.
+  const features = useRolloutFeatures();
   const tabs = useMemo(
-    () => (user && profile ? bottomBarTabs(profile) : DEFAULT_BOTTOM_BAR_TABS),
-    [user, profile],
+    () => (user && profile ? bottomBarTabs(profile, features) : DEFAULT_BOTTOM_BAR_TABS),
+    [user, profile, features],
   );
   const items = useMemo(() => buildBottomBarItems(t, tabs), [t, tabs]);
   const renderLink = useMemo(
