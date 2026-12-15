@@ -1791,6 +1791,39 @@ describe("Screen", () => {
       expect(paneBottom()).toBe(394);
     });
 
+    it("a sheet drawn beside the pane's Screen, not inside it, is not a pane: it keeps its edges and title", async () => {
+      setScrollingTitle("tools-1", "Settings");
+      await render(
+        panes(
+          <>
+            <Screen testID="s" edges={["right", "bottom", "left"]}>
+              <Text>Pane</Text>
+            </Screen>
+            <Screen testID="sheet" sheet edges={["right", "bottom", "left"]}>
+              <Text>Sheet</Text>
+            </Screen>
+          </>,
+        ),
+      );
+      await layOutPage(1376);
+      expect(screen.getByTestId("s")).toHaveProp("edges", {
+        top: "off",
+        right: "off",
+        bottom: "off",
+        left: "off",
+      });
+      expect(screen.getByTestId("sheet")).not.toHaveProp("edges", {
+        top: "off",
+        right: "off",
+        bottom: "off",
+        left: "off",
+      });
+      expectBottomEdge("additive", "sheet");
+      // The page's title, and the sheet's own; the pane draws none.
+      expect(screen.getAllByTestId("page-title")).toHaveLength(2);
+      setScrollingTitle("tools-1", null);
+    });
+
     it("a low field in the pane scrolls above the keyboard", async () => {
       const listeners = keyboardListeners();
       focusFieldAt(900, 56);

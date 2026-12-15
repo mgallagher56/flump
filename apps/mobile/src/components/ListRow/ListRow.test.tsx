@@ -1,5 +1,5 @@
 import { light } from "@flump/tokens/native";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
@@ -101,6 +101,34 @@ describe("ListRow", () => {
     expect(
       screen.getByRole("link", { name: "This phone" }).props.accessibilityState?.selected,
     ).toBeUndefined();
+  });
+
+  it("a selected row still shows pressed feedback: its fill, dimmed", async () => {
+    await drawRow(listRowStates.selected);
+    const row = screen.getByRole("button", { name: "Preferences" });
+    expect(StyleSheet.flatten(row.props.style).opacity).toBeUndefined();
+    // A finger held on the row (Pressability's grant), so its pressed style shows.
+    await fireEvent(row, "responderGrant", {
+      persist: () => {},
+      currentTarget: { measure: () => {} },
+      nativeEvent: {
+        changedTouches: [],
+        identifier: 0,
+        locationX: 0,
+        locationY: 0,
+        pageX: 0,
+        pageY: 0,
+        target: 0,
+        timestamp: 1,
+        touches: [],
+      },
+    });
+    expect(
+      StyleSheet.flatten(screen.getByRole("button", { name: "Preferences" }).props.style),
+    ).toMatchObject({
+      backgroundColor: light.colors["primary.subtle"],
+      opacity: 0.7,
+    });
   });
 
   it("a tile takes the icon's place, hidden from screen readers; the name stays the label", async () => {

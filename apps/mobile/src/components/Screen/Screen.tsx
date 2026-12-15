@@ -295,7 +295,8 @@ export function Screen({
   }, []);
   // A sheet's Screen inside this one handles the keyboard itself while it is shown.
   const claimAround = useContext(KeyboardClaim);
-  const pane = useContext(PaneContext);
+  // A sheet drawn beside the pane's Screen (not inside it) still reads the pane context: it is not a pane.
+  const pane = useContext(PaneContext) && !sheet;
   const belowAround = useContext(PageBelow);
   // The tab bar under a tab page. A sheet is its own window over the tab bar, so not below it.
   const tabBarAround = useContext(BottomTabBarHeightContext);

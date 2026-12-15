@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { AccessibilityInfo, findNodeHandle, View } from "react-native";
 import { Card } from "../../components/Card/Card";
 import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import type { TextRef } from "../../components/Text/Text";
 import { SETTINGS } from "../../copy/settings";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -61,7 +62,12 @@ export function Settings({ onOpen, pane }: SettingsProps) {
     [picked, onOpen],
   );
   return (
-    <Screen edges={["right", "bottom", "left"]} column="wide" fillWhenWide testID="settings">
+    <Screen
+      edges={["right", "bottom", "left"]}
+      column="wide"
+      fillWhenWide={pane !== undefined}
+      testID="settings"
+    >
       <SettingsBody
         onOpen={onOpen}
         pane={pane}
@@ -87,6 +93,8 @@ interface SettingsBodyProps extends SettingsProps {
  *
  * Narrowing under 840 with a picked page opens it on its own page, so the person stays on it.
  * That page is drawn afresh: a value typed in the pane and not yet saved is not carried over.
+ * Likewise, picking another row drops unsaved edits in the pane left. Narrowing while a page opened
+ * from a pane is on top leaves that page on top, and Back goes to the list.
  */
 function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyProps) {
   const theme = useTheme();
@@ -95,6 +103,22 @@ function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyPro
   const split = wide && pane !== undefined;
   const shown: SettingsPaneKey = picked ?? "profile";
   useEffect(() => onSplit(split), [split, onSplit]);
+  // A picked row changes the page beside the list: move screen-reader focus to the new page's
+  // heading so the change is announced. Not on first draw, and not when the page only widens.
+  const heading = useRef<TextRef>(null);
+  useEffect(() => {
+    const title = heading.current;
+    if (picked === null || !title) {
+      return;
+    }
+    // As SelectField: where the new architecture gives no node handle, the focus event goes to the view.
+    const node = findNodeHandle(title);
+    if (node != null) {
+      AccessibilityInfo.setAccessibilityFocus(node);
+    } else {
+      AccessibilityInfo.sendAccessibilityEvent(title, "focus");
+    }
+  }, [picked]);
   const list = (
     <Card variant="glass" padding="sm" testID="settings-pages">
       {SETTINGS_PAGES.map((page) => {
@@ -121,7 +145,12 @@ function SettingsBody({ onOpen, pane, picked, onPick, onSplit }: SettingsBodyPro
       list={list}
       detail={
         <View key={shown} style={styles.pane} testID={`settings-pane-${shown}`}>
-          <Text accessibilityRole="header" textStyle="heading.md" style={styles.paneTitle}>
+          <Text
+            ref={heading}
+            accessibilityRole="header"
+            textStyle="heading.md"
+            style={styles.paneTitle}
+          >
             {label}
           </Text>
           {pane?.(shown)}
