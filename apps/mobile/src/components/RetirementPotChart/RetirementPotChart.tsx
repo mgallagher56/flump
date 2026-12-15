@@ -24,6 +24,11 @@ export interface RetirementPotChartProps {
   /** The engine's pot by age for the what-if (`RetirementPlanResult.accumulation`). */
   points: ReadonlyArray<RetirementAccumulationPoint>;
   growthCase: RetirementGrowthCase;
+  /**
+   * The chart grows with its width (`ChartFigure`'s `grow`): set on a wide page, where it sits in
+   * the what-if's results column as web's chart does (240 tall there from `md`).
+   */
+  grow?: boolean;
   /** Defaults to "retirement-pot-chart". */
   testID?: string;
 }
@@ -41,6 +46,7 @@ const figure = (n: number, yearIndex: number) => potChartYearFigure(n, yearIndex
 export function RetirementPotChart({
   points,
   growthCase,
+  grow = false,
   testID = "retirement-pot-chart",
 }: RetirementPotChartProps) {
   const theme = useTheme();
@@ -69,6 +75,7 @@ export function RetirementPotChart({
         title={copy.title}
         summary={summary}
         endLabel={last ? figure(last.pot, last.yearIndex) : undefined}
+        grow={grow}
         testID={`${testID}-figure`}
       />
       <CollapsibleDrawer

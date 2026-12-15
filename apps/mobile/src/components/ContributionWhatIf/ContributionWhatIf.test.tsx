@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { AtPageWidth, styleOf as splitStyle } from "../../testing/pageLayout";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -31,6 +32,12 @@ function StatefulContribution({
     />
   );
 }
+
+const whatIfAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <StatefulContribution onPercentChange={() => undefined} />
+  </AtPageWidth>
+);
 
 const showDetails = async () => {
   await fireEvent.press(screen.getByTestId("contribution-what-if-result-details-toggle"));
@@ -161,4 +168,46 @@ describe("ContributionWhatIf", () => {
       await expectHoldsAtDoubleText(<ContributionWhatIf {...props} />);
     },
   );
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("from 840 the contribution sits in 4 twelfths beside the outcome; stacked 12 apart under it", async () => {
+      await render(whatIfAt(null));
+      expect(splitStyle("contribution-what-if").flexDirection).toBeUndefined();
+      expect(splitStyle("contribution-what-if").gap).toBe(12);
+      expect(splitStyle("contribution-what-if-controls").gap).toBe(12);
+      await screen.rerender(whatIfAt(839));
+      expect(splitStyle("contribution-what-if").flexDirection).toBeUndefined();
+      await screen.rerender(whatIfAt(840));
+      expect(splitStyle("contribution-what-if")).toMatchObject({ flexDirection: "row", gap: 24 });
+      // Web's 4 and 8 twelfths (`controlsSpan={4}` on PensionContributionScenario).
+      expect(splitStyle("contribution-what-if-controls")).toMatchObject({ flexGrow: 4 });
+      expect(splitStyle("contribution-what-if-results")).toMatchObject({ flexGrow: 8 });
+      expect(
+        within(screen.getByTestId("contribution-what-if-controls")).getByTestId(
+          "contribution-what-if-input",
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("contribution-what-if-results")).getByTestId(
+          "contribution-what-if-result",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("keeps the typed contribution and the open details as the page turns across 840", async () => {
+      await render(whatIfAt(839));
+      const input = screen.getByTestId("contribution-what-if-input");
+      await fireEvent.changeText(input, "12");
+      await showDetails();
+      expect(screen.getByTestId("contribution-what-if-result-table")).toBeOnTheScreen();
+      await screen.rerender(whatIfAt(840));
+      expect(splitStyle("contribution-what-if").flexDirection).toBe("row");
+      expect(screen.getByTestId("contribution-what-if-input")).toBe(input);
+      expect(input).toHaveDisplayValue("12");
+      expect(screen.getByTestId("contribution-what-if-result-table")).toBeOnTheScreen();
+      await screen.rerender(whatIfAt(839));
+      expect(screen.getByTestId("contribution-what-if-input")).toBe(input);
+      expect(screen.getByTestId("contribution-what-if-result-table")).toBeOnTheScreen();
+    });
+  });
 });

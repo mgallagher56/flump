@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -18,6 +19,13 @@ const press = async (id: string) => {
   await fireEvent.press(screen.getByTestId(id));
 };
 const openFacts = () => press("pension-details-facts-toggle");
+
+/** The form on a page this wide, or on a phone (null). */
+const formAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <PensionDetails {...pensionDetailsStates.editing} />
+  </AtPageWidth>
+);
 
 describe("PensionDetails", () => {
   it("web's heading and sentence with the sky tile, the facts behind a closed drawer", async () => {
@@ -191,6 +199,41 @@ describe("PensionDetails", () => {
     await press("pension-details-form-cancel");
     expect(onEditingChange).toHaveBeenCalledWith(false);
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("the form's fields three across on a wide page, the switches under them, as web's editGrid; one tree", async () => {
+    const { rerender } = await render(formAt(null));
+    // A phone: one under another, 16 apart, as before.
+    expect(styleOf("pension-details-form-fields")).toEqual({ gap: 16 });
+    expect(styleOf("pension-details-form-salary-cell")).toEqual({});
+    const salary = screen.getByTestId("pension-details-form-salary");
+    await fireEvent.changeText(salary, "41000");
+    await rerender(formAt(1024));
+    // Web's `gap: 12px` both ways: 12 down, and 6 either side of each cell across.
+    expect(styleOf("pension-details-form-fields")).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      rowGap: 12,
+      marginHorizontal: -6,
+    });
+    for (const id of ["salary", "employee", "employer"]) {
+      expect(styleOf(`pension-details-form-${id}-cell`)).toEqual({
+        width: `${100 / 3}%`,
+        paddingHorizontal: 6,
+      });
+    }
+    // The switches run the whole row (web's `gridColumn: 1 / -1`), still 16 apart.
+    expect(styleOf("pension-details-form-method")).toEqual({
+      width: "100%",
+      paddingHorizontal: 6,
+      gap: 16,
+    });
+    // Restyled, not drawn afresh: the typed salary stays.
+    expect(screen.getByTestId("pension-details-form-salary")).toBe(salary);
+    expect(salary).toHaveDisplayValue("41000");
+    await rerender(formAt(null));
+    expect(styleOf("pension-details-form-fields")).toEqual({ gap: 16 });
+    expect(salary).toHaveDisplayValue("41000");
   });
 
   it.each(Object.entries(pensionDetailsStates))("%s holds at 200%% text", async (_name, props) => {

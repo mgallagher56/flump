@@ -1,6 +1,9 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { IDS } from "../../features/tax/selfAssessmentTestData";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { PageLayoutContext } from "../../theme/pageColumn";
+import type { PageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TaxWorkings } from "./TaxWorkings";
 import type { TaxWorkingsProps } from "./TaxWorkings";
@@ -18,6 +21,18 @@ const rows = () =>
   screen
     .getAllByTestId(/^tax-workings-rows-row-/)
     .map((row) => String(row.props.accessibilityLabel));
+
+/** A wide page 944 across (1024 less the 40 gutters), as `Screen` gives from 840. */
+const WIDE: PageLayout = { wide: true, contentWidth: 944, columns: 2 };
+const drawWide = (props: TaxWorkingsProps) =>
+  render(
+    <ThemeProvider scheme="light">
+      <PageLayoutContext.Provider value={WIDE}>
+        <TaxWorkings {...props} />
+      </PageLayoutContext.Provider>
+    </ThemeProvider>,
+  );
+const style = (id: string) => viewStyle(screen.getByTestId(id).props.style);
 
 describe("TaxWorkings", () => {
   it("web's workings for £24,000 of trading income, figures worked by hand", async () => {
@@ -88,6 +103,39 @@ describe("TaxWorkings", () => {
       "The salary your employer pays through PAYE: not saved. The estimate reads it from your pay details.",
     );
     expect(screen.queryByText("£0")).toBeNull();
+  });
+
+  describe("on a wide page (tablet plan, piece 3)", () => {
+    it("puts Your figures in two fifths beside the workings in three, 20 apart, as web's", async () => {
+      await drawWide(taxWorkingsStates.trading);
+      expect(style("tax-workings")).toMatchObject({
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 20,
+      });
+      expect(style("tax-workings-figures")).toMatchObject({ flexGrow: 2, flexBasis: 0 });
+      expect(style("tax-workings-lines")).toMatchObject({ flexGrow: 3, flexBasis: 0 });
+      expect(
+        within(screen.getByTestId("tax-workings-lines")).getByRole("header", {
+          name: "Workings for 2026/27",
+        }),
+      ).toBeOnTheScreen();
+    });
+
+    it("with no workings the figures keep their two fifths, as web's grid", async () => {
+      await drawWide(taxWorkingsStates.unknown);
+      expect(style("tax-workings-figures")).toMatchObject({ flexGrow: 2 });
+      expect(style("tax-workings-lines")).toMatchObject({ flexGrow: 3 });
+      expect(screen.getByTestId("tax-workings-lines").children).toHaveLength(0);
+    });
+
+    it("on a phone the cards stack 16 apart with nothing in place of missing workings", async () => {
+      await draw(taxWorkingsStates.trading);
+      expect(style("tax-workings")).toEqual({ gap: 16 });
+      expect(screen.getByTestId("tax-workings-figures").props.style).toBeUndefined();
+      await draw(taxWorkingsStates.unknown);
+      expect(screen.queryByTestId("tax-workings-lines")).toBeNull();
+    });
   });
 
   it.each(Object.entries(taxWorkingsStates))("%s holds at 200%% text", async (_n, props) => {

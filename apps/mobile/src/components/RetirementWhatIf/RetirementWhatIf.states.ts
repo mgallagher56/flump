@@ -50,3 +50,12 @@ export const retirementWhatIfStates = {
     },
   ),
 } satisfies Record<string, RetirementWhatIfProps>;
+
+/**
+ * The same on a wide page (the gallery shows them as on one): the inputs beside the outcome, and
+ * web's empty prompt in the result's place while an input is out of bounds.
+ */
+export const retirementWhatIfWideStates = {
+  wideSaved: retirementWhatIfStates.saved,
+  wideOutOfBounds: { ...retirementWhatIfStates.outOfBounds, countedLine: null },
+} satisfies Record<string, RetirementWhatIfProps>;

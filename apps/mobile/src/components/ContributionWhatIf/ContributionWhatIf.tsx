@@ -21,6 +21,7 @@ import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { FormField } from "../FormField/FormField";
 import { InfoTip } from "../InfoTip/InfoTip";
 import { PercentInput } from "../PercentInput/PercentInput";
+import { SimulatorSplitLayout } from "../SimulatorSplitLayout/SimulatorSplitLayout";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { TaxRatesStatusBanner } from "../TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../Text/Text";
@@ -58,7 +59,8 @@ const ROW_ORDER: ReadonlyArray<ContributionChangeRowKey> = [
  * one outcome. Missing facts say what to add, a year with no published rates says so in one line in
  * place of a figure (never £0), the saved rate reads "No change", and a change shows the take-home
  * pay a month with its tax year badge, what reaches the pension, the relief sentence and the parts
- * behind "Show details". Every figure is the engine's, passed in. Only the Pension screen uses it:
+ * behind "Show details". On a wide page the input sits in 4 twelfths beside the outcome, as web's
+ * (`controlsSpan={4}`). Every figure is the engine's, passed in. Only the Pension screen uses it:
  * Retirement (S21) has its own what-if (`RetirementWhatIf`). Typing here saves and sends nothing.
  */
 export function ContributionWhatIf({
@@ -71,34 +73,43 @@ export function ContributionWhatIf({
   profileLink,
   testID = "contribution-what-if",
 }: ContributionWhatIfProps) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
   const unreadable = useUnreadable({ percent });
+  // Web's `PensionContributionScenario` split: the contribution in 4 twelfths beside the take-home
+  // outcome in 8 on a wide page; stacked 12 apart, as before, anywhere else. One tree throughout.
   return (
-    <View style={styles.base} testID={testID}>
-      <Text textStyle="body.sm" color="secondary">
-        {ZONE.inputHint}
-      </Text>
-      <FormField
-        label={ZONE.input}
-        hint={inputHelper}
-        error={unreadable.has("percent") ? unreadableError("percent", 1) : inputError}
-      >
-        <PercentInput
-          value={percent}
-          decimals={1}
-          onValueChange={unreadable.read("percent", onPercentChange)}
-          accessibilityLabel={ZONE.input}
-          testID={`${testID}-input`}
+    <SimulatorSplitLayout
+      controls={
+        <>
+          <Text textStyle="body.sm" color="secondary">
+            {ZONE.inputHint}
+          </Text>
+          <FormField
+            label={ZONE.input}
+            hint={inputHelper}
+            error={unreadable.has("percent") ? unreadableError("percent", 1) : inputError}
+          >
+            <PercentInput
+              value={percent}
+              decimals={1}
+              onValueChange={unreadable.read("percent", onPercentChange)}
+              accessibilityLabel={ZONE.input}
+              testID={`${testID}-input`}
+            />
+          </FormField>
+        </>
+      }
+      results={
+        <Outcome
+          change={change}
+          ratesContext={ratesContext}
+          profileLink={profileLink}
+          testID={`${testID}-result`}
         />
-      </FormField>
-      <Outcome
-        change={change}
-        ratesContext={ratesContext}
-        profileLink={profileLink}
-        testID={`${testID}-result`}
-      />
-    </View>
+      }
+      controlsSpan={4}
+      gap="3"
+      testID={testID}
+    />
   );
 }
 

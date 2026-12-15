@@ -14,6 +14,7 @@ describe("factGridStyles", () => {
         marginHorizontal: -12,
       },
       cell: { width: "50%", paddingHorizontal: 12 },
+      full: { width: "100%", paddingHorizontal: 12 },
     });
   });
 

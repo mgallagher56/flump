@@ -36,6 +36,8 @@ import type { RetirementHousehold } from "../../features/retirement/retirementTe
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { layOutScreen } from "../../testing/pageWidth";
+import { viewStyle } from "../../testing/styles";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OfflineReading } from "../OfflineReading/OfflineReading";
@@ -226,6 +228,9 @@ function treeText(): string {
     return value;
   });
 }
+
+/** "row" where the node with this test id is side by side (a wide page), else stacked. */
+const flow = (id: string) => viewStyle(screen.getByTestId(id).props.style).flexDirection;
 
 beforeAll(async () => {
   await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
@@ -1320,6 +1325,140 @@ describe("Retirement", () => {
           ]),
         },
       });
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    const SPLIT = "retirement-what-if-zone-split";
+
+    it("from 840 the what-if's inputs sit beside its outcome, as web's; the plan details stay full width", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      await layOutScreen("retirement", 839);
+      expect(flow(SPLIT)).toBeUndefined();
+      await layOutScreen("retirement", 840);
+      expect(flow(SPLIT)).toBe("row");
+      // Web's 5 and 7: the inputs on the left, the result, chart and drawer on the right.
+      expect(viewStyle(screen.getByTestId(`${SPLIT}-controls`).props.style).flexGrow).toBe(5);
+      const controls = within(screen.getByTestId(`${SPLIT}-controls`));
+      const results = within(screen.getByTestId(`${SPLIT}-results`));
+      expect(controls.getByTestId("retirement-what-if-retirement-age")).toBeOnTheScreen();
+      expect(controls.getByTestId("retirement-what-if-tax-free-cash")).toBeOnTheScreen();
+      expect(controls.queryByTestId("retirement-what-if-result")).toBeNull();
+      expect(results.getByTestId("retirement-what-if-result")).toBeOnTheScreen();
+      expect(results.getByTestId("retirement-what-if-chart")).toBeOnTheScreen();
+      expect(results.getByTestId("retirement-what-if-assumptions-toggle")).toBeOnTheScreen();
+      // The plan details and the rules are outside the zone.
+      const zone = within(screen.getByTestId("retirement-what-if-zone"));
+      expect(zone.queryByTestId("retirement-plan-details")).toBeNull();
+      expect(zone.queryByTestId("retirement-unused-savings")).toBeNull();
+    });
+
+    it("keeps a typed age and an open drawer as the tablet turns across 840", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await layOutScreen("retirement", 1024);
+      await openZone();
+      const age = screen.getByTestId("retirement-what-if-retirement-age");
+      await typeIn("retirement-what-if-retirement-age", "60");
+      await press("retirement-what-if-assumptions-toggle");
+      const years = screen.getByTestId("retirement-what-if-years");
+      for (const width of [839, 840]) {
+        await layOutScreen("retirement", width);
+        expect(flow(SPLIT)).toBe(width >= 840 ? "row" : undefined);
+        expect(screen.getByTestId("retirement-what-if-retirement-age")).toBe(age);
+        expect(age).toHaveProp("value", "60");
+        expect(screen.getByTestId("retirement-what-if-years")).toBe(years);
+        expect(screen.getByTestId("retirement-what-if-result")).toHaveProp(
+          "accessibilityLabel",
+          expect.stringMatching(/^Estimated yearly income from age 60, ~£/),
+        );
+      }
+    });
+
+    it("an age out of bounds: web's empty prompt and Counted towards retirement in the outcome's column, beside the inputs", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await layOutScreen("retirement", 840);
+      await openZone();
+      await typeIn("retirement-what-if-retirement-age", "12");
+      expect(screen.getByText("Enter an age from 44 to 80.")).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-what-if-outcome")).toBeNull();
+      // The results column stays, so the inputs keep their 5 twelfths, and never stands empty.
+      expect(flow(SPLIT)).toBe("row");
+      const results = within(screen.getByTestId(`${SPLIT}-results`));
+      expect(results.getByTestId("retirement-what-if-empty")).toHaveTextContent(
+        "The estimate cannot be worked out for these figures.",
+      );
+      expect(results.getByTestId("retirement-what-if-counted")).toBeOnTheScreen();
+      expect(results.queryByTestId("retirement-what-if-chart")).toBeNull();
+      // Under 840, as on a phone: no result and no prompt, the counted line only.
+      await layOutScreen("retirement", 839);
+      expect(flow(SPLIT)).toBeUndefined();
+      expect(screen.queryByTestId("retirement-what-if-result")).toBeNull();
+      expect(screen.getByTestId("retirement-what-if-counted")).toBeOnTheScreen();
+    });
+
+    it("on a phone the outcome sits 16 under the inputs in the zone, as when it was one column", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      expect(flow(SPLIT)).toBeUndefined();
+      expect(viewStyle(screen.getByTestId(SPLIT).props.style).gap).toBe(16);
+      // The inputs above, the outcome under them.
+      const ids = testIdsInOrder();
+      expect(ids.indexOf(`${SPLIT}-controls`)).toBeLessThan(ids.indexOf(`${SPLIT}-results`));
+    });
+
+    it("Pot each year grows with the outcome's column on a wide page, and keeps 120 under 840", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      const figure = "retirement-what-if-chart-figure";
+      // The results column at 1376: 1200 less the zone's 2 of border, 32 of padding and 24 of gap
+      // is 1,142, and 7 twelfths of that is about 666. A quarter of 666 is 166.5, drawn 167.
+      const layOutChart = () =>
+        act(async () => {
+          await fireEvent(screen.getByTestId(figure), "layout", {
+            nativeEvent: { layout: { x: 0, y: 0, width: 666, height: 120 } },
+          });
+        });
+      await layOutScreen("retirement", 1376);
+      await layOutChart();
+      expect(viewStyle(screen.getByTestId(figure).props.style).height).toBe(167);
+      await layOutScreen("retirement", 839);
+      await layOutChart();
+      expect(viewStyle(screen.getByTestId(figure).props.style).height).toBe(120);
+    });
+
+    it("on a wide page Update your details still scrolls to the plan details and moves focus", async () => {
+      const focus = jest
+        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
+        .mockImplementation(() => {});
+      const focusEvent = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await layOutScreen("retirement", 1024);
+      // The section sits straight in the page's scroll content, in no grid or split, so its layout
+      // y is the scroll offset.
+      const details = screen.getByTestId("retirement-plan-details");
+      const content = details.parent;
+      expect(content?.parent?.type).toBe("RCTScrollView");
+      await fireEvent(details, "layout", {
+        nativeEvent: { layout: { x: 0, y: 640, width: 944, height: 120 } },
+      });
+      await openZone();
+      expect(flow(SPLIT)).toBe("row");
+      await user().press(screen.getByRole("button", { name: "Update your details" }));
+      expect(scrollTo).toHaveBeenCalledWith({ y: 640, animated: false });
+      expect(focus.mock.calls.length + focusEvent.mock.calls.length).toBe(1);
+      focus.mockRestore();
+      focusEvent.mockRestore();
+      scrollTo.mockRestore();
     });
   });
 });

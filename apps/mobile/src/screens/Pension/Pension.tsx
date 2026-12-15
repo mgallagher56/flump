@@ -119,7 +119,7 @@ export function Pension({
   }
   const page = data.status === "ready" ? data.page : null;
   return (
-    <Screen edges={EDGES} testID="pension" onRefresh={refreshAll}>
+    <Screen edges={EDGES} column="wide" testID="pension" onRefresh={refreshAll}>
       {/* The title is the header's page title. With nothing saved the empty state explains. */}
       {page && !page.isEmpty ? <Text color="secondary">{PENSION.description}</Text> : null}
       <Body

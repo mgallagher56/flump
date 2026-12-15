@@ -1,13 +1,13 @@
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { processColor } from "react-native";
-import { textStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChartFigure } from "./ChartFigure";
 import { chartFigureStates } from "./ChartFigure.states";
 
 /** Draws the chart 212 points wide: 200 of plot inside the 6 point inset on each side. */
-async function draw(props: Parameters<typeof ChartFigure>[0]) {
+async function draw(props: Parameters<typeof ChartFigure>[0], width = 212) {
   await render(
     <ThemeProvider scheme="light">
       <ChartFigure {...props} testID="c" />
@@ -15,10 +15,13 @@ async function draw(props: Parameters<typeof ChartFigure>[0]) {
   );
   await act(async () => {
     fireEvent(screen.getByTestId("c", { includeHiddenElements: true }), "layout", {
-      nativeEvent: { layout: { width: 212, height: 120 } },
+      nativeEvent: { layout: { width, height: 120 } },
     });
   });
 }
+
+/** The chart's drawn height. */
+const rootHeight = () => viewStyle(screen.getByTestId("c").props.style).height;
 
 const segment = (i: number) =>
   screen.getByTestId(`c-segment-${i}`, { includeHiddenElements: true }).props;
@@ -76,5 +79,46 @@ describe("ChartFigure", () => {
   it("draws no line below two points", async () => {
     await draw({ title: "t", summary: "s", points: [{ fraction: 0.5, carried: false }] });
     expect(screen.queryByTestId("c-segment-0", { includeHiddenElements: true })).toBeNull();
+  });
+
+  describe("grow (a wide page's column, tablet plan piece 3)", () => {
+    it.each([
+      // A quarter of the width, from 120 to 200: 400 / 4 = 100 is held at 120, 479 / 4 = 119.75
+      // too, 480 / 4 = 120 exactly, 640 / 4 = 160, 800 / 4 = 200 and 1000 / 4 = 250 is held at 200.
+      [400, 120],
+      [479, 120],
+      [480, 120],
+      [640, 160],
+      [800, 200],
+      [1000, 200],
+    ])("at %i wide it is %i high", async (width, height) => {
+      await draw({ ...chartFigureStates.falling, grow: true }, width);
+      expect(rootHeight()).toBe(height);
+    });
+
+    it("without grow it keeps the phone's 120 at any width", async () => {
+      await draw(chartFigureStates.falling, 1000);
+      expect(rootHeight()).toBe(120);
+    });
+
+    it("places the points in the taller plot", async () => {
+      await draw(
+        {
+          title: "t",
+          summary: "s",
+          grow: true,
+          points: [
+            { fraction: 0, carried: false },
+            { fraction: 1, carried: false },
+          ],
+        },
+        640,
+      );
+      // 640 wide: 160 high, a plot of 628 by 148 inside the 6 point insets. Point 0: x 6, y 6 + 148
+      // = 154. Point 1: x 6 + 628 = 634, y 6.
+      expect([segment(0).x1, segment(0).y1, segment(0).x2, segment(0).y2]).toEqual([
+        6, 154, 634, 6,
+      ]);
+    });
   });
 });

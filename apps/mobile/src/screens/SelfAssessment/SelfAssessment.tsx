@@ -183,7 +183,7 @@ export function SelfAssessment({
     return <NotSetUp edges={EDGES} />;
   }
   return (
-    <Screen edges={EDGES} testID="self-assessment" ref={screenRef}>
+    <Screen edges={EDGES} column="wide" testID="self-assessment" ref={screenRef}>
       {/* The title is the header's page title. */}
       <Text color="secondary">{PAGE.description}</Text>
       <Body
