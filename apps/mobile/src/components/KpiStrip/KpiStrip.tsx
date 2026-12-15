@@ -81,6 +81,11 @@ export interface KpiStripProps {
    * or a narrow page only: on a wide page up to four figures share one row, as web's strip from `sm`.
    */
   stackAll?: boolean;
+  /**
+   * With `stackAll`: on a wide page (from 840) at text under 150%, every figure in one row, as web's
+   * strip of four from `sm` (Invoicing, tablet plan piece 3). Anywhere else each on its own line.
+   */
+  wideRow?: boolean;
   /** Defaults to "kpi-strip". */
   testID?: string;
 }
@@ -386,6 +391,7 @@ export function KpiStrip({
   onAddBudget,
   onAddSpending,
   stackAll = false,
+  wideRow = false,
   testID = "kpi-strip",
 }: KpiStripProps) {
   const theme = useTheme();
@@ -459,10 +465,13 @@ export function KpiStrip({
     // Two figures sit side by side; a third goes full width underneath (the approved Mortgage
     // capture, S11). From 150% text every figure stacks.
     if (stacked || stackAll || items.length === 1) {
+      // One row on a wide page when asked (`wideRow`). The same row view either way, so turning the
+      // tablet only restyles it; at large text the figures stack on any width, as on a phone.
+      const inRow = wideRow && wide && !stacked && items.length > 1;
       return (
-        <View style={styles.column} testID={testID}>
-          {items.map((item) => card(item, false))}
-        </View>
+        <LevelRow style={inRow ? styles.row : styles.column} testID={testID}>
+          {items.map((item) => card(item, inRow))}
+        </LevelRow>
       );
     }
     if (items.length === 2) {

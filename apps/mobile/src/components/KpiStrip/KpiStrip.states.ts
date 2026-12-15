@@ -1,3 +1,4 @@
+import { hoursText, INVOICING_STRIP, paidInTaxYearLabel } from "../../copy/invoicing";
 import { samplePage } from "../../features/retirement/retirementSample";
 import type { KpiStripProps } from "./KpiStrip";
 
@@ -161,6 +162,37 @@ export const kpiStripStates = {
       text: card.value,
       caption: card.subtext,
     })),
+  },
+  /** Web's Invoicing strip of four: one row on a wide page from 840, each on its own line below. */
+  invoicingFigures: {
+    stackAll: true,
+    wideRow: true,
+    items: [
+      {
+        key: "unbilled-hours",
+        label: INVOICING_STRIP.unbilledHours,
+        value: null,
+        text: hoursText("12.50"),
+      },
+      {
+        key: "unbilled-amount",
+        label: INVOICING_STRIP.unbilledAmount,
+        value: null,
+        text: "£812.50",
+      },
+      {
+        key: "outstanding-invoices",
+        label: INVOICING_STRIP.outstandingInvoices,
+        value: null,
+        text: "£1,250",
+      },
+      {
+        key: "paid-in-tax-year",
+        label: paidInTaxYearLabel("2026/27"),
+        value: null,
+        text: "£4,800",
+      },
+    ],
   },
 } satisfies Record<string, KpiStripProps>;
 

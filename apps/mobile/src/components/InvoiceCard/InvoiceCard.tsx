@@ -7,6 +7,7 @@ import type {
 } from "@flump/finance-engine/invoicing";
 import { formatDate } from "@flump/format";
 import { useMemo } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
 import { View } from "react-native";
 import {
   dueOn,
@@ -22,6 +23,8 @@ import {
   paidOn,
   taxYearOf,
 } from "../../copy/invoicing";
+import { factGridStyles } from "../../theme/factGrid";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -107,6 +110,11 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
 }: InvoiceCardProps<I>) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // On a wide page the totals sit four across, 12 apart, each label over its figure, as web's
+  // `totalsGrid` from `sm`; anywhere else one line each, label then figure. Only the styles change.
+  const { wide } = usePageLayout();
+  const grid = useMemo(() => factGridStyles(theme, 4, "3", "3"), [theme]);
+  const cell = wide ? grid.cell : undefined;
   const { invoice, metaParts, notes, actions, showVat } = card;
   const id = testID ?? `invoice-card-${invoice.id}`;
   const number = invoice.invoiceNumber;
@@ -239,17 +247,19 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
           {metaParts.map(metaPartText).join(META_SEPARATOR)}
         </Text>
 
-        <View style={styles.totals}>
+        <View style={wide ? grid.grid : styles.totals} testID={`${id}-totals`}>
           <TotalRow
             label={invoiceHoursLabel(invoice.lineCount)}
             value={hoursText(formatWorkLogHours(invoice.totalHours))}
             styles={styles}
+            cell={cell}
             testID={`${id}-hours`}
           />
           <TotalRow
             label={INVOICE_CARD.subtotal}
             value={money(invoice.subtotal)}
             styles={styles}
+            cell={cell}
             testID={`${id}-subtotal`}
           />
           {showVat ? (
@@ -258,12 +268,14 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
                 label={invoiceVatLabel(invoice.vatRatePct ?? null, vatNumber)}
                 value={money(invoice.vatAmount)}
                 styles={styles}
+                cell={cell}
                 testID={`${id}-vat`}
               />
               <TotalRow
                 label={INVOICE_CARD.totalWithVat}
                 value={money(invoice.total)}
                 styles={styles}
+                cell={cell}
                 testID={`${id}-total`}
               />
             </>
@@ -272,6 +284,7 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
               label={INVOICE_CARD.total}
               value={money(invoice.total)}
               styles={styles}
+              cell={cell}
               testID={`${id}-total`}
             />
           )}
@@ -296,15 +309,23 @@ function TotalRow({
   label,
   value,
   styles,
+  cell,
   testID,
 }: {
   label: string;
   value: string;
   styles: ReturnType<typeof createStyles>;
+  /** On a wide page, the grid cell it fills: then the label sits over the figure, as web's. */
+  cell: StyleProp<ViewStyle>;
   testID: string;
 }) {
   return (
-    <View style={styles.totalRow} accessible accessibilityLabel={`${label}, ${value}`}>
+    <View
+      style={cell ? [styles.totalCell, cell] : styles.totalRow}
+      accessible
+      accessibilityLabel={`${label}, ${value}`}
+      testID={`${testID}-row`}
+    >
       <Text textStyle="body.sm" color="secondary" wholeWords>
         {label}
       </Text>

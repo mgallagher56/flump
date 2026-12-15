@@ -19,8 +19,9 @@ export interface SimulatorSplitLayoutProps {
   controlsSpan?: 4 | 5;
   /**
    * The gap down each column and, stacked, between the two: 16 (web's `gap: 4`, the default) or
-   * 12, for a tool whose fields sit 12 apart on a phone, so its phone look does not change. Side by
-   * side the columns are 24 apart either way, as web's from `lg`.
+   * 12 or 24, for a tool whose parts sit that far apart on a phone (Savings' panels 12, a
+   * calculator 24), so its phone look does not change. Side by side the columns are 24 apart
+   * whatever the gap, as web's from `lg`.
    */
   gap?: SimulatorSplitGap;
   /**

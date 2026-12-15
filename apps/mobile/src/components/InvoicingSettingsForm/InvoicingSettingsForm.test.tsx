@@ -3,6 +3,7 @@ import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import type { InvoicingSettingsFormProps } from "./InvoicingSettingsForm";
@@ -23,10 +24,37 @@ async function renderForm(props: InvoicingSettingsFormProps, scheme: "light" | "
   );
 }
 
+/** The saved settings' form in a page this wide (null: a phone). */
+const savedAt = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <Harness {...invoicingSettingsFormStates.saved} />
+  </AtPageWidth>
+);
+
 const field = (id: string) => screen.getByTestId(`invoicing-settings-form-${id}`);
 
 describe("InvoicingSettingsForm", () => {
   beforeEach(() => jest.useRealTimers());
+
+  it("on a wide page from 840 the fields sit three across, keeping what was typed", async () => {
+    await render(savedAt(null));
+    expect(styleOf("invoicing-settings-form-fields")).toMatchObject({ gap: 16 });
+    const name = field("business-name");
+    await userEvent.setup().clear(name);
+    await userEvent.setup().type(name, "Ada Works");
+    for (const width of [839, 840, 839]) {
+      await screen.rerender(savedAt(width));
+      expect(styleOf("invoicing-settings-form-fields").flexWrap).toBe(
+        width < 840 ? undefined : "wrap",
+      );
+      // Web's formGrid: a third each, 16 between, so 8 either side of each cell.
+      expect(styleOf("invoicing-settings-form-business-name-cell")).toEqual(
+        width < 840 ? {} : { width: `${100 / 3}%`, paddingHorizontal: 8 },
+      );
+      expect(field("business-name")).toBe(name);
+      expect(name.props.value).toBe("Ada Works");
+    }
+  });
 
   it("shows web's eight fields from the saved settings, the next number line and the save", async () => {
     await renderForm(invoicingSettingsFormStates.saved);

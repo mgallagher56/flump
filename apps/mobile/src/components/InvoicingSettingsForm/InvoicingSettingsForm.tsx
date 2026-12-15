@@ -14,6 +14,8 @@ import { View } from "react-native";
 import { FIX_FIELDS } from "../../copy/accountForms";
 import { INVOICING_SETTINGS_FORM, nextInvoiceFormatLine } from "../../copy/invoicing";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { factGridStyles } from "../../theme/factGrid";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CurrencyInput, parseMoneyInput } from "../CurrencyInput/CurrencyInput";
@@ -169,6 +171,12 @@ export function InvoicingSettingsForm({
 }: InvoicingSettingsFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // On a wide page the eight fields sit three across, 16 apart both ways, as web's `formGrid` from
+  // `md`; anywhere else one under another, 16 apart, as before. Only the styles change, so what is
+  // typed and a field's focus stay as the tablet turns.
+  const { wide } = usePageLayout();
+  const grid = useMemo(() => factGridStyles(theme, 3, "4", "4"), [theme]);
+  const cell = wide ? grid.cell : undefined;
   const [fieldErrors, setFieldErrors] = useState<InvoicingSettingsFieldErrors>({});
   const [tried, setTried] = useState(false);
 
@@ -245,11 +253,15 @@ export function InvoicingSettingsForm({
 
   return (
     <View style={styles.base} testID={testID}>
-      {FIELDS.map((field) => (
-        <FormField key={field.key} label={field.label} error={fieldErrors[field.error]}>
-          {renderInput(field)}
-        </FormField>
-      ))}
+      <View style={wide ? grid.grid : styles.fields} testID={`${testID}-fields`}>
+        {FIELDS.map((field) => (
+          <View key={field.key} style={cell} testID={`${testID}-${field.id}-cell`}>
+            <FormField label={field.label} error={fieldErrors[field.error]}>
+              {renderInput(field)}
+            </FormField>
+          </View>
+        ))}
+      </View>
 
       <Text color="secondary" tabular testID={`${testID}-next-number`}>
         {nextInvoiceFormatLine(nextInvoiceNumber)}
