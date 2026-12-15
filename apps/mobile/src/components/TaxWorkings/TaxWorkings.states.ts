@@ -44,3 +44,12 @@ export const taxWorkingsStates = {
   /** The estimate is unknown (no salary saved): only the saved salary line. */
   unknown: { taxYear: "2026/27", workings: null, savedSalary: null, onEditSalary: noop },
 } satisfies Record<string, TaxWorkingsProps>;
+
+/**
+ * The same on a wide page (the gallery shows them as on one): Your figures in two fifths beside
+ * the workings in three, and with no workings the figures keeping their two fifths.
+ */
+export const taxWorkingsWideStates = {
+  wideTrading: taxWorkingsStates.trading,
+  wideUnknown: taxWorkingsStates.unknown,
+} satisfies Record<string, TaxWorkingsProps>;

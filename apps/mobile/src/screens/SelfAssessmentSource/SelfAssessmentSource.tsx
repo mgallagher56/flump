@@ -119,7 +119,7 @@ export function SelfAssessmentSource({
     return <NotSetUp edges={EDGES} />;
   }
   return (
-    <Screen edges={EDGES} testID="self-assessment-source" ref={screenRef}>
+    <Screen edges={EDGES} column="wide" testID="self-assessment-source" ref={screenRef}>
       {/* The title is the header's page title. */}
       <Text color="secondary">{SOURCE_DESCRIPTION[source]}</Text>
       {data.status === "error" ? (

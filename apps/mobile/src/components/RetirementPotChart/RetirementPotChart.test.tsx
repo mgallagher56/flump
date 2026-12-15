@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementPotChart } from "./RetirementPotChart";
 import type { RetirementPotChartProps } from "./RetirementPotChart";
@@ -48,6 +49,21 @@ describe("RetirementPotChart", () => {
     expect(screen.queryByText(/-£20/)).toBeNull();
     // Each age is its own block, named by web's "Age" column.
     expect(screen.getByText("Age 65")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [true, 200],
+    [false, 120],
+  ])("grow %s: 800 points wide the chart is %i high", async (grow, height) => {
+    // With grow a quarter of 800 is 200, the most; without it, the phone's 120.
+    await draw({ points: POINTS, growthCase: "middle", grow });
+    const figure = screen.getByTestId("retirement-pot-chart-figure");
+    await act(async () => {
+      await fireEvent(figure, "layout", { nativeEvent: { layout: { width: 800, height: 120 } } });
+    });
+    expect(viewStyle(screen.getByTestId("retirement-pot-chart-figure").props.style).height).toBe(
+      height,
+    );
   });
 
   it("the states are the engine's pot for the sample household", () => {

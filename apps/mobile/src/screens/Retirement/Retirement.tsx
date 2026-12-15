@@ -24,7 +24,7 @@ import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
 import type { PressableRef } from "../../components/Pressable/Pressable";
 import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
-import { RetirementWhatIf } from "../../components/RetirementWhatIf/RetirementWhatIf";
+import { retirementWhatIfParts } from "../../components/RetirementWhatIf/RetirementWhatIf";
 import type { RetirementInputKey } from "../../components/RetirementWhatIf/RetirementWhatIf";
 import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
@@ -59,6 +59,7 @@ import type {
 } from "../../features/retirement/useRetirementData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useRememberedOpen } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -139,6 +140,7 @@ export function Retirement({
   return (
     <Screen
       edges={EDGES}
+      column="wide"
       testID="retirement"
       onRefresh={onRefresh}
       scrollRef={scroll}
@@ -239,6 +241,9 @@ function Ready({
 }: { data: RetirementReady } & ReadyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // From 840 the what-if's inputs sit beside its outcome (web's `SimulatorSplitLayout` in the zone)
+  // and "Pot each year" grows with the outcome's column, as web's chart does from `md`.
+  const { wide } = usePageLayout();
   const { page, planArgs, today } = data;
   const [zoneOpen, setZoneOpen] = useState(false);
   const [edits, setEdits] = useState<ScenarioEdits>(NO_EDITS);
@@ -384,6 +389,31 @@ function Ready({
         : undefined;
   const announcement =
     isModified && scenario.resultFigure ? `${scenario.resultLabel}, ${scenario.resultFigure}` : "";
+  // The zone's two parts; whether the outcome shows is decided there, once.
+  const whatIf = retirementWhatIfParts({
+    scenario,
+    values,
+    caseLabels: page.caseLabels,
+    hasWorkplace: page.workplace !== null,
+    typed: {
+      retirementAge:
+        "retirementAge" in edits.typed ? (edits.typed.retirementAge ?? null) : values.retirementAge,
+      planToAge: "planToAge" in edits.typed ? (edits.typed.planToAge ?? null) : scenario.planToAge,
+      employeePercent:
+        "employeePercent" in edits.typed
+          ? (edits.typed.employeePercent ?? null)
+          : values.employeePercent,
+      extraMonthly:
+        "extraMonthly" in edits.typed ? (edits.typed.extraMonthly ?? null) : values.extraMonthly,
+    },
+    errors: edits.errors,
+    onType,
+    onChange,
+    countedLine: page.countedLine,
+    workplaceSalaryNotSet: data.workplaceSalaryNotSet,
+    onOpenPension,
+    wide,
+  });
 
   return (
     <>
@@ -467,6 +497,7 @@ function Ready({
           onReset={() => setEdits(NO_EDITS)}
           announcement={announcement}
           noticeLead={ZONE.noticeLead}
+          result={whatIf.outcome}
           footer={
             <Button
               label={ZONE.updateDetails}
@@ -478,34 +509,7 @@ function Ready({
           }
           testID="retirement-what-if-zone"
         >
-          <RetirementWhatIf
-            scenario={scenario}
-            values={values}
-            caseLabels={page.caseLabels}
-            hasWorkplace={page.workplace !== null}
-            typed={{
-              retirementAge:
-                "retirementAge" in edits.typed
-                  ? (edits.typed.retirementAge ?? null)
-                  : values.retirementAge,
-              planToAge:
-                "planToAge" in edits.typed ? (edits.typed.planToAge ?? null) : scenario.planToAge,
-              employeePercent:
-                "employeePercent" in edits.typed
-                  ? (edits.typed.employeePercent ?? null)
-                  : values.employeePercent,
-              extraMonthly:
-                "extraMonthly" in edits.typed
-                  ? (edits.typed.extraMonthly ?? null)
-                  : values.extraMonthly,
-            }}
-            errors={edits.errors}
-            onType={onType}
-            onChange={onChange}
-            countedLine={page.countedLine}
-            workplaceSalaryNotSet={data.workplaceSalaryNotSet}
-            onOpenPension={onOpenPension}
-          />
+          {whatIf.inputs}
         </ScenarioZone>
       ) : null}
       <RulesDrawer

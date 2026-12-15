@@ -18,6 +18,9 @@ import {
   TRADING,
 } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
+import { pageContentSide } from "../../testing/pageSide";
+import { layOutScreen } from "../../testing/pageWidth";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SelfAssessment } from "./SelfAssessment";
 import type { SelfAssessmentLinks } from "./SelfAssessment";
@@ -92,6 +95,8 @@ async function selfAssessment(api: Api, { offline = false }: { offline?: boolean
   };
 }
 
+/** "row" where the tax workings' two cards are side by side (a wide page), else stacked. */
+const flow = () => viewStyle(screen.getByTestId("tax-workings").props.style).flexDirection;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
@@ -802,6 +807,63 @@ describe("SelfAssessment", () => {
       await setOffline(true);
       await settle();
       expect(await screen.findByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("runs wide from 840: web's 1,200 column, the 720 column under it", async () => {
+      await selfAssessment(fakeApi(routesFor()));
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      // 839: the 720 column in the middle, (839 - 720) / 2 rounded up = 60 either side.
+      await layOutScreen("self-assessment", 839);
+      expect(pageContentSide()).toBe(60);
+      // 840: wide, the 40 gutter; 1376: (1376 - 1200) / 2 = 88 either side.
+      await layOutScreen("self-assessment", 840);
+      expect(pageContentSide()).toBe(40);
+      await layOutScreen("self-assessment", 1376);
+      expect(pageContentSide()).toBe(88);
+    });
+
+    it("from 840 Your figures sit beside the workings, as web's two fifths and three; the drawer stays open across 840", async () => {
+      await selfAssessment(fakeApi(routesFor()));
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      await user().press(screen.getByTestId("self-assessment-workings-toggle"));
+      await layOutScreen("self-assessment", 839);
+      expect(flow()).toBeUndefined();
+      await layOutScreen("self-assessment", 840);
+      expect(flow()).toBe("row");
+      expect(
+        within(screen.getByTestId("tax-workings-figures")).getByTestId("tax-workings-salary"),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("tax-workings-lines")).getByRole("header", {
+          name: "Workings for 2026/27",
+        }),
+      ).toBeOnTheScreen();
+      // The payment dates follow, full width, as web's payments on account card.
+      expect(
+        within(screen.getByTestId("tax-workings")).queryByLabelText(
+          "Due 31 July 2028, £1,356, Second payment on account",
+        ),
+      ).toBeNull();
+      expect(
+        screen.getByLabelText("Due 31 July 2028, £1,356, Second payment on account"),
+      ).toBeOnTheScreen();
+      // Its two dates side by side, as web's deadlines from sm.
+      expect(viewStyle(screen.getByTestId("payment-dates-deadlines").props.style).flexWrap).toBe(
+        "wrap",
+      );
+      expect(viewStyle(screen.getByTestId("payment-dates-july").props.style).width).toBe("50%");
+      await layOutScreen("self-assessment", 839);
+      expect(flow()).toBeUndefined();
+      expect(
+        viewStyle(screen.getByTestId("payment-dates-deadlines").props.style).flexWrap,
+      ).toBeUndefined();
+      expect(
+        screen.getByTestId("self-assessment-workings-toggle").props.accessibilityState,
+      ).toMatchObject({
+        expanded: true,
+      });
     });
   });
 });

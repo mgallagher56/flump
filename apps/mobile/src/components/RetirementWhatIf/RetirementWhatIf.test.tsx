@@ -1,26 +1,41 @@
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
+import { ZONE } from "../../copy/retirement";
 import { asElement } from "../../testing/hostTree";
-import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
-import { RetirementWhatIf } from "./RetirementWhatIf";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
+import { usePageLayout } from "../../theme/pageColumn";
+import { ScenarioZone } from "../ScenarioZone/ScenarioZone";
+import { retirementWhatIfParts } from "./RetirementWhatIf";
 import type { RetirementWhatIfProps } from "./RetirementWhatIf";
 import { retirementWhatIfStates } from "./RetirementWhatIf.states";
 
-const draw = async (props: RetirementWhatIfProps) => {
+/**
+ * The what-if as the Retirement screen assembles it: its two parts in a `ScenarioZone`, the inputs
+ * as the zone's children and the outcome as its `result`, on a page as wide as the test draws it.
+ */
+function Zone(props: RetirementWhatIfProps) {
+  const { wide } = usePageLayout();
+  const { inputs, outcome } = retirementWhatIfParts({ ...props, wide });
+  return (
+    <ScenarioZone title={ZONE.tryTitle} result={outcome} testID="zone">
+      {inputs}
+    </ScenarioZone>
+  );
+}
+
+/** The zone on a phone (null) or on a wide page this wide. */
+const at = (props: RetirementWhatIfProps, width: number | null = null) => (
+  <AtPageWidth width={width}>
+    <Zone {...props} />
+  </AtPageWidth>
+);
+
+const draw = async (props: RetirementWhatIfProps, width: number | null = null) => {
   const onType = jest.fn();
   const onChange = jest.fn();
   const onOpenPension = jest.fn();
-  const view = await render(
-    <ThemeProvider scheme="light">
-      <RetirementWhatIf
-        {...props}
-        onType={onType}
-        onChange={onChange}
-        onOpenPension={onOpenPension}
-      />
-    </ThemeProvider>,
-  );
+  const view = await render(at({ ...props, onType, onChange, onOpenPension }, width));
   return { view, onType, onChange, onOpenPension };
 };
 const ID = "retirement-what-if";
@@ -34,7 +49,7 @@ function StatefulRetirementWhatIf({
 }) {
   const [typed, setTyped] = useState(base.typed);
   return (
-    <RetirementWhatIf
+    <Zone
       {...base}
       typed={typed}
       onType={(key, value) => {
@@ -178,9 +193,9 @@ describe("RetirementWhatIf", () => {
   it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
     const onType = jest.fn();
     const { rerender } = await render(
-      <ThemeProvider scheme="light">
+      <AtPageWidth width={null}>
         <StatefulRetirementWhatIf base={retirementWhatIfStates.saved} onType={onType} />
-      </ThemeProvider>,
+      </AtPageWidth>,
     );
     const expectedOutcome = retirementWhatIfStates.saved.scenario.resultFigure ?? "";
 
@@ -201,9 +216,9 @@ describe("RetirementWhatIf", () => {
     }
 
     await rerender(
-      <ThemeProvider scheme="light">
+      <AtPageWidth width={null}>
         <StatefulRetirementWhatIf base={retirementWhatIfStates.noSalary} onType={onType} />
-      </ThemeProvider>,
+      </AtPageWidth>,
     );
     const extra = screen.getByTestId(`${ID}-extra-monthly`);
     onType.mockClear();
@@ -227,5 +242,91 @@ describe("RetirementWhatIf", () => {
     expect(
       screen.getByText("The accounts that count towards retirement, from your monthly check-ins."),
     ).toBeOnTheScreen();
+  });
+
+  describe("its two parts in the zone (tablet plan, piece 3)", () => {
+    it("the inputs are the zone's inputs and the outcome its result, 16 under them on a phone", async () => {
+      await draw(retirementWhatIfStates.saved);
+      const inputs = screen.getByTestId("zone-split-controls");
+      const results = screen.getByTestId("zone-split-results");
+      expect(within(inputs).getByTestId(`${ID}-retirement-age`)).toBeOnTheScreen();
+      expect(within(inputs).queryByTestId(`${ID}-result`)).toBeNull();
+      expect(within(results).getByTestId(`${ID}-result`)).toBeOnTheScreen();
+      expect(within(results).getByTestId(`${ID}-chart`)).toBeOnTheScreen();
+      expect(within(results).getByTestId(`${ID}-counted`)).toBeOnTheScreen();
+      expect(within(results).getByTestId(`${ID}-assumptions-toggle`)).toBeOnTheScreen();
+      expect(within(results).queryByTestId(`${ID}-retirement-age`)).toBeNull();
+      // Stacked: one column, the outcome 16 under the inputs, as when it was one component.
+      expect(styleOf("zone-split").flexDirection).toBeUndefined();
+      expect(styleOf("zone-split").gap).toBe(16);
+    });
+
+    it("on a phone, out of bounds with no counted line: no outcome at all, as before", async () => {
+      await draw({ ...retirementWhatIfStates.outOfBounds, countedLine: null });
+      expect(screen.queryByTestId("zone-split-results")).toBeNull();
+      expect(screen.queryByTestId(`${ID}-results`)).toBeNull();
+      expect(screen.queryByText(ZONE.resultEmpty)).toBeNull();
+    });
+
+    it("on a phone the outcome stays while the result or the counted line has something to say", async () => {
+      const { outOfBounds, saved } = retirementWhatIfStates;
+      await draw(outOfBounds);
+      expect(screen.getByTestId(`${ID}-counted`)).toBeOnTheScreen();
+      expect(screen.queryByTestId(`${ID}-result`)).toBeNull();
+      await draw({ ...saved, countedLine: null });
+      expect(screen.getByTestId(`${ID}-result`)).toBeOnTheScreen();
+      expect(screen.queryByTestId(`${ID}-counted`)).toBeNull();
+    });
+
+    it("on a wide page the outcome sits beside the inputs, and the chart grows with it", async () => {
+      await draw(retirementWhatIfStates.saved, 1024);
+      expect(styleOf("zone-split").flexDirection).toBe("row");
+      expect(styleOf("zone-split-controls").flexGrow).toBe(5);
+      expect(styleOf("zone-split-results").flexGrow).toBe(7);
+      const chart = screen.getByTestId(`${ID}-chart-figure`);
+      await fireEvent(chart, "layout", { nativeEvent: { layout: { width: 520, height: 120 } } });
+      // Grown: a quarter of 520 is 130, more than the phone's 120.
+      expect(styleOf(`${ID}-chart-figure`).height).toBe(130);
+    });
+
+    it("on a wide page, out of bounds with no counted line: web's empty prompt keeps the column", async () => {
+      await draw({ ...retirementWhatIfStates.outOfBounds, countedLine: null }, 1024);
+      expect(styleOf("zone-split").flexDirection).toBe("row");
+      const results = screen.getByTestId("zone-split-results");
+      expect(within(results).getByTestId(`${ID}-empty`)).toHaveTextContent(ZONE.resultEmpty);
+      expect(
+        screen.getByLabelText(
+          `${retirementWhatIfStates.outOfBounds.scenario.resultLabel}, ${ZONE.resultEmpty}`,
+        ),
+      ).toBeOnTheScreen();
+      // Never a figure worked out from figures out of bounds, nor its chart or drawer.
+      expect(screen.queryByTestId(`${ID}-outcome`)).toBeNull();
+      expect(screen.queryByTestId(`${ID}-chart`)).toBeNull();
+      expect(screen.queryByTestId(`${ID}-assumptions`)).toBeNull();
+    });
+
+    it("on a wide page, out of bounds with a counted line: the prompt above the counted line", async () => {
+      await draw(retirementWhatIfStates.outOfBounds, 1024);
+      expect(screen.getByTestId(`${ID}-empty`)).toBeOnTheScreen();
+      expect(screen.getByTestId(`${ID}-counted`)).toBeOnTheScreen();
+    });
+
+    it("turning across 840 keeps a typed age: the inputs move, not drawn afresh", async () => {
+      const onType = jest.fn();
+      const { rerender } = await render(
+        <AtPageWidth width={null}>
+          <StatefulRetirementWhatIf base={retirementWhatIfStates.saved} onType={onType} />
+        </AtPageWidth>,
+      );
+      const age = screen.getByTestId(`${ID}-retirement-age`);
+      await fireEvent.changeText(age, "61");
+      await rerender(
+        <AtPageWidth width={1024}>
+          <StatefulRetirementWhatIf base={retirementWhatIfStates.saved} onType={onType} />
+        </AtPageWidth>,
+      );
+      expect(screen.getByTestId(`${ID}-retirement-age`)).toBe(age);
+      expect(age).toHaveDisplayValue("61");
+    });
   });
 });

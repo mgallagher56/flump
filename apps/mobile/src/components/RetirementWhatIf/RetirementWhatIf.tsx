@@ -9,6 +9,7 @@ import type {
   RetirementWithdrawalMethod,
 } from "@flump/finance-engine/retirement";
 import { useMemo } from "react";
+import type { ReactElement } from "react";
 import { View } from "react-native";
 import { ASSUMPTIONS, COUNTED, ZONE } from "../../copy/retirement";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -63,16 +64,85 @@ export interface RetirementWhatIfProps {
   testID?: string;
 }
 
+/** What the inputs alone take. */
+type InputsProps = Pick<
+  RetirementWhatIfProps,
+  | "scenario"
+  | "values"
+  | "caseLabels"
+  | "hasWorkplace"
+  | "typed"
+  | "errors"
+  | "onType"
+  | "onChange"
+  | "testID"
+>;
+
+/** What the outcome alone takes. */
+type OutcomeProps = Pick<
+  RetirementWhatIfProps,
+  | "scenario"
+  | "values"
+  | "errors"
+  | "countedLine"
+  | "hasWorkplace"
+  | "workplaceSalaryNotSet"
+  | "onOpenPension"
+> & { wide: boolean; testID: string };
+
+/** The what-if's two parts, as a `ScenarioZone` holds them. */
+export interface RetirementWhatIfParts {
+  /** The zone's children: every field and choice, 16 apart. */
+  readonly inputs: ReactElement;
+  /** The zone's `result`, or null while there is nothing to show (a phone only). */
+  readonly outcome: ReactElement | null;
+}
+
 /**
  * The Retirement what-if (E12 S21), web's inputs as typed figures (ruling 2) over the saved plan:
  * retirement age, plan to age, the contribution (a percentage in half steps with the pay that
  * counts switch, or extra pounds a month), the growth case and how tax-free cash is taken. Then the
- * result with its note and the State Pension age row, "Pot each year", "Counted towards
- * retirement" and the drawer "Assumptions, pots and year by year". Every figure and sentence is the
- * engine's, passed in. It holds scenario state only: nothing here saves or sends anything, and no
- * hero or strip figure reads it.
+ * outcome: the result with its note and the State Pension age row, "Pot each year", "Counted
+ * towards retirement" and the drawer "Assumptions, pots and year by year". Every figure and
+ * sentence is the engine's, passed in. It holds scenario state only: nothing here saves or sends
+ * anything, and no hero or strip figure reads it.
+ *
+ * The two parts go in the Retirement screen's `ScenarioZone`, the inputs as its children and the
+ * outcome as its `result`, so on a wide page they sit side by side as web's `SimulatorSplitLayout`
+ * and on a phone the outcome sits 16 under the inputs. This is the one place that decides whether
+ * the outcome shows. On a phone: the result unless an input is out of bounds, and "Counted towards
+ * retirement" whenever there is a saved line; with neither, no outcome at all, as before. On a wide
+ * page always, so its column stays beside the inputs: while an input is out of bounds the result's
+ * place holds web's empty prompt (`ResultBlock`'s `emptyPrompt`), never an empty column.
  */
-export function RetirementWhatIf({
+export function retirementWhatIfParts({
+  wide,
+  testID = "retirement-what-if",
+  ...props
+}: RetirementWhatIfProps & {
+  /** The page is wide (`usePageLayout().wide`). */
+  wide: boolean;
+}): RetirementWhatIfParts {
+  const hasError = Object.values(props.errors).some(Boolean);
+  const shows = wide || !hasError || props.countedLine !== null;
+  return {
+    inputs: <Inputs {...props} testID={testID} />,
+    outcome: shows ? <Outcome {...props} wide={wide} testID={testID} /> : null,
+  };
+}
+
+/** The what-if's inputs alone, 16 apart. */
+function Inputs({ testID = "retirement-what-if", ...props }: InputsProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.base} testID={testID}>
+      <InputFields {...props} testID={testID} />
+    </View>
+  );
+}
+
+function InputFields({
   scenario,
   values,
   caseLabels,
@@ -81,11 +151,8 @@ export function RetirementWhatIf({
   errors,
   onType,
   onChange,
-  countedLine,
-  workplaceSalaryNotSet,
-  onOpenPension,
-  testID = "retirement-what-if",
-}: RetirementWhatIfProps) {
+  testID,
+}: InputsProps & { testID: string }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const unreadable = useUnreadable<RetirementInputKey>(typed);
@@ -98,11 +165,9 @@ export function RetirementWhatIf({
           1,
         )
       : errors[key];
-  const { drawer, result } = scenario;
-  const hasError = Object.values(errors).some(Boolean);
   const growthOptions = RETIREMENT_GROWTH_CASES.map((c) => ({ value: c, label: caseLabels[c] }));
   return (
-    <View style={styles.base} testID={testID}>
+    <>
       <FormField label={ZONE.retirementAge} error={errorFor("retirementAge")}>
         <WholeNumberInput
           value={typed.retirementAge}
@@ -181,16 +246,42 @@ export function RetirementWhatIf({
         onChange={(next) => onChange("withdrawalMethod", next)}
         testID={`${testID}-tax-free-cash`}
       />
-      {hasError ? null : (
+    </>
+  );
+}
+
+/**
+ * The what-if's outcome alone: the result, "Pot each year", "Counted towards retirement" and the
+ * drawer, 16 apart. While an input is out of bounds the result, chart and drawer go; on a wide page
+ * the result's place keeps web's empty prompt (`retirementWhatIfParts` decides it shows at all).
+ */
+function Outcome({
+  scenario,
+  values,
+  errors,
+  countedLine,
+  hasWorkplace,
+  workplaceSalaryNotSet,
+  onOpenPension,
+  wide,
+  testID,
+}: OutcomeProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { drawer, result } = scenario;
+  const hasError = Object.values(errors).some(Boolean);
+  // No figure for figures out of bounds: web's empty prompt in the result's place on a wide page.
+  const figure = hasError ? undefined : scenario.resultFigure;
+  return (
+    <View style={styles.base} testID={`${testID}-results`}>
+      {hasError && !wide ? null : (
         <View
           accessible
           accessibilityLabel={[
             scenario.resultLabel,
-            scenario.resultFigure ?? ZONE.resultEmpty,
-            scenario.resultFigure ? scenario.note : null,
-            scenario.resultFigure && scenario.row
-              ? `${scenario.row.label}, ${scenario.row.value}`
-              : null,
+            figure ?? ZONE.resultEmpty,
+            figure ? scenario.note : null,
+            figure && scenario.row ? `${scenario.row.label}, ${scenario.row.value}` : null,
           ]
             .filter(Boolean)
             .join(", ")}
@@ -200,10 +291,10 @@ export function RetirementWhatIf({
           <Text textStyle="label.md" color="secondary">
             {scenario.resultLabel}
           </Text>
-          {scenario.resultFigure ? (
+          {figure ? (
             <>
               <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
-                {scenario.resultFigure}
+                {figure}
               </Text>
               <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-note`}>
                 {scenario.note}
@@ -230,6 +321,7 @@ export function RetirementWhatIf({
         <RetirementPotChart
           points={result.accumulation}
           growthCase={values.growthCase}
+          grow={wide}
           testID={`${testID}-chart`}
         />
       ) : null}

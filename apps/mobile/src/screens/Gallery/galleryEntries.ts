@@ -193,8 +193,12 @@ import { RetirementPlanForm } from "../../components/RetirementPlanForm/Retireme
 import { retirementPlanFormStates } from "../../components/RetirementPlanForm/RetirementPlanForm.states";
 import { RetirementPotChart } from "../../components/RetirementPotChart/RetirementPotChart";
 import { retirementPotChartStates } from "../../components/RetirementPotChart/RetirementPotChart.states";
-import { RetirementWhatIf } from "../../components/RetirementWhatIf/RetirementWhatIf";
-import { retirementWhatIfStates } from "../../components/RetirementWhatIf/RetirementWhatIf.states";
+import { retirementWhatIfParts } from "../../components/RetirementWhatIf/RetirementWhatIf";
+import type { RetirementWhatIfProps } from "../../components/RetirementWhatIf/RetirementWhatIf";
+import {
+  retirementWhatIfStates,
+  retirementWhatIfWideStates,
+} from "../../components/RetirementWhatIf/RetirementWhatIf.states";
 import { RetirementYearList } from "../../components/RetirementYearList/RetirementYearList";
 import { retirementYearListStates } from "../../components/RetirementYearList/RetirementYearList.states";
 import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
@@ -247,7 +251,10 @@ import { taxRecordFormStates } from "../../components/TaxRecordForm/TaxRecordFor
 import { TaxRecordList } from "../../components/TaxRecordList/TaxRecordList";
 import { taxRecordListStates } from "../../components/TaxRecordList/TaxRecordList.states";
 import { TaxWorkings } from "../../components/TaxWorkings/TaxWorkings";
-import { taxWorkingsStates } from "../../components/TaxWorkings/TaxWorkings.states";
+import {
+  taxWorkingsStates,
+  taxWorkingsWideStates,
+} from "../../components/TaxWorkings/TaxWorkings.states";
 import { Text } from "../../components/Text/Text";
 import { textStates } from "../../components/Text/Text.states";
 import { TextField } from "../../components/TextField/TextField";
@@ -272,7 +279,12 @@ import { workLogEntryFormStates } from "../../components/WorkLogEntryForm/WorkLo
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
 import type { WorkLogListProps } from "../../components/WorkLogList/WorkLogList";
 import { workLogListStates } from "../../components/WorkLogList/WorkLogList.states";
-import { PAGE_GRID_THREE_FROM, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
+import {
+  PAGE_GRID_THREE_FROM,
+  pageLayoutFor,
+  PageLayoutContext,
+  usePageLayout,
+} from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 
 interface GalleryState {
@@ -357,6 +369,16 @@ const kpiStripFourAcrossLargerText: GalleryState = {
       createElement(KpiStrip, kpiStripWideStates.fourAcross),
     ),
 };
+
+/**
+ * The Retirement what-if's two parts as the Retirement screen's `ScenarioZone` lays them out, in
+ * its `SimulatorSplitLayout`: one column on a phone, the inputs beside the outcome on a wide page.
+ */
+function RetirementWhatIfPreview(props: RetirementWhatIfProps) {
+  const { wide } = usePageLayout();
+  const { inputs, outcome } = retirementWhatIfParts({ ...props, wide });
+  return createElement(SimulatorSplitLayout, { controls: inputs, results: outcome });
+}
 
 /**
  * The dialog is the platform's alert, so the gallery shows a button that opens it rather than
@@ -591,13 +613,18 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PensionDetails", PensionDetails, pensionDetailsStates),
   entry("PensionRules", PensionRules, pensionRulesStates),
   entry("ContributionWhatIf", ContributionWhatIf, contributionWhatIfStates),
-  entry("RetirementWhatIf", RetirementWhatIf, retirementWhatIfStates),
+  entryWithWide(
+    "RetirementWhatIf",
+    RetirementWhatIfPreview,
+    retirementWhatIfStates,
+    retirementWhatIfWideStates,
+  ),
   entry("RetirementPlanForm", RetirementPlanForm, retirementPlanFormStates),
   entry("RetirementPotChart", RetirementPotChart, retirementPotChartStates),
   entry("RetirementYearList", RetirementYearList, retirementYearListStates),
   entry("RulesDrawer", RulesDrawer, rulesDrawerStates),
   entry("MoneyHelperGuidance", MoneyHelperGuidance, moneyHelperGuidanceStates),
-  entry("TaxWorkings", TaxWorkings, taxWorkingsStates),
+  entryWithWide("TaxWorkings", TaxWorkings, taxWorkingsStates, taxWorkingsWideStates),
   entry("PaymentDates", PaymentDates, paymentDatesStates),
   entry("MtdNotice", MtdNotice, mtdNoticeStates),
   entry("TaxRecordList", TaxRecordList, taxRecordListStates),

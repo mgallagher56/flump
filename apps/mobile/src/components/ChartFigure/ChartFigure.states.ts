@@ -37,4 +37,17 @@ export const chartFigureStates = {
       { fraction: 0.5, carried: false },
     ],
   },
+  /** In a wide page's column: the height grows with the width (a quarter of it, 120 to 200). */
+  growing: {
+    title: "Pot each year",
+    summary: "From £40,000 at 45 to an estimated £310,000 at 67.",
+    endLabel: "£310,000",
+    grow: true,
+    points: [
+      { fraction: 0, carried: false },
+      { fraction: 0.3, carried: false },
+      { fraction: 0.65, carried: false },
+      { fraction: 1, carried: false },
+    ],
+  },
 } satisfies Record<string, ChartFigureProps>;

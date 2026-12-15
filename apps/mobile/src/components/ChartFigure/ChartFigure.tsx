@@ -5,8 +5,8 @@ import Svg, { Circle, Line } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import {
-  CHART_HEIGHT,
   CHART_INSET,
+  chartHeight,
   createStyles,
   DASH,
   POINT_RADIUS,
@@ -30,13 +30,18 @@ export interface ChartFigureProps {
   summary: string;
   /** The last point's figure, already formatted ("£232,000"), drawn by the end (web's end label). */
   endLabel?: string;
+  /**
+   * Grows with its width: a quarter of it, from 120 to 200 points, for a chart in a wide page's
+   * column (tablet plan, piece 3). Left out, the phone's 120 whatever the width.
+   */
+  grow?: boolean;
   testID?: string;
 }
 
 /** Where a point sits in the drawing, in points: geometry from the engine's fractions only. */
-function place(index: number, count: number, fraction: number, width: number) {
+function place(index: number, count: number, fraction: number, width: number, height: number) {
   const plotWidth = width - CHART_INSET * 2;
-  const plotHeight = CHART_HEIGHT - CHART_INSET * 2;
+  const plotHeight = height - CHART_INSET * 2;
   const x = CHART_INSET + (count > 1 ? (index / (count - 1)) * plotWidth : plotWidth / 2);
   const y = CHART_INSET + (1 - fraction) * plotHeight;
   return { x, y };
@@ -63,6 +68,7 @@ export function ChartFigure({
   title,
   summary,
   endLabel,
+  grow = false,
   testID = "month-line-chart",
 }: ChartFigureProps) {
   const theme = useTheme();
@@ -70,7 +76,8 @@ export function ChartFigure({
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
   const ink = theme.colors["text.primary"];
-  const placed = points.map((p, i) => place(i, points.length, p.fraction, width));
+  const height = chartHeight(width, grow);
+  const placed = points.map((p, i) => place(i, points.length, p.fraction, width, height));
   const last = placed.at(-1);
   const endsLow = (points.at(-1)?.fraction ?? 0) < 0.5;
   return (
@@ -79,7 +86,7 @@ export function ChartFigure({
       accessibilityRole="image"
       accessibilityLabel={[title, summary].filter(Boolean).join(". ")}
       onLayout={onLayout}
-      style={styles.root}
+      style={grow ? [styles.root, { height }] : styles.root}
       testID={testID}
     >
       <View
@@ -89,7 +96,7 @@ export function ChartFigure({
         testID={`${testID}-drawing`}
       >
         {width > 0 && points.length > 1 ? (
-          <Svg width={width} height={CHART_HEIGHT}>
+          <Svg width={width} height={height}>
             {placed.slice(1).map((to, i) => {
               const from = placed[i] ?? to;
               const dashed = points[i]?.carried === true || points[i + 1]?.carried === true;

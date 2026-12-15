@@ -15,6 +15,7 @@ import {
   WORKINGS,
   workingsTitle,
 } from "../../copy/selfAssessment";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -42,7 +43,12 @@ export interface TaxWorkingsProps {
  * estimate reads with a way to change it in the Pay tab's pay details (decision 4: web's unsaved
  * salary field is not carried), then the engine's workings line by line in whole pounds and web's
  * notes under them (the repayment, Class 4, each rental share, the property allowance, mortgage
- * interest carried forward and the Personal Allowance taper). Every amount is the engine's.
+ * interest carried forward and the Personal Allowance taper). Every amount is the engine's. On a
+ * wide page (tablet plan, piece 3) the two cards sit side by side, two fifths and three, as web's.
+ *
+ * It reads the page's layout (`usePageLayout`) to choose, so it goes straight in the page (or in a
+ * drawer on it), never in a `SimulatorSplitLayout` or `PageGrid` cell: there the layout is narrow
+ * and the cards would stack, and web's panel has the page's width to itself.
  */
 export function TaxWorkings({
   taxYear,
@@ -82,57 +88,67 @@ export function TaxWorkings({
       notes.push({ key: "taper", text: taper });
     }
   }
+  // One tree either way: turning the tablet moves the cards without drawing them afresh.
+  const { wide } = usePageLayout();
   return (
-    <View style={styles.base} testID={testID}>
-      <Card padding="lg">
-        <View style={styles.body}>
-          <Text accessibilityRole="header" textStyle="heading.sm">
-            {WORKINGS.figuresTitle}
-          </Text>
-          <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-salary`}>
-            {savedSalaryLine(savedSalary)}
-          </Text>
-          {onEditSalary ? (
-            <Button
-              label={WORKINGS.editSalary}
-              variant="link"
-              size="sm"
-              accessibilityRole="link"
-              style={styles.link}
-              testID={`${testID}-edit-salary`}
-              onPress={onEditSalary}
-            />
-          ) : null}
-        </View>
-      </Card>
-      {workings ? (
+    <View style={wide ? styles.wide : styles.base} testID={testID}>
+      <View style={wide ? [styles.side, styles.figures] : undefined} testID={`${testID}-figures`}>
         <Card padding="lg">
           <View style={styles.body}>
             <Text accessibilityRole="header" textStyle="heading.sm">
-              {workingsTitle(taxYear)}
+              {WORKINGS.figuresTitle}
             </Text>
-            <DataList
-              rows={workings.rows.map((row) => ({
-                id: row.key,
-                label: WORKING_LABEL[row.key],
-                figure: row.amount === null ? WORKINGS.notSet : formatWholePounds(row.amount),
-                spoken: row.amount === null ? WORKINGS.notSet : spokenPounds(row.amount),
-              }))}
-              testID={`${testID}-rows`}
-            />
-            {notes.map((note) => (
-              <Text
-                key={note.key}
-                textStyle="body.sm"
-                color="secondary"
-                tabular
-                testID={`${testID}-note-${note.key}`}
-              >
-                {note.text}
-              </Text>
-            ))}
+            <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-salary`}>
+              {savedSalaryLine(savedSalary)}
+            </Text>
+            {onEditSalary ? (
+              <Button
+                label={WORKINGS.editSalary}
+                variant="link"
+                size="sm"
+                accessibilityRole="link"
+                style={styles.link}
+                testID={`${testID}-edit-salary`}
+                onPress={onEditSalary}
+              />
+            ) : null}
           </View>
         </Card>
+      </View>
+      {/* Web's grid keeps the workings' three fifths while there are none, so the figures keep
+          their two. On a phone nothing is drawn in their place. */}
+      {workings || wide ? (
+        <View style={wide ? [styles.side, styles.workings] : undefined} testID={`${testID}-lines`}>
+          {workings ? (
+            <Card padding="lg">
+              <View style={styles.body}>
+                <Text accessibilityRole="header" textStyle="heading.sm">
+                  {workingsTitle(taxYear)}
+                </Text>
+                <DataList
+                  rows={workings.rows.map((row) => ({
+                    id: row.key,
+                    label: WORKING_LABEL[row.key],
+                    figure: row.amount === null ? WORKINGS.notSet : formatWholePounds(row.amount),
+                    spoken: row.amount === null ? WORKINGS.notSet : spokenPounds(row.amount),
+                  }))}
+                  testID={`${testID}-rows`}
+                />
+                {notes.map((note) => (
+                  <Text
+                    key={note.key}
+                    textStyle="body.sm"
+                    color="secondary"
+                    tabular
+                    testID={`${testID}-note-${note.key}`}
+                  >
+                    {note.text}
+                  </Text>
+                ))}
+              </View>
+            </Card>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

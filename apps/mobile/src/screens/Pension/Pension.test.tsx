@@ -19,6 +19,9 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
+import { styleOf } from "../../testing/pageLayout";
+import { pageContentSide } from "../../testing/pageSide";
+import { layOutScreen } from "../../testing/pageWidth";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pension } from "./Pension";
 
@@ -635,6 +638,60 @@ describe("Pension", () => {
       const text = treeText();
       expect(text).toContain(palette.colors["text.primary"]);
       expect(text).not.toContain(palette.colors["status.danger.text"]);
+    });
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("runs wide from 840: web's 1,200 column, the 720 column under it", async () => {
+      await pension(fakeApi(routes(ownerPensionHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      // 839: the 720 column in the middle, (839 - 720) / 2 rounded up = 60 either side.
+      await layOutScreen("pension", 839);
+      expect(pageContentSide()).toBe(60);
+      // 840: wide, the 40 gutter; 1376: (1376 - 1200) / 2 = 88 either side.
+      await layOutScreen("pension", 840);
+      expect(pageContentSide()).toBe(40);
+      await layOutScreen("pension", 1376);
+      expect(pageContentSide()).toBe(88);
+    });
+
+    it("keeps a typed contribution and its outcome as the tablet turns across 840, split from 840", async () => {
+      await pension(fakeApi(routes(ownerPensionHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      await layOutScreen("pension", 1024);
+      await press("pension-what-if-zone-toggle");
+      const input = screen.getByTestId("pension-what-if-input");
+      await typeContribution("10");
+      for (const width of [839, 840]) {
+        await layOutScreen("pension", width);
+        // Web's PensionContributionScenario: the input beside the outcome from 840 only.
+        expect(styleOf("pension-what-if").flexDirection).toBe(width < 840 ? undefined : "row");
+        expect(screen.getByTestId("pension-what-if-input")).toBe(input);
+        expect(input).toHaveDisplayValue("10");
+        expect(
+          screen.getByLabelText("Change in take-home pay, minus £58 a month"),
+        ).toBeOnTheScreen();
+      }
+    });
+
+    it("the details form's fields sit three across from 840, as web's editGrid, keeping what was typed", async () => {
+      await pension(fakeApi(routes(ownerPensionHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      await press("pension-details-facts-toggle");
+      await press("pension-details-edit");
+      const salary = screen.getByTestId("pension-details-form-salary");
+      await fireEvent.changeText(salary, "41000");
+      for (const width of [839, 840]) {
+        await layOutScreen("pension", width);
+        expect(styleOf("pension-details-form-fields").flexWrap).toBe(
+          width < 840 ? undefined : "wrap",
+        );
+        expect(styleOf("pension-details-form-salary-cell").width).toBe(
+          width < 840 ? undefined : `${100 / 3}%`,
+        );
+        expect(screen.getByTestId("pension-details-form-salary")).toBe(salary);
+        expect(salary).toHaveDisplayValue("41000");
+      }
     });
   });
 });

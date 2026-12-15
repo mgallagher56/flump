@@ -19,6 +19,8 @@ import {
   TRADING,
 } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
+import { pageContentSide } from "../../testing/pageSide";
+import { layOutScreen } from "../../testing/pageWidth";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import type { SelfAssessmentLinks } from "../SelfAssessment/SelfAssessment";
 import { SelfAssessmentSource } from "./SelfAssessmentSource";
@@ -257,5 +259,20 @@ describe("SelfAssessmentSource", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]?.idempotencyKey).toBe("00000000-0000-4000-8000-000000000718");
     expect(screen.getByText("Saved")).toBeOnTheScreen();
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("runs wide from 840: web's 1,200 column, the 720 column under it", async () => {
+      await sourcePage(fakeApi(routesFor()));
+      expect(await screen.findByLabelText("Income, £24,000, This tax year")).toBeOnTheScreen();
+      // 839: the 720 column in the middle, (839 - 720) / 2 rounded up = 60 either side.
+      await layOutScreen("self-assessment-source", 839);
+      expect(pageContentSide()).toBe(60);
+      // 840: wide, the 40 gutter; 1376: (1376 - 1200) / 2 = 88 either side.
+      await layOutScreen("self-assessment-source", 840);
+      expect(pageContentSide()).toBe(40);
+      await layOutScreen("self-assessment-source", 1376);
+      expect(pageContentSide()).toBe(88);
+    });
   });
 });

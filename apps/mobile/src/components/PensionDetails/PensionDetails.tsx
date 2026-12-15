@@ -11,6 +11,8 @@ import { FIELD_ERRORS } from "../../copy/accountForms";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { DETAILS, DETAILS_FORM, NOT_SET, salaryYearly } from "../../copy/pension";
 import { SAVE } from "../../copy/settings";
+import { factGridStyles } from "../../theme/factGrid";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -117,6 +119,12 @@ function DetailsForm({
 }: FormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // On a wide page the three fields sit three across and the two switches run the row under them,
+  // 12 apart both ways, as web's `editGrid` from `sm`; anywhere else one under another, 16 apart,
+  // as before. Only the styles change, so a typed figure and its focus stay as the tablet turns.
+  const { wide } = usePageLayout();
+  const grid = useMemo(() => factGridStyles(theme, 3, "3", "3"), [theme]);
+  const cell = wide ? grid.cell : undefined;
   // Held as numbers or null, so clearing a field never snaps back to 0 while typing.
   const [salary, setSalary] = useState<number | null>(annualSalary > 0 ? annualSalary : null);
   const [salaryText, setSalaryText] = useState(annualSalary > 0 ? String(annualSalary) : "");
@@ -170,78 +178,91 @@ function DetailsForm({
         <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-form-later`} />
       ) : null}
       {alert ? <InlineAlert message={alert} testID={`${testID}-form-alert`} /> : null}
-      <FormField label={DETAILS_FORM.salary} error={shown(errors.salary)}>
-        <CurrencyInput
-          value={salary}
-          onValueChange={(value, text) => {
-            setSalary(value);
-            setSalaryText(text);
-          }}
-          accessibilityLabel={DETAILS_FORM.salary}
-          editable={!saving}
-          testID={`${testID}-form-salary`}
-        />
-      </FormField>
-      <FormField
-        label={DETAILS_FORM.employee}
-        hint={contributionMonthlyHint(monthlyFor(employee), formatWholePounds)}
-        error={shown(errors.employee)}
-      >
-        <PercentInput
-          value={employee}
-          onValueChange={(value, text) => {
-            setEmployee(value);
-            setEmployeeText(text);
-          }}
-          decimals={4}
-          accessibilityLabel={DETAILS_FORM.employee}
-          editable={!saving}
-          testID={`${testID}-form-employee`}
-        />
-      </FormField>
-      <FormField
-        label={DETAILS_FORM.employer}
-        hint={contributionMonthlyHint(monthlyFor(employer), formatWholePounds)}
-        error={shown(errors.employer)}
-      >
-        <PercentInput
-          value={employer}
-          onValueChange={(value, text) => {
-            setEmployer(value);
-            setEmployerText(text);
-          }}
-          decimals={4}
-          accessibilityLabel={DETAILS_FORM.employer}
-          editable={!saving}
-          testID={`${testID}-form-employer`}
-        />
-      </FormField>
-      <Switch
-        label={DETAILS_FORM.sacrifice}
-        hint={DETAILS_FORM.sacrificeHint}
-        value={sacrifice}
-        busy={saving}
-        onValueChange={(next) => {
-          setMethodChanged(true);
-          setSacrifice(next);
-          if (!next) {
-            setEmployerNi(false);
-          }
-        }}
-        testID={`${testID}-form-sacrifice`}
-      />
-      <Switch
-        label={DETAILS_FORM.employerNi}
-        hint={sacrifice ? DETAILS_FORM.employerNiHint : DETAILS_FORM.employerNiOff}
-        value={sacrifice && employerNi}
-        disabled={!sacrifice}
-        busy={saving}
-        onValueChange={(next) => {
-          setMethodChanged(true);
-          setEmployerNi(next);
-        }}
-        testID={`${testID}-form-employer-ni`}
-      />
+      <View style={wide ? grid.grid : styles.fields} testID={`${testID}-form-fields`}>
+        <View style={cell} testID={`${testID}-form-salary-cell`}>
+          <FormField label={DETAILS_FORM.salary} error={shown(errors.salary)}>
+            <CurrencyInput
+              value={salary}
+              onValueChange={(value, text) => {
+                setSalary(value);
+                setSalaryText(text);
+              }}
+              accessibilityLabel={DETAILS_FORM.salary}
+              editable={!saving}
+              testID={`${testID}-form-salary`}
+            />
+          </FormField>
+        </View>
+        <View style={cell} testID={`${testID}-form-employee-cell`}>
+          <FormField
+            label={DETAILS_FORM.employee}
+            hint={contributionMonthlyHint(monthlyFor(employee), formatWholePounds)}
+            error={shown(errors.employee)}
+          >
+            <PercentInput
+              value={employee}
+              onValueChange={(value, text) => {
+                setEmployee(value);
+                setEmployeeText(text);
+              }}
+              decimals={4}
+              accessibilityLabel={DETAILS_FORM.employee}
+              editable={!saving}
+              testID={`${testID}-form-employee`}
+            />
+          </FormField>
+        </View>
+        <View style={cell} testID={`${testID}-form-employer-cell`}>
+          <FormField
+            label={DETAILS_FORM.employer}
+            hint={contributionMonthlyHint(monthlyFor(employer), formatWholePounds)}
+            error={shown(errors.employer)}
+          >
+            <PercentInput
+              value={employer}
+              onValueChange={(value, text) => {
+                setEmployer(value);
+                setEmployerText(text);
+              }}
+              decimals={4}
+              accessibilityLabel={DETAILS_FORM.employer}
+              editable={!saving}
+              testID={`${testID}-form-employer`}
+            />
+          </FormField>
+        </View>
+        <View
+          style={wide ? [grid.full, styles.fields] : styles.fields}
+          testID={`${testID}-form-method`}
+        >
+          <Switch
+            label={DETAILS_FORM.sacrifice}
+            hint={DETAILS_FORM.sacrificeHint}
+            value={sacrifice}
+            busy={saving}
+            onValueChange={(next) => {
+              setMethodChanged(true);
+              setSacrifice(next);
+              if (!next) {
+                setEmployerNi(false);
+              }
+            }}
+            testID={`${testID}-form-sacrifice`}
+          />
+          <Switch
+            label={DETAILS_FORM.employerNi}
+            hint={sacrifice ? DETAILS_FORM.employerNiHint : DETAILS_FORM.employerNiOff}
+            value={sacrifice && employerNi}
+            disabled={!sacrifice}
+            busy={saving}
+            onValueChange={(next) => {
+              setMethodChanged(true);
+              setEmployerNi(next);
+            }}
+            testID={`${testID}-form-employer-ni`}
+          />
+        </View>
+      </View>
       <View style={styles.buttons}>
         <Button
           label={DETAILS_FORM.cancel}

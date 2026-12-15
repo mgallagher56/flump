@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PaymentDates } from "./PaymentDates";
@@ -12,6 +13,13 @@ const draw = (props: PaymentDatesProps) =>
       <PaymentDates {...props} />
     </ThemeProvider>,
   );
+
+/** The card on a page this wide, or on a phone (null). */
+const at = (width: number | null) => (
+  <AtPageWidth width={width}>
+    <PaymentDates {...paymentDatesStates.withPaymentsOnAccount} />
+  </AtPageWidth>
+);
 
 describe("PaymentDates", () => {
   it("with payments on account: web's line, and each date read with its amount and caption", async () => {
@@ -73,6 +81,25 @@ describe("PaymentDates", () => {
     });
     expect(screen.getByText("Due Not set")).toBeOnTheScreen();
     expect(screen.queryByText(/NaN/)).toBeNull();
+  });
+
+  it("the two dates side by side on a wide page, 12 apart as web's deadlines from sm; stacked elsewhere", async () => {
+    const { rerender } = await render(at(null));
+    // A phone: one under the other, 12 apart, as when they sat in the card's body.
+    expect(styleOf("payment-dates-deadlines")).toEqual({ gap: 12 });
+    expect(styleOf("payment-dates-july")).toEqual({ gap: 4 });
+    const july = screen.getByTestId("payment-dates-july");
+    await rerender(at(1024));
+    // Web's `gap: 3`: 12 across as 6 either side of each half, the row 6 past each edge.
+    expect(styleOf("payment-dates-deadlines")).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      marginHorizontal: -6,
+    });
+    for (const id of ["payment-dates-january", "payment-dates-july"]) {
+      expect(styleOf(id)).toEqual({ gap: 4, width: "50%", paddingHorizontal: 6 });
+    }
+    expect(screen.getByTestId("payment-dates-july")).toBe(july);
   });
 
   it.each(Object.entries(paymentDatesStates))("%s holds at 200%% text", async (_n, props) => {

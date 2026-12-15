@@ -10,5 +10,7 @@ export const createStyles = (theme: Theme) =>
     fact: { gap: theme.spacing["1"] },
     edit: { alignSelf: "flex-start" },
     form: { gap: theme.spacing["4"], paddingTop: theme.spacing["2"] },
+    // The fields and the switches one under another, 16 apart: the form's own gap.
+    fields: { gap: theme.spacing["4"] },
     buttons: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing["2"] },
   });
