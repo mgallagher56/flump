@@ -8,7 +8,7 @@ import { usePageLayout } from "../../theme/pageColumn";
 import { ScenarioZone } from "../ScenarioZone/ScenarioZone";
 import { retirementWhatIfParts } from "./RetirementWhatIf";
 import type { RetirementWhatIfProps } from "./RetirementWhatIf";
-import { retirementWhatIfStates } from "./RetirementWhatIf.states";
+import { retirementWhatIfStates, retirementWhatIfWideStates } from "./RetirementWhatIf.states";
 
 /**
  * The what-if as the Retirement screen assembles it: its two parts in a `ScenarioZone`, the inputs
@@ -270,9 +270,10 @@ describe("RetirementWhatIf", () => {
 
     it("on a phone the outcome stays while the result or the counted line has something to say", async () => {
       const { outOfBounds, saved } = retirementWhatIfStates;
-      await draw(outOfBounds);
+      const { view } = await draw(outOfBounds);
       expect(screen.getByTestId(`${ID}-counted`)).toBeOnTheScreen();
       expect(screen.queryByTestId(`${ID}-result`)).toBeNull();
+      await view.unmount();
       await draw({ ...saved, countedLine: null });
       expect(screen.getByTestId(`${ID}-result`)).toBeOnTheScreen();
       expect(screen.queryByTestId(`${ID}-counted`)).toBeNull();
@@ -288,6 +289,16 @@ describe("RetirementWhatIf", () => {
       // Grown: a quarter of 520 is 130, more than the phone's 120.
       expect(styleOf(`${ID}-chart-figure`).height).toBe(130);
     });
+
+    it.each(Object.entries(retirementWhatIfWideStates))(
+      "the gallery's %s sits split at 1024",
+      async (_name, props) => {
+        await draw(props, 1024);
+        expect(styleOf("zone-split").flexDirection).toBe("row");
+        expect(styleOf("zone-split-controls").flexGrow).toBe(5);
+        expect(styleOf("zone-split-results").flexGrow).toBe(7);
+      },
+    );
 
     it("on a wide page, out of bounds with no counted line: web's empty prompt keeps the column", async () => {
       await draw({ ...retirementWhatIfStates.outOfBounds, countedLine: null }, 1024);

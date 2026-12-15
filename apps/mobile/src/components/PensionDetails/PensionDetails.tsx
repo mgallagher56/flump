@@ -119,9 +119,11 @@ function DetailsForm({
 }: FormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  // On a wide page the three fields sit three across and the two switches run the row under them,
-  // 12 apart both ways, as web's `editGrid` from `sm`; anywhere else one under another, 16 apart,
-  // as before. Only the styles change, so a typed figure and its focus stay as the tablet turns.
+  // On a wide page the three fields sit three across, 12 apart both ways, as web's `editGrid` from
+  // `sm`, and the two switches run the row under them; anywhere else one under another, 16 apart,
+  // as before. The switches keep 16 apart on every width, where web's `checkStack` puts them 4
+  // apart on a wide page: touch targets need the room. Only the styles change, so a typed figure
+  // and its focus stay as the tablet turns.
   const { wide } = usePageLayout();
   const grid = useMemo(() => factGridStyles(theme, 3, "3", "3"), [theme]);
   const cell = wide ? grid.cell : undefined;
@@ -231,6 +233,7 @@ function DetailsForm({
             />
           </FormField>
         </View>
+        {/* The switches stay 16 apart on a wide page too (web's `checkStack` is 4): touch targets. */}
         <View
           style={wide ? [grid.full, styles.fields] : styles.fields}
           testID={`${testID}-form-method`}
