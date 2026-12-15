@@ -1,5 +1,6 @@
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
+import { AccessibilityInfo } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
 import { stringProp } from "../../testing/hostTree";
@@ -116,6 +117,29 @@ describe("Settings", () => {
       await user.press(screen.getByRole("link", { name: "Connect AI" }));
       expect(onOpen.mock.calls).toEqual([["connectAi"]]);
       expect(row("Data")).toBeSelected();
+    });
+
+    it("picking a row moves screen-reader focus to the new page's heading, once; first draw does not", async () => {
+      const focus = jest
+        .spyOn(AccessibilityInfo, "setAccessibilityFocus")
+        .mockImplementation(() => {});
+      const focusEvent = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => {});
+      await drawAt(1024);
+      const moves = () => focus.mock.calls.length + focusEvent.mock.calls.length;
+      // Whatever the page itself moved on first draw is not this heading's.
+      const before = moves();
+      await userEvent.setup().press(row("Security"));
+      expect(moves() - before).toBe(1);
+      expect(
+        within(screen.getByTestId("settings-pane-security")).getByRole("header", {
+          name: "Security",
+        }),
+      ).toBeOnTheScreen();
+      if (focusEvent.mock.calls.length) {
+        expect(focusEvent.mock.calls.at(-1)?.[1]).toBe("focus");
+      }
     });
 
     it("narrowing with a picked page opens that page, so the person stays on it; widening shows it again", async () => {

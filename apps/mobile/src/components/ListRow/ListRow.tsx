@@ -78,7 +78,8 @@ export function ListRow({
       style={({ pressed }) => [
         styles.row,
         stacked ? styles.rowStacked : null,
-        selected ? styles.selected : pressed ? styles.pressed : null,
+        selected ? styles.selected : null,
+        pressed ? (selected ? styles.selectedPressed : styles.pressed) : null,
       ]}
       onPress={onPress}
     >
