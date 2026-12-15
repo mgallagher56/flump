@@ -1,0 +1,79 @@
+import { router } from "expo-router";
+import { DataSettings } from "../screens/DataSettings/DataSettings";
+import { SettingsPreferences } from "../screens/SettingsPreferences/SettingsPreferences";
+import type { SettingsPreferencesProps } from "../screens/SettingsPreferences/SettingsPreferences";
+import { SettingsProfile } from "../screens/SettingsProfile/SettingsProfile";
+import { SettingsSecurity } from "../screens/SettingsSecurity/SettingsSecurity";
+import { useOpenTab } from "./openTab";
+import {
+  PROFILE_SETTINGS_WEB_ROUTE,
+  SECURITY_SETTINGS_WEB_ROUTE,
+  useShell,
+  webLink,
+} from "./shell";
+
+/**
+ * The Settings pages as the app wires them, shared by their own routes and by Settings' detail
+ * pane on a wide page (tablet plan, piece 3), so both open the same page with the same links.
+ */
+
+const openConnectAi = () => router.push({ pathname: "/page/[key]", params: { key: "connectAi" } });
+
+/**
+ * Profile: who you are and your money basics. On its own page it ends with a link to Settings;
+ * beside the Settings list (`inPane`) it does not.
+ */
+export function ProfileSettingsPage({ inPane = false }: { inPane?: boolean }) {
+  const shell = useShell();
+  const openTab = useOpenTab();
+  return (
+    <SettingsProfile
+      offline={shell.offline}
+      onRetry={shell.retry}
+      onSignOut={shell.signOut}
+      marketingOrigin={shell.marketingOrigin}
+      website={webLink(shell, PROFILE_SETTINGS_WEB_ROUTE)}
+      onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
+      onOpenSettings={inPane ? undefined : () => router.push("/settings")}
+    />
+  );
+}
+
+/** Preferences: net worth choices, check-in day and Sections you use, opened at `focus` if given. */
+export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps, "focus">) {
+  const shell = useShell();
+  return (
+    <SettingsPreferences
+      offline={shell.offline}
+      onRetry={shell.retry}
+      onSignOut={shell.signOut}
+      marketingOrigin={shell.marketingOrigin}
+      focus={focus}
+    />
+  );
+}
+
+/** Security: account email, Change password on website, and Connect AI. */
+export function SecuritySettingsPage() {
+  const shell = useShell();
+  return (
+    <SettingsSecurity
+      offline={shell.offline}
+      changePassword={webLink(shell, SECURITY_SETTINGS_WEB_ROUTE)}
+      onOpenConnectAi={openConnectAi}
+    />
+  );
+}
+
+/** Data: download, delete your financial data, delete your account, each on a page of its own. */
+export function DataSettingsPage() {
+  const shell = useShell();
+  return (
+    <DataSettings
+      offline={shell.offline}
+      marketingOrigin={shell.marketingOrigin}
+      onOpenDelete={() => router.push("/settings/delete-account")}
+      onOpenReset={() => router.push("/settings/reset-data")}
+    />
+  );
+}

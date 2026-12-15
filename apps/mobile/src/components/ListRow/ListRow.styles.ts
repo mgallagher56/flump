@@ -24,6 +24,9 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["3"],
     },
     pressed: { backgroundColor: theme.colors["surface.subtle"] },
+    // The row whose pane is shown, as the sidebar's current place.
+    selected: { backgroundColor: theme.colors["primary.subtle"] },
+    labelSelected: { color: theme.colors.primary, fontWeight: "600" },
     // The label wraps at large text rather than clip.
     label: { flex: 1 },
     labelStacked: { alignSelf: "stretch" },

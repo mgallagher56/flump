@@ -105,6 +105,8 @@ import {
   kpiStripStates,
   kpiStripWideStates,
 } from "../../components/KpiStrip/KpiStrip.states";
+import { ListDetailLayout } from "../../components/ListDetailLayout/ListDetailLayout";
+import { listDetailLayoutStates } from "../../components/ListDetailLayout/ListDetailLayout.states";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
 import { MarkPaidForm } from "../../components/MarkPaidForm/MarkPaidForm";
@@ -586,6 +588,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ProjectionNotice", ProjectionNotice, projectionNoticeStates),
   entry("ScenarioZone", ScenarioZone, scenarioZoneStates),
   wideEntry("PageGrid", PageGrid, pageGridStates),
+  wideEntry("ListDetailLayout", ListDetailLayout, listDetailLayoutStates),
   wideEntry("SimulatorSplitLayout", SimulatorSplitLayout, simulatorSplitLayoutStates),
   entry("DebtHelpLink", DebtHelpLink, debtHelpLinkStates),
   entry("BudgetCategoryList", BudgetCategoryList, budgetCategoryListStates),

@@ -13,6 +13,10 @@ export const listRowStates = {
     tile: { name: "trending-down", tone: "apricot" },
     onPress: noop,
   },
+  /** A row of a list and detail page whose pane is shown (Settings on a wide page). */
+  selected: { label: "Preferences", onPress: noop, accessibilityRole: "button", selected: true },
+  /** The same list's other rows. */
+  notSelected: { label: "This phone", onPress: noop, accessibilityRole: "button", selected: false },
   smallTile: {
     label: "Pension",
     tile: { name: "coins", tone: "teal", size: 24 },

@@ -1,3 +1,4 @@
+import { light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { callProp } from "../../testing/hostTree";
@@ -6,6 +7,7 @@ import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ListRow } from "./ListRow";
+import type { ListRowProps } from "./ListRow";
 import { listRowStates } from "./ListRow.states";
 
 const chevrons = () => screen.queryAllByTestId("row-chevron", { includeHiddenElements: true });
@@ -33,6 +35,14 @@ async function drawnAt(fontScale: number): Promise<number> {
   jest.restoreAllMocks();
   return size * fontScale;
 }
+
+/** One row, in light. */
+const drawRow = (props: ListRowProps) =>
+  render(
+    <ThemeProvider scheme="light">
+      <ListRow {...props} />
+    </ThemeProvider>,
+  );
 
 describe("ListRow", () => {
   it("is a link named by its label, at least 48 high, that calls onPress", async () => {
@@ -69,6 +79,28 @@ describe("ListRow", () => {
     );
     expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
     expect(chevrons()).toHaveLength(0);
+  });
+
+  it("a selected row is filled and announced as selected; a plain row says nothing of it", async () => {
+    await drawRow(listRowStates.selected);
+    const row = screen.getByRole("button", { name: "Preferences" });
+    expect(row).toBeSelected();
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({
+      backgroundColor: light.colors["primary.subtle"],
+    });
+    expect(textStyle(screen.getByText("Preferences").props.style)).toMatchObject({
+      color: light.colors.primary,
+      fontWeight: "600",
+    });
+    await drawRow(listRowStates.notSelected);
+    const other = screen.getByRole("button", { name: "This phone" });
+    expect(other).not.toBeSelected();
+    expect(other.props.accessibilityState).toMatchObject({ selected: false });
+    expect(StyleSheet.flatten(other.props.style).backgroundColor).toBeUndefined();
+    await drawRow(listRowStates.noIcon);
+    expect(
+      screen.getByRole("link", { name: "This phone" }).props.accessibilityState?.selected,
+    ).toBeUndefined();
   });
 
   it("a tile takes the icon's place, hidden from screen readers; the name stays the label", async () => {

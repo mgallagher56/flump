@@ -47,8 +47,8 @@ export interface SettingsProfileProps {
   website: WebLink;
   /** Opens Pay's Edit pay details sheet for salary and tax region. */
   onEditPayDetails: () => void;
-  /** Opens the Settings list. */
-  onOpenSettings: () => void;
+  /** Opens the Settings list. Left out in Settings' own detail pane, beside the list. */
+  onOpenSettings?: () => void;
 }
 
 /**
@@ -137,7 +137,7 @@ function ProfileForm({
   /** The connection dropped while the page was open: nothing is sent, typed names stay. */
   offline: boolean;
   onEditPayDetails: () => void;
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
 }) {
   // Offline on a phone that keeps changes, a save is kept here and sent on reconnect.
   const keepsEdits = useOutboxContext() !== null;
@@ -190,14 +190,16 @@ function ProfileForm({
           onPress={() => void Linking.openURL(website.url)}
         />
       </View>
-      <Card variant="glass" padding="sm">
-        <ListRow
-          label={SETTINGS.title}
-          tile={{ name: "settings", tone: "teal", size: 24 }}
-          testID="profile-open-settings"
-          onPress={onOpenSettings}
-        />
-      </Card>
+      {onOpenSettings ? (
+        <Card variant="glass" padding="sm">
+          <ListRow
+            label={SETTINGS.title}
+            tile={{ name: "settings", tone: "teal", size: 24 }}
+            testID="profile-open-settings"
+            onPress={onOpenSettings}
+          />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
