@@ -33,7 +33,7 @@ const TREND_PLOT_WIDTH = Math.round((TREND_PLOT_HEIGHT * TREND_VIEW.width) / TRE
  * from a window about 906 points wide (840 is 287.2 wide, 102.6 high); under the figure, at large
  * text, from 840. `trendFillHeight` works the height out for a box, as the loading state needs.
  */
-export const TREND_FILL_MAX_HEIGHT = 112;
+const TREND_FILL_MAX_HEIGHT = 112;
 
 /** The widest a filling plot runs: 112 high in the drawing's 280 by 100 proportion, 313.6. */
 export const TREND_FILL_MAX_WIDTH = (TREND_FILL_MAX_HEIGHT * TREND_VIEW.width) / TREND_VIEW.height;
