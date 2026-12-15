@@ -7,6 +7,8 @@ import {
 } from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import { sectionCard, tabStack } from "~/features/settings/settings.styles";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { isFeatureOn } from "~/utils/rollout";
 import { importsAction } from "./ConnectAiTab.styles";
 
 export interface ConnectAiTabProps {
@@ -22,9 +24,13 @@ export interface ConnectAiTabProps {
  */
 export const ConnectAiTab: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const mcp = useMcpTokens();
+  const features = useRolloutFeatures();
   // Imports are reached from here once a connection may stage them (owner-only rollout: a user who
   // cannot mint such a token never sees the link).
-  const canStage = (mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE));
+  // The link waits while Imports is not open to this person (rollout flags).
+  const canStage =
+    isFeatureOn(features, "imports") &&
+    (mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE));
 
   return (
     <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">

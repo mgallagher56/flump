@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { ConnectAiTab } from "./ConnectAiTab";
 
 const mcp = {
@@ -39,5 +40,15 @@ describe("<ConnectAiTab />", () => {
     mcp.tokens = [{ id: "t", name: "a", tokenPrefix: "p", scopes: ["write:stage"] }];
     render(<ConnectAiTab />);
     expect(screen.getByTestId("settings-imports-link").getAttribute("href")).toBe("/app/imports");
+  });
+
+  it("leaves out the Imports link while Imports is not open", () => {
+    mcp.tokens = [{ id: "t", name: "a", tokenPrefix: "p", scopes: ["write:stage"] }];
+    render(
+      <RolloutFeaturesContext.Provider value={["connectAi"]}>
+        <ConnectAiTab />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(screen.queryByTestId("settings-imports-link")).toBeNull();
   });
 });

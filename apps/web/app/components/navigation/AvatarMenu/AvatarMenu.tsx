@@ -7,6 +7,8 @@ import { useTranslation } from "react-i18next";
 import { Form, Link } from "react-router";
 import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
 import { useHydrated } from "~/hooks/useHydrated";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { isFeatureOn } from "~/utils/rollout";
 import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
@@ -23,6 +25,7 @@ interface AvatarMenuProps {
  */
 const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const { t } = useTranslation();
+  const features = useRolloutFeatures();
   const [open, setOpen] = useState(false);
   // "Send feedback" opens a dialog (spec 11 Dec 2026); it outlives the menu, which closes first.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -112,19 +115,24 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
             <Icon icon={Settings} size="sm" />
             {t("settings", "Settings")}
           </Link>
-          <Link
-            className={item()}
-            role="menuitem"
-            to={CONNECT_AI_ROUTE}
-            onClick={() => close(false)}
-          >
-            <Icon icon={Bot} size="sm" />
-            {t("connectAi", "Connect AI")}
-          </Link>
-          <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
-            <Icon icon={Calculator} size="sm" />
-            {t("calculators", "Calculators")}
-          </Link>
+          {/* Areas not open yet (rollout flags) are left out of the menu. */}
+          {isFeatureOn(features, "connectAi") ? (
+            <Link
+              className={item()}
+              role="menuitem"
+              to={CONNECT_AI_ROUTE}
+              onClick={() => close(false)}
+            >
+              <Icon icon={Bot} size="sm" />
+              {t("connectAi", "Connect AI")}
+            </Link>
+          ) : null}
+          {isFeatureOn(features, "calculators") ? (
+            <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
+              <Icon icon={Calculator} size="sm" />
+              {t("calculators", "Calculators")}
+            </Link>
+          ) : null}
           <button
             aria-haspopup="dialog"
             className={item()}

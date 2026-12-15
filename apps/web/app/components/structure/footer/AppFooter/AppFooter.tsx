@@ -7,7 +7,10 @@ import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
 import { renderFooterLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
+import { isFeatureOn } from "~/utils/rollout";
+import type { RolloutFeatures } from "~/utils/rollout";
 import { appFooterFeedbackButton, appFooterSpacing } from "./AppFooter.styles";
 
 /** "© 2026 Flump Finance Ltd": on the line from 1024px, where it fits after the links. */
@@ -32,6 +35,15 @@ export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
   // Drawn as a button by the footer below: it opens the "Send feedback" dialog.
   { key: FEEDBACK_LINK_KEY, label: "Send feedback", href: "#send-feedback" },
 ];
+
+/** The calculator links' keys: left out while the calculators area is not open (rollout flags). */
+const CALCULATOR_LINK_KEYS = new Set(["tools-short", "tools"]);
+
+/** The footer links for the areas open to this person. */
+export const appFooterLinks = (features: RolloutFeatures): Array<SiteFooterLink> =>
+  isFeatureOn(features, "calculators")
+    ? APP_FOOTER_LINKS
+    : APP_FOOTER_LINKS.filter((link) => !CALCULATOR_LINK_KEYS.has(link.key));
 
 /** Privacy and Terms, on the marketing site, from 1024px (seven links do not fit at 768px). */
 export const appFooterLegalLinks = (marketingOrigin: string): Array<SiteFooterLink> => [
@@ -58,6 +70,7 @@ export const appFooterLegalLinks = (marketingOrigin: string): Array<SiteFooterLi
  */
 export const AppFooter: FC = () => {
   const marketingOrigin = useMarketingOrigin();
+  const features = useRolloutFeatures();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const feedbackButton = useRef<HTMLButtonElement | null>(null);
   const renderLink: SiteFooterRenderLink = (link, className, children) =>
@@ -82,7 +95,7 @@ export const AppFooter: FC = () => {
         bottom={appFooterLine(new Date().getFullYear())}
         bottomFrom="lg"
         className={appFooterSpacing()}
-        links={[...APP_FOOTER_LINKS, ...appFooterLegalLinks(marketingOrigin)]}
+        links={[...appFooterLinks(features), ...appFooterLegalLinks(marketingOrigin)]}
         linksLabel="Footer"
         logo={<HomeLogo renderLink={renderFooterLogoLink} />}
         renderLink={renderLink}

@@ -388,6 +388,9 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   };
 
   const hasAccounts = Boolean(checklistProps.hasAccounts || (accountsData?.accountsCount ?? 0) > 0);
+  // The links under the figure lead only to areas open to this person (rollout flags).
+  const accountsListOn = isFeatureOn(features, "accountsList");
+  const historyOn = isFeatureOn(features, "netWorthHistory");
   // The check-in row, when due, is Home's one notice: the setup-finished row then stays away (P27).
   const checkInShows = Boolean(
     checkIn && hasAccounts && isCheckInDue(checkIn) && isFeatureOn(features, "checkIn"),
@@ -529,24 +532,28 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         {/* The accounts behind the figure and the month-by-month record. After the check-in row,
             so a keyboard user reaches the check-in first, as before these links were added.
             Accounts is not a menu area (owner, 12 Dec 2026): Home is its main way in. */}
-        {hasAccounts ? (
+        {hasAccounts && (accountsListOn || historyOn) ? (
           <div className={accountsLinks()}>
-            <Link
-              className={homeTextLink()}
-              data-testid="home-accounts-link"
-              id="home-accounts-link"
-              to={ACCOUNTS_ROUTE}
-            >
-              Your accounts
-            </Link>
-            <Link
-              className={homeTextLink()}
-              data-testid="home-net-worth-history-link"
-              id="home-net-worth-history-link"
-              to={HISTORY_ROUTE}
-            >
-              Net worth history
-            </Link>
+            {accountsListOn ? (
+              <Link
+                className={homeTextLink()}
+                data-testid="home-accounts-link"
+                id="home-accounts-link"
+                to={ACCOUNTS_ROUTE}
+              >
+                Your accounts
+              </Link>
+            ) : null}
+            {historyOn ? (
+              <Link
+                className={homeTextLink()}
+                data-testid="home-net-worth-history-link"
+                id="home-net-worth-history-link"
+                to={HISTORY_ROUTE}
+              >
+                Net worth history
+              </Link>
+            ) : null}
           </div>
         ) : null}
       </div>
