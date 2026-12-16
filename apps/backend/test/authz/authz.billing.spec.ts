@@ -107,12 +107,26 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       customer: nextCusId,
       payment_intent: nextPiId,
       refunded: chargeRefunded,
+      disputed: false,
     }),
+    listPaymentIntentCharges: async (paymentIntentId) =>
+      nextChargeId
+        ? [
+            {
+              id: nextChargeId,
+              customer: nextCusId,
+              payment_intent: paymentIntentId,
+              refunded: chargeRefunded,
+              disputed: false,
+            },
+          ]
+        : [],
     retrieveDispute: async (disputeId) => ({
       id: disputeId,
       charge: nextChargeId,
       status: "needs_response",
     }),
+    listChargeDisputes: async () => [],
     retrieveEarlyFraudWarning: async (warningId) => ({
       id: warningId,
       charge: nextChargeId,

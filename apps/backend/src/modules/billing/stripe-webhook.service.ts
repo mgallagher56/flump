@@ -468,6 +468,36 @@ export class StripeWebhookService {
         return;
       }
 
+      const charges = await stripe.listPaymentIntentCharges(target.paymentIntentId);
+      const latestCharge = charges[0];
+      if (latestCharge) {
+        if (latestCharge.refunded) {
+          this.logger.log(
+            JSON.stringify({
+              event: "stripe_webhook_lifetime_skipped_refunded",
+              eventId: event.id,
+              type: event.type,
+              providerRef: target.paymentIntentId,
+            }),
+          );
+          return;
+        }
+        if (latestCharge.disputed) {
+          const disputes = await stripe.listChargeDisputes(latestCharge.id);
+          if (disputes.some((d) => d.status === "lost")) {
+            this.logger.log(
+              JSON.stringify({
+                event: "stripe_webhook_lifetime_skipped_dispute_lost",
+                eventId: event.id,
+                type: event.type,
+                providerRef: target.paymentIntentId,
+              }),
+            );
+            return;
+          }
+        }
+      }
+
       const userId = await this.checkUserFence(
         manager,
         event,
@@ -487,7 +517,8 @@ export class StripeWebhookService {
            "current_period_end" = NULL,
            "ended_reason" = NULL,
            "updated_at" = now()
-         WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"`,
+         WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"
+           AND "entitlement_grants"."ended_reason" IS DISTINCT FROM 'refunded'`,
         [userId, target.paymentIntentId],
       );
       this.logger.log(
@@ -569,24 +600,26 @@ export class StripeWebhookService {
       return;
     }
 
-    this.logger.warn(
-      JSON.stringify({
-        event: "stripe_webhook_early_fraud_warning",
-        eventId: event.id,
-        type: event.type,
-        providerRef: target.warningId,
-        reason: target.fraudType,
-      }),
-    );
-    await recordAuditEvent(manager, {
-      userId,
-      action: "billing.early_fraud_warning_created",
-      actorType: "system",
-      metadata: {
-        providerEventId: event.id,
-        providerRef: target.warningId,
-        reason: target.fraudType,
-      },
-    });
+    if (target.kind === "audit_early_fraud_warning") {
+      this.logger.warn(
+        JSON.stringify({
+          event: "stripe_webhook_early_fraud_warning",
+          eventId: event.id,
+          type: event.type,
+          providerRef: target.warningId,
+          reason: target.fraudType,
+        }),
+      );
+      await recordAuditEvent(manager, {
+        userId,
+        action: "billing.early_fraud_warning_created",
+        actorType: "system",
+        metadata: {
+          providerEventId: event.id,
+          providerRef: target.warningId,
+          reason: target.fraudType,
+        },
+      });
+    }
   }
 }
