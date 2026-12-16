@@ -56,6 +56,9 @@ export const budgetIn = css({
   },
 });
 
+/** The bar and its readout: the readout is drawn over the bar's top edge, in CSS pixels. */
+export const barWrap = css({ position: "relative" });
+
 export const bar = css({
   display: "block",
   width: "100%",
@@ -65,40 +68,97 @@ export const bar = css({
   overflow: "hidden",
 });
 
-/** Each outgoing's shade: mint, a little deeper with each one (prototype 11's mix). */
-const SHADES = {
-  0: "color-mix(in oklab, {colors.primary} 100%, {colors.text.primary} 0%)",
-  1: "color-mix(in oklab, {colors.primary} 88%, {colors.text.primary} 4%)",
-  2: "color-mix(in oklab, {colors.primary} 76%, {colors.text.primary} 8%)",
-  3: "color-mix(in oklab, {colors.primary} 64%, {colors.text.primary} 12%)",
-  4: "color-mix(in oklab, {colors.primary} 52%, {colors.text.primary} 16%)",
-  5: "color-mix(in oklab, {colors.primary} 40%, {colors.text.primary} 20%)",
+/**
+ * Each outgoing's colour, by its budget category, from the chart series so neighbours stay apart
+ * (the owner found six mint shades hard to tell apart, 16 Dec 2026). Card and loan payments keep
+ * the debt colour, apricot, never rose (MK6, MC2); no violet or rose (MC1) and no status colour.
+ * Every colour clears 3:1 on the card in both themes. Any other category takes the neutral series.
+ */
+const TONES = {
+  housing: "chart.series1",
+  bills: "chart.series7",
+  food: "chart.series2",
+  savings: "chart.series6",
+  debt: "chart.debt",
+  other: "chart.series8",
 } as const;
 
-export type BudgetShade = keyof typeof SHADES;
+type BudgetTone = keyof typeof TONES;
+
+const CATEGORY_TONES = new Map<string, BudgetTone>([
+  ["housing", "housing"],
+  ["bills", "bills"],
+  ["food", "food"],
+  ["savings", "savings"],
+  ["debt", "debt"],
+]);
+
+/** A budget category's tone: its own, or the neutral one. */
+export const budgetTone = (category: string): BudgetTone => CATEGORY_TONES.get(category) ?? "other";
+
+/** Hover, focus and tap highlight: the other parts of the bar step back. */
+const highlight = {
+  _motionSafe: {
+    transitionProperty: "fill-opacity, stroke-opacity",
+    transitionDuration: "marketing.hover",
+    transitionTimingFunction: "marketing.calm",
+  },
+} as const;
 
 export const barSegment = cva({
-  base: { transformBox: "fill-box", transformOrigin: "left center" },
+  base: { transformBox: "fill-box", transformOrigin: "left center", ...highlight },
   variants: {
-    shade: {
-      0: { fill: SHADES[0] },
-      1: { fill: SHADES[1] },
-      2: { fill: SHADES[2] },
-      3: { fill: SHADES[3] },
-      4: { fill: SHADES[4] },
-      5: { fill: SHADES[5] },
+    tone: {
+      housing: { fill: TONES.housing },
+      bills: { fill: TONES.bills },
+      food: { fill: TONES.food },
+      savings: { fill: TONES.savings },
+      debt: { fill: TONES.debt },
+      other: { fill: TONES.other },
     },
+    dim: { true: { fillOpacity: "0.3" }, false: {} },
   },
+  defaultVariants: { dim: false },
 });
 
-/** What is left over: the space that remains, outlined in mint. */
-export const barLeftOver = css({
-  fill: "none",
-  stroke: "primary",
-  strokeWidth: "1.5",
-  strokeDasharray: "5 4",
-  transformBox: "fill-box",
-  transformOrigin: "left center",
+/** What is left over: the space that remains, outlined in mint with a dashed line. */
+export const barLeftOver = cva({
+  base: {
+    fill: "none",
+    stroke: "primary",
+    strokeWidth: "1.5",
+    strokeDasharray: "5 4",
+    // Its inside answers the pointer too, though it is not filled.
+    pointerEvents: "visible",
+    transformBox: "fill-box",
+    transformOrigin: "left center",
+    ...highlight,
+  },
+  variants: { dim: { true: { strokeOpacity: "0.3" }, false: {} } },
+  defaultVariants: { dim: false },
+});
+
+/** The readout over the bar (as the line charts' readout): what the part is and its amount. */
+export const readoutLayer = css({
+  position: "absolute",
+  inset: "0",
+  width: "100%",
+  height: "100%",
+  overflow: "visible",
+  pointerEvents: "none",
+});
+
+export const readoutBox = css({
+  fill: "surface.card",
+  stroke: "border",
+  strokeWidth: "1",
+});
+
+export const readoutText = css({
+  fill: "text.primary",
+  fontSize: "sm",
+  fontWeight: "semibold",
+  fontVariantNumeric: "tabular-nums",
 });
 
 export const rows = css({
@@ -110,25 +170,57 @@ export const rows = css({
   "@container (min-width: 26rem)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
 });
 
-export const row = css({
-  display: "grid",
-  gridTemplateColumns: "12px 1fr auto",
-  alignItems: "center",
-  gap: "10px",
-  fontSize: { base: "sm", md: "md" },
-  "& > :last-child": { fontVariantNumeric: "tabular-nums" },
+/**
+ * A legend row: a button, so a keyboard reaches it, that lights its part of the bar on hover,
+ * focus or tap. Padded into its own margin, so the legend sits where it did.
+ */
+export const row = cva({
+  base: {
+    display: "grid",
+    gridTemplateColumns: "12px 1fr auto",
+    alignItems: "center",
+    gap: "10px",
+    width: "calc(100% + 12px)",
+    margin: "-2px -6px",
+    padding: "2px 6px",
+    borderWidth: "0",
+    borderRadius: "6px",
+    backgroundColor: "transparent",
+    color: "text.primary",
+    font: "inherit",
+    fontSize: { base: "sm", md: "md" },
+    textAlign: "left",
+    cursor: "default",
+    "& > :last-child": { fontVariantNumeric: "tabular-nums" },
+    _focusVisible: {
+      outlineWidth: "2px",
+      outlineStyle: "solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "0",
+    },
+  },
+  variants: {
+    active: { true: { backgroundColor: "surface.hover" }, false: {} },
+  },
+  defaultVariants: { active: false },
 });
 
 export const swatch = cva({
   base: { width: "12px", height: "12px", borderRadius: "3px" },
   variants: {
-    shade: {
-      0: { backgroundColor: SHADES[0] },
-      1: { backgroundColor: SHADES[1] },
-      2: { backgroundColor: SHADES[2] },
-      3: { backgroundColor: SHADES[3] },
-      4: { backgroundColor: SHADES[4] },
-      5: { backgroundColor: SHADES[5] },
+    tone: {
+      housing: { backgroundColor: TONES.housing },
+      bills: { backgroundColor: TONES.bills },
+      food: { backgroundColor: TONES.food },
+      savings: { backgroundColor: TONES.savings },
+      debt: { backgroundColor: TONES.debt },
+      other: { backgroundColor: TONES.other },
+      leftOver: {
+        borderWidth: "1.5px",
+        borderStyle: "dashed",
+        borderColor: "primary",
+        backgroundColor: "transparent",
+      },
     },
   },
 });

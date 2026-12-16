@@ -22,7 +22,8 @@ const fillBar: SampleMoment = (_kit, tl, root) => {
   const segments = all(root, "[data-bar-segment]");
   const rows = all(root, "[data-budget-row]");
   const left = all(root, "[data-bar-left]");
-  const stats = all(root, "[data-budget-stat]");
+  // The left-over legend row arrives with the figures below it, once the bar is full.
+  const stats = all(root, "[data-budget-left-row], [data-budget-stat]");
   const step = 1.4 / Math.max(1, segments.length);
   segments.forEach((segment, i) => {
     tl.fromTo(
