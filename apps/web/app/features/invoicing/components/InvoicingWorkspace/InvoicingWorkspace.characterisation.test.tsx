@@ -531,20 +531,22 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       updatedAt: "2026-11-15T09:00:00.000Z",
     });
 
-    render(
+    const ui = (isSubmitting: boolean) => (
       <InvoicingWorkspace
         settings={baseSettings}
         settingsEtag='"2026-11-15T10:00:00.000Z"'
         workLogs={[editableWorkLog]}
         invoices={[draftInvoice]}
         todayIso="2026-11-21"
+        isSubmitting={isSubmitting}
         onCreateWorkLog={onCreateWorkLog}
         onUpdateWorkLog={onUpdateWorkLog}
         onCreateInvoice={onCreateInvoice}
         onUpdateInvoice={onUpdateInvoice}
         onUpdateSettings={onUpdateSettings}
-      />,
+      />
     );
+    const { rerender } = render(ui(false));
 
     // 1. Create work log: whitespace-only description does not submit
     openLogWork();
@@ -570,6 +572,9 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       notes: null,
       incomeSource: "self-employed",
     });
+    // The save runs and settles with no error, so Log work closes.
+    rerender(ui(true));
+    rerender(ui(false));
 
     // 2. Update work log: trims description and sends If-Match
     const row = screen.getByTestId(`work-log-row-${editableWorkLog.id}`);

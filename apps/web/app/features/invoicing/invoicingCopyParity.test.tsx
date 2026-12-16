@@ -90,7 +90,6 @@ const MOBILE_ONLY = new Set([
   "INVOICING_PAGE.loading",
   "INVOICING_PAGE.loadErrorHeading",
   "WORK_LOG_FORM.editTitle",
-  "WORK_LOG_FORM.dateInvalid",
   "WORK_LOG_FORM.refused",
   "WORK_LOG_FORM.invalid",
   "WORK_LOG_FORM.addFailed",
@@ -101,8 +100,6 @@ const MOBILE_ONLY = new Set([
   "WORK_LOG_FORM.deletedToast",
   "WORK_LOG_FORM.deletedElsewhere",
   "WORK_LOG_FORM.lockedElsewhere",
-  "WORK_LOG_FORM.deleteConfirmMessage",
-  "WORK_LOG_FORM.deleteConfirmLabel",
   "DRAFT_INVOICE_FORM.open",
   // The phone picks entries in its list, then opens the draft sheet; web picks them inside its
   // Create invoice dialog (16 December 2026), so these words are the phone's own.
@@ -242,7 +239,7 @@ describe("the mobile Invoices section and draft invoice say what web's say (S23 
       webTemplate("Create invoice ", ["INV-0005"]),
     );
     webJsx(
-      /\{selectedUnbilledEntries\.length\} selected \(\{draftPreviewTotals\.totalHours\.toFixed\(2\)\}\{" "\} hrs\)/,
+      /\{selectedUnbilledEntries\.length\} selected \(\s*\{formatWorkLogHours\(draftPreviewTotals\.totalHours\)\} hrs\)/,
     );
     expect(copy.selectedEntriesLabel(2, "15.50")).toBe("2 selected (15.50 hrs)");
     webJsx(/>\s*VAT \(\{draftPreviewTotals\.vatRatePct\}%\)\s*</);

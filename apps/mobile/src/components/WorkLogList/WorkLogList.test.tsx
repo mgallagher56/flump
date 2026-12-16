@@ -102,6 +102,22 @@ describe("WorkLogList", () => {
     expect(screen.getByText("Entry 10")).toBeOnTheScreen();
   });
 
+  it("the edit and delete icons, named by the entry, hand that entry to onEdit and onDelete", async () => {
+    const onEdit = jest.fn();
+    const onDelete = jest.fn();
+    await renderList({ ...workLogListStates.mixedRows, onEdit, onDelete });
+    const id = "22222222-2222-4222-8222-222222222202";
+    const edit = screen.getByRole("button", { name: "Edit Backend contract wiring" });
+    expect(edit).toBe(screen.getByTestId(`work-log-list-edit-${id}`));
+    await userEvent.press(edit);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onEdit.mock.calls[0]?.[0]).toMatchObject({ id });
+    expect(onDelete).not.toHaveBeenCalled();
+    await userEvent.press(screen.getByRole("button", { name: "Delete Backend contract wiring" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete.mock.calls[0]?.[0]).toMatchObject({ id });
+  });
+
   it("hides Edit and Delete buttons offline", async () => {
     await renderList(workLogListStates.offline);
     expect(screen.getByText("Frontend accessibility pass")).toBeOnTheScreen();

@@ -496,21 +496,40 @@ export const pickerToolbar = cva({
   },
 });
 
+/** A From and To pair under its "Date worked" legend, laid out as the filters beside it. */
+export const dateRangeFieldset = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    gap: "3",
+    minWidth: "0",
+    borderWidth: "0",
+    p: "0",
+    m: "0",
+    "& > legend": {
+      mb: "1.5",
+    },
+  },
+});
+
 /** The unbilled entries to pick, one per row with a line between, scrolling past ten or so. */
 export const pickerList = cva({
   base: {
     listStyle: "none",
     m: "0",
     p: "0",
-    maxHeight: "22rem",
+    maxHeight: "96",
     overflowY: "auto",
     borderRadius: "lg",
     borderWidth: "1px",
     borderStyle: "solid",
     borderColor: "border.subtle",
+    // Each row's hint carries a date, hours and an amount.
     "& > li": {
       px: "3",
       py: "1",
+      fontVariantNumeric: "tabular-nums",
     },
     "& > li + li": {
       borderTopWidth: "1px",

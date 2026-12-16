@@ -95,7 +95,6 @@ export function WorkLogEntryForm({
   );
   const [rateText, setRateText] = useState(initial.hourlyRateText);
   const [fieldErrors, setFieldErrors] = useState<WorkLogFieldErrors>({});
-  const [dateError, setDateError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
 
   const liveAmount = useMemo(
@@ -132,7 +131,7 @@ export function WorkLogEntryForm({
     setTried(true);
 
     if (mode === "add") {
-      const nextDateError = dateIso === null ? WORK_LOG_FORM.dateInvalid : null;
+      // An unreadable date reaches the engine as "", so its one date line is the only one shown.
       const form = {
         date: dateIso ?? "",
         description,
@@ -142,8 +141,7 @@ export function WorkLogEntryForm({
         notes,
       };
       const errors = validateWorkLogFields(form);
-      if (nextDateError !== null || hasFieldErrors(errors)) {
-        setDateError(nextDateError);
+      if (hasFieldErrors(errors)) {
         setFieldErrors(errors);
         onInvalid?.();
         return;
@@ -153,7 +151,6 @@ export function WorkLogEntryForm({
         onInvalid?.();
         return;
       }
-      setDateError(null);
       setFieldErrors({});
       onSaveAdd?.(payload);
       return;
@@ -175,7 +172,7 @@ export function WorkLogEntryForm({
     onSaveEdit?.(payload);
   };
 
-  const hasAnyError = dateError !== null || hasFieldErrors(fieldErrors);
+  const hasAnyError = hasFieldErrors(fieldErrors);
 
   return (
     <View style={styles.base} testID={testID}>
@@ -199,16 +196,14 @@ export function WorkLogEntryForm({
       </Text>
 
       {mode === "add" ? (
-        <FormField label={WORK_LOG_FORM.dateLabel} error={dateError}>
+        <FormField label={WORK_LOG_FORM.dateLabel} error={fieldErrors.date}>
           <DateField
             label={WORK_LOG_FORM.dateLabel}
             value={initial.date ?? ""}
             clearable={false}
             onValueChange={({ iso }) => {
               setDateIso(iso);
-              if (dateError !== null) {
-                setDateError(null);
-              }
+              clearFieldError("date");
             }}
             testID={`${testID}-date`}
           />

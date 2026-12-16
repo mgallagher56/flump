@@ -45,6 +45,11 @@ export interface DialogProps {
    * example from a URL). Without it focus would fall to the page body.
    */
   returnFocusTo?: () => HTMLElement | null;
+  /**
+   * The control focus starts on as the dialog opens, such as a form's first field. Without it (or
+   * when it gives null) focus starts on the first control, as Radix does.
+   */
+  initialFocus?: () => HTMLElement | null;
   /** Stable id for the dialog content (also set as data-testid). */
   id?: string;
   className?: string;
@@ -69,6 +74,7 @@ export const Dialog: FC<DialogProps> = ({
   id,
   className,
   returnFocusTo,
+  initialFocus,
 }) => {
   // Controlled dialogs have no Radix Trigger, so remember what had focus and restore it on close.
   const focusReturn = useDialogFocusReturn(returnFocusTo);
@@ -85,6 +91,14 @@ export const Dialog: FC<DialogProps> = ({
             data-dialog=""
             aria-modal="true"
             {...focusReturn}
+            onOpenAutoFocus={(event) => {
+              focusReturn.onOpenAutoFocus();
+              const target = initialFocus?.();
+              if (target) {
+                event.preventDefault();
+                target.focus({ preventScroll: true });
+              }
+            }}
             {...(description ? {} : { "aria-describedby": undefined })}
             className={cx(dialogContentRecipe({ size }), className)}
           >

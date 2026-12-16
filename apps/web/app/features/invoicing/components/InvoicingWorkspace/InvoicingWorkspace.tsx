@@ -42,6 +42,7 @@ import {
   WORK_LOG_ALL_CLIENTS,
   WORK_LOG_BILLED_FILTERS,
   WORK_LOG_NO_CLIENT,
+  workLogClientFilterValue,
   workLogShownSelection,
 } from "@flump/finance-engine/invoicing";
 import type {
@@ -49,12 +50,14 @@ import type {
   InvoiceMetaPart,
   InvoicingSettingsFieldErrors,
   WorkLogBilledFilter,
+  WorkLogClientChoices,
   WorkLogFieldErrors,
 } from "@flump/finance-engine/invoicing";
 import { Pencil, Plus, RotateCcw, Trash2 } from "@flump/icons/web";
 import {
   Checkbox,
   CollapsibleDrawer,
+  ConfirmDialog,
   Dialog,
   formatDate,
   formatMoney,
@@ -69,7 +72,7 @@ import {
   Select,
   Tabs,
 } from "@repo/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { downloadCsv } from "~/utils/downloadCsv";
@@ -80,6 +83,7 @@ import {
   buttonGroup,
   dataTable,
   dataTableWrapper,
+  dateRangeFieldset,
   emptyBox,
   entryNotesText,
   fieldError,
@@ -196,39 +200,85 @@ interface DateRangeFieldsProps {
   onTo: (next: string) => void;
 }
 
-/** From and to dates, both kept; an empty one is open. */
-const DateRangeFields: FC<DateRangeFieldsProps> = ({ idPrefix, from, onFrom, to, onTo }) => (
-  <>
-    <div className={fieldGroup()}>
-      <label className={fieldLabel()} htmlFor={`${idPrefix}-from`}>
-        From
-      </label>
-      <input
-        id={`${idPrefix}-from`}
-        data-testid={`${idPrefix}-from`}
-        type="date"
-        className={textInputStyle()}
-        value={from}
-        max={to || undefined}
-        onChange={(e) => onFrom(e.target.value)}
-      />
-    </div>
-    <div className={fieldGroup()}>
-      <label className={fieldLabel()} htmlFor={`${idPrefix}-to`}>
-        To
-      </label>
-      <input
-        id={`${idPrefix}-to`}
-        data-testid={`${idPrefix}-to`}
-        type="date"
-        className={textInputStyle()}
-        value={to}
-        min={from || undefined}
-        onChange={(e) => onTo(e.target.value)}
-      />
-    </div>
-  </>
+/** The line under To when the range runs backwards (the list would show nothing). */
+const REVERSED_RANGE_LINE = "The to date must be on or after the from date.";
+
+/** The client filter, as on the list and in Create invoice: every client, each one, or none. */
+const ClientFilterField: FC<{
+  id: string;
+  value: string;
+  choices: WorkLogClientChoices;
+  onChange: (next: string) => void;
+}> = ({ id, value, choices, onChange }) => (
+  <div className={fieldGroup()}>
+    <label className={fieldLabel()} htmlFor={id}>
+      Client
+    </label>
+    <Select id={id} data-testid={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value={WORK_LOG_ALL_CLIENTS}>All clients</option>
+      {choices.clients.map((name) => (
+        <option key={name} value={name}>
+          {name}
+        </option>
+      ))}
+      {choices.hasNoClient ? <option value={WORK_LOG_NO_CLIENT}>No client set</option> : null}
+    </Select>
+  </div>
 );
+
+/**
+ * The date worked range, from and to, both kept; an empty one is open. A range that runs
+ * backwards says so under To rather than leaving an empty list unexplained.
+ */
+const DateRangeFields: FC<DateRangeFieldsProps> = ({ idPrefix, from, onFrom, to, onTo }) => {
+  // ISO dates compare as text.
+  const reversed = from !== "" && to !== "" && from > to;
+  const errorId = `${idPrefix}-to-error`;
+  return (
+    <fieldset className={dateRangeFieldset()}>
+      <legend className={fieldLabel()}>Date worked</legend>
+      <div className={fieldGroup()}>
+        <label className={fieldLabel()} htmlFor={`${idPrefix}-from`}>
+          From
+        </label>
+        <input
+          id={`${idPrefix}-from`}
+          data-testid={`${idPrefix}-from`}
+          type="date"
+          className={textInputStyle()}
+          value={from}
+          max={to || undefined}
+          onChange={(e) => onFrom(e.target.value)}
+        />
+      </div>
+      <div className={fieldGroup()}>
+        <label className={fieldLabel()} htmlFor={`${idPrefix}-to`}>
+          To
+        </label>
+        <input
+          id={`${idPrefix}-to`}
+          data-testid={`${idPrefix}-to`}
+          type="date"
+          className={textInputStyle()}
+          value={to}
+          min={from || undefined}
+          aria-invalid={reversed || undefined}
+          aria-describedby={reversed ? errorId : undefined}
+          onChange={(e) => onTo(e.target.value)}
+        />
+        {reversed ? (
+          <span id={errorId} data-testid={errorId} role="alert" className={fieldError()}>
+            {REVERSED_RANGE_LINE}
+          </span>
+        ) : null}
+      </div>
+    </fieldset>
+  );
+};
+
+/** A named client filter's name, for the invoice's client name; empty for all or none. */
+const namedClient = (value: string) =>
+  value === WORK_LOG_ALL_CLIENTS || value === WORK_LOG_NO_CLIENT ? "" : value;
 
 export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   settings,
@@ -263,16 +313,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   // Home's "Log work" opens the Log work dialog at once.
   const [logWorkOpen, setLogWorkOpen] = useState(startLogging);
   const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
-  useEffect(() => {
-    if (!logWorkOpen) {
-      return;
-    }
-    // After the dialog's own first focus, so typing starts in the description.
-    const frame = requestAnimationFrame(() => {
-      document.getElementById("work-log-description")?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [logWorkOpen]);
+  // The Log work dialog starts in the description, so typing can begin at once.
+  const workDescriptionRef = useRef<HTMLInputElement>(null);
+  /**
+   * A Log work add sent and not yet settled: "sent" until the route's request starts, "running"
+   * while it runs. The dialog stays open until it settles with no action error, so a refusal
+   * shows in the dialog and the typed words stay.
+   */
+  const [logWorkSend, setLogWorkSend] = useState<"idle" | "sent" | "running">("idle");
+  // The refusal from the last add, shown in the dialog until the next send or close.
+  const [logWorkError, setLogWorkError] = useState<string | null>(null);
   const [printingInvoiceId, setPrintingInvoiceId] = useState<string | null>(null);
 
   // Work log add form state
@@ -304,6 +354,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [pickFrom, setPickFrom] = useState<string>("");
   const [pickTo, setPickTo] = useState<string>("");
   const [selectedEntryIds, setSelectedEntryIds] = useState<Array<string>>([]);
+  // The invoice's client name was filled from the dialog's client filter, not typed.
+  const [clientNameAutoFilled, setClientNameAutoFilled] = useState(false);
+  // The work entry the delete confirm asks about.
+  const [deleteEntryTarget, setDeleteEntryTarget] = useState<WorkLogEntryDto | null>(null);
 
   // New draft invoice builder state (never defaults or suggests a VAT rate)
   const [newClientName, setNewClientName] = useState<string>("");
@@ -355,37 +409,46 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     [entryHours, entryRate],
   );
 
+  const clientChoices = useMemo(() => listWorkLogClients(workLogs), [workLogs]);
+  // A client whose entries have all gone leaves the choices: its filter falls back to all clients.
+  const listClient = workLogClientFilterValue(clientFilter, clientChoices);
+
   const filteredWorkLogs = useMemo(
     () =>
       filterWorkLogEntries(workLogs, billedFilter, searchText, {
-        client: clientFilter,
+        client: listClient,
         fromDate,
         toDate,
       }),
-    [workLogs, billedFilter, searchText, clientFilter, fromDate, toDate],
+    [workLogs, billedFilter, searchText, listClient, fromDate, toDate],
   );
 
-  const clientChoices = useMemo(() => listWorkLogClients(workLogs), [workLogs]);
+  // The Create invoice dialog offers only clients with unbilled work.
+  const pickClientChoices = useMemo(
+    () => listWorkLogClients(filterWorkLogEntries(workLogs, "unbilled", "")),
+    [workLogs],
+  );
+  const effectivePickClient = workLogClientFilterValue(pickClient, pickClientChoices);
 
   const pickerEntries = useMemo(
     () =>
       filterWorkLogEntries(workLogs, "unbilled", "", {
-        client: pickClient,
+        client: effectivePickClient,
         fromDate: pickFrom,
         toDate: pickTo,
       }),
-    [workLogs, pickClient, pickFrom, pickTo],
+    [workLogs, effectivePickClient, pickFrom, pickTo],
   );
   const pickerIds = useMemo(() => pickerEntries.map((entry) => entry.id), [pickerEntries]);
 
   const workLogSplit = useMemo(() => splitWorkLogEntries(filteredWorkLogs), [filteredWorkLogs]);
 
+  // The invoice bills only what the dialog shows: entries picked and then narrowed out of view,
+  // or billed or deleted elsewhere, drop out of the count, the limit and the request.
   const selectedUnbilledEntries = useMemo(
-    () => selectUnbilledWorkLogEntries(workLogs, selectedEntryIds),
-    [workLogs, selectedEntryIds],
+    () => selectUnbilledWorkLogEntries(pickerEntries, selectedEntryIds),
+    [pickerEntries, selectedEntryIds],
   );
-
-  // Entries billed or deleted elsewhere drop out, so they never count towards the limit.
   const liveSelectedIds = useMemo(
     () => selectedUnbilledEntries.map((entry) => entry.id),
     [selectedUnbilledEntries],
@@ -436,20 +499,63 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setSelectedEntryIds(toggleWorkLogSelection(liveSelectedIds, entryId));
   };
 
+  /**
+   * Sets the dialog's client filter. While the client name was filled from it (or is still empty),
+   * the name follows the filter; a name the person typed is never overwritten.
+   */
+  const handlePickClient = (next: string) => {
+    setPickClient(next);
+    if (!clientNameAutoFilled && newClientName.trim() !== "") {
+      return;
+    }
+    const name = namedClient(workLogClientFilterValue(next, pickClientChoices));
+    setNewClientName(name);
+    setClientNameAutoFilled(name !== "");
+  };
+
   /** Opens Create invoice narrowed as the list is, with the client filled from it when empty. */
   const handleOpenCreateInvoice = () => {
-    setPickClient(clientFilter);
+    handlePickClient(listClient);
     setPickFrom(fromDate);
     setPickTo(toDate);
-    if (
-      newClientName.trim() === "" &&
-      clientFilter !== WORK_LOG_ALL_CLIENTS &&
-      clientFilter !== WORK_LOG_NO_CLIENT
-    ) {
-      setNewClientName(clientFilter);
-    }
     setCreateInvoiceErrors({});
     setCreateInvoiceOpen(true);
+  };
+
+  /** Cancel, Escape or a submit: the next opening starts with nothing picked and no narrowing. */
+  const handleCloseCreateInvoice = () => {
+    setCreateInvoiceOpen(false);
+    setSelectedEntryIds([]);
+    setPickClient(WORK_LOG_ALL_CLIENTS);
+    setPickFrom("");
+    setPickTo("");
+    if (clientNameAutoFilled) {
+      setNewClientName("");
+      setClientNameAutoFilled(false);
+    }
+  };
+
+  // The Log work add settles: closed and cleared once the request has run with no action error,
+  // kept open with the error otherwise. Read as the props arrive (no effect, no extra paint).
+  if (logWorkSend === "sent" && isSubmitting) {
+    setLogWorkSend("running");
+  } else if (logWorkSend === "running" && !isSubmitting) {
+    setLogWorkSend("idle");
+    if (actionError) {
+      setLogWorkError(actionError);
+    } else {
+      setEntryDescription("");
+      setEntryNotes("");
+      setLogWorkOpen(false);
+    }
+  }
+
+  const handleLogWorkOpenChange = (next: boolean) => {
+    setLogWorkOpen(next);
+    setLogWorkError(null);
+    if (!next) {
+      setAddWorkLogErrors({});
+    }
   };
 
   const handleAddWorkLogSubmit = (event: FormEvent) => {
@@ -472,10 +578,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       return;
     }
     setAddWorkLogErrors({});
+    setLogWorkError(null);
+    setLogWorkSend("sent");
     onCreateWorkLog?.(payload);
-    setEntryDescription("");
-    setEntryNotes("");
-    setLogWorkOpen(false);
   };
 
   const handleStartEditWorkLog = (entry: WorkLogEntryDto) => {
@@ -530,13 +635,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     }
     setCreateInvoiceErrors({});
     onCreateInvoice?.(payload);
-    setSelectedEntryIds([]);
+    handleCloseCreateInvoice();
     setNewClientName("");
+    setClientNameAutoFilled(false);
     setNewClientEmail("");
     setNewClientAddress("");
     setNewVatRateText("");
     setNewNotes("");
-    setCreateInvoiceOpen(false);
     setActiveTab("invoices");
   };
 
@@ -597,26 +702,6 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       setSettingsErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
-
-  /** The client filter, as on the list and in Create invoice: every client, each one, or none. */
-  const renderClientFilter = (id: string, value: string, onChange: (next: string) => void) => (
-    <div className={fieldGroup()}>
-      <label className={fieldLabel()} htmlFor={id}>
-        Client
-      </label>
-      <Select id={id} data-testid={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value={WORK_LOG_ALL_CLIENTS}>All clients</option>
-        {clientChoices.clients.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-        {clientChoices.hasNoClient ? (
-          <option value={WORK_LOG_NO_CLIENT}>No client set</option>
-        ) : null}
-      </Select>
-    </div>
-  );
 
   const renderWorkLogRows = (entries: ReadonlyArray<WorkLogEntryDto>) => (
     <div className={dataTableWrapper()}>
@@ -871,7 +956,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         data-testid={`delete-work-log-${entry.id}`}
                         label={`Delete ${entry.description}`}
                         size="sm"
-                        onClick={() => onDeleteWorkLog?.(entry.id)}
+                        variant="dangerSubtle"
+                        disabled={isSubmitting}
+                        onClick={() => setDeleteEntryTarget(entry)}
                       >
                         <Icon icon={Trash2} size="sm" />
                       </IconButton>
@@ -890,7 +977,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     <Dialog
       id="create-invoice-dialog"
       open={createInvoiceOpen}
-      onOpenChange={setCreateInvoiceOpen}
+      onOpenChange={(next) => (next ? setCreateInvoiceOpen(true) : handleCloseCreateInvoice())}
       title={`Create invoice ${nextInvoiceNumberPreview}`}
       description="Choose the unbilled work to bill, then enter the client details. It is saved as a draft you can still change."
       size="lg"
@@ -905,7 +992,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <fieldset className={pickerToolbar()}>
           <legend className={fieldLabel()}>Work to bill</legend>
           <div className={filterBar()}>
-            {renderClientFilter("invoice-pick-client", pickClient, setPickClient)}
+            <ClientFilterField
+              id="invoice-pick-client"
+              value={effectivePickClient}
+              choices={pickClientChoices}
+              onChange={handlePickClient}
+            />
             <DateRangeFields
               idPrefix="invoice-pick"
               from={pickFrom}
@@ -941,7 +1033,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       label={entry.description}
                       hint={[
                         formatDisplayDate(entry.date),
-                        entry.clientName ?? "No client set",
+                        entry.clientName?.trim() || "No client set",
                         `${formatWorkLogHours(entry.hoursWorked)} hrs`,
                         money(entry.amount),
                       ].join(" · ")}
@@ -958,8 +1050,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             id="invoice-pick-count"
             data-testid="invoice-pick-count"
           >
-            {selectedUnbilledEntries.length} selected ({draftPreviewTotals.totalHours.toFixed(2)}{" "}
-            hrs)
+            {selectedUnbilledEntries.length} selected (
+            {formatWorkLogHours(draftPreviewTotals.totalHours)} hrs)
           </p>
         </fieldset>
         {selectionFull ? (
@@ -991,6 +1083,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 value={newClientName}
                 onChange={(e) => {
                   setNewClientName(e.target.value);
+                  setClientNameAutoFilled(false);
                   if (createInvoiceErrors.clientName) {
                     setCreateInvoiceErrors((prev) => ({
                       ...prev,
@@ -1160,11 +1253,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             Payment terms: {settings.defaultPaymentTermsDays} days
           </span>
           <div className={buttonGroup()}>
-            <button
-              type="button"
-              className={secondaryButton()}
-              onClick={() => setCreateInvoiceOpen(false)}
-            >
+            <button type="button" className={secondaryButton()} onClick={handleCloseCreateInvoice}>
               Cancel
             </button>
             <button
@@ -1186,7 +1275,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     <Dialog
       id="log-work-dialog"
       open={logWorkOpen}
-      onOpenChange={setLogWorkOpen}
+      onOpenChange={handleLogWorkOpenChange}
+      initialFocus={() => workDescriptionRef.current}
       title="Log billable work"
       description="Record self-employed hours and calculate the line amount at your hourly rate."
       size="lg"
@@ -1198,6 +1288,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         noValidate
         onSubmit={handleAddWorkLogSubmit}
       >
+        {logWorkError ? (
+          <InlineAlert id="log-work-error" data-testid="log-work-error" tone="danger">
+            {logWorkError}
+          </InlineAlert>
+        ) : null}
         <div className={formGrid()}>
           <FormField id="work-log-date" label="Date worked" error={addWorkLogErrors.date} required>
             {(field) => (
@@ -1231,6 +1326,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           >
             {(field) => (
               <input
+                ref={workDescriptionRef}
                 id={field.id}
                 data-testid="work-log-description"
                 type="text"
@@ -1387,7 +1483,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             <button
               type="button"
               className={secondaryButton()}
-              onClick={() => setLogWorkOpen(false)}
+              onClick={() => handleLogWorkOpenChange(false)}
             >
               Cancel
             </button>
@@ -1419,7 +1515,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               id="log-work-btn"
               data-testid="log-work-btn"
               className={primaryButton()}
-              onClick={() => setLogWorkOpen(true)}
+              onClick={() => handleLogWorkOpenChange(true)}
             >
               <Icon icon={Plus} size="sm" />
               Log work
@@ -1429,7 +1525,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               id="create-invoice-btn"
               data-testid="create-invoice-btn"
               className={secondaryButton()}
-              disabled={savedPage.kpis.unbilledEntryCount === 0}
+              disabled={savedPage.kpis.unbilledEntryCount === 0 || isSubmitting}
               onClick={handleOpenCreateInvoice}
             >
               Create invoice
@@ -1483,7 +1579,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             />
           </div>
 
-          {renderClientFilter("work-log-filter-client", clientFilter, setClientFilter)}
+          <ClientFilterField
+            id="work-log-filter-client"
+            value={listClient}
+            choices={clientChoices}
+            onChange={setClientFilter}
+          />
           <DateRangeFields
             idPrefix="work-log-filter"
             from={fromDate}
@@ -1539,8 +1640,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
       {savedPage.invoiceCount === 0 ? (
         <div className={emptyBox()}>
-          No invoices created yet. Select unbilled work entries in the Work log tab to build a draft
-          invoice.
+          No invoices created yet. Use Create invoice in the Work log tab to bill your unbilled
+          work.
         </div>
       ) : (
         <div className={invoiceCardList()}>
@@ -1585,7 +1686,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     <div className={fieldHelper()}>
                       Hours ({invoice.lineCount} {invoice.lineCount === 1 ? "item" : "items"})
                     </div>
-                    <div className={numericValue()}>{invoice.totalHours.toFixed(2)} hrs</div>
+                    <div className={numericValue()}>
+                      {formatWorkLogHours(invoice.totalHours)} hrs
+                    </div>
                   </div>
                   <div>
                     <div className={fieldHelper()}>Subtotal</div>
@@ -2252,6 +2355,27 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             {actionError}
           </InlineAlert>
         ) : null}
+
+        <ConfirmDialog
+          id="delete-work-log-dialog"
+          scope="single"
+          tone="danger"
+          open={deleteEntryTarget !== null}
+          title={`Delete ${deleteEntryTarget?.description.trim() || "this work entry"}?`}
+          description="It will be removed from your work log. This cannot be undone."
+          confirmLabel="Delete work entry"
+          onOpenChange={(next) => {
+            if (!next) {
+              setDeleteEntryTarget(null);
+            }
+          }}
+          onConfirm={() => {
+            if (deleteEntryTarget) {
+              onDeleteWorkLog?.(deleteEntryTarget.id);
+            }
+            setDeleteEntryTarget(null);
+          }}
+        />
 
         <MarkPaidDialog
           open={markPaidOpen}

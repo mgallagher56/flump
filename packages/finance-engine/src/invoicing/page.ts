@@ -326,16 +326,31 @@ export function listWorkLogClients(
 }
 
 /**
- * "Select all shown": with every unbilled entry shown already selected, clears them; otherwise
- * adds the shown unbilled entries not yet selected, in the order shown, stopping at
- * `MAX_INVOICE_ENTRIES`. Entries selected but not shown stay as they are.
+ * The client filter's value to apply: `value` while `choices` still offers it, otherwise every
+ * client. A client whose entries were all deleted or billed leaves the filter, so a filter set to
+ * it falls back to all clients instead of keeping a value with no matching choice.
+ */
+export function workLogClientFilterValue(value: string, choices: WorkLogClientChoices): string {
+  if (value === WORK_LOG_NO_CLIENT) {
+    return choices.hasNoClient ? value : WORK_LOG_ALL_CLIENTS;
+  }
+  return choices.clients.includes(value) ? value : WORK_LOG_ALL_CLIENTS;
+}
+
+/**
+ * "Select all shown": with every shown unbilled entry that fits selected already (see
+ * `workLogShownSelection`), clears the shown ones; otherwise adds the shown unbilled entries not
+ * yet selected, in the order shown, stopping at `MAX_INVOICE_ENTRIES`. When nothing more can be
+ * added (the limit is reached) it clears the shown ones too, so the box never stays stuck. Entries
+ * selected but not shown stay as they are.
  */
 export function toggleAllShownWorkLogSelection(
   selectedIds: ReadonlyArray<string>,
   shownUnbilledIds: ReadonlyArray<string>,
 ): Array<string> {
+  const clearShown = () => selectedIds.filter((id) => !shownUnbilledIds.includes(id));
   if (workLogShownSelection(selectedIds, shownUnbilledIds) === "all") {
-    return selectedIds.filter((id) => !shownUnbilledIds.includes(id));
+    return clearShown();
   }
   const next = [...selectedIds];
   for (const id of shownUnbilledIds) {
@@ -346,10 +361,14 @@ export function toggleAllShownWorkLogSelection(
       next.push(id);
     }
   }
-  return next;
+  return next.length === selectedIds.length ? clearShown() : next;
 }
 
-/** How much of what is shown is selected, for the "Select all shown" box (ticked, dash or empty). */
+/**
+ * How much of what is shown is selected, for the "Select all shown" box (ticked, dash or empty).
+ * "all" once every shown entry that fits under `MAX_INVOICE_ENTRIES` is selected: every shown one,
+ * or some of them with the selection at the limit, so a tick always means a click clears them.
+ */
 export function workLogShownSelection(
   selectedIds: ReadonlyArray<string>,
   shownUnbilledIds: ReadonlyArray<string>,
@@ -358,7 +377,9 @@ export function workLogShownSelection(
   if (picked === 0) {
     return "none";
   }
-  return picked === shownUnbilledIds.length ? "all" : "some";
+  return picked === shownUnbilledIds.length || isWorkLogSelectionFull(selectedIds.length)
+    ? "all"
+    : "some";
 }
 
 /** Returns only unbilled entries whose ids appear in `selectedIds`, preserving input order. */
@@ -866,10 +887,6 @@ export interface UpdateWorkLogFormInput {
   hourlyRateText: string;
   /** The optional extra detail; empty clears it, left out leaves the saved detail as it is. */
   notes?: string;
-  /** "YYYY-MM-DD"; left out leaves the saved date as it is. */
-  date?: string;
-  /** Empty clears the client; left out leaves the saved client as it is. */
-  clientName?: string;
 }
 
 export interface UpdateWorkLogPayload {
@@ -877,8 +894,6 @@ export interface UpdateWorkLogPayload {
   hoursWorked: number;
   hourlyRate: number;
   notes?: string | null;
-  date?: string;
-  clientName?: string | null;
 }
 
 /** Builds the update work log request body, or null when any field breaks a contract bound. */
@@ -895,8 +910,6 @@ export function buildUpdateWorkLogRequest(
     hoursWorked: hours,
     hourlyRate: rate,
     ...(input.notes !== undefined && { notes: input.notes.trim() || null }),
-    ...(input.date !== undefined && { date: input.date }),
-    ...(input.clientName !== undefined && { clientName: input.clientName.trim() || null }),
   };
 }
 

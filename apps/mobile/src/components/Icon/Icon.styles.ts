@@ -19,7 +19,8 @@ export type IconColor =
   | "decor"
   | "onHero"
   | "onPrimary"
-  | "positive";
+  | "positive"
+  | "danger";
 
 /** The redesign's small stamp behind a glyph (spec 3.4; web's W1 `Icon` API). */
 export type IconStamp = "none" | "small";
@@ -89,6 +90,8 @@ export const createStyles = (theme: Theme) => ({
     onPrimary: theme.colors["primary.foreground"],
     /** A done mark (E12 S15): the semantic positive ink, never a named colour. */
     positive: theme.colors["status.positive.text"],
+    /** A destructive icon button (delete): the danger ink, as web's `dangerSubtle` button. */
+    danger: theme.colors["status.danger.text"],
   } satisfies Record<IconColor, string>,
   /** The small stamp's paper and its rim, press and drop (`gradients.stampDisc`, `shadows.stampSmall`). */
   paper: theme.gradients.stampDisc,
