@@ -1,0 +1,13 @@
+id: plus
+app: web
+route: /app/plus
+title: Flump Plus
+auth: required
+purpose: What Flump Plus adds (connected banks, Connect AI, no monthly invoice limit, no yearly receipt limit) and the three ways to pay (monthly, annual, lifetime). Choosing one shows its signed key terms above the payment button, which stays off until the required tick box is ticked; the button opens Stripe Checkout. Someone who already has Plus is told so. Its action also opens the Stripe customer portal for the plan section in Settings. Belongs to the rollout flag plus.
+route_file: apps/web/app/routes/app.plus._index.tsx
+
+sections:
+  - id: plus-offer
+    component: apps/web/app/features/plus/components/PlusPage/PlusPage.tsx
+    facts_read:
+      - plus-entitlement

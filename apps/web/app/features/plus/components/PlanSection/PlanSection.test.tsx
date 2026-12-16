@@ -1,0 +1,90 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import type { RolloutFeatures } from "~/utils/rollout";
+import { PlanSection, PLAN_UNAVAILABLE, PORTAL_FAILED, PORTAL_NO_CUSTOMER } from "./PlanSection";
+
+/** Renders with the rollout flags given, as the app shell provides them. */
+const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
+  render(<RolloutFeaturesContext.Provider value={features}>{ui}</RolloutFeaturesContext.Provider>);
+
+// 23:30 UTC on 31 July is 00:30 on 1 August in London (BST, UTC+1): the London date shows.
+const STRIPE_PLUS = { plus: true, until: "2026-07-31T23:30:00.000Z", source: "stripe" } as const;
+const FREE = { plus: false, until: null, source: null } as const;
+
+describe("<PlanSection />", () => {
+  it("on Flump, names the free plan with no date and links to the Plus page", () => {
+    withFeatures(["plus"], <PlanSection entitlements={FREE} onManage={vi.fn()} />);
+    expect(screen.getByTestId("plan-name").textContent).toBe("Flump");
+    expect(screen.queryByTestId("plan-status")).toBeNull();
+    expect(screen.getByRole("link", { name: "See Flump Plus" }).getAttribute("href")).toBe(
+      "/app/plus",
+    );
+    expect(screen.queryByRole("button", { name: "Manage subscription" })).toBeNull();
+  });
+
+  it("on a Stripe plan, shows the London date it is paid until and opens the portal", () => {
+    const onManage = vi.fn();
+    withFeatures(["plus"], <PlanSection entitlements={STRIPE_PLUS} onManage={onManage} />);
+    expect(screen.getByTestId("plan-name").textContent).toBe("Flump Plus");
+    expect(screen.getByTestId("plan-status").textContent).toBe("Paid until 1 August 2026");
+    expect(screen.queryByRole("link", { name: "See Flump Plus" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Manage subscription" }));
+    expect(onManage).toHaveBeenCalledTimes(1);
+  });
+
+  it("on lifetime Plus, says Lifetime", () => {
+    withFeatures(
+      ["plus"],
+      <PlanSection entitlements={{ ...STRIPE_PLUS, until: null }} onManage={vi.fn()} />,
+    );
+    expect(screen.getByTestId("plan-status").textContent).toBe("Lifetime");
+  });
+
+  it.each(["manual", "app_store", "play"] as const)(
+    "on Plus from %s, shows the end date and no button",
+    (source) => {
+      withFeatures(
+        ["plus"],
+        <PlanSection
+          entitlements={{ plus: true, until: "2027-01-16T12:00:00.000Z", source }}
+          onManage={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("plan-status").textContent).toBe("Until 16 January 2027");
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(screen.queryByRole("link")).toBeNull();
+    },
+  );
+
+  it("says the plan could not be loaded when it was not read", () => {
+    withFeatures(["plus"], <PlanSection entitlements={null} onManage={vi.fn()} />);
+    expect(screen.getByTestId("plan-unavailable").textContent).toBe(PLAN_UNAVAILABLE);
+    expect(screen.queryByTestId("plan-name")).toBeNull();
+  });
+
+  it("marks the button pending while the portal opens", () => {
+    withFeatures(["plus"], <PlanSection entitlements={STRIPE_PLUS} managing onManage={vi.fn()} />);
+    expect(screen.getByTestId("plan-manage").getAttribute("aria-busy")).toBe("true");
+  });
+
+  it.each([
+    ["failed", PORTAL_FAILED],
+    ["no_customer", PORTAL_NO_CUSTOMER],
+  ] as const)("says why the portal did not open (%s)", (outcome, text) => {
+    withFeatures(
+      ["plus"],
+      <PlanSection entitlements={STRIPE_PLUS} manageOutcome={outcome} onManage={vi.fn()} />,
+    );
+    expect(screen.getByRole("alert").textContent).toContain(text);
+  });
+
+  it("renders nothing while the plus area is off", () => {
+    const { container } = withFeatures(
+      [],
+      <PlanSection entitlements={STRIPE_PLUS} onManage={vi.fn()} />,
+    );
+    expect(container.innerHTML).toBe("");
+  });
+});
