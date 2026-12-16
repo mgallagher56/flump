@@ -624,6 +624,31 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
     );
   });
 
+  it("refuses to restore a void whose work entry was deleted since", async () => {
+    const { controller } = createInMemoryHarness();
+    const req = REQ_A;
+    const entry = (
+      await controller.createWorkLog(req, {
+        date: "2026-11-01",
+        description: "Task",
+        hoursWorked: 1,
+        hourlyRate: 50,
+      })
+    ).entry;
+    const draft = (
+      await controller.createInvoice(req, {
+        workLogEntryIds: [entry.id],
+        clientName: "Client X",
+        issueDate: "2026-11-15",
+      })
+    ).invoice;
+    await controller.voidInvoice(req, draft.id);
+    await controller.deleteWorkLog(req, entry.id);
+    await expect(controller.restoreInvoiceToDraft(req, draft.id)).rejects.toThrow(
+      INVOICE_RESTORE_REFUSALS.entryDeleted,
+    );
+  });
+
   it("marks paid and adds to Self Assessment in one step when asked", async () => {
     const { controller, taxRecordRows } = createInMemoryHarness();
     const req = REQ_A;
@@ -635,19 +660,36 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
         hourlyRate: 50,
       })
     ).entry;
-    const make = async () => {
+    const other = (
+      await controller.createWorkLog(req, {
+        date: "2026-11-02",
+        description: "Task",
+        hoursWorked: 1,
+        hourlyRate: 50,
+      })
+    ).entry;
+    const make = async (entryId: string) => {
       const draft = (
         await controller.createInvoice(req, {
-          workLogEntryIds: [entry.id],
+          workLogEntryIds: [entryId],
           clientName: "Client X",
           issueDate: "2026-11-15",
+          vatRatePct: 20,
         })
       ).invoice;
       await controller.issueInvoice(req, draft.id);
       return draft;
     };
 
-    const first = await make();
+    // Left out or false, no tax record is made.
+    const unticked = await make(other.id);
+    await controller.markInvoicePaid(req, unticked.id, {
+      paidDate: "2026-11-21",
+      addToSelfAssessment: false,
+    });
+    expect(taxRecordRows).toHaveLength(0);
+
+    const first = await make(entry.id);
     const paid = (
       await controller.markInvoicePaid(req, first.id, {
         paidDate: "2026-11-21",
@@ -657,7 +699,7 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
     expect(paid.status).toBe("paid");
     expect(paid.taxRecordId).toBeTruthy();
     expect(taxRecordRows).toHaveLength(1);
-    // By hand: 4 h x £50 = £200, dated the day it was paid.
+    // By hand: 4 h x £50 = £200 before VAT (the total with 20% VAT is £240), dated the day paid.
     expect(taxRecordRows[0]).toMatchObject({
       id: paid.taxRecordId,
       amount: 200,
