@@ -6,6 +6,7 @@ import { ALLOW_UNINVITED } from "../../src/auth/allow-uninvited";
 import { AuthGuard } from "../../src/auth/auth.guard";
 import { PUBLIC_WEBHOOK } from "../../src/auth/public-webhook";
 import { ALLOW_WITHOUT_TERMS } from "../../src/auth/terms-acceptance";
+import { RATE_LIMIT_CLASS } from "../../src/security/rate-limit.decorator";
 import { moduleControllers } from "../../src/testing/module-controllers";
 
 export interface RegisteredRoute {
@@ -21,6 +22,11 @@ export interface RegisteredRoute {
   allowWithoutTerms: string | null;
   /** The reason given to `@PublicWebhook(reason)`, or null when absent. */
   publicWebhook: string | null;
+  /**
+   * The `@RateLimit(cls)` class the guards read, handler first then controller (as
+   * `Reflector.getAllAndOverride` does), or null when neither carries one.
+   */
+  rateLimitClass: string | null;
 }
 
 const VERBS: Partial<Record<number, string>> = {
@@ -113,6 +119,12 @@ function readReason(value: unknown): string | null {
   return value;
 }
 
+/** The rate-limit class on a handler, else on its controller, else null. */
+function rateLimitClassOf(handler: RouteTarget, controller: RouteTarget): string | null {
+  const own = metaString(RATE_LIMIT_CLASS, handler);
+  return own ?? metaString(RATE_LIMIT_CLASS, controller) ?? null;
+}
+
 export function registeredRoutes(): Array<RegisteredRoute> {
   const controllers = moduleControllers(AppModule);
   const routes: Array<RegisteredRoute> = [];
@@ -141,6 +153,7 @@ export function registeredRoutes(): Array<RegisteredRoute> {
         allowUninvited: Reflect.getMetadata(ALLOW_UNINVITED, handler) === true,
         allowWithoutTerms: readReason(Reflect.getMetadata(ALLOW_WITHOUT_TERMS, handler)),
         publicWebhook: readReason(Reflect.getMetadata(PUBLIC_WEBHOOK, handler)),
+        rateLimitClass: rateLimitClassOf(handler, controller),
       });
     }
   }

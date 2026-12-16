@@ -121,6 +121,34 @@ Rows come from the code (`process.env.X`, `env.X` and `configService.get("X")` i
 | `STRIPE_WEBHOOK_SECRET`                                                                                                          | signing secret of the Stripe webhook endpoint `<BACKEND_URL>/webhooks/stripe` (`whsec_...`); set with the other two Stripe variables                                                                                                                                                                                                                                               | the test-mode endpoint's signing secret, or unset                           | generate fresh                    | yes                  |
 | `STRIPE_PORTAL_CONFIG_ID`                                                                                                        | Stripe customer portal configuration id (`bpc_...`); set with the other two Stripe variables                                                                                                                                                                                                                                                                                       | the test-mode portal configuration id, or unset                             | generate fresh                    | no                   |
 
+**Stripe set-up for the three Stripe variables (Flump Plus billing):** make the same two things in test mode for staging and in live mode for production.
+
+The restricted key (`STRIPE_SECRET_KEY`) needs these permissions, taken from every call in `apps/backend/src/billing/stripe.client.ts`; leave every other permission at None:
+
+| Stripe permission           | Level | Calls that need it                                                                                                                                         |
+| --------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customers                   | Write | `customers.create` (first checkout), `customers.del` (account deletion clean-up)                                                                           |
+| Checkout Sessions           | Write | `checkout.sessions.create` (upgrade), `checkout.sessions.retrieve` with `line_items.data.price` expanded (webhook)                                         |
+| Customer portal             | Write | `billingPortal.sessions.create` (manage plan)                                                                                                              |
+| Subscriptions               | Write | `subscriptions.retrieve` with `items.data.price` expanded and `subscriptions.list` (webhook, clean-up), `subscriptions.cancel` (lost chargeback, clean-up) |
+| Prices                      | Read  | `prices.list` by lookup key (checkout), and the expanded prices above                                                                                      |
+| Products                    | Read  | not called directly; harmless with the prices                                                                                                              |
+| Invoices                    | Read  | `invoices.retrieve` (`invoice.*` events), `invoicePayments.list` (which invoice a disputed payment paid; check it in test mode, see below)                 |
+| Charges and Refunds         | Read  | `charges.retrieve` and `charges.list` by payment intent (refunds, disputes, lifetime checkout)                                                             |
+| Disputes                    | Read  | `disputes.retrieve` and `disputes.list` by charge (chargebacks)                                                                                            |
+| Radar: Early fraud warnings | Read  | `radar.earlyFraudWarnings.retrieve` (`radar.early_fraud_warning.created`)                                                                                  |
+
+`invoicePayments.list` is the newer Invoice Payments API. Before relying on the key, send a `charge.dispute.closed` test event for a subscription payment and check the backend log shows no Stripe permission error; if it does, add the permission the error names. Without the Radar permission, every early fraud warning event fails and Stripe retries it.
+
+The webhook endpoint (`<BACKEND_URL>/webhooks/stripe`, whose signing secret is `STRIPE_WEBHOOK_SECRET`) must send these events, every type `apps/backend/src/modules/billing/stripe-webhook.service.ts` handles; other types are recorded and ignored:
+
+- `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+- `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+- `invoice.paid`, `invoice.payment_failed`
+- `charge.refunded`
+- `charge.dispute.created`, `charge.dispute.closed`
+- `radar.early_fraud_warning.created`
+
 **Must be unset in staging and production:**
 
 | Name                                                      | Why                                                                           |

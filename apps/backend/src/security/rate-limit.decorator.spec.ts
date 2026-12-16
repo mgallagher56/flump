@@ -79,6 +79,16 @@ describe("accountEmail class", () => {
   });
 });
 
+describe("dataExportSummary class", () => {
+  it("allows 120 an hour, shared across replicas like the export, failing open", () => {
+    expect(RATE_LIMIT_POLICIES.dataExportSummary).toEqual([{ limit: 120, windowMs: 3_600_000 }]);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("dataExportSummary")).toBe(true);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("dataExport")).toBe(true);
+    expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("dataExportSummary")).toBe(false);
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("dataExportSummary")).toBe(false);
+  });
+});
+
 describe("billing class", () => {
   it("allows 10 requests per hour in shared store, failing open and without IP override", () => {
     expect(RATE_LIMIT_POLICIES.billing).toEqual([{ limit: 10, windowMs: 3_600_000 }]);
