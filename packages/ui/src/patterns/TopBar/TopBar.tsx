@@ -16,6 +16,7 @@ import {
   topBarFlyoutDescription,
   topBarFlyoutDivided,
   topBarFlyoutLabel,
+  topBarFlyoutLabelRow,
   topBarFlyoutLink,
   topBarFlyoutText,
   topBarInlineActions,
@@ -152,7 +153,12 @@ const FlyoutGroup: FC<FlyoutGroupProps> = ({ item, active, activeKey, renderLink
               <>
                 {child.icon}
                 <span className={topBarFlyoutText()}>
-                  <span className={topBarFlyoutLabel()}>{child.label}</span>
+                  <span className={topBarFlyoutLabelRow()}>
+                    <span className={topBarFlyoutLabel()}>{child.label}</span>
+                    {child.badge !== undefined && (
+                      <span className={topBarBadge()}>{child.badge}</span>
+                    )}
+                  </span>
                   {child.description && (
                     <span className={topBarFlyoutDescription()}>{child.description}</span>
                   )}

@@ -1,7 +1,7 @@
 import { router, useSegments } from "expo-router";
 import { useCallback } from "react";
 import { MORTGAGE_ESTIMATES_KEY } from "./navItems";
-import { useOpenPage } from "./openPage";
+import { openTabPathFor, useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
 import { tabKeyForPath, tabPathFor, usePhoneTabs } from "./phoneTabs";
 
@@ -117,7 +117,7 @@ export function isSidebarHiddenOn(pathname: string): boolean {
 export function useOpenFromSidebar(): (key: string) => void {
   const openPage = useOpenPage();
   const openTab = useOpenTab();
-  const { activeKeys } = usePhoneTabs();
+  const { activeKeys, features } = usePhoneTabs();
   const segments = useSegments();
   const onTab = (segments as ReadonlyArray<string>).includes("(tabs)");
   return useCallback(
@@ -126,7 +126,8 @@ export function useOpenFromSidebar(): (key: string) => void {
         openTab("/");
         return;
       }
-      if (tabPathFor(key, activeKeys)) {
+      // A page in a closed area opens stacked (it says it is coming soon), so it is a place too.
+      if (openTabPathFor(key, activeKeys, features)) {
         openPage(key);
         return;
       }
@@ -139,6 +140,6 @@ export function useOpenFromSidebar(): (key: string) => void {
       }
       openPage(key);
     },
-    [activeKeys, onTab, openPage, openTab],
+    [activeKeys, features, onTab, openPage, openTab],
   );
 }

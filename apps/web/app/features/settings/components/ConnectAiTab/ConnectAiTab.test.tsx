@@ -9,12 +9,19 @@ const mcp = {
   revoke: vi.fn(),
   contextPack: vi.fn(),
 };
-vi.mock("~/features/ai-connections/useMcpTokens", () => ({ useMcpTokens: () => mcp }));
+const reads = { tokens: 0 };
+vi.mock("~/features/ai-connections/useMcpTokens", () => ({
+  useMcpTokens: () => {
+    reads.tokens += 1;
+    return mcp;
+  },
+}));
 
 describe("<ConnectAiTab />", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mcp.tokens = null;
+    reads.tokens = 0;
   });
 
   it("holds the Connect AI sections, one h2 each", () => {
@@ -50,5 +57,18 @@ describe("<ConnectAiTab />", () => {
       </RolloutFeaturesContext.Provider>,
     );
     expect(screen.queryByTestId("settings-imports-link")).toBeNull();
+  });
+
+  it("says Connect AI is coming soon while it is not open, and reads no tokens", () => {
+    render(
+      <RolloutFeaturesContext.Provider value={["pay", "budget"]}>
+        <ConnectAiTab />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Connect AI is coming soon" }),
+    ).toBeDefined();
+    expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
+    expect(reads.tokens).toBe(0);
   });
 });

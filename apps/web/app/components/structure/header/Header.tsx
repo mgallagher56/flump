@@ -92,7 +92,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
               <ThemeToggle onChange={setPreference} preference={preference} />
             </div>
             {/* Accounts is the data every area reads, not a menu area (owner, 12 Dec 2026). */}
-            {!!user && isFeatureOn(features, "accountsList") && <AccountsLink />}
+            {!!user && <AccountsLink comingSoon={!isFeatureOn(features, "accountsList")} />}
             {!!user && <AvatarMenu user={user} />}
             {!user && <UserLogin signUp="fromSm" />}
           </>

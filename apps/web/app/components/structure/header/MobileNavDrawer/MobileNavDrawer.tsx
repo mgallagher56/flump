@@ -4,6 +4,7 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
 import { navLabel, TABLET_INLINE_KEYS } from "~/components/navigation/buildNavManifest";
+import ComingSoonTag from "~/components/navigation/ComingSoonTag/ComingSoonTag";
 import {
   ACCOUNTS_ROUTE,
   AUTH_NAV_ROUTES,
@@ -138,10 +139,9 @@ const IN_HEADER_FROM_NAV_INLINE: ReadonlySet<FooterRowKey> = new Set(["accounts"
  */
 export function drawerFooterRows(barRoutes: ReadonlySet<string>, features: RolloutFeatures = null) {
   return DRAWER_FOOTER_ROUTES.flatMap((row) => {
-    // A row whose area is off (rollout flags) is left out, as its pages are.
-    if ("feature" in row && !isFeatureOn(features, row.feature)) {
-      return [];
-    }
+    // A row whose area is not open yet (rollout flags) is marked "Coming soon", as the header's
+    // Accounts link is; the phone bar never shows a closed area.
+    const comingSoon = "feature" in row && !isFeatureOn(features, row.feature);
     const inHeader = IN_HEADER_FROM_NAV_INLINE.has(row.key);
     const inPhoneBar = barRoutes.has(row.route);
     if (inHeader && inPhoneBar) {
@@ -152,7 +152,7 @@ export function drawerFooterRows(barRoutes: ReadonlySet<string>, features: Rollo
       : inPhoneBar
         ? "navCollapsed"
         : undefined;
-    return [{ ...row, hide }];
+    return [{ ...row, hide, comingSoon }];
   });
 }
 
@@ -206,6 +206,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
                   <span className={footerGridLabel()}>
                     {navLabel(t, "label" in row ? row.label : row.key)}
                   </span>
+                  {row.comingSoon && <ComingSoonTag />}
                 </Link>
               ))}
             </div>

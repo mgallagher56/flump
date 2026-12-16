@@ -24,8 +24,18 @@ const keysOf = (entries: ReturnType<typeof moreEntries>) =>
     entry.kind === "group" ? entry.pages.map((page) => page.key) : [entry.pageKey],
   );
 
-// The phone follows the rollout flags as web's menus do (apps/web navConfig): a page shows only
-// when the person chose it and its area is open, and unknown flags (null) leave everything as is.
+// The phone follows the rollout flags as web's menus do (apps/web navConfig): a page the person
+// chose stays listed while its area is closed, marked "Coming soon" (owner choice, 16 December
+// 2026), and unknown flags (null) leave everything as is.
+const soonOf = (entries: ReturnType<typeof moreEntries>) =>
+  entries.flatMap((entry) =>
+    entry.kind === "group"
+      ? entry.pages.flatMap((page) => (page.comingSoon ? [page.key] : []))
+      : entry.comingSoon
+        ? [entry.pageKey]
+        : [],
+  );
+
 describe("rollout flags in the phone's navigation", () => {
   it("leaves More, the tabs and quick actions as they are while every area is open or unknown", () => {
     const profile = { enabledPages: ALL_PAGES, quickActions: null, phoneTabs: null };
@@ -38,22 +48,38 @@ describe("rollout flags in the phone's navigation", () => {
     );
   });
 
-  it("drops a chosen page whose area is closed, keeping the choice for when it opens", () => {
-    const facts = { features: openAllBut("debt", "pay", "selfAssessment") };
+  it("keeps a chosen page whose area is closed in More, marked coming soon, and only that page", () => {
+    const facts = { features: openAllBut("debt", "pay", "pension") };
     expect(isPageShown(ALL_PAGES, "debt", facts)).toBe(false);
-    expect(isPageShown(ALL_PAGES, "mortgage", facts)).toBe(true);
-    const shown = keysOf(moreEntries(ALL_PAGES, NO_BAR, facts));
-    expect(shown).not.toContain("debt");
-    expect(shown).not.toContain("takeHome");
-    expect(shown).not.toContain("tax");
-    expect(shown).toContain("mortgage");
+    expect(keysOf(moreEntries(ALL_PAGES, NO_BAR, facts))).toEqual(
+      keysOf(moreEntries(ALL_PAGES, NO_BAR, { features: null })),
+    );
+    expect(soonOf(moreEntries(ALL_PAGES, NO_BAR, facts))).toEqual(["takeHome", "pension", "debt"]);
+    // A Self Assessment still to come is listed so, and does not bring Work log with it.
+    const noTax = moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut("selfAssessment") });
+    expect(soonOf(noTax)).toEqual(["tax"]);
+    expect(keysOf(noTax)).not.toContain("invoicing");
+    expect(soonOf(moreEntries(ALL_PAGES, NO_BAR, { features: openAllBut() }))).toEqual([]);
   });
 
-  it("drops the footer tiles for closed areas, Settings always kept", () => {
-    const keys = moreFooterEntries(NO_BAR, {
+  it("never lists a page the person did not choose, open or not", () => {
+    const shown = keysOf(moreEntries(["budget"], NO_BAR, { features: openAllBut("debt") }));
+    expect(shown).not.toContain("debt");
+    expect(shown).not.toContain("savings");
+  });
+
+  it("marks footer tiles for closed areas coming soon, Settings always open", () => {
+    const tiles = moreFooterEntries(NO_BAR, {
       features: openAllBut("accountsList", "connectAi", "calculators"),
+    }).map((page) => `${page.key}:${page.comingSoon ? "soon" : "open"}`);
+    expect(tiles).toEqual(["accounts:soon", "settings:open", "connectAi:soon", "tools:soon"]);
+  });
+
+  it("a closed Accounts tile stays even when Accounts was picked as a tab (the bar never shows it)", () => {
+    const tiles = moreFooterEntries(new Set(["accounts"]), {
+      features: openAllBut("accountsList"),
     }).map((page) => page.key);
-    expect(keys).toEqual(["settings"]);
+    expect(tiles).toContain("accounts");
   });
 
   it("keeps a tab whose area is closed off the bar and out of the sidebar's list", () => {

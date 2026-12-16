@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import { allRoutes, findRoute } from "../manifest.js";
-import { FEATURE_KEYS, FeatureListResponse, isFeatureKey } from "./features.js";
+import { FEATURE_KEYS, FEATURE_NAME, FeatureListResponse, isFeatureKey } from "./features.js";
 
 describe("rollout flag keys", () => {
+  it("names every area once, with no two areas sharing a name", () => {
+    const names = FEATURE_KEYS.map((key) => FEATURE_NAME[key]);
+    expect(names.every((name) => name.length > 0)).toBe(true);
+    expect(new Set(names).size).toBe(FEATURE_KEYS.length);
+  });
+
   it("are known keys and nothing else", () => {
     expect(isFeatureKey("budget")).toBe(true);
     expect(isFeatureKey("selfAssessment")).toBe(true);

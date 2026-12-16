@@ -9,6 +9,7 @@ import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbac
 import { useHydrated } from "~/hooks/useHydrated";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { isFeatureOn } from "~/utils/rollout";
+import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
 import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
@@ -115,24 +116,22 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
             <Icon icon={Settings} size="sm" />
             {t("settings", "Settings")}
           </Link>
-          {/* Areas not open yet (rollout flags) are left out of the menu. */}
-          {isFeatureOn(features, "connectAi") ? (
-            <Link
-              className={item()}
-              role="menuitem"
-              to={CONNECT_AI_ROUTE}
-              onClick={() => close(false)}
-            >
-              <Icon icon={Bot} size="sm" />
-              {t("connectAi", "Connect AI")}
-            </Link>
-          ) : null}
-          {isFeatureOn(features, "calculators") ? (
-            <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
-              <Icon icon={Calculator} size="sm" />
-              {t("calculators", "Calculators")}
-            </Link>
-          ) : null}
+          {/* An area not open yet (rollout flags) is listed marked "Coming soon", as in the drawer. */}
+          <Link
+            className={item()}
+            role="menuitem"
+            to={CONNECT_AI_ROUTE}
+            onClick={() => close(false)}
+          >
+            <Icon icon={Bot} size="sm" />
+            {t("connectAi", "Connect AI")}
+            {isFeatureOn(features, "connectAi") ? null : <ComingSoonTag />}
+          </Link>
+          <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
+            <Icon icon={Calculator} size="sm" />
+            {t("calculators", "Calculators")}
+            {isFeatureOn(features, "calculators") ? null : <ComingSoonTag />}
+          </Link>
           <button
             aria-haspopup="dialog"
             className={item()}

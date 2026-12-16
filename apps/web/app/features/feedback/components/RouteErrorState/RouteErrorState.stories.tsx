@@ -83,3 +83,13 @@ export const RootDocumentHeading: Story = {
     primaryLabel: "Go to the home page",
   },
 };
+
+/** A page in an area not open to the person yet (rollout flags): it says the area is coming soon. */
+export const ComingSoon: Story = {
+  args: {
+    kind: "not-found",
+    comingSoonArea: "Savings",
+    primaryHref: "/",
+    primaryLabel: "Back to home",
+  },
+};

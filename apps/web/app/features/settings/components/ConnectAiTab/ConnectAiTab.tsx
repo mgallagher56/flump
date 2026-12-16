@@ -1,3 +1,4 @@
+import { FEATURE_NAME } from "@flump/api-contract";
 import { Inbox } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import type { FC } from "react";
@@ -6,6 +7,7 @@ import {
   STAGE_SCOPE,
 } from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
+import { RouteErrorState } from "~/features/feedback/components/RouteErrorState/RouteErrorState";
 import { sectionCard, tabStack } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { isFeatureOn } from "~/utils/rollout";
@@ -22,7 +24,32 @@ export interface ConnectAiTabProps {
  * Connect AI (Settings): the tokens an AI assistant connects with, the summary export, and the
  * Imports a connection has prepared for review.
  */
-export const ConnectAiTab: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
+export const ConnectAiTab: FC<ConnectAiTabProps> = (props) => {
+  const features = useRolloutFeatures();
+  // Not open to this person yet (rollout flags): the tab says so, as a closed area's page does,
+  // and reads nothing (the backend refuses Connect AI's routes while it is closed).
+  if (!isFeatureOn(features, "connectAi")) {
+    return (
+      <div
+        className={tabStack()}
+        id="settings-connect-ai-tab"
+        data-testid="settings-connect-ai-tab"
+      >
+        <RouteErrorState
+          comingSoonArea={FEATURE_NAME.connectAi}
+          headingLevel="h2"
+          kind="not-found"
+          primaryHref="/"
+          primaryLabel="Back to home"
+        />
+      </div>
+    );
+  }
+  return <ConnectAiContent {...props} />;
+};
+
+/** The open tab: the tokens, the setup guide and the Imports link. */
+const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const mcp = useMcpTokens();
   const features = useRolloutFeatures();
   // Imports are reached from here once a connection may stage them (owner-only rollout: a user who

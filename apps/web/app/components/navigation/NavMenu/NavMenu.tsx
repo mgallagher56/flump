@@ -6,6 +6,7 @@ import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink as RouterNavLink, useLocation } from "react-router";
 import { navLabel } from "../buildNavManifest";
+import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
 import type { NavRouteItem } from "../navConfig";
 import { navPillLink } from "../navPill.styles";
 import {
@@ -163,6 +164,11 @@ const DesktopDropdownGroup: FC<{
                 )}
                 <div className={flyoutText()}>
                   <span className={flyoutLabel()}>{navLabel(t, child.label ?? child.key)}</span>
+                  {child.comingSoon && (
+                    <span className={flyoutLabel()}>
+                      <ComingSoonTag />
+                    </span>
+                  )}
                   {child.description && (
                     <span className={flyoutDescription()}>{navLabel(t, child.description)}</span>
                   )}
@@ -183,8 +189,9 @@ const NavMenuLink: FC<{
   icon?: ReactNode;
   mobile?: boolean;
   hide?: DrawerHide;
+  comingSoon?: boolean;
   onClick?: () => void;
-}> = ({ to, text, icon, mobile = false, hide, onClick }) => (
+}> = ({ to, text, icon, mobile = false, hide, comingSoon = false, onClick }) => (
   <RouterNavLink
     className={({ isActive }) =>
       mobile
@@ -197,6 +204,7 @@ const NavMenuLink: FC<{
   >
     {icon && <span className={linkIcon()}>{icon}</span>}
     {text}
+    {comingSoon && <ComingSoonTag />}
   </RouterNavLink>
 );
 
@@ -230,6 +238,7 @@ const NavMenu: FC<NavMenuProps> = ({
                 {route.children.map((child) =>
                   child.route ? (
                     <NavMenuLink
+                      comingSoon={child.comingSoon}
                       hide={hideAt?.(child)}
                       icon={child.icon && <IconTile icon={child.icon} size={24} tone="teal" />}
                       key={child.key}
@@ -250,6 +259,7 @@ const NavMenu: FC<NavMenuProps> = ({
 
           return (
             <NavMenuLink
+              comingSoon={route.comingSoon}
               hide={hideAt?.(route)}
               icon={route.icon && <IconTile icon={route.icon} size={24} tone="teal" />}
               key={route.key}
@@ -286,6 +296,7 @@ const NavMenu: FC<NavMenuProps> = ({
 
         return (
           <NavMenuLink
+            comingSoon={route.comingSoon}
             key={route.key}
             text={navLabel(t, route.label ?? route.key)}
             to={route.route}

@@ -197,6 +197,11 @@ export interface MorePage {
   readonly alwaysOn?: boolean;
   /** Shown to people who work for themselves (`isSelfEmployedWorkVisible`), as on web. */
   readonly showWhen?: "selfEmployedWork";
+  /**
+   * Set by `moreEntries` and `moreFooterEntries`: the person chose this page but its area is not
+   * open to them yet (rollout flags), so More lists it marked "Coming soon", as web's menus do.
+   */
+  readonly comingSoon?: boolean;
 }
 
 export interface MoreGroup {

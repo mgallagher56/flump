@@ -22,4 +22,6 @@ export const listRowStates = {
     tile: { name: "coins", tone: "teal", size: 24 },
     onPress: noop,
   },
+  /** A page the person chose whose area is not open yet (rollout flags). */
+  comingSoon: { label: "Savings", icon: "piggy-bank", onPress: noop, badge: "Coming soon" },
 } satisfies Record<string, ListRowProps>;

@@ -1,3 +1,4 @@
+import { FEATURE_KEYS } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import { isPageEnabled } from "~/utils/pageConfig";
 import {
@@ -54,6 +55,14 @@ describe("buildNavManifest", () => {
       "savingsAndPension",
       "borrowing",
     ]);
+  });
+
+  it("tags a chosen page whose area is not open yet, and only that page, Coming soon", () => {
+    const features = FEATURE_KEYS.filter((key) => key !== "savings" && key !== "budget");
+    const items = buildNavManifest({ ...base, signedIn: true, features });
+    const tagged = items.flatMap((item) => [item, ...(item.children ?? [])]);
+    const badges = tagged.flatMap((item) => (item.badge ? [`${item.key}:${item.badge}`] : []));
+    expect(badges).toEqual(["budget:Coming soon", "savings:Coming soon"]);
   });
 
   it("drops switched-off pages", () => {

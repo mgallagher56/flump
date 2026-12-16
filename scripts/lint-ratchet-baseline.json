@@ -51,7 +51,7 @@
     "apps/marketing/src/utils/featureIndex.test.ts": 1,
     "apps/mobile/src/components/KpiStrip/KpiStrip.test.tsx": 1,
     "apps/web/app/claims.test.ts": 1,
-    "apps/web/app/components/navigation/navConfig.ts": 2,
+    "apps/web/app/components/navigation/navConfig.ts": 1,
     "apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx": 1,
     "apps/web/app/fonts.guard.test.ts": 1,
     "apps/web/app/ratchets/a11y-waivers.test.ts": 1,

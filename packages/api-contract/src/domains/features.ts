@@ -39,6 +39,32 @@ export const FeatureKey = z.enum(FEATURE_KEYS);
 export type FeatureKey = z.infer<typeof FeatureKey>;
 
 /**
+ * The readable name of each area, as the "Coming soon" pages on web and phone, the owner's rollout
+ * page and the marketing site say it. One list, so every surface names an area the same way.
+ */
+export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
+  pay: "Take-home pay",
+  budget: "Budget",
+  checkIn: "Monthly check-in",
+  calculators: "Calculators",
+  savings: "Savings",
+  savingsGoals: "Savings goals",
+  accountsList: "Accounts",
+  netWorthHistory: "Net worth history",
+  debt: "Debt",
+  mortgage: "Mortgage",
+  mortgageEstimates: "Mortgage estimates",
+  pension: "Pension",
+  retirement: "Retirement plan",
+  selfAssessment: "Self Assessment",
+  workLog: "Work log and invoicing",
+  imports: "Imports",
+  bankSync: "Connected banks",
+  connectAi: "Connect AI",
+  household: "Household",
+};
+
+/**
  * Where an area is in its rollout. `off`: nobody. `testers`: the admins (`BETA_ADMIN_USER_IDS`)
  * only. `on`: everyone the beta lets in.
  */

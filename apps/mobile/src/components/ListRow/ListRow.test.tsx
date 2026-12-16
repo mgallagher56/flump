@@ -261,4 +261,20 @@ describe("ListRow", () => {
     expect(chevrons()).toHaveLength(n);
     await expectWholeWords(() => screen.getByText(props.label), 0.875);
   });
+
+  it("a tag sits before the chevron and is read after the label", async () => {
+    await drawRow({ ...listRowStates.comingSoon, testID: "row" });
+    expect(screen.getByTestId("row-badge")).toHaveTextContent("Coming soon");
+    expect(screen.getByRole("link", { name: "Savings Coming soon" })).toBeOnTheScreen();
+    expect(chevrons()).toHaveLength(1);
+  });
+
+  it("stacked at large text, the tag follows the label, so it is still read after it", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 2 });
+    await drawRow({ ...listRowStates.comingSoon, testID: "row" });
+    expect(screen.getByRole("link", { name: "Savings Coming soon" })).toBeOnTheScreen();
+    expect(chevrons()).toHaveLength(1);
+  });
 });

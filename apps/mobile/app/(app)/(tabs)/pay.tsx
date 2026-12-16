@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { useOutboxContext } from "../../../src/data/OutboxProvider";
+import { AreaGate, useAreaClosed } from "../../../src/navigation/areaGate";
 import { openPayRiseFromPay } from "../../../src/navigation/payRiseHandOver";
 import { SALARY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -23,25 +24,29 @@ export default function PayTab() {
   // (11 December 2026) opens the sheet over the saved figures instead, so the request stays.
   const keepsEdits =
     useOutboxContext() !== null && (shell.restoringSaved === true || Boolean(shell.saved));
+  // Pay not open yet (rollout flags) shows Coming soon, so the request is dropped then too.
+  const closed = useAreaClosed("pay");
   const navigation = useNavigation<{ setParams: (params: { edit?: string }) => void }>();
   useEffect(() => {
-    if (shell.offline && !keepsEdits && edit !== undefined) {
+    if (((shell.offline && !keepsEdits) || closed) && edit !== undefined) {
       navigation.setParams({ edit: undefined });
     }
-  }, [shell.offline, keepsEdits, edit, navigation]);
+  }, [shell.offline, keepsEdits, closed, edit, navigation]);
   return (
-    <OfflineReading>
-      <Pay
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        openDetails={edit === "1"}
-        onDetailsOpened={forgetEdit}
-        links={{
-          ageAndPay: webLink(shell, SALARY_WEB_ROUTE),
-        }}
-        onOpenPension={() => router.push({ pathname: "/page/[key]", params: { key: "pension" } })}
-        onOpenPayCalculator={(page) => openPayRiseFromPay(router, page)}
-      />
-    </OfflineReading>
+    <AreaGate pageKey="pay">
+      <OfflineReading>
+        <Pay
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          openDetails={edit === "1"}
+          onDetailsOpened={forgetEdit}
+          links={{
+            ageAndPay: webLink(shell, SALARY_WEB_ROUTE),
+          }}
+          onOpenPension={() => router.push({ pathname: "/page/[key]", params: { key: "pension" } })}
+          onOpenPayCalculator={(page) => openPayRiseFromPay(router, page)}
+        />
+      </OfflineReading>
+    </AreaGate>
   );
 }

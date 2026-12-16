@@ -148,6 +148,33 @@ describe("RouteErrorBoundary", () => {
     expect(link.getAttribute("href")).toBe("/app/accounts");
   });
 
+  it("says an area not open yet is coming soon, by name, with a way home (rollout flags)", async () => {
+    renderWithLoader(() => {
+      throw data({ kind: "not-found", comingSoon: "savings" }, { status: 404 });
+    });
+    expect(await screen.findByRole("heading", { name: "Savings is coming soon" })).toBeDefined();
+    expect(screen.queryByText("We cannot find that page")).toBeNull();
+    expect(screen.queryByText("Error 404")).toBeNull();
+    expect(screen.getByRole("link", { name: "Go to the home page" }).getAttribute("href")).toBe(
+      "/",
+    );
+  });
+
+  it("an account page in an area not open yet goes home, not back to the closed accounts list", async () => {
+    renderWithLoader(() => {
+      throw data({ kind: "not-found", comingSoon: "accountsList" }, { status: 404 });
+    }, "/app/accounts/abc");
+    expect(await screen.findByRole("heading", { name: "Accounts is coming soon" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Back to accounts" })).toBeNull();
+  });
+
+  it("an area name it does not know reads as a plain missing page", async () => {
+    renderWithLoader(() => {
+      throw data({ kind: "not-found", comingSoon: "spaceship" }, { status: 404 });
+    });
+    expect(await screen.findByRole("heading", { name: "We cannot find that page" })).toBeDefined();
+  });
+
   it("forbidden looks identical to not-found, status included", async () => {
     renderWithLoader(() => {
       throw data({ kind: "forbidden" }, { status: 403 });

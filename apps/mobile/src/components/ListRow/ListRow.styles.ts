@@ -32,5 +32,11 @@ export const createStyles = (theme: Theme) =>
     // The label wraps at large text rather than clip.
     label: { flex: 1 },
     labelStacked: { alignSelf: "stretch" },
-    end: { marginLeft: "auto" },
+    badgeStacked: { alignSelf: "flex-start" },
+    end: {
+      marginLeft: "auto",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing["2"],
+    },
   });
