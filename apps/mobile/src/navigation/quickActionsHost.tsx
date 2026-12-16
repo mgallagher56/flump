@@ -57,7 +57,7 @@ export function QuickActionsHost({
 }: QuickActionsHostProps) {
   const theme = useTheme();
   const shell = useShell();
-  const { profile, waiting } = usePhoneTabs();
+  const { profile, features, waiting } = usePhoneTabs();
   const { actions, registry } = usePageActionsRegistry();
   const openQuickAction = useOpenQuickAction();
   const keyboardShown = useKeyboardShown();
@@ -73,8 +73,8 @@ export function QuickActionsHost({
   const open = shown && menuOpen;
   const quickActions = useMemo(() => {
     const repeated = new Set(actions.flatMap((action) => (action.sameAs ? [action.sameAs] : [])));
-    return resolveMobileQuickActions(profile.data).filter((key) => !repeated.has(key));
-  }, [actions, profile.data]);
+    return resolveMobileQuickActions(profile.data, features).filter((key) => !repeated.has(key));
+  }, [actions, profile.data, features]);
   const sidebarMenu = useMemo<SidebarMenu | null>(
     () => (sidebar && offered ? { pageActions: actions, quickActions } : null),
     [sidebar, offered, actions, quickActions],

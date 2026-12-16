@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { BACKEND_ERROR_KINDS, BackendError, kindFromStatus } from "./backend-error.js";
+import {
+  BACKEND_ERROR_KINDS,
+  BackendError,
+  FEATURE_DISABLED_CODE,
+  isAreaClosed,
+  kindFromStatus,
+} from "./backend-error.js";
 import { ACTION_MESSAGE_BY_KIND } from "./messages.js";
 
 // Fixture copied from apps/web/app/services/route-error.server.ts.
@@ -82,5 +88,26 @@ describe("messages", () => {
       expect(ACTION_MESSAGE_BY_KIND[kind].length).toBeGreaterThan(0);
     }
     expect(Object.keys(ACTION_MESSAGE_BY_KIND).sort()).toEqual([...kinds].sort());
+  });
+});
+
+/** A 404 from the backend, with the error code it carried, if any. */
+const notFound = (code?: string) => {
+  const error = new BackendError("not-found", "/budget-entries", 404);
+  if (code) {
+    error.code = code;
+  }
+  return error;
+};
+
+describe("isAreaClosed", () => {
+  it("is true only for a 404 whose code says the area is closed", () => {
+    expect(isAreaClosed(notFound(FEATURE_DISABLED_CODE))).toBe(true);
+    expect(isAreaClosed(notFound())).toBe(false);
+    expect(isAreaClosed(notFound("not_found"))).toBe(false);
+    const forbidden = new BackendError("forbidden", "/x", 403);
+    forbidden.code = FEATURE_DISABLED_CODE;
+    expect(isAreaClosed(forbidden)).toBe(false);
+    expect(isAreaClosed(new Error("feature_disabled"))).toBe(false);
   });
 });

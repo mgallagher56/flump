@@ -43,6 +43,11 @@ export interface SidebarProps {
   children: ReactNode;
   /** The switched-on pages in web's groups (`moreEntries` with nothing on a bar). */
   entries: ReadonlyArray<MoreEntry>;
+  /**
+   * The footer rows (`moreFooterEntries`): all of More's footer by default, less any area not open
+   * to this person yet (rollout flags).
+   */
+  footerPages?: ReadonlyArray<(typeof MORE_FOOTER)[number]>;
   /** The current place's key (`sidebarPlace`): "home", a page's key, "settings", "profile". */
   currentKey: string | null;
   /**
@@ -165,6 +170,7 @@ export function Sidebar({
   shown,
   children,
   entries,
+  footerPages = MORE_FOOTER,
   currentKey,
   currentAtRoot,
   onOpen,
@@ -351,7 +357,7 @@ export function Sidebar({
                 })}
                 <View style={styles.spacer} />
                 <View style={styles.footer}>
-                  {MORE_FOOTER.map((page) => pageRow(page, false))}
+                  {footerPages.map((page) => pageRow(page, false))}
                   {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
                   <View style={styles.theme}>
                     <ThemeSwitch testID="sidebar-theme" />

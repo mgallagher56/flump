@@ -38,6 +38,20 @@ export class BackendError extends Error {
   }
 }
 
+/** The error code the backend answers with (404) for a route whose rollout area is closed. */
+export const FEATURE_DISABLED_CODE = "feature_disabled";
+
+/**
+ * Whether a call was refused because its area of Flump is not open to this person yet (rollout
+ * flags), not because the row or route is missing. The status is 404 either way, so a caller that
+ * reads 404 as "gone" checks this first: the row is still there and the change can wait.
+ */
+export function isAreaClosed(error: unknown): boolean {
+  return (
+    error instanceof BackendError && error.status === 404 && error.code === FEATURE_DISABLED_CODE
+  );
+}
+
 export function kindFromStatus(status: number): BackendErrorKind {
   if (status === 401) {
     return "unauthorised";

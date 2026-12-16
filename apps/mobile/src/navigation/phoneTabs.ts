@@ -7,11 +7,13 @@ import {
 import type { PhoneTabKey } from "@flump/api-contract";
 import type { Href } from "expo-router";
 import { useMemo } from "react";
+import { useFeatures } from "../data/features";
+import type { RolloutFeatures } from "../data/features";
 import { useProfile } from "../data/profile";
 import { profileEmploymentType } from "../data/profile";
 import { HOME_TAB_ITEM, MORE_TAB_ITEM, PHONE_TAB_ITEMS, TABS } from "./navItems";
 import type { TabItem } from "./navItems";
-import { isPageEnabled, isSelfEmployedWorkVisible } from "./pageSwitches";
+import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible } from "./pageSwitches";
 import type { MoreNavFacts } from "./pageSwitches";
 import { useShell } from "./shell";
 import { useSidebarNav } from "./sidebarMode";
@@ -73,7 +75,7 @@ export function tabPathFor(key: string, activeKeys: ReadonlySet<PhoneTabKey>): H
 
 /**
  * Whether a phone tab's page is on for this person (web's `isPhoneTabEnabled`). Take-home pay is
- * always on; Work log and invoicing follows `isSelfEmployedWorkVisible`, as in More.
+ * on unless its area is closed (rollout flags); Work log and invoicing follows `isSelfEmployedWorkVisible`, as in More.
  */
 export function isPhoneTabEnabled(
   enabledPages: ReadonlyArray<string> | null | undefined,
@@ -81,11 +83,11 @@ export function isPhoneTabEnabled(
   facts: MoreNavFacts = {},
 ): boolean {
   if (key === "takeHome") {
-    return true;
+    return isAreaOpen(facts, "pay");
   }
   return key === "invoicing"
     ? isSelfEmployedWorkVisible(enabledPages, facts)
-    : isPageEnabled(enabledPages, key);
+    : isPageShown(enabledPages, key, facts);
 }
 
 /** A phone tab's short English label, as the bar shows it ("Pay", "Tax", "Debt"). */
@@ -106,11 +108,12 @@ export function resolveMobilePhoneTabs(
       }
     | null
     | undefined,
+  features: RolloutFeatures = null,
 ): Array<PhoneTabKey> {
   if (!profile) {
     return [...DEFAULT_PHONE_TABS];
   }
-  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed" };
+  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed", features };
   return resolvePhoneTabs(profile.phoneTabs, (key) =>
     isPhoneTabEnabled(profile.enabledPages, key, facts),
   );
@@ -128,8 +131,9 @@ export function enabledPhoneTabKeys(
       }
     | null
     | undefined,
+  features: RolloutFeatures = null,
 ): Array<PhoneTabKey> {
-  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed" };
+  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed", features };
   return PHONE_TAB_KEYS.filter((key) => isPhoneTabEnabled(profile?.enabledPages, key, facts));
 }
 
@@ -185,12 +189,13 @@ export function placePhoneTab(
 export function usePhoneTabs() {
   const shell = useShell();
   const profile = useProfile({ enabled: !shell.offline });
+  const features = useFeatures({ enabled: !shell.offline });
   const waiting =
     profile.data === undefined &&
     (shell.offline
       ? shell.restoringSaved === true
       : !profile.isError && profile.failureCount === 0);
-  const [first, second, third] = resolveMobilePhoneTabs(profile.data);
+  const [first, second, third] = resolveMobilePhoneTabs(profile.data, features);
   const middleKeys = useMemo<ReadonlyArray<PhoneTabKey>>(
     () => (first && second && third ? [first, second, third] : DEFAULT_PHONE_TABS),
     [first, second, third],
@@ -198,10 +203,10 @@ export function usePhoneTabs() {
   const items = useMemo(() => tabItemsFor(middleKeys), [middleKeys]);
   // With the sidebar there is no bar: every switched-on page opens as its tab, never stacked.
   const sidebar = useSidebarNav();
-  const enabledKey = sidebar ? enabledPhoneTabKeys(profile.data).join(",") : "";
+  const enabledKey = sidebar ? enabledPhoneTabKeys(profile.data, features).join(",") : "";
   const activeKeys = useMemo<ReadonlySet<PhoneTabKey>>(
     () => new Set(sidebar ? enabledKey.split(",").filter(isPhoneTabKey) : middleKeys),
     [sidebar, enabledKey, middleKeys],
   );
-  return { middleKeys, items, activeKeys, profile, waiting };
+  return { middleKeys, items, activeKeys, profile, features, waiting };
 }

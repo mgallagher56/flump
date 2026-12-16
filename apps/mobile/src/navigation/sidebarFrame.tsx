@@ -8,7 +8,7 @@ import { Sidebar } from "../components/Sidebar/Sidebar";
 import { SIDEBAR_BORDER_WIDTH, SIDEBAR_WIDTH } from "../components/Sidebar/Sidebar.styles";
 import { profileEmploymentType, profileFullName } from "../data/profile";
 import { PageAreaWidthContext } from "../theme/pageColumn";
-import { moreEntries } from "./pageSwitches";
+import { moreEntries, moreFooterEntries } from "./pageSwitches";
 import type { MoreEntry } from "./pageSwitches";
 import { usePhoneTabs } from "./phoneTabs";
 import { openQuickActionsSettings, useOpenQuickAction } from "./quickActions";
@@ -38,7 +38,7 @@ function SidebarNav({
   children: ReactNode;
 }) {
   const shell = useShell();
-  const { profile, waiting } = usePhoneTabs();
+  const { profile, features, waiting } = usePhoneTabs();
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
   const data = profile.data;
@@ -46,8 +46,12 @@ function SidebarNav({
   const enabledPages = data?.enabledPages;
   // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
   const entries = useMemo(
-    () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed })),
-    [waiting, enabledPages, selfEmployed],
+    () => (waiting ? NONE : moreEntries(enabledPages, NO_BAR, { selfEmployed, features })),
+    [waiting, enabledPages, selfEmployed, features],
+  );
+  const footerPages = useMemo(
+    () => moreFooterEntries(NO_BAR, { selfEmployed, features }),
+    [selfEmployed, features],
   );
   // A shared account page is marked as the page that opened it, named by its own `opener` param.
   const opener = useGlobalSearchParams()[OPENER_PARAM];
@@ -56,6 +60,7 @@ function SidebarNav({
     <Sidebar
       shown={shown}
       entries={entries}
+      footerPages={footerPages}
       currentKey={place?.key ?? null}
       currentAtRoot={place?.atRoot ?? false}
       onOpen={openFromSidebar}

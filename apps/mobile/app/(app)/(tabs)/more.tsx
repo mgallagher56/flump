@@ -9,7 +9,7 @@ import { More } from "../../../src/screens/More/More";
 
 export default function MoreTab() {
   const shell = useShell();
-  const { activeKeys, profile } = usePhoneTabs();
+  const { activeKeys, profile, features } = usePhoneTabs();
   // With the tablet sidebar there is no More: the sidebar lists everything it does. A link to More
   // there (or More open as the window widens) goes to Home, the sidebar's first place.
   const sidebar = useSidebarNav();
@@ -37,6 +37,7 @@ export default function MoreTab() {
       enabledPages={profile.data?.enabledPages}
       barPageKeys={activeKeys}
       employmentType={profileEmploymentType(profile.data)}
+      features={features}
     />
   );
 }

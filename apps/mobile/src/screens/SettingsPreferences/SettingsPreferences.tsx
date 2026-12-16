@@ -33,6 +33,8 @@ import {
   SAVE,
 } from "../../copy/settings";
 import { useAccounts } from "../../data/checkIn";
+import { isFeatureOn, useFeatures } from "../../data/features";
+import type { RolloutFeatures } from "../../data/features";
 import { classifyApiError } from "../../data/problems";
 import { profileEmploymentType, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
@@ -167,6 +169,8 @@ function PreferencesForm({
   reminder?: CheckInReminder;
 }) {
   const online = useProfileSaves();
+  // The rollout flags: settings for an area not open yet are left out, as on web.
+  const features = useFeatures({ enabled: !offline });
   const saves: ProfileSaves = offline
     ? { ...online, offline: true, save: async () => false }
     : online;
@@ -203,16 +207,25 @@ function PreferencesForm({
           testID="settings-preferences-offline"
         />
       ) : null}
-      <PhoneTabs profile={profile} saves={saves} />
-      <QuickActions profile={profile} saves={saves} onLayoutY={openAt("quickActions")} />
+      <PhoneTabs profile={profile} saves={saves} features={features} />
+      <QuickActions
+        profile={profile}
+        saves={saves}
+        features={features}
+        onLayoutY={openAt("quickActions")}
+      />
       <NetWorthChoices
         profile={profile}
         choices={choices}
         saves={saves}
         onLayoutY={openAt("netWorth")}
       />
-      <CheckInDay profile={profile} saves={saves} reminder={reminder} />
-      <Sections profile={profile} saves={saves} />
+      {isFeatureOn(features, "checkIn") ? (
+        <CheckInDay profile={profile} saves={saves} reminder={reminder} />
+      ) : null}
+      {isFeatureOn(features, "selfAssessment") ? (
+        <Sections profile={profile} saves={saves} />
+      ) : null}
     </Screen>
   );
 }
@@ -258,7 +271,15 @@ function Group({
 }
 
 /** Web's "Phone tabs": the three middle tabs of the phone bottom bar, saved straight away. */
-function PhoneTabs({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
+function PhoneTabs({
+  profile,
+  saves,
+  features,
+}: {
+  profile: AppProfile;
+  saves: ProfileSaves;
+  features: RolloutFeatures;
+}) {
   const shown =
     saves.pending.phoneTabs !== undefined ? saves.pending.phoneTabs : (profile.phoneTabs ?? null);
   const enabledPages = saves.pending.enabledPages ?? profile.enabledPages;
@@ -273,6 +294,7 @@ function PhoneTabs({ profile, saves }: { profile: AppProfile; saves: ProfileSave
         phoneTabs={shown}
         enabledPages={enabledPages}
         selfEmployed={profileEmploymentType(profile) === "self-employed"}
+        features={features}
         busy={saves.busy.has("phoneTabs")}
         disabled={saves.offline}
         onChange={(next) => void saves.save("phoneTabs", { phoneTabs: next })}
@@ -288,10 +310,12 @@ function PhoneTabs({ profile, saves }: { profile: AppProfile; saves: ProfileSave
 function QuickActions({
   profile,
   saves,
+  features,
   onLayoutY,
 }: {
   profile: AppProfile;
   saves: ProfileSaves;
+  features: RolloutFeatures;
   onLayoutY: (y: number) => void;
 }) {
   const shown =
@@ -311,6 +335,7 @@ function QuickActions({
         quickActions={shown}
         enabledPages={enabledPages}
         selfEmployed={profileEmploymentType(profile) === "self-employed"}
+        features={features}
         busy={saves.busy.has("quickActions")}
         disabled={saves.offline}
         onChange={(next) => void saves.save("quickActions", { quickActions: next })}

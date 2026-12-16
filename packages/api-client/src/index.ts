@@ -2,6 +2,8 @@ export {
   BACKEND_ERROR_KINDS,
   BackendError,
   type BackendErrorKind,
+  FEATURE_DISABLED_CODE,
+  isAreaClosed,
   kindFromStatus,
 } from "./backend-error.js";
 export {
