@@ -761,7 +761,8 @@ describe("CI hardening (SEC-E)", () => {
     // Anonymous Docker Hub pulls from shared runner IPs are refused (401, 429) and failed every
     // container job on 16 Dec 2026. A reference with no registry host (no dot before the first
     // slash) is a Docker Hub pull; use mirror.gcr.io/<namespace>/<name> or the image's own registry.
-    const fromHub = (ref: string) => !/^[^/]+\.[^/]+\//.test(ref);
+    const fromHub = (ref: string) =>
+      !/^[^/]+\.[^/]+\//.test(ref) || /^(index\.|registry-1\.)?docker\.io\//.test(ref);
     const hub: Array<string> = [];
     for (const { file, source, workflow } of hardened) {
       for (const [id, job] of Object.entries(workflow.jobs)) {
