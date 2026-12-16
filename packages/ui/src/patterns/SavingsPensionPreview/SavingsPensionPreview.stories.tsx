@@ -33,23 +33,24 @@ const meta: Meta<typeof SavingsPensionPreview> = {
 export default meta;
 type Story = StoryObj<typeof SavingsPensionPreview>;
 
-// The renter has no pension pot; the homeowner has one, so switching shows the pots list.
+// The renter's pot is 31,000 and the homeowner's 21,000, so switching changes the pots list.
 const switchPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByText("Cash ISA")).toBeVisible();
-  await expect(canvas.queryByRole("list", { name: "Pension pots" })).toBeNull();
+  await expect(canvas.getByText("£31,000")).toBeVisible();
   await userEvent.click(canvas.getByRole("button", { name: "Paying a mortgage" }));
-  await expect(canvas.getByText("Workplace and personal pension")).toBeVisible();
+  await expect(canvas.getByText("Cash and emergency savings")).toBeVisible();
+  await expect(canvas.getByText("£21,000")).toBeVisible();
   await expect(canvas.getByRole("list", { name: "Pension pots" })).toBeVisible();
   await expect(canvas.getByText("Estimated interest over the next 12 months")).toBeVisible();
 };
 
-// Only the homeowner has the employer paying in at 4%: 52,000 x 4% / 12 = 173.33, shown as £173.
+// The employer pays in at 4%: 35,000 x 4% / 12 = 116.67, shown as £117.
 const homeownerPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByText("Cash and emergency savings")).toBeVisible();
   await expect(canvas.getByText("Paid in by the employer each month")).toBeVisible();
-  await expect(canvas.getByText("£173")).toBeVisible();
+  await expect(canvas.getByText("£117")).toBeVisible();
 };
 
 export const Renter: Story = {

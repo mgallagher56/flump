@@ -119,6 +119,19 @@ describe("JourneySample", () => {
     expect(screen.getByText(SAMPLE_DEBT.endLabel)).toBeTruthy();
   });
 
+  it("sets the card and loan beside an example £50 a month more, and no mortgage date", () => {
+    const { container } = render(<JourneySample stop="debt-and-borrowing" />);
+    const facts = Array.from(container.querySelectorAll("[data-graph-fact]")).map(
+      (fact) => fact.textContent,
+    );
+    // Worked in "compares the card and loan with an example £50 a month more" below.
+    expect(facts).toEqual([
+      "Estimated paid offJanuary 2030",
+      "With £50 a month moreMarch 2029£439 less interest",
+    ]);
+    expect(container.textContent).not.toMatch(/mortgage|fixed rate/i);
+  });
+
   it("draws the savings line in sky as prototype 11, its readout on the last month", () => {
     const { container } = render(<JourneySample stop="savings-and-pension" />);
     expect(container.querySelector("[data-drawn-chart]")?.getAttribute("class")).toContain(
@@ -161,10 +174,10 @@ describe("JourneySample", () => {
     const list = screen.getByRole("list", { name: "Example outgoings" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(SAMPLE_BUDGET.segments.length);
     expect(list.textContent).not.toContain("Left over");
-    // The homeowner sample: 21,000 / 2,060 = 10.19, stored 10.2, shown to the nearest half month
-    // as 10.
-    expect(SAMPLE_HOME.monthsOfCover).toBe(10.2);
-    expect(screen.getAllByText("10 months")).toHaveLength(2);
+    // The homeowner sample: 5,000 / (800 + 280 + 300 + 190) = 5,000 / 1,570 = 3.18, stored 3.2,
+    // shown to the nearest half month as 3.
+    expect(SAMPLE_HOME.monthsOfCover).toBe(3.2);
+    expect(screen.getAllByText("3 months")).toHaveLength(2);
   });
 
   describe("the budget bar", () => {
@@ -310,40 +323,68 @@ describe("sampleFiguresFor", () => {
   const renter = SAMPLE_HOUSEHOLDS.renter.fixture;
   const outgoing = renter.budget[1] as (typeof renter.budget)[number];
 
-  it("reads a renter's figures, with £0 cards and no debt for the accounts they do not have", () => {
+  it("reads a renter's figures, with £0 cards for the accounts they do not have", () => {
     const figures = sampleFiguresFor(renter);
-    // Current £1,850 + ISA £4,200 = £6,050 (the default basis leaves the student loan out);
-    // £2,382 in − £1,630 out = £752; £6,050 over essentials of £1,280 = 4.73, which the engine
-    // gives to one decimal place: 4.7 months.
-    expect(figures.home).toEqual({ netWorth: 6050, leftOverMonthly: 752, monthsOfCover: 4.7 });
-    expect(figures.accountCards.map((card) => card.amount)).toEqual([4200, 0, 0, 0, 0, 0]);
-    expect(figures.budget.comesIn).toBe(2382);
-    expect(figures.budget.leftOver).toBe(752);
-    // Rent first: 850 / 2,382 = 0.3568430; everything out: 1,630 / 2,382 = 0.6842989
-    expect(figures.budget.segments[0]?.share).toBeCloseTo(0.356843, 6);
-    expect(figures.budget.leftOverStart).toBeCloseTo(0.6842989, 6);
-    expect(figures.payslip.salary).toBe(38_000);
+    // Current £1,500 + ISA £8,500 + pension £31,000 − card £1,000 = £40,000 (the default basis
+    // leaves the student loan out); £2,235 in − £1,930 out = £305; £10,000 over essentials of
+    // £1,430 = 6.99, which the engine gives to one decimal place: 7 months.
+    expect(figures.home).toEqual({ netWorth: 40_000, leftOverMonthly: 305, monthsOfCover: 7 });
+    // Cash ISA, pension, no home, no mortgage, the card, no loan.
+    expect(figures.accountCards.map((card) => card.amount)).toEqual([8500, 31_000, 0, 0, 1000, 0]);
+    expect(figures.budget.comesIn).toBe(2235);
+    expect(figures.budget.leftOver).toBe(305);
+    // Rent first: 850 / 2,235 = 0.3803132; everything out: 1,930 / 2,235 = 0.8635347
+    expect(figures.budget.segments[0]?.share).toBeCloseTo(0.3803132, 6);
+    expect(figures.budget.leftOverStart).toBeCloseTo(0.8635347, 6);
+    expect(figures.payslip.salary).toBe(35_000);
     expect(figures.payslip.rows[2]?.label).toBe("Pension (5%)");
     // No "Cash saving" line, so only interest at 4.1% AER and the £1,200 August withdrawal:
-    // a month's rate r = 0.041 / 12. Worked back 11 months from £4,200, the withdrawal 8 months
-    // back from the start of the year: 4,200 / (1 + r)^11 + 1,200 / (1 + r)^8
-    // = 4,045.33 + 1,167.70 = £5,213.
+    // a month's rate r = 0.041 / 12. Worked back 11 months from £8,500, the withdrawal 8 months
+    // back from the start of the year: 8,500 / (1 + r)^11 + 1,200 / (1 + r)^8
+    // = 8,500 / 1.038232 + 1,200 / 1.027662 = 8,187.00 + 1,167.70 = £9,355.
     expect(figures.savings.saving).toBe(0);
-    expect(figures.savings.points[0]?.value).toBe(5213);
-    expect(figures.savings.points.at(-1)?.value).toBe(4200);
+    expect(figures.savings.points[0]?.value).toBe(9355);
+    expect(figures.savings.points.at(-1)?.value).toBe(8500);
     expect(figures.savings.points.at(-1)?.when).toBe("Nov");
-    // No card or loan: nothing to pay off, so the line starts and ends in November 2026.
+    // The card alone: £1,000 at 22.9% APR (r = 1.9083% a month), £40 a month.
+    //   Minimums: -ln(1 − 0.019083 × 1,000 / 40) / ln(1.019083) = 0.6483 / 0.018903 = 34.3, so
+    //   35 months: October 2029. After 34 months it owes 1,000 × 1.90161 − 40 × 0.90161 / 0.019083
+    //   = 11.74, so the last payment is 11.96: interest 34 × 40 + 11.96 − 1,000 = £371.96.
+    //   £90 a month: -ln(1 − 0.019083 × 1,000 / 90) / 0.018903 = 12.6, so 13 months: December
+    //   2027. After 12 months it owes 1,000 × 1.25462 − 90 × 0.25462 / 0.019083 = 53.77, last
+    //   payment 54.80: interest 12 × 90 + 54.80 − 1,000 = £134.80. 371.96 − 134.80 = £237.
     expect(figures.debt).toMatchObject({
-      start: 0,
-      monthly: 0,
+      start: 1000,
+      monthly: 40,
       startLabel: "November 2026",
-      endLabel: "November 2026",
-      fixedEndLabel: null,
+      endLabel: "October 2029",
+      extra: { monthly: 50, endLabel: "December 2027", interestLess: 237 },
     });
-    expect(figures.debt.points).toHaveLength(1);
   });
 
-  it("names an unnamed card, adds the loan, and reads the mortgage's fixed date", () => {
+  it("compares the card and loan with an example £50 a month more", () => {
+    // The mortgage sample: card £1,200 at 22.9% APR, £40 a month (r = 1.9083%); loan £4,800 at
+    // 6.9% APR, £150 a month (r = 0.575%).
+    // Minimums, £190 a month: the loan clears in -ln(1 − 0.00575 × 4,800 / 150) / ln(1.00575)
+    //   = 35.5, so 36 months (last payment 70.0: interest 35 × 150 + 70.0 − 4,800 = 520.0). Its
+    //   spare 80 and then the whole 190 go to the card, which owes about 326 after 36 months at
+    //   40, so it clears in month 38 (interest 36 × 40 + 80 + 190 + 62.2 − 1,200 = 572.2).
+    //   38 months after November 2026: January 2030. Interest 520.0 + 572.2 = £1,092.2.
+    // £50 more, £240 a month, to the card first at £90: -ln(1 − 0.019083 × 1,200 / 90) / 0.018903
+    //   = 15.5, so it clears in month 16 (interest 15 × 90 + 48.1 − 1,200 = 198.1); the loan, at
+    //   2,712.9 after month 16, takes 240 a month and clears 12 months later, month 28: March 2029
+    //   (interest 16 × 150 + 41.9 + 11 × 240 + 173.2 − 4,800 = 455.1). Interest 653.2.
+    // 1,092.2 − 653.2 = £439 less interest.
+    expect(SAMPLE_DEBT).toMatchObject({
+      start: 6000,
+      monthly: 190,
+      startLabel: "November 2026",
+      endLabel: "January 2030",
+      extra: { monthly: 50, endLabel: "March 2029", interestLess: 439 },
+    });
+  });
+
+  it("names an unnamed card and adds the loan, leaving the mortgage out of the payoff", () => {
     const figures = sampleFiguresFor({
       ...renter,
       profile: { ...renter.profile, annualSalary: null },
@@ -366,7 +407,6 @@ describe("sampleFiguresFor", () => {
     expect(figures.debt.points[0]?.value).toBe(1500);
     expect(figures.debt.points.at(-1)?.value).toBe(0);
     expect(figures.debt.endLabel).toBe(figures.debt.points.at(-1)?.when);
-    expect(figures.debt.fixedEndLabel).toBe("March 2029");
     expect(figures.accountCards.map((card) => card.amount)).toEqual([0, 0, 0, 90_000, 1000, 500]);
     // Nothing comes in: the one outgoing takes no share of the bar.
     expect(figures.budget.segments).toEqual([

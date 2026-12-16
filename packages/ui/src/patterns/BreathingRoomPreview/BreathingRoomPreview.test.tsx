@@ -8,17 +8,17 @@ import {
   formatBreathingRoomMonths,
 } from "./BreathingRoomPreview.wording";
 
-// Worked by hand from the persona fixtures (packages/finance-engine/src/picture/__fixtures__/personas):
-// renter (sam.ts): liquid cash 1,850 current + 4,200 cash ISA = 6,050; essentials 850 rent
-//   + 120 bills + 220 groceries + 90 travel = 1,280 a month; 6,050 / 1,280 = 4.73, stored as 4.7,
-//   shown to the nearest half month as 4.5.
-// homeowner (homeowner.ts): liquid cash 21,000; essentials 1,050 mortgage + 330 council tax and
-//   energy + 400 groceries = 1,780, plus the larger of the card and loan minimums (60 + 220 = 280)
-//   and the 280 debt budget row, so the 280 counts once: 2,060 a month; 21,000 / 2,060 = 10.19,
-//   stored as 10.2, shown as 10 months.
+// Worked by hand from the sample households (packages/finance-engine/src/sample-households/):
+// renter (renter.ts): liquid cash 1,500 current + 8,500 cash ISA = 10,000; essentials 850 rent
+//   + 260 bills + 280 groceries = 1,390, plus the 40 card minimum, which the 40 card payment row
+//   matches, so it counts once: 1,430 a month; 10,000 / 1,430 = 6.99, stored as 7, shown as 7.
+// homeowner (homeowner.ts): liquid cash 5,000; essentials 800 mortgage + 280 council tax and
+//   energy + 300 groceries = 1,380, plus the larger of the card and loan minimums (40 + 150 = 190)
+//   and the 190 debt budget row, so the 190 counts once: 1,570 a month; 5,000 / 1,570 = 3.18,
+//   stored as 3.2, shown to the nearest half month as 3.
 const EXPECTED = {
-  renter: { value: "About 4.5 months", essentials: "£1,280 a month", savings: "£6,050" },
-  homeowner: { value: "About 10 months", essentials: "£2,060 a month", savings: "£21,000" },
+  renter: { value: "About 7 months", essentials: "£1,430 a month", savings: "£10,000" },
+  homeowner: { value: "About 3 months", essentials: "£1,570 a month", savings: "£5,000" },
 } as const;
 
 describe("breathing room wording", () => {
@@ -71,11 +71,11 @@ describe("BreathingRoomPreview", () => {
       target: { value: "2000" },
     });
 
-    // 6,050 + 2,000 = 8,050; 8,050 / 1,280 = 6.29, stored 6.3, shown 6.5: 2 more than the shown
-    // 4.5.
-    expect(screen.getByTestId("test-br-savings").textContent).toBe("£8,050");
+    // 10,000 + 2,000 = 12,000; 12,000 / 1,430 = 8.39, stored 8.4, shown 8.5: 1.5 more than the
+    // shown 7.
+    expect(screen.getByTestId("test-br-savings").textContent).toBe("£12,000");
     expect(screen.getByTestId("test-br-delta").textContent).toBe(
-      "+2 months compared to saved figures",
+      "+1.5 months compared to saved figures",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
@@ -94,33 +94,33 @@ describe("BreathingRoomPreview modelling", () => {
   it("models a change to spending alone, and resets it", () => {
     render(<BreathingRoomPreview household="renter" id="test-br" />);
     fireEvent.change(spending(), { target: { value: "300" } });
-    // Essentials 1,280 + 300 = 1,580; 6,050 / 1,580 = 3.83, stored 3.8, shown 4; the saved 4.73
-    // is 4.7, shown 4.5, so 0.5 fewer.
-    expect(screen.getByTestId("test-br-essentials").textContent).toBe("£1,580 a month");
-    expect(delta()).toMatch(/^[-−]0\.5 months compared to saved figures$/);
+    // Essentials 1,430 + 300 = 1,730; 10,000 / 1,730 = 5.78, stored 5.8, shown 6; the saved 6.99
+    // is 7, shown 7, so 1 fewer.
+    expect(screen.getByTestId("test-br-essentials").textContent).toBe("£1,730 a month");
+    expect(delta()).toMatch(/^[-−]1 month compared to saved figures$/);
     fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
-    expect(screen.getByTestId("test-br-essentials").textContent).toBe("£1,280 a month");
+    expect(screen.getByTestId("test-br-essentials").textContent).toBe("£1,430 a month");
   });
 
   it("can lower spending by up to £500", () => {
     render(<BreathingRoomPreview household="renter" id="test-br" />);
     fireEvent.change(spending(), { target: { value: "-500" } });
-    // The difference is between the shown figures: saved 6,050 / 1,280 = 4.73, stored 4.7,
-    // shown 4.5. 1,280 - 500 = 780 a month; 6,050 / 780 = 7.76, stored 7.8, shown 8; 3.5 more.
-    expect(delta()).toBe("+3.5 months compared to saved figures");
+    // The difference is between the shown figures: saved 10,000 / 1,430 = 6.99, stored 7, shown
+    // 7. 1,430 - 500 = 930 a month; 10,000 / 930 = 10.75, stored 10.8, shown 11; 4 more.
+    expect(delta()).toBe("+4 months compared to saved figures");
   });
 
   it("says one month, not months, for a change of exactly one", () => {
     render(<BreathingRoomPreview household="renter" id="test-br" />);
-    fireEvent.change(savings(), { target: { value: "1300" } });
-    // 6,050 + 1,300 = 7,350; 7,350 / 1,280 = 5.74, stored 5.7, shown 5.5; 5.5 - 4.5 = 1 more.
+    fireEvent.change(savings(), { target: { value: "1500" } });
+    // 10,000 + 1,500 = 11,500; 11,500 / 1,430 = 8.04, stored 8, shown 8; 8 - 7 = 1 more.
     expect(delta()).toBe("+1 month compared to saved figures");
   });
 
   it("says there is no change when the change rounds to none", () => {
     render(<BreathingRoomPreview household="renter" id="test-br" />);
     fireEvent.change(savings(), { target: { value: "-50" } });
-    // 6,050 - 50 = 6,000; 6,000 / 1,280 = 4.69, stored 4.7, shown 4.5, the same as the saved.
+    // 10,000 - 50 = 9,950; 9,950 / 1,430 = 6.96, stored 7, shown 7, the same as the saved.
     expect(delta()).toBe("No change compared to saved figures");
   });
 });

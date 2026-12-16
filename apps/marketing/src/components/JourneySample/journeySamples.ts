@@ -49,6 +49,9 @@ export interface ChartPoint {
 
 const month = (annual: number | null | undefined) => (annual ?? 0) / 12;
 
+/** The example extra a month the debt sample compares against the minimum payments. */
+const EXTRA_MONTHLY = 50;
+
 /**
  * Every figure the journey's samples show for one sample household. A missing account reads as
  * £0, and a figure the engine does not know is null.
@@ -165,8 +168,8 @@ export function sampleFiguresFor(fixture: Fixture) {
 
   /**
    * The card and the loan at their minimum payments, through the engine's own payoff schedule
-   * (highest rate first; when the card clears, its payment moves to the loan). The mortgage is not
-   * in the payoff set, as in the app.
+   * (highest rate first; when one clears, its payment moves to the other), and the same debts with
+   * an example £50 a month more. The mortgage is not in the payoff set, as in the app.
    */
   const debt = (() => {
     const debts: Array<DebtItem> = [accounts.creditCard, accounts.loan].flatMap((a) =>
@@ -205,12 +208,26 @@ export function sampleFiguresFor(fixture: Fixture) {
       when: longMonthYear.format(p.date),
     }));
     const startLabel = longMonthYear.format(monthDate(NOW.year, NOW.month));
-    const last = result.schedule.at(-1);
-    const endLabel = last ? longMonthYear.format(ym(last.calendarDate)) : startLabel;
-    const fixedEnd = accounts.mortgage?.fixedRateEndDate;
-    // A fixed sample date, read as its year and month (no clock and no time zone involved).
-    const fixedEndLabel = fixedEnd ? longMonthYear.format(ym(fixedEnd)) : null;
-    return { start, monthly, points, startLabel, endLabel, fixedEndLabel };
+    const endOf = (schedule: typeof result.schedule) => {
+      const last = schedule.at(-1);
+      return last ? longMonthYear.format(ym(last.calendarDate)) : startLabel;
+    };
+    const endLabel = endOf(result.schedule);
+    /*
+     * The same debts with an example extra each month, through the same schedule, as a fact
+     * beside the plan: when they would be paid off and the estimated interest it takes off.
+     * Highest rate first and smallest balance first give the same schedule here (the card is
+     * both the smaller balance and the higher rate), so no order is compared.
+     */
+    const withExtra = calculateDebtSchedule(debts, EXTRA_MONTHLY, "AVALANCHE", {
+      referenceDate: monthDate(NOW.year, NOW.month),
+    });
+    const extra = {
+      monthly: EXTRA_MONTHLY,
+      endLabel: endOf(withExtra.schedule),
+      interestLess: Math.round(result.totalInterestPaidGbp - withExtra.totalInterestPaidGbp),
+    };
+    return { start, monthly, points, startLabel, endLabel, extra };
   })();
 
   return { home, homeSummary, accountCards, budget, payslip, savings, debt };
@@ -230,5 +247,8 @@ export const SAMPLE_BUDGET = FIGURES.budget;
 export const SAMPLE_PAYSLIP = FIGURES.payslip;
 /** Example cash savings for the 12 months to now, ending at the fixture's savings balance. */
 export const SAMPLE_SAVINGS = FIGURES.savings;
-/** The card and the loan at their minimum payments, through the engine's payoff schedule. */
+/**
+ * The card and the loan at their minimum payments, through the engine's payoff schedule, and with
+ * an example £50 a month more.
+ */
 export const SAMPLE_DEBT = FIGURES.debt;

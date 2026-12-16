@@ -479,7 +479,7 @@ test.describe("brand book", () => {
     expect(reducedCheck.chartOpacity).toBe("1");
     expect(reducedCheck.chartLen).toBeGreaterThan(100);
     expect(reducedCheck.chartHeight).toBeGreaterThan(20);
-    expect(reducedCheck.countText).toBe("£21,000");
+    expect(reducedCheck.countText).toBe("£5,000");
     expect(reducedCheck.gatherDisplay).toBe("none");
     expect(reducedCheck.tiltLightAttr).toBe("on");
     expect(reducedCheck.tiltTransform).toBe("none");
@@ -587,7 +587,7 @@ test.describe("brand book", () => {
     expect(printCheck.entranceOpacity.every((o) => o === "1")).toBe(true);
     expect(printCheck.chartOffset === "0px" || printCheck.chartDashArray === "none").toBe(true);
     expect(printCheck.gatherDisplay).toBe("none");
-    expect(printCheck.countText).toBe("£21,000");
+    expect(printCheck.countText).toBe("£5,000");
   });
 
   test("reduced motion media and custom video controls behave without covering posters", async ({

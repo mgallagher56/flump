@@ -1,6 +1,6 @@
-import { homeowner } from "./picture/__fixtures__/personas/homeowner.js";
-import { sam } from "./picture/__fixtures__/personas/sam.js";
 import type { PersonaFixture } from "./picture/__fixtures__/types.js";
+import { sampleHomeowner } from "./sample-households/homeowner.js";
+import { sampleRenter } from "./sample-households/renter.js";
 
 export type SampleHouseholdKey = "renter" | "homeowner";
 
@@ -18,26 +18,33 @@ export interface SampleHousehold {
 }
 
 /**
- * Static sample households for marketing previews and illustrative sandbox views.
+ * Static sample households for marketing previews and illustrative sandbox views. Their fixtures
+ * live in `sample-households/`, apart from the engine's test personas, so the sample figures can
+ * change without moving a test persona's hand-worked values.
  *
- * Renter: Sam, 29, renting in England with emergency savings and a Plan 2 student loan.
- * Homeowner: Homeowner with a repayment mortgage, savings, a workplace pension, a credit card and
- * a personal loan.
+ * Both earn GBP 35,000 in England and have the same net worth, GBP 40,000, made of different
+ * accounts (owner, 16 December 2026), so the renting and mortgage toggle compares housing only.
+ *
+ * Renter: renting, with a current account, a cash ISA, a pension, a credit card and a Plan 2
+ * student loan (left out of net worth by default).
+ * Homeowner: a repayment mortgage on a modest home, cash savings, a pension, a credit card and a
+ * personal loan.
  */
 export const SAMPLE_HOUSEHOLDS: Record<SampleHouseholdKey, SampleHousehold> = {
   renter: {
     key: "renter",
     label: "Renting",
-    description: "Sam, 29, renting in England with emergency savings and a student loan.",
-    fixture: sam,
-    pensionEmployerPercent: 3,
+    description:
+      "Renting in England on £35,000 a year, with savings, a pension, a card and a student loan.",
+    fixture: sampleRenter,
+    pensionEmployerPercent: 4,
   },
   homeowner: {
     key: "homeowner",
     label: "Paying a mortgage",
     description:
-      "Homeowner with a repayment mortgage, emergency savings, a pension, a card and a loan.",
-    fixture: homeowner,
+      "Paying a mortgage in England on £35,000 a year, with savings, a pension, a card and a loan.",
+    fixture: sampleHomeowner,
     pensionEmployerPercent: 4,
   },
 };

@@ -177,7 +177,7 @@ export function renderUiCardsSpecimen(): string {
         React.createElement(
           "p",
           { className: "ui-card-figure num" },
-          "£21,000",
+          "£5,000",
           React.createElement(
             "span",
             { className: "swatch-note", style: { display: "block", fontWeight: 400 } },
@@ -225,7 +225,7 @@ export function renderUiCardsSpecimen(): string {
         React.createElement(
           "p",
           { className: "ui-card-figure num" },
-          "£3,249 a month",
+          "£2,277 a month",
           React.createElement(
             "span",
             { className: "swatch-note", style: { display: "block", fontWeight: 400 } },

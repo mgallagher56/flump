@@ -167,13 +167,22 @@ const step = (testId: string) => {
 
 const input = () => screen.getByLabelText("New balance");
 
+/** Confirms accounts with No change until the given step (0 is the first account). */
+const confirmUntil = (index: number) => {
+  for (let i = 0; i < index; i++) {
+    fireEvent.click(screen.getByTestId("t-no-change"));
+  }
+};
+
 describe("CheckInPreview steps", () => {
   const renter = checkInAccountsFor("renter");
   const owner = checkInAccountsFor("homeowner");
   const [first, second, third] = renter;
-  if (!first || !second || !third) {
+  const last = renter.at(-1);
+  if (!first || !second || !third || !last) {
     throw new Error("renter fixture needs three accounts");
   }
+  const lastIndex = renter.length - 1;
 
   it("shows no Back button on the first account", () => {
     render(<CheckInPreview household="renter" id="t" />);
@@ -193,8 +202,8 @@ describe("CheckInPreview steps", () => {
     render(<CheckInPreview household="renter" id="t" />);
     fireEvent.change(screen.getByLabelText("New balance"), { target: { value: "1234" } });
     fireEvent.click(screen.getByTestId("t-update"));
-    fireEvent.click(screen.getByTestId("t-no-change"));
-    fireEvent.click(screen.getByTestId("t-no-change"));
+    // The update moved on to the second account; confirm the rest to reach the summary.
+    confirmUntil(renter.length - 1);
     expect(screen.getByText(`${gbp(1234)} (updated)`)).toBeDefined();
   });
 
@@ -240,8 +249,7 @@ describe("CheckInPreview steps", () => {
 
   it("starts again without the message after stepping through", () => {
     render(<CheckInPreview household="renter" id="t" />);
-    fireEvent.click(screen.getByTestId("t-no-change"));
-    fireEvent.click(screen.getByTestId("t-no-change"));
+    confirmUntil(lastIndex);
     fireEvent.change(screen.getByLabelText("New balance"), { target: { value: "" } });
     fireEvent.click(screen.getByTestId("t-update"));
     expect(screen.getByText(CHECK_IN_EMPTY_BALANCE_ERROR)).toBeDefined();
@@ -255,8 +263,7 @@ describe("CheckInPreview steps", () => {
     render(<CheckInPreview household="renter" id="t" />);
     fireEvent.change(screen.getByLabelText("New balance"), { target: { value: "1234" } });
     fireEvent.click(screen.getByTestId("t-update"));
-    fireEvent.click(screen.getByTestId("t-no-change"));
-    fireEvent.click(screen.getByTestId("t-no-change"));
+    confirmUntil(renter.length - 1);
     fireEvent.click(screen.getByTestId("t-reset"));
     // The first field shows the saved balance again, not the typed 1234.
     expect(screen.getByLabelText<HTMLInputElement>("New balance").value).not.toMatch(/1,?234/);
@@ -290,6 +297,10 @@ describe("CheckInPreview steps", () => {
       step("t-no-change");
       step("t-no-change");
       expect(status()).toBe(`Confirmed ${second.name}. Showing ${third.name}.`);
+      for (let i = 2; i < lastIndex; i++) {
+        step("t-no-change");
+      }
+      expect(status()).toMatch(new RegExp(`Showing ${last.name}\\.$`));
       step("t-no-change");
       expect(status()).toBe("All accounts checked in.");
       step("t-reset");

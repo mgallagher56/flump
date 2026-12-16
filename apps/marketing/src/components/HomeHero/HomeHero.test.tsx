@@ -767,33 +767,77 @@ describe("heroFiguresFor", () => {
 
   it("reads a renter's figures, with £0 or blank for the accounts they do not have", () => {
     expect(heroFiguresFor(renter)).toEqual({
-      // Cash ISA £4,200 at 4.1% AER
-      savings: "£4,200",
+      // Cash ISA £8,500 at 4.1% AER (the current account is not a Saving account)
+      savings: "£8,500",
       savingsRate: "4.1% AER",
-      // £38,000 / 12 = £3,166.67, shown to the pound: £3,167
-      salary: "£38,000",
-      grossMonthly: "£3,167",
-      netMonthly: "£2,382",
-      comesIn: "£2,382",
-      // 850 + 120 + 220 + 90 + 150 + 200 = £1,630 out; 2,382 − 1,630 = £752 left
-      goesOut: "£1,630",
-      leftOver: "£752",
-      // No mortgage, pension, card, home or loan: £0, with no rate and no fixed date.
+      // £35,000 / 12 = £2,916.67, shown to the pound: £2,917
+      salary: "£35,000",
+      grossMonthly: "£2,917",
+      netMonthly: "£2,235",
+      comesIn: "£2,235",
+      // 850 + 260 + 280 + 40 + 200 + 300 = £1,930 out; 2,235 − 1,930 = £305 left
+      goesOut: "£1,930",
+      leftOver: "£305",
+      // No mortgage, home or loan: £0, with no rate and no fixed date.
       mortgage: "£0",
       mortgageRate: "",
       fixedUntil: "",
-      pension: "£0",
-      card: "£0",
-      cardRate: " APR",
-      cardMonthly: "£0",
+      pension: "£31,000",
+      card: "£1,000",
+      cardRate: "22.9% APR",
+      cardMonthly: "£40",
       home: "£0",
       loan: "£0",
-      // Current £1,850 + ISA £4,200 = £6,050 (the default basis leaves the student loan out)
-      netWorth: "£6,050",
-      leftOverMonthly: "£752",
-      // £6,050 over essentials 850 + 120 + 220 + 90 = £1,280 a month: 4.73, stored 4.7, shown to the nearest half as about 4.5 months
-      breathingRoom: "About 4.5 months",
+      // Current £1,500 + ISA £8,500 + pension £31,000 − card £1,000 = £40,000 (the default
+      // basis leaves the £38,000 student loan out)
+      netWorth: "£40,000",
+      leftOverMonthly: "£305",
+      // £10,000 over essentials 850 + 260 + 280 + 40 = £1,430 a month: 6.99, stored 7, shown as
+      // about 7 months
+      breathingRoom: "About 7 months",
     });
+  });
+
+  it("reads the hero's own household, the mortgage sample", () => {
+    expect(HERO_FIGURES).toEqual({
+      savings: "£5,000",
+      savingsRate: "3.5% AER",
+      salary: "£35,000",
+      // £35,000 / 12 = £2,916.67
+      grossMonthly: "£2,917",
+      // 35,000 − 1,750 pension − 4,136 income tax − 1,794.40 NI = 27,319.60 a year / 12
+      netMonthly: "£2,277",
+      comesIn: "£2,277",
+      // 800 + 280 + 300 + 190 + 150 + 250 = £1,970 out; 2,277 − 1,970 = £307 left
+      goesOut: "£1,970",
+      leftOver: "£307",
+      mortgage: "£155,000",
+      mortgageRate: "4.19%",
+      fixedUntil: "September 2028",
+      pension: "£21,000",
+      card: "£1,200",
+      cardRate: "22.9% APR",
+      cardMonthly: "£40",
+      home: "£175,000",
+      loan: "£4,800",
+      // 5,000 + 21,000 + 175,000 − 155,000 − 1,200 − 4,800 = £40,000, the renter's figure too
+      netWorth: "£40,000",
+      leftOverMonthly: "£307",
+      // £5,000 over essentials 800 + 280 + 300 + 190 = £1,570 a month: 3.18, stored 3.2, shown to
+      // the nearest half as about 3 months
+      breathingRoom: "About 3 months",
+    });
+  });
+
+  it("names the home estimate and the loan that net worth also counts, beyond the six rows", () => {
+    renderHero();
+    // The six rows show cash, pension, salary, budget, mortgage and card; net worth also counts
+    // the £175,000 home and the £4,800 loan.
+    expect(
+      screen.getByText(
+        "Example household. Net worth also counts a £175,000 home estimate and a £4,800 loan.",
+      ),
+    ).toBeDefined();
   });
 
   it("leaves out what the engine cannot know, and reads a year-only fixed date as January", () => {
