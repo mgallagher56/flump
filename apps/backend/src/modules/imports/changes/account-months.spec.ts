@@ -1,9 +1,19 @@
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { StagedChange } from "../../../entities/import-batch.entity";
+import type { JsonObject, StagedChange } from "../../../entities/import-batch.entity";
 import { caught } from "../../../testing/caught";
-import { ACCOUNT_CHANGE_MONTHS_CAP, MAX_ACCOUNT_CHANGE_MONTHS } from "../imports.types";
-import { accountMonths, assertAccountMonthsBound, monthScalingAccountIds } from "./account-months";
+import {
+  ACCOUNT_CHANGE_MONTHS_CAP,
+  ACCOUNT_CHANGES_CAP,
+  MAX_ACCOUNT_CHANGE_MONTHS,
+  MAX_ACCOUNT_CHANGES,
+} from "../imports.types";
+import {
+  accountMonths,
+  assertAccountCapsBeforeChecks,
+  assertAccountMonthsBound,
+  monthScalingAccountIds,
+} from "./account-months";
 
 const OWNER_ID = "owner-account-months";
 const A = "11111111-1111-4111-8111-111111111111";
@@ -89,7 +99,7 @@ describe("assertAccountMonthsBound", () => {
     // 100 accounts x 120 months = 12,000.
     expect(MAX_ACCOUNT_CHANGE_MONTHS).toBe(12_000);
     expect(ACCOUNT_CHANGE_MONTHS_CAP).toBe(
-      "These account changes cover more than 12,000 months of balance history. Split them into smaller change sets",
+      "These account type changes and deletes cover more than 12,000 months of balance history. Split them into smaller change sets",
     );
   });
 
@@ -110,6 +120,67 @@ describe("assertAccountMonthsBound", () => {
   it("never reads for a set of cheap edits, whatever their accounts hold", async () => {
     const { m, query } = manager(1_000_000);
     await assertAccountMonthsBound(m, OWNER_ID, [retype("same", A, "Loan", "Loan")]);
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
+/** An account edit of a staging call, as sent. */
+const sentEdit = (targetId: string, fields: JsonObject) => ({
+  kind: "account",
+  action: "edit",
+  targetId,
+  fields,
+});
+/** An account delete of a staging call, as sent. */
+const sentDelete = (targetId: string) => ({ kind: "account", action: "delete", targetId });
+
+describe("assertAccountCapsBeforeChecks", () => {
+  it("counts the staged and sent account rows together against the count cap, reading nothing", async () => {
+    const { m, query } = manager(0);
+    const staged = Array.from({ length: 60 }, (_, i) => remove(`d${i}`, A));
+    const sent = Array.from({ length: MAX_ACCOUNT_CHANGES - 59 }, () =>
+      sentEdit(B, { interestRate: 1 }),
+    );
+    const error = await caught(
+      assertAccountCapsBeforeChecks(m, OWNER_ID, staged, sent),
+      BadRequestException,
+    );
+    expect(error.message).toBe(ACCOUNT_CHANGES_CAP);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("reads once: the staged month-scaling accounts and sent deletes by id, sent types by pair", async () => {
+    const { m, query } = manager(12_000);
+    await assertAccountCapsBeforeChecks(
+      m,
+      OWNER_ID,
+      [retype("t", A, "Saving", "Loan"), retype("same", B, "Loan", "Loan")],
+      [
+        sentDelete(C.toUpperCase()),
+        sentEdit(B, { type: "Saving" }),
+        sentEdit(C, { interestRate: 2 }),
+        // Not an id: no account can match, so it is not read.
+        sentDelete("not-an-id"),
+        { kind: "balance", action: "delete", targetId: "42" },
+      ],
+    );
+    expect(query).toHaveBeenCalledTimes(1);
+    // The user, the ids counted whatever their type, and the sent types the read compares.
+    expect(query.mock.calls[0]?.[1]).toEqual([OWNER_ID, [A, C], [B], ["Saving"]]);
+  });
+
+  it("refuses one month over the bound", async () => {
+    const { m } = manager(MAX_ACCOUNT_CHANGE_MONTHS + 1);
+    const error = await caught(
+      assertAccountCapsBeforeChecks(m, OWNER_ID, [], [sentDelete(A)]),
+      BadRequestException,
+    );
+    expect(error.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
+  });
+
+  it("never reads for rows that send no type and delete nothing", async () => {
+    const { m, query } = manager(1_000_000);
+    await assertAccountCapsBeforeChecks(m, OWNER_ID, [], [sentEdit(A, { interestRate: 1 })]);
     expect(query).not.toHaveBeenCalled();
   });
 });

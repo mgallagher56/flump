@@ -180,8 +180,8 @@ describe("stage_changes", () => {
     expect(stage?.description).toContain(
       "Of those 5,000 changes, at most 100 can be account edits and deletes.",
     );
-    // And the months bound of the type changes and deletes (the server's "These account changes
-    // cover more than 12,000 months of balance history").
+    // And the months bound of the type changes and deletes (the server's "These account type
+    // changes and deletes cover more than 12,000 months of balance history").
     expect(MAX_ACCOUNT_CHANGE_MONTHS).toBe(12_000);
     expect(stage?.description).toContain(
       "The account type changes and deletes in one batch can cover at most 12,000 months of balance history between them, each account counted once. Other account edits do not count.",
@@ -552,7 +552,7 @@ describe("stage_changes", () => {
     ).rejects.toMatchObject({
       code: "LIMIT_EXCEEDED",
       message:
-        "These account changes cover more than 12,000 months of balance history. Split them into smaller change sets.",
+        "These account type changes and deletes cover more than 12,000 months of balance history. Split them into smaller change sets.",
     });
     expect(imports.batches.get(first.batchId)?.changes.size).toBe(3);
   });

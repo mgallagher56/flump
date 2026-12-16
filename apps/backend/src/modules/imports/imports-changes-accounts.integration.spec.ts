@@ -128,6 +128,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     afterEach(async () => {
       vi.unstubAllEnvs();
+      vi.restoreAllMocks();
       if (ds?.isInitialized) {
         await ds.destroy();
       }
@@ -1824,10 +1825,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const b = await withMonths("B", 6000);
         const c = await withMonths("C", 1);
         const d = await withMonths("D", 6000);
+        const e = await withMonths("E", 6000);
         const typeA = edit("ta", a, { type: "Loan" });
         const typeB = edit("tb", b, { type: "Loan" });
         // An interest rate edit reads no month, so D's 6,000 do not count.
         const rateD = edit("rd", d, { interestRate: 3 });
+        // Nor does an edit that sends the type E has now: it re-signs nothing.
+        const keepE = edit("ke", e, { type: "Saving", interestRate: 1 });
+        // The caps refuse before any row is checked: no account edit is tried in a savepoint.
+        const tried = vi.spyOn(accountHandler, "checkFields");
         const deleteC: StagedRow = {
           ref: "dc",
           kind: "account",
@@ -1849,14 +1855,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         expect(over.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
         expect(over.message).toBe(
-          "These account changes cover more than 12,000 months of balance history. Split them into smaller change sets",
+          "These account type changes and deletes cover more than 12,000 months of balance history. Split them into smaller change sets",
         );
+        expect(tried).not.toHaveBeenCalled();
         expect(await batches()).toEqual([]);
 
-        // 6,000 + 6,000 = 12,000, at the bound, with the cheap edit: staged.
-        const first = await stage("months-first", [typeA, typeB, rateD], now);
+        // 6,000 + 6,000 = 12,000, at the bound, with the cheap edits: staged.
+        const first = await stage("months-first", [typeA, typeB, rateD, keepE], now);
         expect(first.changeErrors).toEqual([]);
-        expect(first.rows).toBe(3);
+        expect(first.rows).toBe(4);
+        expect(tried).toHaveBeenCalledTimes(4);
+        tried.mockClear();
 
         // The delete of C's one month in a later chunk passes the bound: refused, and the change
         // set keeps its three rows.
@@ -1869,7 +1878,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           BadRequestException,
         );
         expect(later.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
-        expect(await batches()).toEqual([{ status: "staged", rows: 3 }]);
+        expect(tried).not.toHaveBeenCalled();
+        expect(await batches()).toEqual([{ status: "staged", rows: 4 }]);
 
         // A month recorded on A since staging puts the set at 12,001: the commit refuses it with
         // the same message before anything is saved.
@@ -1879,7 +1889,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           BadRequestException,
         );
         expect(late.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
-        expect(await batches()).toEqual([{ status: "staged", rows: 3 }]);
+        expect(await batches()).toEqual([{ status: "staged", rows: 4 }]);
         expect(must(await account(a.id)).type).toBe("Saving");
         expect(must(await account(b.id)).type).toBe("Saving");
         expect(must(await account(d.id)).interestRate).toBeNull();
@@ -1897,6 +1907,47 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(must(await account(b.id)).type).toBe("Saving");
         expect(await negative(b.id)).toBe(0);
         expect(must(await account(d.id)).interestRate).toBeNull();
+      },
+    );
+
+    it(
+      "undoes a type change of a 6,001-month account with mixed signs to every month exactly",
+      { timeout: 60_000 },
+      async () => {
+        // No database rule caps an account's months (the unique key is account, year and month,
+        // and no CHECK bounds the year); only the app's writers keep to January 2000 on. So more
+        // than a delete's undo keeps (6,000, ACCOUNT_UNDO_LIMITS) is reachable, and a type change
+        // of it is under the months bound: its undo must keep every month it re-signed.
+        const now = new Date();
+        const months = 6001;
+        const row = await insertAccount(OWNER_ID, { name: "Long current", type: "Current" });
+        // Overdrawn every third month, so the re-sign flips some months and leaves others.
+        await ds.query(
+          `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+           SELECT $1, $2::varchar, 1500 + n / 12, 1 + n % 12,
+                  CASE WHEN n % 3 = 0 THEN -(n % 997 + 0.01) ELSE n % 991 + 0.5 END,
+                  make_date(1500 + n / 12, 1 + n % 12, 1), 'manual'
+             FROM generate_series(0, $3::int - 1) AS n`,
+          [row.id, OWNER_ID, months],
+        );
+        const current = must(await account(row.id), "account");
+        const before = (await details(row.id)).map((d) => [d.id, d.value]);
+        expect(before).toHaveLength(months);
+        const flipped = before.filter(([, value]) => Number(value) > 0).length;
+        expect(flipped).toBe(4000);
+
+        const staged = await stage("long-retype", [edit("t", current, { type: "Loan" })], now);
+        expect(staged.changeErrors).toEqual([]);
+        await svc.commit(OWNER_ID, staged.batchId, { rows: ["t"] }, now);
+        expect(must(await account(row.id)).type).toBe("Loan");
+        expect(await negative(row.id)).toBe(months);
+
+        const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+        const restored = must(await account(row.id), "account");
+        expect(restored.type).toBe("Current");
+        expect(restored.balance).toBe(current.balance);
+        expect((await details(row.id)).map((d) => [d.id, d.value])).toEqual(before);
       },
     );
 

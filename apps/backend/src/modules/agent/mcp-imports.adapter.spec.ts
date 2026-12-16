@@ -653,7 +653,7 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     const error = await caught(adapter.stageChanges(STAGER, changes([ADD])), FlumpToolError);
     expect(error.code).toBe("LIMIT_EXCEEDED");
     expect(error.message).toBe(
-      "These account changes cover more than 12,000 months of balance history. Split them into smaller change sets.",
+      "These account type changes and deletes cover more than 12,000 months of balance history. Split them into smaller change sets.",
     );
     expect(error.init.hint).toBe(
       "Put some of the account type changes and deletes in another change set.",

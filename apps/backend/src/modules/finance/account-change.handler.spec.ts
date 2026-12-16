@@ -1,3 +1,4 @@
+import { MAX_ACCOUNT_CHANGE_MONTHS } from "@flump/api-contract";
 import type { UpdateAccountChangeRequest } from "@flump/api-contract";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -80,6 +81,19 @@ describe("accountHandler.checkFields: the agent's own rules, in memory", () => {
   });
 });
 
+/** A type change's re-sign of `months` months, as applyEdit records it. */
+const resignOf = (months: number) => ({
+  balanceBefore: "500.00",
+  balanceAfter: "-500.00",
+  details: Array.from({ length: months }, (_, i) => ({
+    id: i + 1,
+    value: "500.00",
+    version: "2026-12-16 10:00:00.000001+00",
+  })),
+});
+const saver = { type: "Saving", interestRate: null };
+const loan = { type: "Loan", interestRate: null };
+
 describe("accountHandler.editSnapshot", () => {
   it("keeps the fields the edit changed with what the write cleared, and nothing else", () => {
     const prior = {
@@ -105,6 +119,29 @@ describe("accountHandler.editSnapshot", () => {
     expect(accountHandler.editSnapshot(prior, { interestRate: 6.2 })).toEqual({
       interestRate: null,
     });
+  });
+
+  it("keeps a type change's re-sign of every month up to the months bound", () => {
+    expect(MAX_ACCOUNT_CHANGE_MONTHS).toBe(12_000);
+    const resign = resignOf(MAX_ACCOUNT_CHANGE_MONTHS);
+    const snapshot = accountHandler.editSnapshot(saver, { type: "Loan" }, { after: loan, resign });
+    expect(snapshot).toEqual({ type: "Saving", resign });
+  });
+
+  it("fails rather than drop a re-sign it cannot keep, so the commit saves nothing", () => {
+    // One month over the bound: a month recorded between the commit's check and the edit's lock.
+    const resign = resignOf(MAX_ACCOUNT_CHANGE_MONTHS + 1);
+    expect(() =>
+      accountHandler.editSnapshot(saver, { type: "Loan" }, { after: loan, resign }),
+    ).toThrow("An account type change's undo does not fit its snapshot; nothing is saved");
+    // A malformed one fails the same way.
+    expect(() =>
+      accountHandler.editSnapshot(
+        saver,
+        { type: "Loan" },
+        { after: loan, resign: { details: [] } },
+      ),
+    ).toThrow("An account type change's undo does not fit its snapshot; nothing is saved");
   });
 });
 

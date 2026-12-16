@@ -39,20 +39,23 @@ export const ACCOUNT_CHANGES_CAP = `At most ${MAX_ACCOUNT_CHANGES} account edits
  * account (owner, 16 Dec 2026). Only the changes whose work grows with the account's months count:
  * a delete (its undo keeps every month and puts each back) and an edit that changes the type (it
  * reads every month, re-signs them, and its undo puts each back). Other edits read no month.
- * Checked at staging and again at commit, before anything is written, like MAX_ACCOUNT_CHANGES.
+ * Checked at staging, with MAX_ACCOUNT_CHANGES, before any row is checked (the checks dry-run each
+ * type change, re-signing its history), and again at commit, before anything is written.
  * Set at the level MAX_ACCOUNT_CHANGES was measured at, 100 accounts of 120 months, so the cost no
  * longer grows with longer histories. Measured on local Postgres 16 only (CHANGE_SET_BENCH=1,
  * imports-changes-scale.integration.spec.ts, three runs, on a machine where the 100 x 120 case
  * of MAX_ACCOUNT_CHANGES ran 1.1 to 1.3 s), with the rest of the 5,000 as balance adds: at the
  * bound, 100 type changes of 120 months committed in 1.2 to 1.4 s, 20 of 600 in 0.8 to 0.9 s and
  * 2 of 6,000 in 0.7 s; deletes in 1.0 to 1.1 s, 0.6 s and 0.5 s. The undos were quicker. So the
- * worst case left is the most accounts, which MAX_ACCOUNT_CHANGES bounds. The figure lives in the
- * api contract, so the account handler (finance) reads the same one.
+ * worst case left is the most accounts, which MAX_ACCOUNT_CHANGES bounds. A staging call over the
+ * bound, 100 type changes of 600 months, took 1.3 to 1.8 s before it was refused when the bound was
+ * checked after the rows, and 14 to 15 ms in 7 queries now (three runs each). The figure lives in
+ * the api contract, so the account handler (finance) reads the same one.
  */
 export { MAX_ACCOUNT_CHANGE_MONTHS };
 /** The refusal of account changes over MAX_ACCOUNT_CHANGE_MONTHS; the MCP adapter maps it to LIMIT_EXCEEDED. */
 export const ACCOUNT_CHANGE_MONTHS_CAP =
-  `These account changes cover more than ${MAX_ACCOUNT_CHANGE_MONTHS.toLocaleString("en-GB")} ` +
+  `These account type changes and deletes cover more than ${MAX_ACCOUNT_CHANGE_MONTHS.toLocaleString("en-GB")} ` +
   "months of balance history. Split them into smaller change sets";
 export const MAX_IMPORT_ACCOUNTS = 200;
 export const MAX_OPEN_BATCHES = 3;
