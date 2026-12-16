@@ -109,7 +109,7 @@ export const introTourRecipe = sva({
       height: "2",
       borderRadius: "full",
       backgroundColor: "border.subtle",
-      "&[data-current]": { width: "6", backgroundColor: "primary.solid" },
+      "&[data-current]": { width: "6", backgroundColor: "primary" },
       _motionSafe: {
         transitionProperty: "width, background-color",
         transitionDuration: "base",

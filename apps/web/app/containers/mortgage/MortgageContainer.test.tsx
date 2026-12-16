@@ -672,21 +672,55 @@ describe("<MortgageContainer />", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    test("no landlord intro with the switch off, nor with no buy to let", () => {
+    test("no landlord intro with the switch off, even while the page holds buy to let", () => {
       loaderData = {
         ...loaded(),
         accounts: [...loaded().accounts, ...btlAccounts()],
         userProfile: { introsSeen: ["mortgage"], enabledPages: ["accounts", "mortgage"] },
       };
-      const { unmount } = customRender(<MortgageContainer />);
+      customRender(<MortgageContainer />);
       expect(screen.queryByRole("dialog")).toBeNull();
-      unmount();
+    });
+
+    test("the landlord intro shows with the switch on and no buy to let yet, and opens adding one", async () => {
+      const fetchSpy = okFetch();
       loaderData = {
         ...loaded(),
         userProfile: { introsSeen: ["mortgage"], enabledPages: ["mortgage", "landlord"] },
       };
       customRender(<MortgageContainer />);
-      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(
+        screen.getByRole("dialog", { name: "New to you: Landlord and buy to let" }),
+      ).toBeDefined();
+      fireEvent.click(screen.getByTestId("section-intro-action"));
+      const form = screen.getByTestId("add-account-form");
+      expect(form.getAttribute("data-type")).toBe("Mortgage");
+      expect(form.getAttribute("data-subtype")).toBe("rental");
+      // The page stays on the home it holds: no buy to let tab to land on yet.
+      expect(screen.queryByRole("tablist", { name: "Property type" })).toBeNull();
+      await waitFor(() =>
+        expect(profileBodies(fetchSpy)).toEqual([
+          JSON.stringify({ introsSeen: ["mortgage", "landlord"] }),
+        ]),
+      );
+    });
+
+    test("one sheet at a time: after the mortgage intro's action opens adding, the landlord intro waits", async () => {
+      const fetchSpy = okFetch();
+      loaderData = {
+        ...loaded(),
+        userProfile: { introsSeen: [], enabledPages: ["mortgage", "landlord"] },
+      };
+      customRender(<MortgageContainer />);
+      expect(
+        screen.getByRole("dialog", { name: "New to you: Property and mortgage" }),
+      ).toBeDefined();
+      fireEvent.click(screen.getByTestId("section-intro-action"));
+      expect(screen.getByTestId("add-account-form").getAttribute("data-subtype")).toBe("home");
+      expect(screen.queryByRole("dialog", { name: /New to you/ })).toBeNull();
+      await waitFor(() =>
+        expect(profileBodies(fetchSpy)).toEqual([JSON.stringify({ introsSeen: ["mortgage"] })]),
+      );
     });
   });
 

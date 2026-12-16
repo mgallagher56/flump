@@ -12,7 +12,8 @@ import { sectionIntroRecipe } from "./SectionIntro.styles";
 export interface SectionIntroProps {
   /**
    * The sections this page introduces, in order: the first one due shows, and the next once that
-   * one is closed (the Mortgage page: mortgage, then landlord while it holds buy to let).
+   * one is closed (the Mortgage page: mortgage, then landlord). After an action, which opens its
+   * own sheet, the rest wait for the next visit, so only one sheet is open at a time.
    */
   sections: ReadonlyArray<SectionSwitchKey>;
   /** The profile's `enabledPages`: an intro shows only while its switch is on. */
@@ -41,9 +42,10 @@ export const SectionIntro: FC<SectionIntroProps> = ({
   const classes = sectionIntroRecipe();
   // Closed here: the saved list catches up when the profile reloads.
   const [closed, setClosed] = useState<ReadonlyArray<SectionSwitchKey>>([]);
+  const [acted, setActed] = useState(false);
   const seen = new Set<string>([...(introsSeen ?? []), ...closed]);
   const due = sections.find((key) => isPageEnabled(enabledPages, key) && !seen.has(key));
-  if (!due) {
+  if (!due || acted) {
     return null;
   }
   const copy = SECTION_INTRO_COPY[due];
@@ -77,7 +79,12 @@ export const SectionIntro: FC<SectionIntroProps> = ({
           <Button
             data-testid="section-intro-action"
             id="section-intro-action"
-            onClick={() => close(() => onAction(due))}
+            onClick={() =>
+              close(() => {
+                setActed(true);
+                onAction(due);
+              })
+            }
             type="button"
           >
             {copy.action}

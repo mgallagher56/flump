@@ -2,6 +2,7 @@ import { SECTION_SWITCH_KEYS, TOUR_AREA_KEYS } from "@flump/api-contract";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { IntroTour, tourScreens } from "./IntroTour";
+import { introTourRecipe } from "./IntroTour.styles";
 
 const renderTour = (props: Partial<Parameters<typeof IntroTour>[0]> = {}) => {
   const onSkip = vi.fn();
@@ -102,5 +103,13 @@ describe("<IntroTour />", () => {
   it("shows a refused save above the buttons", () => {
     renderTour({ initialScreen: 6, error: "We could not save that change." });
     expect(screen.getByRole("alert").textContent).toContain("We could not save that change.");
+  });
+});
+
+describe("tour styles", () => {
+  it("fills the current step dot with primary, the graphic fill token, not the button fill", () => {
+    expect(JSON.stringify(introTourRecipe.raw().dot)).toContain(
+      `"&[data-current]":{"width":"6","backgroundColor":"primary"}`,
+    );
   });
 });
