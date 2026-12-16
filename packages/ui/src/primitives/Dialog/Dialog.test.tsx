@@ -165,6 +165,29 @@ describe("Dialog primitive", () => {
     expect(document.querySelectorAll("[data-radix-focus-guard]").length).toBeGreaterThan(0);
   });
 
+  it("starts focus on the control initialFocus names, else on the first control", () => {
+    const { unmount } = render(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title="T"
+        initialFocus={() => document.getElementById("second")}
+      >
+        <button type="button">first</button>
+        <input id="second" aria-label="second" />
+      </Dialog>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "second" }));
+    unmount();
+    render(
+      <Dialog open onOpenChange={() => {}} title="T" initialFocus={() => null}>
+        <input id="second" aria-label="second" />
+      </Dialog>,
+    );
+    expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "second" }));
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+  });
+
   it("returns focus to the previously focused element on close", async () => {
     render(<ReturnHarness />);
     const opener = screen.getByRole("button", { name: "open" });

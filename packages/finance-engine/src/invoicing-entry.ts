@@ -52,6 +52,7 @@ export {
   WORK_LOG_ALL_CLIENTS,
   WORK_LOG_NO_CLIENT,
   workLogClientKey,
+  workLogClientFilterValue,
   type WorkLogClientChoices,
   type WorkLogNarrowing,
   workLogShownSelection,

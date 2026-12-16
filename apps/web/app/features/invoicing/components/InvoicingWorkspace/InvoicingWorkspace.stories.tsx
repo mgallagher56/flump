@@ -158,7 +158,7 @@ export const LogWorkDialog: Story = {
     const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
       name: "Log billable work",
     });
-    await expect(within(dialog).getByLabelText("Work description")).toBeInTheDocument();
+    await expect(within(dialog).getByLabelText("Work description")).toHaveFocus();
     await expect(
       within(dialog).getByText("For your own records. Invoices show the work description only."),
     ).toBeInTheDocument();
@@ -178,6 +178,21 @@ export const CreateInvoiceDialog: Story = {
     await userEvent.click(within(dialog).getByLabelText("Design system token audit"));
     await userEvent.type(within(dialog).getByLabelText("VAT rate (%)"), "20");
     await expect(within(dialog).getByText("VAT (20%)")).toBeInTheDocument();
+  },
+};
+
+/** Delete asks first (UX D1): nothing is sent until the confirm is accepted. */
+export const DeleteWorkEntry: Story = {
+  args: { ...baseArgs, onDeleteWorkLog: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Delete Design system token audit" }));
+    const confirm = within(canvasElement.ownerDocument.body).getByRole("alertdialog", {
+      name: "Delete Design system token audit?",
+    });
+    await expect(args.onDeleteWorkLog).not.toHaveBeenCalled();
+    await userEvent.click(within(confirm).getByRole("button", { name: "Delete work entry" }));
+    await expect(args.onDeleteWorkLog).toHaveBeenCalledTimes(1);
   },
 };
 

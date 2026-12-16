@@ -11,7 +11,7 @@ import type {
 } from "@flump/finance-engine/invoicing";
 import { formatDate } from "@flump/format";
 import { useMemo } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import {
   hoursText,
   deleteEntryLabel,
@@ -23,6 +23,7 @@ import {
 } from "../../copy/invoicing";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { pressedStyle } from "../Button/Button.styles";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { FormField } from "../FormField/FormField";
@@ -204,7 +205,8 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={editEntryLabel(entry.description)}
-                style={styles.iconAction}
+                android_ripple={{ color: theme.colors["surface.subtle"] }}
+                style={({ pressed }) => [styles.iconAction, pressedStyle(pressed, Platform.OS)]}
                 testID={`${testID}-edit-${entry.id}`}
                 onPress={() => onEdit(entry)}
               >
@@ -214,11 +216,12 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={deleteEntryLabel(entry.description)}
-                  style={styles.iconAction}
+                  android_ripple={{ color: theme.colors["surface.subtle"] }}
+                  style={({ pressed }) => [styles.iconAction, pressedStyle(pressed, Platform.OS)]}
                   testID={`${testID}-delete-${entry.id}`}
                   onPress={() => onDelete(entry)}
                 >
-                  <Icon name="trash-2" size="sm" color="primary" />
+                  <Icon name="trash-2" size="sm" color="danger" />
                 </Pressable>
               ) : null}
             </View>

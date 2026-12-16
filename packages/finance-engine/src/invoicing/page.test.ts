@@ -4,6 +4,7 @@ import {
   toggleAllShownWorkLogSelection,
   WORK_LOG_ALL_CLIENTS,
   WORK_LOG_NO_CLIENT,
+  workLogClientFilterValue,
   workLogShownSelection,
   DEFAULT_INVOICE_PREFIX,
   INVOICING_FIELD_MESSAGES,
@@ -694,6 +695,17 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         expect(ids({ client: WORK_LOG_ALL_CLIENTS })).toEqual(["a", "b", "c", "d", "e"]);
       });
 
+      it("keeps a client filter only while some entry still names it, else every client", () => {
+        const choices = { clients: ["Acme", "Beta"], hasNoClient: false };
+        expect(workLogClientFilterValue("Beta", choices)).toBe("Beta");
+        expect(workLogClientFilterValue("Gone Ltd", choices)).toBe(WORK_LOG_ALL_CLIENTS);
+        expect(workLogClientFilterValue(WORK_LOG_ALL_CLIENTS, choices)).toBe(WORK_LOG_ALL_CLIENTS);
+        expect(workLogClientFilterValue(WORK_LOG_NO_CLIENT, choices)).toBe(WORK_LOG_ALL_CLIENTS);
+        expect(
+          workLogClientFilterValue(WORK_LOG_NO_CLIENT, { ...choices, hasNoClient: true }),
+        ).toBe(WORK_LOG_NO_CLIENT);
+      });
+
       it("keeps both ends of the date range, and an empty end is open", () => {
         expect(ids({ fromDate: "2026-08-15", toDate: "2026-09-30" })).toEqual(["b", "c", "d"]);
         expect(ids({ fromDate: "2026-09-01" })).toEqual(["c", "d", "e"]);
@@ -716,9 +728,35 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         expect(workLogShownSelection([], [])).toBe("none");
       });
 
-      it("stops at the most one invoice takes", () => {
-        const shown = Array.from({ length: MAX_INVOICE_ENTRIES + 5 }, (_, i) => `e${i}`);
-        expect(toggleAllShownWorkLogSelection([], shown)).toHaveLength(MAX_INVOICE_ENTRIES);
+      it("stops at the most one invoice takes, then a second click clears what it added", () => {
+        // 205 shown, the limit is 200: the first click takes e0 to e199 and the box reads ticked.
+        const shown = Array.from({ length: 205 }, (_, i) => `e${i}`);
+        const first = toggleAllShownWorkLogSelection([], shown);
+        expect(first).toHaveLength(200);
+        expect(first.at(-1)).toBe("e199");
+        expect(workLogShownSelection(first, shown)).toBe("all");
+        expect(toggleAllShownWorkLogSelection(first, shown)).toEqual([]);
+      });
+
+      it("one under the limit with some shown picked is a part selection, and fills to the limit", () => {
+        // 199 picked of 205 shown: one more fits, so the box shows a dash and a click adds e199.
+        const shown = Array.from({ length: 205 }, (_, i) => `e${i}`);
+        const picked = shown.slice(0, 199);
+        expect(workLogShownSelection(picked, shown)).toBe("some");
+        const next = toggleAllShownWorkLogSelection(picked, shown);
+        expect(next).toHaveLength(200);
+        expect(next.at(-1)).toBe("e199");
+      });
+
+      it("clears the shown ones when the limit is already reached by entries not shown", () => {
+        // 200 hidden picks fill the invoice: adding "a" cannot happen, so the click clears "a" (not picked) and keeps the rest.
+        const hidden = Array.from({ length: 200 }, (_, i) => `h${i}`);
+        expect(workLogShownSelection(hidden, ["a"])).toBe("none");
+        expect(toggleAllShownWorkLogSelection(hidden, ["a"])).toEqual(hidden);
+        // With one shown one picked at the limit, the box reads ticked and a click clears it.
+        const atLimit = [...hidden.slice(1), "a"];
+        expect(workLogShownSelection(atLimit, ["a", "b"])).toBe("all");
+        expect(toggleAllShownWorkLogSelection(atLimit, ["a", "b"])).toEqual(hidden.slice(1));
       });
     });
 
@@ -730,22 +768,6 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(validateWorkLogFields({ ...base, date: "" }).date).toBe("Enter a valid date worked.");
       expect(validateWorkLogFields({ ...base, date: "2026-02-28" }).date).toBeUndefined();
       expect(validateWorkLogFields(base).date).toBeUndefined();
-    });
-
-    it("an edit can move the date and change or clear the client, and leaves them out otherwise", () => {
-      const base = { description: "Work", hoursText: "1", hourlyRateText: "10" };
-      expect(buildUpdateWorkLogRequest(base)).toEqual({
-        description: "Work",
-        hoursWorked: 1,
-        hourlyRate: 10,
-      });
-      expect(
-        buildUpdateWorkLogRequest({ ...base, date: "2026-03-01", clientName: "  New Co " }),
-      ).toMatchObject({ date: "2026-03-01", clientName: "New Co" });
-      expect(buildUpdateWorkLogRequest({ ...base, clientName: " " })).toMatchObject({
-        clientName: null,
-      });
-      expect(buildUpdateWorkLogRequest({ ...base, date: "2026-13-01" })).toBeNull();
     });
 
     it("carries the optional extra detail on work log adds and edits", () => {

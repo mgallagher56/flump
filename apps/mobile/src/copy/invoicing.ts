@@ -77,8 +77,6 @@ export const WORK_LOG_FORM = {
     "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
   /** Mobile only: edit sheet heading. */
   editTitle: "Edit work entry",
-  /** Mobile only: invalid date line. */
-  dateInvalid: "Enter a valid date worked.",
   /**
    * Mobile only: the server definitely refused (409/400, never raw server text), or an edit or
    * delete was held back for want of If-Match; either way the lists were read again.
