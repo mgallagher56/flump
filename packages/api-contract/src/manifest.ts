@@ -34,6 +34,7 @@ import {
   FeatureListResponse,
   FeatureReviewDto,
   FeatureReviewParams,
+  PublicFeatureListResponse,
   SetFeatureStateRequest,
 } from "./domains/features.js";
 import type { FeatureKey } from "./domains/features.js";
@@ -1441,6 +1442,19 @@ export const routes = {
       ownership: "none",
       group: "profile",
       response: FeatureListResponse,
+    }),
+    /**
+     * The areas on for everyone, read with no sign-in (the marketing site). Area keys only, no
+     * user data; cached briefly by the backend and by any cache in between.
+     */
+    publicList: defineRoute({
+      id: "features.publicList",
+      method: "GET",
+      path: "features/public",
+      auth: "public",
+      ownership: "none",
+      group: "profile",
+      response: PublicFeatureListResponse,
     }),
     /**
      * The owner's rollout page. Admin only (`BETA_ADMIN_USER_IDS`); everyone else gets the 404 of
