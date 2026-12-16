@@ -60,6 +60,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Currency and country](#currency-and-country)                                                                                            | fact   | preferences | Not checked                               |
 | [Who is signed in](#sign-in-identity)                                                                                                    | fact   | preferences | Not checked                               |
 | [Sign-in email address](#sign-in-email)                                                                                                  | fact   | preferences | Not checked                               |
+| [Billing Stripe customer id](#billing-customer)                                                                                          | fact   | preferences | Holds                                     |
+| [Flump Plus entitlement grants](#plus-entitlement)                                                                                       | fact   | preferences | Holds                                     |
 | [Net worth today](#net-worth)                                                                                                            | figure | accounts    | Holds                                     |
 | [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Holds                                     |
 | [Where your money is held each month, by group and share](#holdings-over-time)                                                           | figure | accounts    | Holds                                     |
@@ -1842,6 +1844,48 @@ Read by:
 - Verdict: Not checked. Findings: none. Links: none.
 - Source of truth: `the WorkOS user's email, read by WorkOSIdentityAdapter.getUserEmail` in `apps/backend/src/identity/identity.adapter.ts`
 - Note: Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- none
+
+Read by:
+
+- none
+
+### Billing Stripe customer id
+
+<a id="billing-customer"></a>
+
+- Id: `billing-customer` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `billing_customers.stripe_customer_id` in `apps/backend/src/entities/billing-customer.entity.ts`
+- Note: Added by Flump Plus PR A. Maps one user id to its Stripe customer id; removed on account deletion and queued in stripe_customer_deletions for outbox Stripe deletion.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- none
+
+Read by:
+
+- none
+
+### Flump Plus entitlement grants
+
+<a id="plus-entitlement"></a>
+
+- Id: `plus-entitlement` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `entitlement_grants (source, plan, provider_ref, status, current_period_end, ended_reason)` in `apps/backend/src/entities/entitlement-grant.entity.ts`
+- Note: Added by Flump Plus PR A. One grant row per provider subscription or payment; computeEntitlement computes active Plus status, end time, and source from these rows.
 
 Other stores:
 

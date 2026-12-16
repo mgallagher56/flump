@@ -4523,3 +4523,19 @@ Measured with `bunx stryker run --mutate "src/features/env-ceilings.ts,src/featu
 | ---- | ------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
 | L15  | StringLiteral `"Stryker was here!"` (the `?? ""`) | Equivalent | With the list unset, any one junk entry still matches no real user id, so nobody is allowed through the list either way. |
 | L15  | MethodExpression (`.filter(Boolean)` dropped)     | Equivalent | An empty entry can only match an empty user id, and `userId &&` already refuses that before the list is read.            |
+
+## Flump Plus billing (16 December 2026)
+
+Measured with `stryker run --force --mutate "src/billing/entitlements.ts,src/billing/plan-windows.ts,src/billing/plan.service.ts,src/billing/billing.config.ts"` in `apps/backend` (230 mutants: 226 killed, 4 survived, 98.26%). `billing.config.ts` and `entitlements.ts` have no surviving fault.
+
+#### `src/billing/plan-windows.ts`
+
+| Line | Fault                                                | Class      | Reason                                                                                                 |
+| ---- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| L46  | StringLiteral `""` (`padStart(2, "0")` on `lastDay`) | Equivalent | Calendar month lengths (`lastDay`) are always 28 to 31 (already two digits), so `padStart` is a no-op. |
+
+#### `src/billing/plan.service.ts`
+
+| Line            | Fault                                                 | Class             | Reason                                                                |
+| --------------- | ----------------------------------------------------- | ----------------- | --------------------------------------------------------------------- |
+| L69; L132; L171 | StringLiteral `""` (`billing.*` telemetry span names) | Not worth killing | Observability span names only; query SQL, parameters and checks hold. |
