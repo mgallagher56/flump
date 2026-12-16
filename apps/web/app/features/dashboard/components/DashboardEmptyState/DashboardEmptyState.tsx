@@ -8,13 +8,22 @@ export interface DashboardEmptyStateProps {
   reason: "setup" | "hidden";
   /** Opens "Choose what shows here". Used by the `hidden` reason. */
   onChooseWidgets?: () => void;
+  /**
+   * Whether Accounts is open to this person (rollout flags). While it is not, the next action is
+   * the budget instead, so the button never leads to a page that is not there yet.
+   */
+  accountsOpen?: boolean;
 }
 
 /**
  * Shown when the section grid would be empty. One button, always a next action. No illustration:
  * the page icon in the header is the one in view.
  */
-export const DashboardEmptyState: FC<DashboardEmptyStateProps> = ({ reason, onChooseWidgets }) => (
+export const DashboardEmptyState: FC<DashboardEmptyStateProps> = ({
+  reason,
+  onChooseWidgets,
+  accountsOpen = true,
+}) => (
   <div className={emptyStateSlot()}>
     {reason === "hidden" ? (
       <EmptyState
@@ -31,10 +40,18 @@ export const DashboardEmptyState: FC<DashboardEmptyStateProps> = ({ reason, onCh
       <EmptyState
         action={
           <Button asChild size="sm">
-            <Link to="/app/accounts">Add an account</Link>
+            {accountsOpen ? (
+              <Link to="/app/accounts">Add an account</Link>
+            ) : (
+              <Link to="/app/budget">Add your budget</Link>
+            )}
           </Button>
         }
-        description="Add an account or your budget. Each section appears here once it has your figures."
+        description={
+          accountsOpen
+            ? "Add an account or your budget. Each section appears here once it has your figures."
+            : "Add your budget. Each section appears here once it has your figures."
+        }
         id="dashboard-empty-state"
         title="Nothing to show yet"
       />

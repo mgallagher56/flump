@@ -252,7 +252,7 @@ Mapped pages: 77 | Sections: 511 | Excluded routes: 24
 ### onboarding: Set up Flump
 
 - Route: `/app/onboarding` (auth: `required`, file: `apps/web/app/routes/app.onboarding.tsx`)
-- Purpose: Enter initial income, housing, savings, pension, and debt details in a four-step guided setup (income, housing, savings and debts, review), starting from a salary carried over from a public calculator when there is one, see which sections will be switched on, or save and exit to continue later.
+- Purpose: Enter initial income, housing, savings, pension, and debt details in a four-step guided setup (income, housing, savings and debts, review), starting from a salary carried over from a public calculator when there is one, see which sections will be switched on, or save and exit to continue later. Answers for an area not open yet (rollout flags) are not asked or saved, and a step with none left is skipped.
 
 | Section             | Component                                                                           | Facts read                                                                                                                                                                                             | Figures                    |
 | ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |

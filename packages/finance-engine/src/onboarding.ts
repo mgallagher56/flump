@@ -125,15 +125,82 @@ export function stepHasEntries(id: StepId | undefined, values: OnboardingValues)
 }
 
 /**
+ * The rollout areas an onboarding answer feeds: the area whose page shows what Finish saves from it
+ * (an account row, a budget entry or a profile figure). Names match the rollout flag keys in
+ * `@flump/api-contract` (`FeatureKey`); answers not listed (income, age, region) serve every area.
+ */
+export type OnboardingArea = "budget" | "mortgage" | "savings" | "pension" | "debt";
+
+const FIELD_AREA: Partial<Record<keyof OnboardingValues, OnboardingArea>> = {
+  housingStatus: "budget",
+  monthlyHousingCost: "budget",
+  monthlyOtherOutgoings: "budget",
+  propertyValue: "mortgage",
+  mortgageBalance: "mortgage",
+  cashSavings: "savings",
+  pensionPot: "pension",
+  pensionPercent: "pension",
+  isSalarySacrifice: "pension",
+  unsecuredDebt: "debt",
+};
+
+/** Whether onboarding asks for an answer: always, unless the area it feeds is not open yet. */
+export function isOnboardingFieldShown(
+  field: keyof OnboardingValues,
+  isAreaOn: (area: OnboardingArea) => boolean,
+): boolean {
+  const area = FIELD_AREA[field];
+  return area === undefined || isAreaOn(area);
+}
+
+/**
+ * The steps onboarding shows, in order. An optional step is left out when none of its answers'
+ * areas is open (rollout flags): it would only save rows that no page could show yet.
+ */
+export function onboardingSteps(isAreaOn: (area: OnboardingArea) => boolean): Array<StepId> {
+  return STEP_IDS.filter((id) => {
+    const fields = STEP_FIELDS[id];
+    return fields === undefined || fields.some((field) => isOnboardingFieldShown(field, isAreaOn));
+  });
+}
+
+/**
+ * The answers with those for areas not open set back to unanswered, so a saved draft or seeded
+ * figure for a closed area is neither shown on the review nor saved by Finish.
+ */
+export function withoutClosedAreaAnswers(
+  values: OnboardingValues,
+  isAreaOn: (area: OnboardingArea) => boolean,
+): OnboardingValues {
+  const keep = <K extends keyof typeof FIELD_AREA>(field: K): OnboardingValues[K] | null =>
+    isOnboardingFieldShown(field, isAreaOn) ? values[field] : null;
+  return {
+    ...values,
+    housingStatus: keep("housingStatus"),
+    monthlyHousingCost: keep("monthlyHousingCost"),
+    monthlyOtherOutgoings: keep("monthlyOtherOutgoings"),
+    propertyValue: keep("propertyValue"),
+    mortgageBalance: keep("mortgageBalance"),
+    cashSavings: keep("cashSavings"),
+    pensionPot: keep("pensionPot"),
+    pensionPercent: keep("pensionPercent"),
+    isSalarySacrifice: keep("isSalarySacrifice"),
+    unsecuredDebt: keep("unsecuredDebt"),
+  };
+}
+
+/**
  * Stepper overrides from what the user actually did, so a skipped or never-visited step is never
  * shown as complete. Steps after the current one with no outcome keep the stepper default.
+ * `steps` is the steps shown (all of them unless an area is not open yet).
  */
 export function stepperStates(
   outcomes: Partial<Record<StepId, StepOutcome>>,
   current: number,
+  steps: ReadonlyArray<StepId> = STEP_IDS,
 ): Partial<Record<StepId, StepOutcome>> {
   const states: Partial<Record<StepId, StepOutcome>> = {};
-  for (const [index, id] of STEP_IDS.entries()) {
+  for (const [index, id] of steps.entries()) {
     if (index + 1 === current) {
       continue;
     }

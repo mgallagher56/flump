@@ -167,6 +167,12 @@ const heroValue = (netWorth: number) => {
  * 17 Nov 2026), with one notice at their foot when a card shows an estimate. Every figure is a saved fact or
  * labelled as an estimate, and none repeats.
  */
+/** The net worth hero's prompt before any account is saved (the phone app says the same). */
+export const HERO_EMPTY_PROMPT = "Add an account to see your net worth.";
+/** The same while Accounts is not open to this person yet (rollout flags): no way in to offer. */
+export const HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED =
+  "Your net worth shows here once accounts open in Flump.";
+
 export const HomeDashboard: FC<HomeDashboardProps> = ({
   checklistProps,
   checkIn = null,
@@ -484,11 +490,14 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         <HeroFigure
           aside={trendAside}
           emptyAction={
-            <Button asChild size="sm" variant="ghost">
-              <Link to="/app/accounts">Add an account</Link>
-            </Button>
+            // No way in while Accounts is not open yet (rollout flags).
+            accountsListOn ? (
+              <Button asChild size="sm" variant="ghost">
+                <Link to="/app/accounts">Add an account</Link>
+              </Button>
+            ) : undefined
           }
-          emptyPrompt="Add an account to see your net worth."
+          emptyPrompt={accountsListOn ? HERO_EMPTY_PROMPT : HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED}
           label={heroLabel}
           value={netWorth === null ? null : heroValue(netWorth)}
           working={netWorth !== null ? (netWorthWorking ?? undefined) : undefined}
@@ -588,6 +597,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       >
         {cards.length === 0 ? (
           <DashboardEmptyState
+            accountsOpen={accountsListOn}
             reason={anyShown ? "setup" : "hidden"}
             onChooseWidgets={() => setPanelOpen(true)}
           />

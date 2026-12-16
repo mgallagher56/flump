@@ -23,7 +23,11 @@ import {
   OWED_CAPTION,
   PENSION_CAPTION,
 } from "./components/DashboardKpiStrip/DashboardKpiStrip";
-import { HERO_LABEL, HERO_LABEL_WITH_HOME } from "./components/HomeDashboard/HomeDashboard";
+import {
+  HERO_EMPTY_PROMPT,
+  HERO_LABEL,
+  HERO_LABEL_WITH_HOME,
+} from "./components/HomeDashboard/HomeDashboard";
 import {
   barLine,
   missedLine,
@@ -91,7 +95,7 @@ describe("the mobile Home hero says what web's Home says", () => {
       new URL("./components/HomeDashboard/HomeDashboard.tsx", import.meta.url),
       "utf8",
     );
-    expect(dashboard).toContain(`emptyPrompt="${HOME.emptyPrompt}"`);
+    expect(HOME.emptyPrompt).toBe(HERO_EMPTY_PROMPT);
     expect(dashboard).toContain(`>${HOME.addAccount}</Link>`);
   });
 

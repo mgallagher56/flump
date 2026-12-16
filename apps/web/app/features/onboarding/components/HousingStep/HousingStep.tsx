@@ -37,6 +37,8 @@ export interface HousingStepProps {
   onBack: () => void;
   onNext: () => void;
   onSkip: () => void;
+  /** Whether to ask for an answer (its rollout area is open). Every answer by default. */
+  isShown?: (field: keyof OnboardingValues) => boolean;
   focusOnMount?: boolean;
   /** The live take-home figure, passed through to the step frame. */
   summary?: ReactNode;
@@ -49,12 +51,15 @@ export const HousingStep: FC<HousingStepProps> = ({
   onBack,
   onNext,
   onSkip,
+  isShown = () => true,
   focusOnMount,
   summary,
 }) => {
   const classes = housingStepRecipe();
   const status = values.housingStatus;
-  const costField = status ? COST_FIELD[status] : undefined;
+  const costField = status && isShown("monthlyHousingCost") ? COST_FIELD[status] : undefined;
+  // The home's value and mortgage feed Mortgage; they wait while that area is not open.
+  const asksHome = ownsHome(status) && isShown("propertyValue");
   return (
     <StepFrame
       description="Your regular costs show what is left over each month and your breathing room."
@@ -66,19 +71,21 @@ export const HousingStep: FC<HousingStepProps> = ({
       onSkip={onSkip}
       title={STEP_LABELS.housing}
     >
-      <RadioCardGroup
-        id="onboarding-housing"
-        legend="Your housing"
-        name="onboarding-housing"
-        onValueChange={(next) => {
-          const housing = optionValue(HOUSING_OPTIONS, next);
-          if (housing) {
-            setHousingStatus(housing);
-          }
-        }}
-        options={HOUSING_OPTIONS}
-        value={status ?? ""}
-      />
+      {isShown("housingStatus") ? (
+        <RadioCardGroup
+          id="onboarding-housing"
+          legend="Your housing"
+          name="onboarding-housing"
+          onValueChange={(next) => {
+            const housing = optionValue(HOUSING_OPTIONS, next);
+            if (housing) {
+              setHousingStatus(housing);
+            }
+          }}
+          options={HOUSING_OPTIONS}
+          value={status ?? ""}
+        />
+      ) : null}
 
       {costField ? (
         <FormField hint={costField.hint} id="baseline-housing-cost" label={costField.label}>
@@ -94,7 +101,7 @@ export const HousingStep: FC<HousingStepProps> = ({
         </FormField>
       ) : null}
 
-      {ownsHome(status) ? (
+      {asksHome ? (
         <div className={classes.pair}>
           <FormField id="baseline-property-val" label="What your home is worth">
             {(field) => (
@@ -124,28 +131,30 @@ export const HousingStep: FC<HousingStepProps> = ({
       ) : null}
 
       {/* Onboarding asks no share, so the equity is the whole home's. */}
-      {ownsHome(status) ? (
+      {asksHome ? (
         <HomeEquityLine
           homeValue={values.propertyValue}
           mortgageBalance={status === "mortgage" ? values.mortgageBalance : null}
         />
       ) : null}
 
-      <FormField
-        hint="A ballpark figure is fine. You can split it into budget categories later."
-        id="baseline-other-outgoings"
-        label="Other monthly spending (bills, food, travel, subscriptions)"
-      >
-        {(field) => (
-          <CurrencyInput
-            {...controlProps(field)}
-            min={0}
-            onValueChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
-            placeholder="For example, 1,100"
-            value={values.monthlyOtherOutgoings}
-          />
-        )}
-      </FormField>
+      {isShown("monthlyOtherOutgoings") ? (
+        <FormField
+          hint="A ballpark figure is fine. You can split it into budget categories later."
+          id="baseline-other-outgoings"
+          label="Other monthly spending (bills, food, travel, subscriptions)"
+        >
+          {(field) => (
+            <CurrencyInput
+              {...controlProps(field)}
+              min={0}
+              onValueChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
+              placeholder="For example, 1,100"
+              value={values.monthlyOtherOutgoings}
+            />
+          )}
+        </FormField>
+      ) : null}
     </StepFrame>
   );
 };

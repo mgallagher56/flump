@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { MISSING_GROSS_ERROR, MISSING_REGION_ERROR } from "../IncomeStep/IncomeStep";
 import { OnboardingFlow } from "./OnboardingFlow";
 import { onboardingFlowRecipe } from "./OnboardingFlow.styles";
@@ -270,5 +271,28 @@ describe("<OnboardingFlow />", () => {
     expect(orbLayer).not.toBe(panel);
     expect(picture).not.toBeNull();
     expect(orbLayer?.contains(picture as Node)).toBe(false);
+  });
+
+  it("leaves out the steps and answers for areas not open yet (early access: Pay and Budget)", () => {
+    render(
+      <RolloutFeaturesContext.Provider value={["pay", "budget"]}>
+        <OnboardingFlow savedProfile={{ housingStatus: "mortgage", monthlyHousingCost: 900 }} />
+      </RolloutFeaturesContext.Provider>,
+    );
+    const labels = Array.from(
+      screen.getByRole("list", { name: /setup progress/i }).querySelectorAll("[data-step-label]"),
+    ).map((el) => el.textContent?.replace(/^Step \d of \d: /, ""));
+    expect(labels).toEqual(["Income", "Housing", "Review"]);
+    fireEvent.click(stepButton(/Step 2 of 3: Housing/));
+    // Budget's answers stay; the home's value and the mortgage wait for Mortgage.
+    expect(screen.getByLabelText("Monthly mortgage payment")).toBeDefined();
+    expect(screen.queryByLabelText("What your home is worth")).toBeNull();
+    expect(screen.queryByLabelText("Mortgage left to pay")).toBeNull();
+    fireEvent.click(stepButton(/Step 3 of 3: Review/));
+    const review = screen.getByTestId("onboarding-finish-summary");
+    expect(within(review).queryByRole("heading", { name: "Savings and debt" })).toBeNull();
+    expect(within(review).queryByText("What your home is worth")).toBeNull();
+    fireEvent.click(within(review).getByRole("button", { name: /Edit Housing/ }));
+    expect(screen.getByLabelText("Monthly mortgage payment")).toBeDefined();
   });
 });

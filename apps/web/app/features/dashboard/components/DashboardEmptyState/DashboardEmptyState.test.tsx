@@ -21,6 +21,18 @@ describe("<DashboardEmptyState />", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
+  it("offers the budget instead while Accounts is not open", () => {
+    render(
+      <MemoryRouter>
+        <DashboardEmptyState accountsOpen={false} reason="setup" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Add your budget" }).getAttribute("href")).toBe(
+      "/app/budget",
+    );
+    expect(screen.queryByRole("link", { name: "Add an account" })).toBeNull();
+  });
+
   it("offers to reopen the checklist when every section is hidden", () => {
     const onChooseWidgets = vi.fn();
     render(
