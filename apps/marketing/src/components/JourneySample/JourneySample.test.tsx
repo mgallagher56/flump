@@ -6,7 +6,7 @@ import { chart } from "../DrawnLineChart/DrawnLineChart.styles";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { panel } from "../Payslip/Payslip.styles";
 import { JourneySample } from "./JourneySample";
-import { barLeftOver, graphFigure, swatch, tone } from "./JourneySample.styles";
+import { barLeftOver, barSegment, graphFigure, row, swatch, tone } from "./JourneySample.styles";
 import {
   formatGbp,
   formatGbpHundreds,
@@ -63,6 +63,13 @@ const STOPS: Array<[JourneyStopKey, string]> = [
   ["debt-and-borrowing", "debt"],
   ["picture", "picture"],
 ];
+
+/** The colour a budget category paints in: its own data-tone rule, or the tone's neutral base. */
+const toneColour = (category: string) => {
+  const own = tone.split(" ").find((cls) => cls.startsWith(`[&[data-tone="${category}"]]:c_`));
+  const base = tone.split(" ").find((cls) => cls.startsWith("c_"));
+  return (own ?? base ?? "").replace(/^.*c_/, "");
+};
 
 describe("JourneySample", () => {
   it.each(STOPS)(
@@ -169,9 +176,21 @@ describe("JourneySample", () => {
       // Six outgoings, six different colours (the owner could not tell six mint shades apart): five
       // named categories, and leisure, which takes the neutral colour every other category takes.
       expect(tones).toEqual(["housing", "bills", "food", "savings", "leisure", "debt"]);
-      expect(tone).not.toContain("leisure");
-      expect(tone).toContain("chart.series8");
-      expect(tone).toContain("chart.debt");
+      const colours = tones.map((name) => toneColour(name ?? ""));
+      expect(colours).toEqual([
+        "chart.series1",
+        "chart.series7",
+        "chart.series2",
+        "chart.series6",
+        "chart.series8",
+        "chart.debt",
+      ]);
+      expect(new Set(colours).size).toBe(SAMPLE_BUDGET.segments.length);
+      // Every part paints in its tone.
+      for (const rect of container.querySelectorAll("[data-bar-segment]")) {
+        expect(rect.getAttribute("class")).toBe(`${tone} ${barSegment}`);
+      }
+      expect(barSegment).toContain("fill_currentColor");
       // Never violet or rose (MC1), never a status colour (MK6), never the old mint shades.
       expect(`${tone} ${container.innerHTML}`).not.toMatch(
         /series4|series5|accentPurple|status\.|colors\.primary\}/,
@@ -188,10 +207,16 @@ describe("JourneySample", () => {
       const left = htmlElement(container.querySelector("[data-budget-left-row]"));
       expect(left.textContent).toBe(`Left over${formatGbp(SAMPLE_BUDGET.leftOver)}`);
       expect(left.firstElementChild?.getAttribute("data-tone")).toBe("leftOver");
-      // A neutral outline, never the mint that housing takes.
-      expect(swatch).toContain("border.strong");
+      // Its own dashed key: no tone colour, a neutral outline, never the mint that housing takes.
+      expect(left.firstElementChild?.getAttribute("class")).toBe(swatch);
+      expect(swatch).toContain('[&[data-tone="leftOver"]]:bd-c_border.strong');
+      expect(swatch).toContain('[&[data-tone="leftOver"]]:border-style_dashed');
       expect(container.querySelector("[data-bar-left]")?.getAttribute("class")).toBe(barLeftOver);
-      expect(barLeftOver).toContain("border.strong");
+      expect(barLeftOver).toContain("stk_border.strong");
+      // Pointing elsewhere steps the parts back, and lights the row: the styles behind the flags.
+      expect(barSegment).toContain("[&[data-dim]]:fill-opacity_0.3");
+      expect(barLeftOver).toContain("[&[data-dim]]:stk-op_0.3");
+      expect(row).toContain("[&[data-active]]:bg-c_surface.subtle");
     });
 
     it("renders still on the server: no readout and nothing lit", () => {
