@@ -1042,6 +1042,25 @@ describe("HttpMcpHandler responses and limiter wiring", () => {
       413,
       "payload_too_large",
     );
+
+    const { AuthorizationError } = await import("../auth/token-verifier.js");
+    const plusLimiter = spyLimiter();
+    const plusRes = await new HttpMcpHandler({
+      dataProvider: dp,
+      failedAuthLimiter: plusLimiter.limiter,
+      tokenStore: {
+        findTokenByHash: async () => {
+          throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
+        },
+      },
+    }).handleWebRequest(post());
+    expect(plusRes.status).toBe(403);
+    expect(await plusRes.json()).toEqual({
+      code: "plus_required",
+      error: "plus_required",
+      message: "Flump Plus is needed to use Connect AI.",
+    });
+    expect(plusLimiter.forgive).toHaveBeenCalledTimes(1);
   });
 
   it("web: keys the failed-attempt limiter on the trimmed rightmost forwarded address", async () => {
