@@ -1,0 +1,13 @@
+id: plus-return
+app: web
+route: /app/plus/return
+title: Confirming your payment
+auth: required
+purpose: Where Stripe Checkout sends people back. Reads the Flump Plus entitlement every 2 seconds for up to 30 seconds, then says they have Flump Plus, or calmly that the payment can take a few minutes and they can check Settings later. Belongs to the rollout flag plus.
+route_file: apps/web/app/routes/app.plus.return.tsx
+
+sections:
+  - id: confirming
+    component: apps/web/app/features/plus/components/PlusReturn/PlusReturn.tsx
+    facts_read:
+      - plus-entitlement

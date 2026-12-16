@@ -15,6 +15,9 @@ describe("areaOfPath", () => {
     ["/app/invoicing", "workLog"],
     ["/tools/stamp-duty", "calculators"],
     ["/household/join/abc", "household"],
+    ["/app/plus", "plus"],
+    ["/app/plus/return", "plus"],
+    ["/app/plus/return.data", "plus"],
   ])("%s belongs to %s", (path, area) => {
     expect(areaOfPath(path)).toBe(area);
   });
@@ -26,6 +29,7 @@ describe("areaOfPath", () => {
     "/app/profile",
     "/app/onboarding",
     "/app/budgeting",
+    "/app/plusses",
   ])("%s belongs to no area", (path) => {
     expect(areaOfPath(path)).toBeUndefined();
   });

@@ -27,6 +27,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/tax(\/|$)/, "selfAssessment"],
   [/^\/app\/invoicing(\/|$)/, "workLog"],
   [/^\/app\/imports(\/|$)/, "imports"],
+  [/^\/app\/plus(\/|$)/, "plus"],
   [/^\/tools(\/|$)/, "calculators"],
   [/^\/household\/join(\/|$)/, "household"],
 ];

@@ -1,0 +1,80 @@
+// @vitest-environment node
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+const backendFetch =
+  vi.fn<(endpoint: string, opts?: { accessToken?: string }) => Promise<object>>();
+vi.mock("~/services/backend-client.server", () => ({
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
+}));
+vi.mock("~/utils/auth.server", () => ({
+  getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "tok" }),
+}));
+
+import { BackendError } from "~/services/backend-error";
+import { loader as plusLoader } from "./app.plus._index";
+import { loader as returnLoader } from "./app.plus.return";
+
+const args = (path: string): LoaderFunctionArgs => {
+  const request = new Request(`http://localhost${path}`);
+  return {
+    request,
+    url: new URL(request.url),
+    pattern: "/",
+    params: {},
+    context: new RouterContextProvider(),
+  };
+};
+
+/** The status a thrown `data()` answer carries. */
+const statusOf = (thrown: unknown) =>
+  typeof thrown === "object" &&
+  thrown !== null &&
+  "init" in thrown &&
+  typeof thrown.init === "object" &&
+  thrown.init !== null &&
+  "status" in thrown.init
+    ? thrown.init.status
+    : undefined;
+
+describe("Plus routes", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("the Plus page reads the caller's entitlement", async () => {
+    backendFetch.mockResolvedValueOnce({ plus: false, until: null, source: null });
+    expect(await plusLoader(args("/app/plus"))).toMatchObject({
+      data: { entitlements: { plus: false, until: null, source: null } },
+    });
+    expect(backendFetch.mock.calls[0]?.[0]).toBe("/me/entitlements");
+  });
+
+  it("the Plus page shows the error page when the entitlement cannot be read", async () => {
+    backendFetch.mockRejectedValueOnce(new BackendError("server", "/me/entitlements", 500));
+    const thrown = await plusLoader(args("/app/plus")).catch((error: unknown) => error);
+    expect(statusOf(thrown)).toBe(502);
+  });
+
+  it.each([
+    [{ plus: true, until: null, source: "stripe" }, true],
+    [{ plus: false, until: null, source: null }, false],
+  ])("the return page answers plus from the entitlement (%#)", async (entitlements, plus) => {
+    backendFetch.mockResolvedValueOnce(entitlements);
+    expect(await returnLoader(args("/app/plus/return?session_id=cs_1"))).toMatchObject({
+      data: { plus },
+    });
+  });
+
+  it("the return page counts a failed read as not yet, so it keeps waiting", async () => {
+    backendFetch.mockRejectedValueOnce(new BackendError("unavailable", "/me/entitlements"));
+    expect(await returnLoader(args("/app/plus/return"))).toMatchObject({ data: { plus: false } });
+  });
+
+  it("the return page lets a redirect through", async () => {
+    const redirect = new Response(null, { status: 302, headers: { Location: "/login" } });
+    backendFetch.mockRejectedValueOnce(redirect);
+    await expect(returnLoader(args("/app/plus/return"))).rejects.toBe(redirect);
+  });
+});
