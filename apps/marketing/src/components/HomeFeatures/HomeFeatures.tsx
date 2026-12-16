@@ -19,6 +19,8 @@ import {
   FEATURES_INDEX,
 } from "../../utils/featureAreas";
 import type { Feature } from "../../utils/featureAreas";
+import { isComingSoon } from "../../utils/openAreas";
+import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import { TiltLight } from "../TiltLight/TiltLight";
 import {
@@ -30,6 +32,7 @@ import {
   featureLink,
   featureList,
   featureName,
+  featureSoon,
   featureNote,
   featurePicture,
   featureText,
@@ -218,6 +221,9 @@ const FeatureTile: FC<{ feature: Feature }> = ({ feature }) => {
         <h3 className={featureName}>
           <Link className={featureLink} to={feature.path}>
             {feature.name}
+            {isComingSoon(feature.key) && (
+              <ComingSoonBadge className={featureSoon} data-testid={`coming-soon-${feature.key}`} />
+            )}
           </Link>
         </h3>
         <p className={featureText}>{isAi ? feature.menuDescription : feature.lead}</p>

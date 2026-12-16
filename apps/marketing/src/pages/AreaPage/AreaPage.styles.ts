@@ -7,6 +7,9 @@ import { css } from "@repo/ui/styled-system/css";
 
 export const mainContent = css({ flex: "1", _focus: { outline: "none" } });
 
+/** The "Coming soon" tag under the lead, at its own width. */
+export const heroBadge = css({ justifySelf: "start" });
+
 /** "What you see": the facts beside the area's set piece from 60rem, stacked below. */
 export const split = css({
   display: "grid",

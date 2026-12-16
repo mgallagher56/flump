@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
@@ -21,7 +22,16 @@ const themeInitScript = (): Plugin => ({
     html.replace("/* theme-init */", `${THEME_INIT_SCRIPT}${MOTION_INIT_SCRIPT}`),
 });
 
-export default defineConfig({
+// The rollout areas on for everyone, read by `bun run build:areas` (server/openAreas.ts) before the
+// two bundles build, so both carry the same list. Builds only: the dev server never reads a file
+// left by an earlier build. No file means "not known": every area shows as open.
+const openAreasFile = path.resolve(__dirname, "dist/open-areas.json");
+const openAreasFor = (command: string) =>
+  command === "build" && fs.existsSync(openAreasFile)
+    ? fs.readFileSync(openAreasFile, "utf8").trim()
+    : "";
+
+export default defineConfig(({ command }) => ({
   plugins: lazyPlugins(() => [react(), themeInitScript()]),
   define: {
     // The site never shows a working ("How this is worked out"), so the build drops the engine's
@@ -29,6 +39,8 @@ export default defineConfig({
     // figure-workings-switch.ts, HeroFigure and KpiCard in packages/ui).
     "globalThis.__FLUMP_OMIT_FIGURE_WORKINGS__": "true",
     "import.meta.env.VITE_SHOW_PAID_PLAN": JSON.stringify(showPaidPlan ? "true" : "false"),
+    // The areas on for everyone, as a JSON literal (src/utils/openAreas.ts); null when not read.
+    "globalThis.__FLUMP_OPEN_AREAS__": openAreasFor(command) || "null",
   },
   resolve: {
     alias: {
@@ -54,4 +66,4 @@ export default defineConfig({
       include: [/node_modules/],
     },
   },
-});
+}));

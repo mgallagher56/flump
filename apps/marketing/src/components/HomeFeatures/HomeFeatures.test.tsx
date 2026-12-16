@@ -365,3 +365,18 @@ describe("featuresMoment", () => {
     expect(band(null).from).not.toHaveBeenCalled();
   });
 });
+
+describe("HomeFeatures while some areas are not open to everyone (rollout flags)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("tags each closed area's tile link Coming soon, and leaves open ones bare", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+    renderFeatures();
+    expect(screen.getByRole("link", { name: "Accounts Coming soon" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Budget" })).toBeDefined();
+    expect(screen.queryByTestId("coming-soon-pay")).toBeNull();
+    expect(screen.getByTestId("coming-soon-ai-connection").textContent).toBe("Coming soon");
+  });
+});

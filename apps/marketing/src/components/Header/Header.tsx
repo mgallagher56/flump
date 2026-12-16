@@ -19,7 +19,9 @@ import { Link, useLocation } from "react-router-dom";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { MOBILE_APP } from "../../utils/mobileApp";
+import { COMING_SOON, isComingSoon } from "../../utils/openAreas";
 import { getAppUrl } from "../../utils/url";
+import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
 import {
   belowWide,
@@ -32,6 +34,7 @@ import {
   drawerLinkHint,
   drawerLinkLabel,
   drawerLinkRow,
+  drawerSoon,
   fullLabel,
   headerAuth,
   headerButton,
@@ -53,14 +56,16 @@ const FEATURES_INDEX_KEY = "features-index";
 /**
  * The Features menu (E42 S4; order from the approved features prototype, 27 Nov 2026): the five
  * areas in the app's order, the AI connection, then "All features"; a divider; then Security and
- * privacy, so it stays one press from every page.
+ * privacy, so it stays one press from every page. An area not open to everyone yet carries a
+ * "Coming soon" tag (rollout flags, read at build).
  */
-const FEATURE_LINKS: Array<AppNavChild> = [
+const featureLinks = (): Array<AppNavChild> => [
   ...FEATURES.map((feature) => ({
     key: feature.key,
     label: feature.name,
     href: feature.path,
     description: feature.menuDescription,
+    badge: isComingSoon(feature.key) ? COMING_SOON : undefined,
   })),
   {
     key: FEATURES_INDEX_KEY,
@@ -131,18 +136,19 @@ export const Header: FC = () => {
 
   // Three links (E42 S4): Features (a menu), Preview, Pricing. Calculators and the AI connection
   // no longer have top links; the AI connection is in the Features menu like every other feature.
+  const links = useMemo(() => featureLinks(), []);
   const items = useMemo<Array<AppNavItem>>(
     () => [
       {
         key: "features",
         label: FEATURES_INDEX.navLabel,
         href: FEATURES_INDEX.path,
-        children: FEATURE_LINKS,
+        children: links,
       },
       { key: "preview", label: "Preview", href: "/preview" },
       { key: "pricing", label: "Pricing", href: "/pricing" },
     ],
-    [],
+    [links],
   );
 
   // The phone menu: the Features group under its heading, then the other pages with a hint each.
@@ -270,7 +276,7 @@ export const Header: FC = () => {
             {FEATURES_INDEX.navLabel}
           </p>
           <ul aria-labelledby="drawer-features-heading" className={drawerGroup()}>
-            {FEATURE_LINKS.map((link) => (
+            {links.map((link) => (
               <li className={link.dividerBefore ? drawerDivided() : undefined} key={link.key}>
                 <Link
                   aria-current={link.key === activeKey ? "page" : undefined}
@@ -282,6 +288,7 @@ export const Header: FC = () => {
                   onClick={closeMenu}
                 >
                   {link.label}
+                  {link.badge !== undefined && <ComingSoonBadge className={drawerSoon()} />}
                 </Link>
               </li>
             ))}

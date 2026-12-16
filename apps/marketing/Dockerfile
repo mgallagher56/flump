@@ -28,6 +28,8 @@ ENV NODE_ENV=production
 # Launch guard (E24-T1): Railway passes the FLUMP_LAUNCH service variable only if declared here.
 ARG FLUMP_LAUNCH
 ARG ALLOW_INDEXING
+# The backend whose public list says which areas are open to everyone (server/openAreas.ts).
+ARG FLUMP_API_URL
 # Build, then swap node_modules for a production-only install (as the backend image does): the
 # runtime image carries no devDependencies. server.ts loads vite only in development, through a
 # dynamic import. The reinstall reuses the bun cache from the deps stage.
