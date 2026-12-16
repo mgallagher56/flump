@@ -10,6 +10,7 @@ import { ShellContext } from "../../navigation/shell";
 import { bodyField } from "../../testing/bodies";
 import { asElement, stringProp } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
+import { gridLines } from "../../testing/pageGrid";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -743,8 +744,8 @@ describe("Home on a tablet (tablet plan, piece 3)", () => {
     expect(aside).toContainElement(trend());
     expect(drawing()).toMatchObject({ width: "100%", aspectRatio: 2.8 });
     // The check-in row, then Log work, in one row of two.
-    const row = screen.getByTestId("home-rows-row-0");
-    const cells = row.children.map(asElement);
+    const [cells = []] = gridLines("home-rows");
+    expect(gridLines("home-rows")).toHaveLength(1);
     expect(cells).toHaveLength(2);
     expect(cells[0]).toContainElement(screen.getByTestId("check-in-row"));
     expect(cells[1]).toContainElement(screen.getByTestId("work-log-row"));
@@ -759,7 +760,8 @@ describe("Home on a tablet (tablet plan, piece 3)", () => {
     await home(fakeApi(routes(household(RISING))));
     await screen.findByTestId("check-in-row");
     await layOut(1024);
-    const cells = screen.getByTestId("home-rows-row-0").children.map(asElement);
+    expect(gridLines("home-rows")).toHaveLength(1);
+    const [cells = []] = gridLines("home-rows");
     expect(cells).toHaveLength(1);
     expect(cells[0]).toContainElement(screen.getByTestId("check-in-row"));
   });

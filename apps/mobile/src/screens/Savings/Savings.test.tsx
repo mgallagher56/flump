@@ -13,6 +13,7 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { hostElements, stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
+import { gridLines } from "../../testing/pageGrid";
 import { layOutScreen } from "../../testing/pageWidth";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -474,19 +475,19 @@ describe("Savings", () => {
       expect(await screen.findByText("Holiday")).toBeOnTheScreen();
       await user().press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await layOutScreen("savings", 839);
-      expect(screen.queryAllByTestId(/^savings-goals-grid-row-/)).toHaveLength(0);
+      expect(gridLines("savings-goals-grid")).toHaveLength(0);
       expect(flow("savings-tools-grow")).toBeUndefined();
       await layOutScreen("savings", 840);
-      expect(screen.queryAllByTestId(/^savings-goals-grid-row-/)).toHaveLength(1);
+      expect(gridLines("savings-goals-grid")).toHaveLength(1);
       expect(flow("savings-tools-grow")).toBe("row");
       // Web keeps the goals two across on the widest page too.
       await layOutScreen("savings", 1376);
-      expect(screen.queryAllByTestId(/^savings-goals-grid-row-/)).toHaveLength(1);
+      expect(gridLines("savings-goals-grid")).toHaveLength(1);
       // The accounts list stays full width above the goals, as web's.
       const ids = testIdsInOrder();
       expect(ids.indexOf("savings-goals")).toBeGreaterThan(ids.indexOf("savings-list"));
-      expect(ids.filter((id) => id.startsWith("page-grid") || id.endsWith("-row-0"))).toEqual([
-        "savings-goals-grid-row-0",
+      expect(ids.filter((id) => id.startsWith("page-grid") || id.endsWith("-grid"))).toEqual([
+        "savings-goals-grid",
       ]);
     });
 

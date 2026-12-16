@@ -7,6 +7,7 @@ import { household, NOW, routes } from "../../features/check-in/checkInTestData"
 import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
+import { gridLines } from "../../testing/pageGrid";
 import { layOutScreen } from "../../testing/pageWidth";
 import { refreshControl } from "../../testing/refresh";
 import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
@@ -32,6 +33,10 @@ async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null =
   await render(ui);
   return { ...props, probe };
 }
+
+/** The button that opens the total you own's working. */
+const ownTotalWorking = () =>
+  screen.getByRole("button", { name: "How total you own is worked out" });
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
@@ -636,21 +641,36 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {
+    it("an open total working stays open as the tablet turns across 840", async () => {
+      await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
+      await screen.findByLabelText("Total of the accounts listed, £231,400");
+      await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(ownTotalWorking());
+      expect(ownTotalWorking().props.accessibilityState?.expanded).toBe(true);
+      await layOutScreen("accounts", 840);
+      expect(gridLines("accounts-groups")).toHaveLength(1);
+      expect(ownTotalWorking().props.accessibilityState?.expanded).toBe(true);
+      await layOutScreen("accounts", 839);
+      expect(ownTotalWorking().props.accessibilityState?.expanded).toBe(true);
+    });
+
     it("from 840 what you own and owe sit side by side, as web's groups; not counted keeps one column", async () => {
       await accounts(fakeApi(routes(personaHousehold(RENTER))));
       expect(await screen.findByTestId("accounts-not-counted")).toBeOnTheScreen();
       await layOutScreen("accounts", 839);
-      expect(screen.queryAllByTestId(/^accounts-groups-row-/)).toHaveLength(0);
+      expect(gridLines("accounts-groups")).toEqual([]);
       await layOutScreen("accounts", 840);
-      expect(screen.getAllByTestId(/^accounts-groups-row-/)).toHaveLength(2);
-      const first = within(screen.getByTestId("accounts-groups-row-0"));
-      const second = within(screen.getByTestId("accounts-groups-row-1"));
-      expect(first.getByTestId("accounts-own")).toBeOnTheScreen();
-      expect(first.getByTestId("accounts-owe")).toBeOnTheScreen();
+      const [first = [], second = []] = gridLines("accounts-groups");
+      expect(gridLines("accounts-groups")).toHaveLength(2);
+      expect(first).toHaveLength(2);
+      expect(first[0]).toContainElement(screen.getByTestId("accounts-own"));
+      expect(first[1]).toContainElement(screen.getByTestId("accounts-owe"));
       // A lone last group stays in its column (web's grid leaves it there): its row has one cell
       // that is not the whole row.
-      expect(second.getByTestId("accounts-not-counted")).toBeOnTheScreen();
-      expect(second.queryByTestId("accounts-own")).toBeNull();
+      expect(second[0]).toContainElement(screen.getByTestId("accounts-not-counted"));
+      expect(second.map((cell) => stringProp(cell, "testID"))).toEqual([
+        undefined,
+        "accounts-groups-empty",
+      ]);
     });
   });
 });

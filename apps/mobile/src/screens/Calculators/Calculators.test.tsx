@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Text } from "../../components/Text/Text";
 import { stringProp } from "../../testing/hostTree";
+import { gridLines } from "../../testing/pageGrid";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Calculators } from "./Calculators";
@@ -22,7 +23,7 @@ const layOut = async (width: number) =>
       nativeEvent: { layout: { x: 0, y: 0, width, height: 1000 } },
     });
   });
-const rows = () => screen.queryAllByTestId(/^tool-list-row-/).length;
+const rows = () => gridLines("tool-list").length;
 
 describe("Calculators", () => {
   it("has web's line without 'No account needed', then the eight tools in web's order", async () => {
