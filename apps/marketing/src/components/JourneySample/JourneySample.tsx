@@ -74,9 +74,11 @@ const BUDGET_PARTS: ReadonlyArray<BudgetPart> = [
 /** A part's readout, for example "Groceries, £400". */
 const budgetReadout = (part: BudgetPart) => `${part.label}, ${formatGbp(part.amount)}`;
 
-/** Readout box height and its lift above the bar's top edge, in CSS pixels. */
+/**
+ * Readout box height, in CSS pixels. The box sits centred on the bar itself: lifted above it, it
+ * covered the card's title and Example tag (owner's screenshot check, 16 Dec 2026).
+ */
 const READOUT_H = 26;
-const READOUT_LIFT = 6;
 
 /**
  * The readout over the active part: centred on it, or held to its start or end near the bar's
@@ -94,16 +96,16 @@ const BudgetReadout: FC<{ part: BudgetPart }> = ({ part }) => {
         : [centre, -width / 2];
   return (
     <svg aria-hidden="true" className={s.readoutLayer} data-budget-readout="" focusable="false">
-      <svg aria-hidden="true" overflow="visible" x={pct(x)} y="0">
+      <svg aria-hidden="true" overflow="visible" x={pct(x)} y="50%">
         <rect
           className={s.readoutBox}
           height={READOUT_H}
           rx="8"
           width={width}
           x={offset}
-          y={-(READOUT_H + READOUT_LIFT)}
+          y={-READOUT_H / 2}
         />
-        <text className={s.readoutText} x={offset + 9} y={-(READOUT_LIFT + 8)}>
+        <text className={s.readoutText} x={offset + 9} y={READOUT_H / 2 - 8}>
           {label}
         </text>
       </svg>

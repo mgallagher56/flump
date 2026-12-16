@@ -56,7 +56,7 @@ export const budgetIn = css({
   },
 });
 
-/** The bar and its readout: the readout is drawn over the bar's top edge, in CSS pixels. */
+/** The bar and its readout: the readout sits centred on the bar. */
 export const barWrap = css({ position: "relative" });
 
 export const bar = css({
