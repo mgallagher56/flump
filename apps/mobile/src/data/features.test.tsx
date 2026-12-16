@@ -66,7 +66,8 @@ describe("useFeaturesRead", () => {
     // mounts in a loop, reading again each time.
     await act(async () => {
       void queryClient.refetchQueries({ queryKey: queryKeys.features() });
-      // Long enough for the query's change to reach the hook (react-query batches on a timer).
+      // Long enough for the query's change to reach the hook (react-query batches on a timer);
+      // without the fix, the hook reads waiting by then.
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(featureReads(api)).toBe(2);
