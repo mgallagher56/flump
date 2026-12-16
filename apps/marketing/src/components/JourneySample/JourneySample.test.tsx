@@ -1,12 +1,12 @@
 import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { chart } from "../DrawnLineChart/DrawnLineChart.styles";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { panel } from "../Payslip/Payslip.styles";
 import { JourneySample } from "./JourneySample";
-import { barSegment, graphFigure, row, swatch } from "./JourneySample.styles";
+import { barLeftOver, barSegment, graphFigure, row, swatch } from "./JourneySample.styles";
 import {
   formatGbp,
   formatGbpHundreds,
@@ -37,9 +37,13 @@ function htmlOrSvg(found: Element | null | undefined): Element {
 /** The budget bar's readout text, or null when none shows. */
 const budgetReadoutText = (container: HTMLElement) =>
   container.querySelector("[data-budget-readout]")?.textContent ?? null;
-/** A budget legend row's button, by the label it starts with. */
-const legendButton = (label: string) =>
-  screen.getByRole("button", { name: new RegExp(`^${label}`) });
+/** A budget legend row, by its label. */
+const legendRow = (container: HTMLElement, label: string) =>
+  htmlElement(
+    Array.from(container.querySelectorAll("[data-budget-row], [data-budget-left-row]")).find(
+      (el) => el.children[1]?.textContent === label,
+    ),
+  );
 
 /** A sample outgoing by its label. */
 const segment = (label: string) => {
@@ -142,8 +146,14 @@ describe("JourneySample", () => {
         (li) => li.children[1]?.textContent,
       ),
     ).toEqual(SAMPLE_BUDGET.segments.map((seg) => seg.label));
-    // Once in the left-over legend row, once as the figure below.
-    expect(screen.getAllByText(formatGbp(SAMPLE_BUDGET.leftOver))).toHaveLength(2);
+    // Said once to assistive technology, as the figure below; the dashed legend row is hidden.
+    expect(
+      screen.getAllByText(formatGbp(SAMPLE_BUDGET.leftOver), { ignore: '[aria-hidden="true"] *' }),
+    ).toHaveLength(1);
+    // The list holds the outgoings only.
+    const list = screen.getByRole("list", { name: "Example outgoings" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(SAMPLE_BUDGET.segments.length);
+    expect(list.textContent).not.toContain("Left over");
     // The homeowner sample: 21,000 / 2,060 = 10.19, stored 10.2, shown to the nearest half month
     // as 10.
     expect(SAMPLE_HOME.monthsOfCover).toBe(10.2);
@@ -190,6 +200,12 @@ describe("JourneySample", () => {
       const left = htmlElement(container.querySelector("[data-budget-left-row]"));
       expect(left.textContent).toBe(`Left over${formatGbp(SAMPLE_BUDGET.leftOver)}`);
       expect(left.firstElementChild?.getAttribute("class")).toBe(swatch({ tone: "leftOver" }));
+      // A neutral outline, never the mint that housing takes.
+      expect(swatch({ tone: "leftOver" })).toContain("border.strong");
+      expect(container.querySelector("[data-bar-left]")?.getAttribute("class")).toBe(
+        barLeftOver({ dim: false }),
+      );
+      expect(barLeftOver({ dim: false })).toContain("border.strong");
     });
 
     it("renders still on the server: no readout and nothing lit", () => {
@@ -204,8 +220,8 @@ describe("JourneySample", () => {
       const index = SAMPLE_BUDGET.segments.indexOf(groceries);
       fireEvent.pointerEnter(htmlOrSvg(rects[index]), { pointerType: "mouse" });
       expect(budgetReadoutText(container)).toBe(`Groceries, ${formatGbp(groceries.amount)}`);
-      expect(legendButton("Groceries").className).toBe(row({ active: true }));
-      expect(legendButton("Going out").className).toBe(row({ active: false }));
+      expect(legendRow(container, "Groceries").className).toBe(row({ active: true }));
+      expect(legendRow(container, "Going out").className).toBe(row({ active: false }));
       expect(rects[index]?.getAttribute("class")).toBe(barSegment({ tone: "food", dim: false }));
       expect(rects[0]?.getAttribute("class")).toBe(barSegment({ tone: "housing", dim: true }));
       // A mouse leaving the bar clears it.
@@ -220,29 +236,33 @@ describe("JourneySample", () => {
       fireEvent.pointerEnter(left, { pointerType: "touch" });
       fireEvent.pointerLeave(htmlOrSvg(container.querySelector("svg")), { pointerType: "touch" });
       expect(budgetReadoutText(container)).toBe(`Left over, ${formatGbp(SAMPLE_BUDGET.leftOver)}`);
-      expect(legendButton("Left over").className).toBe(row({ active: true }));
+      expect(legendRow(container, "Left over").className).toBe(row({ active: true }));
     });
 
-    it("focusing a legend row lights its part of the bar, and leaving it clears it", () => {
+    it("pointing at a legend row lights its part of the bar; the rows are not controls or tab stops", () => {
       const { container } = render(<JourneySample stop="budget" />);
-      fireEvent.focus(legendButton("Groceries"));
+      fireEvent.pointerEnter(legendRow(container, "Groceries"), { pointerType: "mouse" });
       expect(budgetReadoutText(container)).toBe(`Groceries, ${formatGbp(groceries.amount)}`);
       expect(container.querySelector("[data-bar-segment][data-active]")).toBe(
         container.querySelectorAll("[data-bar-segment]")[SAMPLE_BUDGET.segments.indexOf(groceries)],
       );
-      fireEvent.blur(legendButton("Groceries"));
+      fireEvent.pointerLeave(legendRow(container, "Groceries"), { pointerType: "mouse" });
       expect(budgetReadoutText(container)).toBeNull();
       expect(container.querySelector("[data-active]")).toBeNull();
+      expect(screen.queryAllByRole("button")).toHaveLength(0);
+      expect(container.querySelectorAll("[tabindex]")).toHaveLength(0);
     });
 
     it("pointing at the left-over row lights the dashed box; the readout is hidden from assistive technology", () => {
       const { container } = render(<JourneySample stop="budget" />);
-      fireEvent.pointerEnter(legendButton("Left over"), { pointerType: "mouse" });
+      const leftRow = legendRow(container, "Left over");
+      expect(leftRow.getAttribute("aria-hidden")).toBe("true");
+      fireEvent.pointerEnter(leftRow, { pointerType: "mouse" });
       expect(container.querySelector("[data-bar-left]")?.hasAttribute("data-active")).toBe(true);
       expect(container.querySelector("[data-budget-readout]")?.getAttribute("aria-hidden")).toBe(
         "true",
       );
-      fireEvent.pointerLeave(legendButton("Left over"), { pointerType: "mouse" });
+      fireEvent.pointerLeave(leftRow, { pointerType: "mouse" });
       expect(budgetReadoutText(container)).toBeNull();
     });
   });

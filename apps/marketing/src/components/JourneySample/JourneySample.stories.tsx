@@ -1,6 +1,6 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import { JourneySample } from "./JourneySample";
 
@@ -64,29 +64,30 @@ const BudgetOnly = () => (
 );
 
 /**
- * Keyboard focus on a legend row lights its part of the bar and shows its readout; the dashed box
- * is named "Left over" in the legend.
+ * Pointing at a legend row lights its part of the bar and shows its readout; the dashed box is
+ * named "Left over" in the legend. The rows are plain list items, never tab stops.
  */
-const assertBudgetFocus: Story["play"] = async ({ canvasElement }) => {
+const assertBudgetHover: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  const leftOver = canvas.getByRole("button", { name: /^Left over/ });
-  await expect(leftOver).toBeVisible();
-  const groceries = canvas.getByRole("button", { name: /^Groceries/ });
-  groceries.focus();
-  await expect(groceries).toHaveFocus();
+  await expect(canvas.getByText("Left over")).toBeVisible();
+  await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  const groceries = canvas.getByText("Groceries").parentElement;
+  if (groceries) {
+    await userEvent.hover(groceries);
+  }
   const readout = canvasElement.querySelector("[data-budget-readout]");
   await expect(readout?.textContent).toMatch(/^Groceries, £/);
 };
 
-export const BudgetFocusedLight: Story = {
+export const BudgetHoveredLight: Story = {
   globals: { theme: "light" },
   render: () => <BudgetOnly />,
-  play: assertBudgetFocus,
+  play: assertBudgetHover,
 };
 
-export const BudgetFocusedDark: Story = {
+export const BudgetHoveredDark: Story = {
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   render: () => <BudgetOnly />,
-  play: assertBudgetFocus,
+  play: assertBudgetHover,
 };
