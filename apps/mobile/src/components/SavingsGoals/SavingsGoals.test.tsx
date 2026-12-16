@@ -1,6 +1,7 @@
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import type { AccountGoalWrites, GoalWriteResult } from "../../data/accountGoals";
+import { gridLines } from "../../testing/pageGrid";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { NARROW_PAGE_LAYOUT, pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
@@ -64,10 +65,12 @@ const goalsAt = (width: number | null) => (
 );
 /** The goal ids in each row, top to bottom. */
 const goalRows = () =>
-  screen.queryAllByTestId(/^savings-goals-grid-row-/).map((row) =>
-    within(row)
-      .queryAllByTestId(/^savings-goals-goal-g\d$/)
-      .map((card) => String(card.props.testID)),
+  gridLines("savings-goals-grid").map((line) =>
+    line.flatMap((cell) =>
+      within(cell)
+        .queryAllByTestId(/^savings-goals-goal-g\d$/)
+        .map((card) => String(card.props.testID)),
+    ),
   );
 
 describe("SavingsGoals", () => {
@@ -300,7 +303,7 @@ describe("SavingsGoals", () => {
           ["savings-goals-goal-g3"],
         ]);
         expect(screen.getAllByTestId("savings-goals-grid-empty")).toHaveLength(1);
-        expect(viewStyle(screen.getByTestId("savings-goals-grid-row-0").props.style).gap).toBe(12);
+        expect(viewStyle(screen.getByTestId("savings-goals-grid").props.style).gap).toBe(12);
         // Each card grows to its row's height.
         expect(viewStyle(screen.getByTestId("savings-goals-goal-g1").props.style).flexGrow).toBe(1);
         await screen.unmount();

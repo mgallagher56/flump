@@ -39,6 +39,7 @@ import { useNetWorthHistory } from "../../features/accounts/useAccountsData";
 import type { NetWorthHistoryState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -203,6 +204,7 @@ function Loaded({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const basisText = basisSentence(history.leftOut);
+  const { wide } = usePageLayout();
   const { comparison, latestRecorded, previousRecorded } = history;
   const enoughForChart = history.recordedMonths >= MIN_CHART_MONTHS;
   const lastPoint = history.series.at(-1);
@@ -269,8 +271,9 @@ function Loaded({
           title={HISTORY.chartTitle}
           summary={summary}
           endLabel={lastPoint ? pounds(lastPoint.netWorth) : undefined}
-          // Taller as the page widens (up to 200 on a wide page), as web's chart fills its column.
-          grow
+          // On a wide page, taller as it widens (up to 200), as web's chart fills its column; under
+          // 840 the phone's 120, as before.
+          grow={wide}
           testID="history-chart"
         />
       ) : null}

@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react-native";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { stringProp } from "../../testing/hostTree";
+import { gridLines } from "../../testing/pageGrid";
 import { viewStyle } from "../../testing/styles";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -26,22 +28,47 @@ const draw = (props: PageGridProps, width: number | null = 1024) => {
   );
 };
 
-/** The card ids in each row, top to bottom. */
+/** The card ids in each line, top to bottom. */
 const rows = () =>
-  screen.queryAllByTestId(/^page-grid-row-/).map((row) =>
-    within(row)
-      .queryAllByTestId(/^card-/)
-      .map((card) => stringProp(card, "testID")),
+  gridLines().map((line) =>
+    line.flatMap((cell) =>
+      within(cell)
+        .queryAllByTestId(/^card-/)
+        .map((card) => stringProp(card, "testID")),
+    ),
   );
 
-/** How many empty shares a row keeps beside its cards. */
+/** How many empty shares a line keeps beside its cards. */
 const empties = (r: number) =>
-  within(screen.getByTestId(`page-grid-row-${r}`)).queryAllByTestId("page-grid-empty").length;
+  (gridLines()[r] ?? []).filter((cell) => stringProp(cell, "testID") === "page-grid-empty").length;
 
 function LayoutProbe({ id }: { id: string }) {
   const { wide, columns } = usePageLayout();
   return <Text testID={id}>{`${wide} ${columns}`}</Text>;
 }
+
+/** The ids of the cells mounted, in order: a cell drawn afresh would be counted again. */
+const mounts: Array<string> = [];
+
+function Mounted({ id }: { id: string }) {
+  useEffect(() => {
+    mounts.push(id);
+  }, [id]);
+  return <Text testID={`card-${id}`}>{id}</Text>;
+}
+
+/** Three counted cards, odd rule off, on a page this wide. */
+const mountedGrid = (width: number) => (
+  <ThemeProvider scheme="light">
+    <PageLayoutContext.Provider value={pageLayoutFor("wide", width, 40)}>
+      <PageGrid oddLastSpans={false}>
+        {["A", "B", "C"].map((id) => (
+          <Mounted key={id} id={id} />
+        ))}
+      </PageGrid>
+    </PageLayoutContext.Provider>
+  </ThemeProvider>
+);
 
 describe("PageGrid", () => {
   it("with gap 3: 12 down the phone's column, and 12 between rows and cells on a wide page", async () => {
@@ -54,9 +81,9 @@ describe("PageGrid", () => {
         </PageLayoutContext.Provider>
       </ThemeProvider>,
     );
-    expect(viewStyle(screen.getByTestId("page-grid").props.style)).toMatchObject({ gap: 12 });
-    expect(viewStyle(screen.getByTestId("page-grid-row-0").props.style)).toMatchObject({
+    expect(viewStyle(screen.getByTestId("page-grid").props.style)).toMatchObject({
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: 12,
     });
     // Three cards, odd rule off: the last keeps a cell's width beside an empty share.
@@ -66,7 +93,7 @@ describe("PageGrid", () => {
 
   it("on a phone (no wide page) is one column with the page's gap, in order", async () => {
     await draw(pageGridStates.twoAcross, null);
-    expect(screen.queryAllByTestId(/^page-grid-row-/)).toHaveLength(0);
+    expect(gridLines()).toEqual([]);
     expect(viewStyle(screen.getByTestId("page-grid").props.style)).toMatchObject({ gap: 16 });
     expect(screen.getAllByTestId(/^card-/).map((c) => stringProp(c, "testID"))).toEqual([
       "card-Card 1",
@@ -78,7 +105,7 @@ describe("PageGrid", () => {
 
   it("under 840 a wide page is still one column", async () => {
     await draw(pageGridStates.twoAcross, 839);
-    expect(screen.queryAllByTestId(/^page-grid-row-/)).toHaveLength(0);
+    expect(gridLines()).toEqual([]);
   });
 
   it("from 840 puts two cards in each row, in reading order, rows stretched to one height", async () => {
@@ -87,8 +114,9 @@ describe("PageGrid", () => {
       ["card-Card 1", "card-Card 2"],
       ["card-Card 3", "card-Card 4"],
     ]);
-    expect(viewStyle(screen.getByTestId("page-grid-row-0").props.style)).toMatchObject({
+    expect(viewStyle(screen.getByTestId("page-grid").props.style)).toMatchObject({
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "stretch",
       gap: 16,
     });
@@ -122,6 +150,7 @@ describe("PageGrid", () => {
     await draw(pageGridStates.withFullItem);
     expect(rows()).toEqual([
       ["card-Card 1", "card-Card 2"],
+      ["card-Full width"],
       ["card-Card 3", "card-Card 4"],
     ]);
     const all = screen.getAllByTestId(/^card-/).map((c) => stringProp(c, "testID"));
@@ -158,8 +187,19 @@ describe("PageGrid", () => {
       </PageGrid.Item>,
     ];
     await draw({ children: cells, maxColumns: 1 }, 1024);
-    expect(rows()).toEqual([]);
+    expect(gridLines()).toEqual([]);
     expect(screen.getByTestId("a").props.children).toBe("false 1");
     expect(screen.getByTestId("b").props.children).toBe("false 1");
+  });
+
+  it("keeps every cell's own tree across 840, so what is open or typed in one stays as the tablet turns", async () => {
+    mounts.length = 0;
+    await render(mountedGrid(839));
+    expect(mounts).toEqual(["A", "B", "C"]);
+    await screen.rerender(mountedGrid(840));
+    expect(rows()).toEqual([["card-A", "card-B"], ["card-C"]]);
+    await screen.rerender(mountedGrid(1376));
+    await screen.rerender(mountedGrid(600));
+    expect(mounts).toEqual(["A", "B", "C"]);
   });
 });

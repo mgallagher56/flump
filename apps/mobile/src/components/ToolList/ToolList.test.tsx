@@ -1,6 +1,7 @@
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
+import { gridLines } from "../../testing/pageGrid";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { pageLayoutFor, PageLayoutContext } from "../../theme/pageColumn";
@@ -32,10 +33,12 @@ const wide = (width: number) =>
     </ThemeProvider>,
   );
 const rowSlugs = () =>
-  screen.getAllByTestId(/^tool-list-row-/).map((row) =>
-    within(row)
-      .getAllByRole("link")
-      .map((link) => stringProp(link, "testID")),
+  gridLines("tool-list").map((line) =>
+    line.flatMap((cell) =>
+      within(cell)
+        .getAllByRole("link")
+        .map((link) => stringProp(link, "testID")),
+    ),
   );
 const slugs = toolListStates.all.tools.map((tool) => `tool-list-${tool.slug}`);
 
@@ -155,7 +158,7 @@ describe("ToolList", () => {
 
     it("is the one card list under 840, as on a phone", async () => {
       await wide(839);
-      expect(screen.queryAllByTestId(/^tool-list-row-/)).toHaveLength(0);
+      expect(gridLines("tool-list")).toEqual([]);
       expect(screen.getAllByRole("link")).toHaveLength(8);
     });
 

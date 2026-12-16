@@ -44,6 +44,14 @@ function idsInOrder(): Array<string> {
   return ids;
 }
 
+/** Lays the chart out this wide, as the device does. */
+const chartAt = (width: number) =>
+  act(async () => {
+    await fireEvent(screen.getByTestId("history-chart"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height: 120 } },
+    });
+  });
+
 async function history(api: ReturnType<typeof fakeApi>, links = LINKS) {
   const props = { onSignOut: jest.fn(), onOpenCheckIn: jest.fn(), onAddAccount: jest.fn() };
   const { ui } = withApi(
@@ -408,19 +416,12 @@ describe("NetWorthHistory", () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
     expect(await screen.findByTestId("history-chart")).toBeOnTheScreen();
     await layOutScreen("net-worth-history", 1376);
-    await act(async () => {
-      await fireEvent(screen.getByTestId("history-chart"), "layout", {
-        nativeEvent: { layout: { x: 0, y: 0, width: 1000, height: 120 } },
-      });
-    });
+    await chartAt(1000);
     // A quarter of its width, at most 200.
     expect(styleOf("history-chart").height).toBe(200);
-    await act(async () => {
-      await fireEvent(screen.getByTestId("history-chart"), "layout", {
-        nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 200 } },
-      });
-    });
-    // A phone's width keeps the phone's 120.
+    // Under 840 (an iPad in portrait's 696 column), the phone's 120 whatever the width.
+    await layOutScreen("net-worth-history", 839);
+    await chartAt(696);
     expect(styleOf("history-chart").height).toBe(120);
   });
 });
