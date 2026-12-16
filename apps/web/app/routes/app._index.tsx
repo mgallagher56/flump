@@ -1,6 +1,7 @@
 import { UserProfileResponse } from "@flump/api-contract";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
+import { setupRouteFor } from "~/features/intro/introRoutes";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
@@ -21,8 +22,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
       signal: args.request.signal,
       schema: UserProfileResponse,
     });
+    // Not set up yet: the intro's tour first, until it has been seen, then set-up.
     if (profile && profile.onboardingCompleted === false) {
-      return redirect("/app/onboarding");
+      return redirect(setupRouteFor(profile));
     }
   } catch (error) {
     throwRouteError(error);

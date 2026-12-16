@@ -172,6 +172,7 @@ describe("app.onboarding loader", () => {
     globalThis.fetch = respond(200, {
       ...profileFixture,
       enabledPages: [],
+      introsSeen: ["tour"],
       onboardingCompleted: false,
     });
     const answer = await onboardingLoader(args());
@@ -192,8 +193,18 @@ describe("app index loader", () => {
     expect(err.init?.status).toBe(502);
   });
 
-  it("redirects to onboarding when not completed", async () => {
+  it("redirects to the welcome tour when not completed and the tour is unseen", async () => {
     globalThis.fetch = respond(200, { ...profileFixture, onboardingCompleted: false });
+    const res: Response = await appIndexLoader(args());
+    expect(res.headers.get("Location")).toBe("/app/welcome");
+  });
+
+  it("redirects to onboarding when not completed and the tour is seen", async () => {
+    globalThis.fetch = respond(200, {
+      ...profileFixture,
+      introsSeen: ["tour"],
+      onboardingCompleted: false,
+    });
     const res: Response = await appIndexLoader(args());
     expect(res.headers.get("Location")).toBe("/app/onboarding");
   });

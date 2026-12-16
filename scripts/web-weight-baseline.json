@@ -181,6 +181,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.welcome": {
+      "baseline": {
+        "firstLoadJsGzip": 279153,
+        "cssGzip": 41406
+      }
+    },
     "routes/callback": {
       "baseline": {
         "firstLoadJsGzip": 267529,

@@ -1,6 +1,7 @@
 import { UpdateProfileResponse, UserProfileResponse } from "@flump/api-contract";
 import { data, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
+import { setupRouteFor, WELCOME_ROUTE } from "~/features/intro/introRoutes";
 import { OnboardingFlow } from "~/features/onboarding/components/OnboardingFlow/OnboardingFlow";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -36,6 +37,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // goes to their dashboard rather than a blank setup that would save over their details.
   if (userProfile.onboardingCompleted) {
     return redirect("/");
+  }
+  // The intro's tour comes first, once (skipped or finished, it is saved in `introsSeen`).
+  if (setupRouteFor(userProfile) === WELCOME_ROUTE) {
+    return redirect(WELCOME_ROUTE);
   }
   // The access token stays on the server: browser calls go through the same-origin /api proxy.
   return data({ userProfile, user });

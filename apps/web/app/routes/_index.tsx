@@ -18,6 +18,7 @@ import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/HomeDashboard";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
+import { setupRouteFor } from "~/features/intro/introRoutes";
 import { pickResidentialMortgage } from "~/features/mortgage/residentialMortgage";
 import {
   buildSnapshotHistory,
@@ -77,8 +78,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
     return redirect(getMarketingUrl(args.request.url));
   }
 
+  // Not set up yet: the intro's tour first, until it has been seen, then set-up.
   if (userProfile && userProfile.onboardingCompleted === false) {
-    return redirect("/app/onboarding");
+    return redirect(setupRouteFor(userProfile));
   }
 
   const completedSteps = (userProfile?.setupChecklistCompletedSteps as Array<string>) ?? [];
