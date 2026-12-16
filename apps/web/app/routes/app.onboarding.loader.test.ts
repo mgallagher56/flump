@@ -38,7 +38,7 @@ describe("app.onboarding loader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getAuthSession.mockResolvedValue({ user: { id: "u1" }, accessToken: SESSION_TOKEN });
-    backendFetch.mockResolvedValue({ id: "p1", enabledPages: ["accounts"] });
+    backendFetch.mockResolvedValue({ id: "p1", enabledPages: ["accounts"], introsSeen: ["tour"] });
   });
 
   it("returns the profile and user without any access token", async () => {
@@ -55,6 +55,12 @@ describe("app.onboarding loader", () => {
     expect(Object.keys(result.data).sort()).toEqual(["user", "userProfile"]);
     expect(result.data).not.toHaveProperty("accessToken");
     expect(JSON.stringify(result.data)).not.toContain(SESSION_TOKEN);
+  });
+
+  it("sends someone who has not seen the tour to the welcome tour first", async () => {
+    backendFetch.mockResolvedValue({ id: "p1", enabledPages: ["accounts"], introsSeen: [] });
+    const result = await loader(routeArgs());
+    expect(result instanceof Response ? result.headers.get("Location") : null).toBe("/app/welcome");
   });
 
   it("sends someone who has finished setup to the dashboard", async () => {

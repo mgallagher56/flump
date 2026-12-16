@@ -24,6 +24,7 @@ describe("areaFor", () => {
     ["/app/pension", "pension"],
     ["/app/retirement", "pension"],
     ["/app/onboarding", "onboarding"],
+    ["/app/welcome", "onboarding"],
     ["/app/profile", "settings"],
     ["/app/profile/household", "settings"],
     ["/app/settings", "settings"],
