@@ -19,6 +19,11 @@ export const numeric = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });
 
+/** The workings button keeps its own width in the page's column (the dialog it opens is portalled). */
+export const workingsTrigger = cva({
+  base: { alignSelf: "flex-start" },
+});
+
 /** The Records and Year by year drawers: an open drawer's last table keeps clear of the next toggle. */
 export const drawers = cva({
   base: { display: "flex", flexDirection: "column", gap: "6", minWidth: 0 },

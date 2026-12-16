@@ -24,6 +24,7 @@ import {
   paramsAndBreakdown,
   root,
   row,
+  saveErrorText,
   saveRow,
   shareLine,
   taperLine,
@@ -71,6 +72,8 @@ export interface TaxReservePanelProps {
   rentalShares?: ReadonlyArray<{ accountId: string; name: string; sharePercent: number }>;
   onSave: () => void;
   saving: boolean;
+  /** Why the last save failed, shown by the Save details button; null or absent when it did not. */
+  saveError?: string | null;
 }
 
 const Line: FC<{
@@ -104,7 +107,8 @@ const taperSentence = (note: TaperNote | null): string | null =>
 /**
  * "How the estimate is worked out": the figures the estimate uses (editable, saved only on
  * "Save details"), the workings line by line, one quiet line about the Personal Allowance taper
- * when income is near it, and the payment dates.
+ * when income is near it, and the payment dates. The Self Assessment page shows it in a dialog,
+ * which names it, so the panel has no heading of its own.
  */
 export const TaxReservePanel: FC<TaxReservePanelProps> = ({
   taxYear,
@@ -115,6 +119,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
   rentalShares = [],
   onSave,
   saving,
+  saveError = null,
 }) => {
   // The workings, their notes and the taper line come from the engine; this panel lays them out.
   const workings = result ? selfAssessmentWorkings(result, payeSalary, totalIncome) : null;
@@ -142,6 +147,11 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
                 />
               )}
             </FormField>
+            {saveError ? (
+              <p className={saveErrorText()} role="alert">
+                {saveError}
+              </p>
+            ) : null}
             <div className={saveRow()}>
               <Button
                 disabled={saving}

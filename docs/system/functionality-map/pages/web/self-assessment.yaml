@@ -3,7 +3,7 @@ app: web
 route: /app/self-assessment
 title: Self Assessment
 auth: required
-purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill and how it is worked out (with payments on account), add calculated savings figures, copy records from last year, compare years, and manage records and receipts.
+purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill, open how it is worked out (your salary, the workings and the payment dates) in a dialog, add calculated savings figures, copy records from last year, compare years, and manage records and receipts.
 route_file: apps/web/app/routes/app.self-assessment.tsx
 
 sections:
@@ -40,7 +40,7 @@ sections:
     figures_shown:
       - estimated-tax
 
-  - id: calculation-drawer
+  - id: calculation-dialog
     component: apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.tsx
     facts_read:
       - tax-records

@@ -4,13 +4,12 @@ export const root = cva({
   base: { display: "flex", flexDirection: "column", gap: "6", minWidth: 0 },
 });
 
+/**
+ * Your figures above the workings, one column: the panel sits in a dialog no wider than 640px, so
+ * the page-width two fifths and three split would squeeze the workings' labels.
+ */
 export const paramsAndBreakdown = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(0, 3fr)" },
-    gap: "5",
-    alignItems: "start",
-  },
+  base: { display: "flex", flexDirection: "column", gap: "5", minWidth: 0 },
 });
 
 export const cardBody = cva({
@@ -23,6 +22,11 @@ export const cardTitle = cva({
 
 export const cardIntro = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
+});
+
+/** A failed save, as the page's own save failure line (TaxContainer's errorText). */
+export const saveErrorText = cva({
+  base: { textStyle: "body.sm", color: "text.primary", margin: 0 },
 });
 
 export const saveRow = cva({

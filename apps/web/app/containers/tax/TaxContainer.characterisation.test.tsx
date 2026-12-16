@@ -134,9 +134,13 @@ const strip = (c: HTMLElement) =>
 const sources = (c: HTMLElement) =>
   [...c.querySelectorAll("li[data-list-row]")].map((li) => li.textContent);
 
-/** Opens "How the estimate is worked out" and reads its rows, lines and payment dates. */
-const workings = (c: HTMLElement) => {
+/**
+ * Opens "How the estimate is worked out" and reads its rows, lines and payment dates. They open in
+ * a dialog, portalled out of the page, so they are read from the dialog, not the page's container.
+ */
+const workings = () => {
   fireEvent.click(screen.getByRole("button", { name: /How the estimate is worked out/ }));
+  const c = screen.getByRole("dialog", { name: "How the estimate is worked out" });
   const dl = c.querySelector("dl");
   const card = dl?.parentElement;
   return {
@@ -202,8 +206,8 @@ describe("Self Assessment characterisation: an employee with every source", () =
   });
 
   test("workings, their lines and the payment dates", () => {
-    const { container } = show(MIXED);
-    expect(workings(container)).toEqual({
+    show(MIXED);
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£40,800"],
@@ -241,7 +245,7 @@ describe("Self Assessment characterisation: an employee with every source", () =
       "Bill due31 Jan 2026Paid to HMRC",
     ]);
     expect(sources(container)).toEqual(["Self-employed1 record"]);
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£1,000"],
@@ -317,7 +321,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       "Income after expenses£350Your income less the expenses you recorded",
       "Bill due31 Jan 2028Paid to HMRC",
     ]);
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
@@ -381,8 +385,8 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
 
   test("the taper lines on each edge: £89,999, £90,000, £99,999, £100,000, £125,140, £125,141", () => {
     const lines = [89_999, 90_000, 99_999, 100_000, 125_140, 125_141].map((salary) => {
-      const { container, unmount } = atSalary(salary);
-      const read = workings(container).lines;
+      const { unmount } = atSalary(salary);
+      const read = workings().lines;
       unmount();
       return read;
     });
@@ -401,11 +405,11 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
   });
 
   test("income near the taper with a bill: the approaching line and the payments", () => {
-    const { container } = show([rec({ id: "s", amount: 500 })], {
+    show([rec({ id: "s", amount: 500 })], {
       ...EMPLOYED,
       annualSalary: 88_000,
     });
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£88,000"],
         ["Self-employed profit", "£5,000"],
@@ -445,7 +449,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
     expect(hero(container)).toBe(
       "Estimated billUnverified estimate£7,681Income Tax and National Insurance on this income",
     );
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£110,000"],
         ["Self-employed profit", "£0"],
@@ -472,11 +476,11 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
   });
 
   test("income just past the band: no taper line", () => {
-    const { container } = show([rec({ id: "s", amount: 1000, frequency: "annual" })], {
+    show([rec({ id: "s", amount: 1000, frequency: "annual" })], {
       ...EMPLOYED,
       annualSalary: 124_500,
     });
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£124,500"],
         ["Self-employed profit", "£0"],
@@ -512,7 +516,7 @@ describe("Self Assessment characterisation: allowances, small bills and the tape
       "Income after expensesNo expenses recordedAdd an expense",
       "Bill due31 Jan 2028This year's bill and a first payment on account",
     ]);
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£0"],
         ["Self-employed profit", "£47,000"],
@@ -570,7 +574,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
     expect(notice()).toBe(
       "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
     );
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
@@ -599,7 +603,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
     expect(notice()).toBe(
       "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
     );
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
@@ -646,7 +650,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
     expect(notice()).toBe(
       "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Your rental properties have different shares. Link each rental record to its property so the right share is used. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
     );
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
@@ -685,7 +689,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
     expect(hero(container)).toBe(
       "Estimated billUnverified estimate£600Income Tax and National Insurance on this income",
     );
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£60,000"],
         ["Self-employed profit", "£0"],
@@ -733,7 +737,7 @@ describe("Self Assessment characterisation: rent and its shares", () => {
     expect(hero(container)).toBe(
       "Estimated billUnverified estimate£0The estimate uses the property allowance, which is more than the expenses you recorded.",
     );
-    expect(workings(container)).toEqual({
+    expect(workings()).toEqual({
       rows: [
         ["Salary through PAYE", "£20,000"],
         ["Self-employed profit", "£0"],
@@ -772,7 +776,7 @@ describe("Self Assessment characterisation: no estimate", () => {
     );
     expect(strip(container)).toEqual([]);
     expect(notice()).toBeNull();
-    expect(workings(container)).toEqual({ rows: [], lines: [], payments: null });
+    expect(workings()).toEqual({ rows: [], lines: [], payments: null });
   });
 
   test("expenses only: the add income prompt and no workings", () => {

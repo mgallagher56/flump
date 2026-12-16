@@ -18,6 +18,7 @@ import {
   CollapsibleDrawer,
   ConfirmDialog,
   DELTA_PANEL_COPY,
+  Dialog,
   EmptyState,
   Icon,
   IconButton,
@@ -76,12 +77,16 @@ import {
   recordGroupMeta,
   recordGroupTitles,
   wideOnly,
+  workingsTrigger,
 } from "./TaxContainer.styles";
 
 /** The one standard tax caveat (copy audit ruling 3), folded into the page's single notice. */
 export const TAX_UNVERIFIED_LEAD = DELTA_PANEL_COPY.unverifiedBanner;
 
 const PAGE_TITLE = "Self Assessment";
+
+/** The workings button and the dialog it opens share one name. */
+const WORKINGS_TITLE = "How the estimate is worked out";
 
 /**
  * Adds "tax" to a stored list exactly as the settings toggle does (SectionsYouUse): the list is kept
@@ -245,6 +250,7 @@ const SelfAssessmentPage: FC<{
     }
   }
   const [isProfileSaving, setIsProfileSaving] = useState<boolean>(false);
+  const [workingsOpen, setWorkingsOpen] = useState<boolean>(false);
 
   // A source page's back link carries its year (`?year=2026-27`), so the list opens on it.
   const [chosenYear, setChosenYear] = useState<string>(
@@ -436,7 +442,9 @@ const SelfAssessmentPage: FC<{
         <TaxRatesStatusBanner {...ratesContextForYear(selectedTaxYear, ratesContext)} />
       )}
 
-      {saveOutcome.error && !editor.isRecordDialogOpen ? (
+      {/* An open dialog shows its own save failure: the page under it is hidden from screen
+          readers while it is open. */}
+      {saveOutcome.error && !editor.isRecordDialogOpen && !workingsOpen ? (
         <p className={errorText()} role="alert">
           {saveOutcome.error}
         </p>
@@ -472,21 +480,41 @@ const SelfAssessmentPage: FC<{
         />
       )}
 
-      {/* How the estimate is worked out sits with the estimate, before the list of sources. */}
-      {/* Shown while the estimate is unknown too, so the salary can be typed in here. */}
+      {/* How the estimate is worked out sits with the estimate, before the list of sources. It
+          opens in a dialog so the page's first view keeps to the bill and its sources (owner
+          request, 16 Dec 2026). Offered while the estimate is unknown too, so the salary can be
+          typed in there. */}
       {hasNonPayeIncome && (activeYearData || missingFact) ? (
-        <CollapsibleDrawer title="How the estimate is worked out" variant="quiet">
-          <TaxReservePanel
-            taxYear={selectedTaxYear}
-            result={activeYearData}
-            totalIncome={page.workingsTotalIncome}
-            payeSalary={payeSalary}
-            onPayeSalaryChange={setPayeSalary}
-            rentalShares={shareLines}
-            onSave={handleSaveProfile}
-            saving={isProfileSaving}
-          />
-        </CollapsibleDrawer>
+        <div className={workingsTrigger()}>
+          <Button
+            aria-haspopup="dialog"
+            id="tax-workings-trigger"
+            size="sm"
+            variant="outline"
+            onClick={() => setWorkingsOpen(true)}
+          >
+            {WORKINGS_TITLE}
+          </Button>
+          <Dialog
+            id="tax-workings"
+            open={workingsOpen}
+            size="lg"
+            title={WORKINGS_TITLE}
+            onOpenChange={setWorkingsOpen}
+          >
+            <TaxReservePanel
+              taxYear={selectedTaxYear}
+              result={activeYearData}
+              totalIncome={page.workingsTotalIncome}
+              payeSalary={payeSalary}
+              onPayeSalaryChange={setPayeSalary}
+              rentalShares={shareLines}
+              onSave={handleSaveProfile}
+              saveError={saveOutcome.error}
+              saving={isProfileSaving}
+            />
+          </Dialog>
+        </div>
       ) : null}
 
       <TaxSourcesPanel
