@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 77 | Sections: 511 | Excluded routes: 24
+Mapped pages: 78 | Sections: 515 | Excluded routes: 24
 
 ## web
 
@@ -314,6 +314,18 @@ Mapped pages: 77 | Sections: 511 | Excluded routes: 24
 | `unused-pension-savings`     | `apps/web/app/features/retirement/components/UnusedPensionSavings/UnusedPensionSavings.tsx`   | -                                                                                                                                                                            | -                   |
 | `self-employed-pensions`     | `apps/web/app/features/retirement/components/SelfEmployedPensions/SelfEmployedPensions.tsx`   | `employment-type`                                                                                                                                                            | -                   |
 | `moneyhelper-guidance`       | `packages/ui/src/patterns/MoneyHelperGuidance/MoneyHelperGuidance.tsx`                        | -                                                                                                                                                                            | -                   |
+
+### rollout: Rollout
+
+- Route: `/app/features` (auth: `admin`, file: `apps/web/app/routes/app.features.tsx`)
+- Purpose: Switch each area of Flump off, on for testers or on for everyone (each change sends If-Match and is refused when the area changed elsewhere), and keep the review gate's records per area (step, who checked it, date, link and note). The gate is advisory; the page names the steps not recorded before an area moves up. Belongs to no rollout flag.
+
+| Section        | Component                                                                            | Facts read | Figures |
+| -------------- | ------------------------------------------------------------------------------------ | ---------- | ------- |
+| `header`       | `apps/web/app/routes/app.features.tsx`                                               | -          | -       |
+| `area`         | `apps/web/app/features/rollout-admin/components/FeatureFlagCard/FeatureFlagCard.tsx` | -          | -       |
+| `review-steps` | `apps/web/app/features/rollout-admin/components/ReviewChecklist/ReviewChecklist.tsx` | -          | -       |
+| `record-step`  | `apps/web/app/features/rollout-admin/components/AddReviewForm/AddReviewForm.tsx`     | -          | -       |
 
 ### savings: Your savings
 

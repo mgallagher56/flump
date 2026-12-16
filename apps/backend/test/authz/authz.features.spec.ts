@@ -1,5 +1,12 @@
 import "reflect-metadata";
-import { CreateBetaInviteResponse, FEATURE_KEYS, FeatureListResponse } from "@flump/api-contract";
+import {
+  AdminFeatureDto,
+  AdminFeatureListResponse,
+  CreateBetaInviteResponse,
+  FEATURE_KEYS,
+  FeatureListResponse,
+  FeatureReviewDto,
+} from "@flump/api-contract";
 import {
   afterAll,
   afterEach,
@@ -14,7 +21,7 @@ import { FeatureStatesService } from "../../src/features/feature-states.service"
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
-import { bootAuthzHarness, truncateAll, USER_A } from "./support";
+import { bootAuthzHarness, sansRequestId, truncateAll, USER_A } from "./support";
 import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
@@ -153,5 +160,177 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     expect((await h.call("get", "/mcp-tokens", h.tokens.b)).status).toBe(200);
     const rows = await h.dataSource.query(`SELECT count(*)::int AS n FROM "mcp_tokens"`);
     expect(rows[0].n).toBe(0);
+  });
+
+  const review = {
+    step: "copy",
+    checkedBy: "Sam",
+    checkedOn: "2026-12-01",
+    link: "https://github.com/acme/flump/pull/12",
+  };
+  const MISSING_REVIEW = "00000000-0000-4000-8000-000000000000";
+
+  it("the admin routes answer anyone but the admin with the 404 of an unknown route, changing nothing", async () => {
+    const cases: Array<{
+      key: string;
+      method: "get" | "put" | "post" | "delete";
+      path: string;
+      body?: object;
+    }> = [
+      { key: "GET /features/admin", method: "get", path: "/features/admin" },
+      {
+        key: "PUT /features/admin/:key/state",
+        method: "put",
+        path: "/features/admin/budget/state",
+        body: { state: "off" },
+      },
+      {
+        key: "POST /features/admin/:key/reviews",
+        method: "post",
+        path: "/features/admin/budget/reviews",
+        body: review,
+      },
+      {
+        key: "DELETE /features/admin/:key/reviews/:id",
+        method: "delete",
+        path: `/features/admin/budget/reviews/${MISSING_REVIEW}`,
+      },
+    ];
+    for (const c of cases) {
+      expect((await h.call(c.method, c.path, undefined, c.body)).status, c.key).toBe(401);
+      const res = await h.call(c.method, c.path, h.tokens.b, c.body);
+      expect(res.status, c.key).toBe(404);
+      const unknown = await h.call(
+        c.method,
+        c.path.replace("/features/admin", "/features/nothing"),
+        h.tokens.b,
+        c.body,
+      );
+      expect(sansRequestId(res.body), c.key).toEqual(sansRequestId(unknown.body));
+      ran(c.key);
+    }
+    const states = await h.dataSource.query(`SELECT count(*)::int AS n FROM "feature_states"`);
+    const reviews = await h.dataSource.query(`SELECT count(*)::int AS n FROM "feature_reviews"`);
+    expect([states[0].n, reviews[0].n]).toEqual([0, 0]);
+  });
+
+  it("the admin sets a state: saved, applied at once, and shown in the admin list", async () => {
+    const before = await h.call("get", "/features/admin", h.tokens.a);
+    expect(before.status).toBe(200);
+    const listed = parseBody(AdminFeatureListResponse, before.body).features;
+    expect(listed.map((f) => f.key)).toEqual([...FEATURE_KEYS]);
+    expect(listed.find((f) => f.key === "budget")).toMatchObject({
+      state: "on",
+      defaultState: "on",
+      saved: false,
+      updatedAt: null,
+    });
+
+    const set = await h.call("put", "/features/admin/budget/state", h.tokens.a, { state: "off" });
+    expect(set.status).toBe(200);
+    const feature = parseBody(AdminFeatureDto, set.body);
+    expect(feature).toMatchObject({ key: "budget", state: "off", saved: true });
+    expect(set.headers.etag).toBe(`"${feature.updatedAt}"`);
+    // No forget() here: the endpoint dropped the cached read itself, so B sees it at once.
+    expect(await featuresOf(h.tokens.b)).not.toContain("budget");
+
+    // A stale If-Match is refused and changes nothing.
+    const stale = await h
+      .call("put", "/features/admin/budget/state", h.tokens.a, { state: "on" })
+      .set("If-Match", '"2020-01-01T00:00:00.000Z"');
+    expect(stale.status).toBe(412);
+    const current = await h
+      .call("put", "/features/admin/budget/state", h.tokens.a, { state: "testers" })
+      .set("If-Match", String(set.headers.etag));
+    expect(current.status).toBe(200);
+    expect(parseBody(AdminFeatureDto, current.body).state).toBe("testers");
+    ran("GET /features/admin");
+    ran("PUT /features/admin/:key/state");
+  });
+
+  it("the admin may move an area up with no review records: the gate is advisory", async () => {
+    const off = await h.call("put", "/features/admin/debt/state", h.tokens.a, { state: "off" });
+    expect(off.status).toBe(200);
+    expect(await featuresOf(h.tokens.b)).not.toContain("debt");
+    const res = await h
+      .call("put", "/features/admin/debt/state", h.tokens.a, { state: "on" })
+      .set("If-Match", String(off.headers.etag));
+    expect(res.status).toBe(200);
+    expect(await featuresOf(h.tokens.b)).toContain("debt");
+    ran("PUT /features/admin/:key/state");
+  });
+
+  it("a save with no If-Match on an area already saved is refused (two first saves never overwrite)", async () => {
+    await setState("debt", "off");
+    const res = await h.call("put", "/features/admin/debt/state", h.tokens.a, { state: "on" });
+    expect(res.status).toBe(412);
+    expect(await featuresOf(h.tokens.b)).not.toContain("debt");
+    ran("PUT /features/admin/:key/state");
+  });
+
+  it("an unknown area is 404 on every admin route, and a bad state is 400", async () => {
+    expect(
+      (await h.call("put", "/features/admin/nope/state", h.tokens.a, { state: "on" })).status,
+    ).toBe(404);
+    expect((await h.call("post", "/features/admin/nope/reviews", h.tokens.a, review)).status).toBe(
+      404,
+    );
+    expect(
+      (await h.call("delete", `/features/admin/nope/reviews/${MISSING_REVIEW}`, h.tokens.a)).status,
+    ).toBe(404);
+    expect(
+      (await h.call("put", "/features/admin/budget/state", h.tokens.a, { state: "all" })).status,
+    ).toBe(400);
+    ran("PUT /features/admin/:key/state");
+    ran("POST /features/admin/:key/reviews");
+    ran("DELETE /features/admin/:key/reviews/:id");
+  });
+
+  it("the admin records and deletes review steps; bad ones are refused", async () => {
+    const added = await h.call("post", "/features/admin/budget/reviews", h.tokens.a, {
+      ...review,
+      checkedBy: "  Sam  ",
+    });
+    expect(added.status).toBe(201);
+    const saved = parseBody(FeatureReviewDto, added.body);
+    expect(saved).toMatchObject({
+      step: "copy",
+      checkedBy: "Sam",
+      checkedOn: "2026-12-01",
+      note: null,
+    });
+
+    for (const bad of [
+      { ...review, link: "http://example.com" },
+      { ...review, checkedOn: "2999-01-01" },
+      { ...review, step: "vibes" },
+      { ...review, checkedBy: "" },
+    ]) {
+      expect((await h.call("post", "/features/admin/budget/reviews", h.tokens.a, bad)).status).toBe(
+        400,
+      );
+    }
+
+    const list = parseBody(
+      AdminFeatureListResponse,
+      (await h.call("get", "/features/admin", h.tokens.a)).body,
+    );
+    expect(list.features.find((f) => f.key === "budget")?.reviews.map((r) => r.id)).toEqual([
+      saved.id,
+    ]);
+
+    // Another area's path cannot delete it.
+    expect(
+      (await h.call("delete", `/features/admin/debt/reviews/${saved.id}`, h.tokens.a)).status,
+    ).toBe(404);
+    const gone = await h.call("delete", `/features/admin/budget/reviews/${saved.id}`, h.tokens.a);
+    expect(gone.status).toBe(200);
+    expect(gone.body).toEqual({ success: true });
+    expect(
+      (await h.call("delete", `/features/admin/budget/reviews/${saved.id}`, h.tokens.a)).status,
+    ).toBe(404);
+    ran("POST /features/admin/:key/reviews");
+    ran("DELETE /features/admin/:key/reviews/:id");
+    ran("GET /features/admin");
   });
 });

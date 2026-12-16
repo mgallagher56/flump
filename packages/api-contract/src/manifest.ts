@@ -25,7 +25,17 @@ import {
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
 } from "./domains/budget.js";
-import { FeatureListResponse } from "./domains/features.js";
+import {
+  AddFeatureReviewRequest,
+  AdminFeatureDto,
+  AdminFeatureListResponse,
+  DeleteFeatureReviewResponse,
+  FeatureAdminParams,
+  FeatureListResponse,
+  FeatureReviewDto,
+  FeatureReviewParams,
+  SetFeatureStateRequest,
+} from "./domains/features.js";
 import type { FeatureKey } from "./domains/features.js";
 import {
   CreateFeedbackRequest,
@@ -1431,6 +1441,59 @@ export const routes = {
       ownership: "none",
       group: "profile",
       response: FeatureListResponse,
+    }),
+    /**
+     * The owner's rollout page. Admin only (`BETA_ADMIN_USER_IDS`); everyone else gets the 404 of
+     * an unknown route, as the beta admin routes. An unknown area key is 404 too. None of these is
+     * gated by a flag itself.
+     */
+    adminList: defineRoute({
+      id: "features.adminList",
+      method: "GET",
+      path: "features/admin",
+      auth: "user",
+      ownership: "none",
+      group: "profile",
+      response: AdminFeatureListResponse,
+    }),
+    /**
+     * Sets an area's state. The review gate is advisory: moving an area up without review records
+     * is allowed, as is moving it down. `If-Match` with the ETag of the area's `updatedAt`; an area
+     * with no saved state has no ETag, so the first set sends none.
+     */
+    setState: defineRoute({
+      id: "features.setState",
+      method: "PUT",
+      path: "features/admin/:key/state",
+      auth: "user",
+      ownership: "none",
+      params: FeatureAdminParams,
+      body: SetFeatureStateRequest,
+      group: "profile",
+      response: AdminFeatureDto,
+      etag: "conditional",
+    }),
+    addReview: defineRoute({
+      id: "features.addReview",
+      method: "POST",
+      status: 201,
+      path: "features/admin/:key/reviews",
+      auth: "user",
+      ownership: "none",
+      params: FeatureAdminParams,
+      body: AddFeatureReviewRequest,
+      group: "profile",
+      response: FeatureReviewDto,
+    }),
+    deleteReview: defineRoute({
+      id: "features.deleteReview",
+      method: "DELETE",
+      path: "features/admin/:key/reviews/:id",
+      auth: "user",
+      ownership: "none",
+      params: FeatureReviewParams,
+      group: "profile",
+      response: DeleteFeatureReviewResponse,
     }),
   },
   app: {
