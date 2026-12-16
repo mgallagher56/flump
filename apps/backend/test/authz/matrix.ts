@@ -176,6 +176,11 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "DELETE /beta/admin/feedback/:id": feedback,
   // Rollout flags: each caller reads only the areas on for them.
   "GET /features": features,
+  // The owner's rollout page: admin only (BetaAdminGuard), the 404 of an unknown route otherwise.
+  "GET /features/admin": features,
+  "PUT /features/admin/:key/state": features,
+  "POST /features/admin/:key/reviews": features,
+  "DELETE /features/admin/:key/reviews/:id": features,
 
   // Households (E34 C3), behind the household switch: an unknown route while it is off. Every
   // route is the caller's own; none reads or changes the other person's settings (G6).

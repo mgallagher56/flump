@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IsoDate, IsoDateTime, Uuid } from "../primitives.js";
 import type { ChangeKind } from "./imports.js";
 
 /**
@@ -54,6 +55,115 @@ export const FeatureListResponse = z.strictObject({
   features: z.array(FeatureKey),
 });
 export type FeatureListResponse = z.infer<typeof FeatureListResponse>;
+
+/**
+ * The review gate an area passes before it moves up a stage (plan "Flump feature flags and gradual
+ * rollout"). Each step is a record the owner keeps by hand:
+ * - `walkThrough`: the owner walked through it on the web and on a phone.
+ * - `automatedTests`: the automated tests are green.
+ * - `accessibility`: an accessibility check.
+ * - `copy`: a copy check.
+ * - `signOff`: tax or legal wording signed off, where the area has any.
+ * - `phoneOffline`: offline use and sync checked on a real phone.
+ * - `testerWeek`: at least two testers used it for a week with no blocking bugs.
+ * The gate is advisory: the server records the steps and never refuses a state change for a
+ * missing one.
+ */
+export const FEATURE_REVIEW_STEPS = [
+  "walkThrough",
+  "automatedTests",
+  "accessibility",
+  "copy",
+  "signOff",
+  "phoneOffline",
+  "testerWeek",
+] as const;
+export const FeatureReviewStep = z.enum(FEATURE_REVIEW_STEPS);
+export type FeatureReviewStep = z.infer<typeof FeatureReviewStep>;
+
+export const FEATURE_REVIEW_NAME_MAX = 80;
+export const FEATURE_REVIEW_LINK_MAX = 500;
+export const FEATURE_REVIEW_NOTE_MAX = 500;
+
+/**
+ * An absolute `https://` link with a host and no spaces. A pattern rather than `URL`, so the same
+ * check runs on the phone's JavaScript engine.
+ */
+const HTTPS_LINK_PATTERN =
+  /^https:\/\/[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?(?:[/?#]\S*)?$/;
+
+/** One review step recorded for an area. `checkedBy` is the name typed, not a user id. */
+export const FeatureReviewDto = z.strictObject({
+  id: Uuid,
+  step: FeatureReviewStep,
+  checkedBy: z.string(),
+  /** YYYY-MM-DD, the UK date the check was done. */
+  checkedOn: IsoDate,
+  link: z.string().nullable(),
+  note: z.string().nullable(),
+  createdAt: IsoDateTime,
+});
+export type FeatureReviewDto = z.infer<typeof FeatureReviewDto>;
+
+/**
+ * One area in the admin view. `state` is the state in force (the saved one, else the default);
+ * `saved` says whether the owner set it, and `updatedAt` is when (null when unsaved). Reviews are
+ * newest first.
+ */
+export const AdminFeatureDto = z.strictObject({
+  key: FeatureKey,
+  state: FeatureState,
+  defaultState: FeatureState,
+  saved: z.boolean(),
+  updatedAt: IsoDateTime.nullable(),
+  reviews: z.array(FeatureReviewDto),
+});
+export type AdminFeatureDto = z.infer<typeof AdminFeatureDto>;
+
+/** GET /features/admin: every area, in `FEATURE_KEYS` order. Admins only. */
+export const AdminFeatureListResponse = z.strictObject({
+  features: z.array(AdminFeatureDto),
+});
+export type AdminFeatureListResponse = z.infer<typeof AdminFeatureListResponse>;
+
+/**
+ * The area in an admin path. Any short string: a key the code does not have answers 404 from the
+ * handler, as an unknown area, rather than a validation error.
+ */
+export const FeatureAdminParams = z.strictObject({ key: z.string().min(1).max(64) });
+export type FeatureAdminParams = z.infer<typeof FeatureAdminParams>;
+
+export const FeatureReviewParams = z.strictObject({ key: z.string().min(1).max(64), id: Uuid });
+export type FeatureReviewParams = z.infer<typeof FeatureReviewParams>;
+
+/** PUT /features/admin/:key/state. Answers the area as GET /features/admin shows it. */
+export const SetFeatureStateRequest = z.strictObject({ state: FeatureState });
+export type SetFeatureStateRequest = z.infer<typeof SetFeatureStateRequest>;
+
+/**
+ * POST /features/admin/:key/reviews. `checkedOn` may not be after today's UK date (the server
+ * checks that). An empty note is stored as none.
+ */
+export const AddFeatureReviewRequest = z.strictObject({
+  step: FeatureReviewStep,
+  checkedBy: z.string().trim().min(1).max(FEATURE_REVIEW_NAME_MAX),
+  checkedOn: IsoDate,
+  link: z
+    .string()
+    .trim()
+    .max(FEATURE_REVIEW_LINK_MAX)
+    .regex(HTTPS_LINK_PATTERN, "must be an https:// link")
+    .nullable()
+    .optional(),
+  note: z.string().trim().max(FEATURE_REVIEW_NOTE_MAX).nullable().optional(),
+});
+export type AddFeatureReviewRequest = z.infer<typeof AddFeatureReviewRequest>;
+
+/** DELETE /features/admin/:key/reviews/:id */
+export const DeleteFeatureReviewResponse = z.strictObject({
+  success: z.literal(true),
+});
+export type DeleteFeatureReviewResponse = z.infer<typeof DeleteFeatureReviewResponse>;
 
 /**
  * The area each kind of change-set change writes to (Connect AI's `stage_changes` and the import

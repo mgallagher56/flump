@@ -117,13 +117,15 @@ export const USER_DATA_TABLES = [
  * reseed's DELETE of tax_records queues each receipt's object there, and the clean-up job then
  * removes those files from the bucket. Clearing it would leave them behind. The rollout flag states
  * (area keys and off, testers or on, no user id) are kept too: a reseed must not switch areas on or
- * off.
+ * off. So are the rollout review records (area, step, a typed name, no user id), which the owner
+ * keeps by hand.
  */
 const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "migrations",
   "retention_runs",
   "receipt_object_deletions",
   "feature_states",
+  "feature_reviews",
 ]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;

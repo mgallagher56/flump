@@ -21,7 +21,7 @@ import {
 export interface SecurityTabProps {
   /** The sign-in email shown to the person. */
   email?: string | null;
-  /** True for a beta admin: a section links to the invites page. */
+  /** True for a beta admin: a section links to the invites, feedback and rollout pages. */
   isBetaAdmin?: boolean;
 }
 
@@ -119,7 +119,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
 
       {isBetaAdmin ? (
         <PageSection
-          description="Create invite links, choose who can use Flump during the private test and read feedback."
+          description="Create invite links, choose who can use Flump during the private test, read feedback and switch areas on in stages."
           icon={UserPlus}
           id="settings-invites"
           title="Invites"
@@ -131,6 +131,9 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
             </Button>
             <Button asChild variant="outline">
               <Link to="/app/feedback">Open feedback inbox</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/app/features">Manage rollout</Link>
             </Button>
           </Card>
         </PageSection>
