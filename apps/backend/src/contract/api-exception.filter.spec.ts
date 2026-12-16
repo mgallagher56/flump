@@ -195,6 +195,41 @@ describe("ApiExceptionFilter", () => {
     expect(res.body.conflicts?.at(-1)).toEqual({ ref: "r99", code: "locked" });
   });
 
+  it("carries a valid limit on plan_limit_reached only and drops unknown values", () => {
+    const res = run(
+      new ForbiddenException({
+        code: "plan_limit_reached",
+        limit: "invoices_per_month",
+        message: "Limit reached.",
+      }),
+    );
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({
+      code: "plan_limit_reached",
+      limit: "invoices_per_month",
+      message: "Limit reached.",
+      requestId: REQUEST_ID,
+    });
+    expect(
+      run(
+        new ForbiddenException({
+          code: "plan_limit_reached",
+          limit: "secret_limit",
+          message: "Limit reached.",
+        }),
+      ).body.limit,
+    ).toBeUndefined();
+    expect(
+      run(
+        new ForbiddenException({
+          code: "plus_required",
+          limit: "invoices_per_month",
+          message: "Plus required.",
+        }),
+      ).body.limit,
+    ).toBeUndefined();
+  });
+
   it("keeps a named snake_case code from `code` or `error`", () => {
     expect(
       run(new ForbiddenException({ statusCode: 403, error: "not_invited", message: "Not invited" }))

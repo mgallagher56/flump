@@ -452,6 +452,7 @@ describe("log volume limits", () => {
           "tax",
           "profile",
           "bank-connections",
+          "billing",
           "snapshots",
           "imports",
           "mcp-tokens",

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import { EnvValidationError, PRODUCTION_REQUIRED, parseBackendEnv } from "./env.schema";
 
@@ -277,5 +278,41 @@ describe("parseBackendEnv", () => {
     })();
     expect(error?.name).toBe("EnvValidationError");
     expect(error?.message).not.toContain("hunter2");
+  });
+
+  it("accepts valid Stripe restricted key, webhook secret, and portal configuration id", () => {
+    const rk = ["rk", "test", randomBytes(12).toString("hex")].join("_");
+    const wh = ["whsec", randomBytes(12).toString("hex")].join("_");
+    const bpc = ["bpc", randomBytes(8).toString("hex")].join("_");
+    const parsed = parseBackendEnv({
+      STRIPE_SECRET_KEY: ` ${rk} `,
+      STRIPE_WEBHOOK_SECRET: wh,
+      STRIPE_PORTAL_CONFIG_ID: bpc,
+    });
+    expect(parsed.STRIPE_SECRET_KEY).toBe(rk);
+    expect(parsed.STRIPE_WEBHOOK_SECRET).toBe(wh);
+    expect(parsed.STRIPE_PORTAL_CONFIG_ID).toBe(bpc);
+
+    const rkLive = ["rk", "live", randomBytes(12).toString("hex")].join("_");
+    expect(parseBackendEnv({ STRIPE_SECRET_KEY: rkLive }).STRIPE_SECRET_KEY).toBe(rkLive);
+  });
+
+  it("refuses sk_ Stripe secret keys and malformed webhook/portal ids without echoing values", () => {
+    const skTest = ["sk", "test", randomBytes(12).toString("hex")].join("_");
+    const skLive = ["sk", "live", randomBytes(12).toString("hex")].join("_");
+    const badWh = ["sec", randomBytes(12).toString("hex")].join("_");
+    const badBpc = ["cfg", randomBytes(8).toString("hex")].join("_");
+    for (const [variable, value] of [
+      ["STRIPE_SECRET_KEY", skTest],
+      ["STRIPE_SECRET_KEY", skLive],
+      ["STRIPE_WEBHOOK_SECRET", badWh],
+      ["STRIPE_PORTAL_CONFIG_ID", badBpc],
+    ] as const) {
+      const issues = issuesOf({ [variable]: value });
+      expect(issues.map((i) => i.variable)).toEqual([variable]);
+      const msg = new EnvValidationError(issues).message;
+      expect(msg).toContain(variable);
+      expect(msg).not.toContain(value);
+    }
   });
 });

@@ -1,0 +1,190 @@
+import type { EntitlementsResponse, PlanLimitKind } from "@flump/api-contract";
+import { ENTITLEMENT_SOURCES, ENTITLEMENT_STATUSES } from "@flump/api-contract";
+import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
+import { DataSource } from "typeorm";
+import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../common/parse-rows";
+import { FeatureStatesService } from "../features/feature-states.service";
+import { computeEntitlement } from "./entitlements";
+import { londonMonthWindow, ukTaxYearDateWindow } from "./plan-windows";
+import type { BillingQueryDb } from "./stripe.client";
+
+export const FREE_INVOICES_PER_MONTH = 3;
+export const FREE_RECEIPTS_PER_TAX_YEAR = 20;
+
+const GrantRow = z.object({
+  source: z.enum(ENTITLEMENT_SOURCES),
+  status: z.enum(ENTITLEMENT_STATUSES),
+  current_period_end: z.date().nullable(),
+});
+
+const CountRow = z.object({ n: z.coerce.number().int() });
+
+const plusRequiredException = () =>
+  new ForbiddenException({
+    code: "plus_required",
+    message: "Flump Plus is needed for this feature.",
+  });
+
+const planLimitReachedException = (limit: PlanLimitKind, message: string) =>
+  new ForbiddenException({
+    code: "plan_limit_reached",
+    limit,
+    message,
+  });
+
+/**
+ * Single home for Flump Plus entitlement checks and free-plan limits.
+ *
+ * Enforcement follows the `plus` rollout flag:
+ * - `getEntitlement(userId)` ALWAYS reads `entitlement_grants` truthfully regardless of flags.
+ * - `requirePlus(userId)` and `assertWithinLimit(userId, limit)` enforce only when the `plus`
+ *   rollout flag is enabled for `userId` (`FeatureStatesService.isEnabled("plus", userId)`).
+ *
+ * Race safety:
+ * - Invoice issuance takes `pg_advisory_xact_lock(hashtext('invoice_issue:' || userId))` inside
+ *   its transaction before counting and issuing.
+ * - Receipt upload takes `pg_advisory_xact_lock(hashtext('tax_receipts:' || userId))` inside
+ *   `saveTaxRecordReceiptIn` before counting and saving.
+ * - We also run a pre-upload check in `TaxService.uploadReceipt` so a user at the 20-receipt
+ *   limit is refused before bytes are written to object storage.
+ */
+@Injectable()
+export class PlanService {
+  constructor(
+    @Inject(DataSource) private readonly dataSource: BillingQueryDb,
+    @Inject(FeatureStatesService)
+    private readonly features: Pick<FeatureStatesService, "isEnabled">,
+  ) {}
+
+  /** Truthful Plus entitlement status for `userId`, independent of the `plus` rollout flag. */
+  async getEntitlement(
+    userId: string,
+    now: Date = new Date(),
+    manager?: EntityManager,
+  ): Promise<EntitlementsResponse> {
+    const db = manager ?? this.dataSource;
+    const rows = parseRows(
+      "billing.entitlements",
+      GrantRow,
+      await db.query(
+        `SELECT "source", "status", "current_period_end"
+         FROM "entitlement_grants"
+         WHERE "user_id" = $1 AND "status" = 'active'`,
+        [userId],
+      ),
+    );
+    return computeEntitlement(
+      rows.map((r) => ({
+        source: r.source,
+        status: r.status,
+        currentPeriodEnd: r.current_period_end,
+      })),
+      now,
+    );
+  }
+
+  /** Whether Flump Plus paywall and free-plan limits are enforced for `userId`. */
+  async isPlusEnforcedFor(userId: string): Promise<boolean> {
+    return this.features.isEnabled("plus", userId);
+  }
+
+  /** Refuses with `403 plus_required` when `plus` is enforced for `userId` and they lack Plus. */
+  async requirePlus(
+    userId: string,
+    now: Date = new Date(),
+    manager?: EntityManager,
+  ): Promise<void> {
+    if (!(await this.isPlusEnforcedFor(userId))) {
+      return;
+    }
+    const entitlement = await this.getEntitlement(userId, now, manager);
+    if (!entitlement.plus) {
+      throw plusRequiredException();
+    }
+  }
+
+  /**
+   * Refuses with `403 plan_limit_reached` when `plus` is enforced for `userId`, they lack Plus,
+   * and adding one more item would exceed the free allowance.
+   * For `receipts_per_tax_year`, passing `taxRecordId` lets a replacement on a record that
+   * already has a receipt pass without counting against the limit.
+   */
+  async assertWithinLimit(
+    userId: string,
+    limit: PlanLimitKind,
+    options: { manager?: EntityManager; taxRecordId?: string; now?: Date } = {},
+  ): Promise<void> {
+    if (!(await this.isPlusEnforcedFor(userId))) {
+      return;
+    }
+    const now = options.now ?? new Date();
+    const db = options.manager ?? this.dataSource;
+    const entitlement = await this.getEntitlement(userId, now, options.manager);
+    if (entitlement.plus) {
+      return;
+    }
+
+    if (limit === "invoices_per_month") {
+      const window = londonMonthWindow(now);
+      const [row] = parseRows(
+        "billing.invoices-month-count",
+        CountRow,
+        await db.query(
+          `SELECT COUNT(*)::int AS "n"
+           FROM "invoices"
+           WHERE "user_id" = $1
+             AND (
+               ("issued_at" IS NOT NULL AND "issued_at" >= $2 AND "issued_at" < $3)
+               OR ("issued_at" IS NULL AND "status" IN ('issued', 'paid') AND "issue_date" >= $4 AND "issue_date" <= $5)
+             )`,
+          [userId, window.startUtc, window.endUtc, window.startDate, window.endDate],
+        ),
+      );
+      if ((row?.n ?? 0) >= FREE_INVOICES_PER_MONTH) {
+        throw planLimitReachedException(
+          "invoices_per_month",
+          `Free plan limit reached: you can issue up to ${FREE_INVOICES_PER_MONTH} invoices each month.`,
+        );
+      }
+      return;
+    }
+
+    // Replacing an existing receipt on the same record counts as no new receipt.
+    if (options.taxRecordId) {
+      const existing = await db.query(
+        `SELECT 1 AS "found"
+         FROM "tax_records"
+         WHERE "id" = $1 AND "user_id" = $2
+           AND ("receipt_key" IS NOT NULL OR "receipt_data" IS NOT NULL)
+         LIMIT 1`,
+        [options.taxRecordId, userId],
+      );
+      if (Array.isArray(existing) && existing.length > 0) {
+        return;
+      }
+    }
+
+    const taxWindow = ukTaxYearDateWindow(now);
+    const [row] = parseRows(
+      "billing.receipts-tax-year-count",
+      CountRow,
+      await db.query(
+        `SELECT COUNT(*)::int AS "n"
+         FROM "tax_records"
+         WHERE "user_id" = $1
+           AND "date" >= $2
+           AND "date" <= $3
+           AND ("receipt_key" IS NOT NULL OR "receipt_data" IS NOT NULL)`,
+        [userId, taxWindow.startDate, taxWindow.endDate],
+      ),
+    );
+    if ((row?.n ?? 0) >= FREE_RECEIPTS_PER_TAX_YEAR) {
+      throw planLimitReachedException(
+        "receipts_per_tax_year",
+        `Free plan limit reached: you can attach up to ${FREE_RECEIPTS_PER_TAX_YEAR} receipts in a tax year.`,
+      );
+    }
+  }
+}

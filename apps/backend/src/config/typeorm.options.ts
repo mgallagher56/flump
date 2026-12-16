@@ -10,8 +10,11 @@ import { BankConnection } from "../entities/bank-connection.entity";
 import { BankOAuthState } from "../entities/bank-oauth-state.entity";
 import { BetaInvite } from "../entities/beta-invite.entity";
 import { BetaMember } from "../entities/beta-member.entity";
+import { BillingCustomer } from "../entities/billing-customer.entity";
+import { BillingEvent } from "../entities/billing-event.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { Consent } from "../entities/consent.entity";
+import { EntitlementGrant } from "../entities/entitlement-grant.entity";
 import { FeatureReview } from "../entities/feature-review.entity";
 import { FeatureState } from "../entities/feature-state.entity";
 import { FeedbackReport } from "../entities/feedback-report.entity";
@@ -26,6 +29,7 @@ import { McpToken } from "../entities/mcp-token.entity";
 import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
+import { StripeCustomerDeletion } from "../entities/stripe-customer-deletion.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
 import { TermsAcceptance } from "../entities/terms-acceptance.entity";
 import { Transaction } from "../entities/transaction.entity";
@@ -68,6 +72,10 @@ export const ENTITIES: Array<Function> = [
   FeatureState,
   FeatureReview,
   FeedbackReport,
+  BillingCustomer,
+  EntitlementGrant,
+  BillingEvent,
+  StripeCustomerDeletion,
 ];
 
 // Relative to this file so it resolves under both `bun src/...` (ts) and dist/ (js).

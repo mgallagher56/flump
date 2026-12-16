@@ -20,7 +20,9 @@ describe("EXPORT_SECTION_KIND", () => {
     expect(bookkeeping).toEqual([
       "auditEvents",
       "bankOAuthStates",
+      "billingCustomer",
       "consents",
+      "entitlementGrants",
       "idempotencyKeys",
       "termsAcceptances",
     ]);

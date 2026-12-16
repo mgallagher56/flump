@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { BillingCoreModule } from "../../billing/billing-core.module";
 import { IdentityModule } from "../../identity/identity.module";
 import { ReceiptsModule } from "../../receipts/receipts.module";
 import { BankingModule } from "../banking/banking.module";
@@ -8,7 +9,7 @@ import { UserDataWriteFence } from "./user-data-write-fence";
 
 /** Account deletion and the account export (BE-04). */
 @Module({
-  imports: [BankingModule, IdentityModule, ReceiptsModule],
+  imports: [BankingModule, BillingCoreModule, IdentityModule, ReceiptsModule],
   providers: [
     AccountDeletionService,
     AccountExportService,

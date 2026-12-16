@@ -456,6 +456,7 @@ export async function saveTaxRecordReceiptIn(
   id: string,
   receipt: StoredReceiptRef,
   expected: Date | undefined,
+  beforeSave?: (em: EntityManager) => Promise<void>,
 ): Promise<{ record: TaxRecord; replaced: boolean }> {
   // Lock order: the user's upload lock first, then the record row (the If-Match claim or the
   // row lock below), on both paths, so two uploads never hold one each and wait on the other.
@@ -473,6 +474,9 @@ export async function saveTaxRecordReceiptIn(
     throw taxRecordNotFound();
   }
   await assertReceiptAllowance(em, userId, id, receipt.size);
+  if (beforeSave) {
+    await beforeSave(em);
+  }
   await repo.update(
     { id, userId },
     {

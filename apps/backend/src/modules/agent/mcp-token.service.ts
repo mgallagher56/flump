@@ -1,5 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { AuthenticationError, hashPatToken, WRITE_STAGE_SCOPE } from "@flump/mcp";
+import {
+  AuthenticationError,
+  AuthorizationError,
+  hashPatToken,
+  WRITE_STAGE_SCOPE,
+} from "@flump/mcp";
 import type { McpTokenRecord, McpTokenStoreAdapter } from "@flump/mcp";
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -11,6 +16,7 @@ import { AUTH_GATE } from "../../auth/auth-gate";
 import type { AuthGate } from "../../auth/auth-gate";
 import { isBetaUserIdAllowedByEnv } from "../../auth/beta-access";
 import { readMcpAccessConfig } from "../../auth/mcp-access";
+import { PlanService } from "../../billing/plan.service";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, PageRequest } from "../../contract/pagination";
 import { McpToken } from "../../entities/mcp-token.entity";
@@ -34,7 +40,13 @@ export class McpTokenService implements McpTokenStoreAdapter {
     @InjectRepository(McpToken)
     private readonly mcpTokenRepository: McpTokenRepo,
     @Inject(AUTH_GATE) private readonly gate: AuthGate,
-    private readonly features: FeatureStatesService,
+    @Inject(FeatureStatesService)
+    private readonly features: Pick<FeatureStatesService, "isEnabled">,
+    @Inject(PlanService)
+    private readonly planService: Pick<
+      PlanService,
+      "requirePlus" | "isPlusEnforcedFor" | "getEntitlement"
+    >,
   ) {}
 
   // --- McpTokenStoreAdapter implementation ---
@@ -86,6 +98,13 @@ export class McpTokenService implements McpTokenStoreAdapter {
       throw new AuthenticationError(
         "Open Flump to read our updated terms or privacy notice. This AI connection will work again once you have.",
       );
+    }
+    if (live && (await this.planService.isPlusEnforcedFor(found.userId))) {
+      const entitlement = await this.planService.getEntitlement(found.userId);
+      if (!entitlement.plus) {
+        this.logger.warn(`mcp_token_denied tokenId=${found.id} reason=plus_required`);
+        throw new AuthorizationError("plus_required", "Flump Plus is needed to use Connect AI.");
+      }
     }
     // S2: a row without an expiry is refused here as well as in the verifier.
     if (!found.expiresAt) {
@@ -139,6 +158,7 @@ export class McpTokenService implements McpTokenStoreAdapter {
       allowStaging?: boolean;
     } = {},
   ) {
+    await this.planService.requirePlus(userId);
     if (typeof name !== "string") {
       throw new BadRequestException("Token name must be a string.");
     }

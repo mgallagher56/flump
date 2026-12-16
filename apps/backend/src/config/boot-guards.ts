@@ -1,5 +1,6 @@
 import { hasBetaAdmins, isBetaOpen, isBetaRestricted } from "../auth/beta-access";
 import { isProductionLike } from "../auth/mcp-access";
+import { isBillingPartiallyConfigured, missingBillingVariables } from "../billing/billing.config";
 import { missingBucketVariables } from "../receipts/receipt-object-store";
 import { isProduction, parseBackendEnv } from "./env.schema";
 import type { BackendEnv } from "./env.schema";
@@ -70,6 +71,19 @@ export class ReceiptStorageNotConfiguredError extends Error {
   }
 }
 
+/**
+ * A production-like process (NODE_ENV=production or Railway) with only some of the three Stripe
+ * billing variables set: partial config would leave checkout, portal or webhooks broken at runtime.
+ */
+export class BillingConfigIncompleteError extends Error {
+  override readonly name = "BillingConfigIncompleteError";
+  constructor(missing: ReadonlyArray<string>) {
+    super(
+      `Production and Railway require all billing variables when any is set; missing ${missing.join(", ")}`,
+    );
+  }
+}
+
 export interface BootGuardOptions {
   /** Injected so tests can prove the gate opens; production always uses the constant. */
   bankLaunchGatePassed?: boolean;
@@ -95,6 +109,9 @@ export function assertBootGuards(env: Raw, options: BootGuardOptions = {}): void
   const missingBucket = missingBucketVariables(env);
   if (isProductionLike(env) && missingBucket.length > 0) {
     throw new ReceiptStorageNotConfiguredError(missingBucket);
+  }
+  if (isProductionLike(env) && isBillingPartiallyConfigured(env)) {
+    throw new BillingConfigIncompleteError(missingBillingVariables(env));
   }
   if (!isProduction(env)) {
     return;

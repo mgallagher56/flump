@@ -23,6 +23,7 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
@@ -95,6 +96,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         new InMemoryIdentityAdapter(),
         new LoggingBankConsentRevoker(),
         countingReceiptCleanup(),
+        countingStripeCleanup(),
       );
       new UserDataWriteFence(ds, fenceDeletion);
     }, 60_000);
@@ -114,6 +116,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         new InMemoryIdentityAdapter(),
         new LoggingBankConsentRevoker(),
         countingReceiptCleanup(),
+        countingStripeCleanup(),
       );
       vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
       vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);

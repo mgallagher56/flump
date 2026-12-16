@@ -16,6 +16,7 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
+import { PlanService } from "../../billing/plan.service";
 import { withVersionClaim } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
@@ -153,6 +154,7 @@ export class TaxService {
     private readonly accountRepository: TaxAccountReads,
     @Inject(RECEIPT_OBJECT_STORE) private readonly receiptStore: ReceiptObjectStore,
     private readonly receiptCleanup: ReceiptCleanup,
+    @Inject(PlanService) private readonly planService: Pick<PlanService, "assertWithinLimit">,
   ) {}
 
   /**
@@ -288,6 +290,10 @@ export class TaxService {
       throw new NotFoundException("Tax record not found");
     }
     await assertReceiptAllowance(manager, userId, id, bytes.length);
+    await this.planService.assertWithinLimit(userId, "receipts_per_tax_year", {
+      manager,
+      taxRecordId: id,
+    });
 
     const reservation = await reserveReceiptKey(manager);
     const { key } = reservation;
@@ -300,6 +306,11 @@ export class TaxService {
           id,
           { key, size: bytes.length, mimeType, filename },
           upload.expected,
+          (txEm) =>
+            this.planService.assertWithinLimit(userId, "receipts_per_tax_year", {
+              manager: txEm,
+              taxRecordId: id,
+            }),
         );
         await claimReceiptKey(em, reservation);
         return saved;

@@ -26,6 +26,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   bankSync: "on",
   connectAi: "on",
   household: "on",
+  plus: "off",
 };
 
 /** The state the owner set, else the default. */
