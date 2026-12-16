@@ -101,7 +101,14 @@ export function sampleFiguresFor(fixture: Fixture) {
     let start = 0;
     const segments = outgoings.map((entry) => {
       const share = comesIn > 0 ? entry.amount / comesIn : 0;
-      const segment = { id: entry.id, label: entry.name, amount: entry.amount, start, share };
+      const segment = {
+        id: entry.id,
+        category: entry.category,
+        label: entry.name,
+        amount: entry.amount,
+        start,
+        share,
+      };
       start += share;
       return segment;
     });

@@ -1,12 +1,12 @@
 import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { chart } from "../DrawnLineChart/DrawnLineChart.styles";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { panel } from "../Payslip/Payslip.styles";
 import { JourneySample } from "./JourneySample";
-import { graphFigure } from "./JourneySample.styles";
+import { barSegment, graphFigure, row, swatch } from "./JourneySample.styles";
 import {
   formatGbp,
   formatGbpHundreds,
@@ -25,6 +25,31 @@ function htmlElement(found: EventTarget | null | undefined): HTMLElement {
   }
   return found;
 }
+
+/** An element a query found (HTML or SVG), or a clear failure when it found none. */
+function htmlOrSvg(found: Element | null | undefined): Element {
+  if (!found) {
+    throw new Error("Expected an element");
+  }
+  return found;
+}
+
+/** The budget bar's readout text, or null when none shows. */
+const budgetReadoutText = (container: HTMLElement) =>
+  container.querySelector("[data-budget-readout]")?.textContent ?? null;
+/** A budget legend row's button, by the label it starts with. */
+const legendButton = (label: string) =>
+  screen.getByRole("button", { name: new RegExp(`^${label}`) });
+
+/** A sample outgoing by its label. */
+const segment = (label: string) => {
+  const found = SAMPLE_BUDGET.segments.find((seg) => seg.label === label);
+  if (!found) {
+    throw new Error(`No sample outgoing called ${label}`);
+  }
+  return found;
+};
+const groceries = segment("Groceries");
 
 const STOPS: Array<[JourneyStopKey, string]> = [
   ["accounts", "accounts"],
@@ -117,11 +142,109 @@ describe("JourneySample", () => {
         (li) => li.children[1]?.textContent,
       ),
     ).toEqual(SAMPLE_BUDGET.segments.map((seg) => seg.label));
-    expect(screen.getByText(formatGbp(SAMPLE_BUDGET.leftOver))).toBeTruthy();
+    // Once in the left-over legend row, once as the figure below.
+    expect(screen.getAllByText(formatGbp(SAMPLE_BUDGET.leftOver))).toHaveLength(2);
     // The homeowner sample: 21,000 / 2,060 = 10.19, stored 10.2, shown to the nearest half month
     // as 10.
     expect(SAMPLE_HOME.monthsOfCover).toBe(10.2);
     expect(screen.getAllByText("10 months")).toHaveLength(2);
+  });
+
+  describe("the budget bar", () => {
+    it("colours each outgoing apart from its neighbours, debt in the debt colour, its swatch the same", () => {
+      const { container } = render(<JourneySample stop="budget" />);
+      const fills = Array.from(container.querySelectorAll("[data-bar-segment]")).map(
+        (rect) => rect.getAttribute("class") ?? "",
+      );
+      // Six outgoings, six different colours (the owner could not tell six mint shades apart).
+      expect(new Set(fills).size).toBe(SAMPLE_BUDGET.segments.length);
+      expect(fills.at(-1)).toBe(barSegment({ tone: "debt" }));
+      expect(barSegment({ tone: "debt" })).toContain("chart.debt");
+      // Never violet or rose (MC1), never a status colour (MK6), never the old mint shades.
+      expect(container.innerHTML).not.toMatch(
+        /series4|series5|accentPurple|status\.|colors\.primary\}/,
+      );
+      const swatches = Array.from(
+        container.querySelectorAll("[data-budget-row] > span:first-child"),
+      );
+      expect(swatches.map((sw) => sw.getAttribute("class"))).toEqual([
+        swatch({ tone: "housing" }),
+        swatch({ tone: "bills" }),
+        swatch({ tone: "food" }),
+        swatch({ tone: "savings" }),
+        swatch({ tone: "other" }),
+        swatch({ tone: "debt" }),
+      ]);
+      expect(fills).toEqual([
+        barSegment({ tone: "housing" }),
+        barSegment({ tone: "bills" }),
+        barSegment({ tone: "food" }),
+        barSegment({ tone: "savings" }),
+        barSegment({ tone: "other" }),
+        barSegment({ tone: "debt" }),
+      ]);
+    });
+
+    it("names the dashed box as left over, with a dashed swatch and the sample's figure", () => {
+      const { container } = render(<JourneySample stop="budget" />);
+      const left = htmlElement(container.querySelector("[data-budget-left-row]"));
+      expect(left.textContent).toBe(`Left over${formatGbp(SAMPLE_BUDGET.leftOver)}`);
+      expect(left.firstElementChild?.getAttribute("class")).toBe(swatch({ tone: "leftOver" }));
+    });
+
+    it("renders still on the server: no readout and nothing lit", () => {
+      const html = renderToString(<JourneySample stop="budget" />);
+      expect(html).not.toContain("data-budget-readout");
+      expect(html).not.toContain("data-active");
+    });
+
+    it("pointing at a part of the bar shows its readout, lights its legend row and dims the rest", () => {
+      const { container } = render(<JourneySample stop="budget" />);
+      const rects = Array.from(container.querySelectorAll("[data-bar-segment]"));
+      const index = SAMPLE_BUDGET.segments.indexOf(groceries);
+      fireEvent.pointerEnter(htmlOrSvg(rects[index]), { pointerType: "mouse" });
+      expect(budgetReadoutText(container)).toBe(`Groceries, ${formatGbp(groceries.amount)}`);
+      expect(legendButton("Groceries").className).toBe(row({ active: true }));
+      expect(legendButton("Going out").className).toBe(row({ active: false }));
+      expect(rects[index]?.getAttribute("class")).toBe(barSegment({ tone: "food", dim: false }));
+      expect(rects[0]?.getAttribute("class")).toBe(barSegment({ tone: "housing", dim: true }));
+      // A mouse leaving the bar clears it.
+      fireEvent.pointerLeave(htmlOrSvg(container.querySelector("svg")), { pointerType: "mouse" });
+      expect(budgetReadoutText(container)).toBeNull();
+      expect(rects[0]?.getAttribute("class")).toBe(barSegment({ tone: "housing", dim: false }));
+    });
+
+    it("a tap keeps the readout once the finger lifts", () => {
+      const { container } = render(<JourneySample stop="budget" />);
+      const left = htmlOrSvg(container.querySelector("[data-bar-left]"));
+      fireEvent.pointerEnter(left, { pointerType: "touch" });
+      fireEvent.pointerLeave(htmlOrSvg(container.querySelector("svg")), { pointerType: "touch" });
+      expect(budgetReadoutText(container)).toBe(`Left over, ${formatGbp(SAMPLE_BUDGET.leftOver)}`);
+      expect(legendButton("Left over").className).toBe(row({ active: true }));
+    });
+
+    it("focusing a legend row lights its part of the bar, and leaving it clears it", () => {
+      const { container } = render(<JourneySample stop="budget" />);
+      fireEvent.focus(legendButton("Groceries"));
+      expect(budgetReadoutText(container)).toBe(`Groceries, ${formatGbp(groceries.amount)}`);
+      expect(container.querySelector("[data-bar-segment][data-active]")).toBe(
+        container.querySelectorAll("[data-bar-segment]")[SAMPLE_BUDGET.segments.indexOf(groceries)],
+      );
+      fireEvent.blur(legendButton("Groceries"));
+      expect(budgetReadoutText(container)).toBeNull();
+      expect(container.querySelector("[data-active]")).toBeNull();
+    });
+
+    it("pointing at the left-over row lights the dashed box; the readout is hidden from assistive technology", () => {
+      const { container } = render(<JourneySample stop="budget" />);
+      fireEvent.pointerEnter(legendButton("Left over"), { pointerType: "mouse" });
+      expect(container.querySelector("[data-bar-left]")?.hasAttribute("data-active")).toBe(true);
+      expect(container.querySelector("[data-budget-readout]")?.getAttribute("aria-hidden")).toBe(
+        "true",
+      );
+      fireEvent.pointerLeave(legendButton("Left over"), { pointerType: "mouse" });
+      expect(budgetReadoutText(container)).toBeNull();
+    });
   });
 
   it("shows the Home page's summary, net worth as the lead tile", () => {
@@ -216,7 +339,14 @@ describe("sampleFiguresFor", () => {
     expect(figures.accountCards.map((card) => card.amount)).toEqual([0, 0, 0, 90_000, 1000, 500]);
     // Nothing comes in: the one outgoing takes no share of the bar.
     expect(figures.budget.segments).toEqual([
-      { id: "save", label: "Cash saving", amount: 100, start: 0, share: 0 },
+      {
+        id: "save",
+        category: outgoing.category,
+        label: "Cash saving",
+        amount: 100,
+        start: 0,
+        share: 0,
+      },
     ]);
     expect(figures.budget.leftOver).toBe(-100);
     // No salary: no take-home breakdown, so every row is £0.

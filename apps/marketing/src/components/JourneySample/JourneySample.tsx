@@ -6,9 +6,11 @@ import {
   LEFT_OVER_DESCRIPTION,
   VisuallyHidden,
 } from "@repo/ui";
-import type { FC } from "react";
+import { useState } from "react";
+import type { FC, PointerEvent } from "react";
 import { AccountTiles } from "../AccountTiles/AccountTiles";
 import { CountUpFigure } from "../CountUpFigure/CountUpFigure";
+import { pct, readoutWidth } from "../DrawnLineChart/chartGeometry";
 import { DrawnLineChart } from "../DrawnLineChart/DrawnLineChart";
 import type { DrawnLineChartProps } from "../DrawnLineChart/DrawnLineChart";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
@@ -41,72 +43,195 @@ interface SampleProps {
   setPiece?: boolean;
 }
 
-/** The bar's shades in order; the sixth and every one after it share the last. */
-const SHADE_ORDER = [0, 1, 2, 3, 4, 5] as const satisfies ReadonlyArray<s.BudgetShade>;
-const shadeOf = (index: number): s.BudgetShade => SHADE_ORDER[Math.min(5, index)] ?? 5;
+/** One part of the budget bar: an outgoing, or what is left over. */
+interface BudgetPart {
+  id: string;
+  label: string;
+  amount: number;
+  start: number;
+  share: number;
+}
 
-const BudgetSample: FC<SampleProps> = () => (
-  <div className={`${s.panel} ${s.budget}`} data-sample="budget">
-    <p className={s.budgetIn}>
-      <span className={s.tagged}>
-        Comes in each month <ExampleTag variant="paper" />
-      </span>
-      <strong>{formatGbp(SAMPLE_BUDGET.comesIn)}</strong>
-    </p>
-    <svg
-      aria-hidden="true"
-      className={s.bar}
-      focusable="false"
-      preserveAspectRatio="none"
-      viewBox="0 0 100 12"
-    >
-      {SAMPLE_BUDGET.segments.map((seg, i) => (
+const LEFT_OVER_ID = "left-over";
+
+/** What is left over, as the bar's last part (none when nothing is left). */
+const LEFT_OVER: BudgetPart | null =
+  SAMPLE_BUDGET.leftOver > 0
+    ? {
+        id: LEFT_OVER_ID,
+        label: "Left over",
+        amount: SAMPLE_BUDGET.leftOver,
+        start: SAMPLE_BUDGET.leftOverStart,
+        share: Math.max(0, 1 - SAMPLE_BUDGET.leftOverStart),
+      }
+    : null;
+
+const BUDGET_PARTS: ReadonlyArray<BudgetPart> = [
+  ...SAMPLE_BUDGET.segments,
+  ...(LEFT_OVER ? [LEFT_OVER] : []),
+];
+
+/** A part's readout, for example "Groceries, £400". */
+const budgetReadout = (part: BudgetPart) => `${part.label}, ${formatGbp(part.amount)}`;
+
+/** Readout box height and its lift above the bar's top edge, in CSS pixels. */
+const READOUT_H = 26;
+const READOUT_LIFT = 6;
+
+/**
+ * The readout over the active part: centred on it, or held to its start or end near the bar's
+ * edges so it never runs off the card. Visual only: the legend row carries the same words.
+ */
+const BudgetReadout: FC<{ part: BudgetPart }> = ({ part }) => {
+  const label = budgetReadout(part);
+  const width = readoutWidth(label);
+  const centre = part.start + part.share / 2;
+  const [x, offset] =
+    centre < 0.25
+      ? [part.start, 0]
+      : centre > 0.75
+        ? [part.start + part.share, -width]
+        : [centre, -width / 2];
+  return (
+    <svg aria-hidden="true" className={s.readoutLayer} data-budget-readout="" focusable="false">
+      <svg aria-hidden="true" overflow="visible" x={pct(x)} y="0">
         <rect
-          className={s.barSegment({ shade: shadeOf(i) })}
-          data-bar-segment=""
-          height="12"
-          key={seg.id}
-          width={Math.max(0, seg.share * 100 - 0.3)}
-          x={seg.start * 100}
-          y="0"
+          className={s.readoutBox}
+          height={READOUT_H}
+          rx="8"
+          width={width}
+          x={offset}
+          y={-(READOUT_H + READOUT_LIFT)}
         />
-      ))}
-      <rect
-        className={s.barLeftOver}
-        data-bar-left=""
-        height="9"
-        rx="1.6"
-        vectorEffect="non-scaling-stroke"
-        width={Math.max(0, 100 - SAMPLE_BUDGET.leftOverStart * 100 - 2.2)}
-        x={SAMPLE_BUDGET.leftOverStart * 100 + 0.9}
-        y="1.5"
-      />
+        <text className={s.readoutText} x={offset + 9} y={-(READOUT_LIFT + 8)}>
+          {label}
+        </text>
+      </svg>
     </svg>
-    <ol aria-label="Example outgoings" className={s.rows}>
-      {SAMPLE_BUDGET.segments.map((seg, i) => (
-        <li className={s.row} data-budget-row="" key={seg.id}>
-          <span aria-hidden="true" className={s.swatch({ shade: shadeOf(i) })} />
-          <span>{seg.label}</span>
-          <span>{formatGbp(seg.amount)}</span>
-        </li>
-      ))}
-    </ol>
-    <div className={s.foot}>
-      <p className={s.stat} data-budget-stat="">
-        <span>Left over each month</span>
-        <strong>{formatGbp(SAMPLE_BUDGET.leftOver)}</strong>
+  );
+};
+
+/**
+ * The budget bar and its legend. Pointing at a part of the bar, or at a legend row, or focusing or
+ * tapping a row, shows that part's readout over the bar and lights its row; the other parts step
+ * back. The server render shows the finished, still bar with nothing lit (MK1). The legend is the
+ * one text alternative: the bar and its readout are hidden from assistive technology.
+ */
+const BudgetSample: FC<SampleProps> = () => {
+  const [active, setActive] = useState<string | null>(null);
+  const activePart = BUDGET_PARTS.find((part) => part.id === active);
+  const dim = (id: string) => active !== null && active !== id;
+  /** Pointer handlers: a mouse lights on entering and clears on leaving; a touch lights on tap. */
+  const point = (id: string) => ({
+    onPointerEnter: () => setActive(id),
+    onPointerLeave: (event: PointerEvent) => {
+      if (event.pointerType === "mouse") {
+        setActive((current) => (current === id ? null : current));
+      }
+    },
+  });
+  const rowEvents = (id: string) => ({
+    ...point(id),
+    onBlur: () => setActive((current) => (current === id ? null : current)),
+    onClick: () => setActive(id),
+    onFocus: () => setActive(id),
+  });
+  return (
+    <div className={`${s.panel} ${s.budget}`} data-sample="budget">
+      <p className={s.budgetIn}>
+        <span className={s.tagged}>
+          Comes in each month <ExampleTag variant="paper" />
+        </span>
+        <strong>{formatGbp(SAMPLE_BUDGET.comesIn)}</strong>
       </p>
-      {SAMPLE_HOME.monthsOfCover !== null && (
+      <div className={s.barWrap}>
+        <svg
+          aria-hidden="true"
+          className={s.bar}
+          focusable="false"
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") {
+              setActive(null);
+            }
+          }}
+          preserveAspectRatio="none"
+          viewBox="0 0 100 12"
+        >
+          {SAMPLE_BUDGET.segments.map((seg) => (
+            <rect
+              className={s.barSegment({ tone: s.budgetTone(seg.category), dim: dim(seg.id) })}
+              data-active={active === seg.id ? "" : undefined}
+              data-bar-segment=""
+              height="12"
+              key={seg.id}
+              onPointerEnter={() => setActive(seg.id)}
+              width={Math.max(0, seg.share * 100 - 0.3)}
+              x={seg.start * 100}
+              y="0"
+            />
+          ))}
+          <rect
+            className={s.barLeftOver({ dim: dim(LEFT_OVER_ID) })}
+            data-active={active === LEFT_OVER_ID ? "" : undefined}
+            data-bar-left=""
+            height="9"
+            onPointerEnter={LEFT_OVER ? () => setActive(LEFT_OVER_ID) : undefined}
+            rx="1.6"
+            vectorEffect="non-scaling-stroke"
+            width={Math.max(0, 100 - SAMPLE_BUDGET.leftOverStart * 100 - 2.2)}
+            x={SAMPLE_BUDGET.leftOverStart * 100 + 0.9}
+            y="1.5"
+          />
+        </svg>
+        {activePart && <BudgetReadout part={activePart} />}
+      </div>
+      <ol aria-label="Example outgoings" className={s.rows}>
+        {SAMPLE_BUDGET.segments.map((seg) => (
+          <li key={seg.id}>
+            <button
+              className={s.row({ active: active === seg.id })}
+              data-budget-row=""
+              type="button"
+              {...rowEvents(seg.id)}
+            >
+              <span aria-hidden="true" className={s.swatch({ tone: s.budgetTone(seg.category) })} />
+              <span>{seg.label}</span>
+              <span>{formatGbp(seg.amount)}</span>
+            </button>
+          </li>
+        ))}
+        {LEFT_OVER && (
+          <li>
+            <button
+              className={s.row({ active: active === LEFT_OVER_ID })}
+              data-budget-left-row=""
+              type="button"
+              {...rowEvents(LEFT_OVER_ID)}
+            >
+              <span aria-hidden="true" className={s.swatch({ tone: "leftOver" })} />
+              <span>{LEFT_OVER.label}</span>
+              <span>{formatGbp(LEFT_OVER.amount)}</span>
+            </button>
+          </li>
+        )}
+      </ol>
+      <div className={s.foot}>
         <p className={s.stat} data-budget-stat="">
-          <span>Breathing room</span>
-          <strong>
-            <CountUpFigure format="months" value={SAMPLE_HOME.monthsOfCover} />
-          </strong>
+          <span>Left over each month</span>
+          <strong>{formatGbp(SAMPLE_BUDGET.leftOver)}</strong>
         </p>
-      )}
+        {SAMPLE_HOME.monthsOfCover !== null && (
+          <p className={s.stat} data-budget-stat="">
+            <span>Breathing room</span>
+            <strong>
+              <CountUpFigure format="months" value={SAMPLE_HOME.monthsOfCover} />
+            </strong>
+          </p>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** A chart's readouts: "£21,000, Nov" at each point. */
 const readouts = (points: ReadonlyArray<ChartPoint>) =>

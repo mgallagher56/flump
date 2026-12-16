@@ -36,6 +36,7 @@ const meta: Meta<typeof AllSamples> = {
     ),
   ],
   parameters: { layout: "padded" },
+  tags: ["visual"],
 };
 
 export default meta;
@@ -53,4 +54,39 @@ export const Dark: Story = {
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play: assertSamples,
+};
+
+/** The budget sample alone, at a sample column's width. */
+const BudgetOnly = () => (
+  <div className={column}>
+    <JourneySample stop="budget" />
+  </div>
+);
+
+/**
+ * Keyboard focus on a legend row lights its part of the bar and shows its readout; the dashed box
+ * is named "Left over" in the legend.
+ */
+const assertBudgetFocus: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const leftOver = canvas.getByRole("button", { name: /^Left over/ });
+  await expect(leftOver).toBeVisible();
+  const groceries = canvas.getByRole("button", { name: /^Groceries/ });
+  groceries.focus();
+  await expect(groceries).toHaveFocus();
+  const readout = canvasElement.querySelector("[data-budget-readout]");
+  await expect(readout?.textContent).toMatch(/^Groceries, £/);
+};
+
+export const BudgetFocusedLight: Story = {
+  globals: { theme: "light" },
+  render: () => <BudgetOnly />,
+  play: assertBudgetFocus,
+};
+
+export const BudgetFocusedDark: Story = {
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+  render: () => <BudgetOnly />,
+  play: assertBudgetFocus,
 };
