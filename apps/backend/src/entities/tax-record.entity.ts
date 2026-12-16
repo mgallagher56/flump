@@ -18,8 +18,12 @@ import { numericTransformer } from "./numeric.transformer";
 // The (id, user_id) key invoices.tax_record_id references, so an invoice can only name its own
 // user's tax record (InvoiceOwnerKeys1795635000000).
 @Index("UQ_tax_records_id_user_id", ["id", "userId"], { unique: true })
-// Free-plan receipt count per UK tax year (TaxRecordReceiptAttachedAt1797400100000).
-@Index("IDX_tax_records_user_receipt_attached_at", ["userId", "receiptAttachedAt"])
+// Free-plan receipt count per UK tax year (TaxRecordReceiptAttachedAt1797400100000). Partial (rows
+// with a receipt only), so it cannot draw the planner away from IDX_tax_records_user_date for the
+// list of a user's records.
+@Index("IDX_tax_records_user_receipt_attached_at", ["userId", "receiptAttachedAt"], {
+  where: `"receipt_attached_at" IS NOT NULL`,
+})
 @Entity("tax_records")
 export class TaxRecord {
   @PrimaryGeneratedColumn("uuid")

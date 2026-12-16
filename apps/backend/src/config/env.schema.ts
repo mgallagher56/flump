@@ -2,8 +2,8 @@ import { resolveNameKeyring, resolveReceiptKeyring } from "@flump/banking/server
 import { z } from "zod";
 import {
   STRIPE_PORTAL_CONFIG_ID_PATTERN,
-  STRIPE_SECRET_KEY_PATTERN,
-  STRIPE_WEBHOOK_SECRET_PATTERN,
+  STRIPE_RESTRICTED_KEY_PATTERN,
+  STRIPE_WEBHOOK_SIGNING_KEY_PATTERN,
 } from "../billing/billing.config";
 
 /**
@@ -215,7 +215,7 @@ const backendEnvSchema = z.looseObject({
       .string()
       .trim()
       .refine(
-        (v) => STRIPE_SECRET_KEY_PATTERN.test(v),
+        (v) => STRIPE_RESTRICTED_KEY_PATTERN.test(v),
         "must be a Stripe restricted key starting with rk_test_ or rk_live_",
       ),
   ),
@@ -223,7 +223,7 @@ const backendEnvSchema = z.looseObject({
     z
       .string()
       .trim()
-      .refine((v) => STRIPE_WEBHOOK_SECRET_PATTERN.test(v), "must start with whsec_"),
+      .refine((v) => STRIPE_WEBHOOK_SIGNING_KEY_PATTERN.test(v), "must start with whsec_"),
   ),
   STRIPE_PORTAL_CONFIG_ID: optional(
     z

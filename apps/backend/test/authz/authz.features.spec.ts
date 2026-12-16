@@ -344,9 +344,10 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
     const { features } = parseBody(PublicFeatureListResponse, res.body);
     // Tests run outside production, so the bank and MCP switches are open to all; HOUSEHOLD_ENABLED
-    // is unset, so household stays out.
+    // is unset, so household stays out. Plus has no row and starts off (FEATURE_DEFAULTS), so it
+    // stays out too.
     expect(features).toEqual(
-      FEATURE_KEYS.filter((key) => !["savings", "debt", "household"].includes(key)),
+      FEATURE_KEYS.filter((key) => !["savings", "debt", "household", "plus"].includes(key)),
     );
   });
 });

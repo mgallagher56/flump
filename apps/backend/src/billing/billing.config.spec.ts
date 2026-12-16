@@ -8,8 +8,8 @@ import {
   missingBillingVariables,
   resolveBillingWebOrigin,
   STRIPE_PORTAL_CONFIG_ID_PATTERN,
-  STRIPE_SECRET_KEY_PATTERN,
-  STRIPE_WEBHOOK_SECRET_PATTERN,
+  STRIPE_RESTRICTED_KEY_PATTERN,
+  STRIPE_WEBHOOK_SIGNING_KEY_PATTERN,
 } from "./billing.config";
 
 const randHex = () => randomBytes(8).toString("hex");
@@ -20,19 +20,19 @@ const makeBpc = () => ["bpc", randHex()].join("_");
 
 describe("billing.config", () => {
   it("validates restricted keys only, webhook secrets, and portal configuration ids", () => {
-    expect(STRIPE_SECRET_KEY_PATTERN.test(makeRk("test"))).toBe(true);
-    expect(STRIPE_SECRET_KEY_PATTERN.test(makeRk("live"))).toBe(true);
-    expect(STRIPE_SECRET_KEY_PATTERN.test(makeSk("test"))).toBe(false);
-    expect(STRIPE_SECRET_KEY_PATTERN.test(makeSk("live"))).toBe(false);
-    expect(STRIPE_SECRET_KEY_PATTERN.test("rk_test_")).toBe(false);
-    expect(STRIPE_SECRET_KEY_PATTERN.test(`x${makeRk("test")}`)).toBe(false);
-    expect(STRIPE_SECRET_KEY_PATTERN.test(`${makeRk("test")} extra`)).toBe(false);
+    expect(STRIPE_RESTRICTED_KEY_PATTERN.test(makeRk("test"))).toBe(true);
+    expect(STRIPE_RESTRICTED_KEY_PATTERN.test(makeRk("live"))).toBe(true);
+    expect(STRIPE_RESTRICTED_KEY_PATTERN.test(makeSk("test"))).toBe(false);
+    expect(STRIPE_RESTRICTED_KEY_PATTERN.test(makeSk("live"))).toBe(false);
+    expect(STRIPE_RESTRICTED_KEY_PATTERN.test("rk_test_")).toBe(false);
+    expect(STRIPE_RESTRICTED_KEY_PATTERN.test(`x${makeRk("test")}`)).toBe(false);
+    expect(STRIPE_RESTRICTED_KEY_PATTERN.test(`${makeRk("test")} extra`)).toBe(false);
 
-    expect(STRIPE_WEBHOOK_SECRET_PATTERN.test(makeWhsec())).toBe(true);
-    expect(STRIPE_WEBHOOK_SECRET_PATTERN.test("whsec_")).toBe(false);
-    expect(STRIPE_WEBHOOK_SECRET_PATTERN.test("sec_123")).toBe(false);
-    expect(STRIPE_WEBHOOK_SECRET_PATTERN.test(`x${makeWhsec()}`)).toBe(false);
-    expect(STRIPE_WEBHOOK_SECRET_PATTERN.test(`${makeWhsec()} extra`)).toBe(false);
+    expect(STRIPE_WEBHOOK_SIGNING_KEY_PATTERN.test(makeWhsec())).toBe(true);
+    expect(STRIPE_WEBHOOK_SIGNING_KEY_PATTERN.test("whsec_")).toBe(false);
+    expect(STRIPE_WEBHOOK_SIGNING_KEY_PATTERN.test("sec_123")).toBe(false);
+    expect(STRIPE_WEBHOOK_SIGNING_KEY_PATTERN.test(`x${makeWhsec()}`)).toBe(false);
+    expect(STRIPE_WEBHOOK_SIGNING_KEY_PATTERN.test(`${makeWhsec()} extra`)).toBe(false);
 
     expect(STRIPE_PORTAL_CONFIG_ID_PATTERN.test(makeBpc())).toBe(true);
     expect(STRIPE_PORTAL_CONFIG_ID_PATTERN.test("bpc_")).toBe(false);
