@@ -1227,6 +1227,22 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       expect(screen.getAllByText("We could not save your salary.")).toHaveLength(1);
     });
 
+    it("drops an earlier failed salary save when the workings open again", async () => {
+      const user = userEvent.setup();
+      const view = render(<TaxContainer />);
+      await user.click(screen.getByRole("button", { name: "How the estimate is worked out" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+      fetcherData.current = { success: false, error: "We could not save your salary." };
+      view.rerender(<TaxContainer />);
+      expect(screen.getByRole("alert").textContent).toBe("We could not save your salary.");
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      // Not on the page either: it was the dialog's to show.
+      expect(screen.queryByText("We could not save your salary.")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "How the estimate is worked out" }));
+      expect(screen.queryByText("We could not save your salary.")).toBeNull();
+    });
+
     it("closes the workings on Escape and returns focus to their button", async () => {
       const user = userEvent.setup();
       render(<TaxContainer />);

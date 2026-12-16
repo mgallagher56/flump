@@ -90,3 +90,23 @@ export const RepaymentDark: Story = {
   globals: { theme: "dark" },
   play: repaymentPlay,
 };
+
+const saveErrorArgs = { saveError: "We could not save your salary." };
+
+const saveErrorPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByRole("alert").textContent).toBe("We could not save your salary.");
+};
+
+/** A failed salary save, shown beside Save details. */
+export const SaveErrorLight: Story = {
+  args: saveErrorArgs,
+  globals: { theme: "light" },
+  play: saveErrorPlay,
+};
+
+export const SaveErrorDark: Story = {
+  args: saveErrorArgs,
+  globals: { theme: "dark" },
+  play: saveErrorPlay,
+};
