@@ -39,7 +39,9 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     retrieveSubscription: vi.fn(),
     retrieveInvoice: vi.fn(),
     retrieveCharge: vi.fn(),
+    listPaymentIntentCharges: vi.fn(async () => []),
     retrieveDispute: vi.fn(),
+    listChargeDisputes: vi.fn(async () => []),
     retrieveEarlyFraudWarning: vi.fn(),
     listCustomerSubscriptions: vi.fn(async () => []),
     cancelSubscription: vi.fn(async () => undefined),
@@ -61,23 +63,36 @@ describe("BillingService", () => {
     vi.unstubAllEnvs();
   });
 
-  it("answers 503 billing_unavailable when Stripe is not configured", async () => {
-    vi.stubEnv("STRIPE_SECRET_KEY", "");
+  it("answers 503 billing_unavailable when Stripe client is null or env is not configured", async () => {
     const ds: BillingTxDb = { query: vi.fn(), transaction: vi.fn() };
     const plan = { getEntitlement: vi.fn() };
-    const service = new BillingService(ds, plan, null);
 
-    const checkoutErr = await caught(
-      service.createCheckoutSession("user_1", "monthly"),
+    // 1. Env configured, Stripe client null
+    const nullClientService = new BillingService(ds, plan, null);
+    const nullCheckoutErr = await caught(
+      nullClientService.createCheckoutSession("user_1", "monthly"),
       ServiceUnavailableException,
     );
-    expect(checkoutErr.getResponse()).toMatchObject({ code: "billing_unavailable" });
-
-    const portalErr = await caught(
-      service.createPortalSession("user_1"),
+    expect(nullCheckoutErr.getResponse()).toMatchObject({ code: "billing_unavailable" });
+    const nullPortalErr = await caught(
+      nullClientService.createPortalSession("user_1"),
       ServiceUnavailableException,
     );
-    expect(portalErr.getResponse()).toMatchObject({ code: "billing_unavailable" });
+    expect(nullPortalErr.getResponse()).toMatchObject({ code: "billing_unavailable" });
+
+    // 2. Stripe client present, STRIPE_SECRET_KEY empty
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    const unconfiguredService = new BillingService(ds, plan, makeStripeStub());
+    const unconfCheckoutErr = await caught(
+      unconfiguredService.createCheckoutSession("user_1", "monthly"),
+      ServiceUnavailableException,
+    );
+    expect(unconfCheckoutErr.getResponse()).toMatchObject({ code: "billing_unavailable" });
+    const unconfPortalErr = await caught(
+      unconfiguredService.createPortalSession("user_1"),
+      ServiceUnavailableException,
+    );
+    expect(unconfPortalErr.getResponse()).toMatchObject({ code: "billing_unavailable" });
   });
 
   it("answers 409 already_plus when the caller already has active Plus", async () => {
@@ -100,15 +115,27 @@ describe("BillingService", () => {
     expect(stripe.createCustomer).not.toHaveBeenCalled();
   });
 
-  it("creates a customer once, caches price lookup, and configures subscription vs lifetime checkout", async () => {
+  it("creates a customer once without queueing deletion, caches price lookup, and configures subscription vs lifetime checkout", async () => {
     const customerId = ["cus", randHex()].join("_");
-    let storedCustomer: string | null = null;
-    const query = vi.fn(async (sql: string, params: Array<unknown>) => {
-      if (sql.startsWith("INSERT")) {
-        storedCustomer ??= String(params[1]);
+    const customers = new Map<string, string>();
+    const deletions: Array<string> = [];
+    const query = vi.fn(async (sql: string, params: Array<unknown> = []) => {
+      if (sql.includes('INSERT INTO "billing_customers"')) {
+        const uid = String(params[0]);
+        if (!customers.has(uid)) {
+          customers.set(uid, String(params[1]));
+        }
         return [];
       }
-      return storedCustomer ? [{ stripe_customer_id: storedCustomer }] : [];
+      if (sql.includes('INSERT INTO "stripe_customer_deletions"')) {
+        deletions.push(String(params[0]));
+        return [];
+      }
+      if (sql.includes('SELECT "stripe_customer_id" FROM "billing_customers"')) {
+        const cid = customers.get(String(params[0]));
+        return cid ? [{ stripe_customer_id: cid }] : [];
+      }
+      throw new Error(`Unexpected SQL: ${sql}`);
     });
     const ds: BillingTxDb = {
       query,
@@ -120,11 +147,14 @@ describe("BillingService", () => {
     const stripe = makeStripeStub({
       createCustomer: vi.fn(async () => ({ id: customerId })),
     });
-    const service = new BillingService(ds, plan, stripe);
+    const cleanup = { kick: vi.fn() };
+    const service = new BillingService(ds, plan, stripe, cleanup);
 
     const monthly = await service.createCheckoutSession("user_1", "monthly");
     expect(monthly.url).toBe("https://checkout.stripe.com/session/test");
     expect(stripe.createCustomer).toHaveBeenCalledWith("user_1");
+    expect(deletions).toEqual([]);
+    expect(cleanup.kick).not.toHaveBeenCalled();
     expect(stripe.findPriceByLookupKey).toHaveBeenCalledWith("flump_plus_monthly");
     expect(stripe.createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -141,6 +171,8 @@ describe("BillingService", () => {
     await service.createCheckoutSession("user_1", "monthly");
     expect(stripe.createCustomer).toHaveBeenCalledTimes(1);
     expect(stripe.findPriceByLookupKey).toHaveBeenCalledTimes(1);
+    expect(deletions).toEqual([]);
+    expect(cleanup.kick).not.toHaveBeenCalled();
 
     // Lifetime uses payment mode
     await service.createCheckoutSession("user_1", "lifetime");
@@ -150,10 +182,15 @@ describe("BillingService", () => {
     );
   });
 
-  it("answers 404 no_billing_customer for portal without a customer, else passes configuration id", async () => {
+  it("answers 404 no_billing_customer for portal without a customer, else passes trimmed configuration id", async () => {
     let storedCustomer: string | null = null;
     const ds: BillingTxDb = {
-      query: vi.fn(async () => (storedCustomer ? [{ stripe_customer_id: storedCustomer }] : [])),
+      query: vi.fn(async (sql: string, params: Array<unknown> = []) => {
+        if (sql.includes('FROM "billing_customers"') && params[0] === "user_1") {
+          return storedCustomer ? [{ stripe_customer_id: storedCustomer }] : [];
+        }
+        return [];
+      }),
       transaction: vi.fn(),
     };
     const plan = { getEntitlement: vi.fn() };
@@ -167,11 +204,12 @@ describe("BillingService", () => {
     });
 
     storedCustomer = ["cus", randHex()].join("_");
+    vi.stubEnv("STRIPE_PORTAL_CONFIG_ID", "  bpc_trimmed  ");
     const portal = await service.createPortalSession("user_1");
     expect(portal.url).toBe("https://billing.stripe.com/session/test");
     expect(stripe.createPortalSession).toHaveBeenCalledWith({
       customerId: storedCustomer,
-      configurationId: process.env.STRIPE_PORTAL_CONFIG_ID,
+      configurationId: "bpc_trimmed",
       returnUrl: "https://app.flump.uk/app/settings",
     });
   });
@@ -243,7 +281,7 @@ describe("BillingService", () => {
         cb({
           query: vi.fn(async (sql: string, params: Array<unknown> = []) => {
             txQueries.push({ sql, params });
-            if (sql.includes('SELECT "stripe_customer_id"')) {
+            if (sql.includes('SELECT "stripe_customer_id"') && params[0] === "user_1") {
               return [{ stripe_customer_id: winnerId }];
             }
             return [];
@@ -262,13 +300,40 @@ describe("BillingService", () => {
     await service.createCheckoutSession("user_1", "annual");
     expect(stripe.deleteCustomer).not.toHaveBeenCalled();
     expect(txQueries).toContainEqual({
-      sql: expect.stringContaining('INSERT INTO "stripe_customer_deletions"'),
-      params: [loserId],
+      sql: expect.stringContaining('INSERT INTO "billing_customers"'),
+      params: ["user_1", loserId],
     });
+    expect(txQueries.filter((q) => q.sql.includes("stripe_customer_deletions"))).toEqual([
+      {
+        sql: expect.stringContaining('INSERT INTO "stripe_customer_deletions"'),
+        params: [loserId],
+      },
+    ]);
     expect(stripe.createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({ customerId: winnerId }),
     );
     expect(cleanup.kick).toHaveBeenCalledTimes(1);
+
+    // Omitting StripeCleanup on race-loser and tx-failure paths does not throw
+    const noCleanupService = new BillingService(ds, plan, stripe, null);
+    await expect(noCleanupService.createCheckoutSession("user_1", "annual")).resolves.toMatchObject(
+      {
+        url: expect.any(String),
+      },
+    );
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const failingDs: BillingTxDb = {
+      query: vi.fn(async () => []),
+      transaction: vi.fn(async () => {
+        throw new GoneException({ code: "account_deleted", message: "Account erased." });
+      }),
+    };
+    await caught(
+      new BillingService(failingDs, plan, stripe, null).createCheckoutSession("user_1", "monthly"),
+      GoneException,
+    );
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 
   it("delegates getEntitlements, rejects missing WEB_ORIGIN/portal config/null session URL, and expires price cache after 5 minutes", async () => {
@@ -302,9 +367,11 @@ describe("BillingService", () => {
       await caught(service.createPortalSession("user_1"), ServiceUnavailableException);
       vi.stubEnv("NODE_ENV", "test");
 
-      // Missing portal config -> 503 billing_unavailable on portal
+      // Missing or whitespace/undefined portal config -> 503 billing_unavailable on portal
       vi.stubEnv("WEB_ORIGIN", "https://app.flump.uk");
-      vi.stubEnv("STRIPE_PORTAL_CONFIG_ID", "");
+      vi.stubEnv("STRIPE_PORTAL_CONFIG_ID", "   ");
+      await caught(service.createPortalSession("user_1"), ServiceUnavailableException);
+      delete process.env.STRIPE_PORTAL_CONFIG_ID;
       await caught(service.createPortalSession("user_1"), ServiceUnavailableException);
       vi.stubEnv("STRIPE_PORTAL_CONFIG_ID", "bpc_test");
 
@@ -334,7 +401,11 @@ describe("BillingService", () => {
       await freshService.createCheckoutSession("user_1", "monthly");
       expect(stripe.findPriceByLookupKey).not.toHaveBeenCalled();
 
-      vi.advanceTimersByTime(5 * 60 * 1000);
+      vi.advanceTimersByTime(5 * 60 * 1000 - 1);
+      await freshService.createCheckoutSession("user_1", "monthly");
+      expect(stripe.findPriceByLookupKey).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1);
       await freshService.createCheckoutSession("user_1", "monthly");
       expect(stripe.findPriceByLookupKey).toHaveBeenCalledTimes(1);
 

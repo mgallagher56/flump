@@ -70,6 +70,7 @@ export interface BillingCharge {
   customer: string | { id: string } | null;
   payment_intent: string | { id: string } | null;
   refunded: boolean;
+  disputed: boolean;
   metadata?: Partial<Record<string, string>> | null;
 }
 
@@ -114,7 +115,9 @@ export interface BillingStripeClient {
   retrieveSubscription(subscriptionId: string): Promise<BillingSubscription>;
   retrieveInvoice(invoiceId: string): Promise<BillingInvoice>;
   retrieveCharge(chargeId: string): Promise<BillingCharge>;
+  listPaymentIntentCharges(paymentIntentId: string): Promise<Array<BillingCharge>>;
   retrieveDispute(disputeId: string): Promise<BillingDispute>;
+  listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>>;
   retrieveEarlyFraudWarning(warningId: string): Promise<BillingEarlyFraudWarning>;
   listCustomerSubscriptions(customerId: string): Promise<Array<{ id: string; status: string }>>;
   cancelSubscription(subscriptionId: string): Promise<void>;
@@ -225,8 +228,24 @@ export class StripeSdkClient implements BillingStripeClient {
     return this.sdk.charges.retrieve(chargeId);
   }
 
+  async listPaymentIntentCharges(paymentIntentId: string): Promise<Array<BillingCharge>> {
+    const list = await this.sdk.charges.list({
+      payment_intent: paymentIntentId,
+      limit: 10,
+    });
+    return list.data;
+  }
+
   async retrieveDispute(disputeId: string): Promise<Stripe.Dispute> {
     return this.sdk.disputes.retrieve(disputeId);
+  }
+
+  async listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>> {
+    const list = await this.sdk.disputes.list({
+      charge: chargeId,
+      limit: 10,
+    });
+    return list.data.map((d) => ({ id: d.id, status: d.status }));
   }
 
   async retrieveEarlyFraudWarning(warningId: string): Promise<Stripe.Radar.EarlyFraudWarning> {
