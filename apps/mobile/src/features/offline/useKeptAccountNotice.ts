@@ -3,7 +3,7 @@
  * could not be reached), by what happened to the save and never by the connection. The notice is
  * held by the outbox's provider (`KeptNotices`) and taken by the first page in front that shows
  * it: the account's own page after a quick update, or the page the edit form goes back to
- * (Mortgage, Cards and loans, Savings, Pension, Accounts). Taken, it is not shown again.
+ * (Mortgage, Cards and loans, Savings, Pension, Accounts, Home). Taken, it is not shown again.
  */
 import { useEffect, useState } from "react";
 import { OFFLINE_EDITS } from "../../copy/offline";
