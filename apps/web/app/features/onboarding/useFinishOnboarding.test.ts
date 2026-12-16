@@ -411,11 +411,24 @@ describe("pagesToSaveOnFinish", () => {
   it("keeps a section switch already turned on, once, and nothing turned off", () => {
     const pages = pagesToSaveOnFinish(selfEmployed, {
       enabledPages: ["accounts", "landlord", "invoicing"],
+      introsSeen: ["tour"],
     });
     expect(pages.filter((key) => key === "invoicing")).toHaveLength(1);
     expect(pages).toContain("landlord");
     expect(pagesToSaveOnFinish(INITIAL_VALUES, { enabledPages: ["accounts"] })).not.toContain(
       "landlord",
+    );
+  });
+
+  it("does not read stored defaults as switch choices for someone who never saw the tour", () => {
+    // A renter whose profile still holds the default list, mortgage included, from before the tour.
+    const renter: OnboardingValues = { ...INITIAL_VALUES, housingStatus: "renting" };
+    const stored = { enabledPages: ["accounts", "budget", "mortgage", "landlord"], introsSeen: [] };
+    expect(pagesToSaveOnFinish(renter, stored)).not.toContain("mortgage");
+    expect(pagesToSaveOnFinish(renter, stored)).not.toContain("landlord");
+    // Once the tour is seen, the saved switches are the person's own choice and are kept.
+    expect(pagesToSaveOnFinish(renter, { ...stored, introsSeen: ["tour"] })).toEqual(
+      expect.arrayContaining(["mortgage", "landlord"]),
     );
   });
 });

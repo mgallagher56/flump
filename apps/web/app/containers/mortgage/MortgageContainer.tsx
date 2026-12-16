@@ -82,8 +82,8 @@ import {
   tabPanel,
 } from "./MortgageContainer.styles";
 
-const MORTGAGE_INTRO = ["mortgage"] as const;
-const MORTGAGE_AND_LANDLORD_INTROS = ["mortgage", "landlord"] as const;
+/** The Mortgage page's section intros, in order: one at a time, each while its switch is on. */
+const MORTGAGE_PAGE_INTROS = ["mortgage", "landlord"] as const;
 
 /**
  * The term typed as years and months, in whole months (1..600), or 0 when nothing usable is typed.
@@ -188,8 +188,17 @@ const MortgageContainer: FC = () => {
   // action. "?add=1" (Home's "Add your mortgage") opens it on arrival.
   const [addRequestKey, setAddRequestKey] = useState(0);
   const { partnerMode } = useSavedProfile();
+  // The add form opens on buy to let (rental) for the landlord intro's action, even before the
+  // page holds any; otherwise on the open tab's kind.
+  const [addBuyToLet, setAddBuyToLet] = useState(false);
   const openAddMortgage = () => {
     setIsEditing(false);
+    setAddBuyToLet(false);
+    setAddRequestKey((key) => key + 1);
+  };
+  const openAddBuyToLet = () => {
+    setIsEditing(false);
+    setAddBuyToLet(true);
     setAddRequestKey((key) => key + 1);
   };
   useAddParam(openAddMortgage);
@@ -825,7 +834,7 @@ const MortgageContainer: FC = () => {
         <Suspense fallback={null}>
           <LazyAddEditAccountsDialog
             action={ACCOUNTS_ACTION}
-            initialSubtype={isBtl ? "rental" : "home"}
+            initialSubtype={isBtl || addBuyToLet ? "rental" : "home"}
             initialType="Mortgage"
             offersBuyToLet={offersBuyToLet(profile.enabledPages)}
             openRequestKey={addRequestKey}
@@ -842,19 +851,24 @@ const MortgageContainer: FC = () => {
 
   const header = (
     <>
-      {/* The section intros: Property and mortgage, then Landlord and buy to let once the page
-          holds buy to let. The landlord intro's action adds a buy to let mortgage. */}
+      {/* The section intros on first visit, each while its switch is on: Property and mortgage,
+          then Landlord and buy to let. The landlord intro's action adds a buy to let mortgage,
+          on the buy to let tab when the page already holds one. */}
       <SectionIntro
         enabledPages={profile.enabledPages}
         introsSeen={profile.introsSeen}
         onAction={(section) => {
-          if (section === "landlord") {
+          if (section !== "landlord") {
+            openAddMortgage();
+            return;
+          }
+          if (hasBtl) {
             switchToCategory("btl");
           }
-          openAddMortgage();
+          openAddBuyToLet();
         }}
         onSeen={(introsSeen) => updateProfile({ introsSeen })}
-        sections={hasBtl ? MORTGAGE_AND_LANDLORD_INTROS : MORTGAGE_INTRO}
+        sections={MORTGAGE_PAGE_INTROS}
       />
       <PageHeader
         actions={

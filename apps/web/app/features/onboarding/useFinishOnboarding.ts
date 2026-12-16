@@ -9,6 +9,7 @@ import { clearOnboardingSeed } from "@flump/finance-engine";
 import { onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { hasSeenIntro } from "~/features/intro/introRoutes";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
@@ -51,18 +52,26 @@ export { onboardingProfileUpdate };
 
 /**
  * The pages and switches Finish saves: those the answers point to (`inferModules`), with the
- * section switches already saved (the intro's last screen, or Settings) kept on, so Finish never
- * turns off a switch the person chose.
+ * section switches already saved kept on, so Finish never turns off a switch the person chose.
+ * The saved switches count as choices only once the tour is seen: the tour saves every switch
+ * (Skip saves them all off). Before that the stored list is the defaults a new profile is made
+ * with (`mortgage` included), or a profile that started set-up before the tour existed, so the
+ * answers alone decide.
  */
 export function pagesToSaveOnFinish(
   values: OnboardingValues,
-  saved: { enabledPages?: ReadonlyArray<string> | null; hasRentalIncome?: boolean | null } | null,
+  saved: {
+    enabledPages?: ReadonlyArray<string> | null;
+    hasRentalIncome?: boolean | null;
+    introsSeen?: ReadonlyArray<string> | null;
+  } | null,
 ): Array<EnabledKey> {
   const inferred: Array<EnabledKey> = inferModules(values, {
     hasRentalIncome: saved?.hasRentalIncome ?? false,
   });
+  const chosen = hasSeenIntro(saved, "tour") ? (saved?.enabledPages ?? []) : [];
   const savedSwitches = SECTION_SWITCH_KEYS.filter(
-    (key) => (saved?.enabledPages ?? []).includes(key) && !inferred.includes(key),
+    (key) => chosen.includes(key) && !inferred.includes(key),
   );
   return [...inferred, ...savedSwitches];
 }

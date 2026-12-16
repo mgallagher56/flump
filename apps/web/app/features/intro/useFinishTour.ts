@@ -12,19 +12,18 @@ import type { IntroProfile } from "./introRoutes";
 const TOUR_SAVE_FAILED = "We could not save that change. Nothing has changed. Try again.";
 
 /**
- * The one profile save that ends the tour. Skip saves the tour as seen and nothing else. Start
- * also saves the switches: each offered one as chosen, each not offered off (they all start off),
- * and every other page as it was (an empty list reads as the defaults).
+ * The one profile save that ends the tour: the tour as seen, and the switches as the screen left
+ * them. Start saves each offered one as chosen and each not offered off; Skip (`null`) saves them
+ * all off, the screen's starting state, like Start with nothing chosen. So after the tour the
+ * saved switches are always the person's choice, never the defaults a new profile is made with
+ * (which hold `mortgage`). Every other page stays as it was (an empty list reads as the defaults).
  */
 export function tourProfileUpdate(
   profile: (IntroProfile & { enabledPages?: ReadonlyArray<string> | null }) | null | undefined,
   choices: SwitchChoices | null,
 ): UserProfileUpdate {
   const introsSeen = introsSeenWith(profile, "tour");
-  if (!choices) {
-    return { introsSeen };
-  }
-  const all = Object.fromEntries(SECTION_SWITCH_KEYS.map((key) => [key, choices[key] === true]));
+  const all = Object.fromEntries(SECTION_SWITCH_KEYS.map((key) => [key, choices?.[key] === true]));
   return { introsSeen, enabledPages: withSectionSwitches(profile?.enabledPages, all) };
 }
 
