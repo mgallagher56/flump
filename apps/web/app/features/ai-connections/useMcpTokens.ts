@@ -5,6 +5,7 @@ import {
   RevokeMcpTokenResponse,
 } from "@flump/api-contract";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isPlusRefusal, PlusPromptError } from "~/features/plus/plusPrompt";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
 import type {
@@ -150,6 +151,10 @@ export function useMcpTokens(): McpTokensApi {
         );
         return created;
       } catch (error) {
+        // Connect AI is part of Flump Plus: the card shows a note, not an error. Nothing was made.
+        if (isPlusRefusal(error)) {
+          throw new PlusPromptError("connectAi", { cause: error });
+        }
         if (mayHaveCreated(error)) {
           refreshAfterUnknownCreate();
         }

@@ -33,6 +33,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import { AddIncomeMenu } from "~/features/tax/components/AddIncomeMenu/AddIncomeMenu";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
 import { CopyTaxYearModal } from "~/features/tax/components/CopyTaxYearModal/CopyTaxYearModal";
@@ -462,6 +463,10 @@ const SelfAssessmentPage: FC<{
         <p className={errorText()} role="alert">
           {saveOutcome.error}
         </p>
+      ) : null}
+
+      {editor.receiptPlusPrompt && !editor.isRecordDialogOpen ? (
+        <PlusPrompt kind="receipts" />
       ) : null}
 
       {editor.receiptNotice && !editor.isRecordDialogOpen ? (

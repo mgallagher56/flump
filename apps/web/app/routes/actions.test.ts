@@ -595,6 +595,18 @@ describe("tax action, bulk-create-transactions chunking", () => {
   });
 });
 
+/** Posts a form to the accounts action. */
+const postToAccounts = (form: FormData) => {
+  const request = new Request("http://localhost/app", { method: "POST", body: form });
+  return accountsAction({
+    request,
+    url: new URL(request.url),
+    pattern: "/",
+    params: {},
+    context: new RouterContextProvider(),
+  });
+};
+
 describe("accounts action, connectBank", () => {
   it("returns a not-available error for OAuth even when the backend call fails", async () => {
     globalThis.fetch = respond(503);
@@ -613,6 +625,40 @@ describe("accounts action, connectBank", () => {
       error: "Connecting a bank is not available at the moment.",
     });
     expect(res.init?.status).toBe(501);
+  });
+
+  it.each([
+    ["connectBank", { institutionId: "inst", authType: "oauth" }],
+    ["connectBank", { institutionId: "inst", token: "bank-token", authType: "token" }],
+    ["syncConnection", { connectionId: "c1" }],
+  ])(
+    "%s refused for Flump Plus answers the bank prompt, not an error (%#)",
+    async (intent, fields) => {
+      globalThis.fetch = respond(403, {
+        code: "plus_required",
+        message: "Flump Plus is needed for this feature.",
+        requestId: "r1",
+      });
+      const form = new FormData();
+      form.set("intent", intent);
+      for (const [key, value] of Object.entries(fields)) {
+        form.set(key, value);
+      }
+      const res = await postToAccounts(form);
+      expect(res.data).toEqual({ success: false, plusPrompt: "bankSync" });
+      expect(res.init?.status).toBe(403);
+    },
+  );
+
+  it("an OAuth connect refused for another 403 keeps its not-available answer", async () => {
+    globalThis.fetch = respond(403, { code: "forbidden", message: "No.", requestId: "r1" });
+    const form = new FormData();
+    form.set("intent", "connectBank");
+    form.set("institutionId", "inst");
+    form.set("authType", "oauth");
+    const res = await postToAccounts(form);
+    expect(res.init?.status).toBe(501);
+    expect(res.data).not.toHaveProperty("plusPrompt");
   });
 
   it("returns the backend redirect URL for OAuth", async () => {
@@ -994,6 +1040,37 @@ describe("tax action, receipts (raw bytes to the receipt route)", () => {
         expect(res.data).toEqual({ success: true, savedId: taxRecordFixture.id, receiptError });
         expect(res.init?.status ?? 200).toBe(200);
       }
+    },
+  );
+});
+
+describe("tax action, a receipt over the free plan's limit (Flump Plus)", () => {
+  it.each(["update-transaction", "create-transaction"])(
+    "%s saves the record and answers the receipts prompt, with no error",
+    async (intent) => {
+      const fetchMock = vi.fn();
+      globalThis.fetch = fetchMock;
+      fetchMock
+        .mockImplementationOnce(contractFetch(intent === "create-transaction" ? 201 : 200))
+        .mockImplementationOnce(async () =>
+          jsonResponse(
+            {
+              code: "plan_limit_reached",
+              limit: "receipts_per_tax_year",
+              message: "server text",
+              requestId: "r1",
+            },
+            403,
+          ),
+        );
+      const res = await taxAction(postMultipart({ intent, id: "t1", name: "Rent" }, PDF()));
+      expect(res.data).toEqual({
+        success: true,
+        savedId: taxRecordFixture.id,
+        plusPrompt: "receipts",
+      });
+      expect(res.init?.status ?? 200).toBe(200);
+      expect(JSON.stringify(res.data)).not.toContain("server text");
     },
   );
 });

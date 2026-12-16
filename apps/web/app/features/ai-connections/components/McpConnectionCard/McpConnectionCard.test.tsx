@@ -1,6 +1,7 @@
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { PlusPromptError } from "~/features/plus/plusPrompt";
 import { HOW_TO_CONNECT_STEPS, HOW_TO_CONNECT_TITLE, McpConnectionCard } from "./McpConnectionCard";
 import type { McpTokenItem } from "./McpConnectionCard";
 
@@ -270,5 +271,26 @@ describe("McpConnectionCard", () => {
         "The token could not be created. Try again in a moment.",
       ),
     );
+  });
+
+  it("shows the Plus note, not an error, when Connect AI is part of Flump Plus", async () => {
+    const refused = vi
+      .fn()
+      .mockRejectedValueOnce(new PlusPromptError("connectAi"))
+      .mockRejectedValueOnce(new Error("internal stack trace"));
+    render(<McpConnectionCard onGenerateToken={refused} />);
+    fireEvent.click(screen.getByTestId("generate-token-trigger"));
+    fireEvent.click(screen.getByTestId("confirm-generate-token"));
+    const note = await screen.findByTestId("plus-prompt");
+    expect(note.textContent).toContain("Connecting an AI assistant is part of Flump Plus.");
+    expect(within(note).getByRole("link", { name: "See Flump Plus" }).getAttribute("href")).toBe(
+      "/app/plus",
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByTestId("new-token-banner")).toBeNull();
+    // A later, different failure replaces the note with the error.
+    fireEvent.click(screen.getByTestId("confirm-generate-token"));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeDefined());
+    expect(screen.queryByTestId("plus-prompt")).toBeNull();
   });
 });
