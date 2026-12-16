@@ -73,10 +73,12 @@ describe("<BtlOverview />", () => {
     ).toBeTruthy();
   });
 
-  it("says when no rental property is saved yet", () => {
+  it("says when no rental property is saved yet, and keeps Edit on Accounts with no add", () => {
     render(<BtlOverview properties={[]} onManage={vi.fn()} />);
     expect(screen.getByText("No rental property saved yet")).toBeDefined();
     expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit on Accounts" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Add the property you let" })).toBeNull();
   });
 
   it("adds the first rental property here, not on Accounts", () => {

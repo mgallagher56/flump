@@ -18,6 +18,8 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("@repo/ui", () => ({ useOptionalToast: () => undefined }));
 
 const SIX_PAGES = ["accounts", "budget", "debt", "savings", "pension", "mortgage"];
+/** The Home sections: every page but Accounts, which has no card (owner, 12 Dec 2026). */
+const FIVE_SECTIONS = SIX_PAGES.filter((page) => page !== "accounts");
 
 describe("normalizeProfile", () => {
   it("fills every unanswered field with its default and presumes no answer", () => {
@@ -60,7 +62,7 @@ describe("normalizeProfile", () => {
       setupChecklistCompletedSteps: [],
       setupChecklistDismissed: false,
       enabledPages: SIX_PAGES,
-      dashboardWidgets: SIX_PAGES,
+      dashboardWidgets: FIVE_SECTIONS,
       dashboardWidgetOrder: [],
       phoneTabs: null,
       quickActions: null,
@@ -215,7 +217,7 @@ describe("normalizeProfile", () => {
       setupChecklistCompletedSteps: [],
       setupChecklistDismissed: false,
       enabledPages: SIX_PAGES,
-      dashboardWidgets: SIX_PAGES,
+      dashboardWidgets: FIVE_SECTIONS,
       customBudgetCategories: [],
       partnerMode: false,
       hasResetFinancialData: false,

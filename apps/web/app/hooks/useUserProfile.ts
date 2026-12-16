@@ -114,7 +114,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   setupChecklistCompletedSteps: [],
   setupChecklistDismissed: false,
   enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage"],
-  dashboardWidgets: ["accounts", "budget", "debt", "savings", "pension", "mortgage"],
+  dashboardWidgets: ["budget", "debt", "savings", "pension", "mortgage"],
   // Empty: the dashboard's default section order until the user moves a section.
   dashboardWidgetOrder: [],
   phoneTabs: null,
