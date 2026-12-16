@@ -5,8 +5,16 @@ import { Link } from "react-router";
 import { kpiFigure, kpiPromptLink } from "./DashboardKpiStrip.styles";
 
 export interface DashboardKpiStripProps {
-  /** `null` for any figure that is unknown. Only a real zero is shown as £0. */
+  /**
+   * Left over each month, or with `short` the shortfall as a positive amount. `null` for any
+   * figure that is unknown. Only a real zero is shown as £0.
+   */
   monthlySurplus: number | null;
+  /**
+   * The budget is short: the card says "Short each month" over the shortfall with no minus, as
+   * Budget's hero (Marc, 16 Dec 2026). The engine's `selectHomeStrip` decides it.
+   */
+  short?: boolean;
   /**
    * The monthly income in the saved budget when the budget holds income but no spending yet (set
    * up straight after onboarding). The first card then shows this income and asks for spending,
@@ -57,6 +65,7 @@ const addLink = (to: string, text: string) => (
  */
 export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
   monthlySurplus,
+  short = false,
   incomeOnly = null,
   totalOwed,
   pensionPot,
@@ -64,7 +73,6 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
   firstWorking = null,
   secondWorking = null,
 }) => {
-  const short = monthlySurplus !== null && monthlySurplus < 0;
   const showDebt = stripShowsDebt(totalOwed);
 
   const leftOver =

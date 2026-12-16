@@ -41,11 +41,12 @@ describe("DashboardKpiStrip", () => {
     expect(stripShowsDebt(0)).toBe(false);
   });
 
-  it("calls a negative figure a shortfall in the usual colour, with a minus sign", () => {
-    const { container } = renderStrip({ monthlySurplus: -250 });
+  it("calls a shortfall short in the usual colour, with no minus sign", () => {
+    // The label says it is short, so no minus says it again, as Budget's hero (Marc, 16 Dec 2026).
+    const { container } = renderStrip({ monthlySurplus: 250, short: true });
     expect(screen.getByText("Short each month")).toBeTruthy();
     const figure = container.querySelector('[data-figure="budget.surplus"]');
-    expect(figure?.textContent).toMatch(/−£250|-£250/);
+    expect(figure?.textContent).toBe("£250");
     expect(figure?.innerHTML).not.toMatch(/danger|positive/);
   });
 

@@ -33,7 +33,7 @@ export const WithDebt: Story = {
   },
 };
 
-export const Shortfall: Story = { args: { monthlySurplus: -250 } };
+export const Shortfall: Story = { args: { monthlySurplus: 250, short: true } };
 
 export const NoBudget: Story = {
   args: { monthlySurplus: null },

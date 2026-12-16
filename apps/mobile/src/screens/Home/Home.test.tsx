@@ -879,8 +879,10 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(
       await screen.findByText("Short each month", { includeHiddenElements: true }),
     ).toBeOnTheScreen();
-    expect(screen.getByText("-£200")).toBeOnTheScreen();
-    expect(textColour("-£200")).toBe(light.colors["text.primary"]);
+    // The shortfall with no minus, as Budget's hero (Marc, 16 Dec 2026).
+    expect(screen.getByText("£200")).toBeOnTheScreen();
+    expect(screen.queryByText("-£200")).toBeNull();
+    expect(textColour("£200")).toBe(light.colors["text.primary"]);
     expect(screen.queryByText("Left over each month")).toBeNull();
   });
 

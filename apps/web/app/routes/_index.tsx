@@ -264,9 +264,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
       safeToSpendShortfall: safeToSpend?.monthlyShortfall ?? null,
       takeHomeMonthly: knownOrNull(picture.takeHome)?.monthly ?? null,
       monthsOfCover: monthsOfCover?.months ?? null,
-      // Home's card shows the signed figure (−£200 under "Short each month"), so its working is the
-      // signed one ending on the same figure, as the mobile strip's (`home-strip.ts`).
+      // Home's card shows left over, or the shortfall with no minus (£200 under "Short each
+      // month"), each with the working that ends on it, as the mobile strip's (`home-strip.ts`).
       surplusWorking: budget?.workings.surplus ?? null,
+      shortfallWorking: budget?.workings.shortfall ?? null,
       incomeWorking: budget?.workings.income ?? null,
       outgoingsWorking: budget?.workings.outgoings ?? null,
     },

@@ -73,8 +73,28 @@ describe("selectHomeStrip: the first card", () => {
   it("a penny below zero is short", () => {
     expect(selectHomeStrip({ ...FACTS, budget: { ...KNOWN, surplus: -0.01 } }).first).toEqual({
       kind: "short",
-      figure: -0.01,
+      // The shortfall, with no minus: the label says it is short (Marc, 16 Dec 2026).
+      figure: 0.01,
       leavesOut: null,
+    });
+  });
+
+  it("short carries the shortfall's working, left over the surplus's", () => {
+    // Stand-in workings: only which one each card carries is checked here.
+    const surplusWorking = { figureLabel: "left over" } as unknown as NonNullable<
+      Extract<HomeStripBudget, { status: "known" }>["surplusWorking"]
+    >;
+    const shortfallWorking = { figureLabel: "short" } as typeof surplusWorking;
+    const budget = { ...KNOWN, surplusWorking, shortfallWorking };
+    expect(selectHomeStrip({ ...FACTS, budget: { ...budget, surplus: -200 } }).first).toEqual({
+      kind: "short",
+      figure: 200,
+      leavesOut: null,
+      working: shortfallWorking,
+    });
+    expect(selectHomeStrip({ ...FACTS, budget }).first).toMatchObject({
+      kind: "leftOver",
+      working: surplusWorking,
     });
   });
 
@@ -374,6 +394,7 @@ describe("the budget rules", () => {
       hasSpending: true,
       leavesOut: "No Plan 1.",
       surplusWorking: null,
+      shortfallWorking: null,
       incomeWorking: null,
     });
   });

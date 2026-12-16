@@ -45,6 +45,8 @@ export type HomeStripBudget =
       /** What income and left over leave out (a refused student loan plan), or null. */
       leavesOut: string | null;
       surplusWorking?: FigureWorking | null;
+      /** The positive shortfall's working, which the short card shows (as Budget's hero). */
+      shortfallWorking?: FigureWorking | null;
       incomeWorking?: FigureWorking | null;
     }
   | { status: "unknown" }
@@ -70,6 +72,10 @@ export interface HomeStripFacts {
 export type HomeStripFirstCell =
   | {
       kind: "leftOver" | "short";
+      /**
+       * Left over, or for `short` the shortfall as a positive amount: the label says it is short,
+       * so no minus says it again, as Budget's hero shows it (Marc, 16 Dec 2026).
+       */
       figure: number;
       leavesOut: string | null;
       working?: FigureWorking | null;
@@ -201,9 +207,10 @@ export function homeStripBudget(input: {
     hasIncome: budget.value.hasIncome,
     hasSpending: budgetHasSpending(budget.value, input.savedRows),
     leavesOut: budgetLeavesOut(budget),
-    // The card shows the signed figure (−£200 under "Short each month"), so the working is the
-    // signed one that ends on the same figure, never the shortfall's positive £200.
+    // A short card shows the shortfall (£200 under "Short each month"), so its working is the
+    // shortfall's, ending on the same figure; a left over card shows the surplus's.
     surplusWorking: budget.value.workings?.surplus ?? null,
+    shortfallWorking: budget.value.workings?.shortfall ?? null,
     incomeWorking: budget.value.workings?.income ?? null,
   };
 }
@@ -232,13 +239,15 @@ function firstCell(budget: HomeStripBudget): HomeStripFirstCell {
   if (surplus === null) {
     return { kind: "unset" };
   }
+  const short = surplus < 0;
   const cell: Extract<HomeStripFirstCell, { kind: "leftOver" | "short" }> = {
-    kind: surplus < 0 ? "short" : "leftOver",
-    figure: surplus,
+    kind: short ? "short" : "leftOver",
+    figure: short ? -surplus : surplus,
     leavesOut: budget.leavesOut,
   };
-  if (budget.surplusWorking !== undefined) {
-    cell.working = budget.surplusWorking;
+  const working = short ? budget.shortfallWorking : budget.surplusWorking;
+  if (working !== undefined) {
+    cell.working = working;
   }
   return cell;
 }
