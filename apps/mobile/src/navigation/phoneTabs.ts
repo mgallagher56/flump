@@ -196,7 +196,9 @@ export function usePhoneTabs() {
     (profile.data === undefined &&
       (shell.offline
         ? shell.restoringSaved === true
-        : !profile.isError && profile.failureCount === 0)) ||
+        : // As the flags' wait (`useFeaturesRead`): a later read of a profile that failed is
+          // "pending" again with no error, so only a profile never failed counts as on its way.
+          profile.errorUpdatedAt === 0 && !profile.isError && profile.failureCount === 0)) ||
     flags.waiting;
   const [first, second, third] = resolveMobilePhoneTabs(profile.data, features);
   const middleKeys = useMemo<ReadonlyArray<PhoneTabKey>>(
