@@ -2,7 +2,7 @@
 # Runs the Android Maestro flows on your own machine, against the e2e fixture server. Android e2e is
 # not in CI (owner, 4 December 2026): this is the one way to run it. From the repo root:
 #
-#   bun run test:e2e:android [light|dark|both] [full|smoke|<flow>,<flow>...] [--rebuild]
+#   bun run test:e2e:android [light|dark|both] [full|tablet|smoke|<flow>,<flow>...] [--rebuild]
 #
 # Defaults: light, full. "both full" is what CI used to run on main. --rebuild prebuilds the native
 # project even when nothing native changed. Needs an Android emulator already booted (Android
@@ -24,7 +24,7 @@
 # it exits.
 set -euo pipefail
 
-usage="usage: run-local.sh [light|dark|both] [full|smoke|<flow>,<flow>...] [--rebuild]"
+usage="usage: run-local.sh [light|dark|both] [full|tablet|smoke|<flow>,<flow>...] [--rebuild]"
 rebuild=""
 positional=()
 for arg in "$@"; do
@@ -40,7 +40,7 @@ esac
 # Flow names joined by commas run just those flows. Each must be a flow, checked here so a
 # misspelt name stops before minutes of building (run-android-flows.sh checks again).
 case "$flow_set" in
-  full | smoke) ;;
+  full | tablet | smoke) ;;
   *)
     IFS=, read -ra flow_names <<< "$flow_set"
     flows_dir="$(cd "$(dirname "$0")" && pwd)/flows"

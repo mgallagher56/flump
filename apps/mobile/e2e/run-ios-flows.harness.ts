@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isolatedPath } from "../../../scripts/lib/fake-bin";
-import { SHOTS } from "./run-android-flows.harness";
+import { SHOTS, TABLET_SHOTS } from "./run-android-flows.harness";
 
 const script = join(__dirname, "run-ios-flows.sh");
 export const BOOTED = "8EF7549B-D211-4EFB-9B7D-D1508B360996";
@@ -86,7 +86,7 @@ port=; for arg in "$@"; do [[ $arg == FIXTURE_PORT=* ]] && port=\${arg#FIXTURE_P
 echo "$(cat "${jsLocation}" 2> /dev/null) $port $(cat "${approval}" 2> /dev/null)" >> "${seen}"
 flow=\${@: -1}; flow=\${flow##*/}; flow=\${flow%.yaml}
 echo "maestro $1 $2 $flow $theme" >> "${log}"
-for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
+for s in ${[...SHOTS, ...TABLET_SHOTS].filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
 ${opts.failFlow ? `[ "$flow" = "${opts.failFlow}" ] && exit 1` : ""}
 exit 0
 `;

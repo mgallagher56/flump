@@ -1,0 +1,51 @@
+# Tablet plan, piece 4: the sidebar on a tablet held upright. From 600 points wide the app swaps
+# the tab bar for the sidebar (an iPad mini or iPad Pro upright both qualify), its rows open their
+# pages, and the page beside it stays one centred column (under 840, so not wide). Run with the
+# "tablet" flow set on an iPad or Android tablet simulator, never on a phone; no retries.
+appId: app.flump.mobile
+---
+- setOrientation: PORTRAIT
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "sidebar"
+    timeout: 15000
+- assertVisible:
+    id: "sidebar-row-home"
+- assertNotVisible:
+    id: "tab-scroll"
+- takeScreenshot: tablet-sidebar-home-${THEME}
+# Accounts from the sidebar: upright the groups stack, one under the next.
+- tapOn:
+    id: "sidebar-row-accounts"
+- extendedWaitUntil:
+    visible:
+      id: "accounts-hero"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "accounts-own"
+    direction: DOWN
+    timeout: 15000
+- assertNotVisible:
+    id: "accounts-owe"
+    rightOf:
+      id: "accounts-own"
+- takeScreenshot: tablet-sidebar-accounts-${THEME}
+# Settings upright is the list on its own: a row opens its page.
+- tapOn:
+    id: "sidebar-row-settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-pages"
+    timeout: 15000
+- assertNotVisible:
+    id: "settings-pane-profile"
+- assertVisible:
+    text: "This iPad|This device"
+- takeScreenshot: tablet-sidebar-settings-${THEME}

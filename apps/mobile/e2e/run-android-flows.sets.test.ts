@@ -8,7 +8,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { run, SHOTS } from "./run-android-flows.harness";
+import { run, SHOTS, TABLET_SHOTS } from "./run-android-flows.harness";
 
 describe("run-android-flows.sh themes and flow sets", () => {
   it("with themes light, runs every flow once, in light only, and checks light screenshots", () => {
@@ -28,6 +28,22 @@ describe("run-android-flows.sh themes and flow sets", () => {
       "maestro engine-check light",
       "maestro sign-in light",
     ]);
+  });
+
+  it("the tablet set runs the flows-tablet flows only, and needs their screenshots", () => {
+    const { result, calls } = run({ themes: "light", flowSet: "tablet" });
+    expect(result.status).toBe(0);
+    expect(calls.filter((c) => c.startsWith("maestro "))).toEqual([
+      "maestro tablet-sidebar light",
+      "maestro tablet-wide-pages light",
+    ]);
+    // A phone flow's screenshot is not required; a tablet flow's is.
+    expect(run({ themes: "light", flowSet: "tablet", skipShot: "signed-in" }).result.status).toBe(
+      0,
+    );
+    const missing = run({ themes: "light", flowSet: "tablet", skipShot: "tablet-wide-accounts" });
+    expect(missing.result.status).toBe(1);
+    expect(missing.result.stderr).toContain("Missing screenshot tablet-wide-accounts-light.png");
   });
 
   it("a list of flow names runs just those flows, in the order given", () => {
@@ -83,11 +99,7 @@ describe("run-android-flows.sh themes and flow sets", () => {
   it("the full set's screenshots are the ones the flows take, each named per theme", () => {
     // The runner reads `- takeScreenshot: <name>-${THEME}` from each flow that ran; a screenshot
     // named any other way would never be checked.
-    const flowsDir = join(__dirname, "flows");
-    const text = readdirSync(flowsDir)
-      .filter((f) => f.endsWith(".yaml"))
-      .map((f) => readFileSync(join(flowsDir, f), "utf8"))
-      .join("\n");
+    const text = flowText("flows");
     // The runner reads top-level steps only, so an indented one (inside runFlow, when or repeat)
     // would never be checked: none is allowed.
     expect(text).not.toMatch(/^\s+- takeScreenshot:/m);
@@ -96,4 +108,24 @@ describe("run-android-flows.sh themes and flow sets", () => {
     expect(all.filter((name) => !perTheme.test(name))).toEqual([]);
     expect(all.map((name) => name.replace(perTheme, "$1")).sort()).toEqual([...SHOTS].sort());
   });
+
+  it("the tablet set's screenshots are the ones its flows take, each named per theme", () => {
+    const text = flowText("flows-tablet");
+    expect(text).not.toMatch(/^\s+- takeScreenshot:/m);
+    const all = [...text.matchAll(/^- takeScreenshot: (.*)$/gm)].map((m) => m[1] ?? "");
+    const perTheme = /^(.+)-\$\{THEME\}$/;
+    expect(all.filter((name) => !perTheme.test(name))).toEqual([]);
+    expect(all.map((name) => name.replace(perTheme, "$1")).sort()).toEqual(
+      [...TABLET_SHOTS].sort(),
+    );
+  });
 });
+
+/** Every flow in one folder of e2e, joined. */
+function flowText(dir: "flows" | "flows-tablet"): string {
+  const flowsDir = join(__dirname, dir);
+  return readdirSync(flowsDir)
+    .filter((f) => f.endsWith(".yaml"))
+    .map((f) => readFileSync(join(flowsDir, f), "utf8"))
+    .join("\n");
+}

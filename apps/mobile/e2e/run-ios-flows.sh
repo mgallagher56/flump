@@ -6,7 +6,8 @@
 #
 #   bash apps/mobile/e2e/run-ios-flows.sh <output-dir> <themes> <flow-set>
 #
-# <themes> is "light", "dark" or "light dark"; <flow-set> is "full" (every flow), "smoke"
+# <themes> is "light", "dark" or "light dark"; <flow-set> is "full" (every flow), "tablet"
+# (the flows in flows-tablet, for an iPad or Android tablet; never part of "full"), "smoke"
 # (engine-check and sign-in) or flow names joined by commas, such as "budget,debt".
 #
 # METRO_PORT and FIXTURE_PORT are the run's Metro and fixture server on this computer
@@ -28,6 +29,7 @@ done
 if [ -z "${themes// /}" ]; then echo "No theme given" >&2; exit 2; fi
 case "$flow_set" in
   full) run_flows=("$flows"/*.yaml) ;;
+  tablet) run_flows=("${flows}-tablet"/*.yaml) ;;
   smoke) run_flows=("$flows/engine-check.yaml" "$flows/sign-in.yaml") ;;
   *)
     run_flows=()

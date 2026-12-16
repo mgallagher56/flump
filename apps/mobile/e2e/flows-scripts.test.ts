@@ -10,7 +10,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const e2e = __dirname;
-const yaml = ["flows", "subflows"].flatMap((dir) =>
+const yaml = ["flows", "flows-tablet", "subflows"].flatMap((dir) =>
   readdirSync(join(e2e, dir))
     .filter((f) => f.endsWith(".yaml"))
     .map((f) => readFileSync(join(e2e, dir, f), "utf8")),
