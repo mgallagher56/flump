@@ -94,7 +94,7 @@ export class StripeCleanup implements OnApplicationBootstrap, OnModuleDestroy {
       for (;;) {
         const rows = await this.lease(now);
         for (const row of rows) {
-          if (await this.deleteOne(row)) {
+          if (await this.deleteOne(this.stripe, row)) {
             report.deleted += 1;
           } else {
             report.failed += 1;
@@ -128,11 +128,10 @@ export class StripeCleanup implements OnApplicationBootstrap, OnModuleDestroy {
     return parseRows("billing.stripe-cleanup-lease", LeasedCustomerRowSchema, rowsRaw);
   }
 
-  private async deleteOne(row: LeasedCustomerRow): Promise<boolean> {
-    const stripe = this.stripe;
-    if (!stripe) {
-      return false;
-    }
+  private async deleteOne(
+    stripe: NonNullable<StripeCleanup["stripe"]>,
+    row: LeasedCustomerRow,
+  ): Promise<boolean> {
     try {
       const subscriptions = await stripe.listCustomerSubscriptions(row.stripe_customer_id);
       for (const sub of subscriptions) {

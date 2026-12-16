@@ -4526,7 +4526,7 @@ Measured with `bunx stryker run --mutate "src/features/env-ceilings.ts,src/featu
 
 ## Flump Plus billing (16 December 2026)
 
-Measured with `node ../../node_modules/@stryker-mutator/core/bin/stryker.js run --force --mutate "src/modules/billing/stripe-webhook.service.ts,src/modules/billing/billing.service.ts,src/billing/stripe-cleanup.ts,src/billing/entitlements.ts,src/billing/plan-windows.ts,src/billing/plan.service.ts,src/security/ip-rate-limit.guard.ts"` in `apps/backend` (806 mutants: 635 killed/timeout, 171 survived/no-cov, 78.78% total; `entitlements.ts` 100%, `plan-windows.ts` 97.06%, `plan.service.ts` 96.15%, `billing.service.ts` 87.50%, `ip-rate-limit.guard.ts` 72.09%, `stripe-webhook.service.ts` 72.09%, `stripe-cleanup.ts` 65.26%).
+Measured with `node ../../node_modules/@stryker-mutator/core/bin/stryker.js run --force --mutate "src/modules/billing/stripe-webhook.service.ts,src/modules/billing/billing.service.ts,src/billing/stripe-cleanup.ts,src/security/ip-rate-limit.guard.ts,src/security/rate-limit.decorator.ts,src/billing/plan.service.ts,src/billing/entitlements.ts"` in `apps/backend` (845 mutants across those 7 files: 801 killed/timeout, 43 survived, 1 no-coverage, 94.79%, with `stripe-webhook.service.ts` re-verified after the `stringId` assertion; `entitlements.ts` 100.00%, `ip-rate-limit.guard.ts` 97.83%, `stripe-cleanup.ts` 96.67%, `billing.service.ts` 96.43%, `plan.service.ts` 96.15%, `stripe-webhook.service.ts` 93.22%, `rate-limit.decorator.ts` 89.80%; `plan-windows.ts` unchanged at 97.06% from the prior run).
 
 #### `src/billing/plan-windows.ts`
 
@@ -4536,37 +4536,72 @@ Measured with `node ../../node_modules/@stryker-mutator/core/bin/stryker.js run 
 
 #### `src/billing/plan.service.ts`
 
-| Line            | Fault                                                 | Class             | Reason                                                                |
-| --------------- | ----------------------------------------------------- | ----------------- | --------------------------------------------------------------------- |
-| L70; L134; L173 | StringLiteral `""` (`billing.*` telemetry span names) | Not worth killing | Observability span names only; query SQL, parameters and checks hold. |
+| Line | Fault                                                    | Class             | Reason                                                              |
+| ---- | -------------------------------------------------------- | ----------------- | ------------------------------------------------------------------- |
+| L70  | StringLiteral `""` (`"billing.entitlements"`)            | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+| L134 | StringLiteral `""` (`"billing.invoices-month-count"`)    | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+| L173 | StringLiteral `""` (`"billing.receipts-tax-year-count"`) | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
 
 #### `src/billing/stripe-cleanup.ts`
 
-| Line                          | Fault                                                                         | Class             | Reason                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| L11 to L14; L52; L57 to L70   | Timer constants (`FIRST_DRAIN_DELAY_MS`, `DRAIN_INTERVAL_MS`, `unref`, guard) | Not worth killing | Background timer cadence, jitter sign, `unref`, and `stopped` cleanup guard; `drain` and `lease` are unit-tested. |
-| L36; L110 to L111; L128; L150 | Logger label, summary log gate, `parseRows` label, warning string             | Not worth killing | Log and telemetry formatting only; DB delete/attempt updates and error handling are asserted.                     |
-| L117; L124; L133              | Lease timestamp arithmetic, SQL param list, `if (!stripe)` in `deleteOne`     | Not worth killing | `drain` already checks `if (!this.stripe)` on L90; SQL query strings and lease timestamps are covered in specs.   |
+| Line | Fault                                                 | Class             | Reason                                                                                      |
+| ---- | ----------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| L36  | StringLiteral `""` (`new Logger("StripeCleanup")`)    | Not worth killing | Nest logger context label only; log messages and behaviour are unchanged.                   |
+| L70  | OptionalChaining `this.timer.unref()`                 | Equivalent        | Node `Timeout` instances always implement `.unref()`; the `?.` only guards non-Node timers. |
+| L128 | StringLiteral `""` (`"billing.stripe-cleanup-lease"`) | Not worth killing | `parseRows` telemetry span name only; returned rows and SQL parameters are asserted.        |
 
 #### `src/modules/billing/billing.service.ts`
 
-| Line                   | Fault                                                              | Class             | Reason                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| L28; L102              | `PRICE_CACHE_TTL_MS` division variant; `STRIPE_PORTAL_CONFIG_ID`   | Not worth killing | Cache hit and 5-min expiry are tested; `trim()` is equivalent for configured non-padded IDs.                                   |
-| L125; L133; L136; L160 | `!this.stripe && !isBillingConfigured`, `parseRows` label, SQL     | Not worth killing | `requireStripe` is tested both unconfigured and null-client; remaining strings are span labels and SQL passed to fake DB.      |
-| L167 to L189           | `rows[0]?.stripe_customer_id`, `winnerId !== created.id`, `?.kick` | Equivalent        | Optional chains guard empty DB rows and optional `StripeCleanup`; `winnerId !== created.id` true calls `enqueue` idempotently. |
+| Line | Fault                                                       | Class             | Reason                                                                                                                            |
+| ---- | ----------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| L102 | OptionalChaining `process.env.STRIPE_PORTAL_CONFIG_ID.trim` | Equivalent        | `requireStripe()` on L101 runs `isBillingConfigured(process.env)` first, which guarantees `STRIPE_PORTAL_CONFIG_ID` is non-empty. |
+| L133 | StringLiteral `""` (`"billing.customer-read"`)              | Not worth killing | `parseRows` telemetry span name only; customer lookup SQL and parameters hold.                                                    |
+| L160 | StringLiteral `""` (`"billing.customer-confirm"`)           | Not worth killing | `parseRows` telemetry span name only; concurrent-insert confirmation query and parameters hold.                                   |
+| L167 | OptionalChaining `rows[0].stripe_customer_id`               | Equivalent        | Immediately preceded by `INSERT ... ON CONFLICT DO NOTHING` for `user_id`, so `rows` always has one row in Postgres.              |
 
 #### `src/modules/billing/stripe-webhook.service.ts`
 
-| Line                       | Fault                                                                     | Class             | Reason                                                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| L68 to L104                | `stringId` guards, `raw.trim().length > 0`, `lookup_key` optional chains  | Equivalent        | Guards protect malformed Stripe shapes; empty string / missing nested arrays yield `null` or `false` on both sides.                      |
-| L132 to L291; L364 to L583 | `kind: "none"` short-circuits, structured log JSON payloads, `parseRows`  | Not worth killing | `kind: "none"` already writes nothing and returns `{ received: true }`; structured logs and audit metadata shapes are verified by specs. |
-| L299 to L322; L418         | `customerFromChargeRef` empty/object checks; `resolveUserId` empty string | Equivalent        | An empty `chargeRef` or missing `stripeCustomerId` returns null and falls through identically.                                           |
+| Line | Fault                                                                                                 | Class             | Reason                                                                                                                            |
+| ---- | ----------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| L67  | ConditionalExpression `true`; EqualityOperator `value.length >= 0` (`value.length > 0` in `stringId`) | Not worth killing | Defensive guard against empty-string Stripe IDs; `""` is falsy in every `!id` check and Stripe IDs are non-empty or null.         |
+| L74  | ConditionalExpression `true` (`typeof value.id === "string"`)                                         | Equivalent        | Only reached after `typeof value === "object" && value !== null && "id" in value`; Stripe object `id` is always a string.         |
+| L91  | ArrayDeclaration `["Stryker was here"]` (`sub.items?.data ?? []`)                                     | Equivalent        | `"Stryker was here".price` is `undefined`, so `planFromSubscription` still returns `null`.                                        |
+| L106 | ArrayDeclaration `["Stryker was here"]` (`items?.data ?? []`)                                         | Equivalent        | `"Stryker was here".price` is `undefined`, so `.some(...)` still returns `false`.                                                 |
+| L190 | OptionalChaining `event.data.object`                                                                  | Equivalent        | `Stripe.Event` always carries `data.object`; tests also cover `data: {}` (`obj` is `undefined`).                                  |
+| L192 | ConditionalExpression `true` (`typeof obj === "object"`)                                              | Equivalent        | `Stripe.Event.data.object` is always an object when truthy (`obj &&` already filters null/undefined).                             |
+| L301 | ConditionalExpression `true` (`chargeRef !== null`)                                                   | Equivalent        | `chargeRef` is typed `string \| BillingCharge`, never `null`; null cannot reach `customerFromChargeRef`.                          |
+| L307 | ConditionalExpression `true` (`typeof chargeRef === "string"`)                                        | Equivalent        | `chargeRef` is typed `string \| BillingCharge` and L301 already returned for all objects, so any value reaching L307 is a string. |
+| L314 | ObjectLiteral `{}` (`{ stripeCustomerId: null, metadataUserId: null }`)                               | Equivalent        | Missing keys read as `undefined`, which is falsy like `null` in `resolveUserId` and `metadataUserId` fallback chains.             |
+| L324 | StringLiteral `""` (`"billing.webhook-customer-lookup"`)                                              | Not worth killing | `parseRows` telemetry span name only; SQL and user resolution hold.                                                               |
+| L393 | ObjectLiteral `{}` (`stripe_webhook_ignored_unrecognized_price` JSON log)                             | Not worth killing | Structured log payload formatting only; price-rejection behaviour is asserted.                                                    |
+| L394 | StringLiteral `""` (`"stripe_webhook_ignored_unrecognized_price"`)                                    | Not worth killing | Log event name string only.                                                                                                       |
+| L441 | ObjectLiteral `{}` (`stripe_webhook_grant_synced` JSON log for subscription)                          | Not worth killing | Structured log payload formatting only; grant write is asserted.                                                                  |
+| L442 | StringLiteral `""` (`"stripe_webhook_grant_synced"`)                                                  | Not worth killing | Log event name string only.                                                                                                       |
+| L461 | ObjectLiteral `{}` (`stripe_webhook_ignored_unrecognized_price` JSON log for lifetime)                | Not worth killing | Structured log payload formatting only; lifetime price rejection is asserted.                                                     |
+| L462 | StringLiteral `""` (`"stripe_webhook_ignored_unrecognized_price"`)                                    | Not worth killing | Log event name string only.                                                                                                       |
+| L525 | ObjectLiteral `{}` (`stripe_webhook_grant_synced` JSON log for lifetime)                              | Not worth killing | Structured log payload formatting only; lifetime grant upsert is asserted.                                                        |
+| L526 | StringLiteral `""` (`"stripe_webhook_grant_synced"`)                                                  | Not worth killing | Log event name string only.                                                                                                       |
+| L530 | StringLiteral `""` (`plan: "lifetime"` in log JSON)                                                   | Not worth killing | Log field value only; database grant row `plan` is asserted.                                                                      |
+| L531 | StringLiteral `""` (`status: "active"` in log JSON)                                                   | Not worth killing | Log field value only; database grant row `status` is asserted.                                                                    |
+| L560 | ObjectLiteral `{}` (`stripe_webhook_charge_refunded` JSON log)                                        | Not worth killing | Structured log payload formatting only; grant end/refund update is asserted.                                                      |
+| L561 | StringLiteral `""` (`"stripe_webhook_charge_refunded"`)                                               | Not worth killing | Log event name string only.                                                                                                       |
+| L582 | ObjectLiteral `{}` (`stripe_webhook_dispute_created` JSON log)                                        | Not worth killing | Structured log payload formatting only; audit event is asserted.                                                                  |
+| L583 | StringLiteral `""` (`"stripe_webhook_dispute_created"`)                                               | Not worth killing | Log event name string only.                                                                                                       |
+| L603 | ConditionalExpression `true` (`target.kind === "audit_early_fraud_warning"`)                          | Equivalent        | Discriminated union `WebhookTarget`: all other 5 `kind` variants returned earlier in `applyTarget`.                               |
+| L605 | ObjectLiteral `{}` (`stripe_webhook_early_fraud_warning` JSON log)                                    | Not worth killing | Structured log payload formatting only; audit event is asserted.                                                                  |
+| L606 | StringLiteral `""` (`"stripe_webhook_early_fraud_warning"`)                                           | Not worth killing | Log event name string only.                                                                                                       |
 
 #### `src/security/ip-rate-limit.guard.ts`
 
-| Line     | Fault                                                      | Class             | Reason                                                                                                      |
-| -------- | ---------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| L37; L38 | Constructor warning when `NODE_ENV === "production"`       | Not worth killing | Startup log warning when `CLIENT_IP_HMAC_KEY` is missing; does not alter guard allow/refuse decisions.      |
-| L58; L66 | `cls !== undefined` operand; 429 log route template string | Equivalent        | `IP_OVERRIDE_RATE_LIMIT_CLASSES.has(undefined)` is false either way; L66 only formats the 429 log template. |
+| Line | Fault                                          | Class             | Reason                                                                 |
+| ---- | ---------------------------------------------- | ----------------- | ---------------------------------------------------------------------- |
+| L47  | StringLiteral `""` (`new Logger("RateLimit")`) | Not worth killing | Nest logger context label only; warning text and guard decisions hold. |
+
+#### `src/security/rate-limit.decorator.ts`
+
+| Line | Fault                                                                             | Class             | Reason                                                                                                                    |
+| ---- | --------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| L95  | StringLiteral `""` (`"dataExportSummary"` in `SHARED_RATE_LIMIT_CLASSES`)         | Not worth killing | Existing rate-limit class policy outside PR #1289; tested at runtime via `UserRateLimitInterceptor` / `PgRateLimitStore`. |
+| L133 | StringLiteral `""` (`RATE_LIMIT_CLASS = "flump:rate-limit-class"`)                | Equivalent        | Nest metadata key constant: `@RateLimit`, `IpRateLimitGuard`, and tests all reference the exported symbol.                |
+| L134 | StringLiteral `""` (`RATE_LIMIT_SKIP = "flump:rate-limit-skip"`)                  | Equivalent        | Nest metadata key constant: `@SkipRateLimit`, `IpRateLimitGuard`, and tests all reference the exported symbol.            |
+| L144 | StringLiteral `"Stryker was here!"` (x2, `path ?? ""` and `.split("?")[0] ?? ""`) | Equivalent        | `"Stryker was here!"` does not start with `"/mcp"`, so `isExemptPath` returns `false`; `String.split` never returns `[]`. |
