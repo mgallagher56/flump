@@ -3,6 +3,7 @@ import { profileEmploymentType } from "../../../src/data/profile";
 import { isSelfEmployedWorkVisible } from "../../../src/navigation/pageSwitches";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { openLogWork } from "../../../src/navigation/quickActions";
+import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import { openSetupStep } from "../../../src/navigation/setupSteps";
 import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
 import { OPENER_PARAM } from "../../../src/navigation/sidebarNav";
@@ -27,24 +28,27 @@ export default function HomeTab() {
     selfEmployed: profileEmploymentType(profile.data) === "self-employed",
     features,
   });
+  // In front or not: a kept account change is said by the page in front only (`FocusedScreen`).
   return (
-    <OfflineReading>
-      <Home
-        onSignOut={shell.signOut}
-        onOpenCheckIn={() => router.push("/check-in")}
-        onOpenHistory={() => router.push({ pathname: "/accounts/history", params: FROM_HOME })}
-        onOpenAccounts={() => router.navigate("/accounts")}
-        onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
-        onAddAccount={() => router.push({ pathname: "/accounts/new", params: FROM_HOME })}
-        onAddEstimate={() =>
-          router.push({ pathname: "/accounts/new", params: { estimate: "1", ...FROM_HOME } })
-        }
-        onAddBudget={openBudgetWizard}
-        onAddSpending={openBudgetWizard}
-        onOpenSetupStep={openSetupStep}
-        onLogWork={showsLogWork ? openLogWork : undefined}
-        marketingOrigin={shell.marketingOrigin}
-      />
-    </OfflineReading>
+    <FocusedScreen>
+      <OfflineReading>
+        <Home
+          onSignOut={shell.signOut}
+          onOpenCheckIn={() => router.push("/check-in")}
+          onOpenHistory={() => router.push({ pathname: "/accounts/history", params: FROM_HOME })}
+          onOpenAccounts={() => router.navigate("/accounts")}
+          onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
+          onAddAccount={() => router.push({ pathname: "/accounts/new", params: FROM_HOME })}
+          onAddEstimate={() =>
+            router.push({ pathname: "/accounts/new", params: { estimate: "1", ...FROM_HOME } })
+          }
+          onAddBudget={openBudgetWizard}
+          onAddSpending={openBudgetWizard}
+          onOpenSetupStep={openSetupStep}
+          onLogWork={showsLogWork ? openLogWork : undefined}
+          marketingOrigin={shell.marketingOrigin}
+        />
+      </OfflineReading>
+    </FocusedScreen>
   );
 }

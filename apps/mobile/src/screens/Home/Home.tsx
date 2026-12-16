@@ -18,6 +18,7 @@ import { Screen } from "../../components/Screen/Screen";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import { ACCOUNTS } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { changeLine, HOME, STRIP } from "../../copy/home";
@@ -32,6 +33,7 @@ import type { CheckInDataState } from "../../features/check-in/useCheckInData";
 import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
+import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
@@ -143,6 +145,16 @@ export function Home({
   );
 }
 
+/**
+ * Says once that a change to an account was kept on this phone, when the form goes back here (an
+ * estimate's mortgage link from Home, or an edit opened by a link). Its own component, so the
+ * notice is taken only where the Toast shows, never under the terms or not-set-up screens.
+ */
+function KeptNotice() {
+  const kept = useKeptAccountNotice();
+  return kept ? <Toast key={kept.count} message={kept.message} testID="home-kept" /> : null;
+}
+
 function HomeBody({
   home,
   checkIn,
@@ -193,6 +205,7 @@ function HomeBody({
   const row = isFeatureOn(features, "checkIn") ? checkInRow(checkIn, londonToday(now())) : null;
   return (
     <Screen edges={TAB_EDGES} column="wide" testID="home" onRefresh={onRefresh}>
+      <KeptNotice />
       {/* Above the hero, where web's dashboard puts TaxRatesStatusBanner (HomeDashboard). */}
       {home.status === "ready" && home.strip.status === "ready" ? (
         <TaxRatesStatusBanner rates={home.strip.value.ratesNotice} />

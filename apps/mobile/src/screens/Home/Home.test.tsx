@@ -1,16 +1,22 @@
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Linking, StyleSheet } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { Button } from "../../components/Button/Button";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { useAccountWrites } from "../../data/accountWrites";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import { household, MONTH, NOW, routes } from "../../features/check-in/checkInTestData";
 import type { BudgetSeed } from "../../features/check-in/checkInTestData";
 import { taxRecord } from "../../features/tax/selfAssessmentTestData";
+import { FocusedScreen } from "../../navigation/screenFocus";
 import { ShellContext } from "../../navigation/shell";
 import { bodyField } from "../../testing/bodies";
 import { asElement, stringProp } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
 import { gridLines } from "../../testing/pageGrid";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -1401,4 +1407,203 @@ describe("Home's setup checklist (S15)", () => {
       expect(screen.getByTestId("setup-checklist")).toBeOnTheScreen();
     },
   );
+});
+
+/** Whether Home is in front, as the navigator would say (`FocusedScreen`). */
+const mockFocus = { value: true };
+jest.mock("expo-router", () => ({
+  ...jest.requireActual<typeof import("expo-router")>("expo-router"),
+  useIsFocused: () => mockFocus.value,
+}));
+
+/** The form's save over Home: "Add an estimate" links the mortgage to its new property. */
+function LinkSave({ id, property }: { id: string; property: string }) {
+  const writes = useAccountWrites();
+  return (
+    <Button
+      label="Link from the form"
+      onPress={() => void writes.update(id, { linkedAccountId: property }, undefined)}
+    />
+  );
+}
+
+/** The household of the kept-notice tests: a mortgage and the flat it is linked to. */
+function mortgageHome() {
+  const h = household([
+    ...RISING,
+    {
+      name: "Home loan",
+      type: "Mortgage",
+      balance: -200_000,
+      sep: -201_000,
+      oct: -200_500,
+      nov: -200_000,
+    },
+    {
+      name: "Flat",
+      type: "Property",
+      balance: 310_000,
+      sep: 310_000,
+      oct: 310_000,
+      nov: 310_000,
+    },
+  ]);
+  return { h, mortgage: h.idOf("Home loan"), flat: h.idOf("Flat") };
+}
+
+/**
+ * Home over an outbox whose link save finds Flump out of reach (so the change is kept), with the
+ * terms and set-up screens switchable and a button that saves as the edit form does.
+ */
+async function keptHome(start: { terms?: boolean; notSetUp?: boolean } = {}) {
+  const { h, mortgage, flat } = mortgageHome();
+  const gate = {
+    terms: start.terms === true,
+    notSetUp: start.notSetUp === true,
+  };
+  const api = fakeApi(
+    routes(h, {
+      [`PATCH /accounts/${mortgage}`]: () => fail("unavailable"),
+      "GET /accounts": () =>
+        gate.terms ? fail("forbidden", 403, "terms_not_accepted") : h.accounts,
+      "GET /user-profile": () => ({
+        ...h.profile,
+        onboardingCompleted: !gate.notSetUp,
+      }),
+    }),
+  );
+  const phone = memoryOutboxDevice();
+  const queryClient = testQueryClient();
+  const tree = (page: boolean) =>
+    withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={false}
+      >
+        {page ? (
+          <FocusedScreen>
+            <Home
+              onSignOut={jest.fn()}
+              onOpenCheckIn={jest.fn()}
+              onOpenHistory={jest.fn()}
+              onOpenAccounts={jest.fn()}
+              onChangeWhatCounts={jest.fn()}
+              onAddAccount={jest.fn()}
+              onAddEstimate={jest.fn()}
+              onAddBudget={jest.fn()}
+              onAddSpending={jest.fn()}
+              onOpenSetupStep={jest.fn()}
+              marketingOrigin="https://m.test.invalid"
+              now={NOW}
+            />
+          </FocusedScreen>
+        ) : null}
+        <LinkSave id={mortgage} property={flat} />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    ).ui;
+  const view = await render(tree(true));
+  await settle();
+  return {
+    phone,
+    mortgage,
+    flat,
+    gate,
+    /** Renders Home again, a new element so focus is read again. */
+    show: async (page = true) => {
+      await view.rerender(tree(page));
+      await settle();
+    },
+    /** Reads everything again, after a gate changed. */
+    reread: async () => {
+      await act(async () => queryClient.invalidateQueries());
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    },
+    save: async () => {
+      await fireEvent.press(screen.getByRole("button", { name: "Link from the form" }));
+      await settle();
+    },
+  };
+}
+
+describe("Home after an account change kept on this phone (review 16 December 2026)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockFocus.value = true;
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("says the change was kept once the form goes back to Home, and not on a later visit", async () => {
+    const k = await keptHome();
+    expect(screen.getByTestId("home")).toBeOnTheScreen();
+    // The edit form covers Home while it saves through the account update path (`router.back`
+    // then returns to the tab): nothing is said under it.
+    mockFocus.value = false;
+    await k.show();
+    await k.save();
+    expect(k.phone.saved()).toMatchObject([
+      {
+        kind: "account.update",
+        target: k.mortgage,
+        body: { linkedAccountId: k.flat },
+      },
+    ]);
+    expect(screen.queryByTestId("home-kept")).toBeNull();
+    // Back on Home: said there, once.
+    mockFocus.value = true;
+    await k.show();
+    expect(screen.getByTestId("home-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
+    await k.show(false);
+    await k.show();
+    expect(k.phone.saved()).toHaveLength(1);
+    expect(screen.queryByTestId("home-kept")).toBeNull();
+  });
+
+  it("does not take the notice while another page covers Home", async () => {
+    const k = await keptHome();
+    mockFocus.value = false;
+    await k.show();
+    await k.save();
+    await k.show();
+    expect(screen.queryByTestId("home-kept")).toBeNull();
+    // Still there to be taken: not consumed under the cover.
+    mockFocus.value = true;
+    await k.show();
+    expect(screen.getByTestId("home-kept")).toBeOnTheScreen();
+  });
+
+  it("keeps the notice through the terms and set-up screens for the Home that shows it", async () => {
+    const k = await keptHome({ terms: true });
+    expect(
+      screen.getByRole("header", {
+        name: "Please check our terms and privacy notice on the website",
+      }),
+    ).toBeOnTheScreen();
+    await k.save();
+    k.gate.terms = false;
+    k.gate.notSetUp = true;
+    await k.reread();
+    expect(screen.getByRole("header", { name: "Finish setting up Flump" })).toBeOnTheScreen();
+    expect(screen.queryByTestId("home-kept")).toBeNull();
+    k.gate.notSetUp = false;
+    await k.reread();
+    expect(screen.getByTestId("home")).toBeOnTheScreen();
+    expect(screen.getByTestId("home-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
+  });
+
+  it("announces again for a second kept save", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const k = await keptHome();
+    announce.mockClear();
+    await k.save();
+    await k.save();
+    const said = announce.mock.calls.filter(([text]) => text === OFFLINE_EDITS.kept);
+    expect(said).toHaveLength(2);
+  });
 });
