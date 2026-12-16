@@ -15,6 +15,7 @@ import type { FC } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { useMoveToSectionClick } from "../../motion/useMoveToSectionClick";
 import { TAGLINE } from "../../utils/site";
 import { BubbleField } from "../BubbleField/BubbleField";
 import { START_IN_MINUTES_ID } from "../HomeRoughFigures/HomeRoughFigures";
@@ -226,6 +227,7 @@ export const HomeHero: FC = () => {
   // hero stays finished even if it goes off again: its moment never replays (useGsapMoment), so
   // without the done flag the CSS start state would hide the figures again.
   const stopped = useRef(false);
+  const moveToStart = useMoveToSectionClick();
   if (usePrefersReducedMotion()) {
     stopped.current = true;
   }
@@ -286,7 +288,11 @@ export const HomeHero: FC = () => {
           </p>
           {/* To the steps below, where the visitor tries their own ballpark figures (owner, 16
               Dec 2026). The header, the journey's last stop and the close keep the preview. */}
-          <LitCtas href={`#${START_IN_MINUTES_ID}`} label="Try your ballpark figures" />
+          <LitCtas
+            href={`#${START_IN_MINUTES_ID}`}
+            label="Try your ballpark figures"
+            onClick={moveToStart}
+          />
           <div className={heroAside}>
             <ScrollCue />
           </div>

@@ -1,8 +1,7 @@
 import { Button, usePrefersReducedMotion } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef } from "react";
-import type { FC, MouseEvent } from "react";
-import { moveToSection } from "../../motion/moveToSection";
+import type { FC, MouseEventHandler } from "react";
 import { litButton, row } from "./LitCtas.styles";
 
 /** Where the light sits and how far the button leans, for a pointer over a button's box. */
@@ -46,12 +45,10 @@ export interface LitCtasProps {
   href?: string;
   /** The button's words: "Interactive preview" unless it goes somewhere else. */
   label?: string;
+  /** A page's own handling of the press: the home hero's move to "Start in minutes". */
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
   className?: string;
 }
-
-/** Whether a press is a plain left click, which the page handles: modified clicks keep the browser's. */
-const plainClick = (event: MouseEvent) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
  * The hero's call to action with prototype 11's pointer light (`p11/hero/LitCtas.tsx`): under a
@@ -61,13 +58,13 @@ const plainClick = (event: MouseEvent) =>
  * invite links are shared by hand, so nothing asks for an invite (owner and coordinator, 28 Nov
  * 2026).
  *
- * A link to a band on the same page (`#start`) moves there as the section control does
- * (`moveToSection`): smooth unless motion is reduced, held while the page settles, with focus on
- * the band's heading. Without JavaScript it is the browser's own jump to the band.
+ * A page that links to a band of its own passes its move as `onClick` (the home hero's
+ * `useMoveToSectionClick`), so the pages that load this button first carry none of it (MK12).
  */
 export const LitCtas: FC<LitCtasProps> = ({
   href = "/preview",
   label = "Interactive preview",
+  onClick,
   className,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -132,25 +129,6 @@ export const LitCtas: FC<LitCtasProps> = ({
       }
     };
   }, [reduced]);
-
-  /** Ends the hold of the last in-page move, if one is still held. */
-  const finishRef = useRef<(() => void) | undefined>(undefined);
-  useEffect(() => () => finishRef.current?.(), []);
-
-  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    const band = href.startsWith("#") ? document.getElementById(href.slice(1)) : null;
-    if (!band || !plainClick(event)) {
-      return;
-    }
-    event.preventDefault();
-    finishRef.current?.();
-    finishRef.current = moveToSection(band, {
-      reduced,
-      onRelease: () => {
-        finishRef.current = undefined;
-      },
-    });
-  };
 
   return (
     <div className={cx(row, className)} data-lit-ctas="" ref={ref}>
