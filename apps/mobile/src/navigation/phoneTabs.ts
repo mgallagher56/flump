@@ -7,7 +7,7 @@ import {
 import type { PhoneTabKey } from "@flump/api-contract";
 import type { Href } from "expo-router";
 import { useMemo } from "react";
-import { useFeatures } from "../data/features";
+import { useFeaturesRead } from "../data/features";
 import type { RolloutFeatures } from "../data/features";
 import { useProfile } from "../data/profile";
 import { profileEmploymentType } from "../data/profile";
@@ -189,12 +189,15 @@ export function placePhoneTab(
 export function usePhoneTabs() {
   const shell = useShell();
   const profile = useProfile({ enabled: !shell.offline });
-  const features = useFeatures({ enabled: !shell.offline });
+  const flags = useFeaturesRead({ enabled: !shell.offline });
+  const features = flags.features;
+  // The rollout flags too, online, so a tab for a closed area never shows and then goes.
   const waiting =
-    profile.data === undefined &&
-    (shell.offline
-      ? shell.restoringSaved === true
-      : !profile.isError && profile.failureCount === 0);
+    (profile.data === undefined &&
+      (shell.offline
+        ? shell.restoringSaved === true
+        : !profile.isError && profile.failureCount === 0)) ||
+    flags.waiting;
   const [first, second, third] = resolveMobilePhoneTabs(profile.data, features);
   const middleKeys = useMemo<ReadonlyArray<PhoneTabKey>>(
     () => (first && second && third ? [first, second, third] : DEFAULT_PHONE_TABS),

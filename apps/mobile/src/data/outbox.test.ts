@@ -609,6 +609,33 @@ describe("a row changed elsewhere (412): merged field by field", () => {
     expect(edit?.check).toBeUndefined();
   });
 
+  it("a change held by a closed area does not hold up changes in other areas behind it", async () => {
+    const { api, outbox } = setup({
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": () =>
+        fail("not-found", 404, "feature_disabled"),
+      "PATCH /budget-entries/22222222-2222-4222-8222-222222222222": () => gym({ amount: 7 }),
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "22222222-2222-4222-8222-222222222222",
+      body: { amount: 7 },
+      base: { amount: 6 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(2);
+    expect(outbox.getState().edits.map((edit) => edit.target)).toEqual([
+      "11111111-1111-4111-8111-111111111111",
+    ]);
+  });
+
   it("'mine' sends the phone's value over the saved one; 'theirs' drops that field and sends the rest", async () => {
     const mine = setup(refusedOnce(gym({ amount: 38, updatedAt: V2 })));
     await mine.outbox.update({
