@@ -28,6 +28,7 @@ import {
   InvoiceResponse,
   IssueInvoiceRequest,
   MarkInvoicePaidRequest,
+  RestoreInvoiceToDraftRequest,
   SyncInvoiceToTaxRequest,
   UpdateInvoiceRequest,
   VoidInvoiceRequest,
@@ -39,6 +40,7 @@ import {
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
 } from "@flump/api-contract";
+import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
 import type {
   CreateInvoicePayload,
   CreateWorkLogPayload,
@@ -722,9 +724,38 @@ export interface InvoiceWrites {
    */
   remove(id: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
   issue(id: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
-  markPaid(id: string, paidDate: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
+  /** With `addToSelfAssessment`, the backend adds it to Self Assessment in the same save. */
+  markPaid(
+    id: string,
+    paidDate: string,
+    updatedAt?: string | null,
+    addToSelfAssessment?: boolean,
+  ): Promise<InvoicingWriteResult>;
   voidInvoice(id: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
+  /**
+   * Puts an issued or void invoice back to draft. A refusal the person can act on (an entry deleted
+   * since the void, or now on another invoice) comes back as the engine's line in `refusal`.
+   */
+  restoreToDraft(id: string, updatedAt?: string | null): Promise<InvoiceRestoreResult>;
   syncToTax(id: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
+}
+
+export interface InvoiceRestoreResult {
+  result: InvoicingWriteResult;
+  /** One of `INVOICE_RESTORE_REFUSALS`, when the backend refused for that reason; else null. */
+  refusal: string | null;
+}
+
+const RESTORE_REFUSAL_LINES: ReadonlyArray<string> = Object.values(INVOICE_RESTORE_REFUSALS);
+
+/** The backend's restore refusal, only when it is one of the engine's known lines. */
+function restoreRefusalLine(error: unknown): string | null {
+  return error instanceof BackendError &&
+    error.status === 409 &&
+    error.detail !== undefined &&
+    RESTORE_REFUSAL_LINES.includes(error.detail)
+    ? error.detail
+    : null;
 }
 
 const pathOf = (id: string, action?: string) =>
@@ -795,6 +826,8 @@ export function useInvoiceWrites(): InvoiceWrites {
       parsed: { success: true; data: unknown } | { success: false } | null,
       scope: InvoiceRefresh,
       updatedAt?: string | null,
+      /** Reads a refused write's error before it is turned into a result. */
+      readError?: (error: unknown) => void,
     ): Promise<InvoicingWriteResult> => {
       if (parsed !== null && !parsed.success) {
         return "invalid";
@@ -823,6 +856,7 @@ export function useInvoiceWrites(): InvoiceWrites {
         await refresh(scope);
         return "saved";
       } catch (error) {
+        readError?.(error);
         const result = await handleWriteError(error);
         if (result === "failed") {
           // A write that timed out may still have landed on the server.
@@ -893,13 +927,17 @@ export function useInvoiceWrites(): InvoiceWrites {
     [conditional],
   );
   const markPaid = useCallback(
-    (id: string, paidDate: string, updatedAt?: string | null) =>
+    (id: string, paidDate: string, updatedAt?: string | null, addToSelfAssessment?: boolean) =>
       conditional(
         id,
         pathOf(id, "mark-paid"),
         "POST",
-        MarkInvoicePaidRequest.safeParse({ paidDate }),
-        "invoices",
+        MarkInvoicePaidRequest.safeParse({
+          paidDate,
+          ...(addToSelfAssessment !== undefined && { addToSelfAssessment }),
+        }),
+        // Added in the same save, the tax records are read again too.
+        addToSelfAssessment ? "tax" : "invoices",
         updatedAt,
       ),
     [conditional],
@@ -929,7 +967,27 @@ export function useInvoiceWrites(): InvoiceWrites {
     [conditional],
   );
 
-  return { create, update, remove, issue, markPaid, voidInvoice, syncToTax };
+  const restoreToDraft = useCallback(
+    async (id: string, updatedAt?: string | null): Promise<InvoiceRestoreResult> => {
+      let refusal: string | null = null;
+      const result = await conditional(
+        id,
+        pathOf(id, "restore-draft"),
+        "POST",
+        RestoreInvoiceToDraftRequest.safeParse({}),
+        // A void invoice takes its work entries back.
+        "billing",
+        updatedAt,
+        (error) => {
+          refusal = restoreRefusalLine(error);
+        },
+      );
+      return { result, refusal };
+    },
+    [conditional],
+  );
+
+  return { create, update, remove, issue, markPaid, voidInvoice, restoreToDraft, syncToTax };
 }
 
 // ---------------------------------------------------------------------------

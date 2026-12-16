@@ -7,6 +7,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { DateField } from "../DateField/DateField";
 import { FormField } from "../FormField/FormField";
+import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { createStyles } from "./MarkPaidForm.styles";
 
@@ -16,7 +17,8 @@ export interface MarkPaidFormProps {
   issueDate: string;
   /** Today in Europe/London, "YYYY-MM-DD", read as the sheet opened: the default and latest date. */
   todayIso: string;
-  onConfirm: (paidDate: string) => void;
+  /** The paid date, and whether to add it to Self Assessment in the same save (on by default). */
+  onConfirm: (paidDate: string, addToSelfAssessment: boolean) => void;
   onCancel: () => void;
   /** Defaults to "mark-paid-form". */
   testID?: string;
@@ -43,6 +45,7 @@ export function MarkPaidForm({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // "" while the three boxes do not make a real date.
   const [paidDate, setPaidDate] = useState(todayIso);
+  const [addToSelfAssessment, setAddToSelfAssessment] = useState(true);
   // As the other invoicing sheets' fields: the line shows on a submit and clears on the next edit.
   const [shownLine, setShownLine] = useState<string | null>(null);
   const fieldLine = validatePaidDate(paidDate, issueDate, todayIso, formatIssueDate);
@@ -53,7 +56,7 @@ export function MarkPaidForm({
       setShownLine(fieldLine);
       return;
     }
-    onConfirm(paidDate);
+    onConfirm(paidDate, addToSelfAssessment);
   };
 
   return (
@@ -88,6 +91,13 @@ export function MarkPaidForm({
           {taxYear}
         </Text>
       ) : null}
+      <Switch
+        label={MARK_PAID_FORM.addToSelfAssessmentLabel}
+        hint={MARK_PAID_FORM.addToSelfAssessmentHint}
+        value={addToSelfAssessment}
+        onValueChange={setAddToSelfAssessment}
+        testID={`${testID}-add-to-tax`}
+      />
       <View style={styles.actions}>
         <Button label={MARK_PAID_FORM.confirm} testID={`${testID}-submit`} onPress={submit} />
         <Button

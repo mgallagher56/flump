@@ -453,7 +453,11 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       within(issuedCard)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Mark as paid", "Void invoice", "Print / Save as PDF"]);
+    ).toEqual(["", "Mark as paid", "Void invoice", "Print / Save as PDF"]);
+    // The empty one is the icon button beside the status pill, named by its aria-label.
+    expect(
+      within(issuedCard).getByRole("button", { name: "Restore INV-0002 to draft" }),
+    ).toBeTruthy();
 
     // Paid unsynced card actions & paidDate meta part
     const paidUnsyncedCard = screen.getByTestId(
@@ -489,7 +493,8 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       within(voidCard)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Print / Save as PDF"]);
+    ).toEqual(["", "Print / Save as PDF"]);
+    expect(within(voidCard).getByRole("button", { name: /^Restore .+ to draft$/ })).toBeTruthy();
   });
 
   it("pins all five request body builders, validation guards, and settings fallbacks", () => {

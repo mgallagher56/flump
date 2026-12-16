@@ -855,6 +855,8 @@ export const AccountExportInvoice = z.strictObject({
   total: z.number(),
   notes: z.string().nullable(),
   taxRecordId: z.string().uuid().nullable(),
+  /** The work log entries a void released, kept so it can be restored to draft; empty otherwise. */
+  voidedEntryIds: z.array(z.string().uuid()),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

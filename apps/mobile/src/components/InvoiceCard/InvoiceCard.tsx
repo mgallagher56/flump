@@ -21,6 +21,7 @@ import {
   issuedOn,
   META_SEPARATOR,
   paidOn,
+  restoreToDraftLabel,
   taxYearOf,
 } from "../../copy/invoicing";
 import { factGridStyles } from "../../theme/factGrid";
@@ -28,8 +29,10 @@ import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
+import { Icon } from "../Icon/Icon";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatPounds } from "../Money/Money";
+import { Pressable } from "../Pressable/Pressable";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { createStyles } from "./InvoiceCard.styles";
@@ -41,6 +44,7 @@ const WRITE_ACTIONS: ReadonlySet<InvoiceActionKind> = new Set([
   "mark-paid",
   "void",
   "delete-draft",
+  "restore-draft",
   "sync-to-tax",
 ]);
 
@@ -57,6 +61,8 @@ export interface InvoiceCardProps<I extends InvoicingPageInvoice = InvoicingPage
   onIssue: (invoice: I) => void;
   onMarkPaid: (invoice: I) => void;
   onVoid: (invoice: I) => void;
+  /** The undo icon beside an issued or void invoice's status: back to draft. */
+  onRestoreDraft: (invoice: I) => void;
   onDeleteDraft: (invoice: I) => void;
   onSyncToTax: (invoice: I) => void;
   onViewSelfAssessment: () => void;
@@ -101,6 +107,7 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
   onIssue,
   onMarkPaid,
   onVoid,
+  onRestoreDraft,
   onDeleteDraft,
   onSyncToTax,
   onViewSelfAssessment,
@@ -172,6 +179,9 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
             onPress={() => onVoid(invoice)}
           />
         );
+      case "restore-draft":
+        // Drawn beside the status, as web's icon button, not in the row of actions.
+        return null;
       case "delete-draft":
         return (
           <Button
@@ -237,11 +247,26 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
           <Text textStyle="label.md" wholeWords style={styles.title} testID={`${id}-title`}>
             {invoiceTitle(number, invoice.clientName)}
           </Text>
-          <StatusBadge
-            label={INVOICE_STATUS_LABELS[invoice.status]}
-            tone={invoice.status === "paid" || invoice.status === "issued" ? "info" : "neutral"}
-            testID={`${id}-status`}
-          />
+          <View style={styles.statusGroup}>
+            <StatusBadge
+              label={INVOICE_STATUS_LABELS[invoice.status]}
+              tone={invoice.status === "paid" || invoice.status === "issued" ? "info" : "neutral"}
+              testID={`${id}-status`}
+            />
+            {visible.includes("restore-draft") ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={restoreToDraftLabel(number)}
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                style={styles.restore}
+                testID={`${id}-restore`}
+                onPress={() => onRestoreDraft(invoice)}
+              >
+                <Icon name="rotate-ccw" size="sm" color="primary" />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
         <Text textStyle="body.sm" color="secondary" tabular testID={`${id}-meta`}>
           {metaParts.map(metaPartText).join(META_SEPARATOR)}

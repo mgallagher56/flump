@@ -496,7 +496,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.click(confirm);
     expect(onMarkInvoicePaid).toHaveBeenCalledWith(
       "33333333-3333-4333-8333-333333333301",
-      { paidDate: "2026-11-06" },
+      { paidDate: "2026-11-06", addToSelfAssessment: true },
       '"2026-11-06T09:00:00.000Z"',
     );
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -525,7 +525,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     expect(onMarkInvoicePaid).toHaveBeenCalledWith(
       "33333333-3333-4333-8333-333333333301",
-      { paidDate: "2026-11-22" },
+      { paidDate: "2026-11-22", addToSelfAssessment: true },
       '"2026-11-06T09:00:00.000Z"',
     );
   });
@@ -622,7 +622,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     expect(onMarkInvoicePaid).toHaveBeenCalledWith(
       "33333333-3333-4333-8333-333333333301",
-      { paidDate: "2026-11-21" },
+      { paidDate: "2026-11-21", addToSelfAssessment: true },
       '"2026-11-06T09:00:00.000Z"',
     );
 
@@ -768,6 +768,44 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       URL.createObjectURL = origCreateObjectUrl;
       URL.revokeObjectURL = origRevokeObjectUrl;
     }
+  });
+
+  it("offers restore to draft beside the status of issued and void invoices only", () => {
+    const onRestoreInvoice = vi.fn();
+    const [issued, draft] = invoicesFixture;
+    if (!issued || !draft) {
+      throw new Error("Missing invoice fixtures");
+    }
+    const voided = {
+      ...issued,
+      id: "33333333-3333-4333-8333-333333333305",
+      invoiceNumber: "INV-0005",
+      status: "void" as const,
+    };
+    const paid = {
+      ...issued,
+      id: "33333333-3333-4333-8333-333333333306",
+      invoiceNumber: "INV-0006",
+      status: "paid" as const,
+      paidDate: "2026-11-20",
+    };
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={[issued, draft, voided, paid]}
+        todayIso="2026-11-21"
+        initialTab="invoices"
+        onRestoreInvoice={onRestoreInvoice}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Restore INV-0001 to draft" }));
+    expect(onRestoreInvoice).toHaveBeenCalledWith(issued.id, `"${issued.updatedAt}"`);
+    fireEvent.click(screen.getByRole("button", { name: "Restore INV-0005 to draft" }));
+    expect(onRestoreInvoice).toHaveBeenLastCalledWith(voided.id, `"${voided.updatedAt}"`);
+    expect(screen.queryByRole("button", { name: "Restore INV-0002 to draft" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore INV-0006 to draft" })).toBeNull();
   });
 
   it("applies every work-log filter option the select renders", async () => {

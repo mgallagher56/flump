@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -367,6 +368,39 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
       });
       expect(JSON.stringify(refusalRes.data)).not.toContain("raw backend constraint message");
     }
+  });
+
+  it("restore to draft posts with If-Match and shows only the engine's known refusal lines", async () => {
+    const invoiceId = "33333333-3333-4333-8333-333333333301";
+    backendFetch.mockResolvedValue({ invoice: { id: invoiceId } });
+    await action(
+      actionArgs("restore-invoice", { id: invoiceId, version: "2026-11-06T09:00:00.000Z" }),
+    );
+    expect(backendFetch).toHaveBeenCalledWith(
+      `/invoices/${invoiceId}/restore-draft`,
+      expect.objectContaining({
+        method: "POST",
+        body: {},
+        ifMatch: '"2026-11-06T09:00:00.000Z"',
+      }),
+    );
+
+    const refused = (detail: string) => {
+      const error = new BackendError("client", `/invoices/${invoiceId}/restore-draft`, 409);
+      error.detail = detail;
+      backendFetch.mockRejectedValueOnce(error);
+      return action(
+        actionArgs("restore-invoice", { id: invoiceId, version: "2026-11-06T09:00:00.000Z" }),
+      ).then(settled);
+    };
+    const known = await refused(INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice);
+    expect(known.status).toBe(409);
+    expect(known.data).toEqual({
+      success: false,
+      error: INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice,
+    });
+    const unknown = await refused("raw backend constraint message");
+    expect(unknown.data).toEqual({ success: false, error: INVOICING_REFUSAL_MESSAGE });
   });
 
   it.each([

@@ -16,7 +16,11 @@ import {
   getUkTaxYearForDate,
   SELF_EMPLOYED_INCOME_CATEGORY,
 } from "@flump/finance-engine";
-import { calculateInvoiceTotals, checkPaidDate } from "@flump/finance-engine/invoicing";
+import {
+  calculateInvoiceTotals,
+  checkPaidDate,
+  INVOICE_RESTORE_REFUSALS,
+} from "@flump/finance-engine/invoicing";
 import type { PaidDateProblem } from "@flump/finance-engine/invoicing";
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -530,6 +534,15 @@ export class InvoicingService {
 
       invoice.status = "paid";
       invoice.paidDate = input.paidDate;
+      // Added to Self Assessment in the same transaction, so a payment is never recorded with
+      // its income half added.
+      if (input.addToSelfAssessment === true) {
+        invoice.taxRecordId = await addInvoiceToSelfAssessment(
+          em.getRepository(TaxRecord),
+          userId,
+          invoice,
+        );
+      }
 
       const saved = await invoiceRepo.save(invoice);
       const entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
@@ -575,12 +588,84 @@ export class InvoicingService {
         await workLogRepo.save(entry);
       }
 
+      // Kept so the void can be undone: restoring to draft links these entries back.
+      invoice.voidedEntryIds = entries.map((entry) => entry.id);
       invoice.status = "void";
       const saved = await invoiceRepo.save(invoice);
       return {
         invoice: toInvoiceDto(saved, []),
         updatedAt: saved.updatedAt,
       };
+    });
+  }
+
+  /**
+   * Puts an issued or void invoice back to draft, keeping its number. An issued invoice keeps its
+   * entries. A void one gets back the entries its void released, under row locks, and only when
+   * every one is still there and on no other invoice; otherwise nothing changes. A void made
+   * before the released entries were kept has none to give back, so it cannot be restored.
+   */
+  async restoreInvoiceToDraft(userId: string, id: string, expected?: Date): Promise<InvoiceView> {
+    return this.invoiceRepository.manager.transaction(async (em) => {
+      const workLogRepo = em.getRepository(WorkLogEntry);
+      const invoiceRepo = em.getRepository(Invoice);
+
+      if (expected) {
+        const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
+        if (claim === "missing") {
+          throw invoiceNotFound();
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
+      }
+
+      const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
+      if (!invoice) {
+        throw invoiceNotFound();
+      }
+
+      if (invoice.status === "issued") {
+        invoice.status = "draft";
+        const saved = await invoiceRepo.save(invoice);
+        const entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
+        return { invoice: toInvoiceDto(saved, entries), updatedAt: saved.updatedAt };
+      }
+
+      if (invoice.status !== "void") {
+        throw invoiceStateConflict("Only issued or void invoices can be restored to draft.");
+      }
+
+      const ids = invoice.voidedEntryIds ?? [];
+      if (ids.length === 0) {
+        throw invoiceStateConflict(INVOICE_RESTORE_REFUSALS.nothingKept);
+      }
+      const entries = await lockWorkLogEntries(workLogRepo, userId, ids);
+      if (entries.length !== ids.length) {
+        throw invoiceStateConflict(INVOICE_RESTORE_REFUSALS.entryDeleted);
+      }
+      if (entries.some((entry) => entry.invoiceId !== null)) {
+        throw invoiceStateConflict(INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice);
+      }
+      for (const entry of entries) {
+        entry.invoiceId = invoice.id;
+        await workLogRepo.save(entry);
+      }
+
+      const totals = calculateInvoiceTotals(
+        entries.map((entry) => ({
+          hoursWorked: Number(entry.hoursWorked),
+          amount: Number(entry.amount),
+        })),
+        invoice.vatRatePct === null ? null : Number(invoice.vatRatePct),
+      );
+      invoice.subtotal = totals.subtotal;
+      invoice.vatAmount = totals.vatAmount;
+      invoice.total = totals.total;
+      invoice.voidedEntryIds = [];
+      invoice.status = "draft";
+      const saved = await invoiceRepo.save(invoice);
+      return { invoice: toInvoiceDto(saved, entries), updatedAt: saved.updatedAt };
     });
   }
 
@@ -623,26 +708,7 @@ export class InvoicingService {
         }
       }
 
-      const createdTaxRecord = await taxRecordRepo.save(
-        taxRecordRepo.create({
-          userId,
-          type: "income",
-          source: "self-employed",
-          category: SELF_EMPLOYED_INCOME_CATEGORY,
-          name: `Invoice ${invoice.invoiceNumber} - ${invoice.clientName}`,
-          amount: Number(invoice.subtotal),
-          frequency: "one-off",
-          date: invoice.paidDate ?? invoice.issueDate,
-          endDate: null,
-          notes: null,
-          receiptFilename: null,
-          receiptMimeType: null,
-          receiptData: null,
-          accountId: null,
-        }),
-      );
-
-      invoice.taxRecordId = createdTaxRecord.id;
+      invoice.taxRecordId = await addInvoiceToSelfAssessment(taxRecordRepo, userId, invoice);
       const saved = await invoiceRepo.save(invoice);
       return {
         invoice: toInvoiceDto(saved, entries),
@@ -651,3 +717,32 @@ export class InvoicingService {
     });
   }
 }
+
+/** Adds a paid invoice's subtotal to Self Assessment as one-off self-employed income; the record's id. */
+async function addInvoiceToSelfAssessment(
+  taxRecordRepo: Repository<TaxRecord>,
+  userId: string,
+  invoice: Invoice,
+): Promise<string> {
+  const created = await taxRecordRepo.save(
+    taxRecordRepo.create({
+      userId,
+      type: "income",
+      source: "self-employed",
+      category: SELF_EMPLOYED_INCOME_CATEGORY,
+      name: `Invoice ${invoice.invoiceNumber} - ${invoice.clientName}`,
+      amount: Number(invoice.subtotal),
+      frequency: "one-off",
+      date: invoice.paidDate ?? invoice.issueDate,
+      endDate: null,
+      notes: null,
+      receiptFilename: null,
+      receiptMimeType: null,
+      receiptData: null,
+      accountId: null,
+    }),
+  );
+  return created.id;
+}
+
+export { INVOICE_RESTORE_REFUSALS };

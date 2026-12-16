@@ -1,3 +1,4 @@
+import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { memoryOutboxDevice } from "../testing/outboxDevice";
@@ -399,6 +400,7 @@ describe("invoice writes (S23 PR C)", () => {
     [`POST /invoices/${id}/issue`]: answer(row),
     [`POST /invoices/${id}/mark-paid`]: answer(row),
     [`POST /invoices/${id}/void`]: answer(row),
+    [`POST /invoices/${id}/restore-draft`]: answer(row),
     [`POST /invoices/${id}/sync-to-tax`]: answer(row),
   });
 
@@ -444,7 +446,13 @@ describe("invoice writes (S23 PR C)", () => {
     expect(await keysFor(() => result.current.markPaid(id, "2026-11-21"))).toEqual([
       key(queryKeys.invoices()),
     ]);
+    expect(await keysFor(() => result.current.markPaid(id, "2026-11-21", undefined, true))).toEqual(
+      [key(queryKeys.invoices()), key(queryKeys.taxRecords())],
+    );
     expect(await keysFor(() => result.current.voidInvoice(id))).toEqual(billing);
+    expect(await keysFor(async () => (await result.current.restoreToDraft(id)).result)).toEqual(
+      billing,
+    );
     expect(await keysFor(() => result.current.syncToTax(id))).toEqual([
       key(queryKeys.invoices()),
       key(queryKeys.taxRecords()),
@@ -469,7 +477,9 @@ describe("invoice writes (S23 PR C)", () => {
       ["PATCH", `/invoices/${id}`, { clientName: "Client", vatRatePct: 20, notes: null }],
       ["POST", `/invoices/${id}/issue`, {}],
       ["POST", `/invoices/${id}/mark-paid`, { paidDate: "2026-11-21" }],
+      ["POST", `/invoices/${id}/mark-paid`, { paidDate: "2026-11-21", addToSelfAssessment: true }],
       ["POST", `/invoices/${id}/void`, {}],
+      ["POST", `/invoices/${id}/restore-draft`, {}],
       ["POST", `/invoices/${id}/sync-to-tax`, {}],
       ["DELETE", `/invoices/${id}`, undefined],
     ]);
@@ -478,6 +488,23 @@ describe("invoice writes (S23 PR C)", () => {
     for (const call of writes.slice(1)) {
       expect(call.ifMatch).toBe(`"${DRAFT_INVOICE.updatedAt}"`);
     }
+  });
+
+  it("restore to draft passes on only the engine's known refusal lines", async () => {
+    const id = DRAFT_INVOICE.id;
+    let detail = INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice as string;
+    const { queryClient, wrapper } = setup({
+      ...writeRoutes(id, DRAFT_INVOICE),
+      [`POST /invoices/${id}/restore-draft`]: () => fail("client", 409, "conflict", detail),
+    });
+    queryClient.setQueryData(queryKeys.invoices(), [DRAFT_INVOICE]);
+    const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
+    expect(await result.current.restoreToDraft(id)).toEqual({
+      result: "refused",
+      refusal: INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice,
+    });
+    detail = "raw server text";
+    expect(await result.current.restoreToDraft(id)).toEqual({ result: "refused", refusal: null });
   });
 
   it("never sends a conditional write without If-Match: it is refused and the lists read again", async () => {

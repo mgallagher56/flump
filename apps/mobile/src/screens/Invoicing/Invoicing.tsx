@@ -122,12 +122,19 @@ type InvoiceConfirm =
   | { kind: "delete-draft"; invoice: AppInvoice }
   | { kind: "mark-paid"; invoice: AppInvoice; today: string };
 
-type InvoiceAction = "issue" | "mark-paid" | "void" | "delete-draft" | "sync-to-tax";
+type InvoiceAction =
+  | "issue"
+  | "mark-paid"
+  | "void"
+  | "restore-draft"
+  | "delete-draft"
+  | "sync-to-tax";
 
 const INVOICE_ACTION_LINES: Record<InvoiceAction, { toast: string; failed: string }> = {
   issue: { toast: INVOICE_ACTIONS.issuedToast, failed: INVOICE_ACTIONS.issueFailed },
   "mark-paid": { toast: INVOICE_ACTIONS.paidToast, failed: INVOICE_ACTIONS.markPaidFailed },
   void: { toast: INVOICE_ACTIONS.voidedToast, failed: INVOICE_ACTIONS.voidFailed },
+  "restore-draft": { toast: INVOICE_ACTIONS.restoredToast, failed: INVOICE_ACTIONS.restoreFailed },
   "delete-draft": { toast: INVOICE_ACTIONS.deletedToast, failed: INVOICE_ACTIONS.deleteFailed },
   "sync-to-tax": { toast: INVOICE_ACTIONS.syncedToast, failed: INVOICE_ACTIONS.syncFailed },
 };
@@ -850,7 +857,7 @@ function Ready({
   const runInvoiceAction = async (
     action: InvoiceAction,
     invoice: AppInvoice,
-    paidDate?: string,
+    paid?: { date: string; addToSelfAssessment: boolean },
   ) => {
     if (saving || offline) {
       return;
@@ -860,28 +867,49 @@ function Ready({
     // If-Match is the version the person acted on (the card tapped, or the one the dialog was
     // opened with), so a change read in meanwhile is a conflict rather than a silent overwrite.
     const version = invoice.updatedAt;
-    const result =
-      action === "issue"
-        ? await invoiceWrites.issue(invoice.id, version)
-        : action === "mark-paid"
-          ? await invoiceWrites.markPaid(invoice.id, paidDate ?? today, version)
-          : action === "void"
-            ? await invoiceWrites.voidInvoice(invoice.id, version)
-            : action === "delete-draft"
-              ? await invoiceWrites.remove(invoice.id, version)
-              : await invoiceWrites.syncToTax(invoice.id, version);
+    // A restore refused for a reason the person can act on shows that reason, as web.
+    let refusal: string | null = null;
+    let result: InvoicingWriteResult;
+    switch (action) {
+      case "issue":
+        result = await invoiceWrites.issue(invoice.id, version);
+        break;
+      case "mark-paid":
+        result = await invoiceWrites.markPaid(
+          invoice.id,
+          paid?.date ?? today,
+          version,
+          paid?.addToSelfAssessment ?? false,
+        );
+        break;
+      case "void":
+        result = await invoiceWrites.voidInvoice(invoice.id, version);
+        break;
+      case "restore-draft": {
+        const restored = await invoiceWrites.restoreToDraft(invoice.id, version);
+        result = restored.result;
+        refusal = restored.refusal;
+        break;
+      }
+      case "delete-draft":
+        result = await invoiceWrites.remove(invoice.id, version);
+        break;
+      case "sync-to-tax":
+        result = await invoiceWrites.syncToTax(invoice.id, version);
+        break;
+    }
     setSaving(false);
     const lines = INVOICE_ACTION_LINES[action];
     if (result === "saved") {
       showToast(lines.toast);
       return;
     }
-    setActionError(writeLine(result, lines.failed));
+    setActionError(refusal ?? writeLine(result, lines.failed));
     onScrollTop();
   };
 
-  /** `paidDate` is the date the "Mark as paid" sheet sends; void and delete send none. */
-  const handleConfirmInvoice = (paidDate?: string) => {
+  /** The "Mark as paid" sheet sends its date and Self Assessment choice; void and delete none. */
+  const handleConfirmInvoice = (paidDate?: string, addToSelfAssessment?: boolean) => {
     const target = confirm;
     setConfirm(null);
     if (!target) {
@@ -891,7 +919,13 @@ function Ready({
       holdOffline();
       return;
     }
-    void runInvoiceAction(target.kind, target.invoice, paidDate);
+    void runInvoiceAction(
+      target.kind,
+      target.invoice,
+      paidDate === undefined
+        ? undefined
+        : { date: paidDate, addToSelfAssessment: addToSelfAssessment ?? false },
+    );
   };
 
   const handleSaveSettings = async (payload: UpdateInvoicingSettingsPayload) => {
@@ -1101,6 +1135,7 @@ function Ready({
                   // Today in London, read at the tap: the sheet's default and latest paid date.
                   setConfirm({ kind: "mark-paid", invoice, today: getUkCalendarDate(now()) });
                 }}
+                onRestoreDraft={(invoice) => void runInvoiceAction("restore-draft", invoice)}
                 onVoid={(invoice) => {
                   setActionError(null);
                   setConfirm({ kind: "void", invoice });

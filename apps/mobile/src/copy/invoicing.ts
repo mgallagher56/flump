@@ -278,6 +278,7 @@ export const INVOICE_ACTIONS = {
   voidedToast: "Invoice voided",
   deletedToast: "Draft invoice deleted",
   syncedToast: "Added to Self Assessment",
+  restoredToast: "Invoice restored to draft",
   saveFailed:
     "We could not confirm your changes to this draft were saved. Check the invoice before trying again.",
   issueFailed:
@@ -290,10 +291,12 @@ export const INVOICE_ACTIONS = {
     "We could not confirm that draft was deleted. Check your invoices before trying again.",
   syncFailed:
     "We could not confirm that invoice was added to Self Assessment. Check your invoices before trying again.",
+  restoreFailed:
+    "We could not confirm that invoice was restored to draft. Check your invoices before trying again.",
   deletedElsewhere: "This draft invoice was deleted on another device.",
   notDraftElsewhere: "This invoice is no longer a draft, so it cannot be edited.",
   voidConfirmMessage:
-    "It stays in your list as void, and its work entries become unbilled again. This cannot be undone.",
+    "It stays in your list as void, and its work entries become unbilled again. You can restore it to draft while those entries are not on another invoice.",
   voidConfirmLabel: "Void invoice",
   deleteConfirmMessage:
     "The draft is removed, and its work entries become unbilled again. This cannot be undone.",
@@ -314,7 +317,13 @@ export const MARK_PAID_FORM = {
   message: "This cannot be undone, and the paid date cannot be changed afterwards.",
   confirm: "Mark as paid",
   cancel: "Cancel",
+  addToSelfAssessmentLabel: "Add to Self Assessment",
+  addToSelfAssessmentHint:
+    "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
 } as const;
+
+/** The icon button beside an issued or void invoice's status: its accessible name. */
+export const restoreToDraftLabel = (invoiceNumber: string) => `Restore ${invoiceNumber} to draft`;
 
 /** The Invoicing settings section's form (S23 PR D): web's eight fields and its save button. */
 export const INVOICING_SETTINGS_FORM = {

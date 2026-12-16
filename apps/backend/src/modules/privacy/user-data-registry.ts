@@ -588,6 +588,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "total",
         "notes",
         "taxRecordId",
+        "voidedEntryIds",
         "createdAt",
         "updatedAt",
       ],
@@ -616,6 +617,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         total: "invoices",
         notes: "invoices",
         taxRecordId: "invoices",
+        voidedEntryIds: "invoices",
       },
       notFacts: {
         id: ROW_ID,

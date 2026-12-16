@@ -46,12 +46,15 @@ import type {
   WorkLogBilledFilter,
   WorkLogFieldErrors,
 } from "@flump/finance-engine/invoicing";
+import { RotateCcw } from "@flump/icons/web";
 import {
   Checkbox,
   CollapsibleDrawer,
   formatDate,
   formatMoney,
   FormField,
+  Icon,
+  IconButton,
   InlineAlert,
   KpiCard,
   KpiStrip,
@@ -95,6 +98,7 @@ import {
   sectionHeaderRow,
   sectionSubtitle,
   sectionTitle,
+  statusGroup,
   statusPill,
   tableCell,
   tableHeaderCell,
@@ -127,6 +131,8 @@ export interface InvoicingWorkspaceProps {
   onIssueInvoice?: (id: string, ifMatch: string) => void;
   onMarkInvoicePaid?: (id: string, payload: MarkInvoicePaidRequest, ifMatch: string) => void;
   onVoidInvoice?: (id: string, ifMatch: string) => void;
+  /** Puts an issued or void invoice back to draft (a void one takes its work entries back). */
+  onRestoreInvoice?: (id: string, ifMatch: string) => void;
   onSyncInvoiceToTax?: (id: string, ifMatch: string) => void;
   onUpdateSettings?: (payload: UpdateInvoicingSettingsRequest, ifMatch: string | null) => void;
   /** The clock the "Mark as paid" dialog reads today in London from as it opens. */
@@ -189,6 +195,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   onIssueInvoice,
   onMarkInvoicePaid,
   onVoidInvoice,
+  onRestoreInvoice,
   onSyncInvoiceToTax,
   onUpdateSettings,
   now = () => new Date(),
@@ -1274,9 +1281,23 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     </div>
                     <div className={fieldHelper()}>{metaParts.map(formatMetaPart).join(" · ")}</div>
                   </div>
-                  <span className={statusPill({ tone: invoice.status })}>
-                    {STATUS_LABELS[invoice.status]}
-                  </span>
+                  <div className={statusGroup()}>
+                    <span className={statusPill({ tone: invoice.status })}>
+                      {STATUS_LABELS[invoice.status]}
+                    </span>
+                    {actions.canRestoreDraft ? (
+                      <IconButton
+                        id={`restore-invoice-${invoice.id}`}
+                        data-testid={`restore-invoice-${invoice.id}`}
+                        label={`Restore ${invoice.invoiceNumber} to draft`}
+                        size="sm"
+                        disabled={isSubmitting}
+                        onClick={() => onRestoreInvoice?.(invoice.id, invoiceIfMatch)}
+                      >
+                        <Icon icon={RotateCcw} size="sm" />
+                      </IconButton>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className={totalsGrid()}>
@@ -1948,11 +1969,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           invoice={markPaidTarget}
           todayIso={markPaidToday}
           onCancel={() => setMarkPaidOpen(false)}
-          onConfirm={(paidDate) => {
+          onConfirm={(paidDate, addToSelfAssessment) => {
             if (markPaidTarget) {
               onMarkInvoicePaid?.(
                 markPaidTarget.id,
-                { paidDate },
+                { paidDate, addToSelfAssessment },
                 etagFor(markPaidTarget.updatedAt),
               );
             }

@@ -114,6 +114,7 @@ const handlers = {
   onIssue: noop,
   onMarkPaid: noop,
   onVoid: noop,
+  onRestoreDraft: noop,
   onDeleteDraft: noop,
   onSyncToTax: noop,
   onViewSelfAssessment: noop,

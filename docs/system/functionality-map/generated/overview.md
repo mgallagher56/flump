@@ -195,7 +195,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### invoicing: Work log and invoicing
 
 - Route: `/app/invoicing` (auth: `required`, file: `apps/web/app/routes/app.invoicing.tsx`)
-- Purpose: Log billable self-employed hours, build and issue numbered invoices, record payments, export CSVs, print invoices, and sync paid totals to Self Assessment. Reached from the Pay menu (and the phone drawer's Pay group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at
+- Purpose: Log billable self-employed hours, build and issue numbered invoices, put an issued or void invoice back to draft, record payments (adding them to Self Assessment in the same save unless unticked), export CSVs, print invoices, and sync paid totals to Self Assessment. Reached from the Pay menu (and the phone drawer's Pay group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at
 
 | Section          | Component                                                                              | Facts read                                               | Figures                            |
 | ---------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |

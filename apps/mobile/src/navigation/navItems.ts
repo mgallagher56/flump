@@ -59,7 +59,8 @@ export type StampIconName =
   | "plus"
   | "user-round"
   | "receipt"
-  | "calendar-check";
+  | "calendar-check"
+  | "rotate-ccw";
 
 /**
  * A direction glyph (spec 3.5): these stay lucide's line shapes, as on web (`directionShapes.ts`).

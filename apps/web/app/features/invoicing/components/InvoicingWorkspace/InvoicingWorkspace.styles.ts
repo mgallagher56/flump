@@ -23,6 +23,15 @@ export const sectionCard = cva({
   },
 });
 
+/** The status pill with its restore to draft icon button beside it. */
+export const statusGroup = cva({
+  base: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "1",
+  },
+});
+
 export const sectionHeaderRow = cva({
   base: {
     display: "flex",

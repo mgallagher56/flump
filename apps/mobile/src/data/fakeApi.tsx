@@ -18,6 +18,7 @@ import {
   CreateWorkLogEntryRequest,
   IssueInvoiceRequest,
   MarkInvoicePaidRequest,
+  RestoreInvoiceToDraftRequest,
   SyncInvoiceToTaxRequest,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
@@ -50,10 +51,19 @@ interface FakeCall {
 /** A route answers with a body, or throws (use `fail`). Keyed "GET /accounts". */
 export type FakeRoute = (body: unknown) => unknown | Promise<unknown>;
 
-export function fail(kind: BackendError["kind"], status?: number, code?: string): never {
+export function fail(
+  kind: BackendError["kind"],
+  status?: number,
+  code?: string,
+  /** The server's message, as the client keeps it for a 4xx (`BackendError.detail`). */
+  detail?: string,
+): never {
   const error = new BackendError(kind, "/fake", status);
   if (code) {
     error.code = code;
+  }
+  if (detail !== undefined) {
+    error.detail = detail;
   }
   throw error;
 }
@@ -83,6 +93,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /invoices/:id/issue": IssueInvoiceRequest,
   "POST /invoices/:id/mark-paid": MarkInvoicePaidRequest,
   "POST /invoices/:id/void": VoidInvoiceRequest,
+  "POST /invoices/:id/restore-draft": RestoreInvoiceToDraftRequest,
   "POST /invoices/:id/sync-to-tax": SyncInvoiceToTaxRequest,
   "POST /mcp-tokens": CreateMcpTokenRequest,
   "POST /feedback": CreateFeedbackRequest,
