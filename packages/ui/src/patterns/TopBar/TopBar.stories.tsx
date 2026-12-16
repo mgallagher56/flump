@@ -102,3 +102,30 @@ const surfacePlay =
 
 export const SurfaceLight: Story = { ...Light, play: surfacePlay(Light, "light") };
 export const SurfaceDark: Story = { ...Dark, play: surfacePlay(Dark, "dark") };
+
+/** The Plan flyout open with Pension still to come (rollout flags): its tag sits inside the link. */
+const comingSoonItems = sampleNavItems.map((item) =>
+  item.key === "plan" && item.children
+    ? {
+        ...item,
+        children: item.children.map((child) =>
+          child.key === "pension" ? { ...child, badge: "Coming soon" } : child,
+        ),
+      }
+    : item,
+);
+
+const openPlan: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: "Plan" }));
+  await expect(canvas.getByRole("link", { name: /Pension.*Coming soon/ })).toBeVisible();
+};
+
+export const FlyoutComingSoon: Story = {
+  args: { items: comingSoonItems },
+  globals: { theme: "light" },
+  parameters: { viewport: { defaultViewport: "desktop" } },
+  play: openPlan,
+};
+
+export const FlyoutComingSoonDark: Story = { ...FlyoutComingSoon, globals: { theme: "dark" } };

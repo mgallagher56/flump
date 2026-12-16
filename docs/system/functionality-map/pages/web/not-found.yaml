@@ -3,7 +3,7 @@ app: web
 route: /*
 title: We cannot find that page
 auth: public
-purpose: Render an accessible 404 error page inside the app layout for any unmatched URL, and for a page whose area is not open to the person yet (rollout flags, apps/web/app/services/area-gate.server.ts), while preserving security headers.
+purpose: Render an accessible 404 error page inside the app layout for any unmatched URL, and for a page whose area is not open to the person yet (rollout flags, apps/web/app/services/area-gate.server.ts), which instead says "<Area> is coming soon" with no status line, while preserving security headers.
 route_file: apps/web/app/routes/$.tsx
 
 sections:

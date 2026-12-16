@@ -64,5 +64,6 @@
   "navMortgageEstimatesDesc": "Loan size and monthly payment estimates from your figures",
   "navForecastDesc": "Net worth and budget estimates over several years",
   "navTaxDesc": "Self-employed and rental income, with a tax bill estimate",
-  "navInvoicingDesc": "Log self-employed hours, build invoices and track payments"
+  "navInvoicingDesc": "Log self-employed hours, build invoices and track payments",
+  "comingSoon": "Coming soon"
 }

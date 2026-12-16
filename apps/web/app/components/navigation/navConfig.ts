@@ -43,6 +43,12 @@ export interface NavRouteItem {
   label?: string;
   /** When a group collapses to one link: keep the group's label ("group") or the page's ("child"). */
   collapseTo?: "group" | "child";
+  /**
+   * Set by `filterNavRoutes`: the person chose this page but its area is not open to them yet
+   * (rollout flags), so menus list it marked "Coming soon" and its page says so (owner choice,
+   * 16 December 2026).
+   */
+  comingSoon?: boolean;
   children?: Array<NavRouteItem>;
 }
 
@@ -204,8 +210,9 @@ export function isSelfEmployedWorkVisible(
 }
 
 /**
- * Drops pages the person has switched off and groups left with no pages. A group with exactly one
- * visible page becomes a direct link to it (labelled by the group when `collapseTo` is "group").
+ * Drops pages the person has switched off and groups left with no pages. A page the person chose
+ * whose area is not open yet stays, marked `comingSoon`. A group with exactly one page left becomes
+ * a direct link to it (labelled by the group when `collapseTo` is "group").
  */
 export function filterNavRoutes(
   routes: Array<NavRouteItem>,
@@ -213,27 +220,27 @@ export function filterNavRoutes(
   isEnabled: (enabled: Array<string>, key: AppPageKey) => boolean,
   facts: NavRouteFacts = {},
 ): Array<NavRouteItem> {
-  // A page counts as chosen only while its area is on, so Self Assessment switched off also stops
-  // it from opening Work log below.
   const features = facts.features ?? null;
-  const isChosen = (list: Array<string>, key: AppPageKey) =>
+  // Self Assessment opens Work log only while its area is open: a Self Assessment still to come
+  // does not bring Work log with it.
+  const isChosenAndOpen = (list: Array<string>, key: AppPageKey) =>
     isEnabled(list, key) && isFeatureOn(features, PAGE_FEATURE[key]);
-  const isItemVisible = (item: NavRouteItem) =>
-    isNavItemAreaOn(item, features) &&
-    (item.showWhen === "selfEmployedWork"
-      ? isSelfEmployedWorkVisible(enabled, isChosen, facts)
-      : Boolean(item.alwaysOn) || isChosen(enabled, item.key as AppPageKey));
+  const isChosen = (item: NavRouteItem) =>
+    item.showWhen === "selfEmployedWork"
+      ? isSelfEmployedWorkVisible(enabled, isChosenAndOpen, facts)
+      : Boolean(item.alwaysOn) || isEnabled(enabled, item.key as AppPageKey);
+  const marked = (item: NavRouteItem): Array<NavRouteItem> => {
+    if (!isChosen(item)) {
+      return [];
+    }
+    return isNavItemAreaOn(item, features) ? [item] : [{ ...item, comingSoon: true }];
+  };
 
   return routes
-    .map((item) =>
-      item.children
-        ? {
-            ...item,
-            children: item.children.filter((c) => isItemVisible(c)),
-          }
-        : item,
+    .flatMap((item) =>
+      item.children ? [{ ...item, children: item.children.flatMap(marked) }] : marked(item),
     )
-    .filter((item) => (item.children ? item.children.length > 0 : isItemVisible(item)))
+    .filter((item) => !item.children || item.children.length > 0)
     .map((item) => {
       if (item.children?.length !== 1) {
         return item;

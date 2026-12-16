@@ -10,6 +10,8 @@ export interface AppNavChild {
   icon?: ReactNode;
   /** A thin rule above this link in flyouts, setting it apart from the links before it. */
   dividerBefore?: boolean;
+  /** A short tag beside the label, for example "Coming soon". */
+  badge?: string;
 }
 
 /** A top-level navigation entry. With `children` it becomes a group (flyout / headed list). */

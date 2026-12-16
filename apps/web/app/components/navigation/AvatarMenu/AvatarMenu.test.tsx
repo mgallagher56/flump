@@ -151,7 +151,7 @@ describe("<AvatarMenu />", () => {
     hydration.hydrated = true;
   });
 
-  it("leaves out Connect AI and Calculators while their areas are not open", () => {
+  it("marks Connect AI and Calculators Coming soon while their areas are not open", () => {
     customRender(
       <RolloutFeaturesContext.Provider value={["pay", "budget"]}>
         <AvatarMenu user={{ id: "1" }} />
@@ -160,7 +160,8 @@ describe("<AvatarMenu />", () => {
     open();
     const labels = screen.getAllByRole("menuitem").map((el) => el.textContent);
     expect(labels).toContain("settings");
-    expect(labels).not.toContain("connectAi");
-    expect(labels).not.toContain("calculators");
+    // The shared i18n mock returns keys: "Connect AI" then "Coming soon" in the app.
+    expect(labels).toContain("connectAicomingSoon");
+    expect(labels).toContain("calculatorscomingSoon");
   });
 });

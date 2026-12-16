@@ -25,6 +25,16 @@ export const COMING_SOON_BODY =
 
 export const comingSoonAction = (page: string) => `Open ${page} on the website`;
 
+/** The tag on a page the person chose whose area is not open to them yet (web's "comingSoon"). */
+export const COMING_SOON_TAG = "Coming soon";
+
+/** Heading of a page whose area is not open yet, as web's not-found state says it. */
+export const areaComingSoonHeading = (area: string) => `${area} is coming soon`;
+
+/** Web's `comingSoonCopy` body, word for word. */
+export const AREA_COMING_SOON_BODY =
+  "We are opening Flump one area at a time, so each one is checked properly before it opens. This one is not open to you yet. Your other pages work as normal.";
+
 /** Any website button when this build has no web app address: where it really goes. */
 export const OPEN_FLUMP_WEBSITE = "Open the Flump website";
 

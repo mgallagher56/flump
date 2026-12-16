@@ -1,3 +1,5 @@
+import { FEATURE_KEYS, FEATURE_NAME } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { PageBody } from "@repo/ui";
 import type { ReactElement } from "react";
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
@@ -91,6 +93,17 @@ function offerDownloadFrom(error: unknown): boolean {
   return offer !== false;
 }
 
+/** The area a not-found page is coming soon in (rollout flags), when the gate said so. */
+function comingSoonFrom(error: unknown): FeatureKey | undefined {
+  if (!isRouteErrorResponse(error)) {
+    return undefined;
+  }
+  const data: unknown = error.data;
+  const area =
+    typeof data === "object" && data !== null && "comingSoon" in data ? data.comingSoon : undefined;
+  return FEATURE_KEYS.find((key) => key === area);
+}
+
 /**
  * The status shown under the copy. A forbidden page is shown as not found, so it must not reveal
  * its real 403 either; it reports the 404 it is pretending to be.
@@ -131,12 +144,14 @@ export function RouteErrorBoundary({
   forgetRootUserOnAuthError(error);
   const signedIn = Boolean(useRootUser());
   const kind = kindFromError(error);
-  const onAccountDetail = ACCOUNT_DETAIL.test(pathname);
+  const comingSoon = kind === "not-found" ? comingSoonFrom(error) : undefined;
+  const onAccountDetail = ACCOUNT_DETAIL.test(pathname) && comingSoon === undefined;
 
   return (
     // PageBody's gutters, the same as every page and the account-deleted card (P36, P76).
     <PageBody className={boundaryRoot()}>
       <RouteErrorState
+        comingSoonArea={comingSoon === undefined ? undefined : FEATURE_NAME[comingSoon]}
         kind={kind}
         status={statusFor(error, kind)}
         headingLevel={headingLevel}

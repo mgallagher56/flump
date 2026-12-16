@@ -5,7 +5,7 @@ import { AccessibilityInfo, BackHandler, findNodeHandle, ScrollView, View } from
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import { SIGN_OUT } from "../../copy/auth";
 import { APP_NAME } from "../../copy/brand";
-import { SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
+import { COMING_SOON_TAG, SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
 import { SETTINGS } from "../../copy/settings";
 import { HOME_TAB_ITEM, MORE_FOOTER, MORE_GROUPS } from "../../navigation/navItems";
 import type { IconName, MorePage } from "../../navigation/navItems";
@@ -19,6 +19,7 @@ import { IconTile } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
 import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { ThemeSwitch } from "../ThemeSwitch/ThemeSwitch";
 import { createMenuAreaPadding, createStyles, ROW_STAMP_SIZE } from "./Sidebar.styles";
@@ -44,10 +45,10 @@ export interface SidebarProps {
   /** The switched-on pages in web's groups (`moreEntries` with nothing on a bar). */
   entries: ReadonlyArray<MoreEntry>;
   /**
-   * The footer rows (`moreFooterEntries`): all of More's footer by default, less any area not open
-   * to this person yet (rollout flags).
+   * The footer rows (`moreFooterEntries`): all of More's footer by default, a row whose area is not
+   * open to this person yet marked `comingSoon` (rollout flags).
    */
-  footerPages?: ReadonlyArray<(typeof MORE_FOOTER)[number]>;
+  footerPages?: ReadonlyArray<MorePage>;
   /** The current place's key (`sidebarPlace`): "home", a page's key, "settings", "profile". */
   currentKey: string | null;
   /**
@@ -95,6 +96,8 @@ interface RowProps {
   /** The row's own page is open (not one under it): a tap does nothing. */
   here?: boolean;
   inGroup?: boolean;
+  /** The place's area is not open to the person yet: tagged "Coming soon", as in More. */
+  comingSoon?: boolean;
   accessibilityLabel?: string;
   accessibilityRole?: "link" | "button";
   testID: string;
@@ -111,6 +114,7 @@ function Row({
   current = false,
   here = false,
   inGroup = false,
+  comingSoon = false,
   accessibilityLabel,
   accessibilityRole = "link",
   testID,
@@ -148,6 +152,7 @@ function Row({
       >
         {label}
       </Text>
+      {comingSoon ? <StatusBadge label={COMING_SOON_TAG} testID={`${testID}-badge`} /> : null}
     </Pressable>
   );
 }
@@ -257,11 +262,15 @@ export function Sidebar({
     return { current, here: current && currentAtRoot };
   };
 
-  const pageRow = (page: Pick<MorePage, "key" | "label" | "icon">, inGroup: boolean) => (
+  const pageRow = (
+    page: Pick<MorePage, "key" | "label" | "icon" | "comingSoon">,
+    inGroup: boolean,
+  ) => (
     <Row
       key={page.key}
       label={page.label}
       icon={page.icon}
+      comingSoon={page.comingSoon}
       {...place(page.key)}
       inGroup={inGroup}
       testID={`sidebar-row-${page.key}`}
@@ -310,6 +319,7 @@ export function Sidebar({
                         key={entry.key}
                         label={entry.label}
                         icon={entry.icon}
+                        comingSoon={entry.comingSoon}
                         {...place(entry.pageKey)}
                         testID={`sidebar-row-${entry.pageKey}`}
                         onPress={() => onOpen(entry.pageKey)}

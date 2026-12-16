@@ -307,6 +307,25 @@ describe("TopBar flyout edges", () => {
     expect(screen.getByRole("link", { name: /Forecast/ }).getAttribute("aria-current")).toBeNull();
   });
 
+  it("shows a flyout link's badge beside its label, inside the link", () => {
+    const items = [
+      {
+        key: "plan",
+        label: "Plan",
+        href: "/savings",
+        children: [
+          { key: "savings", label: "Savings", href: "/savings", badge: "Coming soon" },
+          { key: "pension", label: "Pension", href: "/pension" },
+        ],
+      },
+    ];
+    render(<TopBar items={items} />);
+    fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    expect(screen.getByRole("link", { name: "Savings Coming soon" })).toBeDefined();
+    expect(hasBadge(screen.getByRole("link", { name: "Savings Coming soon" }))).toBe(true);
+    expect(hasBadge(screen.getByRole("link", { name: "Pension" }))).toBe(false);
+  });
+
   it("renders an item with an empty children list as a plain link", () => {
     render(<TopBar items={[{ key: "tools", label: "Tools", href: "/tools", children: [] }]} />);
     expect(screen.getByRole("link", { name: "Tools" })).toBeDefined();

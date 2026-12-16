@@ -696,3 +696,11 @@ Asked on 11 December 2026 with the card "Let agents change your business name, e
 - **Decision.** An AI connection's change set may edit the invoicing settings' business name, email, address and VAT number, with the settings form's own rules (`AgentUpdateInvoicingSettingsRequest`, `packages/api-contract/src/domains/invoicing.ts`). On the review page such a row starts unticked with a note. Saving it ticked needs a warning confirmed in Flump, which says an AI connection proposed it and that every invoice, including ones already issued or sent, prints the new details, and shows the values now and after. The backend refuses the commit without that confirmation (`business_details_confirmation_required`).
 - **Added with it.** Staged business details or an invoice note that look like a sort code, account number or IBAN get a note asking the user to check payment details. It is a note, never a block.
 - **Supersedes:** the refusal of those four fields in PR F (the security review of 11 December 2026). Detail: `docs/legal/dpia-mcp.md` v0.9.
+
+## D11 (2026-12-16): an area not open yet shows as "Coming soon"
+
+Asked on 16 December 2026 whether pages in rollout areas not open to a person yet should be hidden or marked, the owner answered: "Let's use Coming soon for now and we can hide them if it doesn't work well."
+
+- **Decision.** A page the person chose whose rollout area is closed (`GET /features`) stays in web's menus, phone bar list, More list, sidebar and footer tiles, tagged "Coming soon". Opening it shows "<Area> is coming soon" (area names from `FEATURE_NAME` in `packages/api-contract/src/domains/features.ts`) with one way back, never the page and never its reads. Web's area gate answers 404 with `comingSoon`; the phone's `AreaGate` covers `page/<key>` and the Accounts, Budget and Pay tabs. Pages the person switched off stay hidden as before.
+- **Fallback.** Hiding closed areas, as the first version did, if the tags do not work well with testers.
+- **Supersedes:** the plan's "a closed area's page is a page the app does not know" (404 or PageNotFound).

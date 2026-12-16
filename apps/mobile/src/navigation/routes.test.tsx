@@ -519,12 +519,65 @@ describe("the signed-in routes", () => {
     expect(await screen.findAllByRole("header", { name: title })).toHaveLength(1);
   });
 
-  it("flump://page/<key> into an area not open yet is a page the app does not know, as on web", async () => {
+  it("flump://page/<key> into an area not open yet says it is coming soon, as web does", async () => {
     await openApp("/page/mortgage", { status: "signedIn" }, data, undefined, {
       "GET /features": () => ({ features: ["pay", "budget"] }),
     });
-    expect(await screen.findByTestId("page-not-found")).toBeOnTheScreen();
+    expect(
+      await screen.findByRole("header", { name: "Mortgage is coming soon" }),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId("mortgage")).toBeNull();
+    expect(screen.queryByTestId("page-not-found")).toBeNull();
+  });
+
+  it.each([
+    ["/accounts", "GET /account-details", "Accounts is coming soon"],
+    ["/budget?setup=common", "GET /budget-entries", "Budget is coming soon"],
+  ])(
+    "the %s tab in an area not open yet says it is coming soon and never reads the page",
+    async (url, read, heading) => {
+      const reads = { count: 0 };
+      const countRead = () => {
+        reads.count += 1;
+        return [];
+      };
+      await openApp(url, { status: "signedIn" }, data, undefined, {
+        "GET /features": () => ({ features: ["pay", "calculators"] }),
+        [read]: countRead,
+      });
+      expect(await screen.findByRole("header", { name: heading })).toBeOnTheScreen();
+      expect(screen.queryByTestId("accounts")).toBeNull();
+      expect(screen.queryByTestId("budget")).toBeNull();
+      expect(reads.count).toBe(0);
+    },
+  );
+
+  it("/budget?setup=common while Budget is not open yet drops the request, so the wizard never opens later", async () => {
+    const { router } = await openApp(
+      "/budget?setup=common",
+      { status: "signedIn" },
+      data,
+      undefined,
+      {
+        "GET /features": () => ({ features: ["pay"] }),
+      },
+    );
+    expect(await screen.findByTestId("area-coming-soon")).toBeOnTheScreen();
+    await waitFor(() => expect(router.getSearchParams().setup).toBeUndefined());
+  });
+
+  it("More lists a chosen page not open yet marked Coming soon, and its row opens the coming soon page", async () => {
+    const { router } = await openApp("/more", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: ["pay", "budget", "calculators"] }),
+    });
+    expect(await screen.findByTestId("more-row-pension-badge")).toBeOnTheScreen();
+    expect(screen.getByTestId("more-row-accounts-badge")).toBeOnTheScreen();
+    expect(screen.queryByTestId("more-row-tools-badge")).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("more-row-accounts"));
+    expect(router.getPathname()).toBe("/page/accounts");
+    expect(
+      await screen.findByRole("header", { name: "Accounts is coming soon" }),
+    ).toBeOnTheScreen();
   });
 
   it("flump://page/<key> waits for the first flags read, so a closed area's page is never drawn", async () => {
@@ -533,9 +586,9 @@ describe("the signed-in routes", () => {
       "GET /features": flags.route,
     });
     expect(screen.queryByTestId("mortgage")).toBeNull();
-    expect(screen.queryByTestId("page-not-found")).toBeNull();
+    expect(screen.queryByTestId("area-coming-soon")).toBeNull();
     await act(async () => flags.release());
-    expect(await screen.findByTestId("page-not-found")).toBeOnTheScreen();
+    expect(await screen.findByTestId("area-coming-soon")).toBeOnTheScreen();
   });
 
   it("flump://page/<key> opens its page when the flags cannot be read, reading them a bounded number of times", async () => {

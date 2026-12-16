@@ -1,4 +1,4 @@
-import { FEATURE_REVIEW_STEPS, FeatureState } from "@flump/api-contract";
+import { FEATURE_NAME, FEATURE_REVIEW_STEPS, FeatureState } from "@flump/api-contract";
 import type { AdminFeatureDto } from "@flump/api-contract";
 import { Rocket } from "@flump/icons/web";
 import {
@@ -15,7 +15,6 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
 import {
-  FEATURE_NAME,
   formatRolloutDate,
   isMoveUp,
   missingSteps,

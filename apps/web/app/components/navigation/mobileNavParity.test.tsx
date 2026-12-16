@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { FeatureKey } from "@flump/api-contract";
 
 import { fileURLToPath } from "node:url";
 import { Ellipsis, webGlyphs } from "@flump/icons/web";
@@ -36,6 +37,7 @@ interface MobilePage {
   label: string;
   icon: string;
   webRoute: string;
+  comingSoon?: boolean;
 }
 interface MobileNav {
   TABS: ReadonlyArray<MobileTab>;
@@ -43,7 +45,15 @@ interface MobileNav {
 }
 type MobileEntry =
   | { kind: "group"; key: string; label: string; pages: ReadonlyArray<MobilePage> }
-  | { kind: "row"; key: string; label: string; icon: string; webRoute: string; pageKey: string };
+  | {
+      kind: "row";
+      key: string;
+      label: string;
+      icon: string;
+      webRoute: string;
+      pageKey: string;
+      comingSoon?: boolean;
+    };
 interface MobileSwitches {
   moreEntries(
     enabledPages: ReadonlyArray<string> | null | undefined,
@@ -121,6 +131,7 @@ const mobileFor = (entries: Array<MobileEntry>) =>
             label: p.label,
             webRoute: p.webRoute,
             icon: lucideIcon(p.icon),
+            comingSoon: Boolean(p.comingSoon),
           })),
         }
       : {
@@ -129,6 +140,7 @@ const mobileFor = (entries: Array<MobileEntry>) =>
           label: entry.label,
           webRoute: entry.webRoute,
           icon: lucideIcon(entry.icon),
+          comingSoon: Boolean(entry.comingSoon),
         },
   );
 
@@ -137,6 +149,12 @@ const pageOf = (route: NavRouteItem) => ({
   label: EN[route.label ?? route.key],
   webRoute: route.route,
   icon: route.icon,
+});
+
+/** A drawer page as `pageOf`, with its "Coming soon" mark. */
+const markedPageOf = (route: NavRouteItem) => ({
+  ...pageOf(route),
+  comingSoon: Boolean(route.comingSoon),
 });
 
 /**
@@ -168,8 +186,13 @@ const routesTheAppHas = AUTH_NAV_ROUTES.map((route) =>
 const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
   withoutBarPages(filterNavRoutes(routesTheAppHas, enabled, isPageEnabled, facts)).map((route) =>
     route.children
-      ? { kind: "group", key: route.key, label: EN[route.key], pages: route.children.map(pageOf) }
-      : { kind: "row", ...pageOf(route) },
+      ? {
+          kind: "group",
+          key: route.key,
+          label: EN[route.key],
+          pages: route.children.map(markedPageOf),
+        }
+      : { kind: "row", ...markedPageOf(route) },
   );
 
 describe("the mobile More list mirrors the phone drawer", () => {
@@ -198,9 +221,13 @@ describe("the mobile More list mirrors the phone drawer", () => {
     expect(ALL_LISTS).toHaveLength(128);
   });
 
+  const EARLY_ACCESS: ReadonlyArray<FeatureKey> = ["pay", "budget", "calculators", "checkIn"];
   const FACT_CASES: ReadonlyArray<readonly [string, NavRouteFacts]> = [
     ["not self-employed", { selfEmployed: false }],
     ["self-employed", { selfEmployed: true }],
+    // Early access (rollout plan stage 1): the other chosen pages are listed "Coming soon".
+    ["not self-employed, early access", { selfEmployed: false, features: EARLY_ACCESS }],
+    ["self-employed, early access", { selfEmployed: true, features: EARLY_ACCESS }],
   ];
 
   it.each(

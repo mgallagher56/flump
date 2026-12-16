@@ -53,12 +53,17 @@ export const navLabel = (t: Translate, key: string): string => label(t, key);
 const toIcon = (route: NavRouteItem) =>
   route.icon ? <Icon icon={route.icon} size="sm" /> : undefined;
 
+/** The tag beside a page whose area is not open yet (rollout flags). */
+const comingSoonBadge = (t: Translate, route: NavRouteItem): string | undefined =>
+  route.comingSoon ? label(t, "comingSoon") : undefined;
+
 const toChild = (t: Translate, route: NavRouteItem): AppNavChild => ({
   key: route.key,
   label: label(t, route.label ?? route.key),
   href: route.route ?? "/",
   description: route.description ? label(t, route.description) : undefined,
   icon: toIcon(route),
+  badge: comingSoonBadge(t, route),
 });
 
 const toItem = (t: Translate, route: NavRouteItem): AppNavItem => {
@@ -69,6 +74,7 @@ const toItem = (t: Translate, route: NavRouteItem): AppNavItem => {
     href: route.route ?? children[0]?.route ?? "/",
     icon: toIcon(route),
     children: children.length > 0 ? children.map((c) => toChild(t, c)) : undefined,
+    badge: comingSoonBadge(t, route),
   };
 };
 

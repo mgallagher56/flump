@@ -241,6 +241,11 @@ export const topBarFlyoutLabel = cva({
   base: { textStyle: "label.md", fontWeight: "semibold" },
 });
 
+/** A flyout link's label with its tag ("Coming soon") on the same line. */
+export const topBarFlyoutLabelRow = cva({
+  base: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "2" },
+});
+
 export const topBarFlyoutDescription = cva({
   base: { textStyle: "body.sm", color: "text.secondary" },
 });

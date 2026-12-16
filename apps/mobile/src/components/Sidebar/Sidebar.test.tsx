@@ -307,4 +307,11 @@ describe("Sidebar", () => {
     expect(screen.queryByTestId("quick-actions-menu")).toBeNull();
     expect(handlers).toHaveLength(0);
   });
+
+  it("marks a chosen page whose area is not open yet as Coming soon, and leaves open ones bare", async () => {
+    await sidebar(sidebarStates.earlyAccess);
+    expect(screen.getByTestId("sidebar-row-accounts-badge")).toHaveTextContent("Coming soon");
+    expect(screen.queryByTestId("sidebar-row-budget-badge")).toBeNull();
+    expect(screen.queryByTestId("sidebar-row-takeHome-badge")).toBeNull();
+  });
 });

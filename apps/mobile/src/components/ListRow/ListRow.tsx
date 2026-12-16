@@ -7,6 +7,7 @@ import { Icon } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileSize, IconTileTone } from "../IconTile/IconTile.styles";
 import { Pressable } from "../Pressable/Pressable";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ListRow.styles";
 
@@ -29,6 +30,11 @@ export interface ListRowProps {
    * and a screen reader says it is selected. Left out, the row is a plain row.
    */
   selected?: boolean;
+  /**
+   * A short tag before the chevron, for example "Coming soon" on a page not open yet; at large text
+   * it sits under the label.
+   */
+  badge?: string;
   testID?: string;
 }
 
@@ -47,6 +53,7 @@ export function ListRow({
   accessibilityRole = "link",
   accessibilityLabel,
   selected,
+  badge,
   testID,
 }: ListRowProps) {
   const theme = useTheme();
@@ -63,10 +70,19 @@ export function ListRow({
   ) : icon ? (
     <Icon name={icon} />
   ) : null;
-  const trailing =
+  const badgeTag = badge ? (
+    <StatusBadge label={badge} testID={testID && `${testID}-badge`} />
+  ) : null;
+  const chevron =
     accessibilityRole === "link" ? (
+      <Icon name="chevron-right" size="sm" testID="row-chevron" />
+    ) : null;
+  // In a row the tag sits before the chevron; stacked, it follows the label, so it is read after it.
+  const trailing =
+    chevron || badgeTag ? (
       <View style={styles.end}>
-        <Icon name="chevron-right" size="sm" testID="row-chevron" />
+        {badgeTag}
+        {chevron}
       </View>
     ) : null;
   return (
@@ -85,15 +101,16 @@ export function ListRow({
     >
       {stacked ? (
         <>
-          {leading || trailing ? (
+          {leading || chevron ? (
             <View style={styles.headerRow}>
               {leading}
-              {trailing}
+              {chevron ? <View style={styles.end}>{chevron}</View> : null}
             </View>
           ) : null}
           <Text style={[styles.labelStacked, selected ? styles.labelSelected : null]} wholeWords>
             {label}
           </Text>
+          {badgeTag ? <View style={styles.badgeStacked}>{badgeTag}</View> : null}
         </>
       ) : (
         <>

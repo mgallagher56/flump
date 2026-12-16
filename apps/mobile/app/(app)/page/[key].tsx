@@ -4,10 +4,9 @@ import type { Href } from "expo-router";
 import { useCallback, useContext, useMemo } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
-import { useFeaturesRead } from "../../../src/data/features";
+import { AreaGate } from "../../../src/navigation/areaGate";
 import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "../../../src/navigation/navItems";
 import { useOpenTab } from "../../../src/navigation/openTab";
-import { isPageInClosedArea, pageArea } from "../../../src/navigation/pageSwitches";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
@@ -58,15 +57,13 @@ function DismissToTab({ href }: { href: Href }) {
  * says which tabs are on the bar, nothing is decided, but the page itself is drawn: off the bar it
  * is already the right page, and on the bar it fills the screen until the switch to its tab ends,
  * so the stacked screen is never a bare header.
- * A page in an area with a rollout flag waits (a titled progress indicator) for the first flags
- * read, so a closed area's page is never drawn; one in a closed area is Page not found.
+ * A page in an area with a rollout flag goes through `AreaGate`: it waits for the first flags read
+ * and, in a closed area, says it is coming soon instead.
  */
 export default function MorePageRoute() {
   // `log`: Home's "Log work" opens Work log and invoicing at its add sheet, here or on its tab.
   const { key, log } = useLocalSearchParams<{ key: string; log?: string }>();
-  const { activeKeys, waiting, features } = usePhoneTabs();
-  const flags = useFeaturesRead({ enabled: !useShell().offline });
-  const openTab = useOpenTab();
+  const { activeKeys, waiting } = usePhoneTabs();
   // The quick actions plus sits above the bottom safe area here, as there is no tab bar.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   // On its tab, Work log and invoicing still gets the "Log work" request. Kept the same object
@@ -79,25 +76,12 @@ export default function MorePageRoute() {
   if (key === "settings") {
     return <Redirect href="/settings" />;
   }
-  // A page in an area not open yet (rollout flags) is a page the app does not know, as on web.
-  // Until the first flags read answers, such a page waits rather than drawing (and reading) first.
-  if (flags.waiting && pageArea(key ?? "") !== undefined) {
-    return (
-      <>
-        <Stack.Screen options={{ title: pageTitleFor(key ?? "") ?? "" }} />
-        <Loading />
-      </>
-    );
-  }
-  if (isPageInClosedArea(key ?? "", { features })) {
-    return <PageNotFound way="more" onGo={() => openTab("/more")} />;
-  }
   // Accounts, Budget and Pay are tabs whatever the profile says; the other bar pages wait for it.
   const undecided = waiting && isPhoneTabKey(key) && !isAlwaysTabRoute(key);
   const tabPath = undecided ? undefined : tabPathFor(key ?? "", activeKeys);
   // One shape either way, so the page drawn while undecided stays mounted through the switch.
   return (
-    <>
+    <AreaGate pageKey={key ?? ""} stacked>
       {tabPath ? <DismissToTab href={dismissHref ?? tabPath} /> : null}
       {/* Accounts, Budget and Pay have no page of their own here, so a named progress indicator. */}
       {tabPath && isAlwaysTabRoute(key ?? "") ? (
@@ -111,7 +95,7 @@ export default function MorePageRoute() {
           <MorePageBody pageKey={key ?? ""} logRequest={tabPath ? undefined : log} />
         </QuickActionsHost>
       )}
-    </>
+    </AreaGate>
   );
 }
 

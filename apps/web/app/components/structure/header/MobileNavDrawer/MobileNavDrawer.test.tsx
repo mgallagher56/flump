@@ -1,3 +1,4 @@
+import { FEATURE_KEYS } from "@flump/api-contract";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { vi } from "vite-plus/test";
 import { AUTH_NAV_ROUTES, bottomBarTabs, filterNavRoutes } from "~/components/navigation/navConfig";
@@ -389,6 +390,19 @@ describe("drawerFooterRows: what the header and the phone bar already show leave
       "settings:shown",
       "connectAi:shown",
       "tools:shown",
+    ]);
+  });
+
+  it("marks a row whose area is not open yet coming soon, Accounts still left to the header from the nav breakpoint", () => {
+    const features = FEATURE_KEYS.filter((key) => key !== "accountsList" && key !== "connectAi");
+    const rows = drawerFooterRows(barRoutesOf(bottomBarTabs(null, features)), features).map(
+      (row) => `${row.key}:${row.hide ?? "shown"}:${row.comingSoon ? "soon" : "open"}`,
+    );
+    expect(rows).toEqual([
+      "accounts:navInline:soon",
+      "settings:shown:open",
+      "connectAi:shown:soon",
+      "tools:shown:open",
     ]);
   });
 

@@ -1,8 +1,7 @@
 // @vitest-environment node
-import { FEATURE_KEYS, FEATURE_REVIEW_STEPS } from "@flump/api-contract";
+import { FEATURE_REVIEW_STEPS } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  FEATURE_NAME,
   formatRolloutDate,
   isMoveUp,
   missingSteps,
@@ -11,12 +10,6 @@ import {
 } from "./rolloutAdmin";
 
 describe("rollout admin helpers", () => {
-  it("names every area once, with no two areas sharing a name", () => {
-    const names = FEATURE_KEYS.map((key) => FEATURE_NAME[key]);
-    expect(names.every((name) => name.length > 0)).toBe(true);
-    expect(new Set(names).size).toBe(FEATURE_KEYS.length);
-  });
-
   it("offers the states and steps in the contract's order", () => {
     expect(STATE_OPTIONS.map((o) => o.label)).toEqual(["Off", "Testers", "On"]);
     expect(STEP_OPTIONS.map((o) => o.value)).toEqual([...FEATURE_REVIEW_STEPS]);

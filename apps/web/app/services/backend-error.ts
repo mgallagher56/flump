@@ -1,5 +1,6 @@
 import { BackendError } from "@flump/api-client";
 import type { BackendErrorKind } from "@flump/api-client";
+import type { FeatureKey } from "@flump/api-contract";
 
 /** The one BackendError class lives in `@flump/api-client` (audit L5); web re-exports it. */
 export {
@@ -15,6 +16,11 @@ export interface RouteErrorPayload {
   endpoint?: string;
   /** Not invited only: whether the page offers "Download your data" (false hides it). */
   offerDataDownload?: boolean;
+  /**
+   * Not found only: the page belongs to this area, which is not open to the person yet (rollout
+   * flags), so the page says it is coming soon rather than missing.
+   */
+  comingSoon?: FeatureKey;
 }
 
 /**

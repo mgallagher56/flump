@@ -233,21 +233,32 @@ describe("rollout flags in the navigation", () => {
     expect(shown(openAllBut())).toEqual(shown(null));
   });
 
-  it("drops a chosen page whose area is closed, and an always-on page whose area is closed", () => {
-    const menu = shown(openAllBut("debt", "pay", "mortgageEstimates"));
-    expect(menu).not.toContain("debt");
-    expect(menu).not.toContain("takeHome");
-    expect(menu).not.toContain("mortgageEstimates");
-    // Mortgage is left alone in Debt and borrowing, which then collapses to one link to it.
-    const routes = filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, {
-      features: openAllBut("debt", "pay", "mortgageEstimates"),
-    }).map((r) => r.route);
-    expect(routes).toContain("/app/mortgage");
+  // Owner choice, 16 December 2026: a page still to come shows, marked "Coming soon".
+  const soon = (features: ReadonlyArray<FeatureKey>, selfEmployed = false) =>
+    filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, { features, selfEmployed })
+      .flatMap((route) => route.children ?? [route])
+      .flatMap((route) => (route.comingSoon ? [route.key] : []));
+
+  it("keeps a chosen page whose area is closed, and an always-on one, marked coming soon", () => {
+    const features = openAllBut("debt", "pay", "mortgageEstimates");
+    expect(shown(features)).toEqual(shown(null));
+    expect(soon(features)).toEqual(["takeHome", "debt", "mortgageEstimates"]);
+    expect(soon(openAllBut())).toEqual([]);
   });
 
-  it("keeps Work log out when its own area is closed, or when Self Assessment is what opened it", () => {
-    expect(shown(openAllBut("workLog"), true)).not.toContain("invoicing");
+  it("never lists a page the person did not choose, open or not", () => {
+    const routes = filterNavRoutes(AUTH_NAV_ROUTES, ["budget"], isPageEnabled, {
+      features: openAllBut("debt", "savings"),
+    });
+    const listed = routes.flatMap((route) => route.children ?? [route]).map((r) => r.key);
+    expect(listed).not.toContain("debt");
+    expect(listed).not.toContain("savings");
+  });
+
+  it("marks Work log coming soon when its own area is closed; Self Assessment still to come does not open it", () => {
+    expect(soon(openAllBut("workLog"), true)).toContain("invoicing");
     expect(shown(openAllBut("selfAssessment"), false)).not.toContain("invoicing");
+    expect(soon(openAllBut("selfAssessment"), false)).toEqual(["tax"]);
     expect(shown(openAllBut("selfAssessment"), true)).toContain("invoicing");
   });
 

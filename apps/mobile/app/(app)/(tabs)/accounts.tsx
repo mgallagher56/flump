@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ACCOUNT_FORM } from "../../../src/copy/accountForms";
+import { AreaGate } from "../../../src/navigation/areaGate";
 import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
 import { Accounts } from "../../../src/screens/Accounts/Accounts";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -13,18 +14,22 @@ export default function AccountsTab() {
   // A save that left something out comes back here with what to say (web's toast).
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   return (
-    <OfflineReading>
-      <Accounts
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        onOpenAccount={(id) => router.push({ pathname: "/accounts/[id]", params: { id } })}
-        onAddAccount={() => router.push("/accounts/new")}
-        onAddEstimate={() => router.push({ pathname: "/accounts/new", params: { estimate: "1" } })}
-        notice={notice === "mortgage-not-linked" ? ACCOUNT_FORM.mortgageNotLinked : null}
-        onOpenHistory={() => router.push("/accounts/history")}
-        onOpenCheckIn={() => router.push("/check-in")}
-        onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
-      />
-    </OfflineReading>
+    <AreaGate pageKey="accounts">
+      <OfflineReading>
+        <Accounts
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          onOpenAccount={(id) => router.push({ pathname: "/accounts/[id]", params: { id } })}
+          onAddAccount={() => router.push("/accounts/new")}
+          onAddEstimate={() =>
+            router.push({ pathname: "/accounts/new", params: { estimate: "1" } })
+          }
+          notice={notice === "mortgage-not-linked" ? ACCOUNT_FORM.mortgageNotLinked : null}
+          onOpenHistory={() => router.push("/accounts/history")}
+          onOpenCheckIn={() => router.push("/check-in")}
+          onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
+        />
+      </OfflineReading>
+    </AreaGate>
   );
 }

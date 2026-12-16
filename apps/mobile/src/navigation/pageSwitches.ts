@@ -81,6 +81,8 @@ export type MoreEntry =
       readonly webRoute: string;
       /** The page it opens (`flump://page/<pageKey>`). */
       readonly pageKey: string;
+      /** The page's area is not open to the person yet: listed marked "Coming soon". */
+      readonly comingSoon?: boolean;
     };
 
 /** The area of More's always-on page, Take-home pay. */
@@ -141,7 +143,7 @@ const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
 
 /**
  * Whether `flump://page/<key>` leads into an area not open to this person yet (rollout flags). Then
- * the app answers as for a page it does not know, as web answers 404 for a closed area's page.
+ * the app says the area is coming soon (`AreaGate`), as web's area gate does.
  */
 export function isPageInClosedArea(key: string, facts: MoreNavFacts): boolean {
   const area = pageArea(key);
@@ -179,10 +181,48 @@ export function isSelfEmployedWorkVisible(
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts,
 ): boolean {
-  return (
-    isAreaOpen(facts, "workLog") &&
-    (Boolean(facts.selfEmployed) || isPageShown(enabledPages, "tax", facts))
-  );
+  return isAreaOpen(facts, "workLog") && isSelfEmployedWorkChosen(enabledPages, facts);
+}
+
+/**
+ * Whether Work log and invoicing is the person's, open or not: their main work is self-employed, or
+ * Self Assessment is on and open (a Self Assessment still to come does not bring Work log with it).
+ */
+function isSelfEmployedWorkChosen(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts,
+): boolean {
+  return Boolean(facts.selfEmployed) || isPageShown(enabledPages, "tax", facts);
+}
+
+/** A More page's area: its own page's, Take-home pay's for the always-on one, Work log's. */
+function morePageArea(page: MorePage): FeatureKey | undefined {
+  if (page.showWhen === "selfEmployedWork") {
+    return "workLog";
+  }
+  return page.alwaysOn === true ? ALWAYS_ON_AREA : pageArea(page.key);
+}
+
+/**
+ * More's pages the person chose, each marked `comingSoon` while its area is not open to them yet
+ * (owner choice, 16 December 2026: listed marked "Coming soon", as web's menus).
+ */
+function chosenMorePages(
+  pages: ReadonlyArray<MorePage>,
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts,
+): Array<MorePage> {
+  return pages.flatMap((page) => {
+    const chosen =
+      page.showWhen === "selfEmployedWork"
+        ? isSelfEmployedWorkChosen(enabledPages, facts)
+        : page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key));
+    if (!chosen) {
+      return [];
+    }
+    const area = morePageArea(page);
+    return area === undefined || isAreaOpen(facts, area) ? [page] : [{ ...page, comingSoon: true }];
+  });
 }
 
 /**
@@ -197,13 +237,7 @@ export function moreEntries(
 ): Array<MoreEntry> {
   const entries: Array<MoreEntry> = [];
   for (const group of MORE_GROUPS) {
-    const pages: Array<MorePage> = group.pages.filter((page: MorePage) =>
-      page.showWhen === "selfEmployedWork"
-        ? isSelfEmployedWorkVisible(enabledPages, facts)
-        : page.alwaysOn === true
-          ? isAreaOpen(facts, ALWAYS_ON_AREA)
-          : isPageKey(page.key) && isPageShown(enabledPages, page.key, facts),
-    );
+    const pages = chosenMorePages(group.pages, enabledPages, facts);
     if (pages.length === 0) {
       continue;
     }
@@ -219,6 +253,7 @@ export function moreEntries(
               icon: group.icon,
               webRoute: only.webRoute,
               pageKey: only.key,
+              comingSoon: only.comingSoon,
             }
           : {
               kind: "row",
@@ -227,6 +262,7 @@ export function moreEntries(
               icon: only.icon,
               webRoute: only.webRoute,
               pageKey: only.key,
+              comingSoon: only.comingSoon,
             };
       if (!barPageKeys.has(row.pageKey)) {
         entries.push(row);
@@ -262,17 +298,22 @@ const FOOTER_AREA = new Map<string, FeatureKey>([
   ["tools", "calculators"],
 ]);
 
+/** One of More's footer tiles, marked while its area is not open to the person yet. */
+export type MoreFooterEntry = (typeof MORE_FOOTER)[number] & { readonly comingSoon: boolean };
+
 /**
  * More's footer tiles less any the tab bar already shows, as web's drawer footer leaves out a row
- * the phone bar shows: Accounts, when the person picked it as a tab.
+ * the phone bar shows: Accounts, when the person picked it as a tab. A tile whose area is not open
+ * yet stays, marked `comingSoon` (the bar never shows a closed area).
  */
 export function moreFooterEntries(
   barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
   facts: MoreNavFacts = {},
-): ReadonlyArray<(typeof MORE_FOOTER)[number]> {
-  return MORE_FOOTER.filter((page) => {
+): ReadonlyArray<MoreFooterEntry> {
+  return MORE_FOOTER.flatMap((page) => {
     const area = FOOTER_AREA.get(page.key);
-    return !barPageKeys.has(page.key) && (area === undefined || isAreaOpen(facts, area));
+    const comingSoon = area !== undefined && !isAreaOpen(facts, area);
+    return !comingSoon && barPageKeys.has(page.key) ? [] : [{ ...page, comingSoon }];
   });
 }
 

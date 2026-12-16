@@ -39,8 +39,9 @@ export function areaOfPath(pathname: string): FeatureKey | undefined {
 }
 
 /**
- * Answers a page of an area that is off for this person (rollout flags) as a missing page, before
- * any loader runs, as the backend answers its routes. Signed out, or with the flags unknown, the
+ * Answers a page of an area that is off for this person (rollout flags) as a missing page that is
+ * coming soon (status 404, the area named for the "Coming soon" page), before any loader runs, as
+ * the backend answers its routes. Signed out, or with the flags unknown, the
  * page goes ahead: the backend still refuses an area that is off, so this is never the only lock.
  */
 export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, next) => {
@@ -58,7 +59,7 @@ export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, nex
   }
   const features = await loadRootFeatures(session.accessToken, request.signal);
   if (!isFeatureOn(features, area)) {
-    const payload: RouteErrorPayload = { kind: "not-found" };
+    const payload: RouteErrorPayload = { kind: "not-found", comingSoon: area };
     throw data(payload, { status: 404 });
   }
   return next();

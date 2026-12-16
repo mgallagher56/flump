@@ -1,4 +1,4 @@
-import { FEATURE_REVIEW_STEPS, FEATURE_STATES } from "@flump/api-contract";
+import { FEATURE_NAME, FEATURE_REVIEW_STEPS, FEATURE_STATES } from "@flump/api-contract";
 import type {
   FeatureKey,
   FeatureReviewDto,
@@ -9,29 +9,6 @@ import { getUkCalendarDate } from "@flump/finance-engine";
 
 /** The rollout page route, whose action sets a state and keeps the review records. */
 export const ROLLOUT_ACTION = "/app/features";
-
-/** The readable name of each area, as the rollout page shows it. */
-export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
-  pay: "Take-home pay",
-  budget: "Budget",
-  checkIn: "Monthly check-in",
-  calculators: "Calculators",
-  savings: "Savings",
-  savingsGoals: "Savings goals",
-  accountsList: "Accounts",
-  netWorthHistory: "Net worth history",
-  debt: "Debt",
-  mortgage: "Mortgage",
-  mortgageEstimates: "Mortgage estimates",
-  pension: "Pension",
-  retirement: "Retirement plan",
-  selfAssessment: "Self Assessment",
-  workLog: "Work log and invoicing",
-  imports: "Imports",
-  bankSync: "Connected banks",
-  connectAi: "Connect AI",
-  household: "Household",
-};
 
 export const STATE_LABEL: Readonly<Record<FeatureState, string>> = {
   off: "Off",

@@ -1,8 +1,9 @@
-import { moreEntries } from "../../navigation/pageSwitches";
+import { moreEntries, moreFooterEntries } from "../../navigation/pageSwitches";
 import type { SidebarProps } from "./Sidebar";
 
 const noop = () => undefined;
 const NO_BAR: ReadonlySet<string> = new Set();
+const EARLY_ACCESS = ["pay", "budget", "calculators", "checkIn"] as const;
 const base = {
   shown: true,
   // The pages beside it: the gallery's panel shows its canvas there.
@@ -37,6 +38,19 @@ export const sidebarStates = {
       { selfEmployed: true },
     ),
     currentKey: "pension",
+    currentAtRoot: true,
+    profileName: "Sam Taylor",
+    menu,
+    ...base,
+  },
+  /**
+   * Early access (rollout flags): Pay, Budget and the calculators open. The chosen pages still to
+   * come stay listed, marked "Coming soon" (owner choice, 16 December 2026).
+   */
+  earlyAccess: {
+    entries: moreEntries(null, NO_BAR, { features: EARLY_ACCESS }),
+    footerPages: moreFooterEntries(NO_BAR, { features: EARLY_ACCESS }),
+    currentKey: "budget",
     currentAtRoot: true,
     profileName: "Sam Taylor",
     menu,

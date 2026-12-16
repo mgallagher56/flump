@@ -25,6 +25,11 @@ export interface RouteErrorStateProps {
   signInAction?: string;
   /** HTTP status shown subtly under the copy, when the failure had one. */
   status?: number;
+  /**
+   * Not found only: the page's area, which is not open to the person yet (rollout flags). The state
+   * says the area is coming soon instead of missing (owner choice, 16 December 2026).
+   */
+  comingSoonArea?: string;
   /** The root boundary has no page heading above it, so it renders the state as an h1. */
   headingLevel?: "h1" | "h2";
   /** Route identifier for the feedback subject. Never include account ids or amounts. */
@@ -41,6 +46,12 @@ const GENERIC: Copy = {
   heading: "We could not load this page",
   body: "This is a problem on our side. Try again in a moment, or report it if it keeps happening.",
 };
+
+/** A page in an area that is not open to the person yet. */
+export const comingSoonCopy = (area: string): Copy => ({
+  heading: `${area} is coming soon`,
+  body: "We are opening Flump one area at a time, so each one is checked properly before it opens. This one is not open to you yet. Your other pages work as normal.",
+});
 
 function copyFor(kind: RouteErrorStateProps["kind"]): Copy {
   switch (kind) {
@@ -96,8 +107,12 @@ export const RouteErrorState: FC<RouteErrorStateProps> = ({
   headingLevel = "h2",
   routeKey = "unknown",
   className,
+  comingSoonArea,
 }) => {
-  const copy = copyFor(kind);
+  const copy =
+    kind === "not-found" && comingSoonArea !== undefined
+      ? comingSoonCopy(comingSoonArea)
+      : copyFor(kind);
   const Heading = headingLevel;
   const headingRef = useRef<HTMLHeadingElement>(null);
   // After an in-app navigation, move focus to the heading so keyboard and screen reader users land

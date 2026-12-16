@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect } from "react";
+import { AreaGate, useAreaClosed } from "../../../src/navigation/areaGate";
 import { BUDGET_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
 import { Budget } from "../../../src/screens/Budget/Budget";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -20,35 +21,42 @@ export default function BudgetTab() {
   // Restored offline the page may be the Offline screen, which cannot act on the request: drop it
   // so it never opens unexpectedly once the connection is back. Through this screen's navigation,
   // as the imperative router is not ready yet at a launch.
+  // Also while Budget is not open yet (rollout flags), which shows Coming soon instead.
+  const closed = useAreaClosed("budget");
+  const dropRequests = shell.offline || closed;
   const navigation = useNavigation<{
     setParams: (params: { setup?: string; add?: string }) => void;
   }>();
   useEffect(() => {
-    if (shell.offline && setup !== undefined) {
+    if (dropRequests && setup !== undefined) {
       navigation.setParams({ setup: undefined });
     }
-  }, [shell.offline, setup, navigation]);
+  }, [dropRequests, setup, navigation]);
   useEffect(() => {
-    if (shell.offline && add !== undefined) {
+    if (dropRequests && add !== undefined) {
       navigation.setParams({ add: undefined });
     }
-  }, [shell.offline, add, navigation]);
+  }, [dropRequests, add, navigation]);
   return (
-    <OfflineReading>
-      <Budget
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        onOpenAccounts={() => router.navigate("/accounts")}
-        onOpenMortgage={() => router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })}
-        onAddSalary={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
-        openWizard={setup === "common"}
-        onWizardOpened={forgetSetup}
-        addRequest={add}
-        onAddHandled={forgetAdd}
-        links={{
-          budget: webLink(shell, BUDGET_WEB_ROUTE),
-        }}
-      />
-    </OfflineReading>
+    <AreaGate pageKey="budget">
+      <OfflineReading>
+        <Budget
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          onOpenAccounts={() => router.navigate("/accounts")}
+          onOpenMortgage={() =>
+            router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })
+          }
+          onAddSalary={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
+          openWizard={setup === "common"}
+          onWizardOpened={forgetSetup}
+          addRequest={add}
+          onAddHandled={forgetAdd}
+          links={{
+            budget: webLink(shell, BUDGET_WEB_ROUTE),
+          }}
+        />
+      </OfflineReading>
+    </AreaGate>
   );
 }
