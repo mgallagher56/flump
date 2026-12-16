@@ -15,6 +15,13 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing["2"],
     },
+    // The same row at large text with `reachBack` off: the words over the "i", which keeps its
+    // leading edge and reaches forward (`rowTriggerBeside`).
+    rowStacked: {
+      alignItems: "flex-start",
+      gap: theme.spacing["2"],
+    },
+    slotStacked: { alignSelf: "stretch" },
     labelSlot: {
       flexShrink: 1,
       minWidth: 0,
@@ -79,4 +86,17 @@ export function rowTriggerBeside(
   const spare = Math.min(0, glyph - theme.sizes["control.lg"]);
   const disc = stamp ? glyph * SMALL_STAMP_PAD : 0;
   return { marginLeft: disc, marginVertical: spare / 2, alignItems: "flex-start" };
+}
+
+/**
+ * The "i" under its words (a full-width row at large text): as `rowTriggerBeside`, but its target
+ * reaches up only across the gap to the words, never over them.
+ */
+export function stackedTrigger(
+  theme: Theme,
+  textScale: number,
+  stamp = false,
+): ReturnType<typeof rowTriggerBeside> & { marginTop: number } {
+  const beside = rowTriggerBeside(theme, textScale, stamp);
+  return { ...beside, marginTop: Math.max(beside.marginVertical, -theme.spacing["2"]) };
 }
