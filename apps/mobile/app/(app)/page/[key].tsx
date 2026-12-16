@@ -4,9 +4,10 @@ import type { Href } from "expo-router";
 import { useCallback, useContext, useMemo } from "react";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
+import { useFeaturesRead } from "../../../src/data/features";
 import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "../../../src/navigation/navItems";
 import { useOpenTab } from "../../../src/navigation/openTab";
-import { isPageInClosedArea } from "../../../src/navigation/pageSwitches";
+import { isPageInClosedArea, pageArea } from "../../../src/navigation/pageSwitches";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
@@ -57,11 +58,14 @@ function DismissToTab({ href }: { href: Href }) {
  * says which tabs are on the bar, nothing is decided, but the page itself is drawn: off the bar it
  * is already the right page, and on the bar it fills the screen until the switch to its tab ends,
  * so the stacked screen is never a bare header.
+ * A page in an area with a rollout flag waits (a titled progress indicator) for the first flags
+ * read, so a closed area's page is never drawn; one in a closed area is Page not found.
  */
 export default function MorePageRoute() {
   // `log`: Home's "Log work" opens Work log and invoicing at its add sheet, here or on its tab.
   const { key, log } = useLocalSearchParams<{ key: string; log?: string }>();
   const { activeKeys, waiting, features } = usePhoneTabs();
+  const flags = useFeaturesRead({ enabled: !useShell().offline });
   const openTab = useOpenTab();
   // The quick actions plus sits above the bottom safe area here, as there is no tab bar.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
@@ -76,6 +80,15 @@ export default function MorePageRoute() {
     return <Redirect href="/settings" />;
   }
   // A page in an area not open yet (rollout flags) is a page the app does not know, as on web.
+  // Until the first flags read answers, such a page waits rather than drawing (and reading) first.
+  if (flags.waiting && pageArea(key ?? "") !== undefined) {
+    return (
+      <>
+        <Stack.Screen options={{ title: pageTitleFor(key ?? "") ?? "" }} />
+        <Loading />
+      </>
+    );
+  }
   if (isPageInClosedArea(key ?? "", { features })) {
     return <PageNotFound way="more" onGo={() => openTab("/more")} />;
   }
