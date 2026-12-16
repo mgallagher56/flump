@@ -57,7 +57,8 @@ const { drift: driftEasing, ...sharedEasings } = easings;
 
 /**
  * The tokens only the web app's look uses (app redesign W1): the stamp and grain colours, the
- * secondary text on a grained card, the medium depth shadows, the orbs' drift, and the material
+ * printed document's paper and ink, the secondary text on a grained card, the medium depth
+ * shadows, the orbs' drift, and the material
  * gradients and stamp shadows that `@repo/ui/app-look.css` reads. The shared preset leaves them
  * out, so the marketing site's stylesheet never carries them (G11); the web app's Panda config and
  * packages/ui's own add them back with `appLookTheme`.
@@ -66,7 +67,7 @@ export const appLookTheme = {
   tokens: { durations: { drift: driftDuration }, easings: { drift: driftEasing } },
   semanticTokens: withSystemDark({
     colors: {
-      material: pick(materialColours, ["stamp", "grain", "pointerLight"]),
+      material: pick(materialColours, ["stamp", "grain", "pointerLight", "document"]),
       text: pick(textColours, ["onCard"]),
     },
     shadows: { ...pick(semanticShadows, MEDIUM_DEPTH_KEYS), ...stampShadows },
@@ -80,7 +81,7 @@ const sharedSemanticTokens = {
   ...semanticTokens,
   colors: {
     ...colours,
-    material: omit(materialColours, ["stamp", "grain", "pointerLight"]),
+    material: omit(materialColours, ["stamp", "grain", "pointerLight", "document"]),
     text: omit(textColours, ["onCard"]),
   },
   shadows: omit(semanticShadows, MEDIUM_DEPTH_KEYS),

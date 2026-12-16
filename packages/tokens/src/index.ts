@@ -473,6 +473,16 @@ export const semanticTokens = {
         // Faint ruled lines: the text colour at 2.5%.
         rule: { value: { base: "rgba(15, 42, 42, 0.025)", _dark: "rgba(241, 238, 232, 0.025)" } },
       },
+      // A printed document (the invoice print sheet): the same black ink on white paper in both
+      // themes, because a printed page is always paper whatever the app's theme. ink and inkMuted
+      // clear 4.5:1 on paper (contrast.ts); rule is a hairline, strong the heavier table rule.
+      document: {
+        paper: { value: { base: "#ffffff", _dark: "#ffffff" } },
+        ink: { value: { base: "#0f172a", _dark: "#0f172a" } },
+        inkMuted: { value: { base: "#475569", _dark: "#475569" } },
+        rule: { value: { base: "#e2e8f0", _dark: "#e2e8f0" } },
+        ruleStrong: { value: { base: "#0f172a", _dark: "#0f172a" } },
+      },
       // The stamp (G5; STYLE-GUIDE 7): the pressed paper seal behind every icon tile glyph and the
       // small disc behind inline glyphs, as the approved prototype draws them. Paper is the seal's
       // base, highlight its lit point (40% across, 30% down), edge the lit top rim, press the

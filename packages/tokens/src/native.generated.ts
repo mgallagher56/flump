@@ -44,6 +44,11 @@ export type ColorKey =
   | "logo.sky"
   | "logo.teal"
   | "logo.violet"
+  | "material.document.ink"
+  | "material.document.inkMuted"
+  | "material.document.paper"
+  | "material.document.rule"
+  | "material.document.ruleStrong"
   | "material.glass.border"
   | "material.glass.fill"
   | "material.glass.light"
@@ -222,6 +227,11 @@ export const light: NativeTheme = {
     "logo.sky": "#2f7fa0",
     "logo.teal": "#0b6b5d",
     "logo.violet": "#7e67a8",
+    "material.document.ink": "#0f172a",
+    "material.document.inkMuted": "#475569",
+    "material.document.paper": "#ffffff",
+    "material.document.rule": "#e2e8f0",
+    "material.document.ruleStrong": "#0f172a",
     "material.glass.border": "#c8dcd5",
     "material.glass.fill": "#f8fcfa",
     "material.glass.light": "rgba(248, 252, 250, 0.14)",
@@ -407,6 +417,11 @@ export const dark: NativeTheme = {
     "logo.sky": "#6db5d6",
     "logo.teal": "#6fd0ba",
     "logo.violet": "#a98fe0",
+    "material.document.ink": "#0f172a",
+    "material.document.inkMuted": "#475569",
+    "material.document.paper": "#ffffff",
+    "material.document.rule": "#e2e8f0",
+    "material.document.ruleStrong": "#0f172a",
     "material.glass.border": "#303740",
     "material.glass.fill": "#1d2128",
     "material.glass.light": "rgba(248, 252, 250, 0.14)",
