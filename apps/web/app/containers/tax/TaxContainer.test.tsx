@@ -328,11 +328,16 @@ describe("TaxContainer, opted in", () => {
     expect(screen.queryByTestId("tax-source-rental")).toBeNull();
   });
 
-  it("offers the year's estimate workings in a drawer and saves your figures", () => {
+  it("offers the year's estimate workings in a dialog and saves your figures", () => {
     mockSubmit.mockClear();
     render(<TaxContainer />);
-    openDrawer(/How the estimate is worked out/);
-    expect(screen.getByRole("heading", { name: "Your figures" })).toBeDefined();
+    const trigger = screen.getByRole("button", { name: "How the estimate is worked out" });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    // Closed until asked for: the page's first view keeps to the bill and its sources.
+    expect(screen.queryByRole("heading", { name: "Your figures" })).toBeNull();
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: "How the estimate is worked out" });
+    expect(within(dialog).getByRole("heading", { name: "Your figures" })).toBeDefined();
     // The share of a rental property comes from Accounts (owner decision 6): no field, none sent.
     expect(screen.queryByLabelText(/Your share of the rental property/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save details" }));
@@ -1200,7 +1205,7 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       expect(salaryShown()).toBe("75000");
     });
 
-    it("saves the salary as typed, shows it saving, then shows a failed save on the page", async () => {
+    it("saves the salary as typed, shows it saving, then shows a failed save in the dialog", async () => {
       const view = render(<TaxContainer />);
       openDrawer(/How the estimate is worked out/);
       fireEvent.change(salaryField(), { target: { value: "65000" } });
@@ -1216,7 +1221,21 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       );
       fetcherData.current = { success: false, error: "We could not save your salary." };
       view.rerender(<TaxContainer />);
-      expect(screen.getByRole("alert").textContent).toBe("We could not save your salary.");
+      // Shown once, beside Save details: the page under the dialog is hidden from screen readers.
+      const dialog = screen.getByRole("dialog", { name: "How the estimate is worked out" });
+      expect(within(dialog).getByRole("alert").textContent).toBe("We could not save your salary.");
+      expect(screen.getAllByText("We could not save your salary.")).toHaveLength(1);
+    });
+
+    it("closes the workings on Escape and returns focus to their button", async () => {
+      const user = userEvent.setup();
+      render(<TaxContainer />);
+      const trigger = screen.getByRole("button", { name: "How the estimate is worked out" });
+      await user.click(trigger);
+      expect(screen.getByRole("dialog", { name: "How the estimate is worked out" })).toBeDefined();
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(document.activeElement).toBe(trigger);
     });
 
     it("gives the band line from the estimate's total income, not the salary alone", () => {

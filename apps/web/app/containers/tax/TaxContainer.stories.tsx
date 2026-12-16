@@ -205,6 +205,22 @@ export const RecordsDrawer: Story = {
   },
 };
 
+/** "How the estimate is worked out" opens in a dialog, portalled to the page's body. */
+export const WorkingsDialog: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [trigger] = await canvas.findAllByRole("button", {
+      name: "How the estimate is worked out",
+    });
+    await userEvent.click(trigger);
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "How the estimate is worked out",
+    });
+    await expect(within(dialog).getByRole("heading", { name: "Your figures" })).toBeTruthy();
+    await expect(within(dialog).getByText("Estimated tax bill")).toBeTruthy();
+  },
+};
+
 /** A let flat with a buy-to-let mortgage and a taxable saver: "Figures to check" offers both. */
 const figureAccounts = [
   {

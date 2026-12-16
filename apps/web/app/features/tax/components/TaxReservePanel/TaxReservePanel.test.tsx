@@ -65,6 +65,26 @@ describe("TaxReservePanel", () => {
     expect(onSave).toHaveBeenCalled();
   });
 
+  it("shows a failed save beside Save details, and nothing when the save did not fail", () => {
+    const { rerender } = setup();
+    expect(screen.queryByRole("alert")).toBeNull();
+    rerender(
+      <MemoryRouter>
+        <TaxReservePanel
+          taxYear="2026/27"
+          result={taxResultFixture}
+          totalIncome={60_000}
+          payeSalary={52_000}
+          saving={false}
+          saveError="We could not save your salary."
+          onPayeSalaryChange={vi.fn()}
+          onSave={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("alert").textContent).toBe("We could not save your salary.");
+  });
+
   it("has no share field: the share comes from Accounts (owner decision 6)", () => {
     setup();
     expect(screen.queryByLabelText(/Your share of the rental property/)).toBeNull();

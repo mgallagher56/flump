@@ -672,7 +672,7 @@
 | `rental-share-for-tax`            | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax                    | `/tax`                         |
 | `rental-share-for-tax`            | `web.invoicing.mtd-notice`                                        | web/invoicing                        | `/app/invoicing`               |
 | `rental-share-for-tax`            | `web.self-assessment-source.allowance-comparison`                 | web/self-assessment-source           | `/app/self-assessment/:source` |
-| `rental-share-for-tax`            | `web.self-assessment.calculation-drawer`                          | web/self-assessment                  | `/app/self-assessment`         |
+| `rental-share-for-tax`            | `web.self-assessment.calculation-dialog`                          | web/self-assessment                  | `/app/self-assessment`         |
 | `rental-share-for-tax`            | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
 | `rental-share-for-tax`            | `web.self-assessment.mtd-notice`                                  | web/self-assessment                  | `/app/self-assessment`         |
 | `repayment-type`                  | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
@@ -750,7 +750,7 @@
 | `salary`                          | `web.retirement.what-if-zone`                                     | web/retirement                       | `/app/retirement`              |
 | `salary`                          | `web.retirement.workplace-salary-notice`                          | web/retirement                       | `/app/retirement`              |
 | `salary`                          | `web.self-assessment-source.allowance-comparison`                 | web/self-assessment-source           | `/app/self-assessment/:source` |
-| `salary`                          | `web.self-assessment.calculation-drawer`                          | web/self-assessment                  | `/app/self-assessment`         |
+| `salary`                          | `web.self-assessment.calculation-dialog`                          | web/self-assessment                  | `/app/self-assessment`         |
 | `salary`                          | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
 | `salary`                          | `web.self-assessment.year-by-year-drawer`                         | web/self-assessment                  | `/app/self-assessment`         |
 | `salary`                          | `web.take-home.breakdown`                                         | web/take-home                        | `/app/take-home`               |
@@ -807,7 +807,7 @@
 | `tax-records`                     | `web.self-assessment-source.record-dialogs`                       | web/self-assessment-source           | `/app/self-assessment/:source` |
 | `tax-records`                     | `web.self-assessment-source.records-section`                      | web/self-assessment-source           | `/app/self-assessment/:source` |
 | `tax-records`                     | `web.self-assessment-source.tax-year-bar`                         | web/self-assessment-source           | `/app/self-assessment/:source` |
-| `tax-records`                     | `web.self-assessment.calculation-drawer`                          | web/self-assessment                  | `/app/self-assessment`         |
+| `tax-records`                     | `web.self-assessment.calculation-dialog`                          | web/self-assessment                  | `/app/self-assessment`         |
 | `tax-records`                     | `web.self-assessment.copy-tax-year-modal`                         | web/self-assessment                  | `/app/self-assessment`         |
 | `tax-records`                     | `web.self-assessment.header`                                      | web/self-assessment                  | `/app/self-assessment`         |
 | `tax-records`                     | `web.self-assessment.headline-or-empty`                           | web/self-assessment                  | `/app/self-assessment`         |
@@ -905,7 +905,7 @@
 | `estimated-tax`                     | `mobile.mobile-tax.payment-dates`                                 | mobile/mobile-tax               | `/tax`                         |
 | `estimated-tax`                     | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
 | `estimated-tax`                     | `web.self-assessment-source.allowance-comparison`                 | web/self-assessment-source      | `/app/self-assessment/:source` |
-| `estimated-tax`                     | `web.self-assessment.calculation-drawer`                          | web/self-assessment             | `/app/self-assessment`         |
+| `estimated-tax`                     | `web.self-assessment.calculation-dialog`                          | web/self-assessment             | `/app/self-assessment`         |
 | `estimated-tax`                     | `web.self-assessment.headline-or-empty`                           | web/self-assessment             | `/app/self-assessment`         |
 | `estimated-tax`                     | `web.self-assessment.payments-on-account`                         | web/self-assessment             | `/app/self-assessment`         |
 | `estimated-tax`                     | `web.self-assessment.year-by-year-drawer`                         | web/self-assessment             | `/app/self-assessment`         |
@@ -913,7 +913,7 @@
 | `finance-costs-carried-forward`     | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page         | `/page/:key`                   |
 | `finance-costs-carried-forward`     | `mobile.mobile-tax.calculation-drawer`                            | mobile/mobile-tax               | `/tax`                         |
 | `finance-costs-carried-forward`     | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax               | `/tax`                         |
-| `finance-costs-carried-forward`     | `web.self-assessment.calculation-drawer`                          | web/self-assessment             | `/app/self-assessment`         |
+| `finance-costs-carried-forward`     | `web.self-assessment.calculation-dialog`                          | web/self-assessment             | `/app/self-assessment`         |
 | `holdings-over-time`                | `web.history.holdings-over-time`                                  | web/history                     | `/app/accounts/history`        |
 | `home-equity`                       | `mobile.mobile-more-page.mortgage-details`                        | mobile/mobile-more-page         | `/page/:key`                   |
 | `home-equity`                       | `mobile.mobile-mortgage.details`                                  | mobile/mobile-mortgage          | `/mortgage`                    |
