@@ -1,6 +1,6 @@
-import type { PersonaFixture } from "./picture/__fixtures__/types.js";
 import { sampleHomeowner } from "./sample-households/homeowner.js";
 import { sampleRenter } from "./sample-households/renter.js";
+import type { SampleHouseholdFixture } from "./sample-households/sample-rows.js";
 
 export type SampleHouseholdKey = "renter" | "homeowner";
 
@@ -8,7 +8,7 @@ export interface SampleHousehold {
   key: SampleHouseholdKey;
   label: string;
   description: string;
-  fixture: PersonaFixture;
+  fixture: SampleHouseholdFixture;
   /**
    * The employer's workplace pension contribution, as a percentage of salary, that the sample
    * previews show. Sample data only: the persona profile type has no employer rate, so it sits
@@ -25,8 +25,8 @@ export interface SampleHousehold {
  * Both earn GBP 35,000 in England and have the same net worth, GBP 40,000, made of different
  * accounts (owner, 16 December 2026), so the renting and mortgage toggle compares housing only.
  *
- * Renter: renting, with a current account, a cash ISA, a pension, a credit card and a Plan 2
- * student loan (left out of net worth by default).
+ * Renter: renting, with a current account, a cash ISA, a pension and a credit card. No student
+ * loan, so renting does not look worse off than owning (owner, 16 December 2026).
  * Homeowner: a repayment mortgage on a modest home, cash savings, a pension, a credit card and a
  * personal loan.
  */
@@ -34,8 +34,7 @@ export const SAMPLE_HOUSEHOLDS: Record<SampleHouseholdKey, SampleHousehold> = {
   renter: {
     key: "renter",
     label: "Renting",
-    description:
-      "Renting in England on £35,000 a year, with savings, a pension, a card and a student loan.",
+    description: "Renting in England on £35,000 a year, with savings, a pension and a card.",
     fixture: sampleRenter,
     pensionEmployerPercent: 4,
   },

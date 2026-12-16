@@ -773,11 +773,13 @@ describe("heroFiguresFor", () => {
       // £35,000 / 12 = £2,916.67, shown to the pound: £2,917
       salary: "£35,000",
       grossMonthly: "£2,917",
-      netMonthly: "£2,235",
-      comesIn: "£2,235",
-      // 850 + 260 + 280 + 40 + 200 + 300 = £1,930 out; 2,235 − 1,930 = £305 left
+      // 35,000 − 1,750 pension − 4,136 income tax − 1,794.40 NI = 27,319.60 a year (2026/27,
+      // the same in 2027/28), / 12 = 2,276.63: £2,277, the budget's salary row
+      netMonthly: "£2,277",
+      comesIn: "£2,277",
+      // 850 + 260 + 280 + 40 + 200 + 300 = £1,930 out; 2,277 − 1,930 = £347 left
       goesOut: "£1,930",
-      leftOver: "£305",
+      leftOver: "£347",
       // No mortgage, home or loan: £0, with no rate and no fixed date.
       mortgage: "£0",
       mortgageRate: "",
@@ -788,10 +790,9 @@ describe("heroFiguresFor", () => {
       cardMonthly: "£40",
       home: "£0",
       loan: "£0",
-      // Current £1,500 + ISA £8,500 + pension £31,000 − card £1,000 = £40,000 (the default
-      // basis leaves the £38,000 student loan out)
+      // Current £1,500 + ISA £8,500 + pension £31,000 − card £1,000 = £40,000
       netWorth: "£40,000",
-      leftOverMonthly: "£305",
+      leftOverMonthly: "£347",
       // £10,000 over essentials 850 + 260 + 280 + 40 = £1,430 a month: 6.99, stored 7, shown as
       // about 7 months
       breathingRoom: "About 7 months",

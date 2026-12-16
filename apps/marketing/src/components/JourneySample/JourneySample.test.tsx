@@ -325,17 +325,17 @@ describe("sampleFiguresFor", () => {
 
   it("reads a renter's figures, with £0 cards for the accounts they do not have", () => {
     const figures = sampleFiguresFor(renter);
-    // Current £1,500 + ISA £8,500 + pension £31,000 − card £1,000 = £40,000 (the default basis
-    // leaves the student loan out); £2,235 in − £1,930 out = £305; £10,000 over essentials of
+    // Current £1,500 + ISA £8,500 + pension £31,000 − card £1,000 = £40,000; £2,277 in (the
+    // 2026/27 take-home, the same in 2027/28) − £1,930 out = £347; £10,000 over essentials of
     // £1,430 = 6.99, which the engine gives to one decimal place: 7 months.
-    expect(figures.home).toEqual({ netWorth: 40_000, leftOverMonthly: 305, monthsOfCover: 7 });
+    expect(figures.home).toEqual({ netWorth: 40_000, leftOverMonthly: 347, monthsOfCover: 7 });
     // Cash ISA, pension, no home, no mortgage, the card, no loan.
     expect(figures.accountCards.map((card) => card.amount)).toEqual([8500, 31_000, 0, 0, 1000, 0]);
-    expect(figures.budget.comesIn).toBe(2235);
-    expect(figures.budget.leftOver).toBe(305);
-    // Rent first: 850 / 2,235 = 0.3803132; everything out: 1,930 / 2,235 = 0.8635347
-    expect(figures.budget.segments[0]?.share).toBeCloseTo(0.3803132, 6);
-    expect(figures.budget.leftOverStart).toBeCloseTo(0.8635347, 6);
+    expect(figures.budget.comesIn).toBe(2277);
+    expect(figures.budget.leftOver).toBe(347);
+    // Rent first: 850 / 2,277 = 0.3732982; everything out: 1,930 / 2,277 = 0.8476065
+    expect(figures.budget.segments[0]?.share).toBeCloseTo(0.3732982, 6);
+    expect(figures.budget.leftOverStart).toBeCloseTo(0.8476065, 6);
     expect(figures.payslip.salary).toBe(35_000);
     expect(figures.payslip.rows[2]?.label).toBe("Pension (5%)");
     // No "Cash saving" line, so only interest at 4.1% AER and the £1,200 August withdrawal:

@@ -6,18 +6,17 @@ import { DashboardPreview } from "./DashboardPreview";
 // Both use DEFAULT_NET_WORTH_BASIS: property and mortgages count, student loans do not.
 //
 // renter (renter.ts):
-//   net worth: 1,500 current + 8,500 cash ISA + 31,000 pension - 1,000 card = 40,000 (the 38,000
-//     student loan is left out).
-//   what you owe outside a mortgage: 1,000 card + 38,000 student loan = 39,000, so the card says
-//     it includes a student loan. Pension pots: 31,000. No mortgage, so no mortgage card.
-//   budget: income 2,235; essentials 850 rent + 260 bills + 280 groceries + 40 card payment
-//     = 1,430; savings 200 (ISA saving); discretionary 300 (going out).
+//   net worth: 1,500 current + 8,500 cash ISA + 31,000 pension - 1,000 card = 40,000.
+//   what you owe outside a mortgage: the 1,000 card (no student loan). Pension pots: 31,000.
+//     No mortgage, so no mortgage card.
+//   budget: income 2,277 (take-home for 2026/27, the same in 2027/28); essentials 850 rent
+//     + 260 bills + 280 groceries + 40 card payment = 1,430; savings 200 (ISA saving); discretionary 300 (going out).
 //     spending each month = essentials + discretionary = 1,430 + 300 = 1,730.
-//     left over = 2,235 - 1,430 - 300 - 200 = 305.
+//     left over = 2,277 - 1,430 - 300 - 200 = 347.
 //   breathing room: liquid cash 1,500 + 8,500 = 10,000 / (1,390 non-debt essentials + the 40
 //     card minimum, which the 40 budget row matches, counted once = 1,430) = 6.99, stored 7,
 //     shown as about 7 months.
-//   accounts tracked: 5.
+//   accounts tracked: 4 (current account, cash ISA, pension, credit card).
 //
 // homeowner (homeowner.ts):
 //   net worth: 5,000 cash + 21,000 pension + 175,000 home - 155,000 mortgage - 1,200 card
@@ -35,12 +34,12 @@ import { DashboardPreview } from "./DashboardPreview";
 const EXPECTED = {
   renter: {
     netWorth: "£40,000",
-    leftOver: "£305",
-    owed: "£39,000",
+    leftOver: "£347",
+    owed: "£1,000",
     pensions: "£31,000",
     spending: "£1,730",
     breathingRoom: "Breathing room: about 7 months",
-    accounts: "5",
+    accounts: "4",
   },
   homeowner: {
     netWorth: "£40,000",
@@ -111,18 +110,5 @@ describe("DashboardPreview", () => {
       within(screen.getByTestId("dash-owner-section-accounts")).getByText(expected.accounts),
     ).toBeDefined();
     expect(screen.getAllByText(expected.pensions)).toHaveLength(1);
-  });
-});
-
-describe("DashboardPreview owed card", () => {
-  it("says when what is owed includes a student loan", () => {
-    const { unmount } = render(<DashboardPreview household="renter" id="dp" />);
-    expect(
-      within(screen.getByTestId("dp-kpis")).getByText("Includes a student loan"),
-    ).toBeDefined();
-    unmount();
-    // The homeowner owes on a card and a loan only, so the card carries no student loan line.
-    render(<DashboardPreview household="homeowner" id="dp" />);
-    expect(within(screen.getByTestId("dp-kpis")).queryByText(/student loan/i)).toBeNull();
   });
 });

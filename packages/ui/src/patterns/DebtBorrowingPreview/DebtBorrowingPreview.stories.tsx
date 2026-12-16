@@ -43,7 +43,7 @@ type Story = StoryObj<typeof DebtBorrowingPreview>;
 // The renter has no mortgage, so there is no mortgage section until the switch.
 const switchPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByRole("heading", { name: "Student loan" })).toBeVisible();
+  await expect(canvas.getByRole("heading", { name: "Cards and loans" })).toBeVisible();
   await expect(canvas.queryByRole("heading", { name: "Mortgage" })).toBeNull();
   await userEvent.click(canvas.getByRole("button", { name: "Paying a mortgage" }));
   await expect(canvas.getByRole("heading", { name: "Cards and loans" })).toBeVisible();
