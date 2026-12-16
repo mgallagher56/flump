@@ -5,7 +5,7 @@ import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR, PlanService } from
 
 function makeService(options: {
   plusFlagOn: boolean;
-  grants?: Array<{ source: string; status: string; current_period_end: Date | null }>;
+  grants?: Array<{ source: string; plan: string; status: string; current_period_end: Date | null }>;
   count?: number;
   existingReceiptOnRecord?: boolean;
 }) {
@@ -31,7 +31,7 @@ describe("PlanService", () => {
     const end = new Date("2026-08-01T00:00:00.000Z");
     const { service, query } = makeService({
       plusFlagOn: false,
-      grants: [{ source: "stripe", status: "active", current_period_end: end }],
+      grants: [{ source: "stripe", plan: "annual", status: "active", current_period_end: end }],
     });
     expect(await service.getEntitlement("user_1", now)).toEqual({
       plus: true,
@@ -39,6 +39,18 @@ describe("PlanService", () => {
       source: "stripe",
     });
     expect(query).toHaveBeenCalledWith(expect.stringContaining("entitlement_grants"), ["user_1"]);
+  });
+
+  it("denies Plus when an active non-lifetime grant has null current_period_end", async () => {
+    const { service } = makeService({
+      plusFlagOn: true,
+      grants: [{ source: "stripe", plan: "monthly", status: "active", current_period_end: null }],
+    });
+    expect(await service.getEntitlement("user_1", now)).toEqual({
+      plus: false,
+      until: null,
+      source: null,
+    });
   });
 
   it("requirePlus allows when plus flag is off, allows Plus users, and blocks non-Plus users with 403 plus_required", async () => {
@@ -49,7 +61,7 @@ describe("PlanService", () => {
 
     const paid = makeService({
       plusFlagOn: true,
-      grants: [{ source: "manual", status: "active", current_period_end: null }],
+      grants: [{ source: "manual", plan: "manual", status: "active", current_period_end: null }],
     });
     await expect(paid.service.requirePlus("user_1", now)).resolves.toBeUndefined();
 
@@ -96,7 +108,7 @@ describe("PlanService", () => {
     // Paid user -> allowed even at 10
     const paid = makeService({
       plusFlagOn: true,
-      grants: [{ source: "stripe", status: "active", current_period_end: null }],
+      grants: [{ source: "stripe", plan: "lifetime", status: "active", current_period_end: null }],
       count: 10,
     });
     await expect(
@@ -104,7 +116,7 @@ describe("PlanService", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("enforces 20 receipts per UK tax year and allows replacing an existing receipt", async () => {
+  it("enforces 20 receipts per UK tax year by attachment time and allows replacing an existing receipt", async () => {
     const below = makeService({ plusFlagOn: true, count: FREE_RECEIPTS_PER_TAX_YEAR - 1 });
     await expect(
       below.service.assertWithinLimit("user_1", "receipts_per_tax_year", {
@@ -112,10 +124,10 @@ describe("PlanService", () => {
         taxRecordId: "rec-1",
       }),
     ).resolves.toBeUndefined();
-    expect(below.query).toHaveBeenCalledWith(expect.stringContaining('FROM "tax_records"'), [
+    expect(below.query).toHaveBeenCalledWith(expect.stringContaining('"receipt_attached_at"'), [
       "user_1",
-      "2026-04-06",
-      "2027-04-05",
+      new Date("2026-04-05T23:00:00.000Z"),
+      new Date("2027-04-05T23:00:00.000Z"),
     ]);
 
     const atLimit = makeService({ plusFlagOn: true, count: FREE_RECEIPTS_PER_TAX_YEAR });

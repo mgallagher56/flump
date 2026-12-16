@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
   FAIL_CLOSED_RATE_LIMIT_CLASSES,
+  IP_OVERRIDE_RATE_LIMIT_CLASSES,
   isExemptPath,
   RATE_LIMIT_POLICIES,
   SHARED_RATE_LIMIT_CLASSES,
@@ -71,5 +72,14 @@ describe("accountEmail class", () => {
     expect(SHARED_RATE_LIMIT_CLASSES.has("accountEmail")).toBe(false);
     expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("accountEmail")).toBe(false);
     expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("accountEmail")).toBe(false);
+  });
+});
+
+describe("stripeWebhook class", () => {
+  it("overrides the per-IP ceiling with 3000 requests per minute in process memory", () => {
+    expect(RATE_LIMIT_POLICIES.stripeWebhook).toEqual([{ limit: 3000, windowMs: 60_000 }]);
+    expect(IP_OVERRIDE_RATE_LIMIT_CLASSES.has("stripeWebhook")).toBe(true);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("stripeWebhook")).toBe(false);
+    expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("stripeWebhook")).toBe(false);
   });
 });

@@ -4526,16 +4526,47 @@ Measured with `bunx stryker run --mutate "src/features/env-ceilings.ts,src/featu
 
 ## Flump Plus billing (16 December 2026)
 
-Measured with `stryker run --force --mutate "src/billing/entitlements.ts,src/billing/plan-windows.ts,src/billing/plan.service.ts,src/billing/billing.config.ts"` in `apps/backend` (230 mutants: 226 killed, 4 survived, 98.26%). `billing.config.ts` and `entitlements.ts` have no surviving fault.
+Measured with `node ../../node_modules/@stryker-mutator/core/bin/stryker.js run --force --mutate "src/modules/billing/stripe-webhook.service.ts,src/modules/billing/billing.service.ts,src/billing/stripe-cleanup.ts,src/billing/entitlements.ts,src/billing/plan-windows.ts,src/billing/plan.service.ts,src/security/ip-rate-limit.guard.ts"` in `apps/backend` (806 mutants: 635 killed/timeout, 171 survived/no-cov, 78.78% total; `entitlements.ts` 100%, `plan-windows.ts` 97.06%, `plan.service.ts` 96.15%, `billing.service.ts` 87.50%, `ip-rate-limit.guard.ts` 72.09%, `stripe-webhook.service.ts` 72.09%, `stripe-cleanup.ts` 65.26%).
 
 #### `src/billing/plan-windows.ts`
 
 | Line | Fault                                                | Class      | Reason                                                                                                 |
 | ---- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| L46  | StringLiteral `""` (`padStart(2, "0")` on `lastDay`) | Equivalent | Calendar month lengths (`lastDay`) are always 28 to 31 (already two digits), so `padStart` is a no-op. |
+| L48  | StringLiteral `""` (`padStart(2, "0")` on `lastDay`) | Equivalent | Calendar month lengths (`lastDay`) are always 28 to 31 (already two digits), so `padStart` is a no-op. |
 
 #### `src/billing/plan.service.ts`
 
 | Line            | Fault                                                 | Class             | Reason                                                                |
 | --------------- | ----------------------------------------------------- | ----------------- | --------------------------------------------------------------------- |
-| L69; L132; L171 | StringLiteral `""` (`billing.*` telemetry span names) | Not worth killing | Observability span names only; query SQL, parameters and checks hold. |
+| L70; L134; L173 | StringLiteral `""` (`billing.*` telemetry span names) | Not worth killing | Observability span names only; query SQL, parameters and checks hold. |
+
+#### `src/billing/stripe-cleanup.ts`
+
+| Line                          | Fault                                                                         | Class             | Reason                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| L11 to L14; L52; L57 to L70   | Timer constants (`FIRST_DRAIN_DELAY_MS`, `DRAIN_INTERVAL_MS`, `unref`, guard) | Not worth killing | Background timer cadence, jitter sign, `unref`, and `stopped` cleanup guard; `drain` and `lease` are unit-tested. |
+| L36; L110 to L111; L128; L150 | Logger label, summary log gate, `parseRows` label, warning string             | Not worth killing | Log and telemetry formatting only; DB delete/attempt updates and error handling are asserted.                     |
+| L117; L124; L133              | Lease timestamp arithmetic, SQL param list, `if (!stripe)` in `deleteOne`     | Not worth killing | `drain` already checks `if (!this.stripe)` on L90; SQL query strings and lease timestamps are covered in specs.   |
+
+#### `src/modules/billing/billing.service.ts`
+
+| Line                   | Fault                                                              | Class             | Reason                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| L28; L102              | `PRICE_CACHE_TTL_MS` division variant; `STRIPE_PORTAL_CONFIG_ID`   | Not worth killing | Cache hit and 5-min expiry are tested; `trim()` is equivalent for configured non-padded IDs.                                   |
+| L125; L133; L136; L160 | `!this.stripe && !isBillingConfigured`, `parseRows` label, SQL     | Not worth killing | `requireStripe` is tested both unconfigured and null-client; remaining strings are span labels and SQL passed to fake DB.      |
+| L167 to L189           | `rows[0]?.stripe_customer_id`, `winnerId !== created.id`, `?.kick` | Equivalent        | Optional chains guard empty DB rows and optional `StripeCleanup`; `winnerId !== created.id` true calls `enqueue` idempotently. |
+
+#### `src/modules/billing/stripe-webhook.service.ts`
+
+| Line                       | Fault                                                                     | Class             | Reason                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| L68 to L104                | `stringId` guards, `raw.trim().length > 0`, `lookup_key` optional chains  | Equivalent        | Guards protect malformed Stripe shapes; empty string / missing nested arrays yield `null` or `false` on both sides.                      |
+| L132 to L291; L364 to L583 | `kind: "none"` short-circuits, structured log JSON payloads, `parseRows`  | Not worth killing | `kind: "none"` already writes nothing and returns `{ received: true }`; structured logs and audit metadata shapes are verified by specs. |
+| L299 to L322; L418         | `customerFromChargeRef` empty/object checks; `resolveUserId` empty string | Equivalent        | An empty `chargeRef` or missing `stripeCustomerId` returns null and falls through identically.                                           |
+
+#### `src/security/ip-rate-limit.guard.ts`
+
+| Line     | Fault                                                      | Class             | Reason                                                                                                      |
+| -------- | ---------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| L37; L38 | Constructor warning when `NODE_ENV === "production"`       | Not worth killing | Startup log warning when `CLIENT_IP_HMAC_KEY` is missing; does not alter guard allow/refuse decisions.      |
+| L58; L66 | `cls !== undefined` operand; 429 log route template string | Equivalent        | `IP_OVERRIDE_RATE_LIMIT_CLASSES.has(undefined)` is false either way; L66 only formats the 429 log template. |

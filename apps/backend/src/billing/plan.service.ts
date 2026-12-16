@@ -1,5 +1,5 @@
 import type { EntitlementsResponse, PlanLimitKind } from "@flump/api-contract";
-import { ENTITLEMENT_SOURCES, ENTITLEMENT_STATUSES } from "@flump/api-contract";
+import { ENTITLEMENT_PLANS, ENTITLEMENT_SOURCES, ENTITLEMENT_STATUSES } from "@flump/api-contract";
 import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -15,6 +15,7 @@ export const FREE_RECEIPTS_PER_TAX_YEAR = 20;
 
 const GrantRow = z.object({
   source: z.enum(ENTITLEMENT_SOURCES),
+  plan: z.enum(ENTITLEMENT_PLANS),
   status: z.enum(ENTITLEMENT_STATUSES),
   current_period_end: z.date().nullable(),
 });
@@ -69,7 +70,7 @@ export class PlanService {
       "billing.entitlements",
       GrantRow,
       await db.query(
-        `SELECT "source", "status", "current_period_end"
+        `SELECT "source", "plan", "status", "current_period_end"
          FROM "entitlement_grants"
          WHERE "user_id" = $1 AND "status" = 'active'`,
         [userId],
@@ -78,6 +79,7 @@ export class PlanService {
     return computeEntitlement(
       rows.map((r) => ({
         source: r.source,
+        plan: r.plan,
         status: r.status,
         currentPeriodEnd: r.current_period_end,
       })),
@@ -174,10 +176,10 @@ export class PlanService {
         `SELECT COUNT(*)::int AS "n"
          FROM "tax_records"
          WHERE "user_id" = $1
-           AND "date" >= $2
-           AND "date" <= $3
-           AND ("receipt_key" IS NOT NULL OR "receipt_data" IS NOT NULL)`,
-        [userId, taxWindow.startDate, taxWindow.endDate],
+           AND ("receipt_key" IS NOT NULL OR "receipt_data" IS NOT NULL)
+           AND "receipt_attached_at" >= $2
+           AND "receipt_attached_at" < $3`,
+        [userId, taxWindow.startUtc, taxWindow.endUtc],
       ),
     );
     if ((row?.n ?? 0) >= FREE_RECEIPTS_PER_TAX_YEAR) {

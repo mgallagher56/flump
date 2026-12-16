@@ -5,6 +5,7 @@ import {
   EntitlementsResponse,
   StripeWebhookResponse,
 } from "@flump/api-contract";
+import { getUkCalendarDate } from "@flump/finance-engine";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
@@ -81,6 +82,9 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       payment_intent: nextPiId || null,
       client_reference_id: USER_A,
       metadata: { user_id: USER_A, plan: nextSubId ? "monthly" : "lifetime" },
+      line_items: nextSubId
+        ? undefined
+        : { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
     }),
     retrieveSubscription: async (subscriptionId) => ({
       id: subscriptionId,
@@ -280,7 +284,15 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       });
 
       // Active Plus -> 409 already_plus on checkout
-      await grantPlusRow(USER_A, { source: "stripe", plan: "annual", currentPeriodEnd: null });
+      await grantPlusRow(USER_A, {
+        source: "stripe",
+        plan: "annual",
+        currentPeriodEnd: new Date("2028-06-01T00:00:00.000Z"),
+      });
+      // DB check constraint rejects non-lifetime grants with null current_period_end
+      await expect(
+        grantPlusRow(USER_B, { source: "stripe", plan: "monthly", currentPeriodEnd: null }),
+      ).rejects.toThrow("CHK_entitlement_grants_period_end");
       const dupCheckout = await h.call("post", "/billing/checkout", h.tokens.a, {
         plan: "monthly",
       });
@@ -521,8 +533,8 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         }
       }
 
-      // 20 receipts allowed in current UK tax year, replacing record #1 allowed, 21st returns 403
-      const todayIso = new Date().toISOString().slice(0, 10);
+      // 20 receipts allowed per UK tax year by attachment time, replacing record #1 allowed, 21st returns 403
+      const todayIso = getUkCalendarDate(new Date());
       const pdfBytes = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
       let firstRecordId = "";
       for (let i = 0; i < 21; i++) {
@@ -567,6 +579,46 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         "replacement.pdf",
       );
       expect(replaceExisting.status).toBe(200);
+
+      // A record dated in a different tax year (2023/24) still counts against the current tax year
+      // when attached now, so attaching #21 is refused with 403 plan_limit_reached.
+      const pastYearRec = await h.call("post", "/tax-records", h.tokens.b, {
+        type: "expense",
+        source: "self-employed",
+        category: "software",
+        name: "Past year tool",
+        amount: 42,
+        frequency: "one-off",
+        date: "2023-06-15",
+      });
+      expect(pastYearRec.status).toBe(201);
+      const pastYearUp = await h.upload(
+        `/tax-records/${String(pastYearRec.body.id)}/receipt`,
+        h.tokens.b,
+        pdfBytes,
+        "application/pdf",
+        "past-year.pdf",
+      );
+      expect(pastYearUp.status).toBe(403);
+      expect(pastYearUp.body).toMatchObject({
+        code: "plan_limit_reached",
+        limit: "receipts_per_tax_year",
+      });
+
+      // If one of the 20 receipts was attached in a previous tax year, a new attachment now succeeds
+      // even on a record dated in that earlier tax year.
+      await h.dataSource.query(
+        `UPDATE "tax_records" SET "receipt_attached_at" = '2024-01-15T12:00:00Z' WHERE "id" = $1`,
+        [firstRecordId],
+      );
+      const freedSlotUp = await h.upload(
+        `/tax-records/${String(pastYearRec.body.id)}/receipt`,
+        h.tokens.b,
+        pdfBytes,
+        "application/pdf",
+        "past-year-allowed.pdf",
+      );
+      expect(freedSlotUp.status).toBe(200);
     });
   });
 });

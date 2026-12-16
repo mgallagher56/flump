@@ -85,6 +85,8 @@ describe("ukTaxYearDateWindow", () => {
       taxYear: "2025/26",
       startDate: "2025-04-06",
       endDate: "2026-04-05",
+      startUtc: new Date("2025-04-05T23:00:00.000Z"),
+      endUtc: new Date("2026-04-05T23:00:00.000Z"),
     });
 
     // Hand-worked: 2026-04-05T23:00:00.000Z = 2026-04-06 00:00:00.000 BST -> 2026/27 (2026-04-06..2027-04-05)
@@ -92,6 +94,8 @@ describe("ukTaxYearDateWindow", () => {
       taxYear: "2026/27",
       startDate: "2026-04-06",
       endDate: "2027-04-05",
+      startUtc: new Date("2026-04-05T23:00:00.000Z"),
+      endUtc: new Date("2027-04-05T23:00:00.000Z"),
     });
   });
 });

@@ -21,6 +21,10 @@ import {
   "CHK_entitlement_grants_enums",
   `"source" IN (${ENTITLEMENT_SOURCES.map((s) => `'${s}'`).join(", ")}) AND "plan" IN (${ENTITLEMENT_PLANS.map((p) => `'${p}'`).join(", ")}) AND "status" IN (${ENTITLEMENT_STATUSES.map((s) => `'${s}'`).join(", ")})`,
 )
+@Check(
+  "CHK_entitlement_grants_period_end",
+  `"current_period_end" IS NOT NULL OR "plan" IN ('lifetime', 'manual')`,
+)
 export class EntitlementGrant {
   @PrimaryGeneratedColumn("uuid")
   id: string;

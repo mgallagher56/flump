@@ -8,7 +8,14 @@ describe("computeEntitlement", () => {
     expect(computeEntitlement([], now)).toEqual({ plus: false, until: null, source: null });
     expect(
       computeEntitlement(
-        [{ source: "stripe", status: "ended", currentPeriodEnd: new Date("2027-01-16T12:00:00Z") }],
+        [
+          {
+            source: "stripe",
+            plan: "monthly",
+            status: "ended",
+            currentPeriodEnd: new Date("2027-01-16T12:00:00Z"),
+          },
+        ],
         now,
       ),
     ).toEqual({ plus: false, until: null, source: null });
@@ -18,7 +25,14 @@ describe("computeEntitlement", () => {
     // Boundary: period end 1ms before now -> expired
     expect(
       computeEntitlement(
-        [{ source: "stripe", status: "active", currentPeriodEnd: new Date(now.getTime() - 1) }],
+        [
+          {
+            source: "stripe",
+            plan: "monthly",
+            status: "active",
+            currentPeriodEnd: new Date(now.getTime() - 1),
+          },
+        ],
         now,
       ),
     ).toEqual({ plus: false, until: null, source: null });
@@ -26,7 +40,14 @@ describe("computeEntitlement", () => {
     // Boundary: period end equal to now -> expired (must be strictly in the future)
     expect(
       computeEntitlement(
-        [{ source: "stripe", status: "active", currentPeriodEnd: new Date(now.getTime()) }],
+        [
+          {
+            source: "stripe",
+            plan: "monthly",
+            status: "active",
+            currentPeriodEnd: new Date(now.getTime()),
+          },
+        ],
         now,
       ),
     ).toEqual({ plus: false, until: null, source: null });
@@ -34,7 +55,10 @@ describe("computeEntitlement", () => {
     // Boundary: period end 1ms after now -> active
     const future = new Date(now.getTime() + 1);
     expect(
-      computeEntitlement([{ source: "stripe", status: "active", currentPeriodEnd: future }], now),
+      computeEntitlement(
+        [{ source: "stripe", plan: "monthly", status: "active", currentPeriodEnd: future }],
+        now,
+      ),
     ).toEqual({ plus: true, until: future.toISOString(), source: "stripe" });
   });
 
@@ -44,8 +68,8 @@ describe("computeEntitlement", () => {
     expect(
       computeEntitlement(
         [
-          { source: "app_store", status: "active", currentPeriodEnd: earlier },
-          { source: "stripe", status: "active", currentPeriodEnd: later },
+          { source: "app_store", plan: "annual", status: "active", currentPeriodEnd: earlier },
+          { source: "stripe", plan: "annual", status: "active", currentPeriodEnd: later },
         ],
         now,
       ),
@@ -55,8 +79,8 @@ describe("computeEntitlement", () => {
     expect(
       computeEntitlement(
         [
-          { source: "stripe", status: "active", currentPeriodEnd: later },
-          { source: "app_store", status: "active", currentPeriodEnd: earlier },
+          { source: "stripe", plan: "annual", status: "active", currentPeriodEnd: later },
+          { source: "app_store", plan: "annual", status: "active", currentPeriodEnd: earlier },
         ],
         now,
       ),
@@ -68,8 +92,8 @@ describe("computeEntitlement", () => {
     expect(
       computeEntitlement(
         [
-          { source: "app_store", status: "active", currentPeriodEnd: subEnd },
-          { source: "stripe", status: "active", currentPeriodEnd: null },
+          { source: "app_store", plan: "annual", status: "active", currentPeriodEnd: subEnd },
+          { source: "stripe", plan: "lifetime", status: "active", currentPeriodEnd: null },
         ],
         now,
       ),
@@ -79,12 +103,43 @@ describe("computeEntitlement", () => {
     expect(
       computeEntitlement(
         [
-          { source: "stripe", status: "ended", currentPeriodEnd: null },
-          { source: "play", status: "active", currentPeriodEnd: subEnd },
+          { source: "stripe", plan: "lifetime", status: "ended", currentPeriodEnd: null },
+          { source: "play", plan: "monthly", status: "active", currentPeriodEnd: subEnd },
         ],
         now,
       ),
     ).toEqual({ plus: true, until: subEnd.toISOString(), source: "play" });
+  });
+
+  it("denies access for non-lifetime grants with null currentPeriodEnd while allowing manual and lifetime", () => {
+    const subEnd = new Date("2027-06-01T00:00:00.000Z");
+    expect(
+      computeEntitlement(
+        [
+          { source: "stripe", plan: "monthly", status: "active", currentPeriodEnd: null },
+          { source: "stripe", plan: "annual", status: "active", currentPeriodEnd: null },
+        ],
+        now,
+      ),
+    ).toEqual({ plus: false, until: null, source: null });
+
+    // A malformed null-period-end subscription never overrides a real dated grant
+    expect(
+      computeEntitlement(
+        [
+          { source: "stripe", plan: "monthly", status: "active", currentPeriodEnd: null },
+          { source: "app_store", plan: "annual", status: "active", currentPeriodEnd: subEnd },
+        ],
+        now,
+      ),
+    ).toEqual({ plus: true, until: subEnd.toISOString(), source: "app_store" });
+
+    expect(
+      computeEntitlement(
+        [{ source: "manual", plan: "manual", status: "active", currentPeriodEnd: null }],
+        now,
+      ),
+    ).toEqual({ plus: true, until: null, source: "manual" });
   });
 });
 
@@ -108,8 +163,8 @@ describe("computeEntitlement tie-breaking", () => {
     expect(
       computeEntitlement(
         [
-          { source: "stripe", status: "active", currentPeriodEnd: sameEnd },
-          { source: "app_store", status: "active", currentPeriodEnd: sameEnd },
+          { source: "stripe", plan: "monthly", status: "active", currentPeriodEnd: sameEnd },
+          { source: "app_store", plan: "monthly", status: "active", currentPeriodEnd: sameEnd },
         ],
         now,
       ),

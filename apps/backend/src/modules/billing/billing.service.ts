@@ -19,8 +19,10 @@ import {
   resolveBillingWebOrigin,
 } from "../../billing/billing.config";
 import { PlanService } from "../../billing/plan.service";
+import { StripeCleanup } from "../../billing/stripe-cleanup";
 import { BILLING_STRIPE_CLIENT } from "../../billing/stripe.client";
-import type { BillingStripeClient, BillingTxDb } from "../../billing/stripe.client";
+import type { BillingQueryDb, BillingStripeClient, BillingTxDb } from "../../billing/stripe.client";
+import { safeErrorSummary } from "../../common/log-safe";
 import { parseRows } from "../../common/parse-rows";
 
 const PRICE_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -44,6 +46,9 @@ export class BillingService {
     @Optional()
     @Inject(BILLING_STRIPE_CLIENT)
     private readonly stripe: BillingStripeClient | null = null,
+    @Optional()
+    @Inject(StripeCleanup)
+    private readonly stripeCleanup: Pick<StripeCleanup, "kick"> | null = null,
   ) {}
 
   clearPriceCache(): void {
@@ -82,8 +87,8 @@ export class BillingService {
       priceId,
       userId,
       plan,
-      successUrl: `${origin}/plus/return?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${origin}/plus`,
+      successUrl: `${origin}/app/plus/return?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${origin}/app/plus`,
     });
     if (!session.url) {
       throw billingUnavailableException();
@@ -111,7 +116,7 @@ export class BillingService {
     const session = await stripe.createPortalSession({
       customerId,
       configurationId: portalConfigId,
-      returnUrl: `${origin}/settings`,
+      returnUrl: `${origin}/app/settings`,
     });
     return { url: session.url };
   }
@@ -142,29 +147,61 @@ export class BillingService {
     }
 
     const created = await stripe.createCustomer(userId);
-    const savedId = await this.dataSource.transaction(async (manager) => {
-      await manager.query(
-        `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id")
-         VALUES ($1, $2)
-         ON CONFLICT ("user_id") DO NOTHING`,
-        [userId, created.id],
-      );
-      const rows = parseRows(
-        "billing.customer-confirm",
-        CustomerRow,
+    let savedId: string;
+    try {
+      savedId = await this.dataSource.transaction(async (manager) => {
         await manager.query(
-          `SELECT "stripe_customer_id" FROM "billing_customers" WHERE "user_id" = $1`,
-          [userId],
-        ),
-      );
-      return rows[0]?.stripe_customer_id ?? created.id;
-    });
+          `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id")
+           VALUES ($1, $2)
+           ON CONFLICT ("user_id") DO NOTHING`,
+          [userId, created.id],
+        );
+        const rows = parseRows(
+          "billing.customer-confirm",
+          CustomerRow,
+          await manager.query(
+            `SELECT "stripe_customer_id" FROM "billing_customers" WHERE "user_id" = $1`,
+            [userId],
+          ),
+        );
+        const winnerId = rows[0]?.stripe_customer_id ?? created.id;
+        if (winnerId !== created.id) {
+          // Another concurrent request won the insert; queue the duplicate for outbox deletion.
+          await this.enqueueCustomerDeletion(manager, created.id);
+        }
+        return winnerId;
+      });
+    } catch (error) {
+      // If the fenced insert failed (e.g. erasure fence 410 or DB error), enqueue the orphan
+      // outside any transaction so UserDataWriteFence does not reject the cleanup insert.
+      try {
+        await this.enqueueCustomerDeletion(this.dataSource, created.id);
+        this.stripeCleanup?.kick();
+      } catch (outboxError) {
+        this.logger.warn(
+          `failed to enqueue orphan stripe customer in outbox: ${safeErrorSummary(outboxError)}`,
+        );
+      }
+      throw error;
+    }
 
     if (savedId !== created.id) {
-      // Another concurrent request won the insert; remove the unused duplicate customer best-effort.
-      await stripe.deleteCustomer(created.id).catch(() => undefined);
+      this.stripeCleanup?.kick();
     }
     return savedId;
+  }
+
+  private async enqueueCustomerDeletion(
+    db: BillingQueryDb,
+    stripeCustomerId: string,
+  ): Promise<void> {
+    await db.query(
+      `INSERT INTO "stripe_customer_deletions" ("stripe_customer_id", "due_at")
+       VALUES ($1, now())
+       ON CONFLICT ("stripe_customer_id") DO UPDATE
+         SET "due_at" = LEAST("stripe_customer_deletions"."due_at", EXCLUDED."due_at")`,
+      [stripeCustomerId],
+    );
   }
 
   private async resolvePriceId(stripe: BillingStripeClient, lookupKey: string): Promise<string> {

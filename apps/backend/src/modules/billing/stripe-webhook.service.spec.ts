@@ -3,6 +3,7 @@ import { BadRequestException, Logger, ServiceUnavailableException } from "@nestj
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
 import type {
   BillingCharge,
   BillingStripeClient,
@@ -38,12 +39,16 @@ function makeFakeDb(
   const events = new Set<string>();
   const grants = new Map<string, FakeGrant>();
   const audits: Array<RecordedAudit> = [];
+  const locksAcquired: Array<string> = [];
   const erasedUserIds = options.erasedUserIds ?? new Set<string>();
   const customerUser = options.customerUser ?? new Map<string, string>();
   const tombstoneKey = process.env[TOMBSTONE_KEY_ENV_VAR] ?? "t".repeat(32);
   const erasedHashes = new Set(
     [...erasedUserIds].map((u) => tombstoneSubjectHash(tombstoneKey, u)),
   );
+
+  // Per-key async mutex simulating PostgreSQL transaction-scoped pg_advisory_xact_lock.
+  const activeLocks = new Map<string, Promise<void>>();
 
   let failGrantWrite = false;
   const ds = new DataSource({ type: "postgres" });
@@ -52,11 +57,28 @@ function makeFakeDb(
     const stagedEvents = new Set(events);
     const stagedGrants = new Map(grants);
     const stagedAudits: Array<RecordedAudit> = [];
+    const heldLockReleases: Array<() => void> = [];
+
+    const acquireAdvisoryLock = async (key: string) => {
+      locksAcquired.push(key);
+      while (activeLocks.has(key)) {
+        await activeLocks.get(key);
+      }
+      let release!: () => void;
+      const lockPromise = new Promise<void>((resolve) => {
+        release = () => {
+          activeLocks.delete(key);
+          resolve();
+        };
+      });
+      activeLocks.set(key, lockPromise);
+      heldLockReleases.push(release);
+    };
 
     const query = vi.fn(async (sql: string, params: Array<unknown> = []) => {
       if (sql.includes('INSERT INTO "billing_events"')) {
         const eventId = String(params[0]);
-        if (stagedEvents.has(eventId)) {
+        if (events.has(eventId) || stagedEvents.has(eventId)) {
           return [];
         }
         stagedEvents.add(eventId);
@@ -67,6 +89,10 @@ function makeFakeDb(
         return uid ? [{ user_id: uid }] : [];
       }
       if (sql.includes("pg_advisory_xact_lock")) {
+        const key = String(params[0]);
+        if (sql.includes("hashtext($1)") && !key.startsWith("user_data:")) {
+          await acquireAdvisoryLock(key);
+        }
         return [];
       }
       if (sql.includes('INSERT INTO "entitlement_grants"') && sql.includes("'stripe', $2, $3")) {
@@ -110,7 +136,7 @@ function makeFakeDb(
       if (sql.includes('UPDATE "entitlement_grants"')) {
         const userId = String(params[0]);
         const providerRef = String(params[1]);
-        const g = stagedGrants.get(`stripe:${providerRef}`);
+        const g = grants.get(`stripe:${providerRef}`) ?? stagedGrants.get(`stripe:${providerRef}`);
         if (g?.userId === userId && g.plan === "lifetime") {
           stagedGrants.set(`stripe:${providerRef}`, {
             ...g,
@@ -147,15 +173,18 @@ function makeFakeDb(
     return {
       manager: em,
       commit: () => {
-        events.clear();
         for (const e of stagedEvents) {
           events.add(e);
         }
-        grants.clear();
         for (const [k, v] of stagedGrants) {
           grants.set(k, v);
         }
         audits.push(...stagedAudits);
+      },
+      releaseLocks: () => {
+        for (const rel of heldLockReleases) {
+          rel();
+        }
       },
     };
   };
@@ -173,9 +202,13 @@ function makeFakeDb(
 
   async function runTransaction<T>(cb: (m: EntityManager) => Promise<T>): Promise<T> {
     const tx = makeManager();
-    const out = await cb(tx.manager);
-    tx.commit();
-    return out;
+    try {
+      const out = await cb(tx.manager);
+      tx.commit();
+      return out;
+    } finally {
+      tx.releaseLocks();
+    }
   }
   Reflect.set(ds, "transaction", vi.fn(runTransaction));
 
@@ -184,6 +217,7 @@ function makeFakeDb(
     events,
     grants,
     audits,
+    locksAcquired,
     setFailGrantWrite: (v: boolean) => {
       failGrantWrite = v;
     },
@@ -305,12 +339,11 @@ describe("StripeWebhookService", () => {
     expect(stripe.retrieveSubscription).not.toHaveBeenCalled();
   });
 
-  it("ignores stale out-of-order event payload by re-fetching authoritative state from Stripe", async () => {
+  it("ignores stale out-of-order event payload by re-fetching authoritative state from Stripe inside lock", async () => {
     const custId = idOf("cus");
     const subId = idOf("sub");
     const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
 
-    // Event payload says "active", but Stripe re-fetch reveals the subscription is now "canceled"
     const authoritativeSub: BillingSubscription = {
       id: subId,
       customer: custId,
@@ -332,10 +365,232 @@ describe("StripeWebhookService", () => {
     const service = new StripeWebhookService(db.dataSource, stripe);
 
     await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.locksAcquired).toContain(`stripe_grant:${subId}`);
     expect(db.grants.get(`stripe:${subId}`)).toMatchObject({
       plan: "annual",
       status: "ended",
       endedReason: "canceled",
+    });
+  });
+
+  it("serializes concurrent subscription.updated and subscription.deleted per provider_ref and re-fetches inside the lock", async () => {
+    const custId = idOf("cus");
+    const subId = idOf("sub");
+    const evtUpdated = idOf("evt_upd");
+    const evtDeleted = idOf("evt_del");
+    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
+    const trace: Array<string> = [];
+
+    let releaseFirstFetch!: () => void;
+    const firstFetchGate = new Promise<void>((resolve) => {
+      releaseFirstFetch = resolve;
+    });
+    let fetchCount = 0;
+
+    const eventSchema = z.object({
+      id: z.string(),
+      type: z.string(),
+      data: z.object({ object: z.object({ id: z.unknown().optional() }).optional() }).optional(),
+    });
+    const stripe = makeStripeStub({
+      verifyWebhookEvent: vi.fn((rawBody: Buffer) =>
+        eventSchema.parse(JSON.parse(rawBody.toString("utf8"))),
+      ),
+      retrieveSubscription: vi.fn(async () => {
+        fetchCount += 1;
+        const callNo = fetchCount;
+        trace.push(`fetch_start:${callNo}:locks=${db.locksAcquired.length}`);
+        if (callNo === 1) {
+          await firstFetchGate;
+        }
+        trace.push(`fetch_end:${callNo}`);
+        // Once the subscription is deleted on Stripe, all subsequent authoritative fetches see canceled.
+        return {
+          id: subId,
+          customer: custId,
+          status: callNo === 1 ? "active" : "canceled",
+          items: {
+            data: [
+              { current_period_end: 1_900_000_000, price: { lookup_key: "flump_plus_monthly" } },
+            ],
+          },
+        };
+      }),
+    });
+    const service = new StripeWebhookService(db.dataSource, stripe);
+
+    // Deliver subscription.updated (blocks inside its lock during slow Stripe fetch)
+    const pUpdated = service.handleWebhook(
+      Buffer.from(
+        JSON.stringify({
+          id: evtUpdated,
+          type: "customer.subscription.updated",
+          data: { object: { id: subId } },
+        }),
+      ),
+      "sig",
+    );
+    // Wait until the first fetch has actually started (which proves the lock was acquired first)
+    await vi.waitFor(() => expect(fetchCount).toBe(1));
+
+    // Now deliver subscription.deleted while subscription.updated holds the advisory lock
+    const pDeleted = service.handleWebhook(
+      Buffer.from(
+        JSON.stringify({
+          id: evtDeleted,
+          type: "customer.subscription.deleted",
+          data: { object: { id: subId } },
+        }),
+      ),
+      "sig",
+    );
+    // Let subscription.deleted attempt to acquire the lock, verify it cannot fetch until updated releases
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(fetchCount).toBe(1);
+
+    releaseFirstFetch();
+    await Promise.all([pUpdated, pDeleted]);
+
+    expect(trace).toEqual([
+      "fetch_start:1:locks=1",
+      "fetch_end:1",
+      "fetch_start:2:locks=2",
+      "fetch_end:2",
+    ]);
+    expect(db.locksAcquired).toEqual([`stripe_grant:${subId}`, `stripe_grant:${subId}`]);
+    expect(db.grants.get(`stripe:${subId}`)).toMatchObject({
+      status: "ended",
+      endedReason: "canceled",
+    });
+  });
+
+  it("throws and rolls back billing_events when a subscription has no current_period_end", async () => {
+    const custId = idOf("cus");
+    const subId = idOf("sub");
+    const evtId = idOf("evt");
+    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
+    const errorSpy = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const stripe = makeStripeStub({
+      verifyWebhookEvent: vi.fn((): BillingStripeEvent => ({
+        id: evtId,
+        type: "customer.subscription.updated",
+        data: { object: { id: subId } },
+      })),
+      retrieveSubscription: vi.fn(async () => ({
+        id: subId,
+        customer: custId,
+        status: "active",
+        metadata: {},
+        items: { data: [{ price: { lookup_key: "flump_plus_monthly" } }] },
+      })),
+    });
+    const service = new StripeWebhookService(db.dataSource, stripe);
+
+    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).rejects.toThrow(
+      "current_period_end",
+    );
+    expect(db.events.has(evtId)).toBe(false);
+    expect(db.grants.size).toBe(0);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("stripe_webhook_missing_period_end"),
+    );
+  });
+
+  it("ignores subscriptions and paid checkouts without an approved Flump Plus lookup_key and derives plan from lookup_key only", async () => {
+    const custId = idOf("cus");
+    const subBadId = idOf("sub_bad");
+    const subGoodId = idOf("sub_good");
+    const piBadId = idOf("pi_bad");
+    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    let nextEvent!: BillingStripeEvent;
+    const stripe = makeStripeStub({
+      verifyWebhookEvent: vi.fn(() => nextEvent),
+      retrieveSubscription: vi.fn(async (id: string): Promise<BillingSubscription> => {
+        if (id === subBadId) {
+          return {
+            id,
+            customer: custId,
+            status: "active",
+            // Has metadata.plan and recurring.interval, but unrecognized lookup_key
+            metadata: { plan: "annual" },
+            items: {
+              data: [
+                {
+                  current_period_end: 1_900_000_000,
+                  price: { lookup_key: "other_product_annual", recurring: { interval: "year" } },
+                },
+              ],
+            },
+          };
+        }
+        return {
+          id,
+          customer: custId,
+          status: "active",
+          // Conflicting metadata says monthly, but lookup_key says annual -> annual wins
+          metadata: { plan: "monthly" },
+          items: {
+            data: [
+              {
+                current_period_end: 1_900_000_000,
+                price: { lookup_key: "flump_plus_annual", recurring: { interval: "month" } },
+              },
+            ],
+          },
+        };
+      }),
+      retrieveCheckoutSession: vi.fn(async () => ({
+        id: idOf("cs"),
+        mode: "payment",
+        payment_status: "paid",
+        customer: custId,
+        subscription: null,
+        payment_intent: piBadId,
+        client_reference_id: "user_1",
+        metadata: { user_id: "user_1", plan: "lifetime" },
+        line_items: { data: [{ price: { lookup_key: "some_other_oneoff" } }] },
+      })),
+    });
+    const service = new StripeWebhookService(db.dataSource, stripe);
+
+    // 1. Unrecognized subscription lookup_key -> logged and ignored
+    nextEvent = {
+      id: idOf("evt"),
+      type: "customer.subscription.created",
+      data: { object: { id: subBadId } },
+    };
+    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
+      received: true,
+    });
+    expect(db.grants.has(`stripe:${subBadId}`)).toBe(false);
+
+    // 2. Unrecognized payment checkout lookup_key -> logged and ignored (even with metadata.plan=lifetime)
+    nextEvent = {
+      id: idOf("evt"),
+      type: "checkout.session.completed",
+      data: { object: { id: idOf("cs") } },
+    };
+    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
+      received: true,
+    });
+    expect(db.grants.has(`stripe:${piBadId}`)).toBe(false);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("stripe_webhook_ignored_unrecognized_price"),
+    );
+
+    // 3. Valid lookup_key overrides conflicting metadata.plan
+    nextEvent = {
+      id: idOf("evt"),
+      type: "customer.subscription.created",
+      data: { object: { id: subGoodId } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.grants.get(`stripe:${subGoodId}`)).toMatchObject({
+      plan: "annual",
+      status: "active",
     });
   });
 
@@ -365,6 +620,7 @@ describe("StripeWebhookService", () => {
         payment_intent: piLifetime,
         client_reference_id: "user_1",
         metadata: { user_id: "user_1", plan: "lifetime" },
+        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
       })),
       retrieveInvoice: vi.fn(async () => ({
         id: invId,
@@ -422,6 +678,7 @@ describe("StripeWebhookService", () => {
       data: { object: { id: idOf("cs") } },
     };
     await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.locksAcquired).toContain(`stripe_grant:${piLifetime}`);
     expect(db.grants.get(`stripe:${piLifetime}`)).toMatchObject({
       plan: "lifetime",
       status: "active",
@@ -558,5 +815,270 @@ describe("StripeWebhookService", () => {
     });
     expect(db.grants.size).toBe(0);
     expect(db.audits).toHaveLength(0);
+  });
+
+  it("handles subscription checkout, async payment, unconfigured stripe, bad object ids, unmatched user, and audit details", async () => {
+    const custId = idOf("cus");
+    const subId = idOf("sub");
+    const csId = idOf("cs");
+    const piId = idOf("pi");
+    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
+    const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    let nextEvent!: BillingStripeEvent;
+    const stripe = makeStripeStub({
+      verifyWebhookEvent: vi.fn(() => nextEvent),
+      retrieveCheckoutSession: vi.fn(async () => ({
+        id: csId,
+        mode: "subscription",
+        payment_status: "paid",
+        customer: { id: custId },
+        subscription: { id: subId },
+        payment_intent: null,
+        client_reference_id: null,
+        metadata: { user_id: "user_1" },
+      })),
+      retrieveSubscription: vi.fn(async () => ({
+        id: subId,
+        customer: { id: custId },
+        status: "active",
+        items: {
+          data: [{ current_period_end: 1_900_000_000, price: { lookup_key: "flump_plus_annual" } }],
+        },
+      })),
+      retrieveInvoice: vi.fn(async () => ({
+        id: idOf("in"),
+        customer: custId,
+        parent: { subscription_details: { subscription: null } },
+      })),
+      retrieveCharge: vi.fn(async () => ({
+        id: idOf("ch"),
+        customer: custId,
+        payment_intent: null,
+        refunded: true,
+      })),
+      retrieveDispute: vi.fn(async () => ({
+        id: "dp_obj",
+        status: "lost",
+        charge: { id: "ch_obj", customer: { id: custId }, payment_intent: piId, refunded: false },
+        metadata: { user_id: "user_1" },
+      })),
+      retrieveEarlyFraudWarning: vi.fn(async () => ({
+        id: "efw_obj",
+        fraud_type: "other",
+        charge: { id: "ch_obj2", customer: null, payment_intent: null, refunded: false },
+      })),
+    });
+    const service = new StripeWebhookService(db.dataSource, stripe);
+
+    // Unconfigured webhook secret or secret key -> 503
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    await caught(service.handleWebhook(Buffer.from("{}"), "sig"), ServiceUnavailableException);
+    vi.stubEnv("STRIPE_SECRET_KEY", idOf("rk_test"));
+
+    // Event without object.id -> 200 no-op
+    nextEvent = { id: idOf("evt"), type: "customer.subscription.updated", data: {} };
+    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
+      received: true,
+    });
+
+    // Subscription checkout session completed -> syncs subscription grant
+    nextEvent = {
+      id: idOf("evt"),
+      type: "checkout.session.completed",
+      data: { object: { id: csId } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.grants.get(`stripe:${subId}`)).toMatchObject({ plan: "annual", status: "active" });
+
+    // Invoice without subscription id -> no-op
+    nextEvent = { id: idOf("evt"), type: "invoice.paid", data: { object: { id: idOf("in") } } };
+    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
+      received: true,
+    });
+
+    // Charge refunded without payment_intent -> no-op
+    nextEvent = { id: idOf("evt"), type: "charge.refunded", data: { object: { id: idOf("ch") } } };
+    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
+      received: true,
+    });
+
+    // Dispute with embedded charge object records audit metadata
+    nextEvent = {
+      id: idOf("evt"),
+      type: "charge.dispute.created",
+      data: { object: { id: "dp_obj" } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.audits.at(-1)).toMatchObject({
+      userId: "user_1",
+      action: "billing.dispute_created",
+      actorType: "system",
+      metadata: expect.objectContaining({ providerRef: "dp_obj", status: "lost" }),
+    });
+
+    // Early fraud warning with no customer or metadata user -> unmatched warning logged, no audit
+    nextEvent = {
+      id: idOf("evt"),
+      type: "radar.early_fraud_warning.created",
+      data: { object: { id: "efw_obj" } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("stripe_webhook_unmatched"));
+
+    // Unpaid payment checkout -> no-op
+    vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
+      id: csId,
+      mode: "payment",
+      payment_status: "unpaid",
+      customer: custId,
+      subscription: null,
+      payment_intent: piId,
+      client_reference_id: null,
+      metadata: { user_id: "user_1" },
+      line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
+    });
+    nextEvent = {
+      id: idOf("evt"),
+      type: "checkout.session.async_payment_succeeded",
+      data: { object: { id: csId } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.grants.has(`stripe:${piId}`)).toBe(false);
+
+    // Checkout session in subscription mode with missing subscription id -> no-op
+    vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
+      id: csId,
+      mode: "subscription",
+      payment_status: "paid",
+      customer: custId,
+      subscription: null,
+      payment_intent: null,
+      client_reference_id: null,
+      metadata: null,
+    });
+    nextEvent = {
+      id: idOf("evt"),
+      type: "checkout.session.completed",
+      data: { object: { id: csId } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+
+    // Checkout session in payment mode with missing payment_intent -> no-op
+    vi.mocked(stripe.retrieveCheckoutSession).mockResolvedValueOnce({
+      id: csId,
+      mode: "payment",
+      payment_status: "paid",
+      customer: custId,
+      subscription: null,
+      payment_intent: null,
+      client_reference_id: null,
+      metadata: null,
+    });
+    nextEvent = {
+      id: idOf("evt"),
+      type: "checkout.session.completed",
+      data: { object: { id: csId } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+
+    // Lifetime checkout with multiple line items (second item matches) and fallback metadata user
+    const lifetimeSession = {
+      id: csId,
+      mode: "payment",
+      payment_status: "paid",
+      customer: null,
+      subscription: null,
+      payment_intent: piId,
+      client_reference_id: null,
+      metadata: { user_id: " user_meta " },
+      line_items: {
+        data: [
+          { price: { lookup_key: "unrelated_item" } },
+          { price: { lookup_key: "flump_plus_lifetime" } },
+        ],
+      },
+    };
+    vi.mocked(stripe.retrieveCheckoutSession)
+      .mockResolvedValueOnce(lifetimeSession)
+      .mockResolvedValueOnce(lifetimeSession);
+    nextEvent = {
+      id: idOf("evt"),
+      type: "checkout.session.completed",
+      data: { object: { id: csId } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.grants.get(`stripe:${piId}`)).toMatchObject({
+      userId: "user_meta",
+      plan: "lifetime",
+      status: "active",
+    });
+
+    // Subscription with multiple items where second item matches, and metadata fallback user
+    vi.mocked(stripe.retrieveSubscription).mockResolvedValueOnce({
+      id: "sub_multi",
+      customer: "cus_unknown",
+      status: "active",
+      metadata: { user_id: " user_sub_meta " },
+      items: {
+        data: [
+          { current_period_end: 1_900_000_000, price: { lookup_key: "addon" } },
+          { current_period_end: 1_900_000_000, price: { lookup_key: "flump_plus_monthly" } },
+        ],
+      },
+    });
+    nextEvent = {
+      id: idOf("evt"),
+      type: "customer.subscription.created",
+      data: { object: { id: "sub_multi" } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.grants.get("stripe:sub_multi")).toMatchObject({
+      userId: "user_sub_meta",
+      plan: "monthly",
+      status: "active",
+    });
+
+    // Missing/empty signature header or invalid body throws 400 validation_failed
+    const badHeaderErr = await caught(
+      service.handleWebhook(Buffer.from("{}"), "   "),
+      BadRequestException,
+    );
+    expect(badHeaderErr.getResponse()).toEqual({
+      code: "validation_failed",
+      message: "Invalid webhook signature.",
+    });
+
+    // Empty billing_events insert (concurrent duplicate tx) stops before applyTarget
+    vi.mocked(stripe.retrieveSubscription).mockClear();
+    const evtDup = idOf("evt");
+    db.events.add(evtDup);
+    // Bypass fast-path SELECT once so the ON CONFLICT DO NOTHING branch inside tx is exercised
+    vi.mocked(db.dataSource.query).mockResolvedValueOnce([]);
+    nextEvent = {
+      id: evtDup,
+      type: "customer.subscription.updated",
+      data: { object: { id: "sub_dup" } },
+    };
+    await expect(service.handleWebhook(Buffer.from("{}"), "sig")).resolves.toEqual({
+      received: true,
+    });
+    expect(stripe.retrieveSubscription).not.toHaveBeenCalled();
+
+    // Dispute with empty string charge ref -> unmatched user, no audit added
+    const auditsBefore = db.audits.length;
+    vi.mocked(stripe.retrieveDispute).mockResolvedValueOnce({
+      id: "dp_empty",
+      status: "lost",
+      charge: "",
+      metadata: { user_id: "   " },
+    });
+    nextEvent = {
+      id: idOf("evt"),
+      type: "charge.dispute.created",
+      data: { object: { id: "dp_empty" } },
+    };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    expect(db.audits).toHaveLength(auditsBefore);
   });
 });

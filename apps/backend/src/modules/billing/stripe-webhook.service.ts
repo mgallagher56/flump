@@ -1,4 +1,4 @@
-import type { EntitlementPlan, StripeWebhookResponse } from "@flump/api-contract";
+import type { BillingPlan, StripeWebhookResponse } from "@flump/api-contract";
 import { BadRequestException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
@@ -23,24 +23,29 @@ import { lockUserDataShared } from "../privacy/user-data-lock";
 
 const UserRow = z.object({ user_id: z.string() });
 
-type WebhookEffect =
+const SUBSCRIPTION_LOOKUP_PLAN = {
+  flump_plus_monthly: "monthly",
+  flump_plus_annual: "annual",
+} as const satisfies Record<string, Extract<BillingPlan, "monthly" | "annual">>;
+
+const LIFETIME_LOOKUP_KEY = "flump_plus_lifetime";
+
+type WebhookTarget =
   | { kind: "none" }
   | {
-      kind: "upsert_subscription";
-      stripeCustomerId: string | null;
-      metadataUserId: string | null;
-      subscription: BillingSubscription;
+      kind: "sync_subscription";
+      subscriptionId: string;
+      fallbackCustomerId: string | null;
+      fallbackUserId: string | null;
     }
   | {
-      kind: "grant_lifetime";
-      stripeCustomerId: string | null;
-      metadataUserId: string | null;
+      kind: "sync_lifetime_checkout";
+      sessionId: string;
       paymentIntentId: string;
     }
   | {
-      kind: "refund_lifetime";
-      stripeCustomerId: string | null;
-      metadataUserId: string | null;
+      kind: "sync_charge_refund";
+      chargeId: string;
       paymentIntentId: string;
     }
   | {
@@ -80,34 +85,36 @@ const metadataUserId = (
   return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
 };
 
-function planFromSubscription(sub: BillingSubscription): EntitlementPlan {
-  const firstItem = sub.items?.data?.[0];
-  const price = firstItem?.price;
-  if (price?.lookup_key === "flump_plus_annual") {
-    return "annual";
+function planFromSubscription(
+  sub: BillingSubscription,
+): Extract<BillingPlan, "monthly" | "annual"> | null {
+  for (const item of sub.items?.data ?? []) {
+    const key = item.price?.lookup_key;
+    if (key === "flump_plus_monthly") {
+      return SUBSCRIPTION_LOOKUP_PLAN.flump_plus_monthly;
+    }
+    if (key === "flump_plus_annual") {
+      return SUBSCRIPTION_LOOKUP_PLAN.flump_plus_annual;
+    }
   }
-  if (price?.lookup_key === "flump_plus_monthly") {
-    return "monthly";
-  }
-  if (sub.metadata?.plan === "annual") {
-    return "annual";
-  }
-  if (sub.metadata?.plan === "monthly") {
-    return "monthly";
-  }
-  if (price?.recurring?.interval === "year") {
-    return "annual";
-  }
-  return "monthly";
+  return null;
+}
+
+function isLifetimeCheckoutSession(
+  items: { data?: Array<{ price?: { lookup_key?: string | null } | null }> } | null | undefined,
+): boolean {
+  return (items?.data ?? []).some((item) => item.price?.lookup_key === LIFETIME_LOOKUP_KEY);
 }
 
 /**
  * Handles signed Stripe webhook events idempotently:
  * 1. Verifies `Stripe-Signature` on the raw request body first.
- * 2. Re-fetches authoritative objects from Stripe outside any DB transaction.
- * 3. Records `billing_events.event_id` in the same transaction as the state change so failures roll
+ * 2. Records `billing_events.event_id` in the same transaction as the state change so failures roll
  *    back for retry and duplicate deliveries answer 200 without re-applying.
- * 4. Checks `isErasedIn` under `lockUserDataShared` so a deleted user's customer never writes rows.
+ * 3. Serialises per `provider_ref` (`pg_advisory_xact_lock`) and re-fetches authoritative objects
+ *    from Stripe inside the lock before writing, preventing out-of-order webhook resurrection.
+ * 4. Grants Plus only for approved Flump Plus `lookup_key` prices (never from metadata).
+ * 5. Checks `isErasedIn` under `lockUserDataShared` so a deleted user's customer never writes rows.
  */
 @Injectable()
 export class StripeWebhookService {
@@ -156,7 +163,8 @@ export class StripeWebhookService {
       return { received: true };
     }
 
-    const effect = await this.resolveAuthoritativeEffect(this.stripe, event);
+    const stripe = this.stripe;
+    const target = await this.discoverTarget(stripe, event);
 
     await this.dataSource.transaction(async (manager) => {
       const inserted = await manager.query<Array<{ event_id: string }>>(
@@ -169,16 +177,16 @@ export class StripeWebhookService {
       if (!Array.isArray(inserted) || inserted.length === 0) {
         return;
       }
-      await this.applyEffect(manager, event, effect);
+      await this.applyTarget(manager, stripe, event, target);
     });
 
     return { received: true };
   }
 
-  private async resolveAuthoritativeEffect(
+  private async discoverTarget(
     stripe: BillingStripeClient,
     event: BillingStripeEvent,
-  ): Promise<WebhookEffect> {
+  ): Promise<WebhookTarget> {
     const obj = event.data?.object;
     const objectId =
       obj && typeof obj === "object" && "id" in obj && typeof obj.id === "string" ? obj.id : null;
@@ -195,12 +203,11 @@ export class StripeWebhookService {
           if (!subId) {
             return { kind: "none" };
           }
-          const sub = await stripe.retrieveSubscription(subId);
           return {
-            kind: "upsert_subscription",
-            stripeCustomerId: stringId(sub.customer) ?? stringId(session.customer),
-            metadataUserId: metadataUserId(sub.metadata) ?? metadataUserId(session.metadata),
-            subscription: sub,
+            kind: "sync_subscription",
+            subscriptionId: subId,
+            fallbackCustomerId: stringId(session.customer),
+            fallbackUserId: metadataUserId(session.metadata),
           };
         }
         if (session.mode === "payment" && session.payment_status === "paid") {
@@ -209,9 +216,8 @@ export class StripeWebhookService {
             return { kind: "none" };
           }
           return {
-            kind: "grant_lifetime",
-            stripeCustomerId: stringId(session.customer),
-            metadataUserId: metadataUserId(session.metadata),
+            kind: "sync_lifetime_checkout",
+            sessionId: objectId,
             paymentIntentId,
           };
         }
@@ -220,15 +226,13 @@ export class StripeWebhookService {
 
       case "customer.subscription.created":
       case "customer.subscription.updated":
-      case "customer.subscription.deleted": {
-        const sub = await stripe.retrieveSubscription(objectId);
+      case "customer.subscription.deleted":
         return {
-          kind: "upsert_subscription",
-          stripeCustomerId: stringId(sub.customer),
-          metadataUserId: metadataUserId(sub.metadata),
-          subscription: sub,
+          kind: "sync_subscription",
+          subscriptionId: objectId,
+          fallbackCustomerId: null,
+          fallbackUserId: null,
         };
-      }
 
       case "invoice.paid":
       case "invoice.payment_failed": {
@@ -237,12 +241,11 @@ export class StripeWebhookService {
         if (!subId) {
           return { kind: "none" };
         }
-        const sub = await stripe.retrieveSubscription(subId);
         return {
-          kind: "upsert_subscription",
-          stripeCustomerId: stringId(sub.customer) ?? stringId(invoice.customer),
-          metadataUserId: metadataUserId(sub.metadata) ?? metadataUserId(invoice.metadata),
-          subscription: sub,
+          kind: "sync_subscription",
+          subscriptionId: subId,
+          fallbackCustomerId: stringId(invoice.customer),
+          fallbackUserId: metadataUserId(invoice.metadata),
         };
       }
 
@@ -256,9 +259,8 @@ export class StripeWebhookService {
           return { kind: "none" };
         }
         return {
-          kind: "refund_lifetime",
-          stripeCustomerId: stringId(charge.customer),
-          metadataUserId: metadataUserId(charge.metadata),
+          kind: "sync_charge_refund",
+          chargeId: objectId,
           paymentIntentId,
         };
       }
@@ -333,20 +335,19 @@ export class StripeWebhookService {
     return fallbackUserId;
   }
 
-  private async applyEffect(
+  private async lockProviderRef(manager: EntityManager, providerRef: string): Promise<void> {
+    await manager.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+      `stripe_grant:${providerRef}`,
+    ]);
+  }
+
+  private async checkUserFence(
     manager: EntityManager,
     event: BillingStripeEvent,
-    effect: WebhookEffect,
-  ): Promise<void> {
-    if (effect.kind === "none") {
-      return;
-    }
-
-    const userId = await this.resolveUserId(
-      manager,
-      effect.stripeCustomerId,
-      effect.metadataUserId,
-    );
+    stripeCustomerId: string | null,
+    fallbackUserId: string | null,
+  ): Promise<string | null> {
+    const userId = await this.resolveUserId(manager, stripeCustomerId, fallbackUserId);
     if (!userId) {
       this.logger.warn(
         JSON.stringify({
@@ -355,7 +356,7 @@ export class StripeWebhookService {
           type: event.type,
         }),
       );
-      return;
+      return null;
     }
 
     // Erasure fence: lock shared on userId and refuse to write rows for an erased account.
@@ -368,14 +369,61 @@ export class StripeWebhookService {
           type: event.type,
         }),
       );
+      return null;
+    }
+    return userId;
+  }
+
+  private async applyTarget(
+    manager: EntityManager,
+    stripe: BillingStripeClient,
+    event: BillingStripeEvent,
+    target: WebhookTarget,
+  ): Promise<void> {
+    if (target.kind === "none") {
       return;
     }
 
-    if (effect.kind === "upsert_subscription") {
-      const sub = effect.subscription;
+    if (target.kind === "sync_subscription") {
+      await this.lockProviderRef(manager, target.subscriptionId);
+      const sub = await stripe.retrieveSubscription(target.subscriptionId);
       const plan = planFromSubscription(sub);
-      const { status, endedReason } = mapStripeSubscriptionStatus(sub.status);
+      if (!plan) {
+        this.logger.warn(
+          JSON.stringify({
+            event: "stripe_webhook_ignored_unrecognized_price",
+            eventId: event.id,
+            type: event.type,
+            providerRef: sub.id,
+          }),
+        );
+        return;
+      }
       const periodEnd = subscriptionPeriodEnd(sub);
+      if (!periodEnd) {
+        this.logger.error(
+          JSON.stringify({
+            event: "stripe_webhook_missing_period_end",
+            eventId: event.id,
+            type: event.type,
+            providerRef: sub.id,
+            plan,
+          }),
+        );
+        throw new Error(`Stripe subscription ${sub.id} is missing current_period_end`);
+      }
+
+      const userId = await this.checkUserFence(
+        manager,
+        event,
+        stringId(sub.customer) ?? target.fallbackCustomerId,
+        metadataUserId(sub.metadata) ?? target.fallbackUserId,
+      );
+      if (!userId) {
+        return;
+      }
+
+      const { status, endedReason } = mapStripeSubscriptionStatus(sub.status);
       await manager.query(
         `INSERT INTO "entitlement_grants"
            ("user_id", "source", "plan", "provider_ref", "status", "current_period_end", "ended_reason")
@@ -402,7 +450,34 @@ export class StripeWebhookService {
       return;
     }
 
-    if (effect.kind === "grant_lifetime") {
+    if (target.kind === "sync_lifetime_checkout") {
+      await this.lockProviderRef(manager, target.paymentIntentId);
+      const session = await stripe.retrieveCheckoutSession(target.sessionId);
+      if (session.mode !== "payment" || session.payment_status !== "paid") {
+        return;
+      }
+      if (!isLifetimeCheckoutSession(session.line_items)) {
+        this.logger.warn(
+          JSON.stringify({
+            event: "stripe_webhook_ignored_unrecognized_price",
+            eventId: event.id,
+            type: event.type,
+            providerRef: target.paymentIntentId,
+          }),
+        );
+        return;
+      }
+
+      const userId = await this.checkUserFence(
+        manager,
+        event,
+        stringId(session.customer),
+        metadataUserId(session.metadata),
+      );
+      if (!userId) {
+        return;
+      }
+
       await manager.query(
         `INSERT INTO "entitlement_grants"
            ("user_id", "source", "plan", "provider_ref", "status", "current_period_end", "ended_reason")
@@ -413,14 +488,14 @@ export class StripeWebhookService {
            "ended_reason" = NULL,
            "updated_at" = now()
          WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"`,
-        [userId, effect.paymentIntentId],
+        [userId, target.paymentIntentId],
       );
       this.logger.log(
         JSON.stringify({
           event: "stripe_webhook_grant_synced",
           eventId: event.id,
           type: event.type,
-          providerRef: effect.paymentIntentId,
+          providerRef: target.paymentIntentId,
           plan: "lifetime",
           status: "active",
         }),
@@ -428,32 +503,57 @@ export class StripeWebhookService {
       return;
     }
 
-    if (effect.kind === "refund_lifetime") {
+    if (target.kind === "sync_charge_refund") {
+      await this.lockProviderRef(manager, target.paymentIntentId);
+      const charge = await stripe.retrieveCharge(target.chargeId);
+      if (!charge.refunded) {
+        return;
+      }
+      const userId = await this.checkUserFence(
+        manager,
+        event,
+        stringId(charge.customer),
+        metadataUserId(charge.metadata),
+      );
+      if (!userId) {
+        return;
+      }
+
       await manager.query(
         `UPDATE "entitlement_grants"
          SET "status" = 'ended', "ended_reason" = 'refunded', "updated_at" = now()
          WHERE "user_id" = $1 AND "source" = 'stripe' AND "provider_ref" = $2 AND "plan" = 'lifetime'`,
-        [userId, effect.paymentIntentId],
+        [userId, target.paymentIntentId],
       );
       this.logger.log(
         JSON.stringify({
           event: "stripe_webhook_charge_refunded",
           eventId: event.id,
           type: event.type,
-          providerRef: effect.paymentIntentId,
+          providerRef: target.paymentIntentId,
         }),
       );
       return;
     }
 
-    if (effect.kind === "audit_dispute") {
+    const userId = await this.checkUserFence(
+      manager,
+      event,
+      target.stripeCustomerId,
+      target.metadataUserId,
+    );
+    if (!userId) {
+      return;
+    }
+
+    if (target.kind === "audit_dispute") {
       this.logger.warn(
         JSON.stringify({
           event: "stripe_webhook_dispute_created",
           eventId: event.id,
           type: event.type,
-          providerRef: effect.disputeId,
-          status: effect.status,
+          providerRef: target.disputeId,
+          status: target.status,
         }),
       );
       await recordAuditEvent(manager, {
@@ -462,8 +562,8 @@ export class StripeWebhookService {
         actorType: "system",
         metadata: {
           providerEventId: event.id,
-          providerRef: effect.disputeId,
-          status: effect.status,
+          providerRef: target.disputeId,
+          status: target.status,
         },
       });
       return;
@@ -474,8 +574,8 @@ export class StripeWebhookService {
         event: "stripe_webhook_early_fraud_warning",
         eventId: event.id,
         type: event.type,
-        providerRef: effect.warningId,
-        reason: effect.fraudType,
+        providerRef: target.warningId,
+        reason: target.fraudType,
       }),
     );
     await recordAuditEvent(manager, {
@@ -484,8 +584,8 @@ export class StripeWebhookService {
       actorType: "system",
       metadata: {
         providerEventId: event.id,
-        providerRef: effect.warningId,
-        reason: effect.fraudType,
+        providerRef: target.warningId,
+        reason: target.fraudType,
       },
     });
   }

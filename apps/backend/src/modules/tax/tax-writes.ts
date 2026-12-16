@@ -109,6 +109,7 @@ export const pickTaxRecordFields = (body: Partial<TaxRecord> | undefined): Parti
       receiptData: null,
       receiptKey: null,
       receiptSize: null,
+      receiptAttachedAt: null,
       receiptMimeType: null,
       receiptFilename: null,
     });
@@ -467,7 +468,7 @@ export async function saveTaxRecordReceiptIn(
   const repo = em.getRepository(TaxRecord);
   const before = await repo.findOne({
     where: { id, userId },
-    select: { id: true, receiptKey: true },
+    select: { id: true, receiptKey: true, receiptData: true, receiptAttachedAt: true },
     lock: { mode: "pessimistic_write" },
   });
   if (!before) {
@@ -477,16 +478,15 @@ export async function saveTaxRecordReceiptIn(
   if (beforeSave) {
     await beforeSave(em);
   }
-  await repo.update(
-    { id, userId },
-    {
-      receiptKey: receipt.key,
-      receiptSize: receipt.size,
-      receiptMimeType: receipt.mimeType,
-      receiptFilename: receipt.filename,
-      receiptData: null,
-    },
-  );
+  const hadReceipt = Boolean(before.receiptKey || before.receiptData);
+  const base = {
+    receiptKey: receipt.key,
+    receiptSize: receipt.size,
+    receiptMimeType: receipt.mimeType,
+    receiptFilename: receipt.filename,
+    receiptData: null,
+  };
+  await repo.update({ id, userId }, hadReceipt ? base : { ...base, receiptAttachedAt: new Date() });
   const record = await repo.findOne({ where: { id, userId } });
   if (!record) {
     throw taxRecordNotFound();
