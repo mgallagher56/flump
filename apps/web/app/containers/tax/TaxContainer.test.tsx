@@ -1,3 +1,4 @@
+import { PAGE_HELP_BUTTON } from "@flump/api-contract";
 import {
   buildCopiedRecordForTaxYear,
   calculateUKTax,
@@ -205,8 +206,16 @@ const pickFromMenu = async (
   await user.click(await screen.findByRole("menuitem", { name: item }));
 };
 
-/** Buttons a person can reach without opening a drawer, menu or dialog. */
-const firstViewButtons = () => screen.getAllByRole("button");
+/**
+ * The page's own buttons a person can reach without opening a drawer, menu or dialog. The one
+ * "How this page works" button every page has is not a page action and is left out of the count
+ * (owner, 16 Dec 2026); exactly one is expected, so a second help button would still count.
+ */
+const firstViewButtons = () => {
+  const buttons = screen.getAllByRole("button");
+  expect(buttons.filter((b) => b.textContent?.trim() === PAGE_HELP_BUTTON)).toHaveLength(1);
+  return buttons.filter((b) => b.textContent?.trim() !== PAGE_HELP_BUTTON);
+};
 
 const lastPayload = () => mockSubmit.mock.calls.at(-1)?.[0] as Record<string, unknown>;
 
