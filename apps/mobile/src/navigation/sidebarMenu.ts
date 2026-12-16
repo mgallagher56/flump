@@ -1,6 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { NavigationContext } from "expo-router/react-navigation";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { PageAction, PageActionsOwner, PageFocus } from "./pageActions";
 
 /**
@@ -61,7 +61,13 @@ export function useReportSidebarMenuWithFocus(
   const registry = useContext(SidebarMenuContext);
   const [owner] = useState<PageActionsOwner>(() => Symbol("host"));
   // Focus as the events tell it: `isFocused()` can still read the old state while they are sent.
-  const [focused, setFocused] = useState(() => !navigation || navigation.isFocused());
+  // Outside a navigator the host counts as focused; inside one, the first answer is read once the
+  // host has mounted (before paint), never during render, where React Navigation warns that
+  // `isFocused()` reads state the render may not commit.
+  const [focused, setFocused] = useState(!navigation);
+  useLayoutEffect(() => {
+    setFocused(!navigation || navigation.isFocused());
+  }, [navigation]);
   useEffect(() => {
     if (!navigation) {
       return;

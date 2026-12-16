@@ -81,6 +81,24 @@ describe("useReportSidebarMenuWithFocus", () => {
     expect(held.menu).toBe(menuA);
   });
 
+  it("never asks whether the screen is focused while rendering (React Navigation warns)", async () => {
+    const { held, wrapper } = withRegistry();
+    const focus = fakeFocus(true);
+    const duringRender: Array<boolean> = [];
+    const asked = jest.spyOn(focus.navigation, "isFocused");
+    await renderHook(
+      () => {
+        const before = asked.mock.calls.length;
+        useReportSidebarMenuWithFocus(menuA, focus.navigation);
+        duringRender.push(asked.mock.calls.length > before);
+      },
+      { wrapper },
+    );
+    expect(duringRender).not.toContain(true);
+    expect(asked).toHaveBeenCalled();
+    expect(held.menu).toBe(menuA);
+  });
+
   it("hands nothing over from a screen that is not focused", async () => {
     const { held, wrapper } = withRegistry();
     const focus = fakeFocus(false);
