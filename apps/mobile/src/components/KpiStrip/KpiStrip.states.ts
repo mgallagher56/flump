@@ -17,13 +17,14 @@ export const kpiStripStates = {
     },
   },
   /**
-   * £240 short: "Short each month" over "-£240". Where amounts are hidden (Home, E12 S18) this and
-   * `twoFigures` draw the same: "Balance each month" over the mask, so the sign is hidden too.
+   * £240 short: "Short each month" over "£240", no minus, as Budget's hero. Where amounts are
+   * hidden (Home, E12 S18) this and `twoFigures` draw the same: "Balance each month" over the
+   * mask, so whether it is short is hidden too.
    */
   short: {
     ...links,
     strip: {
-      first: { kind: "short", figure: -240, leavesOut: null },
+      first: { kind: "short", figure: 240, leavesOut: null },
       second: { kind: "owed", figure: 1800 },
       collapsed: false,
       ratesNotice: null,

@@ -238,6 +238,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             : (budgetData?.monthlyExpenses ?? 0) > 0 || (budgetData?.budgetedSavings ?? 0) > 0,
         leavesOut: budgetData?.budgetLeavesOut ?? null,
         surplusWorking: workingOf(budgetData, "surplusWorking"),
+        shortfallWorking: workingOf(budgetData, "shortfallWorking"),
         incomeWorking: workingOf(budgetData, "incomeWorking"),
       }
     : typeof budgetData?.budgetNotice === "string"
@@ -518,6 +519,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             ? strip.first.figure
             : null
         }
+        short={strip.first.kind === "short"}
         pensionPot={strip.second.kind === "pension" ? strip.second.figure : null}
         secondWorking={"working" in strip.second ? (strip.second.working ?? null) : null}
         totalOwed={totalOwed}

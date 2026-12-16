@@ -122,10 +122,11 @@ describe("KpiStrip", () => {
         screen.getByText("Short each month", { includeHiddenElements: true }),
       ).toBeOnTheScreen();
       expect(screen.queryByText("Left over each month")).toBeNull();
-      expect(screen.getByText("-£240")).toBeOnTheScreen();
-      expect(textOf("-£240").color).toBe(tokens.colors["text.primary"]);
+      // No minus: the label says it is short, as Budget's hero (Marc, 16 Dec 2026).
+      expect(screen.getByText("£240")).toBeOnTheScreen();
+      expect(textOf("£240").color).toBe(tokens.colors["text.primary"]);
       expect(textOf("Short each month").color).toBe(labelColour);
-      expect(screen.getByLabelText("Short each month, minus £240, From your budget")).toBeTruthy();
+      expect(screen.getByLabelText("Short each month, £240, From your budget")).toBeTruthy();
       expect(screen.queryByTestId("icon")).toBeNull();
     },
   );
@@ -666,7 +667,7 @@ describe("KpiStrip", () => {
       [
         "short",
         "Short each month",
-        "Short each month, minus £240, From your budget",
+        "Short each month, £240, From your budget",
         kpiStripStates.short,
       ],
     ] as const)(

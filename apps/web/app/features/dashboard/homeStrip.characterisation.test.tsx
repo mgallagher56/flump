@@ -280,8 +280,8 @@ describe("Home's strip on web (characterisation)", () => {
       ...PROMPT,
       prompt: false,
       first: "Short each month",
-      // The minus is drawn as a hyphen and spoken as "minus".
-      leftOver: "-£15minus £15",
+      // The shortfall with no minus: the label says it is short, as Budget's hero (Marc, 16 Dec 2026).
+      leftOver: "£15",
       caption: true,
     });
   });

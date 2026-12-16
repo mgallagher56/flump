@@ -3037,7 +3037,9 @@ figures:
       rule. A savings, investment, pension or property balance below zero is not counted here; the
       accounts list flags it (belowZeroToCheck). On mobile with Hide amounts on, the accounts list
       groups by kind alone (the account stays in its own group, no note), so the sign is not
-      revealed; amounts shown, the rule above applies unchanged.
+      revealed; amounts shown, the rule above applies unchanged. A short budget's card says
+      "Short each month" over the shortfall as a positive amount, with the shortfall's working,
+      as Budget's hero (owner, 16 Dec 2026); no minus, on web and the phone.
   - id: budget-page
     name: The Budget page's overview facts, ranked categories, breathing room basis and illustration
     area: budget
