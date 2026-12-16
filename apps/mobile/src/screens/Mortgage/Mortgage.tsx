@@ -35,6 +35,7 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   ADD_DETAILS,
@@ -63,6 +64,7 @@ import { useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useMortgageData } from "../../features/mortgage/useMortgageData";
 import type { MortgageChoice, MortgageDataState } from "../../features/mortgage/useMortgageData";
+import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { factGridStyles } from "../../theme/factGrid";
@@ -161,6 +163,8 @@ export function Mortgage({
   const data = useMortgageData(choice, now);
   const { refreshAll } = useCheckInQueries();
   const skeleton = useDelayedLoading(data.status === "loading");
+  // An edit made from here and kept on this phone is said once back here.
+  const kept = useKeptAccountNotice();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
@@ -181,6 +185,7 @@ export function Mortgage({
     <Screen edges={EDGES} column="wide" testID="mortgage" onRefresh={refreshAll}>
       {/* The title is the header's page title. With no mortgage the empty state explains, as web's. */}
       {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
+      {kept ? <Toast key={kept.count} message={kept.message} testID="mortgage-kept" /> : null}
       {/* Web's header action on a phone: outlined, at its own width. */}
       <Button
         label={MORTGAGE.estimates}

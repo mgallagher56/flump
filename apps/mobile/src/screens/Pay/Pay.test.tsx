@@ -86,7 +86,12 @@ async function pay(
   );
   const { ui, queryClient } = withApi(
     phone ? (
-      <OutboxProvider device={phone.device} api={null} queryClient={client} offline={offline}>
+      <OutboxProvider
+        device={phone.device}
+        api={offline ? null : api.client}
+        queryClient={client}
+        offline={offline}
+      >
         {page}
       </OutboxProvider>
     ) : (
@@ -592,6 +597,23 @@ describe("Pay", () => {
       expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
         annualSalary: 36_000,
       });
+    });
+
+    it("online when Flump cannot be reached (device check, 16 December 2026): kept here, and the toast says so, never Saved", async () => {
+      const h = payHousehold();
+      const { patch, api } = saving(h, () => fail("unavailable"));
+      const phone = memoryOutboxDevice();
+      await pay(api, { phone });
+      await screen.findByLabelText(HERO);
+      await user().press(screen.getByRole("button", { name: "Edit pay details" }));
+      const salary = screen.getByLabelText("Yearly salary before tax");
+      await user().clear(salary);
+      await user().type(salary, "36000");
+      await user().press(screen.getByRole("button", { name: "Save details" }));
+      await settle();
+      expect(patch).toHaveBeenCalledTimes(1);
+      expect(phone.saved()).toHaveLength(1);
+      expect(screen.getByTestId("pay-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
     });
 
     it("a new salary is one PATCH with If-Match, then Saved and the new figures", async () => {

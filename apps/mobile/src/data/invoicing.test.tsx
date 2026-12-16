@@ -667,7 +667,7 @@ describe("work log writes with changes kept on the phone (11 December 2026)", ()
       hoursWorked: 4,
       hourlyRate: 80,
     });
-    expect(outcome).toBe("saved");
+    expect(outcome).toBe("kept");
     expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
     expect(phone.saved().map((edit) => edit.kind)).toEqual(["workLog.update", "workLog.update"]);
   });

@@ -450,6 +450,8 @@ export function useInvoicesQuery({ enabled = true }: { enabled?: boolean } = {})
 /**
  * How an invoicing write ended:
  * - `saved`: persisted and affected queries invalidated
+ * - `kept`: a work log add or change kept on the phone and shown, to send when Flump answers
+ *   (offline, or Flump could not be reached)
  * - `conflict`: 412 stale If-Match; affected queries reloaded
  * - `refused`: 409 state rule, 400 server refusal or 404 (the row is gone), or an edit or delete
  *   with no `updatedAt` to send as If-Match (never sent); affected queries reloaded either way
@@ -457,7 +459,7 @@ export function useInvoicesQuery({ enabled = true }: { enabled?: boolean } = {})
  * - `failed`: outcome unknown (network, timeout, 5xx, or a POST whose key is busy or reused); the
  *   write may have landed, so affected queries are read again in the background
  */
-export type InvoicingWriteResult = "saved" | "conflict" | "refused" | "invalid" | "failed";
+export type InvoicingWriteResult = "saved" | "kept" | "conflict" | "refused" | "invalid" | "failed";
 
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 /** A definite "no": a state rule (409), a refused body (400) or a row that is gone (404). */
@@ -563,7 +565,7 @@ export function useWorkLogWrites(): WorkLogWrites {
             idempotencyKey,
             ...(sentAt !== undefined && { sentAt }),
           });
-          return "saved";
+          return "kept";
         } catch {
           return "failed";
         }
@@ -626,11 +628,11 @@ export function useWorkLogWrites(): WorkLogWrites {
         } catch {
           return "failed";
         }
-        return "saved";
+        return "kept";
       };
       if (queue) {
         const result = await keep(queue);
-        if (result === "saved" && !later) {
+        if (result === "kept" && !later) {
           void queue.flush();
         }
         return result;

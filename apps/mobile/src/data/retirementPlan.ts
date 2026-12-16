@@ -101,11 +101,12 @@ export async function putRetirementPlan(
 
 /**
  * How a save ended: saved (the answer is in the query and invalidated so the sealed copy follows),
- * conflict (changed somewhere else: nothing saved, the plan read again) or failed (nothing
+ * kept (kept on the phone and shown, to send when Flump answers: offline, or Flump could not be
+ * reached), conflict (changed somewhere else: nothing saved, the plan read again) or failed (nothing
  * changed, including when the strict contract refuses the body before sending or when re-reading
  * the plan after a 412 fails).
  */
-type SaveRetirementPlanResult = "saved" | "conflict" | "failed";
+type SaveRetirementPlanResult = "saved" | "kept" | "conflict" | "failed";
 export type SaveRetirementPlan = (
   body: RetirementPlanSaveBody,
   updatedAt: string | null | undefined,
@@ -136,7 +137,8 @@ async function keepPlanChange(
     ),
   );
   if (Object.keys(changed).length === 0) {
-    return "saved";
+    // Nothing new to keep; the plan shown is still on this phone only while an earlier change waits.
+    return outbox.waitsFor(RETIREMENT_PLAN_ROW) ? "kept" : "saved";
   }
   try {
     await outbox.update({
@@ -146,7 +148,7 @@ async function keepPlanChange(
       base: valuesReplaced(held, changed),
       version: updatedAt ?? null,
     });
-    return "saved";
+    return "kept";
   } catch {
     return "failed";
   }

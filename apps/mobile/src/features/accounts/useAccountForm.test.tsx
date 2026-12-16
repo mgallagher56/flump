@@ -1,6 +1,11 @@
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, screen } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
-import { fakeApi, withApi } from "../../data/fakeApi";
+import { Toast } from "../../components/Toast/Toast";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { useKeptAccountNotice } from "../offline/useKeptAccountNotice";
 import { useAccountForm } from "./useAccountForm";
 import type { FormAccount } from "./useAccountForm";
 
@@ -121,5 +126,82 @@ describe("useAccountForm type change and the shown balance", () => {
     const { result } = await editHook(card);
     await act(async () => result.current.setType("Saving"));
     expect(result.current.form.balance).toBe("500");
+  });
+});
+
+const MORTGAGE_ID = "44444444-4444-4444-8444-444444444444";
+const PROPERTY_ID = "55555555-5555-4555-8555-555555555555";
+const mortgage: FormAccount = {
+  id: MORTGAGE_ID,
+  name: "Residential mortgage",
+  type: "Mortgage",
+  balance: -186_000,
+  updatedAt: "2026-12-16T09:00:00.000Z",
+};
+
+/** The page the add form goes back to (Accounts), saying a kept change once. */
+function BackPage() {
+  const kept = useKeptAccountNotice();
+  return kept ? <Toast key={kept.count} message={kept.message} testID="back-kept" /> : null;
+}
+
+/** The form on a phone that keeps changes (online), beside the page it goes back to. */
+function keepingWrapper(
+  api: ReturnType<typeof fakeApi>,
+  phone: ReturnType<typeof memoryOutboxDevice>,
+  queryClient: ReturnType<typeof testQueryClient>,
+) {
+  return ({ children }: { children: ReactNode }) =>
+    withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={false}
+      >
+        {children}
+        <BackPage />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    ).ui;
+}
+
+describe("useAccountForm: Add an estimate's mortgage link kept on this phone", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("closes as linked, keeps the link to send later, and the page it goes back to says so", async () => {
+    // The network is up: the property is added, then Flump cannot be reached for the link.
+    const api = fakeApi({
+      "POST /accounts": (body) => Object.assign({}, body, { id: PROPERTY_ID }),
+      [`PATCH /accounts/${MORTGAGE_ID}`]: () => fail("unavailable"),
+    });
+    const phone = memoryOutboxDevice();
+    const queryClient = testQueryClient();
+    const onSaved = jest.fn();
+    const { result } = await renderHook(
+      () =>
+        useAccountForm({
+          mode: { kind: "add", estimate: true },
+          accounts: [mortgage],
+          partnerMode: false,
+          onSaved,
+          onDeleted: jest.fn(),
+        }),
+      { wrapper: keepingWrapper(api, phone, queryClient) },
+    );
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    expect(result.current.form.type).toBe("Property");
+    await act(async () => result.current.setFigure("balance", 310_000, "310000"));
+    await act(async () => result.current.save());
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    // Linked once sent: no "not linked" notice.
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(onSaved).toHaveBeenCalledWith(undefined);
+    expect(phone.saved()).toMatchObject([
+      { kind: "account.update", target: MORTGAGE_ID, body: { linkedAccountId: PROPERTY_ID } },
+    ]);
+    expect(screen.getByTestId("back-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
   });
 });

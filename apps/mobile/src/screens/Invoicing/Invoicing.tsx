@@ -477,14 +477,18 @@ function WorkLogOnly({
           }
         : null;
 
-  const finish = (result: InvoicingWriteResult, failedMessage: string) => {
+  const finish = (result: InvoicingWriteResult, failedMessage: string, sentToast: string) => {
     setSaving(false);
-    if (result === "saved") {
+    if (result === "saved" || result === "kept") {
       setSheetError(null);
       setActionError(null);
       setSheet(null);
       toasts.current += 1;
-      setToast({ message: OFFLINE_EDITS.kept, count: toasts.current });
+      // What happened to this save: kept on this phone, or sent.
+      setToast({
+        message: result === "kept" ? OFFLINE_EDITS.kept : sentToast,
+        count: toasts.current,
+      });
       onScrollTop();
       return;
     }
@@ -498,7 +502,11 @@ function WorkLogOnly({
     }
     setSaving(true);
     setSheetError(null);
-    finish(await writes.add(payload, sheet.requestKey), WORK_LOG_FORM.addFailed);
+    finish(
+      await writes.add(payload, sheet.requestKey),
+      WORK_LOG_FORM.addFailed,
+      WORK_LOG_FORM.addedToast,
+    );
   };
 
   const handleEdit = async (payload: UpdateWorkLogPayload) => {
@@ -507,7 +515,11 @@ function WorkLogOnly({
     }
     setSaving(true);
     setSheetError(null);
-    finish(await writes.update(sheet.id, payload), WORK_LOG_FORM.saveFailed);
+    finish(
+      await writes.update(sheet.id, payload),
+      WORK_LOG_FORM.saveFailed,
+      WORK_LOG_FORM.savedToast,
+    );
   };
 
   const close = () => {
@@ -733,11 +745,12 @@ function Ready({
     successToast: string,
   ) => {
     setSaving(false);
-    if (result === "saved") {
+    if (result === "saved" || result === "kept") {
       setSheetError(null);
       setActionError(null);
       setSheet(null);
-      showToast(successToast);
+      // What happened to this save (kept on this phone, or sent), whatever the network.
+      showToast(result === "kept" ? OFFLINE_EDITS.kept : successToast);
       return;
     }
     setSheetError(writeLine(result, failedMessage));
@@ -758,7 +771,7 @@ function Ready({
     finishSheetWrite(
       await writes.add(payload, sheet.requestKey),
       WORK_LOG_FORM.addFailed,
-      savesLater ? OFFLINE_EDITS.kept : WORK_LOG_FORM.addedToast,
+      WORK_LOG_FORM.addedToast,
     );
   };
 
@@ -771,7 +784,7 @@ function Ready({
     finishSheetWrite(
       await writes.update(sheet.id, payload),
       WORK_LOG_FORM.saveFailed,
-      savesLater ? OFFLINE_EDITS.kept : WORK_LOG_FORM.savedToast,
+      WORK_LOG_FORM.savedToast,
     );
   };
 

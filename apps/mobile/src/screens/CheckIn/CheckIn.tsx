@@ -252,9 +252,12 @@ function Cards({
       {savesLater ? (
         <InlineAlert tone="info" message={OFFLINE_EDITS.checkInNote} testID="check-in-later" />
       ) : null}
-      {/* Said once an answer is saved here offline, as the other forms' toast after a save. */}
+      {/*
+       * Said once an answer is kept here, as the other forms' toast after a save: by what happened
+       * to the save, offline or when Flump could not be reached with the network up.
+       */}
       <Toast
-        message={savesLater && savedHere ? OFFLINE_EDITS.kept : null}
+        message={flow.lastSave === "kept" && savedHere ? OFFLINE_EDITS.kept : null}
         testID="check-in-saved-here"
       />
       {keepCount >= 2 ? (

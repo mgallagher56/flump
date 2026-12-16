@@ -400,11 +400,12 @@ function Ready({
         links={links}
         onOpenPension={onOpenPension}
         onClose={() => setSheetOpen(false)}
-        onSaved={() => {
+        onSaved={(kept) => {
           setSheetOpen(false);
           toasts.current += 1;
+          // What happened to this save (kept here, or sent), whatever the network.
           setToast({
-            message: savesLater ? OFFLINE_EDITS.kept : SAVE.saved,
+            message: kept ? OFFLINE_EDITS.kept : SAVE.saved,
             count: toasts.current,
           });
         }}
@@ -651,7 +652,8 @@ function DetailsSheet({
   links: PayWebLinks;
   onOpenPension: () => void;
   onClose: () => void;
-  onSaved: () => void;
+  /** `kept`: the change was kept on this phone to send later, not sent. */
+  onSaved: (kept: boolean) => void;
 }) {
   const reduceMotion = useReduceMotion();
   // Saving is held by the content, mounted only while the sheet shows; Android's back button is
@@ -690,7 +692,7 @@ function SheetContent({
   links: PayWebLinks;
   onOpenPension: () => void;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (kept: boolean) => void;
   onSaving: (saving: boolean) => void;
 }) {
   const save = useSaveProfile();
@@ -708,8 +710,8 @@ function SheetContent({
     const result = await save(update);
     setSaving(false);
     onSaving(false);
-    if (result === "saved") {
-      onSaved();
+    if (result === "saved" || result === "kept") {
+      onSaved(result === "kept");
       return;
     }
     setError(result === "conflict" ? SAVE.conflict : SAVE.failed);

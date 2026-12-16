@@ -5,6 +5,7 @@
  * again after a 412. Each group says what went wrong in web's words; a save says "Saved".
  */
 import { useCallback, useRef, useState } from "react";
+import { OFFLINE_EDITS } from "../../copy/offline";
 import { SAVE } from "../../copy/settings";
 import { useSaveProfile } from "../../data/profile";
 import type { ProfileUpdate } from "../../data/profile";
@@ -31,10 +32,11 @@ export interface ProfileSaves {
 }
 
 /**
- * `savedMessage`: what a save that worked says; offline on a phone that keeps changes, that the
- * change is kept here and sent on reconnect.
+ * A save that worked says "Saved"; one kept on the phone (offline, or Flump could not be reached
+ * with the network up) says it is kept here and sent on reconnect. By what happened to the save,
+ * never by the connection.
  */
-export function useProfileSaves(savedMessage: string = SAVE.saved): ProfileSaves {
+export function useProfileSaves(): ProfileSaves {
   const saveProfile = useSaveProfile();
   const [pending, setPending] = useState<Partial<ProfileUpdate>>({});
   const [busy, setBusy] = useState<ReadonlySet<ProfileGroup>>(new Set());
@@ -61,16 +63,19 @@ export function useProfileSaves(savedMessage: string = SAVE.saved): ProfileSaves
         next.delete(group);
         return next;
       });
-      if (result === "saved") {
+      if (result === "saved" || result === "kept") {
         saved.current += 1;
-        setToast({ message: savedMessage, count: saved.current });
+        setToast({
+          message: result === "kept" ? OFFLINE_EDITS.kept : SAVE.saved,
+          count: saved.current,
+        });
         return true;
       }
       setToast(null);
       setErrors((e) => ({ ...e, [group]: result === "conflict" ? SAVE.conflict : failedMessage }));
       return false;
     },
-    [saveProfile, savedMessage],
+    [saveProfile],
   );
 
   return { pending, busy, errors, toast, save };

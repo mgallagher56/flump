@@ -1,13 +1,19 @@
 import type { AccountListResponse } from "@flump/api-contract";
 import { dark, light } from "@flump/tokens/native";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { Button } from "../../components/Button/Button";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { useAccountWrites } from "../../data/accountWrites";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { taxRecord } from "../../features/tax/selfAssessmentTestData";
+import { FocusedScreen } from "../../navigation/screenFocus";
 import { ShellContext } from "../../navigation/shell";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { styleOf } from "../../testing/pageLayout";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
@@ -698,5 +704,92 @@ describe("Mortgage", () => {
       await layOutScreen("mortgage", 1376);
       expect(viewStyle(screen.getByTestId("mortgage-prompt").props.style).maxWidth).toBe(720);
     });
+  });
+});
+
+/** Whether the Mortgage page is in front, as the navigator would say (`FocusedScreen`). */
+const mockFocus = { value: true };
+jest.mock("expo-router", () => ({
+  ...jest.requireActual<typeof import("expo-router")>("expo-router"),
+  useIsFocused: () => mockFocus.value,
+}));
+
+/** The edit form's save (a page of its own, on top of Mortgage), standing in beside the page. */
+function EditFormSave({ id, updatedAt }: { id: string; updatedAt?: string }) {
+  const writes = useAccountWrites();
+  return (
+    <Button
+      label="Save from the edit form"
+      onPress={() => void writes.update(id, { interestRate: 4.2 }, updatedAt)}
+    />
+  );
+}
+
+describe("Mortgage after an edit kept on this phone (review 16 December 2026)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockFocus.value = true;
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("says the edit was kept once the edit form goes back to it, and not on a later visit", async () => {
+    const h = ownerHousehold();
+    const id = h.idOf("Residential mortgage");
+    // The network is up; only the save finds Flump out of reach.
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => fail("unavailable") }));
+    const phone = memoryOutboxDevice();
+    const queryClient = testQueryClient();
+    const tree = (page: boolean) =>
+      withApi(
+        <ThemeProvider scheme="light">
+          <OutboxProvider
+            device={phone.device}
+            api={api.client}
+            queryClient={queryClient}
+            offline={false}
+          >
+            {page ? (
+              <FocusedScreen>
+                <Mortgage
+                  onSignOut={jest.fn()}
+                  onAddMortgage={jest.fn()}
+                  onEditMortgage={jest.fn()}
+                  onOpenAccounts={jest.fn()}
+                  onOpenOverpayOrSave={jest.fn()}
+                  onOpenEstimates={jest.fn()}
+                  marketingOrigin="https://m.test.invalid"
+                  links={LINKS}
+                  now={NOW}
+                />
+              </FocusedScreen>
+            ) : null}
+            <EditFormSave id={id} />
+          </OutboxProvider>
+        </ThemeProvider>,
+        api.client,
+        queryClient,
+      ).ui;
+    const view = await render(tree(true));
+    await settle();
+    expect(screen.getByTestId("mortgage")).toBeOnTheScreen();
+    // The edit form covers the page while it saves: nothing is said under it.
+    mockFocus.value = false;
+    await view.rerender(tree(true));
+    await fireEvent.press(screen.getByRole("button", { name: "Save from the edit form" }));
+    await settle();
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.queryByTestId("mortgage-kept")).toBeNull();
+    // Back on Mortgage: said there, once.
+    mockFocus.value = true;
+    await view.rerender(tree(true));
+    await settle();
+    expect(screen.getByTestId("mortgage-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
+    await view.rerender(tree(false));
+    await view.rerender(tree(true));
+    await settle();
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.queryByTestId("mortgage-kept")).toBeNull();
   });
 });

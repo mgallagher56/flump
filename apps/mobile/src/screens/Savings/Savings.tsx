@@ -29,6 +29,7 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   acrossAccounts,
@@ -46,6 +47,7 @@ import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/account
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
+import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
 import { goalItem, goalPounds, useSavingsGoals } from "../../features/savings/useSavingsGoals";
@@ -93,6 +95,8 @@ export function Savings({
   const { refreshAll } = useCheckInQueries();
   const refreshGoals = useRefreshAccountGoals();
   const skeleton = useDelayedLoading(data.status === "loading");
+  // An edit made from here and kept on this phone is said once back here.
+  const kept = useKeptAccountNotice();
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -116,6 +120,7 @@ export function Savings({
     >
       {/* The title is the header's page title. With no accounts the empty state explains. */}
       {hasAccounts ? <Text color="secondary">{SAVINGS.description}</Text> : null}
+      {kept ? <Toast key={kept.count} message={kept.message} testID="savings-kept" /> : null}
       <Body
         data={data}
         skeleton={skeleton}

@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useOpenTab } from "../../../src/navigation/openTab";
+import { FocusedScreen } from "../../../src/navigation/screenFocus";
 import { useShell } from "../../../src/navigation/shell";
 import { OPENER_PARAM, sharedPageOpener } from "../../../src/navigation/sidebarNav";
 import { AccountDetail } from "../../../src/screens/AccountDetail/AccountDetail";
@@ -19,27 +20,29 @@ export default function AccountDetailRoute() {
   // The edit form belongs to the page that opened this one, as this page does (`sidebarPlace`).
   const from = sharedPageOpener(opener);
   return (
-    <OfflineReading>
-      <AccountDetail
-        id={id}
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        // Web's owner page: the app's Mortgage and Cards and loans screens (E12 S11).
-        onOpenOwnerPage={(page) =>
-          router.push({
-            pathname: "/page/[key]",
-            params: { key: page === "debts" ? "debt" : "mortgage" },
-          })
-        }
-        onBackToAccounts={() => openTab("/accounts")}
-        onEdit={() =>
-          router.push({
-            pathname: "/accounts/[id]/edit",
-            params: from ? { id, [OPENER_PARAM]: from } : { id },
-          })
-        }
-        header={(title) => <Stack.Screen options={{ title }} />}
-      />
-    </OfflineReading>
+    <FocusedScreen>
+      <OfflineReading>
+        <AccountDetail
+          id={id}
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          // Web's owner page: the app's Mortgage and Cards and loans screens (E12 S11).
+          onOpenOwnerPage={(page) =>
+            router.push({
+              pathname: "/page/[key]",
+              params: { key: page === "debts" ? "debt" : "mortgage" },
+            })
+          }
+          onBackToAccounts={() => openTab("/accounts")}
+          onEdit={() =>
+            router.push({
+              pathname: "/accounts/[id]/edit",
+              params: from ? { id, [OPENER_PARAM]: from } : { id },
+            })
+          }
+          header={(title) => <Stack.Screen options={{ title }} />}
+        />
+      </OfflineReading>
+    </FocusedScreen>
   );
 }

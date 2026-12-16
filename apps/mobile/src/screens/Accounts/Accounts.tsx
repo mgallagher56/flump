@@ -20,6 +20,7 @@ import type { AccountRow as Row } from "../../features/accounts/accountsModel";
 import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTiles";
 import { useAccountsList } from "../../features/accounts/useAccountsData";
 import type { AccountsListState } from "../../features/accounts/useAccountsData";
+import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useAmountsHidden, useHideAmountsHere } from "../../theme/hideAmounts";
@@ -72,6 +73,9 @@ export function Accounts({
 }: AccountsProps) {
   const { state, refresh } = useAccountsList(now);
   const amounts = useHideAmountsHere();
+  // A change made from here (an estimate's mortgage link, an edit) and kept on this phone is said
+  // once back here.
+  const kept = useKeptAccountNotice();
   if (state.status === "error" && state.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -89,6 +93,7 @@ export function Accounts({
     <HideAmountsContext.Provider value={amounts}>
       <Screen edges={TAB_EDGES} testID="accounts" onRefresh={refresh}>
         <Toast message={notice} testID="accounts-notice" />
+        {kept ? <Toast key={kept.count} message={kept.message} testID="accounts-kept" /> : null}
         <Body
           state={state}
           onOpenAccount={onOpenAccount}

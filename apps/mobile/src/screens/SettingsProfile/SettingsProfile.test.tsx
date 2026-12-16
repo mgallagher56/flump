@@ -282,6 +282,35 @@ describe("SettingsProfile", () => {
     ]);
   });
 
+  it("online when Flump cannot be reached (device check, 16 December 2026): a new name is kept here, and the toast says so, never Saved", async () => {
+    const h = household(OWNER);
+    const patch = jest.fn(() => fail("unavailable"));
+    const api = fakeApi(routes(h, { "PATCH /user-profile": patch }));
+    const phone = memoryOutboxDevice();
+    const queryClient = testQueryClient();
+    // The network is up: the page is online, and only the save finds Flump out of reach.
+    const { ui } = withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={false}
+      >
+        <SettingsProfile {...props({ offline: false })} />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    );
+    await render(ui);
+    await settle();
+    await fireEvent.changeText(screen.getByTestId("settings-firstName"), "Robin");
+    await fireEvent(screen.getByTestId("settings-firstName"), "blur");
+    await settle();
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("settings-saved")).toHaveTextContent(OFFLINE_EDITS.kept);
+  });
+
   it("with no profile yet, the way to set up", async () => {
     const h = household(OWNER);
     await profilePage(fakeApi(routes(h, { "GET /user-profile": () => undefined })));

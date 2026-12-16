@@ -25,6 +25,7 @@ import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import { ACCOUNT_FORM, saveFailedMessage } from "../../copy/accountForms";
 import {
   ACCOUNT,
@@ -52,6 +53,7 @@ import type { AccountDetail as Detail } from "../../features/accounts/accountsMo
 import { HISTORY_TILE } from "../../features/accounts/accountTiles";
 import { useAccountDetail } from "../../features/accounts/useAccountsData";
 import type { AccountDetailState } from "../../features/accounts/useAccountsData";
+import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { goalItem, useSavingsGoals } from "../../features/savings/useSavingsGoals";
 import { ShellContext } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -223,6 +225,9 @@ function Loaded({
   const shellOffline = useContext(ShellContext)?.offline ?? false;
   const offline = shellOffline && !keepsEdits;
   const notSent = useWaitingRows().has(account.id);
+  // A change from this phone (quick update or edit form) was kept here, not sent: said once, on
+  // this visit, whatever the network, while it still waits ("Not sent yet" stays after).
+  const kept = useKeptAccountNotice(account.id);
   // The saved figure as the edit form's field shows it: a debt as the positive amount owed.
   const savedShown = accountBalanceShown(account.type, account.balance);
   const wholeOf = owed ? "amount owed" : "balance";
@@ -271,6 +276,9 @@ function Loaded({
           {OFFLINE_EDITS.notSent}
         </Text>
       ) : null}
+      {kept && notSent ? (
+        <Toast key={kept.count} message={kept.message} testID="account-kept" />
+      ) : null}
       {/* Offline it offers no way in; left open when the connection drops, it keeps what was typed. */}
       <QuickBalanceUpdate
         offline={offline}
@@ -287,7 +295,8 @@ function Loaded({
           // Stored as minus the amount owed for a debt, as the edit form sends it.
           const balance = Number(accountBalanceStored(account.type, String(shown)));
           const result = await writes.update(account.id, { balance }, account.updatedAt);
-          if (result.status === "saved") {
+          // Kept on this phone closes it too; the page says it is kept (`keptHere`).
+          if (result.status === "saved" || result.status === "kept") {
             return null;
           }
           if (result.status === "conflict") {

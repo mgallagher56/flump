@@ -25,10 +25,11 @@ import { formatWholePounds } from "../Money/Money";
 import { PercentInput } from "../PercentInput/PercentInput";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
+import { Toast } from "../Toast/Toast";
 import { createStyles } from "./PensionDetails.styles";
 
 /** What a save came to: the profile save's own answer (`useSaveProfile`). */
-type PensionDetailsSaveResult = "saved" | "failed" | "conflict";
+type PensionDetailsSaveResult = "saved" | "kept" | "failed" | "conflict";
 
 export interface PensionDetailsProps {
   hasSalary: boolean;
@@ -166,7 +167,7 @@ function DetailsForm({
       methodChanged,
     });
     setSaving(false);
-    if (result === "saved") {
+    if (result === "saved" || result === "kept") {
       onEditingChange(false);
       return;
     }
@@ -314,6 +315,16 @@ export function PensionDetails({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // After an edit (saved or cancelled) the drawer comes back open, where the person left it.
   const [reopen, setReopen] = useState(false);
+  // The last save was kept on this phone (offline, or Flump could not be reached): said under the
+  // facts once the form closes, whatever the network.
+  const [keptHere, setKeptHere] = useState(false);
+  const save = onSave
+    ? async (values: PensionDetailsSaveValues) => {
+        const result = await onSave(values);
+        setKeptHere(result === "kept");
+        return result;
+      }
+    : undefined;
   // The saved rates apply to the whole salary; without one the pounds are not known.
   const basis = { annualSalary: hasSalary ? annualSalary : null };
   const rateText = (percent: number | null): string =>
@@ -332,7 +343,7 @@ export function PensionDetails({
         ? DETAILS.methodSacrificeNi
         : DETAILS.methodSacrifice
       : DETAILS.methodNone;
-  const isEditing = editing && onSave !== undefined;
+  const isEditing = editing && save !== undefined;
 
   return (
     <View style={styles.base} testID={testID}>
@@ -347,9 +358,13 @@ export function PensionDetails({
           </Text>
         </View>
       </View>
+      <Toast
+        message={keptHere && !isEditing ? OFFLINE_EDITS.kept : null}
+        testID={`${testID}-kept`}
+      />
       <Card variant="glass">
         {children}
-        {isEditing && onSave ? (
+        {isEditing && save ? (
           <DetailsForm
             annualSalary={annualSalary}
             employeePercent={employeePercent}
@@ -357,7 +372,7 @@ export function PensionDetails({
             isSalarySacrifice={isSalarySacrifice}
             isSalarySacrificeEmployerNi={isSalarySacrificeEmployerNi}
             onEditingChange={onEditingChange}
-            onSave={onSave}
+            onSave={save}
             checkSalary={checkSalary}
             savesLater={savesLater}
             testID={testID}
@@ -411,6 +426,7 @@ export function PensionDetails({
                   testID={`${testID}-edit`}
                   onPress={() => {
                     setReopen(true);
+                    setKeptHere(false);
                     onEditingChange(true);
                   }}
                 />

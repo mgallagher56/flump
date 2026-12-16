@@ -881,4 +881,31 @@ describe("CheckIn kept on this phone (11 December 2026)", () => {
       rows?.find((r) => r.accountId === h.idOf("Current account") && r.month === 11)?.value,
     ).toBe(1250.4);
   });
+
+  it("online when Flump cannot be reached (device check, 16 December 2026): the answer is kept and the toast says so", async () => {
+    const h = household();
+    const api = fakeApi({ ...routes(h), [PUT]: () => fail("unavailable") });
+    const phone = await openKeeping(api, { offline: false });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("check-in-input"), "1250.40");
+    await user.press(screen.getByTestId("check-in-update"));
+    expect(await screen.findByText("Account 2 of 6")).toBeOnTheScreen();
+    expect(phone.saved()).toHaveLength(1);
+    // The network is up, so the shell is online: the words follow the save, kept on this phone.
+    expect(screen.getByTestId("check-in-saved-here")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(screen.queryByTestId("check-in-later")).toBeNull();
+  });
+
+  it("online when Flump cannot be reached: Finish is kept, and the summary says the answers wait here", async () => {
+    // Every account already has November's figure, but the month is not finished: Finish shows.
+    const h = household(SEEDS.map((s) => ({ ...s, nov: s.balance })));
+    const api = fakeApi({ ...routes(h), [PUT]: () => fail("unavailable") });
+    const phone = await openKeeping(api, { offline: false });
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("check-in-finish"));
+    expect(await screen.findByTestId("check-in-done-waiting")).toHaveTextContent(
+      OFFLINE_EDITS.checkInWaiting,
+    );
+    expect(phone.saved()).toHaveLength(1);
+  });
 });

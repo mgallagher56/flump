@@ -364,8 +364,11 @@ function Ready({
     setSaveSuccess(null);
     try {
       const result = await savePlan(body, seededUpdatedAt);
-      if (result === "saved") {
-        setSaveSuccess(savesLater ? OFFLINE_EDITS.kept : RETIREMENT_PLAN_SAVED);
+      // What happened to this save (kept here, or sent), whatever the network.
+      if (result === "kept") {
+        setSaveSuccess(OFFLINE_EDITS.kept);
+      } else if (result === "saved") {
+        setSaveSuccess(RETIREMENT_PLAN_SAVED);
       } else if (result === "conflict") {
         setSaveError(PLAN_DETAILS.conflict);
         // Re-seed the form from the freshly fetched plan after a 412.

@@ -1,6 +1,7 @@
 import { etagFor } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
+import { EDITOR } from "../../copy/budget";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { QueuedEdit } from "../../data/outbox";
@@ -1611,6 +1612,53 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
       base: { amount: 950 },
     });
     expect(kept?.body).toMatchObject({ amount: 1000 });
+  });
+
+  it("online when Flump cannot be reached (device check, 16 December 2026): the change is kept and the toast says so, never Saved", async () => {
+    const h = renterHousehold();
+    const rent = h.budgetEntries.find((r) => r.name === "Rent");
+    if (!rent) {
+      throw new Error("no rent");
+    }
+    const api = fakeApi(
+      routes(h, { [`PATCH /budget-entries/${rent.id}`]: () => fail("unavailable") }),
+    );
+    const phone = memoryOutboxDevice();
+    const queryClient = testQueryClient();
+    // The network is up: the shell is online, and only the save finds Flump out of reach.
+    const { ui } = withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={false}
+      >
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+        />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    );
+    await render(ui);
+    await settle();
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Rent, £950 a month/);
+    const amount = screen.getByLabelText(/^Amount/);
+    const u = user();
+    await u.clear(amount);
+    await u.type(amount, "1000");
+    await u.press(screen.getByRole("button", { name: "Save" }));
+    await settle();
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("budget-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(screen.queryByText(EDITOR.saved)).toBeNull();
   });
 
   it("an entry added offline can be deleted offline, and leaves nothing to send", async () => {

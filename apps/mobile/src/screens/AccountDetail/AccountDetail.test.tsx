@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { AccountGoalDto } from "@flump/api-contract";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo, Linking } from "react-native";
+import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
+import { OFFLINE_EDITS } from "../../copy/offline";
+import { useAccountWrites } from "../../data/accountWrites";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { QueuedEdit } from "../../data/outbox";
 import { OutboxProvider } from "../../data/OutboxProvider";
@@ -717,5 +720,124 @@ describe("AccountDetail with a balance update kept on this phone (device re-chec
     expect(await screen.findByLabelText("Current balance, £1,500")).toBeOnTheScreen();
     expect(screen.queryByText(/As of November/)).toBeNull();
     expect(screen.getByTestId("account-not-sent")).toBeOnTheScreen();
+  });
+});
+
+/** The edit form's save (a page of its own), standing in beside the account's page. */
+function EditFormSave({ id, updatedAt }: { id: string; updatedAt: string }) {
+  const writes = useAccountWrites();
+  return (
+    <Button
+      label="Save from the edit form"
+      onPress={() => void writes.update(id, { name: "Bills account" }, updatedAt)}
+    />
+  );
+}
+
+/** The account's page online, on a phone that keeps changes, beside the edit form's save. */
+async function unreachable(id: string, api: ReturnType<typeof fakeApi>) {
+  const phone = memoryOutboxDevice();
+  const queryClient = testQueryClient();
+  const sections = memorySectionOpenStore();
+  // The network is up: the page is online, and only the save finds Flump out of reach. `page`
+  // false is the person gone elsewhere in the app, the same session and phone kept.
+  const tree = (page: boolean) =>
+    withApi(
+      <SectionOpenProvider store={sections}>
+        <OutboxProvider
+          device={phone.device}
+          api={api.client}
+          queryClient={queryClient}
+          offline={false}
+        >
+          {page ? (
+            <AccountDetail
+              id={id}
+              onSignOut={jest.fn()}
+              onBackToAccounts={jest.fn()}
+              onEdit={jest.fn()}
+              onOpenOwnerPage={jest.fn()}
+              marketingOrigin="https://m.test.invalid"
+              header={(title) => <Text testID="header-title">{title}</Text>}
+              now={NOW}
+            />
+          ) : null}
+          <EditFormSave id={id} updatedAt={NOW().toISOString()} />
+        </OutboxProvider>
+      </SectionOpenProvider>,
+      api.client,
+      queryClient,
+    ).ui;
+  const view = await render(tree(true));
+  await settle();
+  const showPage = async (page: boolean) => {
+    await view.rerender(tree(page));
+    await settle();
+  };
+  return { phone, showPage };
+}
+
+describe("AccountDetail online when Flump cannot be reached (device check, 16 December 2026)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("a quick update is kept here, and the page says so", async () => {
+    const h = household();
+    const id = h.idOf("Mortgage");
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => fail("unavailable") }));
+    const { phone } = await unreachable(id, api);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(await screen.findByRole("button", { name: "Update amount owed" }));
+    await user.clear(screen.getByTestId("quick-balance-value"));
+    await user.type(screen.getByTestId("quick-balance-value"), "184000");
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.queryByTestId("quick-balance-form")).toBeNull();
+    expect(screen.getByTestId("account-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
+  });
+
+  it("a change from the edit form is kept here, and the account's page says so once back", async () => {
+    const h = household();
+    const id = h.idOf("Mortgage");
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => fail("server", 502) }));
+    const { phone, showPage } = await unreachable(id, api);
+    expect(screen.getByRole("button", { name: "Update amount owed" })).toBeOnTheScreen();
+    expect(screen.queryByTestId("account-kept")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Save from the edit form" }));
+    await settle();
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("account-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
+    // Said once: a later visit in the same session, the change still waiting, shows Not sent yet
+    // alone.
+    await showPage(false);
+    await showPage(true);
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("account-not-sent")).toBeOnTheScreen();
+    expect(screen.queryByTestId("account-kept")).toBeNull();
+  });
+
+  it("a second kept change is announced again", async () => {
+    // Counted from here: the tests before this one announce through the same mock.
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    announce.mockClear();
+    const h = household();
+    const id = h.idOf("Mortgage");
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => fail("unavailable") }));
+    await unreachable(id, api);
+    const kept = () => announce.mock.calls.filter(([text]) => text === OFFLINE_EDITS.kept);
+    await fireEvent.press(screen.getByRole("button", { name: "Save from the edit form" }));
+    await settle();
+    expect(kept()).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Save from the edit form" }));
+    await settle();
+    expect(screen.getByTestId("account-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(kept()).toHaveLength(2);
   });
 });

@@ -39,7 +39,7 @@ export interface BudgetSetupWizardProps {
   onAddEntry: (
     entry: WizardCommonEntryTemplate,
     key: string,
-  ) => Promise<"saved" | "conflict" | "failed">;
+  ) => Promise<"saved" | "kept" | "conflict" | "failed">;
   /** The common items are in, or the person went on without them: open the editor for amounts. */
   onComplete: () => void;
   onCancel: () => void;
@@ -115,7 +115,8 @@ export function BudgetSetupWizard({
       for (const item of missing) {
         const payload = buildWizardCommonEntryPayload(item, housingPayment, entries);
         const result = await onAddEntry(payload, keyFor(item.entry.name));
-        if (result !== "saved") {
+        // Kept on the phone (Flump could not be reached) counts as added: it shows and is sent later.
+        if (result !== "saved" && result !== "kept") {
           setError(WIZARD.addFailed);
           return;
         }

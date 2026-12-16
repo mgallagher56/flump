@@ -89,7 +89,8 @@ describe("useBudgetWrites when Flump cannot be reached", () => {
     await act(async () => {
       result = await writes.add(SWIMMING, KEY);
     });
-    expect(result).toBe("saved");
+    // Kept on the phone, never "saved": the screen says kept, with the network up too.
+    expect(result).toBe("kept");
     const [kept] = phone.saved();
     expect(kept).toMatchObject({
       kind: "budget.add",
@@ -117,7 +118,7 @@ describe("useBudgetWrites when Flump cannot be reached", () => {
     await act(async () => {
       result = await writes.update(ROW_ID, { amount: 40 });
     });
-    expect(result).toBe("saved");
+    expect(result).toBe("kept");
     expect(phone.saved()).toEqual([
       expect.objectContaining({
         kind: "budget.update",

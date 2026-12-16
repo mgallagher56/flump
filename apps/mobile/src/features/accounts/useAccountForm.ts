@@ -369,6 +369,13 @@ export function useAccountForm({
               request.body,
               `${requestKey}:${form.type === "Mortgage" ? "mortgage" : "account"}`,
             );
+    if (result.status === "kept") {
+      // Kept on this phone to send later (offline, or Flump could not be reached, the network up
+      // or not): the page the form goes back to says so (`useKeptAccountNotice`), never "sent".
+      setBusy(null);
+      onSaved();
+      return;
+    }
     if (result.status !== "saved") {
       setBusy(null);
       fail(result);
@@ -380,7 +387,12 @@ export function useAccountForm({
     if (!editing && link && form.type === "Property" && result.id) {
       const linked = await writes.update(link.id, { linkedAccountId: result.id }, link.updatedAt);
       setBusy(null);
-      onSaved(linked.status === "saved" ? undefined : ACCOUNT_FORM.mortgageNotLinked);
+      // A link kept on this phone to send later is linked once it is sent.
+      onSaved(
+        linked.status === "saved" || linked.status === "kept"
+          ? undefined
+          : ACCOUNT_FORM.mortgageNotLinked,
+      );
       return;
     }
     setBusy(null);

@@ -42,6 +42,60 @@ export interface OutboxContextValue {
   outbox: Outbox;
   /** The session cannot reach Flump now: a save is kept to send later. */
   offline: boolean;
+  /** The accounts whose change was kept here and not yet said so (`useKeptAccountNotice`). */
+  keptNotices: KeptNotices;
+}
+
+/**
+ * The accounts whose latest change from this phone was kept here to send later (offline, or Flump
+ * could not be reached), not yet said so to the person. Owned by the provider beside the outbox:
+ * a notice goes once a page shows it, once its change is with Flump or thrown away, and with the
+ * wipe at sign-out, so none is left for a later visit or the next person.
+ */
+interface KeptNotices {
+  /** A change to account `id` was kept here. */
+  note(id: string): void;
+  /** Takes the notices `matches` picks: true when there was one to show. */
+  take(matches: (id: string) => boolean): boolean;
+  subscribe(listener: () => void): () => void;
+}
+
+function createKeptNotices() {
+  const ids = new Set<string>();
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+  return {
+    note(id: string) {
+      ids.add(id);
+      notify();
+    },
+    take(matches: (id: string) => boolean) {
+      const taken = [...ids].filter(matches);
+      for (const id of taken) {
+        ids.delete(id);
+      }
+      return taken.length > 0;
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    /** Forgets every notice whose change no longer waits: sent, thrown away, or wiped. */
+    keepWaiting(waiting: ReadonlySet<string>) {
+      // Deleting the entry being visited is safe in a Set's own loop.
+      for (const id of ids) {
+        if (!waiting.has(id)) {
+          ids.delete(id);
+        }
+      }
+    },
+  };
 }
 
 const OutboxContext = createContext<OutboxContextValue | null>(null);
@@ -75,6 +129,17 @@ export function OutboxProvider({
         })
       : null,
   );
+  const [keptNotices] = useState(createKeptNotices);
+
+  // A kept notice lasts only while its change waits here: sent, thrown away or wiped, it goes.
+  useEffect(() => {
+    if (!outbox) {
+      return;
+    }
+    return outbox.subscribe(({ edits }) =>
+      keptNotices.keepWaiting(new Set(edits.map((edit) => edit.target))),
+    );
+  }, [outbox, keptNotices]);
 
   // The client of the moment: the session may make a new one after the outbox was made.
   useEffect(() => {
@@ -189,7 +254,10 @@ export function OutboxProvider({
     return () => sub.remove();
   }, [outbox, offline]);
 
-  const value = useMemo(() => (outbox ? { outbox, offline } : null), [outbox, offline]);
+  const value = useMemo(
+    () => (outbox ? { outbox, offline, keptNotices } : null),
+    [outbox, offline, keptNotices],
+  );
   return <OutboxContext.Provider value={value}>{children}</OutboxContext.Provider>;
 }
 
