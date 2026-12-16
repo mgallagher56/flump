@@ -48,7 +48,7 @@ const GENERIC: Copy = {
 };
 
 /** A page in an area that is not open to the person yet. */
-export const comingSoonCopy = (area: string): Copy => ({
+const comingSoonCopy = (area: string): Copy => ({
   heading: `${area} is coming soon`,
   body: "We are opening Flump one area at a time, so each one is checked properly before it opens. This one is not open to you yet. Your other pages work as normal.",
 });
