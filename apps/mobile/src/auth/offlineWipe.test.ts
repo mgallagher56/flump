@@ -73,6 +73,8 @@ const ANSWERS: Record<keyof typeof CACHED_READS, unknown> = {
   budgetEntries: h.budgetEntries,
   // As the app holds it: the plan's answer without the person's id (`AppRetirementPlan`).
   retirementPlan: AppRetirementPlan.parse(retirementPlanDto(h.profile.userId, OWNER_PLAN)),
+  // The rollout flags as the backend answers them: two areas open.
+  features: { features: ["pay", "budget"] },
   // As the app holds it: one entry, its missing fields read as none (`AppWorkLogEntryList`).
   workLogs: [
     {

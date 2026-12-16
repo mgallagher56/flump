@@ -1,5 +1,5 @@
 import { placeQuickAction, QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "@flump/api-contract";
-import type { QuickActionKey } from "@flump/api-contract";
+import type { FeatureKey, QuickActionKey } from "@flump/api-contract";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { QUICK_ACTIONS } from "../../copy/settings";
@@ -24,6 +24,8 @@ export interface QuickActionsSettingProps {
   quickActions: ReadonlyArray<string> | null;
   /** The pages switched on (the profile's `enabledPages`). */
   enabledPages: ReadonlyArray<string> | null | undefined;
+  /** The rollout flags: an option whose area is not open yet is left out. Null: all open. */
+  features?: ReadonlyArray<FeatureKey> | null;
   /** The profile's main work is self-employed (one way Log work is offered). */
   selfEmployed?: boolean;
   /** A save is running: pickers and the reset button ignore presses until it ends. */
@@ -43,6 +45,7 @@ export interface QuickActionsSettingProps {
 export function QuickActionsSetting({
   quickActions,
   enabledPages,
+  features = null,
   selfEmployed = false,
   busy = false,
   disabled = false,
@@ -51,7 +54,8 @@ export function QuickActionsSetting({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const pick = quickActionsPickOf(quickActions);
-  const isOn = (key: QuickActionKey) => isQuickActionAvailable(enabledPages, key, { selfEmployed });
+  const isOn = (key: QuickActionKey) =>
+    isQuickActionAvailable(enabledPages, key, { selfEmployed, features });
   // As the phone tabs: Log work is offered only to people who work for themselves (or kept if
   // already picked); every other action is offered, marked when its page is switched off.
   const options: Array<{ value: SlotValue; label: string }> = [

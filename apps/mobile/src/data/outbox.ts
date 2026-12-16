@@ -37,7 +37,7 @@
  *   values, so a later value never goes ahead of an edit made before it.
  * - Nothing here logs, and the file holds only what the person typed and the values it replaced.
  */
-import { BACKEND_ERROR_KINDS, BackendError } from "@flump/api-client";
+import { BACKEND_ERROR_KINDS, BackendError, isAreaClosed } from "@flump/api-client";
 import type { ApiClient, BackendErrorKind } from "@flump/api-client";
 import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
@@ -561,6 +561,11 @@ function failureOf(
   }
   if (error.status === 412) {
     return "conflict";
+  }
+  // The area is not open to this person (rollout flags): the row is still there, so the change
+  // waits and goes once the area opens, never dropped as gone.
+  if (isAreaClosed(error)) {
+    return "offline";
   }
   if (error.status === 404) {
     return "gone";

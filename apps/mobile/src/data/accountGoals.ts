@@ -8,7 +8,7 @@
  * cached list; a 412 reads it again. Goals are not sealed for offline reading: their labels are
  * names the backend encrypts, so they stay off the device.
  */
-import { BackendError } from "@flump/api-client";
+import { BackendError, isAreaClosed } from "@flump/api-client";
 import type { ApiClient, BackendErrorKind } from "@flump/api-client";
 import {
   AccountGoalDto,
@@ -202,7 +202,7 @@ export function useAccountGoalWrites(): AccountGoalWrites {
         await setRows((rows) => rows.map((row) => (row.id === id ? saved : row)));
         return { status: "saved" } as const;
       } catch (error) {
-        if (error instanceof BackendError && error.status === 404) {
+        if (error instanceof BackendError && error.status === 404 && !isAreaClosed(error)) {
           // Removed somewhere else: it leaves the list, and the sheet says so.
           await setRows((rows) => rows.filter((row) => row.id !== id));
           return { status: "gone" } as const;
@@ -226,7 +226,7 @@ export function useAccountGoalWrites(): AccountGoalWrites {
         });
       } catch (error) {
         // The goal stays: the server still has it. One already gone is gone.
-        if (!(error instanceof BackendError && error.status === 404)) {
+        if (!(error instanceof BackendError && error.status === 404) || isAreaClosed(error)) {
           return failure(error);
         }
       }

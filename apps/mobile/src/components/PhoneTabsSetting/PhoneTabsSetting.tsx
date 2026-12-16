@@ -1,5 +1,5 @@
 import { PHONE_TAB_KEYS } from "@flump/api-contract";
-import type { PhoneTabKey } from "@flump/api-contract";
+import type { FeatureKey, PhoneTabKey } from "@flump/api-contract";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { PHONE_TABS } from "../../copy/settings";
@@ -20,6 +20,8 @@ export interface PhoneTabsSettingProps {
   phoneTabs: ReadonlyArray<string> | null;
   /** The pages switched on (the profile's `enabledPages`). */
   enabledPages: ReadonlyArray<string> | null | undefined;
+  /** The rollout flags: an option whose area is not open yet is left out. Null: all open. */
+  features?: ReadonlyArray<FeatureKey> | null;
   /** The profile's main work is self-employed (one way Work log and invoicing is offered). */
   selfEmployed?: boolean;
   /** A save is running: pickers and the reset button ignore presses until it ends. */
@@ -39,6 +41,7 @@ export interface PhoneTabsSettingProps {
 export function PhoneTabsSetting({
   phoneTabs,
   enabledPages,
+  features = null,
   selfEmployed = false,
   busy = false,
   disabled = false,
@@ -47,7 +50,8 @@ export function PhoneTabsSetting({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const pick = pickOf(phoneTabs);
-  const isOn = (key: PhoneTabKey) => isPhoneTabEnabled(enabledPages, key, { selfEmployed });
+  const isOn = (key: PhoneTabKey) =>
+    isPhoneTabEnabled(enabledPages, key, { selfEmployed, features });
   // As web: Work log is offered only to people who work for themselves (or kept if already
   // picked); every other page is offered, marked when switched off.
   const options = PHONE_TAB_KEYS.filter(

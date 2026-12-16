@@ -34,6 +34,7 @@
  */
 import { parseResponse } from "@flump/api-client";
 import type { ContractSchema } from "@flump/api-client";
+import { FeatureListResponse } from "@flump/api-contract";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { OWNER_UNAVAILABLE } from "../auth/tokenStore";
 import type { CacheOwner } from "../auth/tokenStore";
@@ -76,6 +77,9 @@ export const CACHED_READS = {
   // there (owner, 11 December 2026, overriding S23 ruling 6 for this list alone). The invoices and
   // the invoicing settings stay off the phone.
   workLogs: { key: queryKeys.workLogs(), schema: AppWorkLogEntryList, optional: true },
+  // The rollout flags: optional, so a phone that never saved them still restores the rest and shows
+  // every area the person chose (flags unknown), as when the read fails online.
+  features: { key: queryKeys.features(), schema: FeatureListResponse, optional: true },
 } satisfies Record<string, CachedRead>;
 
 /**

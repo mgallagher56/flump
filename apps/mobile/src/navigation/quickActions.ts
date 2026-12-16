@@ -3,12 +3,13 @@ import {
   QUICK_ACTION_LABELS,
   resolveQuickActions,
 } from "@flump/api-contract";
-import type { QuickActionKey } from "@flump/api-contract";
+import type { FeatureKey, QuickActionKey } from "@flump/api-contract";
 import { router } from "expo-router";
 import { useCallback } from "react";
+import type { RolloutFeatures } from "../data/features";
 import { profileEmploymentType } from "../data/profile";
 import { useOpenTab } from "./openTab";
-import { isPageEnabled, isSelfEmployedWorkVisible } from "./pageSwitches";
+import { isAreaOpen, isPageShown, isSelfEmployedWorkVisible } from "./pageSwitches";
 import type { MoreNavFacts, PageKey } from "./pageSwitches";
 import { OPENER_PARAM } from "./sidebarNav";
 import type { SharedPageOpener } from "./sidebarNav";
@@ -76,6 +77,11 @@ export const QUICK_ACTIONS_SETTINGS_FOCUS = "quick-actions";
  * use). Log work follows `isSelfEmployedWorkVisible`, as Work log and invoicing does in More. The
  * check-in is Accounts' own (web starts it there), so it goes with Accounts, as on web.
  */
+/** A quick action's own rollout area, beside its page's: the check-in has its own flag. */
+const QUICK_ACTION_AREA: Readonly<Partial<Record<QuickActionKey, FeatureKey>>> = {
+  checkIn: "checkIn",
+};
+
 const QUICK_ACTION_PAGE: Readonly<Record<QuickActionKey, PageKey | "selfEmployedWork">> = {
   addAccount: "accounts",
   addExpense: "budget",
@@ -93,9 +99,13 @@ export function isQuickActionAvailable(
   facts: MoreNavFacts = {},
 ): boolean {
   const page = QUICK_ACTION_PAGE[key];
+  const own = QUICK_ACTION_AREA[key];
+  if (own !== undefined && !isAreaOpen(facts, own)) {
+    return false;
+  }
   return page === "selfEmployedWork"
     ? isSelfEmployedWorkVisible(enabledPages, facts)
-    : isPageEnabled(enabledPages, page);
+    : isPageShown(enabledPages, page, facts);
 }
 
 /**
@@ -112,11 +122,14 @@ export function resolveMobileQuickActions(
       }
     | null
     | undefined,
+  features: RolloutFeatures = null,
 ): Array<QuickActionKey> {
   if (!profile) {
-    return resolveQuickActions(DEFAULT_QUICK_ACTIONS, (key) => isQuickActionAvailable(null, key));
+    return resolveQuickActions(DEFAULT_QUICK_ACTIONS, (key) =>
+      isQuickActionAvailable(null, key, { features }),
+    );
   }
-  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed" };
+  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed", features };
   return resolveQuickActions(profile.quickActions, (key) =>
     isQuickActionAvailable(profile.enabledPages, key, facts),
   );

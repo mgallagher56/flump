@@ -663,7 +663,7 @@ describe("the retirement plan, an optional read (S21 ruling 1)", () => {
     const optional = Object.entries(CACHED_READS)
       .filter(([, read]) => "optional" in read)
       .map(([name]) => name);
-    expect(optional).toEqual(["retirementPlan", "workLogs"]);
+    expect(optional).toEqual(["retirementPlan", "workLogs", "features"]);
   });
 
   it("an envelope without the plan still restores the five", async () => {

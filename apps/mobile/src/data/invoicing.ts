@@ -16,7 +16,7 @@
  * invoicing settings stay off the device (ruling 6), and their writes, like a work log delete,
  * need a connection.
  */
-import { BackendError, MAX_PAGES } from "@flump/api-client";
+import { BackendError, isAreaClosed, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractIssue, ContractParseResult } from "@flump/api-client";
 import {
   CreateInvoiceRequest,
@@ -463,7 +463,10 @@ const isConflict = (error: unknown) => error instanceof BackendError && error.st
 /** A definite "no": a state rule (409), a refused body (400) or a row that is gone (404). */
 const isRefusal = (error: unknown) =>
   error instanceof BackendError &&
-  (error.status === 409 || error.status === 400 || error.status === 404);
+  (error.status === 409 ||
+    error.status === 400 ||
+    // A closed area (rollout flags) is not a gone row: nothing about the change is wrong.
+    (error.status === 404 && !isAreaClosed(error)));
 /** A 409 on POST is the idempotency guard (same key still running), not a refusal. */
 const isBusyKey = (error: unknown) => error instanceof BackendError && error.status === 409;
 

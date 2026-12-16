@@ -590,6 +590,25 @@ describe("a row changed elsewhere (412): merged field by field", () => {
     expect(outbox.getState().edits[0]?.check).toEqual({ reason: "gone" });
   });
 
+  it("the area is not open to this person yet (rollout flags): the change waits, never dropped as gone", async () => {
+    const { api, outbox } = setup({
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": () =>
+        fail("not-found", 404, "feature_disabled"),
+    });
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+    const [edit] = outbox.getState().edits;
+    expect(edit?.body).toEqual({ amount: 40 });
+    expect(edit?.check).toBeUndefined();
+  });
+
   it("'mine' sends the phone's value over the saved one; 'theirs' drops that field and sends the rest", async () => {
     const mine = setup(refusedOnce(gym({ amount: 38, updatedAt: V2 })));
     await mine.outbox.update({

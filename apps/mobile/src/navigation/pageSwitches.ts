@@ -6,6 +6,7 @@
  * switchable pages and fails when they drift.
  */
 import { DEFAULT_PHONE_TABS } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import { MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
 
@@ -82,6 +83,9 @@ export type MoreEntry =
       readonly pageKey: string;
     };
 
+/** The area of More's always-on page, Take-home pay. */
+const ALWAYS_ON_AREA: FeatureKey = "pay";
+
 /** The default middle tab page keys (when `phoneTabs` is null or omitted). */
 const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(DEFAULT_PHONE_TABS);
 
@@ -89,6 +93,40 @@ const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(DEFAULT_PHONE_TABS);
 export interface MoreNavFacts {
   /** The profile's main work (`employmentType`) is self-employed. */
   readonly selfEmployed?: boolean;
+  /**
+   * The rollout flags: the areas open to this person (`GET /features`). Null or absent while not
+   * known, when every area counts as open, as on web.
+   */
+  readonly features?: ReadonlyArray<FeatureKey> | null;
+}
+
+/** The rollout area each switchable page belongs to (web's `PAGE_FEATURE`). */
+const PAGE_AREA: Readonly<Record<PageKey, FeatureKey>> = {
+  accounts: "accountsList",
+  budget: "budget",
+  debt: "debt",
+  savings: "savings",
+  pension: "pension",
+  retirement: "retirement",
+  mortgage: "mortgage",
+  tax: "selfAssessment",
+};
+
+/** Whether an area is open to this person. With the flags unknown, every area counts as open. */
+export function isAreaOpen(facts: MoreNavFacts, area: FeatureKey): boolean {
+  return !facts.features || facts.features.includes(area);
+}
+
+/**
+ * Whether a page shows: the person switched it on and its area is open (rollout flags). The
+ * person's choice is kept while the area is closed, so it comes back as it was when the area opens.
+ */
+export function isPageShown(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  key: PageKey,
+  facts: MoreNavFacts = {},
+): boolean {
+  return isPageEnabled(enabledPages, key) && isAreaOpen(facts, PAGE_AREA[key]);
 }
 
 /**
@@ -100,7 +138,10 @@ export function isSelfEmployedWorkVisible(
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts,
 ): boolean {
-  return Boolean(facts.selfEmployed) || isPageEnabled(enabledPages, "tax");
+  return (
+    isAreaOpen(facts, "workLog") &&
+    (Boolean(facts.selfEmployed) || isPageShown(enabledPages, "tax", facts))
+  );
 }
 
 /**
@@ -118,7 +159,9 @@ export function moreEntries(
     const pages: Array<MorePage> = group.pages.filter((page: MorePage) =>
       page.showWhen === "selfEmployedWork"
         ? isSelfEmployedWorkVisible(enabledPages, facts)
-        : page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key)),
+        : page.alwaysOn === true
+          ? isAreaOpen(facts, ALWAYS_ON_AREA)
+          : isPageKey(page.key) && isPageShown(enabledPages, page.key, facts),
     );
     if (pages.length === 0) {
       continue;
@@ -171,14 +214,25 @@ export function groupHolding(
   return group?.key ?? null;
 }
 
+/** The rollout area of each More footer tile that has one; Settings has none and always shows. */
+const FOOTER_AREA = new Map<string, FeatureKey>([
+  ["accounts", "accountsList"],
+  ["connectAi", "connectAi"],
+  ["tools", "calculators"],
+]);
+
 /**
  * More's footer tiles less any the tab bar already shows, as web's drawer footer leaves out a row
  * the phone bar shows: Accounts, when the person picked it as a tab.
  */
 export function moreFooterEntries(
   barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
+  facts: MoreNavFacts = {},
 ): ReadonlyArray<(typeof MORE_FOOTER)[number]> {
-  return MORE_FOOTER.filter((page) => !barPageKeys.has(page.key));
+  return MORE_FOOTER.filter((page) => {
+    const area = FOOTER_AREA.get(page.key);
+    return !barPageKeys.has(page.key) && (area === undefined || isAreaOpen(facts, area));
+  });
 }
 
 /**

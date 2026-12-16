@@ -1,3 +1,4 @@
+import type { FeatureKey } from "@flump/api-contract";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Card } from "../../components/Card/Card";
@@ -37,6 +38,8 @@ export interface MoreProps {
   barPageKeys?: ReadonlySet<string>;
   /** The profile's `employmentType`, gating self-employed items such as Work log and invoicing. */
   employmentType?: string | null;
+  /** The rollout flags: the areas open to this person, or null while not known (all open). */
+  features?: ReadonlyArray<FeatureKey> | null;
 }
 
 /** Web's drawer rows and tiles carry a 24 point stamp in the teal ink; Sign out's is neutral. */
@@ -62,15 +65,15 @@ export function More({
   enabledPages,
   barPageKeys,
   employmentType,
+  features = null,
 }: MoreProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tileBasis = FOOTER_TILE_MIN * Math.max(useTextScale(), 1);
   const version = appVersion();
   const trimmedName = profileName?.trim();
-  const entries = moreEntries(enabledPages, barPageKeys, {
-    selfEmployed: employmentType === "self-employed",
-  });
+  const facts = { selfEmployed: employmentType === "self-employed", features };
+  const entries = moreEntries(enabledPages, barPageKeys, facts);
   return (
     <Screen edges={["right", "left"]}>
       <View style={styles.page}>
@@ -145,7 +148,7 @@ export function More({
             {MORE_SETTINGS_HEADING}
           </Text>
           <View style={styles.grid} testID="more-footer-grid">
-            {moreFooterEntries(barPageKeys).map((page) => (
+            {moreFooterEntries(barPageKeys, facts).map((page) => (
               <Pressable
                 key={page.key}
                 accessibilityRole="link"
