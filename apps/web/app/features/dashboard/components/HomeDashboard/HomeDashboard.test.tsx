@@ -841,6 +841,27 @@ describe("HomeDashboard", () => {
     }
   });
 
+  it("a short budget shows the shortfall with no minus and the shortfall's working", () => {
+    // As Budget's hero (Marc, 16 Dec 2026): the label says it is short, so no minus says it again.
+    const { container } = renderDashboard({
+      ...withDebt,
+      budgetData: {
+        ...withDebt.budgetData,
+        monthlyExpenses: 4400,
+        monthlySurplus: -400,
+        surplusWorking: w("left over each month", -400),
+        shortfallWorking: w("short each month", 400),
+      },
+    });
+    expect(screen.getByText("Short each month")).toBeDefined();
+    const figure = container.querySelector('[data-figure="budget.surplus"]');
+    expect(figure?.textContent).toBe("£400");
+    expect(figure?.getAttribute("data-figure-sign")).toBe("-1");
+    expect(
+      screen.getByRole("button", { name: "How short each month is worked out" }),
+    ).toBeDefined();
+  });
+
   it("wires FigureWorking across hero, strip and section widgets", () => {
     renderDashboard({
       ...withDebt,
