@@ -619,6 +619,8 @@ describe("HomeDashboard", () => {
     const payload = mockUpdateProfile.mock.calls[0]?.[0];
     expect(Object.keys(payload)).toEqual(["dashboardWidgets"]);
     expect(payload.dashboardWidgets).not.toContain("debt");
+    // The mocked save still names "accounts" (an older pick): the new save leaves it out.
+    expect(payload.dashboardWidgets).not.toContain("accounts");
     fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByTestId("widget-card-debt")).toBeNull());
   });

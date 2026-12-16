@@ -467,9 +467,10 @@ function Ready({
               link={links.btlProperties}
               offline={offline}
               onOpenAccounts={onOpenAccounts}
-              // The mortgage's own form adds its property, linked and let (as "Add the property's
-              // value" does), unless the page cannot tell which property it is for.
-              onAddProperty={page.homeAmbiguous ? undefined : editChosen}
+              // Only while the mortgage is on no property: its own form then adds one, linked and
+              // let (as "Add the property's value" does). A mortgage already on a property (even
+              // one not marked as let) or with two candidates keeps Edit on Accounts.
+              onAddProperty={page.propertyChoice.status === "none" ? editChosen : undefined}
               today={today}
             />
           ) : null

@@ -1104,9 +1104,10 @@ const MortgageContainer: FC = () => {
       {isBtl ? (
         <BtlOverview
           properties={btlProperties}
-          // The edit form adds the property, linked and let, as "Add the property value" does,
-          // unless the page cannot tell which property the mortgage is for.
-          onAddProperty={homeFromAccounts ? undefined : startEditing}
+          // Only while the mortgage is on no property: its edit form then adds one, linked and
+          // let, as "Add the property value" does. A mortgage already on a property (even one
+          // not marked as let) or with two candidates keeps Edit on Accounts.
+          onAddProperty={page.propertyChoice.status === "none" ? startEditing : undefined}
           onManage={() => void navigate(ACCOUNTS_ROUTE)}
         />
       ) : null}

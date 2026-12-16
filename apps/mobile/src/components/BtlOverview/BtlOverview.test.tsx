@@ -66,7 +66,7 @@ describe("BtlOverview", () => {
     expect(onManage).not.toHaveBeenCalled();
   });
 
-  it("no property saved and no add (offline): Edit on Accounts stays", async () => {
+  it("no property saved and no add: Edit on Accounts stays", async () => {
     await draw(btlOverviewStates.noPropertiesNoAdd);
     expect(screen.getByRole("button", { name: "Edit on Accounts" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Add the property you let" })).toBeNull();

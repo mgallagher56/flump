@@ -19,9 +19,8 @@ export interface BtlOverviewProps {
   onManage: () => void;
   /**
    * With no rental property saved, adds it here instead (owner, 12 Dec 2026: an area adds its own
-   * accounts; Accounts is the shared data, not where an area sends people to add). Left out
-   * offline, or when the page cannot tell which property the mortgage is for: then "Edit on
-   * Accounts" stays.
+   * accounts; Accounts is the shared data, not where an area sends people to add). Left out when
+   * the mortgage is already on a property, or could be on two: then "Edit on Accounts" stays.
    */
   onAddProperty?: () => void;
   /** Defaults to "btl-overview". */

@@ -27,7 +27,7 @@ interface WidgetCardLink {
 }
 
 export interface WidgetCardProps {
-  /** The section, e.g. "accounts". Builds the ids and picks the section's colour. */
+  /** The section, e.g. "debt". Builds the ids and picks the section's colour. */
   id: DashboardWidgetKey;
   /** The section's name, shown as the card heading. */
   title: string;
