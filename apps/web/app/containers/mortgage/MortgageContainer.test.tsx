@@ -112,7 +112,10 @@ vi.mock("react-router", async () => {
     useNavigate: () => mockNavigate,
     useRevalidator: () => ({ revalidate: mockRevalidate, state: "idle" }),
     // The root loader's profile (audit slice 8): the same saved profile this page's loader has.
-    useRouteLoaderData: () => ({ userProfile: loaderData.userProfile }),
+    // The section intros are seen unless a test says otherwise (their own tests set introsSeen).
+    useRouteLoaderData: () => ({
+      userProfile: { introsSeen: ["mortgage", "landlord"], ...loaderData.userProfile },
+    }),
     useSearchParams: () => [searchParams, mockSetSearchParams],
   };
 });
@@ -131,6 +134,11 @@ const interestRateOf = (body: unknown): number | undefined =>
     : undefined;
 const patches = (fetchSpy: FetchSpy) =>
   fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH");
+/** The bodies of the profile saves, as sent. */
+const profileBodies = (fetchSpy: FetchSpy) =>
+  patches(fetchSpy)
+    .filter(([url]) => String(url).endsWith("/user-profile"))
+    .map(([, init]) => String(init?.body));
 const okFetch = () => vi.spyOn(globalThis, "fetch").mockImplementation(contractFetch());
 
 /** Radix tabs select on mouse down, not click. */
@@ -633,6 +641,52 @@ describe("<MortgageContainer />", () => {
       customRender(<MortgageContainer />);
       expect(screen.getByTestId("add-account-form").getAttribute("data-type")).toBe("Mortgage");
       expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the section intros", () => {
+    test("Property and mortgage first, then Landlord and buy to let while the page holds it", async () => {
+      const fetchSpy = okFetch();
+      loaderData = {
+        ...loaded(),
+        accounts: [...loaded().accounts, ...btlAccounts()],
+        userProfile: { introsSeen: [], enabledPages: ["accounts", "mortgage", "landlord"] },
+      };
+      customRender(<MortgageContainer />);
+      expect(
+        screen.getByRole("dialog", { name: "New to you: Property and mortgage" }),
+      ).toBeDefined();
+      fireEvent.click(screen.getByTestId("section-intro-close"));
+      await waitFor(() =>
+        expect(profileBodies(fetchSpy)).toEqual([JSON.stringify({ introsSeen: ["mortgage"] })]),
+      );
+      expect(
+        screen.getByRole("dialog", { name: "New to you: Landlord and buy to let" }),
+      ).toBeDefined();
+      fireEvent.click(screen.getByTestId("section-intro-close"));
+      await waitFor(() =>
+        expect(profileBodies(fetchSpy).at(-1)).toBe(
+          JSON.stringify({ introsSeen: ["mortgage", "landlord"] }),
+        ),
+      );
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    test("no landlord intro with the switch off, nor with no buy to let", () => {
+      loaderData = {
+        ...loaded(),
+        accounts: [...loaded().accounts, ...btlAccounts()],
+        userProfile: { introsSeen: ["mortgage"], enabledPages: ["accounts", "mortgage"] },
+      };
+      const { unmount } = customRender(<MortgageContainer />);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      unmount();
+      loaderData = {
+        ...loaded(),
+        userProfile: { introsSeen: ["mortgage"], enabledPages: ["mortgage", "landlord"] },
+      };
+      customRender(<MortgageContainer />);
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
 

@@ -135,6 +135,8 @@ let mockDashboardWidgets: Array<string> | null = ["accounts"];
 let mockDashboardWidgetOrder: Array<string> | null = ["accounts"];
 let mockSearch = "";
 let mockNoProfile = false;
+// The section intro is seen unless a test says otherwise (its own tests set this).
+let mockIntrosSeen: Array<string> = ["tax"];
 let mockNoLists = false;
 const mockSubmit = vi.fn();
 const mockRevalidate = vi.fn();
@@ -162,6 +164,7 @@ vi.mock("react-router", () => ({
           propertyOwnershipShare: 100,
           country: "GB",
           enabledPages: mockEnabledPages,
+          introsSeen: mockIntrosSeen,
           dashboardWidgets: mockDashboardWidgets,
           dashboardWidgetOrder: mockDashboardWidgetOrder,
         },
@@ -176,7 +179,10 @@ vi.mock("react-router", () => ({
 
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/hooks/useUserProfile")>()),
-  useUserProfile: () => ({ updateProfile: mockUpdateProfile }),
+  useUserProfile: () => ({
+    profile: { enabledPages: mockEnabledPages ?? [], introsSeen: mockIntrosSeen },
+    updateProfile: mockUpdateProfile,
+  }),
 }));
 
 import { expectPageRules } from "@repo/ui/testing";
@@ -1088,6 +1094,7 @@ const button = () => screen.getByRole("button", { name: "Turn on Self Assessment
 const salaryField = () => screen.getByLabelText(/Yearly salary before tax/) as HTMLInputElement;
 
 const reset = () => {
+  mockIntrosSeen = ["tax"];
   mockLoaderRecords = mockRecords;
   mockProfileSalary = 60_000;
   mockProfileId = undefined;
@@ -1122,6 +1129,37 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
   const previousYear = getPreviousTaxYear(year);
   beforeEach(reset);
   afterEach(reset);
+
+  describe("the section intro", () => {
+    it("shows once while the switch is on, and Close saves it as seen", async () => {
+      mockEnabledPages = ["accounts", "tax"];
+      mockIntrosSeen = ["tour"];
+      const user = userEvent.setup();
+      render(<TaxContainer />);
+      const intro = screen.getByRole("dialog", { name: "New to you: Self Assessment" });
+      expect(intro.textContent).toContain("Records ready for your tax return");
+      await user.click(screen.getByTestId("section-intro-close"));
+      expect(mockUpdateProfile).toHaveBeenCalledWith({ introsSeen: ["tour", "tax"] });
+      expect(screen.queryByRole("dialog", { name: "New to you: Self Assessment" })).toBeNull();
+    });
+
+    it("its action saves it as seen and opens a first record", async () => {
+      mockEnabledPages = ["tax"];
+      mockIntrosSeen = [];
+      const user = userEvent.setup();
+      render(<TaxContainer />);
+      await user.click(screen.getByRole("button", { name: "Add a first record" }));
+      expect(mockUpdateProfile).toHaveBeenCalledWith({ introsSeen: ["tax"] });
+      expect(screen.getByRole("dialog", { name: "Add a record" })).toBeDefined();
+    });
+
+    it("never shows once seen", () => {
+      mockEnabledPages = ["tax"];
+      mockIntrosSeen = ["tax"];
+      render(<TaxContainer />);
+      expect(screen.queryByRole("dialog", { name: "New to you: Self Assessment" })).toBeNull();
+    });
+  });
 
   describe("turning Self Assessment on", () => {
     it("does not add tax twice to a list that already holds it", async () => {

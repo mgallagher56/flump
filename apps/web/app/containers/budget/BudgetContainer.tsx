@@ -52,6 +52,7 @@ import {
   housingTenureLabel,
 } from "~/features/housing/components/HousingDetails/HousingDetails";
 import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.budget";
@@ -607,15 +608,18 @@ const BudgetContainer: FC = () => {
     <PageBody>
       <PageHeader
         actions={
-          view === "editing" ? (
-            <Button
-              data-testid="finish-editing-btn"
-              id="finish-editing-btn"
-              onClick={() => setView("budget")}
-            >
-              Finish editing
-            </Button>
-          ) : undefined
+          <>
+            <PageHelp page="budget" />
+            {view === "editing" ? (
+              <Button
+                data-testid="finish-editing-btn"
+                id="finish-editing-btn"
+                onClick={() => setView("budget")}
+              >
+                Finish editing
+              </Button>
+            ) : null}
+          </>
         }
         pageActions={addCommonItemsAction}
         // The page icon, empty or filled in; the empty state has none, so one is in view.

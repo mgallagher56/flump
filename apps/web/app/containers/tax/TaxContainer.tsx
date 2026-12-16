@@ -33,6 +33,8 @@ import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
+import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import { AddIncomeMenu } from "~/features/tax/components/AddIncomeMenu/AddIncomeMenu";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
@@ -221,6 +223,8 @@ const TaxContainer: FC = () => {
 
 type LoaderData = ReturnType<typeof useLoaderData<typeof loader>>;
 
+const TAX_INTRO = ["tax"] as const;
+
 const SelfAssessmentPage: FC<{
   records: Array<TaxRecord>;
   userProfile: LoaderData["userProfile"];
@@ -295,6 +299,7 @@ const SelfAssessmentPage: FC<{
     accounts: taxAccounts,
   });
   const { fetcher, saveOutcome } = editor;
+  const { profile, updateProfile } = useUserProfile();
 
   const [taxYearToDelete, setTaxYearToDelete] = useState<string | null>(null);
   const deleteTaxYearOutcome = useFetcherOutcome(fetcher, {
@@ -413,12 +418,21 @@ const SelfAssessmentPage: FC<{
 
   return (
     <PageBody className={pageRoot()} data-testid="tax-page">
+      {/* The section's first-visit intro; its action adds a first record. */}
+      <SectionIntro
+        enabledPages={profile.enabledPages}
+        introsSeen={profile.introsSeen}
+        onAction={() => editor.openAdd("self-employed", "income")}
+        onSeen={(introsSeen) => updateProfile({ introsSeen })}
+        sections={TAX_INTRO}
+      />
       <PageHeader
         illustration="empty-accounts"
         title={PAGE_TITLE}
         subtitle="Income outside PAYE, its expenses and an estimated tax bill for each tax year."
         actions={
           <div className={headerActions()}>
+            <PageHelp page="tax" />
             <TaxYearBar
               years={availableYears}
               selectedYear={selectedTaxYear}

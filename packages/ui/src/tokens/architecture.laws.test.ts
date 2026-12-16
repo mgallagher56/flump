@@ -44,6 +44,10 @@ const SNAPSHOT_FEATURES_DIR = path.resolve(
   __dirname,
   "../../../../apps/web/app/features/snapshot/components",
 );
+const INTRO_FEATURES_DIR = path.resolve(
+  __dirname,
+  "../../../../apps/web/app/features/intro/components",
+);
 const TEMPLATES_DIR = path.join(UI_SRC, "templates");
 const MARKETING_COMPONENTS_DIR = path.resolve(
   __dirname,
@@ -363,6 +367,14 @@ describe("Architecture & Design System Laws", () => {
         for (const comp of feedbackComponents) {
           verifyColocatedStructure(FEEDBACK_FEATURES_DIR, comp);
         }
+      }
+    });
+
+    it("enforces colocated structure for features/intro components (intro for new users)", () => {
+      const introComponents = getSubdirectories(INTRO_FEATURES_DIR);
+      expect(introComponents.length).toBeGreaterThanOrEqual(6);
+      for (const comp of introComponents) {
+        verifyColocatedStructure(INTRO_FEATURES_DIR, comp);
       }
     });
 

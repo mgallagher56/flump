@@ -2,6 +2,7 @@ import { PageBody, PageHeader } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { useLoaderData, useNavigate } from "react-router";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.take-home";
@@ -24,6 +25,7 @@ const TakeHomeContainer: FC = () => {
   return (
     <PageBody className={pageRoot()} data-testid="take-home-page" id="take-home-page">
       <PageHeader
+        actions={<PageHelp page="pay" />}
         description="What you take home each month, and what a change in pay would do to it."
         title="Take-home pay"
       />

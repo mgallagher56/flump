@@ -23,6 +23,7 @@ import type {
   MetaFunction,
   ShouldRevalidateFunction,
 } from "react-router";
+import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
 import { InvoicingWorkspace } from "~/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace";
 import { plusPromptResponse } from "~/features/plus/plus.server";
 import { isPlusRefusal, plusPromptOf } from "~/features/plus/plusPrompt";
@@ -30,6 +31,7 @@ import { londonDate } from "~/features/snapshot/snapshotModel";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import { loadMtdNoticePosition } from "~/features/tax/mtdNotice.server";
+import { useUserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
@@ -292,6 +294,8 @@ export const action = async (args: ActionFunctionArgs) => {
   }
 };
 
+const INVOICING_INTRO = ["invoicing"] as const;
+
 export default function InvoicingRoute(): ReactElement {
   const loaderData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
@@ -303,6 +307,7 @@ export default function InvoicingRoute(): ReactElement {
   const location = useLocation();
   const navigate = useNavigate();
   const startLogging = location.hash === "#log-work";
+  const { profile, updateProfile } = useUserProfile();
   useEffect(() => {
     if (startLogging) {
       void navigate(
@@ -331,36 +336,46 @@ export default function InvoicingRoute(): ReactElement {
   };
 
   return (
-    <InvoicingWorkspace
-      key={loaderData.settingsEtag ?? "unsaved"}
-      settings={loaderData.settings}
-      settingsEtag={loaderData.settingsEtag}
-      workLogs={loaderData.workLogs}
-      invoices={loaderData.invoices}
-      todayIso={loaderData.today}
-      startLogging={startLogging}
-      actionError={actionError}
-      plusPrompt={plusPrompt}
-      notice={<MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} />}
-      isSubmitting={fetcher.state !== "idle"}
-      onCreateWorkLog={(payload) => submitAction("create-work-log", { payload })}
-      onUpdateWorkLog={(id, payload, ifMatch) =>
-        submitAction("update-work-log", { id, payload, ifMatch })
-      }
-      onDeleteWorkLog={(id) => submitAction("delete-work-log", { id })}
-      onCreateInvoice={(payload) => submitAction("create-invoice", { payload })}
-      onUpdateInvoice={(id, payload, ifMatch) =>
-        submitAction("update-invoice", { id, payload, ifMatch })
-      }
-      onDeleteInvoice={(id) => submitAction("delete-invoice", { id })}
-      onIssueInvoice={(id, ifMatch) => submitAction("issue-invoice", { id, ifMatch })}
-      onMarkInvoicePaid={(id, payload, ifMatch) =>
-        submitAction("mark-invoice-paid", { id, payload, ifMatch })
-      }
-      onVoidInvoice={(id, ifMatch) => submitAction("void-invoice", { id, ifMatch })}
-      onRestoreInvoice={(id, ifMatch) => submitAction("restore-invoice", { id, ifMatch })}
-      onSyncInvoiceToTax={(id, ifMatch) => submitAction("sync-invoice-to-tax", { id, ifMatch })}
-      onUpdateSettings={(payload, ifMatch) => submitAction("update-settings", { payload, ifMatch })}
-    />
+    <>
+      {/* The section's first-visit intro; "Log work" opens the add form, as Home's does. */}
+      <SectionIntro
+        enabledPages={profile.enabledPages}
+        introsSeen={profile.introsSeen}
+        onAction={() => void navigate({ hash: "log-work" })}
+        onSeen={(introsSeen) => updateProfile({ introsSeen })}
+        sections={INVOICING_INTRO}
+      />
+      <InvoicingWorkspace
+        key={loaderData.settingsEtag ?? "unsaved"}
+        settings={loaderData.settings}
+        settingsEtag={loaderData.settingsEtag}
+        workLogs={loaderData.workLogs}
+        invoices={loaderData.invoices}
+        todayIso={loaderData.today}
+        startLogging={startLogging}
+        actionError={actionError}
+        plusPrompt={plusPrompt}
+        notice={<MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} />}
+        isSubmitting={fetcher.state !== "idle"}
+        onCreateWorkLog={(payload) => submitAction("create-work-log", { payload })}
+        onUpdateWorkLog={(id, payload, ifMatch) =>
+          submitAction("update-work-log", { id, payload, ifMatch })
+        }
+        onDeleteWorkLog={(id) => submitAction("delete-work-log", { id })}
+        onCreateInvoice={(payload) => submitAction("create-invoice", { payload })}
+        onUpdateInvoice={(id, payload, ifMatch) =>
+          submitAction("update-invoice", { id, payload, ifMatch })
+        }
+        onDeleteInvoice={(id) => submitAction("delete-invoice", { id })}
+        onIssueInvoice={(id, ifMatch) => submitAction("issue-invoice", { id, ifMatch })}
+        onMarkInvoicePaid={(id, payload, ifMatch) =>
+          submitAction("mark-invoice-paid", { id, payload, ifMatch })
+        }
+        onVoidInvoice={(id, ifMatch) => submitAction("void-invoice", { id, ifMatch })}
+        onRestoreInvoice={(id, ifMatch) => submitAction("restore-invoice", { id, ifMatch })}
+        onSyncInvoiceToTax={(id, ifMatch) => submitAction("sync-invoice-to-tax", { id, ifMatch })}
+        onUpdateSettings={(payload, ifMatch) => submitAction("update-settings", { payload, ifMatch })}
+      />
+    </>
   );
 }

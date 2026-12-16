@@ -74,6 +74,7 @@ import {
 } from "@repo/ui";
 import { useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import type { PlusPromptKind } from "~/features/plus/plusCopy";
 import { londonDate } from "~/features/snapshot/snapshotModel";
@@ -2171,6 +2172,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
       <div className={workspaceStack()} id="invoicing-workspace" data-testid="invoicing-workspace">
         <PageHeader
+          actions={<PageHelp page="invoicing" />}
           title="Work log and invoicing"
           subtitle="Log self-employed hours, build numbered invoices, and track payments by UK tax year."
         />

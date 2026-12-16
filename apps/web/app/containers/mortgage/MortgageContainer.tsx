@@ -44,6 +44,8 @@ import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import { LazyAddEditAccountsDialog } from "~/components/dialogs/lazyAddEditAccountsDialog";
 import { ACCOUNTS_ACTION, ACCOUNTS_ROUTE } from "~/components/navigation/navConfig";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
+import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIntro";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts/MortgageAlerts";
 import { MortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog/MortgageEditDialog";
@@ -62,6 +64,7 @@ import type { loader } from "~/routes/app.mortgage";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_MESSAGE, isConflict, versionEtag } from "~/services/conflict";
+import { offersBuyToLet } from "~/utils/buyToLetOffers";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { roundTo2dp } from "~/utils/roundTo2dp";
 import {
@@ -78,6 +81,9 @@ import {
   savedSection,
   tabPanel,
 } from "./MortgageContainer.styles";
+
+const MORTGAGE_INTRO = ["mortgage"] as const;
+const MORTGAGE_AND_LANDLORD_INTROS = ["mortgage", "landlord"] as const;
 
 /**
  * The term typed as years and months, in whole months (1..600), or 0 when nothing usable is typed.
@@ -821,6 +827,7 @@ const MortgageContainer: FC = () => {
             action={ACCOUNTS_ACTION}
             initialSubtype={isBtl ? "rental" : "home"}
             initialType="Mortgage"
+            offersBuyToLet={offersBuyToLet(profile.enabledPages)}
             openRequestKey={addRequestKey}
             partnerMode={partnerMode}
             showTrigger={false}
@@ -835,15 +842,32 @@ const MortgageContainer: FC = () => {
 
   const header = (
     <>
+      {/* The section intros: Property and mortgage, then Landlord and buy to let once the page
+          holds buy to let. The landlord intro's action adds a buy to let mortgage. */}
+      <SectionIntro
+        enabledPages={profile.enabledPages}
+        introsSeen={profile.introsSeen}
+        onAction={(section) => {
+          if (section === "landlord") {
+            switchToCategory("btl");
+          }
+          openAddMortgage();
+        }}
+        onSeen={(introsSeen) => updateProfile({ introsSeen })}
+        sections={hasBtl ? MORTGAGE_AND_LANDLORD_INTROS : MORTGAGE_INTRO}
+      />
       <PageHeader
         actions={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void navigate("/app/mortgage-estimates")}
-          >
-            Mortgage estimates
-          </Button>
+          <>
+            <PageHelp page="mortgage" />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void navigate("/app/mortgage-estimates")}
+            >
+              Mortgage estimates
+            </Button>
+          </>
         }
         description={
           // The empty state carries the explanation, as on the debt page, so both empty pages
