@@ -2,51 +2,56 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { DashboardPreview } from "./DashboardPreview";
 
-// Worked by hand from the persona fixtures (packages/finance-engine/src/picture/__fixtures__/personas).
+// Worked by hand from the sample households (packages/finance-engine/src/sample-households/).
 // Both use DEFAULT_NET_WORTH_BASIS: property and mortgages count, student loans do not.
 //
-// renter (sam.ts):
-//   net worth: 1,850 current + 4,200 cash ISA = 6,050 (the 41,500 student loan is left out).
-//   what you owe outside a mortgage: no consumer debt + 41,500 student loan = 41,500.
-//   no pension account, so no pension card; no mortgage, so no mortgage card.
-//   budget: income 2,382; essentials 850 rent + 120 bills + 220 groceries + 90 travel = 1,280;
-//     savings 150 (ISA saving); discretionary 200 (going out).
-//     spending each month = essentials + discretionary = 1,280 + 200 = 1,480.
-//     left over = 2,382 - 1,280 - 200 - 150 = 752.
-//   breathing room: liquid cash 6,050 / essentials 1,280 = 4.73, stored 4.7, shown as about 4.5 months.
-//   accounts tracked: 3.
+// renter (renter.ts):
+//   net worth: 1,500 current + 8,500 cash ISA + 31,000 pension - 1,000 card = 40,000 (the 38,000
+//     student loan is left out).
+//   what you owe outside a mortgage: 1,000 card + 38,000 student loan = 39,000, so the card says
+//     it includes a student loan. Pension pots: 31,000. No mortgage, so no mortgage card.
+//   budget: income 2,235; essentials 850 rent + 260 bills + 280 groceries + 40 card payment
+//     = 1,430; savings 200 (ISA saving); discretionary 300 (going out).
+//     spending each month = essentials + discretionary = 1,430 + 300 = 1,730.
+//     left over = 2,235 - 1,430 - 300 - 200 = 305.
+//   breathing room: liquid cash 1,500 + 8,500 = 10,000 / (1,390 non-debt essentials + the 40
+//     card minimum, which the 40 budget row matches, counted once = 1,430) = 6.99, stored 7,
+//     shown as about 7 months.
+//   accounts tracked: 5.
 //
 // homeowner (homeowner.ts):
-//   net worth: 21,000 cash + 96,000 pension + 310,000 home - 186,000 mortgage - 1,800 card
-//     - 7,200 loan = 232,000.
+//   net worth: 5,000 cash + 21,000 pension + 175,000 home - 155,000 mortgage - 1,200 card
+//     - 4,800 loan = 40,000.
 //   the home is the "Home (your estimate)" account, so the hero says it includes the estimate.
-//   what you owe outside a mortgage: 1,800 card + 7,200 loan = 9,000. Pension pots: 96,000.
-//   budget: income 3,249; essentials 1,050 mortgage + 330 council tax and energy + 400 groceries
-//     + 280 card and loan payments (60 + 220) = 2,060; savings 300; discretionary 250.
-//     spending each month = 2,060 + 250 = 2,310. left over = 3,249 - 2,060 - 250 - 300 = 639.
-//   breathing room: liquid cash 21,000 / (1,780 non-debt essentials + the larger of the 280
-//     minimums and the 280 debt row, counted once = 2,060) = 10.19, stored 10.2, shown as about 10 months.
-//   mortgage card: 186,000 balance; loan to value 186,000 / 310,000 = 60%.
+//   what you owe outside a mortgage: 1,200 card + 4,800 loan = 6,000. Pension pots: 21,000.
+//   budget: income 2,277; essentials 800 mortgage + 280 council tax and energy + 300 groceries
+//     + 190 card and loan payments (40 + 150) = 1,570; savings 150; discretionary 250.
+//     spending each month = 1,570 + 250 = 1,820. left over = 2,277 - 1,570 - 250 - 150 = 307.
+//   breathing room: liquid cash 5,000 / (1,380 non-debt essentials + the larger of the 190
+//     minimums and the 190 debt row, counted once = 1,570) = 3.18, stored 3.2, shown as about
+//     3 months.
+//   mortgage card: 155,000 balance; loan to value 155,000 / 175,000 = 88.57%, shown 88.6%.
 //   accounts tracked: 6.
 const EXPECTED = {
   renter: {
-    netWorth: "£6,050",
-    leftOver: "£752",
-    owed: "£41,500",
-    spending: "£1,480",
-    breathingRoom: "Breathing room: about 4.5 months",
-    accounts: "3",
+    netWorth: "£40,000",
+    leftOver: "£305",
+    owed: "£39,000",
+    pensions: "£31,000",
+    spending: "£1,730",
+    breathingRoom: "Breathing room: about 7 months",
+    accounts: "5",
   },
   homeowner: {
-    netWorth: "£232,000",
-    leftOver: "£639",
-    owed: "£9,000",
-    pensions: "£96,000",
-    spending: "£2,310",
-    breathingRoom: "Breathing room: about 10 months",
+    netWorth: "£40,000",
+    leftOver: "£307",
+    owed: "£6,000",
+    pensions: "£21,000",
+    spending: "£1,820",
+    breathingRoom: "Breathing room: about 3 months",
     accounts: "6",
-    mortgage: "£186,000",
-    ltv: "60% loan to value",
+    mortgage: "£155,000",
+    ltv: "88.6% loan to value",
   },
 } as const;
 
@@ -66,7 +71,8 @@ describe("DashboardPreview", () => {
     expect(kpis.getByText(expected.leftOver)).toBeDefined();
     expect(kpis.getByText("What you owe")).toBeDefined();
     expect(kpis.getByText(expected.owed)).toBeDefined();
-    expect(kpis.queryByText("Pension pots")).toBeNull();
+    expect(kpis.getByText("Pension pots")).toBeDefined();
+    expect(kpis.getByText(expected.pensions)).toBeDefined();
 
     const budgetCard = within(screen.getByTestId("dash-section-budget"));
     expect(budgetCard.getByText("Spending each month")).toBeDefined();
@@ -109,12 +115,14 @@ describe("DashboardPreview", () => {
 });
 
 describe("DashboardPreview owed card", () => {
-  it("names the student loan when it is all that is owed outside the mortgage", () => {
+  it("says when what is owed includes a student loan", () => {
     const { unmount } = render(<DashboardPreview household="renter" id="dp" />);
-    expect(within(screen.getByTestId("dp-kpis")).getByText("Student loan")).toBeDefined();
+    expect(
+      within(screen.getByTestId("dp-kpis")).getByText("Includes a student loan"),
+    ).toBeDefined();
     unmount();
-    // The homeowner owes on a card and a loan, so the card carries no student loan line.
+    // The homeowner owes on a card and a loan only, so the card carries no student loan line.
     render(<DashboardPreview household="homeowner" id="dp" />);
-    expect(within(screen.getByTestId("dp-kpis")).queryByText("Student loan")).toBeNull();
+    expect(within(screen.getByTestId("dp-kpis")).queryByText(/student loan/i)).toBeNull();
   });
 });

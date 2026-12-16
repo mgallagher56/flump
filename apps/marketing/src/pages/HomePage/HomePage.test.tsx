@@ -270,7 +270,8 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       expect(answer?.textContent?.length ?? 0, faq.id).toBeGreaterThan(20);
     }
     // Sample figures are at their final value in the HTML, never part-way (MK10).
-    expect(text).toContain("£232,000");
+    // The mortgage sample's net worth: 5,000 + 21,000 + 175,000 − 155,000 − 1,200 − 4,800 = £40,000.
+    expect(text).toContain("£40,000");
   });
 
   it("has no MCP section, code block, monospace pill, inline style or off-system colour (D13)", () => {

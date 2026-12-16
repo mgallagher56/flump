@@ -319,12 +319,15 @@ const DebtSample: FC<SampleProps> = ({ setPiece = false }) => (
         <dt>Estimated paid off</dt>
         <dd>{SAMPLE_DEBT.endLabel}</dd>
       </div>
-      {SAMPLE_DEBT.fixedEndLabel && (
-        <div data-graph-fact="">
-          <dt>Mortgage fixed rate ends</dt>
-          <dd>{SAMPLE_DEBT.fixedEndLabel}</dd>
-        </div>
-      )}
+      <div data-graph-fact="">
+        <dt>With {formatGbp(SAMPLE_DEBT.extra.monthly)} a month more</dt>
+        <dd>
+          {SAMPLE_DEBT.extra.endLabel}
+          <span className={s.factNote}>
+            {formatGbp(SAMPLE_DEBT.extra.interestLess)} less interest
+          </span>
+        </dd>
+      </div>
     </dl>
     <VisuallyHidden>
       The balance falls from {formatGbp(SAMPLE_DEBT.start)} in {SAMPLE_DEBT.startLabel} to nothing

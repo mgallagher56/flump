@@ -32,7 +32,8 @@ describe("MoneyPiece", () => {
 
   it("shows the sample household's figures in en-GB pounds", () => {
     render(<MoneyPiece k="card" />);
-    expect(screen.getByText("£21,000")).toBeDefined();
+    // The mortgage sample's cash savings: £5,000 at 3.5% AER.
+    expect(screen.getByText("£5,000")).toBeDefined();
     expect(screen.getByText("3.5% AER")).toBeDefined();
   });
 

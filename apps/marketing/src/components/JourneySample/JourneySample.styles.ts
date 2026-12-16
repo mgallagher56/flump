@@ -258,6 +258,15 @@ export const graphFacts = css({
   "& dd": { fontSize: "lg", fontWeight: "bold", fontVariantNumeric: "tabular-nums" },
 });
 
+/** The short line under a fact's figure, such as the interest an example extra takes off. */
+export const factNote = css({
+  display: "block",
+  color: "text.secondary",
+  fontSize: "sm",
+  fontWeight: "normal",
+  fontVariantNumeric: "tabular-nums",
+});
+
 /* ----- The picture: the Home page's three figures ----- */
 
 export const dash = css({

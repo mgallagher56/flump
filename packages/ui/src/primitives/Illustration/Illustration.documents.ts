@@ -486,7 +486,7 @@ function savingsCard(
     }),
     tag(width - S.tagInset, S.tagInset, "onCharcoal"),
     ...chip(width - P - 28, height - FIGURE_BASE - 22),
-    text(P, height - FIGURE_BASE, "£21,000", 30, "onCharcoal", {
+    text(P, height - FIGURE_BASE, "£5,000", 30, "onCharcoal", {
       weight: 700,
       font: "display",
       numeric: true,
@@ -516,7 +516,7 @@ function creditCard(
     shapes.push(
       tag(width - S.tagInset, S.tagInset),
       ...discs(width - P - 24, height - FIGURE_BASE - 11),
-      text(P, height - FIGURE_BASE, "£1,800", 30, "ink", {
+      text(P, height - FIGURE_BASE, "£1,200", 30, "ink", {
         weight: 700,
         font: "display",
         numeric: true,
@@ -555,9 +555,9 @@ export type DocumentScene =
   | "security";
 
 const CHECK_ROWS = [
-  { label: "Cash and savings", value: "£21,000" },
-  { label: "Pension", value: "£96,000" },
-  { label: "Credit card", value: "£1,800" },
+  { label: "Cash and savings", value: "£5,000" },
+  { label: "Pension", value: "£21,000" },
+  { label: "Credit card", value: "£1,200" },
 ] as const;
 
 const P = S.cardPadding;
@@ -640,7 +640,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
       piece(26, 12, 248, 206, -2, "paper", [
         text(P, T, "Cash and savings", 15, "ink", { weight: 600, font: "display" }),
         tag(248 - S.tagInset, S.tagInset),
-        text(P, 78, "£21,000", 28, "ink", { weight: 700, font: "display", numeric: true }),
+        text(P, 78, "£5,000", 28, "ink", { weight: 700, font: "display", numeric: true }),
         {
           kind: "path",
           d: "M20 126L64 120L106 114L148 106L172 112L228 100",
@@ -649,7 +649,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
         },
         ...rows(P, 228, 152, [
           { label: "Interest", value: "3.5% AER" },
-          { label: "Added each month", value: "£300" },
+          { label: "Added each month", value: "£150" },
         ]),
       ]),
     ],
@@ -672,10 +672,11 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
           title(P, T, "Paying off", 15),
           tag(188 - S.tagInset, S.tagInset),
           ...rows(P, 168, 70, [
-            { label: "Nov 2026", value: "£9,000" },
-            // More than a year ahead: a projection, so "~" (UX-GUIDELINES B9).
-            { label: "Jan 2028", value: "~£6,000" },
-            { label: "Feb 2030", value: "£0", total: true },
+            { label: "Nov 2026", value: "£6,000" },
+            // More than a year ahead: a projection, so "~" (UX-GUIDELINES B9). The sample card
+            // and loan at their minimums: about £929 + £3,021 = £3,950 after 14 months.
+            { label: "Jan 2028", value: "~£4,000" },
+            { label: "Jan 2030", value: "£0", total: true },
           ]),
         ],
         { torn: true },
@@ -697,9 +698,10 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
         { kind: "path", d: "M20 58H224", stroke: "primary", strokeWidth: 2, orb: "violet" },
         title(P, 84, "Pension statement", 15),
         ...rows(P, 224, 116, [
-          { label: "Pot value", value: "£96,000", total: true },
+          { label: "Pot value", value: "£21,000", total: true },
           { label: "You pay in", value: "5% of salary" },
-          { label: "Each month", value: "£216.67" },
+          // 35,000 x 5% / 12 = 145.83.
+          { label: "Each month", value: "£145.83" },
         ]),
       ]),
     ],
@@ -803,10 +805,10 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
         },
         text(20, 78, "1", 24, "primary", { weight: 700, font: "display", numeric: true }),
         text(20, 98, ["Ballpark", "figures"], 14, "ink", { weight: 700, lineHeight: 18 }),
-        text(20, 137, "£3,249 in", 13, "inkSecondary", { numeric: true }),
+        text(20, 137, "£2,277 in", 13, "inkSecondary", { numeric: true }),
         text(110, 78, "2", 24, "primary", { weight: 700, font: "display", numeric: true }),
         text(110, 98, ["Your", "picture"], 14, "ink", { weight: 700, lineHeight: 18 }),
-        text(110, 137, ["£232,000", "net worth"], 13, "inkSecondary", {
+        text(110, 137, ["£40,000", "net worth"], 13, "inkSecondary", {
           numeric: true,
           lineHeight: 17,
         }),
@@ -863,9 +865,9 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
           title(P, T, "This month", 16),
           tag(208 - S.tagInset, S.tagInset),
           ...rows(P, 188, 70, [
-            { label: "Comes in", value: "£3,249" },
-            { label: "Goes out", value: "£2,610" },
-            { label: "Left over", value: "£639", total: true },
+            { label: "Comes in", value: "£2,277" },
+            { label: "Goes out", value: "£1,970" },
+            { label: "Left over", value: "£307", total: true },
           ]),
         ],
         { torn: true },
@@ -882,9 +884,9 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
         title(P, 46, "Payslip", 16),
         tag(248 - S.tagInset, 30),
         ...rows(P, 228, 78, [
-          { label: "Salary a year", value: "£52,000" },
-          { label: "Gross this month", value: "£4,333" },
-          { label: "Net pay", value: "£3,249", total: true },
+          { label: "Salary a year", value: "£35,000" },
+          { label: "Gross this month", value: "£2,917" },
+          { label: "Net pay", value: "£2,277", total: true },
         ]),
       ]),
     ],
@@ -900,9 +902,9 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
         title(P, T, "Savings and pension", 16),
         tag(280 - S.tagInset, S.tagInset),
         ...rows(P, 260, 72, [
-          { label: "Cash and savings", value: "£21,000" },
-          { label: "Pension", value: "£96,000" },
-          { label: "Together", value: "£117,000", total: true },
+          { label: "Cash and savings", value: "£5,000" },
+          { label: "Pension", value: "£21,000" },
+          { label: "Together", value: "£26,000", total: true },
         ]),
       ]),
     ],
@@ -911,7 +913,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
   "feature-debt": {
     height: 200,
     subject: "A credit card",
-    pieces: [creditCard(16, 14, 268, 168, -2, { meta: "22.9% APR, £60 a month" })],
+    pieces: [creditCard(16, 14, 268, 168, -2, { meta: "22.9% APR, £40 a month" })],
   },
 
   "feature-ai-connection": {
@@ -953,7 +955,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
           surface: "soft",
           rx: 12,
           shapes: [
-            text(96, 26, ["About 10.2 months,", "from your saved figures."], 13, "ink", {
+            text(96, 26, ["About 3.2 months,", "from your saved figures."], 13, "ink", {
               weight: 600,
               anchor: "middle",
               numeric: true,

@@ -51,13 +51,13 @@ const switchPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByRole("heading", { name: "Mortgage" })).toBeVisible();
 };
 
-// Only the homeowner has a card and loan. From 1 November 2026 at 280 a month, with the loan's
-// 220 moved to the card once the loan clears in month 37, both clear in month 39: February 2030
+// The homeowner has a card and a loan. From 1 November 2026 at 190 a month, with the loan's 150
+// moved to the card once the loan clears in month 36, both clear in month 38: January 2030
 // (worked in DebtBorrowingPreview.test.tsx).
 const homeownerPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByText("Personal loan")).toBeVisible();
-  await expect(canvas.getByText("February 2030")).toBeVisible();
+  await expect(canvas.getByText("January 2030")).toBeVisible();
 };
 
 export const Renter: Story = {
