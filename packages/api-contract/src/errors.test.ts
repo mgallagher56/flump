@@ -32,6 +32,29 @@ describe("ErrorResponse", () => {
     expect(ErrorResponse.safeParse(textRef).success).toBe(false);
   });
 
+  it("carries a plan_limit_reached limit kind and rejects unknown limit values", () => {
+    expect(ERROR_CODES).toContain("plus_required");
+    expect(ERROR_CODES).toContain("plan_limit_reached");
+    expect(ERROR_CODES).toContain("already_plus");
+    expect(ERROR_CODES).toContain("billing_unavailable");
+    expect(ERROR_CODES).toContain("no_billing_customer");
+    expect(
+      ErrorResponse.safeParse({ ...ok, code: "plan_limit_reached", limit: "invoices_per_month" })
+        .success,
+    ).toBe(true);
+    expect(
+      ErrorResponse.safeParse({
+        ...ok,
+        code: "plan_limit_reached",
+        limit: "receipts_per_tax_year",
+      }).success,
+    ).toBe(true);
+    expect(
+      ErrorResponse.safeParse({ ...ok, code: "plan_limit_reached", limit: "unknown_limit" })
+        .success,
+    ).toBe(false);
+  });
+
   it("is strict and needs a request id and a snake_case code", () => {
     expect(ErrorResponse.safeParse({ ...ok, statusCode: 404 }).success).toBe(false);
     expect(ErrorResponse.safeParse({ code: "not_found", message: "x" }).success).toBe(false);

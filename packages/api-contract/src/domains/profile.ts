@@ -8,6 +8,7 @@ import {
   ResponseMoney,
   Uuid,
 } from "../primitives.js";
+import { EntitlementPlan, EntitlementSource, EntitlementStatus } from "./billing.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
@@ -861,6 +862,27 @@ export const AccountExportFeedbackReport = z.strictObject({
 });
 export type AccountExportFeedbackReport = z.infer<typeof AccountExportFeedbackReport>;
 
+/** `billingCustomer`: Stripe customer link for Flump Plus billing (if one exists). */
+export const AccountExportBillingCustomer = z.strictObject({
+  stripeCustomerId: z.string(),
+  createdAt: ExportTimestamp,
+});
+export type AccountExportBillingCustomer = z.infer<typeof AccountExportBillingCustomer>;
+
+/** `entitlementGrants`: Flump Plus entitlement grants for the account. */
+export const AccountExportEntitlementGrant = z.strictObject({
+  id: Uuid,
+  source: EntitlementSource,
+  plan: EntitlementPlan,
+  providerRef: z.string(),
+  status: EntitlementStatus,
+  currentPeriodEnd: NullableExportTimestamp,
+  endedReason: NullableText,
+  createdAt: ExportTimestamp,
+  updatedAt: ExportTimestamp,
+});
+export type AccountExportEntitlementGrant = z.infer<typeof AccountExportEntitlementGrant>;
+
 export const AccountExportDocument = z.strictObject({
   schemaVersion: z.literal(ACCOUNT_EXPORT_SCHEMA_VERSION),
   exportedAt: IsoDateTime,
@@ -891,6 +913,10 @@ export const AccountExportDocument = z.strictObject({
   invoices: z.array(AccountExportInvoice),
   /** Added 11 Dec 2026; empty against an older backend. */
   feedbackReports: z.array(AccountExportFeedbackReport).default([]),
+  /** Added 16 Dec 2026 for Flump Plus billing; null against an older backend. */
+  billingCustomer: AccountExportBillingCustomer.nullable().default(null),
+  /** Added 16 Dec 2026 for Flump Plus billing; empty against an older backend. */
+  entitlementGrants: z.array(AccountExportEntitlementGrant).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -937,4 +963,6 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   workLogEntries: AccountExportWorkLogEntry,
   invoices: AccountExportInvoice,
   feedbackReports: AccountExportFeedbackReport,
+  billingCustomer: AccountExportBillingCustomer,
+  entitlementGrants: AccountExportEntitlementGrant,
 } as const satisfies Record<AccountExportKey, z.ZodType>;
