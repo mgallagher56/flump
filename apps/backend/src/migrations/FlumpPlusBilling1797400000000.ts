@@ -20,6 +20,7 @@ const AUDIT_ACTIONS_BEFORE = [
 ];
 export const BILLING_AUDIT_ACTIONS = [
   "billing.dispute_created",
+  "billing.dispute_closed",
   "billing.early_fraud_warning_created",
 ];
 const AUDIT_ACTIONS_AFTER = [...AUDIT_ACTIONS_BEFORE, ...BILLING_AUDIT_ACTIONS];
@@ -53,7 +54,7 @@ async function replaceAuditActionCheck(queryRunner: QueryRunner, expr: string): 
  * - `stripe_customer_deletions` + delete trigger on `billing_customers`: durable outbox so
  *   account deletion cancels subscriptions and deletes the Stripe customer out-of-band.
  * - `invoices.issued_at` + index: tracks exact issuance timestamp for monthly free-plan limit.
- * - `audit_events` CHECK update: adds `billing.dispute_created` and
+ * - `audit_events` CHECK update: adds `billing.dispute_created`, `billing.dispute_closed` and
  *   `billing.early_fraud_warning_created`.
  */
 export class FlumpPlusBilling1797400000000 implements MigrationInterface {

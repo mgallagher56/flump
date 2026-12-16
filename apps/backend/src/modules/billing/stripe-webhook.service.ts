@@ -30,6 +30,17 @@ const SUBSCRIPTION_LOOKUP_PLAN = {
 
 const LIFETIME_LOOKUP_KEY = "flump_plus_lifetime";
 
+/**
+ * Upsert guard: a grant ended by a refund or a lost chargeback is never reactivated by a later
+ * checkout or `customer.subscription.*` event (owner decisions, 16 December 2026).
+ */
+const NEVER_REACTIVATE_GUARD = `COALESCE("entitlement_grants"."ended_reason", '') NOT IN ('refunded', 'dispute_lost')`;
+
+interface DisputedGrant {
+  isSubscription: boolean;
+  providerRef: string;
+}
+
 type WebhookTarget =
   | { kind: "none" }
   | {
@@ -54,6 +65,14 @@ type WebhookTarget =
       metadataUserId: string | null;
       disputeId: string;
       status: string;
+    }
+  | {
+      kind: "sync_dispute_closed";
+      stripeCustomerId: string | null;
+      metadataUserId: string | null;
+      disputeId: string;
+      /** The Plus grant the disputed charge paid for, or null when the charge has no payment intent. */
+      grant: DisputedGrant | null;
     }
   | {
       kind: "audit_early_fraud_warning";
@@ -115,6 +134,12 @@ function isLifetimeCheckoutSession(
  *    from Stripe inside the lock before writing, preventing out-of-order webhook resurrection.
  * 4. Grants Plus only for approved Flump Plus `lookup_key` prices (never from metadata).
  * 5. Checks `isErasedIn` under `lockUserDataShared` so a deleted user's customer never writes rows.
+ *
+ * Handled events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+ * `customer.subscription.created|updated|deleted`, `invoice.paid`, `invoice.payment_failed`,
+ * `charge.refunded` (full refund ends a lifetime grant), `charge.dispute.created` (log and audit),
+ * `charge.dispute.closed` (lost ends the grant and cancels a subscription; otherwise log and audit)
+ * and `radar.early_fraud_warning.created` (log and audit). Anything else is recorded and ignored.
  */
 @Injectable()
 export class StripeWebhookService {
@@ -277,6 +302,20 @@ export class StripeWebhookService {
         };
       }
 
+      case "charge.dispute.closed": {
+        const dispute = await stripe.retrieveDispute(objectId);
+        const charge = await this.chargeFromRef(stripe, dispute.charge);
+        const paymentIntentId = charge ? stringId(charge.payment_intent) : null;
+        return {
+          kind: "sync_dispute_closed",
+          stripeCustomerId: charge ? stringId(charge.customer) : null,
+          metadataUserId:
+            metadataUserId(dispute.metadata) ?? (charge ? metadataUserId(charge.metadata) : null),
+          disputeId: dispute.id,
+          grant: paymentIntentId ? await this.grantForPaymentIntent(stripe, paymentIntentId) : null,
+        };
+      }
+
       case "radar.early_fraud_warning.created": {
         const warning = await stripe.retrieveEarlyFraudWarning(objectId);
         const chargeCustomer = await this.customerFromChargeRef(stripe, warning.charge);
@@ -298,20 +337,38 @@ export class StripeWebhookService {
     stripe: BillingStripeClient,
     chargeRef: string | BillingCharge,
   ): Promise<{ stripeCustomerId: string | null; metadataUserId: string | null }> {
-    if (typeof chargeRef === "object" && chargeRef !== null) {
-      return {
-        stripeCustomerId: stringId(chargeRef.customer),
-        metadataUserId: metadataUserId(chargeRef.metadata),
-      };
+    const charge = await this.chargeFromRef(stripe, chargeRef);
+    return {
+      stripeCustomerId: charge ? stringId(charge.customer) : null,
+      metadataUserId: charge ? metadataUserId(charge.metadata) : null,
+    };
+  }
+
+  private async chargeFromRef(
+    stripe: BillingStripeClient,
+    chargeRef: string | BillingCharge | null | undefined,
+  ): Promise<BillingCharge | null> {
+    if (typeof chargeRef === "string") {
+      return chargeRef.length > 0 ? stripe.retrieveCharge(chargeRef) : null;
     }
-    if (typeof chargeRef === "string" && chargeRef.length > 0) {
-      const charge = await stripe.retrieveCharge(chargeRef);
-      return {
-        stripeCustomerId: stringId(charge.customer),
-        metadataUserId: metadataUserId(charge.metadata),
-      };
-    }
-    return { stripeCustomerId: null, metadataUserId: null };
+    return chargeRef ?? null;
+  }
+
+  /**
+   * A subscription charge's payment intent belongs to an invoice of that subscription; a lifetime
+   * charge's payment intent is itself the grant's `provider_ref`.
+   */
+  private async grantForPaymentIntent(
+    stripe: BillingStripeClient,
+    paymentIntentId: string,
+  ): Promise<DisputedGrant> {
+    const invoiceId = await stripe.findPaymentIntentInvoiceId(paymentIntentId);
+    const subscriptionId = invoiceId
+      ? invoiceSubscriptionId(await stripe.retrieveInvoice(invoiceId))
+      : null;
+    return subscriptionId
+      ? { isSubscription: true, providerRef: subscriptionId }
+      : { isSubscription: false, providerRef: paymentIntentId };
   }
 
   private async resolveUserId(
@@ -434,7 +491,8 @@ export class StripeWebhookService {
            "current_period_end" = EXCLUDED."current_period_end",
            "ended_reason" = EXCLUDED."ended_reason",
            "updated_at" = now()
-         WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"`,
+         WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"
+           AND ${NEVER_REACTIVATE_GUARD}`,
         [userId, plan, sub.id, status, periodEnd, endedReason],
       );
       this.logger.log(
@@ -518,7 +576,7 @@ export class StripeWebhookService {
            "ended_reason" = NULL,
            "updated_at" = now()
          WHERE "entitlement_grants"."user_id" = EXCLUDED."user_id"
-           AND "entitlement_grants"."ended_reason" IS DISTINCT FROM 'refunded'`,
+           AND ${NEVER_REACTIVATE_GUARD}`,
         [userId, target.paymentIntentId],
       );
       this.logger.log(
@@ -564,6 +622,11 @@ export class StripeWebhookService {
           providerRef: target.paymentIntentId,
         }),
       );
+      return;
+    }
+
+    if (target.kind === "sync_dispute_closed") {
+      await this.applyDisputeClosed(manager, stripe, event, target);
       return;
     }
 
@@ -621,5 +684,72 @@ export class StripeWebhookService {
         },
       });
     }
+  }
+
+  /**
+   * A lost chargeback ends the grant the charge paid for, lifetime included; the person's data
+   * stays (owner decision, 16 December 2026). A subscription is also cancelled at once in Stripe
+   * (no proration, no refund) so it never charges again. Won and other outcomes are logged and
+   * audited only. The dispute is re-fetched inside the per-ref lock, so only Stripe's own status
+   * decides.
+   */
+  private async applyDisputeClosed(
+    manager: EntityManager,
+    stripe: BillingStripeClient,
+    event: BillingStripeEvent,
+    target: Extract<WebhookTarget, { kind: "sync_dispute_closed" }>,
+  ): Promise<void> {
+    if (target.grant) {
+      await this.lockProviderRef(manager, target.grant.providerRef);
+    }
+    const dispute = await stripe.retrieveDispute(target.disputeId);
+    const userId = await this.checkUserFence(
+      manager,
+      event,
+      target.stripeCustomerId,
+      target.metadataUserId,
+    );
+    if (!userId) {
+      return;
+    }
+
+    const lostGrant = dispute.status === "lost" ? target.grant : null;
+    const grantRef = lostGrant?.providerRef ?? null;
+    if (lostGrant) {
+      await manager.query(
+        `UPDATE "entitlement_grants"
+         SET "status" = 'ended', "ended_reason" = 'dispute_lost', "updated_at" = now()
+         WHERE "user_id" = $1 AND "source" = 'stripe' AND "provider_ref" = $2`,
+        [userId, lostGrant.providerRef],
+      );
+      if (lostGrant.isSubscription) {
+        const sub = await stripe.retrieveSubscription(lostGrant.providerRef);
+        if (sub.status !== "canceled") {
+          await stripe.cancelSubscription(lostGrant.providerRef);
+        }
+      }
+    }
+
+    this.logger.warn(
+      JSON.stringify({
+        event: "stripe_webhook_dispute_closed",
+        eventId: event.id,
+        type: event.type,
+        providerRef: dispute.id,
+        grantRef,
+        status: dispute.status,
+      }),
+    );
+    await recordAuditEvent(manager, {
+      userId,
+      action: "billing.dispute_closed",
+      actorType: "system",
+      metadata: {
+        providerEventId: event.id,
+        providerRef: dispute.id,
+        status: dispute.status,
+        reason: grantRef ? "dispute_lost" : undefined,
+      },
+    });
   }
 }
