@@ -1,7 +1,14 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import { AccessibilityInfo, BackHandler, findNodeHandle, ScrollView, View } from "react-native";
+import {
+  AccessibilityInfo,
+  BackHandler,
+  findNodeHandle,
+  ScrollView,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import { SIGN_OUT } from "../../copy/auth";
 import { APP_NAME } from "../../copy/brand";
@@ -22,7 +29,12 @@ import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { ThemeSwitch } from "../ThemeSwitch/ThemeSwitch";
-import { createMenuAreaPadding, createStyles, ROW_STAMP_SIZE } from "./Sidebar.styles";
+import {
+  createMenuAreaPadding,
+  createStyles,
+  ROW_STAMP_SIZE,
+  sidebarColumnWidth,
+} from "./Sidebar.styles";
 
 /** What the plus menu holds for the focused page, as the sidebar's Add shows it. */
 interface SidebarMenuContents {
@@ -190,7 +202,14 @@ export function Sidebar({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useContext(SafeAreaInsetsContext);
-  const menuAreaPadding = useMemo(() => createMenuAreaPadding(theme, insets), [theme, insets]);
+  // As wide as its names need at the person's text size, so they never break inside a word.
+  const { fontScale } = useWindowDimensions();
+  const width = sidebarColumnWidth(fontScale);
+  const columnWidth = useMemo(() => ({ width }), [width]);
+  const menuAreaPadding = useMemo(
+    () => createMenuAreaPadding(theme, insets, width),
+    [theme, insets, width],
+  );
   const trimmedName = profileName?.trim();
 
   const currentGroup = groupHolding(entries, currentKey);
@@ -289,7 +308,7 @@ export function Sidebar({
       >
         {shown ? (
           <SafeAreaView edges={["top", "bottom", "left"]} style={styles.sidebar} testID="sidebar">
-            <View style={styles.column}>
+            <View style={[styles.column, columnWidth]} testID="sidebar-column">
               <ScrollView contentContainerStyle={styles.list} testID="sidebar-list">
                 <View style={styles.brand}>
                   <FlumpLogo size="sm" />

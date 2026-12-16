@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
 import type { Metrics } from "react-native-safe-area-context";
 import { Sidebar } from "../components/Sidebar/Sidebar";
-import { SIDEBAR_BORDER_WIDTH, SIDEBAR_WIDTH } from "../components/Sidebar/Sidebar.styles";
+import { SIDEBAR_BORDER_WIDTH, sidebarColumnWidth } from "../components/Sidebar/Sidebar.styles";
 import { profileEmploymentType, profileFullName } from "../data/profile";
 import { PageAreaWidthContext } from "../theme/pageColumn";
 import { moreEntries, moreFooterEntries } from "./pageSwitches";
@@ -78,8 +78,8 @@ function SidebarNav({
 }
 
 /**
- * The signed-in app's frame (tablet plan, piece 2). On a window at least 600 points wide less its
- * side safe areas (`useSidebarWidth`) the sidebar sits to the left of the pages, and stays while
+ * The signed-in app's frame (tablet plan, piece 2). On a window wide enough, less its side safe
+ * areas, for the sidebar at the text size in use and the pages beside it (`useSidebarWidth`) the sidebar sits to the left of the pages, and stays while
  * pages are pushed; the full-screen flows (onboarding, the check-in) hide it. Narrower, the pages
  * fill the window and the tabs draw their bar, as on a phone. The pages are always the same child
  * here, so a turn or a Split View resize switches between the two with the current page kept.
@@ -97,7 +97,9 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
   const window = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? ZERO;
   // The pages start past the sidebar, its left safe area and the hairline at its edge.
-  const areaLeft = shown ? insets.left + SIDEBAR_WIDTH + SIDEBAR_BORDER_WIDTH : 0;
+  const areaLeft = shown
+    ? insets.left + sidebarColumnWidth(window.fontScale) + SIDEBAR_BORDER_WIDTH
+    : 0;
   const areaWidth = Math.max(0, window.width - areaLeft);
   // Only the first frame's: the provider measures its own place on the screen after that.
   const [initialMetrics] = useState<Metrics>(() => ({

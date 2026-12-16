@@ -11,7 +11,7 @@
  */
 import { ordinalDay } from "@flump/format";
 import type { ThemePreference } from "../device/themePreference";
-import { deviceNoun, thisDevice, yourDevices } from "./device";
+import { deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device";
 import type { DeviceNoun } from "./device";
 
 export const SETTINGS = {
@@ -20,7 +20,10 @@ export const SETTINGS = {
   /** Web's tab names, in web's order, with the app's own groups. */
   profile: "Profile",
   preferences: "Preferences",
-  phone: "This phone",
+  /** The page of choices kept on the device: "This phone", "This iPad" or "This device". */
+  get phone() {
+    return thisDeviceStart();
+  },
   connectAi: "Connect AI",
   security: "Security",
   data: "Data",

@@ -24,6 +24,18 @@ describe("isSidebarWidth", () => {
     expect(isSidebarWidth(640, 0, 41)).toBe(false);
     expect(isSidebarWidth(640, 40, 0)).toBe(true);
   });
+
+  it("at a larger text size needs room for the wider sidebar and the pages beside it", () => {
+    // At 200% the sidebar is 528: the pages keep 336 beside it from 864, so an iPad mini in
+    // portrait (744) keeps the tab bar and a 13-inch iPad in portrait (1032) the sidebar.
+    expect(isSidebarWidth(863, 0, 0, 2)).toBe(false);
+    expect(isSidebarWidth(864, 0, 0, 2)).toBe(true);
+    expect(isSidebarWidth(744, 0, 0, 2)).toBe(false);
+    expect(isSidebarWidth(1032, 0, 0, 2)).toBe(true);
+    // Smaller text never moves the step below 600.
+    expect(isSidebarWidth(599, 0, 0, 0.85)).toBe(false);
+    expect(isSidebarWidth(600, 0, 0, 0.85)).toBe(true);
+  });
 });
 
 /** The window's safe areas: 48 either side, as a landscape camera cutout and its mirror. */
@@ -44,9 +56,9 @@ function NarrowInsets({ children }: { children: ReactNode }) {
   );
 }
 
-/** A window this wide, as useWindowDimensions reads it. */
-const windowOf = (width: number) =>
-  jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 800, scale: 2, fontScale: 1 });
+/** A window this wide, as useWindowDimensions reads it, at this text size. */
+const windowOf = (width: number, fontScale = 1) =>
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 800, scale: 2, fontScale });
 
 describe("useSidebarWidth", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -55,6 +67,13 @@ describe("useSidebarWidth", () => {
     windowOf(599);
     expect((await renderHook(() => useSidebarWidth())).result.current).toBe(false);
     windowOf(600);
+    expect((await renderHook(() => useSidebarWidth())).result.current).toBe(true);
+  });
+
+  it("follows the text size: an 800 point window has the tab bar at 200% text", async () => {
+    windowOf(800, 2);
+    expect((await renderHook(() => useSidebarWidth())).result.current).toBe(false);
+    windowOf(864, 2);
     expect((await renderHook(() => useSidebarWidth())).result.current).toBe(true);
   });
 

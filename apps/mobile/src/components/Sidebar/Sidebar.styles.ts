@@ -11,6 +11,16 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
  */
 export const SIDEBAR_WIDTH = 264;
 
+/**
+ * The sidebar's width at the person's text size: `SIDEBAR_WIDTH` grown with the text, so its names
+ * keep the room they have at the default size (at 200% text, 528). Its names, stamps and chevrons
+ * all grow with the text size and its padding does not, so this is room enough. Never narrower
+ * than at the default size.
+ */
+export function sidebarColumnWidth(fontScale: number): number {
+  return Math.round(SIDEBAR_WIDTH * Math.max(1, fontScale));
+}
+
 /** The hairline at the sidebar's right edge, between it and the pages. */
 export const SIDEBAR_BORDER_WIDTH = StyleSheet.hairlineWidth;
 
@@ -30,7 +40,7 @@ export const createStyles = (theme: Theme) =>
       borderRightWidth: SIDEBAR_BORDER_WIDTH,
       borderRightColor: theme.colors.border,
     },
-    column: { width: SIDEBAR_WIDTH, flex: 1 },
+    column: { flex: 1 },
     list: {
       flexGrow: 1,
       gap: theme.spacing["1"],
@@ -86,11 +96,16 @@ export const createStyles = (theme: Theme) =>
 
 /**
  * The padding that puts the menu beside the sidebar's Add: clear of the window's safe areas, with
- * the sidebar (and its left safe area) to its left. `insets` are null outside a provider.
+ * the sidebar (`sidebarWidth`, and its left safe area) to its left. `insets` are null outside a
+ * provider.
  */
-export const createMenuAreaPadding = (theme: Theme, insets: EdgeInsets | null): ViewStyle => ({
+export const createMenuAreaPadding = (
+  theme: Theme,
+  insets: EdgeInsets | null,
+  sidebarWidth: number,
+): ViewStyle => ({
   paddingTop: (insets?.top ?? 0) + theme.spacing["5"],
   paddingBottom: (insets?.bottom ?? 0) + theme.spacing["5"],
-  paddingLeft: (insets?.left ?? 0) + SIDEBAR_WIDTH + SIDEBAR_BORDER_WIDTH + theme.spacing["3"],
+  paddingLeft: (insets?.left ?? 0) + sidebarWidth + SIDEBAR_BORDER_WIDTH + theme.spacing["3"],
   paddingRight: (insets?.right ?? 0) + theme.spacing["3"],
 });

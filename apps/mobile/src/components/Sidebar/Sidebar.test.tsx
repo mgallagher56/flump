@@ -1,7 +1,8 @@
 import { light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { BackHandler } from "react-native";
+import { BackHandler, Dimensions } from "react-native";
 import { stringProp } from "../../testing/hostTree";
+import { isStyle, viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { Sidebar } from "./Sidebar";
@@ -30,6 +31,12 @@ const rowIds = () =>
     .getAllByTestId(/^sidebar-(row|group)-[A-Za-z]+$/)
     .map((node) => stringProp(node, "testID"));
 
+/** The sidebar column's drawn width. */
+function columnWidth() {
+  const style: unknown = screen.getByTestId("sidebar-column").props.style;
+  return viewStyle(isStyle(style) ? style : null).width;
+}
+
 /** The sidebar and pages together, found even while hidden from screen readers. */
 const frame = () => screen.getByTestId("sidebar-frame", { includeHiddenElements: true });
 
@@ -56,6 +63,21 @@ describe("Sidebar", () => {
     ]);
     expect(screen.getByTestId("sidebar-row-takeHome")).toHaveTextContent("Pay");
     expect(screen.getByTestId("sidebar-group-borrowing")).toHaveTextContent("Debt and borrowing");
+  });
+
+  it("grows with the text size, so its names keep their room: 264 wide at the default size, 528 at 200%", async () => {
+    const spy = jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 });
+    try {
+      await sidebar(sidebarStates.defaultPages);
+      expect(columnWidth()).toBe(264);
+      spy.mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 2 });
+      await sidebar(sidebarStates.defaultPages);
+      expect(columnWidth()).toBe(528);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("marks the current row as selected, in the primary subtle fill and primary ink", async () => {
