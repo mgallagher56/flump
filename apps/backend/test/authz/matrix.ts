@@ -181,6 +181,10 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "PUT /features/admin/:key/state": features,
   "POST /features/admin/:key/reviews": features,
   "DELETE /features/admin/:key/reviews/:id": features,
+  "GET /features/public": {
+    status: "public",
+    reason: "the area keys on for everyone, for the marketing site: no user data, no user ids",
+  },
 
   // Households (E34 C3), behind the household switch: an unknown route while it is off. Every
   // route is the caller's own; none reads or changes the other person's settings (G6).
@@ -208,4 +212,5 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "GET /mcp/input",
   "GET /app/client-policy",
   "GET /app/beta",
+  "GET /features/public",
 ];

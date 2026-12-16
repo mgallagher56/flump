@@ -6,6 +6,7 @@ import {
   FEATURE_KEYS,
   FeatureListResponse,
   FeatureReviewDto,
+  PublicFeatureListResponse,
 } from "@flump/api-contract";
 import {
   afterAll,
@@ -332,5 +333,19 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     ran("POST /features/admin/:key/reviews");
     ran("DELETE /features/admin/:key/reviews/:id");
     ran("GET /features/admin");
+  });
+
+  it("GET /features/public: no sign-in, areas on for everyone only, cacheable", async () => {
+    await setState("savings", "testers");
+    await setState("debt", "off");
+    const res = await h.call("get", "/features/public");
+    expect(res.status).toBe(200);
+    expect(res.headers["cache-control"]).toBe("public, max-age=60");
+    const { features } = parseBody(PublicFeatureListResponse, res.body);
+    // Tests run outside production, so the bank and MCP switches are open to all; HOUSEHOLD_ENABLED
+    // is unset, so household stays out.
+    expect(features).toEqual(
+      FEATURE_KEYS.filter((key) => !["savings", "debt", "household"].includes(key)),
+    );
   });
 });

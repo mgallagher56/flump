@@ -1,11 +1,11 @@
-import { FeatureState, isFeatureKey } from "@flump/api-contract";
+import { FEATURE_KEYS, FeatureState, isFeatureKey } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { z } from "zod";
 import { isBetaAdmin } from "../auth/beta-access";
 import { parseRows } from "../common/parse-rows";
-import { envAllows } from "./env-ceilings";
+import { envAllows, envAllowsEveryone } from "./env-ceilings";
 import { featuresOnFor, isOnFor, stateOf } from "./feature-flags";
 
 /**
@@ -53,6 +53,17 @@ export class FeatureStatesService {
   async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
     const flagged = isOnFor(stateOf(key, await this.saved()), isBetaAdmin(process.env, userId));
     return flagged && envAllows(key, process.env, userId);
+  }
+
+  /**
+   * The areas on for everyone, in `FEATURE_KEYS` order (GET /features/public, no caller): the flag
+   * is `on`, not `testers`, and the older switch is open to all, not only to an allow-list.
+   */
+  async onForEveryone(): Promise<Array<FeatureKey>> {
+    const saved = await this.saved();
+    return FEATURE_KEYS.filter(
+      (key) => stateOf(key, saved) === "on" && envAllowsEveryone(key, process.env),
+    );
   }
 
   /**

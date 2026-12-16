@@ -57,6 +57,16 @@ export const FeatureListResponse = z.strictObject({
 export type FeatureListResponse = z.infer<typeof FeatureListResponse>;
 
 /**
+ * GET /features/public: the areas on for everyone, in `FEATURE_KEYS` order. Read with no sign-in
+ * (the marketing site), so it holds area keys only: an area is listed when its flag is `on` and
+ * its older switch, if it has one, is open to everyone. Never a user id or a tester-only area.
+ */
+export const PublicFeatureListResponse = z.strictObject({
+  features: z.array(FeatureKey),
+});
+export type PublicFeatureListResponse = z.infer<typeof PublicFeatureListResponse>;
+
+/**
  * The review gate an area passes before it moves up a stage (plan "Flump feature flags and gradual
  * rollout"). Each step is a record the owner keeps by hand:
  * - `walkThrough`: the owner walked through it on the web and on a phone.

@@ -28,3 +28,29 @@ export function envAllows(key: FeatureKey, env: Env, userId: string): boolean {
       return true;
   }
 }
+
+/**
+ * Whether an area's older switch is open to everyone, for the public list (GET /features/public):
+ * the ceiling as it stands for a caller on no allow-list. An allow-list only adds people, so an
+ * area open to its allow-list alone is not open to everyone.
+ * - `bankSync`: BANK_CONNECTIONS_ENABLED on (or unset outside production).
+ * - `household`: HOUSEHOLD_ENABLED.
+ * - `connectAi` and `imports`: MCP_OPEN_ACCESS on (or unset outside production-like hosts).
+ */
+export function envAllowsEveryone(key: FeatureKey, env: Env): boolean {
+  switch (key) {
+    case "bankSync":
+      return isBankConnectionAllowed(env, undefined);
+    case "household":
+      return isHouseholdEnabled(env);
+    case "connectAi": {
+      // The MCP kill switch too: with it off every MCP call answers 503, so the area is not open.
+      const config = readMcpAccessConfig(env);
+      return config.enabled && isMcpUserAllowed(config, undefined);
+    }
+    case "imports":
+      return isMcpUserAllowed(readMcpAccessConfig(env), undefined);
+    default:
+      return true;
+  }
+}
