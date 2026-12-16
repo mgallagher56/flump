@@ -71,6 +71,7 @@ import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import type { loader } from "~/routes/app.accounts._index";
 import { versionField } from "~/services/conflict";
+import { kindOptionsFor } from "~/utils/buyToLetOffers";
 import {
   deleteConsequence,
   dialogFooterGroup,
@@ -224,6 +225,11 @@ interface AddEditAccountsDialogBtnProp {
    * with `openRequestKey` or `defaultOpen`: only the dialog renders here.
    */
   showTrigger?: boolean;
+  /**
+   * Offer buy to let kinds (a rental property, a buy to let mortgage) for a new row: the landlord
+   * switch is on (`offersBuyToLet`, owner 16 Dec 2026). A row saved as buy to let keeps its kind.
+   */
+  offersBuyToLet?: boolean;
 }
 
 type FormState = AccountFormState;
@@ -257,6 +263,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   partnerMode = false,
   action,
   showTrigger = true,
+  offersBuyToLet: landlordOn = false,
 }) => {
   const { accounts = [] }: { accounts?: Array<AccountOption> } =
     useLoaderData<typeof loader>() ?? {};
@@ -792,6 +799,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 onChange={(patch) => setHome((prev) => ({ ...prev, ...patch }))}
                 onChoose={chooseHomePair}
                 otherMortgagesNote={otherMortgagesNote(homePair)}
+                offersRental={landlordOn}
                 onDeleteMortgage={
                   isEditAccount && homePair.mortgage
                     ? () => {
@@ -834,7 +842,11 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                           name="accountSubtype"
                           options={[
                             { value: "", label: "Not set" },
-                            ...(fieldSet.kind?.options ?? []).map((o) => ({
+                            ...kindOptionsFor(
+                              fieldSet.kind?.options ?? [],
+                              landlordOn,
+                              formInput.accountSubtype,
+                            ).map((o) => ({
                               value: o.value,
                               label: o.label,
                             })),

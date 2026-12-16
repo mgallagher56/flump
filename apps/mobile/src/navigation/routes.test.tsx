@@ -679,9 +679,12 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
   });
 
-  it("More shows Work log and invoicing for self-employed profiles and opens it (S23)", async () => {
+  it("More shows Work log and invoicing with the invoicing switch on and opens it (S23)", async () => {
     const se = household();
-    se.profile = { ...se.profile, employmentType: "self-employed" };
+    se.profile = {
+      ...se.profile,
+      enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
+    };
     const { router } = await openApp("/more", { status: "signedIn" }, se);
     await userEvent
       .setup()
@@ -690,21 +693,21 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("invoicing")).toBeOnTheScreen();
   });
 
-  it("Home offers Log work only to people who work for themselves, opening the add sheet", async () => {
+  it("Home offers Log work only with the invoicing switch on, opening the add sheet", async () => {
     const employed = household();
-    employed.profile = { ...employed.profile, employmentType: "employed" };
+    employed.profile = { ...employed.profile, employmentType: "self-employed" };
     await openApp("/", { status: "signedIn" }, employed);
     await screen.findByTestId("home");
     expect(screen.queryByTestId("work-log-row")).toBeNull();
     await screen.unmount();
 
-    const withTax = household();
-    withTax.profile = {
-      ...withTax.profile,
+    const withInvoicing = household();
+    withInvoicing.profile = {
+      ...withInvoicing.profile,
       employmentType: "employed",
-      enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
+      enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
     };
-    const { router } = await openApp("/", { status: "signedIn" }, withTax);
+    const { router } = await openApp("/", { status: "signedIn" }, withInvoicing);
     await userEvent.setup().press(await screen.findByRole("button", { name: "Log work" }));
     expect(router.getPathname()).toBe("/page/invoicing");
     expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
@@ -1068,7 +1071,7 @@ describe("the signed-in routes", () => {
       const h = household();
       h.profile = {
         ...h.profile,
-        employmentType: "self-employed",
+        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
         phoneTabs: ["invoicing", "accounts", "budget"],
       };
       const { router } = await openApp("/", { status: "signedIn" }, h);
@@ -1498,7 +1501,7 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
     const { router } = await openApp("/", { status: "signedIn" }, h);
     await screen.findByTestId("home");
     await openMenu();
-    // Debt is switched off; Log work needs self-employed work or Self Assessment on.
+    // Debt is switched off; Log work needs the invoicing switch on.
     expect(menuIds()).toEqual([
       "quick-actions-item-addPensionPot",
       "quick-actions-item-addSavingsAccount",
@@ -1518,11 +1521,11 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
     expect(router.getSearchParams()).toMatchObject({ type: "Pension" });
   });
 
-  it("Log work, for the self-employed, opens Work log and invoicing at its add sheet", async () => {
+  it("Log work, with the invoicing switch on, opens Work log and invoicing at its add sheet", async () => {
     const h = household();
     h.profile = {
       ...h.profile,
-      employmentType: "self-employed",
+      enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
       quickActions: ["logWork"],
     };
     const { router } = await openApp("/", { status: "signedIn" }, h);

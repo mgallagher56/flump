@@ -123,11 +123,11 @@ describe("<Header />", () => {
     expect(screen.queryByRole("link", { name: "accounts" })).toBeNull();
   });
 
-  test("signed-in header shows Work log and invoicing only when self-employed or with Self Assessment on", () => {
-    // Not self-employed: Pay has one page left, so it is a direct link with no menu to open.
+  test("signed-in header shows Work log and invoicing only with the invoicing switch on", () => {
+    // Switch off: Pay has one page left, so it is a direct link with no menu to open.
     mocks.mockUseLoaderData.mockReturnValue({
       user: mockUser,
-      userProfile: { employmentType: "employed" },
+      userProfile: { employmentType: "self-employed" },
     });
     const { unmount } = customRender(<Header />);
     let nav = screen.getByRole("navigation", { name: "Primary" });
@@ -138,11 +138,14 @@ describe("<Header />", () => {
     expect(within(nav).queryByRole("button", { name: "taxAndPay" })).toBeNull();
     unmount();
 
-    // Self-employed: Pay becomes a group whose menu holds Work log and invoicing.
+    // Switch on: Pay becomes a group whose menu holds Work log and invoicing.
     resetRememberedRootUser();
     mocks.mockUseLoaderData.mockReturnValue({
       user: mockUser,
-      userProfile: { employmentType: "self-employed" },
+      userProfile: {
+        employmentType: "employed",
+        enabledPages: ["accounts", "budget", "invoicing"],
+      },
     });
     const selfEmployed = customRender(<Header />);
     nav = screen.getByRole("navigation", { name: "Primary" });
@@ -152,18 +155,18 @@ describe("<Header />", () => {
     expect(hrefs).toContain("/app/invoicing");
     selfEmployed.unmount();
 
-    // Employed with self-employed work on the side: Self Assessment on is enough.
+    // Self Assessment on without the switch no longer brings Work log (owner, 16 Dec 2026).
     resetRememberedRootUser();
     mocks.mockUseLoaderData.mockReturnValue({
       user: mockUser,
-      userProfile: { employmentType: "employed", enabledPages: ["accounts", "budget", "tax"] },
+      userProfile: { employmentType: "self-employed", enabledPages: ["accounts", "budget", "tax"] },
     });
     customRender(<Header />);
     nav = screen.getByRole("navigation", { name: "Primary" });
     fireEvent.click(within(nav).getByRole("button", { name: "taxAndPay" }));
     hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/app/self-assessment");
-    expect(hrefs).toContain("/app/invoicing");
+    expect(hrefs).not.toContain("/app/invoicing");
   });
 
   test("signed in on Home, the logo link carries no current-page mark (P46)", () => {

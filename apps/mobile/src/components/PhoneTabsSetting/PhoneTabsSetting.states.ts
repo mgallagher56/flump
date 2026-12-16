@@ -11,11 +11,10 @@ export const phoneTabsSettingStates = {
     enabledPages: ["accounts", "budget"],
     onChange,
   },
-  /** Self-employed: Work log is offered and picked. */
+  /** The invoicing switch on: Work log is offered and picked. */
   workLog: {
     phoneTabs: ["invoicing", "accounts", "budget"],
-    enabledPages: [],
-    selfEmployed: true,
+    enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
     onChange,
   },
   disabled: {

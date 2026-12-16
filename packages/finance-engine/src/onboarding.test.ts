@@ -130,7 +130,32 @@ describe("form helpers, inferModules, draft & seed jobs", () => {
           propertyValue: 250_000,
         }),
       ),
-    ).toEqual(["accounts", "budget", "savings", "debt", "pension", "mortgage", "tax"]);
+    ).toEqual(["accounts", "budget", "savings", "debt", "pension", "mortgage", "tax", "invoicing"]);
+  });
+
+  it("inferModules: self-employed adds the invoicing switch, rental income the landlord switch", () => {
+    // Owner, 16 Dec 2026: the invoicing switch alone shows Work log and invoicing, so a
+    // self-employed answer turns it on with Self Assessment; the profile's rental income fact
+    // turns the landlord switch on. Neither shows without its fact.
+    expect(inferModules(v({}))).toEqual(["accounts", "budget", "savings"]);
+    expect(inferModules(v({}), { hasRentalIncome: false })).toEqual([
+      "accounts",
+      "budget",
+      "savings",
+    ]);
+    expect(inferModules(v({}), { hasRentalIncome: true })).toEqual([
+      "accounts",
+      "budget",
+      "savings",
+      "landlord",
+    ]);
+    expect(inferModules(v({ employmentType: "self-employed" }))).toEqual([
+      "accounts",
+      "budget",
+      "savings",
+      "tax",
+      "invoicing",
+    ]);
   });
 
   it("draftFromValues, valuesFromProfile, onboardingProfileUpdate and buildOnboardingSeedJobs preserve contract fields", () => {

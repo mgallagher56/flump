@@ -3,7 +3,7 @@ import { Button, Heading, Icon, ProjectionNotice, StatusBadge } from "@repo/ui";
 import { ArrowLeft } from "lucide-react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import type { AppPageKey } from "~/utils/pageConfig";
+import type { EnabledKey } from "~/utils/pageConfig";
 import { birthYearFromAge } from "../../age";
 import type { OnboardingSummary } from "../../deriveOnboardingSummary";
 import { MODULE_LABELS } from "../../inferModules";
@@ -17,7 +17,7 @@ import { finishSummaryRecipe } from "./FinishSummary.styles";
 export interface FinishSummaryProps {
   values: OnboardingValues;
   summary: OnboardingSummary;
-  modules: Array<AppPageKey>;
+  modules: Array<EnabledKey>;
   isSubmitting: boolean;
   /** Saves everything, then opens the dashboard or, for "budget", the budget page's wizard. */
   onFinish: (destination?: FinishDestination) => void;

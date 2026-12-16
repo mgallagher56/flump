@@ -40,7 +40,9 @@ describe("<GeneralTab />", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Self Assessment" }));
     await waitFor(() =>
       expect(mockUpdateProfile).toHaveBeenCalledWith({
-        enabledPages: ["tax"],
+        // Nothing stored stands for the default pages, so switching Self Assessment on keeps
+        // them on (it used to save ["tax"] alone, which turned every default page off).
+        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
         dashboardWidgets: ["tax"],
       }),
     );

@@ -56,11 +56,16 @@ describe("QuickActionsSetting", () => {
     expect(screen.queryByRole("radio", { name: /^Log work/ })).toBeNull();
   });
 
-  it("offers Log work to the self-employed and to anyone who already picked it", async () => {
-    await render(renderSetting({ quickActions: ["logWork"], selfEmployed: true }).ui);
+  it("offers Log work with the invoicing switch on and to anyone who already picked it", async () => {
+    await render(
+      renderSetting({
+        quickActions: ["logWork"],
+        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
+      }).ui,
+    );
     expect(screen.getByRole("button", { name: "First action, Log work" })).toBeOnTheScreen();
-    await render(renderSetting({ quickActions: ["logWork"], selfEmployed: false }).ui);
-    // Picked but no longer self-employed: kept, marked as switched off, with the note.
+    await render(renderSetting({ quickActions: ["logWork"], selfEmployed: true }).ui);
+    // Picked, switch off (self-employed main work no longer decides it): kept, marked switched off.
     expect(
       screen.getByRole("button", { name: "First action, Log work (switched off)" }),
     ).toBeOnTheScreen();

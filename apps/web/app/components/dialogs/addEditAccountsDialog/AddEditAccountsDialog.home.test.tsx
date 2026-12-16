@@ -72,18 +72,32 @@ beforeEach(() => {
   mocks.mockFetcherSubmit.mockReset();
 });
 
-const openAddHome = async (accounts: Array<unknown> = []) => {
+/** A select's option values, in order. */
+const optionValues = (element: HTMLElement): Array<string> =>
+  element instanceof HTMLSelectElement ? [...element.options].map((o) => o.value) : [];
+
+const openAddHome = async (accounts: Array<unknown> = [], offersBuyToLet = true) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
-  const utils = customRender(<AddEditAccountsDialogBtn />);
+  const utils = customRender(<AddEditAccountsDialogBtn offersBuyToLet={offersBuyToLet} />);
   await utils.user.click(utils.getByText("addAccount"));
   await utils.user.selectOptions(utils.getByLabelText("Account type"), "Property");
   return utils;
 };
 
-const openEdit = async (id: string, accounts: Array<unknown>, partnerMode = false) => {
+const openEdit = async (
+  id: string,
+  accounts: Array<unknown>,
+  partnerMode = false,
+  offersBuyToLet = true,
+) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
   const utils = customRender(
-    <AddEditAccountsDialogBtn accountId={id} isEditAccount partnerMode={partnerMode} />,
+    <AddEditAccountsDialogBtn
+      accountId={id}
+      isEditAccount
+      offersBuyToLet={offersBuyToLet}
+      partnerMode={partnerMode}
+    />,
   );
   await utils.user.click(utils.getByText("edit"));
   return utils;
@@ -137,6 +151,11 @@ describe("adding a home or property", () => {
         property: { name: "Home", balance: 300_000, ownership: "sole" },
       },
     });
+  });
+
+  test("with the landlord switch off, a new property is a home and offers no rental", async () => {
+    const { getByLabelText } = await openAddHome([], false);
+    expect(optionValues(getByLabelText("Home or rental"))).toEqual(["home"]);
   });
 
   test("a rental's mortgage is buy to let", async () => {
@@ -307,6 +326,13 @@ describe("editing a home and its mortgage", () => {
     ).toBeDefined();
     await user.click(getByRole("button", { name: "Delete all three" }));
     expect(submitted()).toEqual({ intent: "deleteHome", propertyId: "p1", mortgageIds: "m1,m2" });
+  });
+
+  test("with the landlord switch off, a saved rental keeps its kind", async () => {
+    const rental = { ...home, accountSubtype: "rental" };
+    const { getByLabelText } = await openEdit("p1", [rental, mortgage], false, false);
+    expect(optionValues(getByLabelText("Home or rental"))).toEqual(["home", "rental"]);
+    expect(valueOf(getByLabelText("Home or rental"))).toBe("rental");
   });
 
   test("a kind change reaches every mortgage on the property", async () => {

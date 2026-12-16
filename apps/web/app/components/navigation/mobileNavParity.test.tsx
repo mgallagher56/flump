@@ -8,7 +8,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
 import { withoutBarPages } from "~/components/structure/header/MobileNavDrawer/MobileNavDrawer";
-import { ALL_PAGE_KEYS, FOLLOWING_PAGE_KEYS, isPageEnabled } from "~/utils/pageConfig";
+import {
+  ALL_PAGE_KEYS,
+  FOLLOWING_PAGE_KEYS,
+  isPageEnabled,
+  SECTION_ONLY_KEYS,
+} from "~/utils/pageConfig";
 import enCommon from "../../../public/locales/en/common.json";
 import {
   AUTH_NAV_ROUTES,
@@ -58,7 +63,7 @@ interface MobileSwitches {
   moreEntries(
     enabledPages: ReadonlyArray<string> | null | undefined,
     barPageKeys?: ReadonlySet<string>,
-    facts?: { selfEmployed?: boolean },
+    facts?: { selfEmployed?: boolean; features?: ReadonlyArray<string> | null },
   ): Array<MobileEntry>;
   isPageEnabled(enabledPages: ReadonlyArray<string> | null | undefined, key: string): boolean;
 }
@@ -197,11 +202,15 @@ const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
 
 describe("the mobile More list mirrors the phone drawer", () => {
   /**
-   * Every subset of the switchable pages, stored as web stores them: the following page
-   * (Retirement) is never switched on its own, so it is left out, as Profile and onboarding write
-   * the list. 2^7 lists, the empty one included.
+   * Every subset of the switchable pages and the section switches that are not pages (landlord,
+   * invoicing), stored as web stores them: the following page (Retirement) is never switched on
+   * its own, so it is left out, as Profile and onboarding write the list. 2^9 lists, the empty one
+   * included.
    */
-  const SWITCHABLE = ALL_PAGE_KEYS.filter((key) => !(key in FOLLOWING_PAGE_KEYS));
+  const SWITCHABLE: Array<string> = [
+    ...ALL_PAGE_KEYS.filter((key) => !(key in FOLLOWING_PAGE_KEYS)),
+    ...SECTION_ONLY_KEYS,
+  ];
   const ALL_LISTS: Array<Array<string>> = Array.from(
     { length: 2 ** SWITCHABLE.length },
     (_, mask) => SWITCHABLE.filter((_key, bit) => (mask >> bit) & 1),
@@ -209,25 +218,23 @@ describe("the mobile More list mirrors the phone drawer", () => {
 
   it("lists every switchable page of web's (and no other) in its pages and footer", async () => {
     const { moreEntries } = await loadMobile();
-    // With every page on, More reaches every switchable page the tab bar does not.
-    // Self Assessment is on, so Work log and invoicing shows whatever the main work is.
+    // With every page and switch on, More reaches every switchable page the tab bar does not.
+    // The invoicing switch is on, so Work log and invoicing shows whatever the main work is.
     for (const selfEmployed of [false, true]) {
       expect(pageKeys(moreEntries(SWITCHABLE, undefined, { selfEmployed })).sort()).toEqual(
         // Savings is a default tab (12 Dec 2026); Accounts is a footer row, not a page group.
         ["debt", "invoicing", "mortgage", "pension", "retirement", "tax"].sort(),
       );
     }
-    expect(SWITCHABLE.length).toBe(7);
-    expect(ALL_LISTS).toHaveLength(128);
+    expect(SWITCHABLE.length).toBe(9);
+    expect(ALL_LISTS).toHaveLength(512);
   });
 
   const EARLY_ACCESS: ReadonlyArray<FeatureKey> = ["pay", "budget", "calculators", "checkIn"];
   const FACT_CASES: ReadonlyArray<readonly [string, NavRouteFacts]> = [
-    ["not self-employed", { selfEmployed: false }],
-    ["self-employed", { selfEmployed: true }],
+    ["every area open", {}],
     // Early access (rollout plan stage 1): the other chosen pages are listed "Coming soon".
-    ["not self-employed, early access", { selfEmployed: false, features: EARLY_ACCESS }],
-    ["self-employed, early access", { selfEmployed: true, features: EARLY_ACCESS }],
+    ["early access", { features: EARLY_ACCESS }],
   ];
 
   it.each(
@@ -241,6 +248,10 @@ describe("the mobile More list mirrors the phone drawer", () => {
     async (_name, _factLabel, list, facts) => {
       const { moreEntries } = await loadMobile();
       expect(mobileFor(moreEntries(list, undefined, facts))).toEqual(drawerFor(list, facts));
+      // The app's self-employed fact no longer decides anything (owner, 16 Dec 2026).
+      expect(mobileFor(moreEntries(list, undefined, { ...facts, selfEmployed: true }))).toEqual(
+        drawerFor(list, facts),
+      );
     },
   );
 
@@ -253,12 +264,13 @@ describe("the mobile More list mirrors the phone drawer", () => {
     "a %s list reads as the default set, Self Assessment off (selfEmployed=%s)",
     async (_name, list, selfEmployed) => {
       const { moreEntries } = await loadMobile();
-      const facts = { selfEmployed };
       // Web's drawer reads a missing list as [] (`profile.enabledPages || []`): the default set.
-      expect(mobileFor(moreEntries(list, undefined, facts))).toEqual(drawerFor([], facts));
-      expect(
-        drawerFor([], facts).flatMap((e) => ("pages" in e ? e.pages.map((p) => p.key) : [])),
-      ).not.toContain("tax");
+      expect(mobileFor(moreEntries(list, undefined, { selfEmployed }))).toEqual(drawerFor([]));
+      const defaultKeys = drawerFor([]).flatMap((e) =>
+        "pages" in e ? e.pages.map((p) => p.key) : [],
+      );
+      expect(defaultKeys).not.toContain("tax");
+      expect(defaultKeys).not.toContain("invoicing");
     },
   );
 
@@ -275,10 +287,10 @@ describe("the mobile More list mirrors the phone drawer", () => {
   });
 
   it.each([...ALL_LISTS, ["retirement"], ["forecast"]].map((l) => [l.join(",") || "(empty)", l]))(
-    "agrees with web's isPageEnabled for every page key, for %s",
+    "agrees with web's isPageEnabled for every page key and section switch, for %s",
     async (_name, list) => {
       const { isPageEnabled: mobileIsPageEnabled } = await loadMobile();
-      for (const key of ALL_PAGE_KEYS) {
+      for (const key of [...ALL_PAGE_KEYS, ...SECTION_ONLY_KEYS]) {
         expect([key, mobileIsPageEnabled(list, key)]).toEqual([key, isPageEnabled(list, key)]);
       }
     },

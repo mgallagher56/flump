@@ -174,10 +174,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
   // no `showWhen` item (Work log and invoicing) ever shows there.
   const signedInDrawer = user
     ? drawerLayout(
-        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, {
-          selfEmployed: profile.employmentType === "self-employed",
-          features,
-        }),
+        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, { features }),
         barRoutes,
       )
     : undefined;

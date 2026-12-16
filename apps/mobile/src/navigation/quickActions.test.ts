@@ -35,16 +35,18 @@ describe("quick actions", () => {
     ]);
   });
 
-  it("offers Log work only to the self-employed or with Self Assessment on", () => {
+  it("offers Log work only with the invoicing switch on (owner, 16 Dec 2026)", () => {
     const pick = { quickActions: ["logWork", "checkIn"] };
     expect(resolveMobileQuickActions({ ...pick, enabledPages: [] })).toEqual(["checkIn"]);
     expect(
       resolveMobileQuickActions({ ...pick, enabledPages: [], employmentType: "self-employed" }),
-    ).toEqual(["logWork", "checkIn"]);
+    ).toEqual(["checkIn"]);
     expect(resolveMobileQuickActions({ ...pick, enabledPages: ["accounts", "tax"] })).toEqual([
-      "logWork",
       "checkIn",
     ]);
+    expect(resolveMobileQuickActions({ ...pick, enabledPages: ["accounts", "invoicing"] })).toEqual(
+      ["logWork", "checkIn"],
+    );
   });
 
   it("each action follows its page; the check-in follows Accounts, as on web", () => {

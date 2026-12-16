@@ -103,7 +103,7 @@ describe("onboarding characterisation (before engine extraction)", () => {
           unsecuredDebt: 200,
         }),
       ),
-    ).toEqual(["accounts", "budget", "savings", "debt", "pension", "mortgage", "tax"]);
+    ).toEqual(["accounts", "budget", "savings", "debt", "pension", "mortgage", "tax", "invoicing"]);
 
     expect(stepperStates({ income: "complete", housing: "skipped" }, 4)).toEqual({
       income: "complete",

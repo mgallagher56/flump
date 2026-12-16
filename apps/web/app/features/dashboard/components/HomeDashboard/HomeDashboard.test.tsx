@@ -337,8 +337,8 @@ describe("HomeDashboard", () => {
     );
   });
 
-  it("offers Log work after the check-in row with Self Assessment on or to the self-employed", () => {
-    mockEnabledPages.current = ALL_ENABLED;
+  it("offers Log work after the check-in row with the invoicing switch on, and only then", () => {
+    mockEnabledPages.current = [...ALL_ENABLED, "invoicing"];
     const { unmount } = renderDashboard(noDebt);
     const logWork = screen.getByRole("link", { name: "Log work" });
     expect(logWork.getAttribute("href")).toBe("/app/invoicing#log-work");
@@ -347,14 +347,11 @@ describe("HomeDashboard", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     unmount();
-    mockEnabledPages.current = ALL_ENABLED.filter((key) => key !== "tax");
-    const employed = renderDashboard(noDebt);
-    expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
-    employed.unmount();
-    // Self-employed as their main work, Self Assessment off: still offered.
+    // Self Assessment on and self-employed main work, switch off: not offered (owner, 16 Dec 2026).
+    mockEnabledPages.current = ALL_ENABLED;
     mockEmploymentType.current = "self-employed";
     renderDashboard(noDebt);
-    expect(screen.getByRole("link", { name: "Log work" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Log work" })).toBeNull();
     mockEmploymentType.current = null;
     mockEnabledPages.current = null;
   });

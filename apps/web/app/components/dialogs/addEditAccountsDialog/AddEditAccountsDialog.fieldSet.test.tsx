@@ -27,9 +27,19 @@ beforeEach(() => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts: [] });
 });
 
-const openAdd = async (accounts: Array<unknown> = [], partnerMode = false) => {
+/** A select's option values, in order. */
+const optionValues = (element: HTMLElement): Array<string> =>
+  element instanceof HTMLSelectElement ? [...element.options].map((o) => o.value) : [];
+
+const openAdd = async (
+  accounts: Array<unknown> = [],
+  partnerMode = false,
+  offersBuyToLet = true,
+) => {
   mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
-  const utils = customRender(<AddEditAccountsDialogBtn partnerMode={partnerMode} />);
+  const utils = customRender(
+    <AddEditAccountsDialogBtn offersBuyToLet={offersBuyToLet} partnerMode={partnerMode} />,
+  );
   await utils.user.click(utils.getByText("addAccount"));
   return utils;
 };
@@ -66,6 +76,12 @@ describe("the field set for each type (SD-8)", () => {
         (o) => o.value,
       ),
     ).toEqual(["", "car_finance", "buy_now_pay_later", "other_loan"]);
+  });
+
+  test("with the landlord switch off, a loan or property offers no buy to let kind", async () => {
+    const { getByLabelText, user } = await openAdd([], false, false);
+    await user.selectOptions(getByLabelText("Account type"), "Property");
+    expect(optionValues(getByLabelText("Home or rental"))).toEqual(["home"]);
   });
 
   test("a mortgage takes its repayment type and term, sent as whole months", async () => {

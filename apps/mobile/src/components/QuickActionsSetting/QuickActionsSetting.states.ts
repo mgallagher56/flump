@@ -21,7 +21,11 @@ export const quickActionsSettingStates = {
     onChange,
   },
   /** Self-employed: Log work is offered and picked. */
-  workLog: { quickActions: ["logWork"], enabledPages: [], selfEmployed: true, onChange },
+  workLog: {
+    quickActions: ["logWork"],
+    enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
+    onChange,
+  },
   disabled: { quickActions: ["checkIn"], enabledPages: [], disabled: true, onChange },
   busy: { quickActions: ["checkIn"], enabledPages: [], busy: true, onChange },
 } satisfies Record<string, QuickActionsSettingProps>;

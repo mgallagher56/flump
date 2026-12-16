@@ -66,43 +66,40 @@ describe("navConfig", () => {
     expect(keys(routes)).not.toContain("tax");
   });
 
-  it("shows Self Assessment and Work log and invoicing under Pay once the module is enabled", () => {
+  it("shows Self Assessment under Pay once the module is enabled, and Work log only with the invoicing switch", () => {
     const routes = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "tax"], isPageEnabled);
     expect(routes.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
+      "takeHome",
+      "tax",
+    ]);
+    const withInvoicing = filterNavRoutes(
+      AUTH_NAV_ROUTES,
+      ["budget", "tax", "invoicing"],
+      isPageEnabled,
+    );
+    expect(withInvoicing.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
       "takeHome",
       "tax",
       "invoicing",
     ]);
   });
 
-  it("shows Work log and invoicing under Pay for the self-employed or with Self Assessment on, keeping Pay as a group when Self Assessment is off", () => {
-    const notSelfEmployed = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled, {
-      selfEmployed: false,
-    });
-    expect(notSelfEmployed.find((r) => r.key === "taxAndPay")?.children).toBeUndefined();
-    expect(keys(notSelfEmployed)).not.toContain("invoicing");
+  it("shows Work log and invoicing under Pay by the invoicing switch alone (owner, 16 Dec 2026), keeping Pay as a group when Self Assessment is off", () => {
+    const nothingStored = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled);
+    expect(nothingStored.find((r) => r.key === "taxAndPay")?.children).toBeUndefined();
+    expect(keys(nothingStored)).not.toContain("invoicing");
 
-    const selfEmployedNoTax = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled, {
-      selfEmployed: true,
-    });
-    const payGroup = selfEmployedNoTax.find((r) => r.key === "taxAndPay");
+    const invoicingNoTax = filterNavRoutes(AUTH_NAV_ROUTES, ["budget", "invoicing"], isPageEnabled);
+    const payGroup = invoicingNoTax.find((r) => r.key === "taxAndPay");
     expect(payGroup?.children?.map((c) => c.key)).toEqual(["takeHome", "invoicing"]);
     expect(payGroup?.children?.find((c) => c.key === "invoicing")?.route).toBe("/app/invoicing");
 
-    const selfEmployedWithTax = filterNavRoutes(AUTH_NAV_ROUTES, ["tax"], isPageEnabled, {
-      selfEmployed: true,
-    });
-    expect(
-      selfEmployedWithTax.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key),
-    ).toEqual(["takeHome", "tax", "invoicing"]);
-
-    // A salary with self-employed work on the side: Self Assessment on is enough.
-    const employedWithTax = filterNavRoutes(AUTH_NAV_ROUTES, ["tax"], isPageEnabled, {
-      selfEmployed: false,
-    });
-    expect(employedWithTax.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual(
-      ["takeHome", "tax", "invoicing"],
-    );
+    // Self Assessment on without the switch no longer brings Work log with it.
+    const taxOnly = filterNavRoutes(AUTH_NAV_ROUTES, ["tax"], isPageEnabled);
+    expect(taxOnly.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
+      "takeHome",
+      "tax",
+    ]);
   });
 
   it("always lists Mortgage estimates, so Debt and borrowing never collapses, and drops empty groups", () => {
@@ -226,16 +223,16 @@ const openAllBut = (...closed: Array<FeatureKey>) =>
 
 describe("rollout flags in the navigation", () => {
   const allPages = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
-  const shown = (features: ReadonlyArray<FeatureKey> | null, selfEmployed = false) =>
-    keys(filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, { features, selfEmployed }));
+  const shown = (features: ReadonlyArray<FeatureKey> | null, pages = allPages) =>
+    keys(filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled, { features }));
 
   it("leaves the menus as they are while every area is open or the flags are unknown", () => {
     expect(shown(openAllBut())).toEqual(shown(null));
   });
 
   // Owner choice, 16 December 2026: a page still to come shows, marked "Coming soon".
-  const soon = (features: ReadonlyArray<FeatureKey>, selfEmployed = false) =>
-    filterNavRoutes(AUTH_NAV_ROUTES, allPages, isPageEnabled, { features, selfEmployed })
+  const soon = (features: ReadonlyArray<FeatureKey>, pages = allPages) =>
+    filterNavRoutes(AUTH_NAV_ROUTES, pages, isPageEnabled, { features })
       .flatMap((route) => route.children ?? [route])
       .flatMap((route) => (route.comingSoon ? [route.key] : []));
 
@@ -255,11 +252,12 @@ describe("rollout flags in the navigation", () => {
     expect(listed).not.toContain("savings");
   });
 
-  it("marks Work log coming soon when its own area is closed; Self Assessment still to come does not open it", () => {
-    expect(soon(openAllBut("workLog"), true)).toContain("invoicing");
-    expect(shown(openAllBut("selfAssessment"), false)).not.toContain("invoicing");
-    expect(soon(openAllBut("selfAssessment"), false)).toEqual(["tax"]);
-    expect(shown(openAllBut("selfAssessment"), true)).toContain("invoicing");
+  it("marks Work log coming soon when its own area is closed; Self Assessment's area does not touch it", () => {
+    const withInvoicing = [...allPages, "invoicing"];
+    expect(soon(openAllBut("workLog"), withInvoicing)).toContain("invoicing");
+    expect(shown(openAllBut("selfAssessment"))).not.toContain("invoicing");
+    expect(soon(openAllBut("selfAssessment"))).toEqual(["tax"]);
+    expect(shown(openAllBut("selfAssessment"), withInvoicing)).toContain("invoicing");
   });
 
   it("never offers a phone tab whose area is closed, even to top the bar up", () => {

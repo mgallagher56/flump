@@ -60,15 +60,16 @@ describe("<QuickActionsSetting />", () => {
     ]);
   });
 
-  test("offers Log work only to people who work for themselves, or when already picked", () => {
+  test("offers Log work only with the invoicing switch on, or when already picked", () => {
     const employed = setup();
     expect(labels()).not.toContain("Log work");
     employed.unmount();
-    const selfEmployed = setup({ selfEmployed: true });
+    const invoicing = setup({ enabledPages: ["accounts", "invoicing"] });
     expect(labels()).toContain("Log work");
-    selfEmployed.unmount();
+    invoicing.unmount();
+    // Self Assessment alone no longer brings Log work (owner, 16 Dec 2026).
     const withTax = setup({ enabledPages: ["accounts", "tax"] });
-    expect(labels()).toContain("Log work");
+    expect(labels()).not.toContain("Log work");
     withTax.unmount();
     setup({ quickActions: ["logWork"] });
     expect(labels()).toContain("Log work (switched off)");

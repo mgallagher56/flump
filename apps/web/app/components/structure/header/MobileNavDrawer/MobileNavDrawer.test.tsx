@@ -211,7 +211,7 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(screen.getAllByText("debt").length).toBeGreaterThan(0);
   });
 
-  test("shows Work log and invoicing only when signed in, self-employed or with Self Assessment on", () => {
+  test("shows Work log and invoicing only when signed in with the invoicing switch on", () => {
     mockRootData.current = undefined;
     const { rerender } = customRender(
       <MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />,
@@ -222,15 +222,18 @@ describe("<MobileNavDrawer /> keyboard", () => {
     rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     expect(screen.queryByRole("link", { name: /invoicing/i })).toBeNull();
 
-    mockRootData.current = { userProfile: { employmentType: "self-employed" } };
-    rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
-    expect(screen.getByRole("link", { name: /invoicing/i }).getAttribute("href")).toBe(
-      "/app/invoicing",
-    );
-
-    // A salary with self-employed work on the side: Self Assessment on is enough.
+    // Self-employed main work, or Self Assessment on, no longer bring it (owner, 16 Dec 2026).
     mockRootData.current = {
-      userProfile: { employmentType: "employed", enabledPages: ["accounts", "budget", "tax"] },
+      userProfile: { employmentType: "self-employed", enabledPages: ["accounts", "budget", "tax"] },
+    };
+    rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /invoicing/i })).toBeNull();
+
+    mockRootData.current = {
+      userProfile: {
+        employmentType: "employed",
+        enabledPages: ["accounts", "budget", "invoicing"],
+      },
     };
     rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     expect(screen.getByRole("link", { name: /invoicing/i }).getAttribute("href")).toBe(
@@ -364,10 +367,10 @@ describe("drawerLayout: the signed-in drawer beside the person's phone tabs", ()
   });
 
   it("Tax as a tab: Self Assessment leaves the drawer, as the tablet's Pay group holds it", () => {
-    // Self Assessment on also brings Work log and invoicing into Pay.
+    // The invoicing switch brings Work log and invoicing into Pay.
     const layout = layoutFor({
       phoneTabs: ["tax", "accounts", "budget"],
-      enabledPages: ["accounts", "budget", "tax"],
+      enabledPages: ["accounts", "budget", "tax", "invoicing"],
     });
     expect(layout.find(([key]) => key === "taxAndPay")).toEqual([
       "taxAndPay",

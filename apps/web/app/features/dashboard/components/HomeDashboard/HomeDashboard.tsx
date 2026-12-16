@@ -24,6 +24,7 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { ACCOUNTS_ROUTE, isSelfEmployedWorkVisible } from "~/components/navigation/navConfig";
 import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
@@ -36,7 +37,6 @@ import {
   DEFAULT_DASHBOARD_WIDGETS,
   DEFAULT_ENABLED_PAGES,
   isDashboardWidgetKey,
-  isPageEnabled,
 } from "~/utils/pageConfig";
 import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
 import { isFeatureOn, shownPages } from "~/utils/rollout";
@@ -460,17 +460,16 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const showsTaxEstimate = cards.includes("tax") && taxCardShowsEstimate(taxData);
   const showsDebtEstimate = cards.includes("debt") && debtCardShowsEstimate(debtData);
   const showNotice = showsTaxEstimate || showsDebtEstimate;
-  // The same people the Pay menu offers Work log and invoicing to (owner choice, 10 Dec 2026).
+  // Shown by the invoicing switch, as the Pay menu's Work log and invoicing (owner, 16 Dec 2026).
+  // The stored list, not the shown pages: a closed area's choice must not read as nothing stored.
   const showsWorkLog =
-    isFeatureOn(features, "workLog") &&
-    isSelfEmployedWorkVisible(enabledPages, isPageEnabled, {
-      selfEmployed: profile.employmentType === "self-employed",
-    });
+    isFeatureOn(features, "workLog") && isSelfEmployedWorkVisible(profile.enabledPages);
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
 
   return (
     <PageBody data-testid="dashboard-page" id="dashboard-page">
       <PageHeader
+        actions={<PageHelp page="home" />}
         className={dashboardHeader()}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-goals"

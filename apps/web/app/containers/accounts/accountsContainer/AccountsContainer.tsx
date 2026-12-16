@@ -16,6 +16,7 @@ import {
 } from "~/components/navigation/quickActions";
 import { buildAccountRows } from "~/features/accounts/accountRows";
 import { AccountsGroupList } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import {
   CheckInSheet,
   firstShownElement,
@@ -24,6 +25,7 @@ import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts._index";
+import { offersBuyToLet } from "~/utils/buyToLetOffers";
 import { emptyWrap } from "./AccountsContainer.styles";
 
 const ADD_HREF = ADD_ACCOUNT_ROUTE;
@@ -52,7 +54,7 @@ const AccountsContainer: FC = () => {
     netWorth = null,
     latestCheckInMonth = null,
   } = useLoaderData<typeof loader>();
-  const { partnerMode } = useSavedProfile();
+  const { partnerMode, enabledPages } = useSavedProfile();
   // Before hydration the buttons are plain links (#701): "?add=1" and "?checkIn=1" open the add
   // dialog or the check-in on arrival, then the parameter is removed so a reload does not reopen.
   const [params, setParams] = useSearchParams();
@@ -135,6 +137,7 @@ const AccountsContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
+        actions={<PageHelp page="accounts" />}
         pageActions={hasAccounts && netWorth ? pageActions : undefined}
         description="Everything you own and owe, in one place."
         // The page icon, empty or filled in; the empty state below has none, so one is in view.
@@ -189,6 +192,7 @@ const AccountsContainer: FC = () => {
       */}
       <AddEditAccountsDialogBtn
         {...addDialogProps}
+        offersBuyToLet={offersBuyToLet(enabledPages)}
         partnerMode={partnerMode}
         defaultOpen={arrivedToAdd}
         openRequestKey={openRequestKey}

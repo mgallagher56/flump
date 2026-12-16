@@ -29,6 +29,7 @@ import {
 import type { FC, ReactNode } from "react";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
+import { kindOptionsFor } from "~/utils/buyToLetOffers";
 import {
   homeDeleteMortgageRow,
   homeFieldPair,
@@ -58,6 +59,11 @@ export interface HomeFormFieldsProps {
   typeSelect?: ReactNode;
   /** The line naming the property's other mortgages (`otherMortgagesNote`), when it has some. */
   otherMortgagesNote?: string | null;
+  /**
+   * Offer "Rental property" as a kind: the landlord switch is on (`offersBuyToLet`). A property
+   * already saved as a rental keeps its kind either way.
+   */
+  offersRental?: boolean;
 }
 
 const numberOrNull = (text: string): number | null => (text === "" ? null : Number(text));
@@ -97,6 +103,7 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
   onChoose,
   typeSelect,
   otherMortgagesNote,
+  offersRental = true,
 }) => {
   const sections = homeFormSections({ showsOwnership });
   const headingOf = (id: HomeFormSectionId): string | undefined =>
@@ -155,7 +162,7 @@ export const HomeFormFields: FC<HomeFormFieldsProps> = ({
               name="homeKind"
               options={[
                 ...(state.kind === "" ? [{ value: "", label: "Not set" }] : []),
-                ...PROPERTY_SUBTYPE_OPTIONS,
+                ...kindOptionsFor(PROPERTY_SUBTYPE_OPTIONS, offersRental, state.kind),
               ]}
               value={state.kind}
               onChange={(e) => {

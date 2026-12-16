@@ -17,10 +17,14 @@ describe("pageSwitches", () => {
     ]);
     expect(isPageEnabled(undefined, "tax")).toBe(false);
     expect(isPageEnabled([], "tax")).toBe(false);
+    // The landlord and invoicing switches are opt-in too (owner, 16 Dec 2026).
+    expect(isPageEnabled([], "landlord")).toBe(false);
+    expect(isPageEnabled(undefined, "invoicing")).toBe(false);
+    expect(isPageEnabled(["accounts", "invoicing"], "invoicing")).toBe(true);
   });
 
-  it("with Self Assessment on, Pay's group holds it and Work log and invoicing", () => {
-    const list = withSelfAssessment([], true);
+  it("with Self Assessment and the invoicing switch on, Pay's group holds both", () => {
+    const list = [...withSelfAssessment([], true), "invoicing"];
     const pay = moreEntries(list)[0];
     expect(pay).toEqual({
       kind: "group",
@@ -117,7 +121,7 @@ describe("pageSwitches", () => {
 
   it("when Tax is a tab, Pay keeps Take-home pay and Work log and invoicing in More", () => {
     const entries = moreEntries(
-      ["accounts", "budget", "tax"],
+      ["accounts", "budget", "tax", "invoicing"],
       new Set(["tax", "accounts", "budget"]),
     );
     expect(entries).toEqual([
@@ -145,8 +149,10 @@ describe("pageSwitches", () => {
     ]);
   });
 
-  it("shows Work log and invoicing under Pay for the self-employed or with Self Assessment on", () => {
-    expect(moreEntries(undefined, undefined, { selfEmployed: true })[0]).toEqual({
+  it("shows Work log and invoicing under Pay by the invoicing switch alone (owner, 16 Dec 2026)", () => {
+    expect(
+      moreEntries(["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"])[0],
+    ).toEqual({
       kind: "group",
       key: "taxAndPay",
       label: "Pay",
@@ -160,13 +166,13 @@ describe("pageSwitches", () => {
         },
       ],
     });
+    // Self-employed main work no longer brings it, and nor does Self Assessment alone.
     expect(
-      moreEntries(undefined, undefined, { selfEmployed: false }).some((e) => e.key === "taxAndPay"),
+      moreEntries(undefined, undefined, { selfEmployed: true }).some((e) => e.key === "taxAndPay"),
     ).toBe(false);
-    // A salary with self-employed work on the side: Self Assessment on is enough.
-    const withTax = moreEntries(["accounts", "budget", "tax"], undefined, { selfEmployed: false });
+    const withTax = moreEntries(["accounts", "budget", "tax"], undefined, { selfEmployed: true });
     const pay = withTax.find((e) => e.key === "taxAndPay");
-    expect(pay?.kind === "group" ? pay.pages.map((p) => p.key) : []).toEqual(["tax", "invoicing"]);
+    expect(pay?.kind === "group" ? pay.pages.map((p) => p.key) : []).toEqual(["tax"]);
   });
 });
 
