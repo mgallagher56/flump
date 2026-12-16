@@ -336,6 +336,116 @@ function writeFigures(
   balancesFromMonths(queryClient, [...figures.keys()], keepTime);
 }
 
+type DetailRow = Details[number];
+
+/**
+ * Kept on a month row a waiting balance update shows: which edit, which month, and the row as it
+ * was before (null: the update added the row), so a dropped update puts back exactly what it wrote
+ * over, offline too, where the row cannot be read again.
+ */
+interface ShownBalance {
+  edit: string;
+  month: string;
+  saved: DetailRow | null;
+}
+
+const SHOWN_BALANCE = "shownBalance";
+
+function shownBalanceOf(row: DetailRow): ShownBalance | null {
+  const shown: unknown = row[SHOWN_BALANCE];
+  if (typeof shown !== "object" || shown === null) {
+    return null;
+  }
+  const { edit, month, saved } = shown as Partial<ShownBalance>;
+  return typeof edit === "string" && typeof month === "string" && saved !== undefined
+    ? { edit, month, saved }
+    : null;
+}
+
+/** The rows with `editId`'s shown figure (in a month other than `keepMonth`) put back as they were. */
+function unshowBalance(
+  rows: Details,
+  accountId: string,
+  editId: string,
+  keepMonth: string | null,
+): Details {
+  const next: Details = [];
+  for (const row of rows) {
+    const shown = row.accountId === accountId ? shownBalanceOf(row) : null;
+    const own =
+      shown !== null &&
+      shown.edit === editId &&
+      shown.month !== keepMonth &&
+      inMonth(shown.month)(row);
+    if (!own) {
+      next.push(row);
+    } else if (shown.saved !== null) {
+      next.push(shown.saved);
+    }
+  }
+  return next;
+}
+
+/**
+ * Shows a kept balance update as Flump records it when it lands (`upsertCurrentMonthHistory`): the
+ * account's figure for the London month at `at`, dated that London day, given by hand, no longer
+ * an import's, saved at `at`. So the account's date line and the check-in read the new figure as
+ * this month's, as they do online. The row as it was is kept on it for `hideBalanceMonth`.
+ */
+export function showBalanceMonth(
+  queryClient: QueryClient,
+  editId: string,
+  accountId: string,
+  value: number,
+  at: number,
+  keepTime: boolean,
+) {
+  const asOfDate = getUkCalendarDate(new Date(at));
+  const month = asOfDate.slice(0, 7);
+  const { year, month: monthNumber } = splitMonth(month);
+  const isMonth = inMonth(month);
+  const shown = {
+    value,
+    asOfDate,
+    source: "manual" as const,
+    importBatchId: null,
+    updatedAt: new Date(at).toISOString(),
+  };
+  // One shown before the London month turned is put back: Flump writes only this month's.
+  rewrite<Details>(
+    queryClient,
+    detailsKey,
+    (all) => {
+      const rows = unshowBalance(all, accountId, editId, month);
+      const mark = (saved: DetailRow | null) => ({
+        [SHOWN_BALANCE]: { edit: editId, month, saved } satisfies ShownBalance,
+      });
+      return rows.some((row) => row.accountId === accountId && isMonth(row))
+        ? rows.map((row) =>
+            row.accountId === accountId && isMonth(row)
+              ? // Shown again (or over another waiting update), the row as Flump saved it is kept.
+                { ...row, ...shown, ...mark(shownBalanceOf(row)?.saved ?? row) }
+              : row,
+          )
+        : [...rows, { accountId, year, month: monthNumber, ...shown, ...mark(null) }];
+    },
+    keepTime,
+  );
+}
+
+/**
+ * Takes a dropped balance update's month figure back out: the row it showed in its month put back
+ * as it was (one it added goes), so the screens drop it at once, offline too.
+ */
+export function hideBalanceMonth(queryClient: QueryClient, editId: string, accountId: string) {
+  rewrite<Details>(
+    queryClient,
+    detailsKey,
+    (rows) => unshowBalance(rows, accountId, editId, null),
+    false,
+  );
+}
+
 /** The figures a kept check-in holds, by account. */
 function keptFigures(body: EditFields) {
   const figures = new Map<string, Figure>();

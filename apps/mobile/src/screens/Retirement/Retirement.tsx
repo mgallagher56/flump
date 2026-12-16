@@ -46,6 +46,7 @@ import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { PROFILE_ROW, RETIREMENT_PLAN_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
+import { RETIREMENT_PROFILE_FIELDS } from "../../data/profile";
 import { useRetirementPlan, useSaveRetirementPlan } from "../../data/retirementPlan";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import {
@@ -69,8 +70,14 @@ import { createStyles } from "./Retirement.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
-/** What the page is worked out from that a change waiting on this phone can be to. */
-const RETIREMENT_ROWS = [RETIREMENT_PLAN_ROW, PROFILE_ROW];
+/**
+ * What the page is worked out from that a change waiting on this phone can be to: the plan and the
+ * profile fields the estimate reads.
+ */
+const RETIREMENT_ROWS = [
+  RETIREMENT_PLAN_ROW,
+  { row: PROFILE_ROW, fields: RETIREMENT_PROFILE_FIELDS },
+];
 
 /** The website pages the Retirement screen links to: what the app does not have yet. */
 export interface RetirementWebLinks {

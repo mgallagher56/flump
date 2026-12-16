@@ -9,7 +9,7 @@ import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
-import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { keptProfileEdit, memoryOutboxDevice } from "../../testing/outboxDevice";
 import { layOutScreen } from "../../testing/pageWidth";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -818,5 +818,29 @@ describe("Pay", () => {
       expect(json).not.toContain("m21.73 18-8-14");
       expect(json).not.toContain('"x1":"12","x2":"12","y1":"8","y2":"12"');
     });
+  });
+});
+
+describe("Pay's 'Not sent yet' follows only the pay fields (device re-check, 16 December 2026)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["the salary", { annualSalary: 30_000 }, true],
+    ["the tax region", { taxRegion: "SCOTLAND" }, true],
+    // Read by Retirement and Settings, never by Pay.
+    ["the year of birth", { birthYear: 1980 }, false],
+    ["the first name", { firstName: "Ann" }, false],
+  ])("a change kept to %s %j (marked: %s)", async (_name, body, marked) => {
+    const h = payHousehold();
+    const phone = memoryOutboxDevice([keptProfileEdit(body)]);
+    await pay(fakeApi(routes(h)), { offline: true, phone });
+    await screen.findByTestId("pay-hero");
+    await settle();
+    if (marked) {
+      expect(screen.getByTestId("pay-hero-status")).toHaveTextContent(OFFLINE_EDITS.notSent);
+    } else {
+      expect(screen.queryByTestId("pay-hero-status")).toBeNull();
+    }
   });
 });

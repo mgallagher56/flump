@@ -46,6 +46,7 @@ import {
 import { SAVE } from "../../copy/settings";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
+import { PAY_PROFILE_FIELDS } from "../../data/pay";
 import type { PayProfile } from "../../data/pay";
 import { useProfile, useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -60,8 +61,8 @@ import { createStyles } from "./Pay.styles";
 
 /** The Pay tab sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
-/** What the page is worked out from that a change waiting on this phone can be to. */
-const PAY_ROWS = [PROFILE_ROW];
+/** What the page is worked out from that a change waiting on this phone can be to: its pay fields. */
+const PAY_ROWS = [{ row: PROFILE_ROW, fields: PAY_PROFILE_FIELDS }];
 
 /** The website pages the Pay tab links to: what the app does not have. */
 export interface PayWebLinks {

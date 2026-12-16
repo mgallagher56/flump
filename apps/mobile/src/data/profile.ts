@@ -14,6 +14,7 @@ import {
   UserEmailResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
+import type { RetirementSavedData } from "@flump/finance-engine/retirement";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef } from "react";
 import { useApi } from "./ApiProvider";
@@ -118,20 +119,24 @@ export function parseOnboardingProfile(profile: unknown): OnboardingProfile | nu
  * answer, so there is still one request; kept apart from `AppProfile`, as the Budget tab's
  * (`parseBudgetProfile`), so a value only these facts hold puts only the Pension screen out of step.
  */
-const PensionProfile = AppProfile.extend(
-  UserProfileResponse.pick({
-    annualSalary: true,
-    pensionPercent: true,
-    pensionEmployerPercent: true,
-    isSalarySacrifice: true,
-    isSalarySacrificeEmployerNi: true,
-    employmentType: true,
-    taxRegion: true,
-    studentLoanPlans: true,
-  })
-    .partial()
-    .loose().shape,
-).loose();
+const PensionFacts = UserProfileResponse.pick({
+  annualSalary: true,
+  pensionPercent: true,
+  pensionEmployerPercent: true,
+  isSalarySacrifice: true,
+  isSalarySacrificeEmployerNi: true,
+  employmentType: true,
+  taxRegion: true,
+  studentLoanPlans: true,
+  // The take-home what-if (`takeHomeFacts`, by `profileFactsFromProfile`) also reads a typed
+  // take-home.
+  monthlyTakeHome: true,
+})
+  .partial()
+  .loose();
+/** The profile fields the Pension screen is worked out from: a change to one marks it. */
+export const PENSION_PROFILE_FIELDS: ReadonlyArray<string> = Object.keys(PensionFacts.shape);
+const PensionProfile = AppProfile.extend(PensionFacts.shape).loose();
 export type PensionProfile = ReturnType<typeof PensionProfile.parse>;
 
 /** The Pension screen's profile facts from the cached answer, or null when they do not parse. */
@@ -145,15 +150,26 @@ export function parsePensionProfile(profile: unknown): PensionProfile | null {
  * housing the plan reads (as web's `retirementArgsFromRows`), each optional. Kept apart, as
  * `PensionProfile` is, so a value only these facts hold puts only the Retirement screen out of step.
  */
-const RetirementProfile = PensionProfile.extend(
-  UserProfileResponse.pick({
-    birthYear: true,
-    housingStatus: true,
-    monthlyHousingCost: true,
-  })
-    .partial()
-    .loose().shape,
-).loose();
+/**
+ * The profile fields the engine's retirement estimate reads (`RetirementSavedData`): checked
+ * against that input, so a field the engine starts or stops reading fails the type check here.
+ */
+const RETIREMENT_INPUTS = {
+  birthYear: true,
+  housingStatus: true,
+  monthlyHousingCost: true,
+  employmentType: true,
+  annualSalary: true,
+  pensionPercent: true,
+  pensionEmployerPercent: true,
+  isSalarySacrifice: true,
+  isSalarySacrificeEmployerNi: true,
+  taxRegion: true,
+} as const satisfies Record<keyof NonNullable<RetirementSavedData["userProfile"]>, true>;
+const RetirementFacts = UserProfileResponse.pick(RETIREMENT_INPUTS).partial().loose();
+/** The profile fields the Retirement screen is worked out from: a change to one marks it. */
+export const RETIREMENT_PROFILE_FIELDS: ReadonlyArray<string> = Object.keys(RETIREMENT_INPUTS);
+const RetirementProfile = PensionProfile.extend(RetirementFacts.shape).loose();
 export type RetirementProfile = ReturnType<typeof RetirementProfile.parse>;
 
 /** The Retirement screen's profile facts from the cached answer, or null when they do not parse. */

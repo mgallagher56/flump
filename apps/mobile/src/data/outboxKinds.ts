@@ -23,6 +23,7 @@ import {
   CHECK_IN_KEYS,
   checkInMonthOf,
   checkInWrites,
+  hideBalanceMonth,
   hideCheckIn,
   isSourceField,
   londonMonth,
@@ -30,6 +31,7 @@ import {
   monthFlags,
   monthValueName,
   monthVersion,
+  showBalanceMonth,
   showCheckIn,
   snapshotIfMatch,
   snapshotRequest,
@@ -262,18 +264,28 @@ async function accountLanded(queryClient: QueryClient) {
 
 /**
  * A change to an account (its balance from the quick update, or the edit form's fields), shown in
- * the accounts read while it waits.
+ * the accounts read while it waits; a new balance also as this London month's figure, as Flump
+ * records it, so the date lines read it as this month's.
  */
 const accountUpdate: EditKindSpec = {
   mode: "update",
-  keys: [accountsKey],
+  keys: [accountsKey, queryKeys.accountDetails()],
   async send(api, edit): Promise<Sent> {
     await patchAccount(api, edit.target, edit.body, edit.version);
     return { id: null, version: null, land: accountLanded };
   },
   writes: accountWrites,
-  show: (queryClient, edit, updatedAt) => accountWith(queryClient, edit, edit.body, updatedAt),
-  hide: (queryClient, edit) => accountWith(queryClient, edit, edit.base ?? {}),
+  show(queryClient, edit, updatedAt, at) {
+    accountWith(queryClient, edit, edit.body, updatedAt);
+    const balance = edit.body.balance;
+    if (typeof balance === "number") {
+      showBalanceMonth(queryClient, edit.id, edit.target, balance, at, updatedAt !== undefined);
+    }
+  },
+  hide(queryClient, edit) {
+    accountWith(queryClient, edit, edit.base ?? {});
+    hideBalanceMonth(queryClient, edit.id, edit.target);
+  },
   async current(api, edit): Promise<SavedRow | null> {
     const rows = await api.request("/accounts", {
       schema: AppAccountList,
