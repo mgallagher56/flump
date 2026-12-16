@@ -1868,7 +1868,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         tried.mockClear();
 
         // The delete of C's one month in a later chunk passes the bound: refused, and the change
-        // set keeps its three rows.
+        // set keeps its four rows.
         const later = await caught(
           svc.stageChanges(
             OWNER_ID,
