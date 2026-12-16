@@ -7,9 +7,13 @@ import { takeMigrationLock } from "../config/migration-lock";
  * is metadata-only on Postgres 11+): every existing row reads as nothing seen. Which keys are
  * allowed and that none repeats is checked by the API (profile-view.ts), so an intro added later
  * needs no migration.
+ *
+ * First merged as AddProfileIntrosSeen1797400000000, the same timestamp as FlumpPlusBilling, which
+ * landed alongside it. A database that already ran it under the old name runs it again under this
+ * one, which changes nothing (ADD COLUMN IF NOT EXISTS).
  */
-export class AddProfileIntrosSeen1797400000000 implements MigrationInterface {
-  name = "AddProfileIntrosSeen1797400000000";
+export class AddProfileIntrosSeen1797400200000 implements MigrationInterface {
+  name = "AddProfileIntrosSeen1797400200000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
