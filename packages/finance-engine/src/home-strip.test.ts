@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { FigureWorking } from "./figure-working.js";
 import {
   budgetCountsWorkedOutTakeHome,
   budgetHasSpending,
@@ -81,10 +82,16 @@ describe("selectHomeStrip: the first card", () => {
 
   it("short carries the shortfall's working, left over the surplus's", () => {
     // Stand-in workings: only which one each card carries is checked here.
-    const surplusWorking = { figureLabel: "left over" } as unknown as NonNullable<
-      Extract<HomeStripBudget, { status: "known" }>["surplusWorking"]
-    >;
-    const shortfallWorking = { figureLabel: "short" } as typeof surplusWorking;
+    const surplusWorking: FigureWorking = {
+      kind: "formula",
+      figureLabel: "left over each month",
+      sentence: "Stand-in.",
+    };
+    const shortfallWorking: FigureWorking = {
+      kind: "formula",
+      figureLabel: "short each month",
+      sentence: "Stand-in.",
+    };
     const budget = { ...KNOWN, surplusWorking, shortfallWorking };
     expect(selectHomeStrip({ ...FACTS, budget: { ...budget, surplus: -200 } }).first).toEqual({
       kind: "short",

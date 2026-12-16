@@ -8,7 +8,7 @@ import type { Figure } from "../figure.js";
 import type { MissingKey } from "../input.js";
 
 export interface BudgetWorkings {
-  /** Signed left over (or negative shortfall for Home strip); null without income. */
+  /** Signed left over; null without income. A short budget shows `shortfall` instead. */
   surplus: FigureWorking | null;
   /** Positive shortfall ("going out minus money in = £X short each month") when short. */
   shortfall: FigureWorking | null;

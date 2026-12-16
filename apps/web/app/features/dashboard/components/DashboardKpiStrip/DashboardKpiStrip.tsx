@@ -107,7 +107,13 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
         unset={monthlySurplus === null}
         value={
           monthlySurplus === null ? null : (
-            <span className={kpiFigure()} data-figure="budget.surplus">
+            // The shown shortfall is positive: the sign says it is short, as Budget's hero does,
+            // so a check of the figure against the signed surplus reads it right.
+            <span
+              className={kpiFigure()}
+              data-figure="budget.surplus"
+              data-figure-sign={short ? "-1" : "1"}
+            >
               <Money fractionDigits={0} size="kpi" value={monthlySurplus} />
             </span>
           )
