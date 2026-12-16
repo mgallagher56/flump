@@ -1748,7 +1748,7 @@ Read by:
 - Id: `enabled-pages-and-widgets` (stored fact)
 - Verdict: Holds. Findings: CS-4. Links: L64, L66.
 - Source of truth: `user_profiles.enabled_pages, dashboard_widgets, dashboard_widget_order` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: One store. Slice 8: the navigation is drawn from the root loader's saved profile on the server and the first client render, so it no longer shows the default pages first (CS-4 fixed). The section order (dashboard_widget_order) is written only by the dashboard's "Choose what shows here"; empty means the default order, and sections it does not name go at the end.
+- Note: One store. Slice 8: the navigation is drawn from the root loader's saved profile on the server and the first client render, so it no longer shows the default pages first (CS-4 fixed). The section order (dashboard_widget_order) is written only by the dashboard's "Choose what shows here"; empty means the default order, and sections it does not name go at the end. The list also holds two section switches that are not pages (Marc, 16 Dec 2026): landlord shows the offers to add buy to let, and invoicing alone shows Work log and invoicing. Both are opt-in; migration AddLandlordAndInvoicingSwitches1797500000000 turned them on for the profiles that already used them.
 
 Other stores:
 
@@ -1758,6 +1758,7 @@ Entered or changed by:
 
 - Settings: `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`
 - Onboarding: `apps/web/app/routes/app.onboarding.tsx`
+- Welcome tour: `apps/web/app/features/intro/useFinishTour.ts` (the section switches on the tour's last screen)
 - Self Assessment: `apps/web/app/containers/tax/TaxContainer.tsx`
 - Dashboard: `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (the pages chosen, as enabled pages and widgets)

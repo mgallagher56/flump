@@ -23,6 +23,13 @@ surfaces:
       route: /app/onboarding,
       path: apps/web/app/features/onboarding/useFinishOnboarding.ts,
     }
+  - {
+      id: welcome-tour,
+      name: Welcome tour,
+      kind: flow,
+      route: /app/welcome,
+      path: apps/web/app/features/intro/useFinishTour.ts,
+    }
   - { id: dashboard, name: Dashboard, kind: page, route: /, path: apps/web/app/routes/_index.tsx }
   - {
       id: mobile-home,
@@ -2701,6 +2708,11 @@ facts:
           path: apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx,
         }
       - { surface: onboarding, path: apps/web/app/routes/app.onboarding.tsx }
+      - {
+          surface: welcome-tour,
+          path: apps/web/app/features/intro/useFinishTour.ts,
+          note: "the section switches on the tour's last screen",
+        }
       - { surface: self-assessment, path: apps/web/app/containers/tax/TaxContainer.tsx }
       - {
           surface: dashboard,
@@ -2735,7 +2747,10 @@ facts:
       server and the first client render, so it no longer shows the default pages first (CS-4
       fixed). The section order (dashboard_widget_order) is written only by the dashboard's
       "Choose what shows here"; empty means the default order, and sections it does not name go
-      at the end.
+      at the end. The list also holds two section switches that are not pages (Marc, 16 Dec
+      2026): landlord shows the offers to add buy to let, and invoicing alone shows Work log and
+      invoicing. Both are opt-in; migration AddLandlordAndInvoicingSwitches1797500000000 turned
+      them on for the profiles that already used them.
 
   - id: setup-checklist
     name: Setup checklist progress

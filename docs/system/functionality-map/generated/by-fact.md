@@ -444,6 +444,8 @@
 | `enabled-pages-and-widgets`       | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
 | `enabled-pages-and-widgets`       | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |
 | `enabled-pages-and-widgets`       | `web.settings.sections-you-use`                                   | web/settings                         | `/app/settings`                |
+| `enabled-pages-and-widgets`       | `web.welcome.section-switches`                                    | web/welcome                          | `/app/welcome`                 |
+| `enabled-pages-and-widgets`       | `web.welcome.tour`                                                | web/welcome                          | `/app/welcome`                 |
 | `home-value`                      | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `home-value`                      | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `home-value`                      | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
