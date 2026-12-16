@@ -36,6 +36,8 @@ import {
   invoiceCardActions,
   invoiceMetaParts,
   invoicePdfFileName,
+  invoiceHasExtraDetail,
+  invoiceRateDisplay,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
   isValidOptionalVatRateText,
@@ -1338,12 +1340,17 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
             id: "w1",
             date: "2026-11-05",
             description: "Billed item",
+            detail: null,
             hoursWorked: 5,
             hoursFormatted: "5.00",
             hourlyRate: 80,
             amount: 400,
           },
         ],
+        rate: { kind: "single", hourlyRate: 80 },
+        hasExtraDetail: false,
+        // The invoice's stored total hours (makeInvoice's 10), not a sum of the lines.
+        totalHoursFormatted: "10.00",
         subtotal: 400,
         showVat: true,
         vatRatePct: 20,
@@ -1379,6 +1386,100 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         clientAddress: null,
         showVat: false,
         notes: null,
+      });
+    });
+  });
+
+  describe("print model: rate shown once or per line", () => {
+    it("shows the rate once when every line bills the same rate", () => {
+      // Three lines at £36 an hour: one rate, so no Rate column.
+      const lines = [{ hourlyRate: 36 }, { hourlyRate: 36 }, { hourlyRate: 36.0 }];
+      expect(invoiceRateDisplay(lines)).toEqual({ kind: "single", hourlyRate: 36 });
+    });
+
+    it("adds a Rate column when any line's rate differs by a penny", () => {
+      // £36.00 and £36.01 differ by 1p, the smallest step that counts.
+      expect(invoiceRateDisplay([{ hourlyRate: 36 }, { hourlyRate: 36.01 }])).toEqual({
+        kind: "perLine",
+      });
+      // The odd one out last, so a check of the first two lines alone would miss it.
+      expect(
+        invoiceRateDisplay([{ hourlyRate: 50 }, { hourlyRate: 50 }, { hourlyRate: 45 }]),
+      ).toEqual({ kind: "perLine" });
+    });
+
+    it("counts rates the same once rounded to the penny", () => {
+      // 36.004 rounds half-up to £36.00, so it is the same printed rate as 36.
+      expect(invoiceRateDisplay([{ hourlyRate: 36 }, { hourlyRate: 36.004 }])).toEqual({
+        kind: "single",
+        hourlyRate: 36,
+      });
+    });
+
+    it("has no rate when the invoice has no lines", () => {
+      expect(invoiceRateDisplay([])).toEqual({ kind: "none" });
+    });
+
+    it("puts the rate rule and the invoice's hours total on the print model", () => {
+      const invoice = makeInvoice({
+        id: "inv-mixed",
+        // 1.50 + 3.25 + 0.10 = 4.85 hours, as the invoice stores it.
+        totalHours: 4.85,
+        entries: [
+          makeWorkLog({ id: "a", hoursWorked: 1.5, hourlyRate: 36, amount: 54 }),
+          makeWorkLog({ id: "b", hoursWorked: 3.25, hourlyRate: 40, amount: 130 }),
+          makeWorkLog({ id: "c", hoursWorked: 0.1, hourlyRate: 36, amount: 3.6 }),
+        ],
+      });
+      const model = buildInvoicePrintModel(invoice, baseSettings);
+      expect(model.rate).toEqual({ kind: "perLine" });
+      expect(model.totalHoursFormatted).toBe("4.85");
+    });
+
+    it("has no hours total when the invoice has no lines", () => {
+      expect(
+        buildInvoicePrintModel(
+          makeInvoice({ id: "inv-void", entries: [], totalHours: 0 }),
+          baseSettings,
+        ),
+      ).toMatchObject({ rate: { kind: "none" }, totalHoursFormatted: null });
+    });
+  });
+
+  describe("print model: extra detail", () => {
+    const invoice = makeInvoice({
+      id: "inv-detail",
+      entries: [
+        makeWorkLog({ id: "a", description: "Checkout fix", notes: "  Fixed the script.  " }),
+        makeWorkLog({ id: "b", description: "Landing page", notes: "   " }),
+        makeWorkLog({ id: "c", description: "Referral page", notes: null }),
+      ],
+    });
+
+    it("prints descriptions only by default", () => {
+      const model = buildInvoicePrintModel(invoice, baseSettings);
+      expect(model.lines.map((line) => line.detail)).toEqual([null, null, null]);
+      expect(model.hasExtraDetail).toBe(true);
+    });
+
+    it("prints each line's trimmed detail under it when asked, and none for blank notes", () => {
+      const model = buildInvoicePrintModel(invoice, baseSettings, { showExtraDetail: true });
+      expect(model.lines.map((line) => line.detail)).toEqual(["Fixed the script.", null, null]);
+    });
+
+    it("finds extra detail on any entry with non-blank notes", () => {
+      expect(invoiceHasExtraDetail([{ notes: null }, { notes: "  x " }])).toBe(true);
+      expect(invoiceHasExtraDetail([{ notes: null }, { notes: "\n " }, {}])).toBe(false);
+      expect(invoiceHasExtraDetail([])).toBe(false);
+    });
+
+    it("says there is no extra detail when every note is blank", () => {
+      const plain = makeInvoice({
+        id: "inv-plain",
+        entries: [makeWorkLog({ id: "a", notes: " " }), makeWorkLog({ id: "b", notes: null })],
+      });
+      expect(buildInvoicePrintModel(plain, baseSettings, { showExtraDetail: true })).toMatchObject({
+        hasExtraDetail: false,
       });
     });
   });

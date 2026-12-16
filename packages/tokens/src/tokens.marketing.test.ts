@@ -157,6 +157,11 @@ describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () =
   it("has the glass and paper keys the prototype's cards need", () => {
     expect(material.map(([k]) => k).sort()).toEqual(
       [
+        "material.document.ink",
+        "material.document.inkMuted",
+        "material.document.paper",
+        "material.document.rule",
+        "material.document.ruleStrong",
         "material.glass.border",
         "material.glass.fill",
         "material.glass.light",

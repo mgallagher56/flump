@@ -20,6 +20,7 @@ import {
   formatInvoicesCsv,
   formatWorkLogsCsv,
   getUkTaxYearForDate,
+  roundHalfUpPence,
   summarizeInvoicingKpis,
 } from "./index.js";
 
@@ -48,7 +49,10 @@ export interface InvoicingPageWorkLogEntry {
   hourlyRate: number;
   amount: number;
   clientName?: string | null;
-  /** The optional extra detail: kept for the person's own records, never printed on an invoice. */
+  /**
+   * The optional extra detail: kept for the person's own records, printed on an invoice only when
+   * the print asks for it (`buildInvoicePrintModel`'s `showExtraDetail`).
+   */
   notes?: string | null;
   invoiceId?: string | null;
   updatedAt?: string;
@@ -1183,10 +1187,45 @@ export interface InvoicePrintLineItem {
   id: string;
   date: string;
   description: string;
+  /**
+   * The entry's extra detail (its work log notes), trimmed, printed in small text under the
+   * description. Null unless the print was asked to show extra detail and the entry has some.
+   */
+  detail: string | null;
   hoursWorked: number;
   hoursFormatted: string;
   hourlyRate: number;
   amount: number;
+}
+
+/**
+ * How the invoice shows its hourly rate: `single` when every line bills the same rate (shown once,
+ * near the table, with no Rate column), `perLine` when the lines' rates differ (a Rate column),
+ * `none` when the invoice has no lines (a void invoice keeps no entries).
+ */
+export type InvoiceRateDisplay =
+  | { kind: "single"; hourlyRate: number }
+  | { kind: "perLine" }
+  | { kind: "none" };
+
+/** A rate in whole pence, rounded half-up as invoices round money. */
+const ratePence = (rate: number) => Math.round(roundHalfUpPence(rate) * 100);
+
+/**
+ * Decides how an invoice shows its rate from its lines' hourly rates. Rates are compared in whole
+ * pence, so 36 and 36.004 (both £36.00 once rounded) count as the same rate.
+ */
+export function invoiceRateDisplay(
+  lines: ReadonlyArray<Pick<InvoicePrintLineItem, "hourlyRate">>,
+): InvoiceRateDisplay {
+  const first = lines[0];
+  if (!first) {
+    return { kind: "none" };
+  }
+  const firstPence = ratePence(first.hourlyRate);
+  return lines.every((line) => ratePence(line.hourlyRate) === firstPence)
+    ? { kind: "single", hourlyRate: roundHalfUpPence(first.hourlyRate) }
+    : { kind: "perLine" };
 }
 
 export interface InvoicePrintModel {
@@ -1203,6 +1242,12 @@ export interface InvoicePrintModel {
   clientEmail: string | null;
   clientAddress: string | null;
   lines: Array<InvoicePrintLineItem>;
+  /** The rate once (no Rate column) or a Rate column (`invoiceRateDisplay`). */
+  rate: InvoiceRateDisplay;
+  /** Whether any line has extra detail to show, so the "Show extra detail" choice means something. */
+  hasExtraDetail: boolean;
+  /** The invoice's total hours, to 2 decimal places ("15.25"); null when it has no lines. */
+  totalHoursFormatted: string | null;
   subtotal: number;
   showVat: boolean;
   vatRatePct: number | null;
@@ -1211,14 +1256,47 @@ export interface InvoicePrintModel {
   notes: string | null;
 }
 
-/** Builds the printable invoice view model with the business name fallback. */
+export interface InvoicePrintOptions {
+  /** Print each line's extra detail (its work log notes) under its description. Off by default. */
+  showExtraDetail?: boolean;
+}
+
+/** A line's extra detail, trimmed; null when it has none. */
+const lineDetail = (notes: string | null | undefined): string | null => {
+  const trimmed = notes?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
+};
+
+/** Whether any of these entries has extra detail (non-blank notes) an invoice could show. */
+export function invoiceHasExtraDetail(
+  entries: ReadonlyArray<Pick<InvoicingPageWorkLogEntry, "notes">>,
+): boolean {
+  return entries.some((entry) => lineDetail(entry.notes) !== null);
+}
+
+/**
+ * Builds the printable invoice view model with the business name fallback. Extra detail prints
+ * only when `options.showExtraDetail` is set; without it an invoice shows the descriptions alone.
+ */
 export function buildInvoicePrintModel(
   invoice: InvoicingPageInvoice,
   settings: Pick<
     InvoicingPageSettings,
     "businessName" | "businessAddress" | "businessEmail" | "vatNumber"
   >,
+  options: InvoicePrintOptions = {},
 ): InvoicePrintModel {
+  const showExtraDetail = options.showExtraDetail === true;
+  const lines = invoice.entries.map((line) => ({
+    id: line.id,
+    date: line.date,
+    description: line.description,
+    detail: showExtraDetail ? lineDetail(line.notes) : null,
+    hoursWorked: line.hoursWorked,
+    hoursFormatted: formatWorkLogHours(line.hoursWorked),
+    hourlyRate: line.hourlyRate,
+    amount: line.amount,
+  }));
   return {
     invoiceNumber: invoice.invoiceNumber,
     status: invoice.status,
@@ -1232,15 +1310,11 @@ export function buildInvoicePrintModel(
     clientName: invoice.clientName,
     clientEmail: invoice.clientEmail || null,
     clientAddress: invoice.clientAddress || null,
-    lines: invoice.entries.map((line) => ({
-      id: line.id,
-      date: line.date,
-      description: line.description,
-      hoursWorked: line.hoursWorked,
-      hoursFormatted: line.hoursWorked.toFixed(2),
-      hourlyRate: line.hourlyRate,
-      amount: line.amount,
-    })),
+    lines,
+    rate: invoiceRateDisplay(lines),
+    hasExtraDetail: invoiceHasExtraDetail(invoice.entries),
+    // The invoice's own hours total (`calculateInvoiceTotals`, as the invoice card shows it).
+    totalHoursFormatted: lines.length > 0 ? formatWorkLogHours(invoice.totalHours) : null,
     subtotal: invoice.subtotal,
     showVat: invoice.vatRatePct != null,
     vatRatePct: invoice.vatRatePct ?? null,

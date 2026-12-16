@@ -674,6 +674,14 @@ export const PASSING_PAIRS: Array<Pair> = [
       role: "text",
     },
   ]),
+  // The printed invoice: its ink and muted ink on its paper, the same in both themes.
+  ...["material.document.ink", "material.document.inkMuted"].map((fg): Pair => ({
+    fg,
+    bg: "material.document.paper",
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  })),
   // F3 document pictures (STYLE-GUIDE 8.3, `Illustration.documents.ts`): the step numbers in
   // primary on paper, in both themes. Every other ink and surface pair a picture uses is above.
   { fg: "primary", bg: "material.paper.fill", themes: BOTH, min: 4.5, role: "text" },
