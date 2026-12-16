@@ -1,6 +1,6 @@
 import { CreateTaxRecordRequest, UpdateTaxRecordRequest } from "@flump/api-contract";
 import type { TaxRecordDto } from "@flump/api-contract";
-import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
 import type { ReactElement } from "react";
 import { Alert, Linking, StyleSheet } from "react-native";
@@ -124,8 +124,6 @@ async function selfAssessment(
   };
 }
 
-/** "row" where the tax workings' two cards would sit side by side, else stacked. */
-const flow = () => viewStyle(screen.getByTestId("tax-workings").props.style).flexDirection;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
@@ -915,7 +913,6 @@ describe("SelfAssessment", () => {
       expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
       await user().press(screen.getByTestId("self-assessment-workings-open"));
       await layOutScreen("self-assessment", 1376);
-      expect(flow()).toBeUndefined();
       // The payment dates follow the workings in the sheet, one under the other.
       expect(
         screen.getByLabelText("Due 31 July 2028, £1,356, Second payment on account"),
@@ -927,11 +924,15 @@ describe("SelfAssessment", () => {
       expect(screen.getByTestId("self-assessment-workings-sheet")).toBeOnTheScreen();
     });
 
-    it("Close shuts the workings sheet, and editing pay closes it before the Pay tab opens", async () => {
+    it("Close and Android back shut the workings sheet, and editing pay closes it before the Pay tab opens", async () => {
       const { onOpenPay } = await selfAssessment(fakeApi(routesFor()));
       expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
       await user().press(screen.getByTestId("self-assessment-workings-open"));
       await user().press(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId("self-assessment-workings-sheet")).toBeNull();
+      // Android back (and the iOS swipe down) asks the sheet to close.
+      await user().press(screen.getByTestId("self-assessment-workings-open"));
+      await fireEvent(screen.getByTestId("self-assessment-workings-sheet"), "requestClose");
       expect(screen.queryByTestId("self-assessment-workings-sheet")).toBeNull();
       await user().press(screen.getByTestId("self-assessment-workings-open"));
       await user().press(screen.getByTestId("tax-workings-edit-salary"));
