@@ -99,7 +99,7 @@ describe("HomeFAQ: the band and the answers opening in place (MK9)", () => {
     renderFaq();
     const band = screen.getByRole("region", { name: "Frequently asked questions" });
     expect(band.id).toBe("faq");
-    expect(band.getAttribute("data-tone-band")).toBe("canvas");
+    expect(band.getAttribute("data-tone-band")).toBe("card");
     expect(band.getAttribute("data-home-section-name")).toBe("Questions");
   });
 

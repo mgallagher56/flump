@@ -94,3 +94,12 @@ export const stepBody = css({
  * under the second's, in the step's text column so the line and the circles stay beside them.
  */
 export const stepTry = css({ gridColumn: "2", minWidth: 0, mt: { base: "4", md: "5" } });
+
+/** An empty anchor at the band's top edge, so an old link scrolls to the band like `#start`. */
+export const legacyAnchor = css({
+  position: "absolute",
+  top: "0",
+  insetInlineStart: "0",
+  width: "0",
+  height: "0",
+});

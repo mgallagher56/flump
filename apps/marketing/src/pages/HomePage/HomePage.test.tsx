@@ -70,11 +70,11 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "DIV",
       "get-started",
     ]);
-    // More detail beside the questions: card and canvas stacked, one card band side by side.
+    // More detail beside the questions: canvas and card stacked, one card band side by side.
     const pair = Array.from(bands[6]?.children ?? []);
     expect(pair.map((s) => [s.id, s.getAttribute("data-tone-band")])).toEqual([
-      ["more-detail", "card"],
-      ["faq", "canvas"],
+      ["more-detail", "canvas"],
+      ["faq", "card"],
     ]);
   });
 
@@ -86,9 +86,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       .filter((el) => el.id !== "journey")
       .map((el) => el.getAttribute("data-tone-band") ?? "pair");
     // Prototype 11's tones, then the owner's move of the mobile app (11 Dec 2026) and the merge of
-    // "Try it" into Start in minutes (16 Dec 2026): the mobile app and security, both canvas, now
-    // meet (an open question for the owner); More detail and the questions as a card pair.
-    expect(tones).toEqual(["card", "card", "canvas", "canvas", "pair", "canvas"]);
+    // "Try it" into Start in minutes (16 Dec 2026), which removed the card band between the mobile
+    // app and security: security turns card so they alternate; the pair is canvas then card.
+    expect(tones).toEqual(["card", "card", "canvas", "card", "pair", "canvas"]);
     // The owner's rulings: no solid mint band, no dark closing band, no tinted band.
     expect(main().querySelector('[data-tone-band="hero"], [data-tone-band="contrast"]')).toBeNull();
     expect(main().querySelector('[data-tone-band="teal"]')).toBeNull();
@@ -221,7 +221,8 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const { container } = renderHome();
     // One band: "Try it with ballpark figures" merged into Start in minutes (owner, 16 Dec 2026).
     expect(screen.queryByRole("region", { name: "Try it with ballpark figures" })).toBeNull();
-    expect(container.querySelector("#where-you-stand")).toBeNull();
+    // The old anchor stays, empty, inside the band so `/#where-you-stand` still lands here.
+    expect(container.querySelector("#where-you-stand")?.closest("#start")).not.toBeNull();
     const tryIt = within(screen.getByRole("region", { name: "Start in minutes" }));
     expect(tryIt.getAllByRole("textbox")).toHaveLength(5);
     expect(tryIt.getByRole("link", { name: "About budget in Flump" }).getAttribute("href")).toBe(

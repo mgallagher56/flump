@@ -57,7 +57,7 @@ export const HomeMoreDetail: FC = () => {
       stop="More detail"
       subtitle="Each area starts simple and has more underneath for when you want it."
       title="More detail when you want it"
-      tone="card"
+      tone="canvas"
     >
       <ul className={detailList} ref={listRef}>
         {HOME_DEPTH.map((item) => {
