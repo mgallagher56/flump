@@ -1,12 +1,11 @@
-import { DocumentIllustration } from "@repo/ui";
 import { useRef } from "react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { HomeWhereYouStand } from "../HomeWhereYouStand/HomeWhereYouStand";
+import type { WhereYouStandParts } from "../HomeWhereYouStand/HomeWhereYouStand";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
-  roughLayout,
-  roughPicture,
   step,
   stepBody,
   stepList,
@@ -15,23 +14,39 @@ import {
   stepsLine,
   stepsTrack,
   stepTitle,
+  stepTry,
 } from "./HomeRoughFigures.styles";
+
+/** The band's anchor: the hero's call to action and the features index link here. */
+export const START_IN_MINUTES_ID = "start";
+
+const START_SUBTITLE =
+  "Change the example figures below to your own ballpark figures. Nothing is saved or sent.";
 
 /**
  * "Start in minutes" (E42 S5, renamed by the owner on 4 Dec 2026): what the reader does, in four
- * steps. The third says the rough picture can grow sharper, kept optional in tone so it never
- * takes back the promise that rough is fine; the check-in stays last as the ongoing habit.
+ * steps. Since 16 Dec 2026 (owner) the first two are done here: the first holds the five fields
+ * and the second the three figures they make (`try`). The third says the ballpark picture can grow
+ * sharper, kept optional in tone so it never takes back the promise that ballpark figures are
+ * enough; the check-in stays last as the ongoing habit.
  */
-const ROUGH_FIGURE_STEPS = [
+const START_STEPS: ReadonlyArray<{
+  id: string;
+  title: string;
+  body: string;
+  try?: keyof WhereYouStandParts;
+}> = [
   {
     id: "enter",
     title: "Enter ballpark figures",
     body: "Type in ballpark figures for what you own, what you owe, what comes in and what goes out. You do not need to log in to a bank.",
+    try: "fields",
   },
   {
     id: "see",
     title: "See where you stand",
-    body: "Your Home page shows your net worth, what is left over each month and your breathing room.",
+    body: "Your Home page in Flump starts with these three figures, worked out the same way.",
+    try: "figures",
   },
   {
     id: "detail",
@@ -43,12 +58,12 @@ const ROUGH_FIGURE_STEPS = [
     title: "Check in once a month",
     body: "A short check-in asks for the new balances, and the history page shows how they have changed.",
   },
-] as const;
+];
 
 /**
  * Prototype 11's band moment (`SCROLL.moment`, 0.55 screens) scaled once by its pace of 1.4
  * (`pace.px` multiplies by the pace factor, which already holds the page's 1.4 scale). The steps
- * run over 1.4 times that, the calendar page over 1.6 times it.
+ * run over 1.4 times that.
  */
 const MOMENT_SCREENS = 0.55 * 1.4;
 /** The time between one step's circle filling and the next's, in timeline units. */
@@ -66,10 +81,11 @@ const momentScroll = (trigger: Element, screens: number) => ({
 });
 
 /**
- * Prototype 11's rough figures moment, tied to scroll: as the band rises through the screen the
- * line draws down through the steps, each step's circle fills and the step settles 12px into place,
- * and the calendar page rises beside them. Scrolling back runs it back. The server HTML, no
- * JavaScript and reduced motion show the finished band (the line drawn, every circle filled).
+ * Prototype 11's steps moment, tied to scroll: as the band rises through the screen the line draws
+ * down through the steps, and each step's circle fills and the step settles 12px into place.
+ * Scrolling back runs it back. The server HTML, no JavaScript and reduced motion show the finished
+ * band (the line drawn, every circle filled). The calendar page that rose beside the steps gave
+ * way to the fields and figures on 16 Dec 2026.
  */
 export function roughFiguresMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
   const line = root.querySelector("[data-steps-line]");
@@ -98,21 +114,20 @@ export function roughFiguresMoment({ gsap }: GsapKit, root: HTMLElement): undefi
     }
     timeline.fromTo(item, { x: 12 }, { x: 0, duration: 0.9, ease: "calm" }, at);
   });
-  const picture = root.querySelector("[data-steps-picture]");
-  if (!picture) {
-    return;
-  }
-  gsap
-    .timeline({
-      scrollTrigger: momentScroll(picture, MOMENT_SCREENS * 1.6),
-      defaults: { ease: "calm" },
-    })
-    .fromTo(picture, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 1 }, 0);
 }
 
+/** A step's hands-on part, under its words in the step's text column. */
+const StepTry: FC<{ children: ReactNode }> = ({ children }) => (
+  <div className={stepTry} data-step-try="">
+    {children}
+  </div>
+);
+
 /**
- * "Start in minutes" (ROLLOUT-PLAN M1, from prototype 11): the four steps on one line,
- * with the check-in calendar page beside them from 60rem.
+ * "Start in minutes" (ROLLOUT-PLAN M1, from prototype 11; with "Try it with ballpark figures"
+ * merged in, owner, 16 Dec 2026): the four steps on one line, the first two with the visitor's
+ * ballpark figures and the three figures they make (`HomeWhereYouStand`). The server HTML is the
+ * finished band with the example figures (MK1). The hero's call to action moves here.
  */
 export const HomeRoughFigures: FC = () => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -121,38 +136,42 @@ export const HomeRoughFigures: FC = () => {
   return (
     <MarketingBand
       bubbles="a"
-      id="rough-figures"
+      id={START_IN_MINUTES_ID}
       stop="Start in minutes"
+      subtitle={START_SUBTITLE}
       title="Start in minutes"
       tone="card"
     >
-      <div className={roughLayout} ref={rootRef}>
-        <div className={steps} data-steps="">
-          <span aria-hidden="true" className={stepsTrack}>
-            <span className={stepsLine} data-steps-line="" />
-          </span>
-          <ol className={stepList}>
-            {ROUGH_FIGURE_STEPS.map((item, index) => (
-              <li aria-labelledby={`step-${item.id}`} className={step} data-step="" key={item.id}>
-                <span aria-hidden="true" className={stepNode} data-step-node="">
-                  {index + 1}
-                </span>
-                <h3 className={stepTitle} id={`step-${item.id}`}>
-                  {item.title}
-                </h3>
-                <p className={stepBody}>{item.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div
-          className={roughPicture}
-          data-steps-picture=""
-          data-testid="rough-figures-illustration"
-        >
-          <DocumentIllustration scene="check-in" size="xl" palette="orb" />
-        </div>
-      </div>
+      <HomeWhereYouStand>
+        {(parts) => (
+          <div ref={rootRef}>
+            <div className={steps} data-steps="">
+              <span aria-hidden="true" className={stepsTrack}>
+                <span className={stepsLine} data-steps-line="" />
+              </span>
+              <ol className={stepList}>
+                {START_STEPS.map((item, index) => (
+                  <li
+                    aria-labelledby={`step-${item.id}`}
+                    className={step}
+                    data-step=""
+                    key={item.id}
+                  >
+                    <span aria-hidden="true" className={stepNode} data-step-node="">
+                      {index + 1}
+                    </span>
+                    <h3 className={stepTitle} id={`step-${item.id}`}>
+                      {item.title}
+                    </h3>
+                    <p className={stepBody}>{item.body}</p>
+                    {item.try && <StepTry>{parts[item.try]}</StepTry>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        )}
+      </HomeWhereYouStand>
     </MarketingBand>
   );
 };

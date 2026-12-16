@@ -1,7 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { HomeRoughFigures, roughFiguresMoment, SCROLL_LAG } from "./HomeRoughFigures";
+
+const band = (
+  <MemoryRouter>
+    <HomeRoughFigures />
+  </MemoryRouter>
+);
 
 /** The HTML element a query found, or a clear failure when it found none. */
 function htmlElement(found: EventTarget | null | undefined): HTMLElement {
@@ -36,46 +44,72 @@ function fakeKit() {
 }
 
 describe("HomeRoughFigures", () => {
-  it("renders the four steps in order, with the line drawn complete and the calendar page", () => {
-    render(<HomeRoughFigures />);
-    const band = within(screen.getByRole("region", { name: "Start in minutes" }));
-    expect(band.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+  it("renders the four steps in order, with the line drawn complete and no picture", () => {
+    render(band);
+    const region = within(screen.getByRole("region", { name: "Start in minutes" }));
+    expect(region.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Enter ballpark figures",
       "See where you stand",
       "Add detail when you're ready",
       "Check in once a month",
     ]);
-    const picture = screen.getByTestId("rough-figures-illustration").querySelector("svg");
-    expect(picture?.getAttribute("data-scene")).toBe("check-in");
-    expect(picture?.getAttribute("data-variant")).toBe("document");
+    // The calendar page gave way to the fields and figures (owner, 16 Dec 2026).
+    expect(document.querySelector("svg[data-scene]")).toBeNull();
     // No inline style: the line is at full length in the server HTML.
     expect(document.querySelector("[data-steps-line]")?.getAttribute("style")).toBeNull();
   });
 
-  it("is the band's stop, named Start in minutes", () => {
-    render(<HomeRoughFigures />);
-    const band = screen.getByRole("region", { name: "Start in minutes" });
-    expect(band.getAttribute("data-home-section-name")).toBe("Start in minutes");
-    expect(band.id).toBe("rough-figures");
+  it("puts the five fields in the first step and the three figures in the second, and nothing in the others", () => {
+    render(band);
+    const steps = screen.getAllByRole("listitem");
+    expect(steps).toHaveLength(4);
+    const [enter, see, detail, checkIn] = steps.map((s) => within(s));
+    expect(enter?.getAllByRole("textbox").length ?? 0).toBe(5);
+    expect(enter?.getByRole("group", { name: "What you have" })).toBeDefined();
+    expect(enter?.getByRole("group", { name: "Each month" })).toBeDefined();
+    expect(enter?.queryByRole("term")).toBeNull();
+    expect(see?.getAllByRole("term").map((t) => t.textContent)).toEqual([
+      "Net worth",
+      "Left over each month",
+      "Breathing room",
+    ]);
+    expect(see?.queryByRole("textbox")).toBeNull();
+    for (const later of [detail, checkIn]) {
+      expect(later?.queryByRole("textbox")).toBeNull();
+      expect(later?.queryByRole("term")).toBeNull();
+    }
   });
 
-  it("ties the line, the circles and the calendar page to scroll, as prototype 11", () => {
-    const { container } = render(<HomeRoughFigures />);
-    const root = htmlElement(container.querySelector("[data-steps-picture]")?.parentElement);
+  it("says nothing is saved or sent, and serves the example's figures in the HTML (MK1)", () => {
+    const html = renderToString(band);
+    expect(html).toContain("Nothing is saved or sent.");
+    // The example: 6,000 + 20,000 - 12,000 = £14,000 net worth; 2,400 - 1,900 = £500 left over.
+    expect(html).toContain("£14,000");
+    expect(html).toContain("£500");
+    expect(html).not.toMatch(/\brough\b/i);
+  });
+
+  it("is the band's stop, named Start in minutes, at the hero's anchor", () => {
+    render(band);
+    const region = screen.getByRole("region", { name: "Start in minutes" });
+    expect(region.getAttribute("data-home-section-name")).toBe("Start in minutes");
+    expect(region.id).toBe("start");
+  });
+
+  it("ties the line and the circles to scroll, as prototype 11", () => {
+    const { container } = render(band);
+    const root = htmlElement(container.querySelector("[data-steps]")?.parentElement);
     const { kit, create, calls } = fakeKit();
     vi.stubGlobal("innerHeight", 1000);
     roughFiguresMoment(kit, root);
 
-    // Two scroll-linked timelines: the steps, then the picture.
-    expect(create).toHaveBeenCalledTimes(2);
+    // One scroll-linked timeline: the steps.
+    expect(create).toHaveBeenCalledTimes(1);
     const steps = create.mock.calls[0]?.[0].scrollTrigger as Record<string, unknown>;
     expect(steps.scrub).toBe(SCROLL_LAG);
     expect(steps.once).toBeUndefined();
     // 0.55 x 1.4 (pace) x 1.4 (steps) x 4/3 (four steps at three steps' pace) screens of 1000px.
     expect((steps.end as () => string)()).toBe("+=1437");
-    const picture = create.mock.calls[1]?.[0].scrollTrigger as Record<string, unknown>;
-    // 0.55 x 1.4 (pace) x 1.6 (calendar) screens of 1000px = 1232.
-    expect((picture.end as () => string)()).toBe("+=1232");
 
     const [line, ...rest] = calls;
     // The line reaches the last circle 0.8 after the third lights: 3 x 1.1 + 0.8.
@@ -86,8 +120,7 @@ describe("HomeRoughFigures", () => {
     expect(lit.map((c) => c.at)).toEqual([0, 1.1, 2.2, 3.3000000000000003]);
     const settle = rest.filter((c) => c.vars.x === 0);
     expect(settle).toHaveLength(4);
-    const rise = rest.at(-1);
-    expect(rise?.vars).toMatchObject({ y: 0, opacity: 1 });
+    expect(rest).toHaveLength(8);
     vi.unstubAllGlobals();
   });
 });

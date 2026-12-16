@@ -11,7 +11,6 @@ import { HomeMoreDetail } from "../../components/HomeMoreDetail/HomeMoreDetail";
 import { HomeRoughFigures } from "../../components/HomeRoughFigures/HomeRoughFigures";
 import { HomeSecurity } from "../../components/HomeSecurity/HomeSecurity";
 import { HomeStopControl } from "../../components/HomeStopControl/HomeStopControl";
-import { HomeWhereYouStand } from "../../components/HomeWhereYouStand/HomeWhereYouStand";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { SITE_TAGLINE } from "../../utils/site";
@@ -19,19 +18,25 @@ import { mainContent, pairBands } from "./HomePage.styles";
 
 /**
  * Marketing home, the new design language (ROLLOUT-PLAN slice M1, from prototype 11): the
- * assembling hero; the features carousel with dots; the six-stop journey with the orb; the rough
- * figures steps ("Start in minutes") with the calendar page; the mobile app, coming soon to
- * Android and iOS (feature review, owner, 9 Dec 2026; moved up to here, owner, 11 Dec 2026); "Try
- * it with ballpark figures", where the visitor's own ballpark figures become net worth, left over
- * and breathing room (it replaced the pay rise tool on 4 Dec 2026, owner: the Pay page keeps that
- * tool); security as a card like its neighbours; More detail beside the questions; the calm close. Bands alternate `card` and `canvas` with no
- * solid band (UX-GUIDELINES 12.2). The server render is the finished, still page (MK1): every
- * motion is an enhancement loaded after first paint, and none plays with reduced motion.
- * No invite request (owner, 28 Nov 2026): the hero, the last stop and the close offer the preview.
+ * assembling hero; the features carousel with dots; the six-stop journey with the orb; "Start in
+ * minutes", four steps whose first two the visitor does on the spot, ballpark figures in and net
+ * worth, left over each month and breathing room out, nothing saved or sent ("Try it with ballpark
+ * figures" merged into the steps, owner, 16 Dec 2026; it had replaced the pay rise tool on 4 Dec
+ * 2026, which the Pay page keeps); the mobile app, coming soon to Android and iOS (feature review,
+ * owner, 9 Dec 2026; moved up to here, owner, 11 Dec 2026); security as a card like its
+ * neighbours; More detail beside the questions; the calm close. Bands alternate `card` and
+ * `canvas` with no solid band (UX-GUIDELINES 12.2), but for the mobile app and security, both
+ * `canvas`, side by side since the merge (an open question for the owner). The server render is
+ * the finished, still page (MK1): every motion is an enhancement loaded after first paint, and
+ * none plays with reduced motion.
  *
- * Fifteen bands and stops are marked `data-home-section` (the hero, the features, the journey's six
- * stops, then each band below), and the section control at the bottom left steps through them. The
- * header's "Reduce motion" stops the ambient motion (MK14).
+ * The hero's call to action takes the visitor to "Start in minutes" (owner, 16 Dec 2026); the
+ * journey's last stop and the close offer the interactive preview, and the header links it. No
+ * invite request (owner, 28 Nov 2026).
+ *
+ * Fourteen bands and stops are marked `data-home-section` (the hero, the features, the journey's
+ * six stops, then each band below), and the section control at the bottom left steps through
+ * them. The header's "Reduce motion" stops the ambient motion (MK14).
  */
 export const HomePage: FC = () => (
   <MarketingPageShell>
@@ -48,7 +53,6 @@ export const HomePage: FC = () => (
       <HomeJourney />
       <HomeRoughFigures />
       <HomeMobileApp />
-      <HomeWhereYouStand />
       <HomeSecurity />
       {/* Side by side on wide screens: two short lists that deal in, in order. */}
       <div className={pairBands()}>

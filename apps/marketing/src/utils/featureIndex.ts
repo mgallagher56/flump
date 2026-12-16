@@ -74,7 +74,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "You can save and come back to it later.",
         ],
         app: { page: "onboarding" },
-        more: { href: "/#rough-figures", page: "Home" },
+        more: { href: "/#start", page: "Home" },
       },
       {
         id: "home-page",

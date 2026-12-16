@@ -17,6 +17,7 @@ import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { TAGLINE } from "../../utils/site";
 import { BubbleField } from "../BubbleField/BubbleField";
+import { START_IN_MINUTES_ID } from "../HomeRoughFigures/HomeRoughFigures";
 import { LitCtas } from "../LitCtas/LitCtas";
 import { MoneyPiece } from "../MoneyPieces/MoneyPieces";
 import { cardTone } from "../MoneyPieces/MoneyPieces.styles";
@@ -203,7 +204,7 @@ export function heroModeFrom(search: string): HeroMode {
 
 /**
  * The home hero (ROLLOUT-PLAN M1, from prototype 11): the decided headline and lead, the one call
- * to action ("Interactive preview"; no invite request, owner, 28 Nov 2026) and a cue to the five areas, then the "Monthly picture" dashboard. Under 1024px one
+ * to action ("Try your ballpark figures", to "Start in minutes", owner, 16 Dec 2026; no invite request, owner, 28 Nov 2026) and a cue to the five areas, then the "Monthly picture" dashboard. Under 1024px one
  * centred column; from 1024px the copy on the left beside the dashboard.
  *
  * Once GSAP has loaded after first paint, six pieces of a household's money float apart and fly
@@ -283,7 +284,9 @@ export const HomeHero: FC = () => {
           <p className={heroLead}>
             Accounts, budget, pay, savings, pension and debts in one place.
           </p>
-          <LitCtas />
+          {/* To the steps below, where the visitor tries their own ballpark figures (owner, 16
+              Dec 2026). The header, the journey's last stop and the close keep the preview. */}
+          <LitCtas href={`#${START_IN_MINUTES_ID}`} label="Try your ballpark figures" />
           <div className={heroAside}>
             <ScrollCue />
           </div>

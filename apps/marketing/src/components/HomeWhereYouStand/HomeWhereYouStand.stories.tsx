@@ -7,10 +7,18 @@ import { HomeWhereYouStand } from "./HomeWhereYouStand";
 const meta: Meta<typeof HomeWhereYouStand> = {
   title: "3. Patterns/Marketing/HomeWhereYouStand",
   component: HomeWhereYouStand,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "padded" },
+  // Both parts, the fields then the figures, as the first two steps of "Start in minutes" hold them.
+  args: {
+    children: ({ fields, figures }) => (
+      <>
+        {fields}
+        {figures}
+      </>
+    ),
+  },
   decorators: [
-    // The rest state, as with reduced motion: axe checks what a reader sees once a moment ends.
-    // The glide on input (useGlide) still plays.
+    // The rest state, as with reduced motion. The glide on input (useGlide) still plays.
     (Story) => (
       <StillMotionProvider>
         <Story />

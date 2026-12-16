@@ -9,14 +9,14 @@ import { cva } from "@repo/ui/styled-system/css";
  * on 28 Nov 2026 for its card stack, 64 to 90rem taking the middle of 1100 and 1280; on the same day
  * the close grew 37px for its sign-in line and the journey shrank 68px, at every width but 768,
  * when its last stop lost the invite button; on 4 Dec 2026 the rough figures and security bands
- * grew by exactly their pictures' growth under W3, whose heights HomePage.test.tsx pins; later that day rough figures gained a fourth step and the pay rise tool gave way to "Try it with ballpark figures", both measured again), in
+ * grew by exactly their pictures' growth under W3, whose heights HomePage.test.tsx pins; later that day rough figures gained a fourth step and the pay rise tool gave way to "Try it with ballpark figures", both measured again; on 16 Dec 2026 the two merged into Start in minutes, measured again), in
  * non-overlapping ranges cut at the bands' own layout changes (48, 60, 64, 75 and 90rem), and `auto` keeps the real
  * size once seen, so nothing shifts. The reserve is the band's content box: its padding adds to it,
  * so each value is the band's height less its own vertical padding (a border-box value made every
  * padded band arrive 96 to 128px shorter than reserved, and the page shrank as it was read). The journey reserves its still height (the plain list: reduced motion,
  * no JavaScript, paused); live, it pins each stop for a screen and a half and runs about 8,500px,
  * so its real size replaces the reserve as it nears the screen, below the viewport. The order
- * follows `HomePage.tsx`: features, journey, rough figures, the mobile app, try it, security, the pair, the close; the bands that have moved (11 Dec 2026) are keyed by id, so a move needs no renumbering. `useGsapMoment` refreshes ScrollTrigger when
+ * follows `HomePage.tsx`: features, journey, Start in minutes, the mobile app, security, the pair, the close; every band but the first two, the journey and the pair is keyed by id, so a move needs no renumbering. `useGsapMoment` refreshes ScrollTrigger when
  * a band's real size arrives.
  */
 export const mainContent = cva({
@@ -42,17 +42,24 @@ export const mainContent = cva({
       },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3418px" },
     },
-    // Rough figures (4 Dec 2026, "Start in minutes"): four steps since the owner added "Add detail
-    // when you're ready", so the steps, not the calendar page, set the band's height at every
-    // width. The step bodies are worded so that no line sits within 4% of a wrap at 390, 768,
-    // 1000, 1280 or 1440px (a body a word short of wrapping put CI's 390px page 25px out). Measured
-    // on the production build with reduced motion: 945.5px at 390, 810.3px at 768, 559.9px at
-    // 1000 and 509.9px at 1100 (the middle, 535, between them), 531.9px at 1280 and 1440.
-    "& > :nth-child(4)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 946px" },
-      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 810px" },
-      "@media (min-width: 60rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 535px" },
-      "@media (min-width: 75rem)": { containIntrinsicSize: "auto 532px" },
+    // Start in minutes (16 Dec 2026, owner): the four steps with "Try it with ballpark figures"
+    // merged in, the five fields in the first step and the three figures in the second, and no
+    // calendar page. The fields and figures set the band's height at every width: one field to a
+    // line below 48rem (more as a phone widens past 390px, so the band shortens), two groups side
+    // by side from 60rem, larger step titles from 80rem (xl) and step bodies from 96rem (2xl).
+    // Content height (less the band's padding), measured on the production build with reduced
+    // motion, every band laid out: 1931.0px at 390; 1175.9 at 768 (1107.4 at 959); 991.8 to
+    // 992.3 from 960 to 1000; 973.0 to 975.1 from 1024 to 1279; 995.9 from 1280 to 1535; 1047.1
+    // at 1600 and 1920.
+    "& > #start": {
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1931px" },
+      "@media (min-width: 48rem) and (max-width: 59.99rem)": {
+        containIntrinsicSize: "auto 1176px",
+      },
+      "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 992px" },
+      "@media (min-width: 64rem) and (max-width: 79.99rem)": { containIntrinsicSize: "auto 975px" },
+      "@media (min-width: 80rem) and (max-width: 95.99rem)": { containIntrinsicSize: "auto 996px" },
+      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1047px" },
     },
     // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
     // phone beside the words from there. Content height (less the band's padding), measured on the
@@ -65,17 +72,6 @@ export const mainContent = cva({
       "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 713px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 723px" },
     },
-    // "Try it with ballpark figures" (4 Dec 2026, in place of the pay rise tool): the five fields
-    // stack below 60rem, then sit in one row whose hints wrap less as the page widens. Measured on
-    // the production build with reduced motion: 1461.3px at 390, 841.2px at 768, 687.8px at 1000,
-    // 668.0px at 1100 and 669.2px at 1280 and 1440. Later on 4 Dec 2026 investments joined the
-    // first field and left the second field's hint, which no longer wraps at 390: 1440.3px there.
-    "& > #where-you-stand": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1440px" },
-      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 841px" },
-      "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 688px" },
-      "@media (min-width: 64rem)": { containIntrinsicSize: "auto 669px" },
-    },
     // Security (W3, 4 Dec 2026): main's reserve plus the picture's own growth. The security
     // picture went from 300x210 to 300x212, drawn 280px wide at every width (+2 * 280/300 =
     // +1.87px: 462 to 464, 260 to 262, 284 to 286). Measured on the production build at 390px:
@@ -85,7 +81,8 @@ export const mainContent = cva({
       "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 262px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
     },
-    "& > :nth-child(8)": {
+    // More detail and the questions (the pair), seventh since "Try it" merged into Start in minutes.
+    "& > :nth-child(7)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1412px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
         containIntrinsicSize: "auto 1191px",
@@ -99,7 +96,8 @@ export const mainContent = cva({
       "@media (min-width: 75rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 764px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 821px" },
     },
-    "& > :nth-child(9)": {
+    // The close, keyed by its id (16 Dec 2026), was ninth.
+    "& > #get-started": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 449px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 462px" },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 474px" },
