@@ -320,7 +320,7 @@ const DebtSample: FC<SampleProps> = ({ setPiece = false }) => (
         <dd>{SAMPLE_DEBT.endLabel}</dd>
       </div>
       <div data-graph-fact="">
-        <dt>With {formatGbp(SAMPLE_DEBT.extra.monthly)} a month more</dt>
+        <dt>Estimated with {formatGbp(SAMPLE_DEBT.extra.monthly)} a month more</dt>
         <dd>
           {SAMPLE_DEBT.extra.endLabel}
           <span className={s.factNote}>

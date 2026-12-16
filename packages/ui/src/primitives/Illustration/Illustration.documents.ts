@@ -955,7 +955,9 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
           surface: "soft",
           rx: 12,
           shapes: [
-            text(96, 26, ["About 3.2 months,", "from your saved figures."], 13, "ink", {
+            // 5,000 / 1,570 = 3.18, stored 3.2, shown to the nearest half month as "About 3
+            // months" (the engine's breathingRoomValue wording; this file has no imports).
+            text(96, 26, ["About 3 months,", "from your saved figures."], 13, "ink", {
               weight: 600,
               anchor: "middle",
               numeric: true,

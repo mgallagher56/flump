@@ -170,6 +170,13 @@ const boxGap = (a: Box, b: Box): number => {
 };
 
 describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
+  it("words the AI connection's breathing room as the app does, to the nearest half month", () => {
+    // 5,000 saved / 1,570 essentials = 3.18, stored 3.2, nearest half month 3: "About 3 months".
+    const lines = documentDefinitions["feature-ai-connection"].pieces.flatMap((p) => texts([p]));
+    expect(lines).toContain("About 3 months,");
+    expect(lines.join(" ")).not.toContain("3.2");
+  });
+
   it("keeps the flat scenes as the default style", () => {
     const { container } = render(<Illustration scene="check-in" settle={false} />);
     const svg = container.querySelector("svg");
