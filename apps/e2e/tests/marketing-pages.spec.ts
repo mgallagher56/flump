@@ -71,7 +71,7 @@ const PAGES: ReadonlyArray<PageRow> = [
   { name: "features index", path: "/features", h1: "Everything Flump does" },
   { name: "accounts", path: "/features/accounts", h1: "Accounts and net worth" },
   { name: "budget", path: "/features/budget", h1: "Budget and breathing room" },
-  { name: "pay", path: "/features/pay", h1: "Take-home pay and Self Assessment" },
+  { name: "pay", path: "/features/pay", h1: "Take-home pay" },
   { name: "savings and pension", path: "/features/savings-and-pension", h1: "Savings and pension" },
   { name: "debt and borrowing", path: "/features/debt-and-borrowing", h1: "Debt and borrowing" },
   { name: "Connect AI", path: "/features/ai-connection", h1: "Connect AI" },

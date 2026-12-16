@@ -119,6 +119,12 @@ main[tabindex="-1"]:focus {
   outline: none;
 }
 
+/* A section takes focus by script when an in-page link moves to it (ScrollManager), so the next
+   Tab starts there. As with <main>, the whole section needs no focus ring. */
+section[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* Forced colours (Windows contrast themes). The browser forces backgrounds to the system Canvas,
    but text set through these tokens kept its own off-white, so labels on primary buttons, the
    charcoal band and the hero read at about 1:1. Unlayered, so it beats the token layer: each fill

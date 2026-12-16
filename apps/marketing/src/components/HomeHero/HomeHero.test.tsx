@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import { act, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { ScrollManager } from "../../app-shell/ScrollManager";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { ASSEMBLY_UNITS, armHeroAssembly, FLIGHTS_START } from "./heroAssembly";
@@ -21,8 +23,15 @@ import {
   TOTAL,
 } from "./heroScroll";
 import { SCATTER, startPlace, TRAY } from "./heroStart";
-import { HomeHero as Hero, heroModeFrom } from "./HomeHero";
-import { pieceStart } from "./HomeHero.styles";
+import { HomeHero, heroModeFrom } from "./HomeHero";
+import { pieceStart, scrollCueText } from "./HomeHero.styles";
+
+/** The hero inside a router, as on the page: its scroll cue is a router link. */
+const Hero = () => (
+  <MemoryRouter>
+    <HomeHero />
+  </MemoryRouter>
+);
 
 const renderHero = () => render(<Hero />);
 
@@ -53,7 +62,7 @@ describe("HomeHero", () => {
     expect(preview.hasAttribute("data-light")).toBe(true);
     expect(within(section).queryByText(/request an invite/i)).toBeNull();
     expect(screen.getByRole("link", { name: "See the five areas" }).getAttribute("href")).toBe(
-      "#features",
+      "/#features",
     );
     expect(section.getAttribute("data-home-section-name")).toBe("One picture");
     expect(section.id).toBe("home-hero");
@@ -80,6 +89,66 @@ describe("HomeHero", () => {
       ),
     ).toEqual(["net", "left", "room"]);
     expect(root.querySelectorAll("[data-hero-figure-value]").length).toBeGreaterThan(0);
+  });
+
+  it("draws the scroll cue as a link down the page: underlined words and a down arrow, no chevron", () => {
+    renderHero();
+    const cue = screen.getByTestId("hero-scroll-cue");
+    expect(cue.tagName).toBe("A");
+    expect(cue.querySelector(".lucide-arrow-down")?.getAttribute("aria-hidden")).toBe("true");
+    expect(cue.querySelector(".lucide-chevron-down")).toBeNull();
+    expect(cue.querySelector("span")?.className).toBe(scrollCueText);
+  });
+
+  it("glides to the five areas and moves focus there when the cue is followed", async () => {
+    const scrollIntoView = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <ScrollManager />
+        <HomeHero />
+        <section id="features" />
+      </MemoryRouter>,
+    );
+    const features = document.getElementById("features");
+    if (!features) {
+      throw new Error("Expected the features section");
+    }
+    features.scrollIntoView = scrollIntoView;
+    await act(async () => screen.getByRole("link", { name: "See the five areas" }).click());
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+    expect(document.activeElement).toBe(features);
+  });
+
+  it("goes to the five areas at once after Reduce motion", async () => {
+    document.documentElement.dataset.motion = "reduce";
+    const scrollIntoView = vi.fn();
+    try {
+      render(
+        <MemoryRouter initialEntries={["/"]}>
+          <ScrollManager />
+          <HomeHero />
+          <section id="features" />
+        </MemoryRouter>,
+      );
+      const features = document.getElementById("features");
+      if (!features) {
+        throw new Error("Expected the features section");
+      }
+      features.scrollIntoView = scrollIntoView;
+      await act(async () => screen.getByRole("link", { name: "See the five areas" }).click());
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+      expect(document.activeElement).toBe(features);
+    } finally {
+      delete document.documentElement.dataset.motion;
+    }
+  });
+
+  it("explains left over and breathing room in info tips, and names the rows Accounts", () => {
+    renderHero();
+    expect(
+      screen.getAllByRole("button", { name: /^About / }).map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["About Left over each month", "About Breathing room"]);
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Accounts");
   });
 
   it("fades the scroll cue once the page has scrolled past 60px, and back at the top", () => {

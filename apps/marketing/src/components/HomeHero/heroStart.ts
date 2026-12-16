@@ -25,7 +25,7 @@ export const SCATTER: Record<
 };
 
 /**
- * Under 1024px they rest flat in a tidy tray over the "Made from" rows (prototype 11's tray): two
+ * Under 1024px they rest flat in a tidy tray over the "Accounts" rows (prototype 11's tray): two
  * to a shelf, left or right of the stage's centre (`col`), each shelf's centre `bottom` rem above
  * the dashboard's foot, at a size that fits a cell at 360px.
  */

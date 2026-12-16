@@ -162,7 +162,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Joint accounts",
         line: "Count only your share of a joint account",
         detail: [
-          "Switch on Partner mode in Settings, then mark an account as joint and enter your share.",
+          "Switch on Partner mode on your Profile page, then mark an account as joint and enter your share.",
           "Your net worth then counts your share, and the account page shows the whole value too.",
         ],
         app: { page: "accounts", section: "add-account-dialog" },
@@ -453,10 +453,10 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "pay-extra",
         name: "Which debt to pay first",
-        line: "Compare paying the highest rate first with the smallest balance first",
+        line: "Compare payment strategies for your debts",
         detail: [
           "Model paying a bit extra each month.",
-          "Compare paying the highest rate first with paying the smallest balance first, and the interest for each.",
+          "Compare payment strategies, such as paying the highest rate first or the smallest balance first, and the interest for each.",
         ],
         app: { page: "debt", section: "scenario-zone" },
         more: areaLink("debt-and-borrowing", "try-debt-payoff"),

@@ -139,7 +139,9 @@ export const head = css({
   marginInline: "auto",
   boxSizing: "border-box",
   padding: "clamp(56px, 10vh, 104px) 24px clamp(24px, 4vh, 40px)",
-  "& > *": { maxWidth: "42rem", margin: "0" },
+  "& > *": { margin: "0" },
+  // The path runs across the row from 64rem; the words keep their reading width.
+  "& > :not([data-journey-path])": { maxWidth: "42rem" },
 });
 
 export const title = css({
@@ -155,4 +157,58 @@ export const lead = css({
   color: "text.secondary",
   fontSize: "lg",
   lineHeight: "1.55",
+});
+
+/**
+ * The path through the five areas (owner feedback, 16 Dec 2026): numbered steps, stacked on
+ * phones and tablets and in one row from 64rem with an arrow between them. Compact, so the intro grows by about
+ * a line and the journey's scene still starts where it did.
+ */
+export const path = css({
+  counterReset: "journey-step",
+  listStyle: "none",
+  padding: "0",
+  display: "flex",
+  flexDirection: "column",
+  gap: "1.5",
+  lg: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: "2" },
+});
+
+export const pathStep = css({
+  counterIncrement: "journey-step",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "2",
+  color: "text.primary",
+  fontSize: "md",
+  fontWeight: "semibold",
+  lineHeight: "1.3",
+  _before: {
+    content: "counter(journey-step)",
+    display: "inline-grid",
+    placeItems: "center",
+    flexShrink: "0",
+    width: "6",
+    height: "6",
+    borderRadius: "full",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "border.strong",
+    backgroundColor: "surface.card",
+    color: "text.primary",
+    fontSize: "sm",
+    fontWeight: "bold",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+export const pathText = css({ minWidth: "0" });
+
+/** The arrow between two steps: from 64rem only, and never after the last. */
+export const pathArrow = css({
+  display: "none",
+  flexShrink: "0",
+  color: "text.secondary",
+  lg: { display: "block" },
+  "li:last-child > &": { display: "none" },
 });

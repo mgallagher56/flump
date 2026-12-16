@@ -45,3 +45,18 @@ export const motionToggleButton = cva({
     "&[aria-disabled='true']": { cursor: "default" },
   },
 });
+
+/**
+ * The two glyphs: a pause sign while motion plays (press to reduce it), a play sign once it is
+ * reduced. Keyed on `_motionReduce` like the button's look, so the server render shows the right
+ * one before hydration.
+ */
+export const motionToggleGlyph = cva({
+  base: { flexShrink: "0" },
+  variants: {
+    shows: {
+      playing: { display: "block", _motionReduce: { display: "none" } },
+      reduced: { display: "none", _motionReduce: { display: "block" } },
+    },
+  },
+});

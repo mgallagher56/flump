@@ -27,9 +27,28 @@ export const pillLink = css({
   color: "text.primary",
   fontWeight: "semibold",
   textDecoration: "none",
-  "&[aria-current=page]": { borderColor: "border.strong" },
+  cursor: "pointer",
+  _motionSafe: {
+    transitionProperty: "background-color, border-color",
+    transitionDuration: "fast",
+    transitionTimingFunction: "standard",
+  },
+  // A pill to another page answers the pointer and the keyboard alike: a firmer edge, a sunken
+  // fill and the name underlined, so it reads as a link (owner feedback, 16 Dec 2026).
+  "&:not([aria-current=page]):is(:hover, :focus-visible)": {
+    borderColor: "border.strong",
+    backgroundColor: "surface.sunken",
+  },
+  "&:not([aria-current=page]):is(:hover, :focus-visible) [data-pill-name]": {
+    textDecoration: "underline",
+    textUnderlineOffset: "3px",
+  },
+  "&[aria-current=page]": { borderColor: "border.strong", cursor: "default" },
   _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
 });
+
+/** The trailing arrow on a pill that leads to another page. */
+export const pillArrow = css({ flexShrink: "0", color: "text.secondary" });
 
 export const pillOrb = css({ "--orb-size": "26px" });
 

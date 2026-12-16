@@ -76,9 +76,7 @@ export const SavingsDark: Story = {
 
 const assertPay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(
-    canvas.getByRole("heading", { level: 1, name: "Take-home pay and Self Assessment" }),
-  ).toBeVisible();
+  await expect(canvas.getByRole("heading", { level: 1, name: "Take-home pay" })).toBeVisible();
   // The set piece: the journey's payslip, tagged as an example.
   await expect(canvas.getByTestId("area-set-piece")).toBeVisible();
   await expect(canvas.getByRole("link", { current: "page", name: /Pay/ })).toBeVisible();

@@ -57,6 +57,56 @@ describe("applyScroll", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it("glides to an anchor on the page already open and moves focus there", () => {
+    document.body.innerHTML = '<a href="#beta">Beta</a><section id="beta"></section>';
+    const target = htmlElement(document.getElementById("beta"));
+    target.scrollIntoView = vi.fn();
+    applyScroll(
+      { key: "d", pathname: "/", search: "", hash: "#beta" },
+      NavigationType.Push,
+      {},
+      true,
+    );
+    expect(target.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+    expect(target.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("goes to an anchor on the same page at once under Reduce motion", () => {
+    document.documentElement.dataset.motion = "reduce";
+    document.body.innerHTML = '<section id="beta"></section>';
+    const target = htmlElement(document.getElementById("beta"));
+    target.scrollIntoView = vi.fn();
+    try {
+      applyScroll(
+        { key: "d", pathname: "/", search: "", hash: "#beta" },
+        NavigationType.Push,
+        {},
+        true,
+      );
+    } finally {
+      delete document.documentElement.dataset.motion;
+    }
+    expect(target.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("keeps focus where it is when back or forward lands on an anchor", () => {
+    document.body.innerHTML = '<button type="button">Back</button><section id="beta"></section>';
+    const back = document.querySelector("button");
+    back?.focus();
+    const target = htmlElement(document.getElementById("beta"));
+    target.scrollIntoView = vi.fn();
+    applyScroll(
+      { key: "d", pathname: "/", search: "", hash: "#beta" },
+      NavigationType.Pop,
+      {},
+      true,
+    );
+    expect(target.scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+    expect(document.activeElement).toBe(back);
+  });
+
   it("goes to the top when the anchor is not on the page", () => {
     applyScroll({ key: "c", pathname: "/", search: "", hash: "#missing" }, NavigationType.Push, {});
     expect(scrollTo).toHaveBeenCalledWith(0, 0);

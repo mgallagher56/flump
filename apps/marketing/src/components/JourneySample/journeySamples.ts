@@ -1,7 +1,9 @@
 import {
   buildFinancialPicture,
   calculateDebtSchedule,
+  PortfolioSnapshot,
   SAMPLE_HOUSEHOLDS,
+  selectPensionPotsTotal,
 } from "@flump/finance-engine";
 import type { DebtItem, SampleHousehold } from "@flump/finance-engine";
 import { formatGbp, formatGbpHundreds } from "../CountUpFigure/figureFormats";
@@ -53,7 +55,8 @@ const month = (annual: number | null | undefined) => (annual ?? 0) / 12;
  * £0, and a figure the engine does not know is null.
  */
 export function sampleFiguresFor(fixture: Fixture) {
-  const picture = buildFinancialPicture(fixture);
+  const snapshot = new PortfolioSnapshot(fixture.accounts, fixture.details);
+  const picture = buildFinancialPicture(fixture, { snapshot });
   const account = (type: string) => fixture.accounts.find((a) => a.type === type);
   const accounts = {
     savings: account("Saving"),
@@ -72,6 +75,16 @@ export function sampleFiguresFor(fixture: Fixture) {
     leftOverMonthly: picture.budget.status === "known" ? picture.budget.value.surplus : null,
     monthsOfCover:
       picture.monthsOfCover.status === "known" ? picture.monthsOfCover.value.months : null,
+  } as const;
+
+  /**
+   * The rest of the Home summary, from the engine as the app's Home reads it: what you owe is the
+   * consumer debt total (cards, loans and overdrafts, the mortgage apart; null when there is none),
+   * and savings and pension adds the savings total to the pension pots.
+   */
+  const homeSummary = {
+    owed: picture.consumerDebtTotal,
+    savingsAndPension: picture.savings.balance + selectPensionPotsTotal(snapshot).total,
   } as const;
 
   /** The six account cards, what you have first, then what you owe. */
@@ -195,13 +208,15 @@ export function sampleFiguresFor(fixture: Fixture) {
     return { start, monthly, points, startLabel, endLabel, fixedEndLabel };
   })();
 
-  return { home, accountCards, budget, payslip, savings, debt };
+  return { home, homeSummary, accountCards, budget, payslip, savings, debt };
 }
 
 const FIGURES = sampleFiguresFor(SAMPLE_HOUSEHOLDS.homeowner.fixture);
 
 /** The Home page's three figures, from the engine (null when the engine does not know one). */
 export const SAMPLE_HOME = FIGURES.home;
+/** The rest of the Home summary: what you owe, and savings and pension together. */
+export const SAMPLE_HOME_SUMMARY = FIGURES.homeSummary;
 /** The six account cards, what you have first, then what you owe. */
 export const SAMPLE_ACCOUNT_CARDS = FIGURES.accountCards;
 /** Budget: each outgoing as a share of what comes in, laid end to end along one bar. */

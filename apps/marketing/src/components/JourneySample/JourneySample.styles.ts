@@ -261,6 +261,14 @@ export const dashTile = cva({
   },
 });
 
+/** A tile's label with its info tip beside it. */
+export const dashLabelRow = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "1",
+  minWidth: "0",
+});
+
 export const dashLabel = cva({
   base: { fontSize: "sm" },
   variants: {

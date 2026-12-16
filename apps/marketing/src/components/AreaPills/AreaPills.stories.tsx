@@ -21,7 +21,13 @@ export default meta;
 type Story = StoryObj<typeof AreaPills>;
 
 const assertPills: Story["play"] = async ({ canvasElement }) => {
-  await expect(within(canvasElement).getByRole("link", { current: "page" })).toBeVisible();
+  const canvas = within(canvasElement);
+  const here = canvas.getByRole("link", { current: "page" });
+  await expect(here).toBeVisible();
+  await expect(here.querySelector(".lucide-arrow-right")).toBeNull();
+  // Every other pill leads to another page, and its arrow says so.
+  const others = canvas.getAllByRole("link").filter((link) => link !== here);
+  await expect(others.every((link) => link.querySelector(".lucide-arrow-right"))).toBe(true);
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertPills };

@@ -5,12 +5,14 @@ import {
   ExampleTag,
   HeroFigure,
   KpiCard,
+  LEFT_OVER_DESCRIPTION,
   usePrefersReducedMotion,
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { ChevronDown } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
+import { Link } from "react-router-dom";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { TAGLINE } from "../../utils/site";
@@ -57,6 +59,7 @@ import {
   piecesLayer,
   scene,
   scrollCue,
+  scrollCueText,
   stage,
   value,
   valueSlot,
@@ -112,6 +115,7 @@ const Dashboard: FC = () => (
       />
       {FIG.leftOverMonthly !== null && (
         <KpiCard
+          explain={LEFT_OVER_DESCRIPTION}
           label="Left over each month"
           value={<Value k="left" text={FIG.leftOverMonthly} />}
         />
@@ -125,7 +129,7 @@ const Dashboard: FC = () => (
       )}
     </div>
     <div className={made}>
-      <h3 className={madeTitle}>Made from</h3>
+      <h3 className={madeTitle}>Accounts</h3>
       <ul className={madeList} data-hero-list="">
         {HERO_SOURCES.map((source) => (
           <li className={madeRow} data-hero-row={source.key} key={source.key}>
@@ -160,6 +164,11 @@ const Dashboard: FC = () => (
 /**
  * The cue to the five areas (prototype 11's `ScrollCue`): it fades out once the page has scrolled
  * more than 60px, and back at the top. Keyboard focus shows it again. The server HTML shows it.
+ *
+ * It reads as a link that moves down the page: underlined words and a down arrow, never a
+ * disclosure chevron on a pill, which looked like a section that opens (owner feedback, 16 Dec
+ * 2026). A router link, so `ScrollManager` glides to the section when motion is allowed and moves
+ * focus there; without script it is a plain `#features` link.
  */
 const ScrollCue: FC = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -170,15 +179,15 @@ const ScrollCue: FC = () => {
     return () => window.removeEventListener("scroll", update);
   }, []);
   return (
-    <a
+    <Link
       className={scrollCue}
       data-scrolled={scrolled}
       data-testid="hero-scroll-cue"
-      href="#features"
+      to="#features"
     >
-      <span>See the five areas</span>
-      <ChevronDown aria-hidden="true" size={20} />
-    </a>
+      <span className={scrollCueText}>See the five areas</span>
+      <ArrowDown aria-hidden="true" size={18} />
+    </Link>
   );
 };
 
@@ -196,7 +205,7 @@ export function heroModeFrom(search: string): HeroMode {
  * centred column; from 1024px the copy on the left beside the dashboard.
  *
  * Once GSAP has loaded after first paint, six pieces of a household's money float apart and fly
- * into the dashboard's "Made from" rows. By default this is prototype 11's version (`heroScroll.ts`):
+ * into the dashboard's "Accounts" rows. By default this is prototype 11's version (`heroScroll.ts`):
  * from 1024px the hero pins and the picture follows the scroll; under 1024px scroll triggers it and
  * time completes it. With `?hero=timed` in the address (read on the client after mount) it is the
  * earlier timed version (`heroAssembly.ts`): played once by time, never pinned or scrubbed.

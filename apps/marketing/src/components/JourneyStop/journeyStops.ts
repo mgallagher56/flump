@@ -11,7 +11,8 @@ export interface JourneyStopCopy {
   readonly short: string;
   readonly title: string;
   readonly lead: string;
-  readonly fact: string;
+  /** One short fact under the lead. The last stop has none: its tiles carry their own info tips. */
+  readonly fact?: string;
   /** The area page; the last stop has the page's call to action (the interactive preview) instead. */
   readonly link?: { readonly to: string; readonly label: string };
   /**
@@ -25,8 +26,8 @@ export interface JourneyStopCopy {
 
 /** One short fact per area, from the feature pages' own facts (prototype 11's picks). */
 const FACT_INDEX: Record<MoneyAreaKey, 0 | 1 | 2> = {
-  accounts: 2,
-  budget: 1,
+  accounts: 1,
+  budget: 2,
   pay: 1,
   "savings-and-pension": 2,
   "debt-and-borrowing": 1,
@@ -110,8 +111,9 @@ export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
     key: "picture",
     short: SHORT.picture,
     title: "Where you stand, on one page",
-    lead: "Your Home page shows your net worth, what is left over each month and your breathing room.",
-    fact: "Breathing room is how long your savings would cover the essentials.",
+    // The full Home summary; breathing room is explained by its tile's info tip, not a line here
+    // (owner feedback, 16 Dec 2026).
+    lead: "Your Home page brings it all together: net worth, left over each month, breathing room, what you owe, and savings and pension.",
     orbTones: ORB_TONES.picture,
     dot: DOT.picture,
   },

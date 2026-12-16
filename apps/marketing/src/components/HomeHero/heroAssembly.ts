@@ -40,7 +40,7 @@ const one = (root: HTMLElement, attr: string, key: string) =>
 
 /**
  * The hero's one orchestrated idea (prototype 11): six pieces of a household's money float in
- * depth, then fly together and settle into the dashboard's "Made from" rows. Played by time, never
+ * depth, then fly together and settle into the dashboard's "Accounts" rows. Played by time, never
  * by scroll (MK2, owner ruling 10): it starts once, the first time the stage is in view, plays
  * forward to the end over `durations.marketing.hero` on the calm easings and is never reversed or
  * scrubbed. Scrolling away mid-run does not stop it.

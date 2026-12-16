@@ -349,7 +349,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
                 {stop.title}
               </h2>
               <p className={s.lead}>{stop.lead}</p>
-              <p className={s.fact}>{stop.fact}</p>
+              {stop.fact && <p className={s.fact}>{stop.fact}</p>}
               {stop.link ? (
                 <p>
                   <Link className={s.link} to={stop.link.to}>

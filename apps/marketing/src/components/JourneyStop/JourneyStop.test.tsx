@@ -142,14 +142,40 @@ describe("JourneyStop", () => {
   it("shows the lead, the fact and the area link", () => {
     render(tree(1));
     expect(
-      screen.getByText("What comes in, what goes out and what is left over each month."),
+      screen.getByText(
+        "What comes in, what goes out, and what is left over each month or how much you are short.",
+      ),
     ).toBeTruthy();
     expect(
-      screen.getByText("Flump shows what is left over each month, or how much you are short."),
+      screen.getByText(
+        "Ballpark figures are enough to start. Swap in your actual figures when it suits you.",
+      ),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "About budget in Flump" }).getAttribute("href")).toBe(
       "/features/budget",
     );
+  });
+
+  it("picks each area's fact so the stop never repeats its lead (owner feedback, 16 Dec 2026)", () => {
+    const fact = (key: string) => JOURNEY_STOPS.find((stop) => stop.key === key)?.fact;
+    expect(fact("budget")).toBe(
+      "Ballpark figures are enough to start. Swap in your actual figures when it suits you.",
+    );
+    expect(fact("accounts")).toBe(
+      "A short monthly check-in keeps your figures up to date, and the history page shows how they change.",
+    );
+    for (const stop of JOURNEY_STOPS) {
+      expect(stop.fact === undefined || !stop.lead.includes(stop.fact)).toBe(true);
+    }
+  });
+
+  it("gives the last stop no fact line: its tiles carry their own info tips", () => {
+    const { container } = render(tree(5));
+    expect(stopAt(5).fact).toBeUndefined();
+    expect(container.querySelector("[data-stop-panel]")?.querySelectorAll("p")).toHaveLength(2);
+    expect(
+      screen.queryByText("Breathing room is how long your savings would cover the essentials."),
+    ).toBeNull();
   });
 
   it("ends the journey on the interactive preview, primary, with no invite request", () => {
