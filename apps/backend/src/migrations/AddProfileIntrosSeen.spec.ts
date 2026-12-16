@@ -1,6 +1,6 @@
 import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { AddProfileIntrosSeen1797400000000 } from "./AddProfileIntrosSeen1797400000000";
+import { AddProfileIntrosSeen1797400200000 } from "./AddProfileIntrosSeen1797400200000";
 
 function runner() {
   const query = vi.fn(async () => []);
@@ -11,10 +11,10 @@ function runner() {
 
 const sqlOf = (query: ReturnType<typeof vi.fn>) => query.mock.calls.map(([sql]) => String(sql));
 
-describe("AddProfileIntrosSeen1797400000000", () => {
+describe("AddProfileIntrosSeen1797400200000", () => {
   it("up adds a text[] that defaults to empty, under the migration lock", async () => {
     const { query, runner: qr } = runner();
-    await new AddProfileIntrosSeen1797400000000().up(qr);
+    await new AddProfileIntrosSeen1797400200000().up(qr);
     const sql = sqlOf(query);
     expect(sql[0]).toBe("SET LOCAL statement_timeout = 0");
     expect(sql.slice(3)).toEqual([
@@ -24,7 +24,7 @@ describe("AddProfileIntrosSeen1797400000000", () => {
 
   it("down drops the column, under the migration lock", async () => {
     const { query, runner: qr } = runner();
-    await new AddProfileIntrosSeen1797400000000().down(qr);
+    await new AddProfileIntrosSeen1797400200000().down(qr);
     const sql = sqlOf(query);
     expect(sql[0]).toBe("SET LOCAL statement_timeout = 0");
     expect(sql.slice(3)).toEqual([
