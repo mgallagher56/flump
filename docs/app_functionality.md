@@ -18,7 +18,7 @@ Flump is a personal finance and tax planning app for UK users: you type in your 
 
 - **Typed-in accounts**: Current, Saving, Investment, Pension, Property, Mortgage, Loan, Credit Card, Overdraft, Student Loan and Owed, in GBP. Joint accounts keep the person's share (shown with Partner mode in Settings), and an account can have a goal.
 - **Monthly check-in**: a short walk-through that records each account's month-end balance, on the check-in day the person picks.
-- **Bank connections (not offered)**: code for connecting Monzo, Starling and Trading 212 by personal access token sits behind `BANK_CONNECTIONS_ENABLED` and an allowlist of user ids, off in production for everyone else. Connecting by OAuth is not available. No marketing page or feature list offers it, and the security page says Flump does not currently connect to your bank.
+- **Bank connections (not offered)**: code for connecting Monzo, Starling and Trading 212 by personal access token sits behind `BANK_CONNECTIONS_ENABLED` and an allowlist of user ids. In production it is off for everyone, the allowlist included, until the bank launch gate passes (`launch-gate.ts`). Connecting by OAuth is not available. No marketing page or feature list offers it, and the security page says Flump does not currently connect to your bank.
 
 ### 1.3 Budget
 

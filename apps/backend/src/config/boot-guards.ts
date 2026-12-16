@@ -38,7 +38,7 @@ export class BankLaunchGateError extends Error {
   override readonly name = "BankLaunchGateError";
   constructor() {
     super(
-      "BANK_CONNECTIONS_ENABLED=true is refused until the bank launch gate passes (BANK_LAUNCH_GATE_PASSED in config/launch-gate.ts); the owner allow-list still works",
+      "BANK_CONNECTIONS_ENABLED=true is refused until the bank launch gate passes (BANK_LAUNCH_GATE_PASSED in config/launch-gate.ts); until then nobody can connect in production, the allow-list included",
     );
   }
 }

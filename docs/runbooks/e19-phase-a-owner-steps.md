@@ -8,10 +8,10 @@ makes no claim of legal review.
 
 Backend env (production):
 
-| Variable                            | Value                                          | Effect                                                                                    |
-| ----------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `BANK_CONNECTIONS_ALLOWED_USER_IDS` | your WorkOS user id (comma-separated for more) | those users may connect, sync and refresh                                                 |
-| `BANK_CONNECTIONS_ENABLED`          | leave unset                                    | unset means off in production, on elsewhere. `true` opens it to every user, do not set it |
+| Variable                            | Value                                          | Effect                                                                                                            |
+| ----------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `BANK_CONNECTIONS_ALLOWED_USER_IDS` | your WorkOS user id (comma-separated for more) | those users may connect, sync and refresh once the bank launch gate passes; before that nobody can, in production |
+| `BANK_CONNECTIONS_ENABLED`          | leave unset                                    | unset means off in production, on elsewhere. `true` opens it to every user, do not set it                         |
 
 - Everyone else gets `404 {"error":"feature_disabled"}` from `POST /bank-connections` and the
   refresh and sync endpoints. Listing and disconnecting existing connections still work.
