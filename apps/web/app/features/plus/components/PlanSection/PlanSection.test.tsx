@@ -77,7 +77,11 @@ describe("<PlanSection />", () => {
       ["plus"],
       <PlanSection entitlements={STRIPE_PLUS} manageOutcome={outcome} onManage={vi.fn()} />,
     );
-    expect(screen.getByRole("alert").textContent).toContain(text);
+    // A recoverable failure: the warning tone, read out as status (COPY-GUIDE 5.7), never an alert.
+    const note = screen.getByTestId("plan-manage-error");
+    expect(note.getAttribute("role")).toBe("status");
+    expect(note.textContent).toBe(`Warning: ${text}`);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("renders nothing while the plus area is off", () => {

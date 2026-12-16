@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BillingActionData } from "./billing";
@@ -8,6 +8,13 @@ import { useBillingSession } from "./useBillingSession";
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const go = vi.fn();
+
+/** Fires the browser's pageshow, as on a normal load or a restore from the back/forward cache. */
+const showPage = (persisted: boolean) => {
+  const event = new Event("pageshow");
+  Object.defineProperty(event, "persisted", { value: persisted });
+  window.dispatchEvent(event);
+};
 
 /** Shows the hook's state, with a button for each kind of call. */
 function Probe() {
@@ -72,6 +79,25 @@ describe("useBillingSession", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Portal" }));
     await waitFor(() => expect(go).toHaveBeenCalledWith(url));
     expect(received).toEqual([{ intent: "portal" }]);
+  });
+
+  it("is ready again when the page comes back from the back/forward cache", async () => {
+    const url = "https://checkout.stripe.com/c/pay/cs_1";
+    const { go } = setup({ ok: true, intent: "checkout", url });
+    fireEvent.click(await screen.findByRole("button", { name: "Checkout" }));
+    await waitFor(() => expect(go).toHaveBeenCalledWith(url));
+    expect(screen.getByTestId("pending").textContent).toBe("true");
+    // A normal page show (not from the cache) changes nothing.
+    act(() => showPage(false));
+    expect(screen.getByTestId("pending").textContent).toBe("true");
+    // Back from Stripe: the page is restored as it was left, so the button must be usable.
+    act(() => showPage(true));
+    expect(screen.getByTestId("pending").textContent).toBe("false");
+    // A second click asks again and goes again, even to the same address.
+    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(2));
+    expect(go).toHaveBeenLastCalledWith(url);
+    expect(screen.getByTestId("pending").textContent).toBe("true");
   });
 
   it("goes nowhere and gives the outcome when there is no address", async () => {

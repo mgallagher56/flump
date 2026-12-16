@@ -33,8 +33,17 @@ describe("<PlusPrompt />", () => {
     );
   });
 
-  it("renders nothing while the plus area is off", () => {
+  it("renders nothing before a click while the plus area is off", () => {
     const { container } = withFeatures(["workLog"], <PlusPrompt kind="invoices" />);
     expect(container.innerHTML).toBe("");
+  });
+
+  it("shows after a refusal even while the cached flags still say the plus area is off", () => {
+    // The backend refuses for Plus only when the area is on for the caller, so its answer wins
+    // over flags the web read up to ~30 s before the owner switched Plus on.
+    withFeatures(["workLog"], <PlusPrompt kind="connectAi" refused />);
+    const prompt = screen.getByTestId("plus-prompt");
+    expect(prompt.getAttribute("data-plus-prompt")).toBe("connectAi");
+    expect(prompt.textContent).toContain("Connecting an AI assistant is part of Flump Plus.");
   });
 });

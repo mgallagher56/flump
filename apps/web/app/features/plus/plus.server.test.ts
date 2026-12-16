@@ -106,6 +106,20 @@ describe("billingAction", () => {
   });
 
   it.each([
+    ["checkout", "https://pay.example.com/c/pay/cs_1"],
+    ["checkout", "https://checkout.stripe.com.example.com/c/pay/cs_1"],
+    ["checkout", "https://billing.stripe.com/p/session/1"],
+    ["portal", "https://portal.example.com/p/session/1"],
+    ["portal", "https://evilbilling.stripe.com/p/session/1"],
+    ["portal", "https://checkout.stripe.com/c/pay/cs_1"],
+  ] as const)("%s refuses an https address on another host (%s)", async (intent, url) => {
+    backendFetch.mockResolvedValueOnce({ url });
+    const res = settled(await billingAction(post({ intent, plan: "monthly" })));
+    expect(res.status).toBe(502);
+    expect(res.data).toEqual({ ok: false, intent, outcome: "failed" });
+  });
+
+  it.each([
     ["checkout", 409, "already_plus", "already_plus"],
     ["portal", 404, "no_billing_customer", "no_customer"],
     ["checkout", 503, "billing_unavailable", "failed"],

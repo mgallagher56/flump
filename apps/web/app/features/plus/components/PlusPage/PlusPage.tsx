@@ -87,7 +87,7 @@ export const PlusPage: FC<PlusPageProps> = ({
       <Card grain="standard" className={plusCard()}>
         <h2 className={sectionHeading()}>What Plus adds</h2>
         <ul className={factList()} data-testid="plus-facts" id="plus-facts">
-          <li>Connected banks: link bank, card and investment accounts to Flump.</li>
+          <li>Connected banks, when bank connection opens. You cannot connect a bank yet.</li>
           <li>Connect AI: connect an AI assistant to Flump.</li>
           <li>
             No monthly limit on issuing invoices. On Flump you can issue {FREE_INVOICES_PER_MONTH} a
@@ -155,7 +155,7 @@ export const PlusPage: FC<PlusPageProps> = ({
                 <InlineAlert
                   data-testid="plus-checkout-error"
                   id="plus-checkout-error"
-                  tone="danger"
+                  tone="warning"
                 >
                   {CHECKOUT_FAILED}
                 </InlineAlert>

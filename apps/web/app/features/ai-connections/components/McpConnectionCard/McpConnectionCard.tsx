@@ -392,7 +392,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
             </p>
           ) : null}
 
-          {plusPrompt ? <PlusPrompt kind={plusPrompt} /> : null}
+          {plusPrompt ? <PlusPrompt kind={plusPrompt} refused /> : null}
 
           {newlyCreatedToken ? (
             <InlineAlert
