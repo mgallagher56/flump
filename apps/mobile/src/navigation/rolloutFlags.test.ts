@@ -1,12 +1,21 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
-import { isPageShown, moreEntries, moreFooterEntries } from "./pageSwitches";
+import {
+  isPageInClosedArea,
+  isPageShown,
+  moreEntries,
+  moreFooterEntries,
+  pagesInOpenAreas,
+} from "./pageSwitches";
 import { enabledPhoneTabKeys, isPhoneTabEnabled, resolveMobilePhoneTabs } from "./phoneTabs";
 import { isQuickActionAvailable, resolveMobileQuickActions } from "./quickActions";
 
 /** Every rollout flag on except the ones named. */
 const openAllBut = (...closed: Array<FeatureKey>): Array<FeatureKey> =>
   FEATURE_KEYS.filter((key) => !closed.includes(key));
+
+/** Only the rollout flags named on. */
+const onlyOpen = (...open: Array<FeatureKey>): Array<FeatureKey> => open;
 
 const ALL_PAGES = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
 const NO_BAR: ReadonlySet<string> = new Set();
@@ -77,5 +86,36 @@ describe("rollout flags in the phone's navigation", () => {
     expect(isQuickActionAvailable(ALL_PAGES, "addExpense", { features: openAllBut("debt") })).toBe(
       true,
     );
+  });
+
+  it("Home's setup checklist keeps only pages in open areas; unknown flags keep the list", () => {
+    expect(pagesInOpenAreas(["budget", "savings"], { features: null })).toEqual([
+      "budget",
+      "savings",
+    ]);
+    expect(pagesInOpenAreas(null, { features: null })).toBeUndefined();
+    expect(pagesInOpenAreas(["budget", "savings"], { features: ["pay", "budget"] })).toEqual([
+      "budget",
+    ]);
+    expect(pagesInOpenAreas(null, { features: openAllBut("mortgage", "selfAssessment") })).toEqual([
+      "accounts",
+      "budget",
+      "debt",
+      "savings",
+      "pension",
+      "retirement",
+    ]);
+  });
+
+  it("a flump://page link into a closed area counts as closed; unknown keys and Settings never do", () => {
+    const early = { features: onlyOpen("pay", "budget") };
+    expect(isPageInClosedArea("mortgage", early)).toBe(true);
+    expect(isPageInClosedArea("mortgage-estimates", early)).toBe(true);
+    expect(isPageInClosedArea("tools", early)).toBe(true);
+    expect(isPageInClosedArea("takeHome", early)).toBe(false);
+    expect(isPageInClosedArea("budget", early)).toBe(false);
+    expect(isPageInClosedArea("settings", early)).toBe(false);
+    expect(isPageInClosedArea("nonsense", early)).toBe(false);
+    expect(isPageInClosedArea("mortgage", { features: null })).toBe(false);
   });
 });

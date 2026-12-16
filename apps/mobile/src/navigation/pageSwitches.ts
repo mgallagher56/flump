@@ -129,6 +129,42 @@ export function isPageShown(
   return isPageEnabled(enabledPages, key) && isAreaOpen(facts, PAGE_AREA[key]);
 }
 
+/** The rollout area of each `flump://page/<key>` page that is not a switchable page. */
+const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
+  ["takeHome", "pay"],
+  ["pay", "pay"],
+  ["invoicing", "workLog"],
+  ["mortgage-estimates", "mortgageEstimates"],
+  ["tools", "calculators"],
+  ["connectAi", "connectAi"],
+]);
+
+/**
+ * Whether `flump://page/<key>` leads into an area not open to this person yet (rollout flags). Then
+ * the app answers as for a page it does not know, as web answers 404 for a closed area's page.
+ */
+export function isPageInClosedArea(key: string, facts: MoreNavFacts): boolean {
+  const area = isPageKey(key) ? PAGE_AREA[key] : OTHER_PAGE_AREA.get(key);
+  return area !== undefined && !isAreaOpen(facts, area);
+}
+
+/**
+ * The person's own page list with pages in areas not open yet left out (rollout flags), for lists
+ * that filter by it (Home's setup checklist). Unknown flags keep the list as it is; with nothing
+ * stored, every page counts as chosen, so only the flags narrow it.
+ */
+export function pagesInOpenAreas(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  facts: MoreNavFacts,
+): ReadonlyArray<string> | undefined {
+  if (!facts.features) {
+    return enabledPages ?? undefined;
+  }
+  return (enabledPages ?? PAGE_KEYS).filter(
+    (key) => !isPageKey(key) || isAreaOpen(facts, PAGE_AREA[key]),
+  );
+}
+
 /**
  * Web's `isSelfEmployedWorkVisible`: Work log and invoicing shows for anyone whose main work is
  * self-employed and for anyone with Self Assessment on (a salary plus self-employed work on the

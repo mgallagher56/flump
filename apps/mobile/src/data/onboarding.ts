@@ -108,6 +108,11 @@ export interface FinishInput {
   values: OnboardingValues;
   summary: OnboardingSummary;
   modules: ReadonlyArray<OnboardingPageKey>;
+  /**
+   * False while Budget is not open to this person yet (rollout flags): then no budget entry is
+   * made, since no page could show it. The values already leave out other closed areas' answers.
+   */
+  budgetOpen?: boolean;
 }
 
 const keyFor = (memory: FinishMemory, name: string, make: () => string): string => {
@@ -184,7 +189,7 @@ async function runJob(
 export async function finishOnboarding(
   api: ApiClient | null,
   queryClient: QueryClient,
-  { values, summary, modules }: FinishInput,
+  { values, summary, modules, budgetOpen = true }: FinishInput,
   memory: FinishMemory,
   makeKey: () => string = () => Crypto.randomUUID(),
 ): Promise<FinishResult> {
@@ -238,7 +243,9 @@ export async function finishOnboarding(
     });
     // Every job runs even if one fails, so a retry only repeats what is missing.
     const results = await Promise.allSettled(
-      jobs.map((job) => runJob(client, job, memory, hasProperty, makeKey)),
+      jobs
+        .filter((job) => budgetOpen || job.endpoint !== "/budget-entries")
+        .map((job) => runJob(client, job, memory, hasProperty, makeKey)),
     );
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts() }),

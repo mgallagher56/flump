@@ -22,9 +22,10 @@ const FROM_HOME = { [OPENER_PARAM]: "home" } as const;
  */
 export default function HomeTab() {
   const shell = useShell();
-  const { profile } = usePhoneTabs();
+  const { profile, features } = usePhoneTabs();
   const showsLogWork = isSelfEmployedWorkVisible(profile.data?.enabledPages, {
     selfEmployed: profileEmploymentType(profile.data) === "self-employed",
+    features,
   });
   return (
     <OfflineReading>

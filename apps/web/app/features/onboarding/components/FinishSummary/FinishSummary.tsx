@@ -43,6 +43,8 @@ export interface FinishSummaryProps {
    * has no group here, and each Edit goes to its step's number among these.
    */
   steps?: ReadonlyArray<StepId>;
+  /** False while Budget is not open yet (rollout flags): no "Finish and add common budget items". */
+  budgetOpen?: boolean;
 }
 
 const REGIONS: Record<string, string> = {
@@ -111,6 +113,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
   saveState = "idle",
   stepStates = {},
   steps = STEP_IDS,
+  budgetOpen = true,
 }) => {
   const classes = finishSummaryRecipe();
   const { formatCurrency } = useFormatCurrency();
@@ -283,14 +286,16 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
           {/* The same save, then the budget page's wizard: onboarding adds no bills or everyday
             costs, so this is where the common ones are offered. Secondary: Finish stays the one
             primary action. */}
-          <Button
-            disabled={!summary.canFinish || isSubmitting}
-            onClick={() => onFinish("budget")}
-            type="button"
-            variant="outline"
-          >
-            {FINISH_TO_BUDGET_LABEL}
-          </Button>
+          {budgetOpen ? (
+            <Button
+              disabled={!summary.canFinish || isSubmitting}
+              onClick={() => onFinish("budget")}
+              type="button"
+              variant="outline"
+            >
+              {FINISH_TO_BUDGET_LABEL}
+            </Button>
+          ) : null}
           <Button
             aria-describedby={
               [
