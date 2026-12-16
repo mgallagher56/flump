@@ -20,7 +20,7 @@ import { STAGED_REF_PREFIX } from "../../changes/change-handler";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
-import { ImportsService } from "../imports/imports.service";
+import { ACCOUNT_CHANGE_MONTHS_CAP, ImportsService } from "../imports/imports.service";
 import type { ImportBatchView } from "../imports/imports.service";
 import { importReviewUrl } from "../imports/review-url";
 import { runAsUserRequest } from "../privacy/user-data-lock";
@@ -315,6 +315,11 @@ export class McpImportsAdapter implements McpImportProvider {
       }
       const message = error instanceof Error ? error.message : "";
       if (error instanceof BadRequestException || error instanceof ConflictException) {
+        if (message === ACCOUNT_CHANGE_MONTHS_CAP) {
+          throw new FlumpToolError("LIMIT_EXCEEDED", `${message}.`, {
+            hint: "Put some of the account type changes and deletes in another change set.",
+          });
+        }
         if (CAP_MESSAGE.test(message)) {
           throw new FlumpToolError("LIMIT_EXCEEDED", `${message}.`, {
             hint: "Stage fewer rows per batch, or ask the user to commit or let an open import expire.",

@@ -10,8 +10,10 @@ import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { must } from "../../testing/must";
+import { accountMonths, monthScalingAccountIds } from "./changes/account-months";
 import { applyChanges, revertChanges, validateChanges } from "./changes/changes.service-helpers";
 import { lockUser } from "./import-helpers";
+import { MAX_ACCOUNT_CHANGE_MONTHS } from "./imports.types";
 import type { StageChangesInput } from "./imports.types";
 
 // How many queries and how long a change set of account, balance and savings goal changes (and
@@ -532,7 +534,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     /**
      * The costly account changes: `accounts` type changes (Saving to Loan, so every month of the
-     * history is re-signed) or deletes (each taking its history and links with it), of accounts
+     * history is re-signed) or deletes (each taking its history and links with it), or cheap
+     * interest rate edits (`rate`, which read no month) for comparison, of accounts
      * with `months` month-end balances each, filled to 5,000 changes with balance adds over twenty
      * other accounts. A delete's account also has a budget line (one at most) and `links` Self
      * Assessment records naming it, and the first hundred have a goal each (MAX_GOALS_PER_USER).
@@ -541,7 +544,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
      */
     const runHistory = async (
       accounts: number,
-      action: "type" | "delete",
+      action: "type" | "delete" | "rate",
       months: number,
       links: number,
       filler: "balance" | "tax_record" = "balance",
@@ -606,14 +609,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           };
         }),
         ...others.map((other, i): StagedRow =>
-          action === "type"
+          action !== "delete"
             ? {
                 ref: `acc${i}`,
                 kind: "account",
                 action: "edit",
                 targetId: other.id,
                 version: etagFor(other.updatedAt),
-                fields: { type: "Loan" },
+                fields: action === "type" ? { type: "Loan" } : { interestRate: 3 },
               }
             : {
                 ref: `acc${i}`,
@@ -650,6 +653,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(errors).toEqual([]);
         return accepted;
       });
+      // The months the bound counts for this set (MAX_ACCOUNT_CHANGE_MONTHS), read as staging does.
+      const bounded = await accountMonths(
+        ds.manager,
+        userId,
+        monthScalingAccountIds(staging.result),
+      );
       const probed = must(savers[0], "saver").id;
       const commit = await measureHeld(userId, probed, (m) =>
         applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
@@ -675,7 +684,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [userId, ids],
       );
       expect(restored).toEqual({ details: accounts * months, positive: accounts * months });
-      return { staging, commit, undo, undoBytes };
+      return { staging, commit, undo, undoBytes, bounded };
     };
 
     it.runIf(BENCH).each([
@@ -702,6 +711,41 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         process.stderr.write(
           `CHANGE_SET_BENCH history (${accounts} ${action}, ${months} months, ${links} links): ` +
+            `stage ${staging.queries} queries ${staging.ms} ms; ` +
+            `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
+            `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms; ` +
+            `undo entries ${Math.round(undoBytes / 1024)} KiB\n`,
+        );
+      },
+    );
+
+    /**
+     * The worst cases the months bound lets through (owner, 16 Dec 2026): the bound split across
+     * 100 accounts (100 x 120 = 12,000), over 20 accounts (20 x 600 = 12,000) and on two accounts
+     * (2 x 6,000 = 12,000), for type changes and deletes; and, for comparison, 100 cheap edits of
+     * accounts with 600 months each, which the bound does not count (0 months).
+     */
+    it.runIf(BENCH).each([
+      [100, "type", 120, 0, MAX_ACCOUNT_CHANGE_MONTHS],
+      [20, "type", 600, 0, MAX_ACCOUNT_CHANGE_MONTHS],
+      [2, "type", 6000, 0, MAX_ACCOUNT_CHANGE_MONTHS],
+      [100, "delete", 120, 2, MAX_ACCOUNT_CHANGE_MONTHS],
+      [20, "delete", 600, 10, MAX_ACCOUNT_CHANGE_MONTHS],
+      [2, "delete", 6000, 10, MAX_ACCOUNT_CHANGE_MONTHS],
+      [100, "rate", 600, 0, 0],
+    ] as const)(
+      "measures %i account %s changes with %i months each at the months bound, %i links",
+      async (accounts, action, months, links, counted) => {
+        const { staging, commit, undo, undoBytes, bounded } = await runHistory(
+          accounts,
+          action,
+          months,
+          links,
+        );
+        // Hand-worked: accounts x months for the type changes and deletes, 0 for the cheap edits.
+        expect(bounded).toBe(counted);
+        process.stderr.write(
+          `CHANGE_SET_BENCH bound (${accounts} ${action}, ${months} months, ${links} links, ${bounded} counted): ` +
             `stage ${staging.queries} queries ${staging.ms} ms; ` +
             `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
             `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms; ` +

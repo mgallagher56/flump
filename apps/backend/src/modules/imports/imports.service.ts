@@ -40,6 +40,7 @@ import { checkSnapshotMonth, isValidSnapshotValue } from "../snapshots/snapshot-
 import { writeSnapshotRows } from "../snapshots/snapshot-write";
 import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
+import { assertAccountMonthsBound } from "./changes/account-months";
 import {
   applyChanges,
   parseStageChanges,
@@ -360,6 +361,8 @@ export class ImportsService {
       if (all.filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
         throw new BadRequestException(ACCOUNT_CHANGES_CAP);
       }
+      // The months the set's type changes and deletes carry, after the count: one read.
+      await assertAccountMonthsBound(m, userId, all);
 
       const payload: ImportPayload = {
         accounts: [],
@@ -987,10 +990,12 @@ export class ImportsService {
     }
     const ticked = changes.filter((c) => refs.has(c.ref));
     // Staging refuses more, but a set staged under an older limit can still be open (for up to
-    // IMPORT_EXPIRY_MS): the cap holds at commit too, before anything is written.
+    // IMPORT_EXPIRY_MS): the caps hold at commit too, before anything is written.
     if (ticked.filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
       throw new BadRequestException(ACCOUNT_CHANGES_CAP);
     }
+    // The months bound too (MAX_ACCOUNT_CHANGE_MONTHS), on the ticked changes, read as they are now.
+    await assertAccountMonthsBound(m, userId, ticked);
     // Rollout flags: checked again at commit, since an area may have been switched off since.
     await assertChangeAreasOn(
       this.features,

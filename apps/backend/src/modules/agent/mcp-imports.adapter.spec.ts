@@ -9,7 +9,9 @@ import {
 } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RateLimitStore } from "../../security/rate-limit.store";
+import { caught } from "../../testing/caught";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
+import { ACCOUNT_CHANGE_MONTHS_CAP } from "../imports/imports.service";
 import type { ImportBatchView } from "../imports/imports.service";
 import { retirementPlanHandler } from "../retirement/retirement-plan-change.handler";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
@@ -635,6 +637,7 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     [new ConflictException("This import holds accounts and balances, not changes"), "CONFLICT"],
     [new BadRequestException("At most 5000 rows per import"), "LIMIT_EXCEEDED"],
     [new BadRequestException("At most 100 account edits and deletes per import"), "LIMIT_EXCEEDED"],
+    [new BadRequestException(ACCOUNT_CHANGE_MONTHS_CAP), "LIMIT_EXCEEDED"],
     [new ConflictException("At most 3 open imports"), "LIMIT_EXCEEDED"],
     [new NotFoundException("Import not found"), "NOT_FOUND"],
     [new ServiceUnavailableException(), "UNAVAILABLE"],
@@ -642,5 +645,18 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     const { adapter, imports } = make();
     imports.stageChanges.mockRejectedValueOnce(thrown);
     expect(await code(adapter.stageChanges(STAGER, changes([ADD])))).toBe(expected);
+  });
+
+  it("maps the months bound to LIMIT_EXCEEDED with its message and its own hint", async () => {
+    const { adapter, imports } = make();
+    imports.stageChanges.mockRejectedValueOnce(new BadRequestException(ACCOUNT_CHANGE_MONTHS_CAP));
+    const error = await caught(adapter.stageChanges(STAGER, changes([ADD])), FlumpToolError);
+    expect(error.code).toBe("LIMIT_EXCEEDED");
+    expect(error.message).toBe(
+      "These account changes cover more than 12,000 months of balance history. Split them into smaller change sets.",
+    );
+    expect(error.init.hint).toBe(
+      "Put some of the account type changes and deletes in another change set.",
+    );
   });
 });
