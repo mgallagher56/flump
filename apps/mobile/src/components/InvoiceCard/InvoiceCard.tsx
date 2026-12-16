@@ -1,4 +1,8 @@
-import { formatWorkLogHours, invoicingMoneyFractionDigits } from "@flump/finance-engine/invoicing";
+import {
+  formatWorkLogHours,
+  invoiceHasExtraDetail,
+  invoicingMoneyFractionDigits,
+} from "@flump/finance-engine/invoicing";
 import type {
   InvoiceActionKind,
   InvoiceMetaPart,
@@ -13,6 +17,7 @@ import {
   dueOn,
   hoursText,
   INVOICE_CARD,
+  INVOICE_PDF,
   INVOICE_STATUS_LABELS,
   invoiceHoursLabel,
   invoiceNotesText,
@@ -34,6 +39,7 @@ import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatPounds } from "../Money/Money";
 import { Pressable } from "../Pressable/Pressable";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
+import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { createStyles } from "./InvoiceCard.styles";
 
@@ -70,6 +76,12 @@ export interface InvoiceCardProps<I extends InvoicingPageInvoice = InvoicingPage
   onSharePdf: (invoice: I) => void;
   /** The PDF of this invoice: being made (the button is busy), or it could not be (a line shows). */
   pdf?: "idle" | "busy" | "failed";
+  /**
+   * "Show extra detail" for this invoice's PDF: each entry's extra detail under its description.
+   * The switch shows beside Share as PDF only when an entry has extra detail and this is given.
+   */
+  extraDetail?: boolean;
+  onExtraDetailChange?: (invoice: I, on: boolean) => void;
   /** Defaults to `invoice-card-<id>`. */
   testID?: string;
 }
@@ -113,6 +125,8 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
   onViewSelfAssessment,
   onSharePdf,
   pdf = "idle",
+  extraDetail = false,
+  onExtraDetailChange,
   testID,
 }: InvoiceCardProps<I>) {
   const theme = useTheme();
@@ -319,6 +333,17 @@ export function InvoiceCard<I extends InvoicingPageInvoice = InvoicingPageInvoic
           {notes.hasNotes ? invoiceNotesText(notes.text) : INVOICE_CARD.noNotes}
         </Text>
 
+        {onExtraDetailChange &&
+        visible.includes("print") &&
+        invoiceHasExtraDetail(invoice.entries) ? (
+          <Switch
+            label={INVOICE_PDF.showExtraDetail}
+            hint={INVOICE_PDF.extraDetailHint}
+            value={extraDetail}
+            onValueChange={(on) => onExtraDetailChange(invoice, on)}
+            testID={`${id}-extra-detail`}
+          />
+        ) : null}
         {visible.length > 0 ? (
           <View style={styles.actions}>{visible.map(renderAction)}</View>
         ) : null}

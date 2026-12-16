@@ -286,3 +286,50 @@ main[tabindex="-1"]:focus {
     --colors-text-hero-figure: CanvasText;
   }
 }
+
+/* Printing a document preview (the invoice print preview's sheet, `data-print-root`). The page
+   is the sheet alone: the app's header, footer, bottom bar, the page behind the dialog and the
+   dialog's own title, tick and buttons do not print, and the dialog and the elements that hold
+   the sheet give up their fixed position, height cap and scrolling, so a long invoice runs on
+   over as many pages as it needs. The A4 page has no margin of its own, so the browser has no
+   room to add its own header and footer lines (date, title, address, page number); the sheet's
+   padding is the page's margin. Unlayered, so it beats the component recipes. */
+@page flump-document {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html:has([data-print-root])
+    :is(body *):not([data-print-root], [data-print-root] *, :has([data-print-root])) {
+    display: none !important;
+  }
+
+  html:has([data-print-root]),
+  html:has([data-print-root]) :has([data-print-root]) {
+    page: flump-document;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--colors-material-document-paper) !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  [data-print-root] {
+    page: flump-document;
+    width: auto !important;
+    max-width: none !important;
+  }
+}

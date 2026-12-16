@@ -797,12 +797,16 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
       // Print sheet with null businessName -> "Self-employed invoice", optional fields omitted
       fireEvent.click(screen.getByTestId("print-invoice-33333333-3333-4333-8333-333333333301"));
-      expect(printSpy).toHaveBeenCalledTimes(1);
+      expect(printSpy).not.toHaveBeenCalled();
       const sheet = screen.getByTestId("invoice-print-sheet");
-      expect(within(sheet).getByRole("heading", { name: "Self-employed invoice" })).toBeTruthy();
-      expect(sheet.textContent).not.toContain("VAT number:");
-      expect(sheet.textContent).not.toContain("Payment notes:");
-      expect(sheet.textContent).toContain("Paid date: 20 Nov 2026");
+      expect(within(sheet).getByText("Self-employed invoice")).toBeTruthy();
+      expect(sheet.textContent).not.toContain("VAT number");
+      expect(sheet.textContent).not.toContain("Payment details");
+      expect(within(sheet).getByText("Paid date").nextElementSibling?.textContent).toBe(
+        "20 Nov 2026",
+      );
+      fireEvent.click(screen.getByTestId("print-invoice-now-btn"));
+      expect(printSpy).toHaveBeenCalledTimes(1);
     } finally {
       window.print = origPrint;
     }

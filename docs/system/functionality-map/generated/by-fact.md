@@ -867,6 +867,7 @@
 | `work-log-entries`                | `mobile.mobile-invoicing.workspace`                               | mobile/mobile-invoicing              | `/invoicing`                   |
 | `work-log-entries`                | `web.invoicing.invoices-panel`                                    | web/invoicing                        | `/app/invoicing`               |
 | `work-log-entries`                | `web.invoicing.kpi-strip`                                         | web/invoicing                        | `/app/invoicing`               |
+| `work-log-entries`                | `web.invoicing.print-sheet`                                       | web/invoicing                        | `/app/invoicing`               |
 | `work-log-entries`                | `web.invoicing.work-log-panel`                                    | web/invoicing                        | `/app/invoicing`               |
 
 ## Figures

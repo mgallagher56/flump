@@ -63,7 +63,7 @@ export const WORK_LOG_FORM = {
   clientLabel: "Client name (optional)",
   clientHint: "Client company name",
   notesLabel: "Extra detail (optional)",
-  notesHint: "For your own records. Invoices show the work description only.",
+  notesHint: "For your own records. It only shows on an invoice if you tick Show extra detail.",
   hoursLabel: "Hours worked",
   rateLabel: "Hourly rate (£)",
   defaultRateNotSet: "Default rate: Not set.",
@@ -229,22 +229,33 @@ export const INVOICE_CARD = {
  * (`DEFAULT_PRINT_BUSINESS_NAME`, from the engine) are shared with the rest of the screen.
  */
 export const INVOICE_PDF = {
-  vatNumber: "VAT number:",
+  vatNumber: "VAT number",
   invoice: "Invoice",
-  status: "Status:",
-  issueDate: "Issue date:",
-  dueDate: "Due date:",
-  paidDate: "Paid date:",
+  status: "Status",
+  issueDate: "Issue date",
+  dueDate: "Due date",
+  paidDate: "Paid date",
+  rate: "Rate",
+  amountDue: "Amount due",
+  amountPaid: "Amount paid",
   billTo: "Bill to",
   date: "Date",
   description: "Description",
   hours: "Hours",
-  rate: "Rate",
   amount: "Amount",
   subtotal: "Subtotal",
-  total: "Total",
-  paymentNotes: "Payment notes:",
+  totalDue: "Total due",
+  totalPaid: "Total paid",
+  paymentDetails: "Payment details",
+  /** The choice before the PDF is made: each entry's extra detail under its description. */
+  showExtraDetail: "Show extra detail",
+  extraDetailHint: "Prints each entry's extra detail in small text under its description.",
 } as const;
+
+/** The rate shown once, when every line bills it: "£36 per hour". */
+export const ratePerHour = (formattedRate: string) => `${formattedRate} per hour`;
+/** The subtotal with the invoice's hours: "Subtotal (15.25 hours)". */
+export const subtotalWithHours = (formattedHours: string) => `Subtotal (${formattedHours} hours)`;
 
 export const invoiceTitle = (invoiceNumber: string, clientName: string) =>
   `${invoiceNumber}: ${clientName}`;

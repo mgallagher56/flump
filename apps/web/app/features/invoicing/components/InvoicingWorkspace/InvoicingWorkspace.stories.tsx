@@ -160,7 +160,9 @@ export const LogWorkDialog: Story = {
     });
     await expect(within(dialog).getByLabelText("Work description")).toHaveFocus();
     await expect(
-      within(dialog).getByText("For your own records. Invoices show the work description only."),
+      within(dialog).getByText(
+        "For your own records. It only shows on an invoice if you tick Show extra detail.",
+      ),
     ).toBeInTheDocument();
   },
 };

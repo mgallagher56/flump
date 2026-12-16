@@ -676,6 +676,19 @@ function Ready({
   const [pdfFor, setPdfFor] = useState<{ id: string; state: "busy" | "failed" } | null>(null);
   // One PDF at a time, held in a ref: two taps in one render both read the same `pdfFor`.
   const pdfInFlight = useRef(false);
+  // The invoices whose PDF shows each entry's extra detail (off until the person turns it on).
+  const [pdfExtraDetail, setPdfExtraDetail] = useState<ReadonlySet<string>>(() => new Set());
+  const handleExtraDetailChange = (invoice: { id: string }, on: boolean) => {
+    setPdfExtraDetail((current) => {
+      const next = new Set(current);
+      if (on) {
+        next.add(invoice.id);
+      } else {
+        next.delete(invoice.id);
+      }
+      return next;
+    });
+  };
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
 
@@ -975,7 +988,11 @@ function Ready({
     setPdfFor({ id: invoice.id, state: "busy" });
     let outcome: Awaited<ReturnType<typeof sharePdf>> = "failed";
     try {
-      outcome = await sharePdf(buildInvoicePdfArtifact(invoice, settings));
+      outcome = await sharePdf(
+        buildInvoicePdfArtifact(invoice, settings, {
+          showExtraDetail: pdfExtraDetail.has(invoice.id),
+        }),
+      );
     } finally {
       // Always settles the card that started: no other PDF can have begun meanwhile.
       pdfInFlight.current = false;
@@ -1148,6 +1165,8 @@ function Ready({
                 onViewSelfAssessment={onOpenSelfAssessment}
                 pdf={pdfFor?.id === card.invoice.id ? pdfFor.state : "idle"}
                 onSharePdf={(invoice) => void handleSharePdf(invoice)}
+                extraDetail={pdfExtraDetail.has(card.invoice.id)}
+                onExtraDetailChange={handleExtraDetailChange}
               />
             ))
           )}

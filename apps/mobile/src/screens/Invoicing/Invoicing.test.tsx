@@ -1985,9 +1985,30 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     expect(pdf.shared[0]?.options).toEqual({ mimeType: "application/pdf", UTI: "com.adobe.pdf" });
     expect(pdf.shared[0]?.html).toContain("Invoice INV-0002");
     expect(pdf.shared[0]?.html).toContain("Albion Retail");
-    expect(pdf.shared[0]?.html).toContain("VAT number: GB123456789");
+    expect(pdf.shared[0]?.html).toContain("VAT number GB123456789");
     expect(pdf.files.size).toBe(0);
     expect(screen.queryByTestId(`${card(ISSUED)}-share-pdf-error`)).toBeNull();
+  });
+
+  it("Show extra detail puts each entry's extra detail in the PDF, and only when on", async () => {
+    const withNotes = INVOICES.map((invoice) =>
+      invoice.id === ISSUED.id
+        ? {
+            ...invoice,
+            entries: invoice.entries.map((entry) => ({ ...entry, notes: "Agenda sent first." })),
+          }
+        : invoice,
+    );
+    const pdf = memoryPdfShare();
+    await renderInvoicing(fakeApi(routesFor({ invoices: withNotes })), { pdfShare: pdf.deps });
+    await openInvoices();
+    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await settle();
+    expect(pdf.shared[0]?.html).not.toContain("Agenda sent first.");
+    await user().press(screen.getByRole("switch", { name: "Show extra detail" }));
+    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await settle();
+    expect(pdf.shared[1]?.html).toContain('<div class="detail">Agenda sent first.</div>');
   });
 
   it("a PDF that could not be made shows the line on that invoice only, and leaves no file", async () => {

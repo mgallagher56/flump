@@ -1095,18 +1095,24 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       );
       expect(screen.queryByTestId(`sync-to-tax-${paidSynced.id}`)).toBeNull();
 
-      // Print / Save as PDF opens print sheet with business header, VAT number, and line items
+      // Print / Save as PDF opens the preview first: nothing prints until its own button is used.
       fireEvent.click(screen.getByTestId(`print-invoice-${paidUnsynced.id}`));
-      expect(printSpy).toHaveBeenCalledTimes(1);
-      const printSheetEl = screen.getByTestId("invoice-print-sheet");
-      expect(printSheetEl.textContent).toContain("Studio North Ltd");
-      expect(printSheetEl.textContent).toContain("VAT number: GB123456789");
-      expect(printSheetEl.textContent).toContain("Invoice INV-0003");
-      expect(printSheetEl.textContent).toContain("Issue date: 6 Nov 2026");
-      expect(printSheetEl.textContent).toContain("Due date: 6 Dec 2026");
-      expect(printSheetEl.textContent).toContain("Paid date: 20 Nov 2026");
+      expect(printSpy).not.toHaveBeenCalled();
+      const printDialog = screen.getByRole("dialog", { name: "Print invoice INV-0003" });
+      const printSheetEl = within(printDialog).getByTestId("invoice-print-sheet");
+      expect(printSheetEl.getAttribute("data-print-root")).toBe("");
+      expect(within(printSheetEl).getByText("Studio North Ltd")).toBeTruthy();
+      expect(within(printSheetEl).getByText("VAT number GB123456789")).toBeTruthy();
+      expect(within(printSheetEl).getByText("INV-0003")).toBeTruthy();
+      const fact = (term: string) =>
+        within(printSheetEl).getByText(term).nextElementSibling?.textContent;
+      expect(fact("Issue date")).toBe("6 Nov 2026");
+      expect(fact("Due date")).toBe("6 Dec 2026");
+      expect(fact("Paid date")).toBe("20 Nov 2026");
       expect(printSheetEl.textContent).toContain("5 Nov 2026");
       expect(printSheetEl.textContent).toContain("VAT (20%)");
+      fireEvent.click(within(printDialog).getByTestId("print-invoice-now-btn"));
+      expect(printSpy).toHaveBeenCalledTimes(1);
       fireEvent.click(screen.getByTestId("close-print-sheet-btn"));
       expect(screen.queryByTestId("invoice-print-sheet")).toBeNull();
 
