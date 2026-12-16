@@ -2851,6 +2851,28 @@ facts:
     other_stores: []
     verdict: not-checked
     note: "Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache."
+  - id: billing-customer
+    name: Billing Stripe customer id
+    area: preferences
+    source_of_truth:
+      {
+        ref: billing_customers.stripe_customer_id,
+        path: apps/backend/src/entities/billing-customer.entity.ts,
+      }
+    other_stores: []
+    verdict: holds
+    note: "Added by Flump Plus PR A. Maps one user id to its Stripe customer id; removed on account deletion and queued in stripe_customer_deletions for outbox Stripe deletion."
+  - id: plus-entitlement
+    name: Flump Plus entitlement grants
+    area: preferences
+    source_of_truth:
+      {
+        ref: "entitlement_grants (source, plan, provider_ref, status, current_period_end, ended_reason)",
+        path: apps/backend/src/entities/entitlement-grant.entity.ts,
+      }
+    other_stores: []
+    verdict: holds
+    note: "Added by Flump Plus PR A. One grant row per provider subscription or payment; computeEntitlement computes active Plus status, end time, and source from these rows."
 
 figures:
   - id: net-worth
