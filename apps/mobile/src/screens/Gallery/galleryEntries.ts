@@ -253,10 +253,7 @@ import { taxRecordFormStates } from "../../components/TaxRecordForm/TaxRecordFor
 import { TaxRecordList } from "../../components/TaxRecordList/TaxRecordList";
 import { taxRecordListStates } from "../../components/TaxRecordList/TaxRecordList.states";
 import { TaxWorkings } from "../../components/TaxWorkings/TaxWorkings";
-import {
-  taxWorkingsStates,
-  taxWorkingsWideStates,
-} from "../../components/TaxWorkings/TaxWorkings.states";
+import { taxWorkingsStates } from "../../components/TaxWorkings/TaxWorkings.states";
 import { Text } from "../../components/Text/Text";
 import { textStates } from "../../components/Text/Text.states";
 import { TextField } from "../../components/TextField/TextField";
@@ -634,7 +631,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("RetirementYearList", RetirementYearList, retirementYearListStates),
   entry("RulesDrawer", RulesDrawer, rulesDrawerStates),
   entry("MoneyHelperGuidance", MoneyHelperGuidance, moneyHelperGuidanceStates),
-  entryWithWide("TaxWorkings", TaxWorkings, taxWorkingsStates, taxWorkingsWideStates),
+  entry("TaxWorkings", TaxWorkings, taxWorkingsStates),
   entry("PaymentDates", PaymentDates, paymentDatesStates),
   entry("MtdNotice", MtdNotice, mtdNoticeStates),
   entry("TaxRecordList", TaxRecordList, taxRecordListStates),

@@ -25,5 +25,9 @@ export const createStyles = (theme: Theme) =>
     sourceTotal: { alignItems: "flex-end", flexShrink: 0 },
     menu: { gap: theme.spacing["2"] },
     menuButton: { alignSelf: "flex-start" },
+    /** The workings button keeps its own width, as web's. */
+    workingsTrigger: { alignSelf: "flex-start" },
+    /** The workings sheet: its title, the workings, the payment dates and Close. */
+    workingsSheet: { gap: theme.spacing["5"] },
     menuItems: { gap: theme.spacing["2"], alignItems: "flex-start" },
   });

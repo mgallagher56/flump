@@ -663,11 +663,11 @@
 | `property-kind`                   | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `property-kind`                   | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `quick-actions`                   | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |
-| `rental-share-for-tax`            | `mobile.mobile-more-page.self-assessment-calculation-drawer`      | mobile/mobile-more-page              | `/page/:key`                   |
+| `rental-share-for-tax`            | `mobile.mobile-more-page.self-assessment-calculation-sheet`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `rental-share-for-tax`            | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `rental-share-for-tax`            | `mobile.mobile-more-page.self-assessment-mtd-notice`              | mobile/mobile-more-page              | `/page/:key`                   |
 | `rental-share-for-tax`            | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
-| `rental-share-for-tax`            | `mobile.mobile-tax.calculation-drawer`                            | mobile/mobile-tax                    | `/tax`                         |
+| `rental-share-for-tax`            | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax                    | `/tax`                         |
 | `rental-share-for-tax`            | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `rental-share-for-tax`            | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax                    | `/tax`                         |
 | `rental-share-for-tax`            | `web.invoicing.mtd-notice`                                        | web/invoicing                        | `/app/invoicing`               |
@@ -714,7 +714,7 @@
 | `salary`                          | `mobile.mobile-more-page.pension-tax-trap-note`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `salary`                          | `mobile.mobile-more-page.retirement-hero-and-kpis`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `salary`                          | `mobile.mobile-more-page.retirement-scenario-zone`                | mobile/mobile-more-page              | `/page/:key`                   |
-| `salary`                          | `mobile.mobile-more-page.self-assessment-calculation-drawer`      | mobile/mobile-more-page              | `/page/:key`                   |
+| `salary`                          | `mobile.mobile-more-page.self-assessment-calculation-sheet`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `salary`                          | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `salary`                          | `mobile.mobile-onboarding.step-income`                            | mobile/mobile-onboarding             | `/onboarding`                  |
 | `salary`                          | `mobile.mobile-onboarding.step-review`                            | mobile/mobile-onboarding             | `/onboarding`                  |
@@ -730,7 +730,7 @@
 | `salary`                          | `mobile.mobile-retirement.hero-and-kpis`                          | mobile/mobile-retirement             | `/retirement`                  |
 | `salary`                          | `mobile.mobile-retirement.scenario-zone`                          | mobile/mobile-retirement             | `/retirement`                  |
 | `salary`                          | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
-| `salary`                          | `mobile.mobile-tax.calculation-drawer`                            | mobile/mobile-tax                    | `/tax`                         |
+| `salary`                          | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax                    | `/tax`                         |
 | `salary`                          | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `salary`                          | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
 | `salary`                          | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
@@ -779,7 +779,7 @@
 | `student-loan-plan`               | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |
 | `student-loan-plan`               | `web.take-home.scenario-zone`                                     | web/take-home                        | `/app/take-home`               |
 | `tax-records`                     | `mobile.mobile-more-page.mortgage-btl-overview`                   | mobile/mobile-more-page              | `/page/:key`                   |
-| `tax-records`                     | `mobile.mobile-more-page.self-assessment-calculation-drawer`      | mobile/mobile-more-page              | `/page/:key`                   |
+| `tax-records`                     | `mobile.mobile-more-page.self-assessment-calculation-sheet`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `tax-records`                     | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page              | `/page/:key`                   |
 | `tax-records`                     | `mobile.mobile-more-page.self-assessment-mtd-notice`              | mobile/mobile-more-page              | `/page/:key`                   |
 | `tax-records`                     | `mobile.mobile-more-page.self-assessment-payment-dates`           | mobile/mobile-more-page              | `/page/:key`                   |
@@ -791,7 +791,7 @@
 | `tax-records`                     | `mobile.mobile-self-assessment-source.kpi-strip`                  | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-records`                     | `mobile.mobile-self-assessment-source.record-sheet`               | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-records`                     | `mobile.mobile-self-assessment-source.records-section`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
-| `tax-records`                     | `mobile.mobile-tax.calculation-drawer`                            | mobile/mobile-tax                    | `/tax`                         |
+| `tax-records`                     | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.mtd-notice`                                    | mobile/mobile-tax                    | `/tax`                         |
 | `tax-records`                     | `mobile.mobile-tax.payment-dates`                                 | mobile/mobile-tax                    | `/tax`                         |
@@ -897,10 +897,10 @@
 | `debt-page`                         | `web.debt.hero-and-kpis`                                          | web/debt                        | `/app/debt`                    |
 | `debt-page`                         | `web.debt.scenario-zone`                                          | web/debt                        | `/app/debt`                    |
 | `debts-over-time`                   | `web.history.debts-over-time`                                     | web/history                     | `/app/accounts/history`        |
-| `estimated-tax`                     | `mobile.mobile-more-page.self-assessment-calculation-drawer`      | mobile/mobile-more-page         | `/page/:key`                   |
+| `estimated-tax`                     | `mobile.mobile-more-page.self-assessment-calculation-sheet`       | mobile/mobile-more-page         | `/page/:key`                   |
 | `estimated-tax`                     | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page         | `/page/:key`                   |
 | `estimated-tax`                     | `mobile.mobile-more-page.self-assessment-payment-dates`           | mobile/mobile-more-page         | `/page/:key`                   |
-| `estimated-tax`                     | `mobile.mobile-tax.calculation-drawer`                            | mobile/mobile-tax               | `/tax`                         |
+| `estimated-tax`                     | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax               | `/tax`                         |
 | `estimated-tax`                     | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax               | `/tax`                         |
 | `estimated-tax`                     | `mobile.mobile-tax.payment-dates`                                 | mobile/mobile-tax               | `/tax`                         |
 | `estimated-tax`                     | `web.dashboard.sections-grid`                                     | web/dashboard                   | `/`                            |
@@ -909,9 +909,9 @@
 | `estimated-tax`                     | `web.self-assessment.headline-or-empty`                           | web/self-assessment             | `/app/self-assessment`         |
 | `estimated-tax`                     | `web.self-assessment.payments-on-account`                         | web/self-assessment             | `/app/self-assessment`         |
 | `estimated-tax`                     | `web.self-assessment.year-by-year-drawer`                         | web/self-assessment             | `/app/self-assessment`         |
-| `finance-costs-carried-forward`     | `mobile.mobile-more-page.self-assessment-calculation-drawer`      | mobile/mobile-more-page         | `/page/:key`                   |
+| `finance-costs-carried-forward`     | `mobile.mobile-more-page.self-assessment-calculation-sheet`       | mobile/mobile-more-page         | `/page/:key`                   |
 | `finance-costs-carried-forward`     | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page         | `/page/:key`                   |
-| `finance-costs-carried-forward`     | `mobile.mobile-tax.calculation-drawer`                            | mobile/mobile-tax               | `/tax`                         |
+| `finance-costs-carried-forward`     | `mobile.mobile-tax.calculation-sheet`                             | mobile/mobile-tax               | `/tax`                         |
 | `finance-costs-carried-forward`     | `mobile.mobile-tax.headline-or-empty`                             | mobile/mobile-tax               | `/tax`                         |
 | `finance-costs-carried-forward`     | `web.self-assessment.calculation-dialog`                          | web/self-assessment             | `/app/self-assessment`         |
 | `holdings-over-time`                | `web.history.holdings-over-time`                                  | web/history                     | `/app/accounts/history`        |

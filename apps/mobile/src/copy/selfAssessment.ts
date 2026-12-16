@@ -127,7 +127,10 @@ export const STRIP = {
 
 /** Web's "How the estimate is worked out" (`TaxReservePanel`). */
 export const WORKINGS = {
-  drawer: "How the estimate is worked out",
+  /** The button and the sheet it opens share one name, as web's dialog. */
+  title: "How the estimate is worked out",
+  /** Web's dialog close button's name. */
+  close: "Close",
   /**
    * Mobile only (decision 4): the saved salary, never an unsaved field. Web's "Your figures" card
    * takes a salary typed here; the phone changes it in the Pay tab's pay details.
