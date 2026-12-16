@@ -1,6 +1,6 @@
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import { ButtonLink, PageBody, PageHeader, Tabs } from "@repo/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { useLocation } from "react-router";
 import { PROFILE_ROUTE } from "~/components/navigation/navConfig";
@@ -73,10 +73,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   const effectiveProfile = profile.id ? profile : initialProfile;
   const email = accountEmail || user?.email || effectiveProfile.email;
 
-  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
-  // A later change of `?tab=` on the client (the account menu's link to ?tab=connect-ai) switches
-  // tab; the first render uses the loader's choice, so the server and client markup match.
-  let search = "";
+  let search: string;
   const navigate = useNavigateOrLoad();
   try {
     // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside Router in unit tests
@@ -84,11 +81,19 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   } catch {
     search = typeof window !== "undefined" ? window.location.search : "";
   }
-  useEffect(() => {
-    // No or an unknown `?tab=` (the drawer's plain Settings link) falls back to the loader's
-    // choice, which is General then, so the tab on screen matches the row the drawer marks.
-    setActiveTab(parseSettingsTab(search, { householdAvailable }) ?? initialTab);
-  }, [search, householdAvailable, initialTab]);
+  // No or an unknown `?tab=` (the drawer's plain Settings link) falls back to the loader's
+  // choice, which is General then, so the tab on screen matches the row the drawer marks. The
+  // loader reads the same `?tab=`, so the server and client markup match.
+  const urlTab = parseSettingsTab(search, { householdAvailable }) ?? initialTab;
+  const [activeTab, setActiveTab] = useState<SettingsTab>(urlTab);
+  // A later change of `?tab=` on the client (the account menu's link to ?tab=connect-ai) switches
+  // tab. It is adjusted during render, not in an effect, so there is no extra render pass.
+  const urlKey = `${search}|${String(householdAvailable)}|${initialTab}`;
+  const [shownFor, setShownFor] = useState(urlKey);
+  if (shownFor !== urlKey) {
+    setShownFor(urlKey);
+    setActiveTab(urlTab);
+  }
 
   return (
     <PageBody id="settings-page" data-testid="settings-page">
