@@ -1090,7 +1090,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     await screen.findByTestId("invoicing-strip");
 
     // Nothing selected: the draft card says so and cannot open.
-    expect(screen.getByText("Create draft invoice (INV-0005)")).toBeOnTheScreen();
+    expect(screen.getByText("Create invoice INV-0005")).toBeOnTheScreen();
     expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
     expect(screen.getByTestId("invoicing-open-draft")).toBeDisabled();
     // A billed row has no checkbox.

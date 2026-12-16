@@ -59,4 +59,12 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing["2"],
     },
+    /** An icon alone (edit, delete), in a touch target as tall as a large control. */
+    iconAction: {
+      alignItems: "center",
+      justifyContent: "center",
+      minWidth: theme.sizes["control.lg"],
+      minHeight: theme.sizes["control.lg"],
+      borderRadius: theme.radii.full,
+    },
   });

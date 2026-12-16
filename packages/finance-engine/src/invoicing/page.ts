@@ -235,14 +235,33 @@ export function previewWorkLogAmount(hoursText: string, hourlyRateText: string):
 
 /** Filters work log entries by billed status and case-insensitive search on description or client. */
 export function filterWorkLogEntries<
-  T extends Pick<InvoicingPageWorkLogEntry, "invoiceId" | "description" | "clientName" | "notes">,
->(entries: ReadonlyArray<T>, billedFilter: WorkLogBilledFilter, searchText: string): Array<T> {
+  T extends Pick<
+    InvoicingPageWorkLogEntry,
+    "invoiceId" | "description" | "clientName" | "notes" | "date"
+  >,
+>(
+  entries: ReadonlyArray<T>,
+  billedFilter: WorkLogBilledFilter,
+  searchText: string,
+  narrow: WorkLogNarrowing = {},
+): Array<T> {
   const needle = searchText.trim().toLowerCase();
+  const client = narrow.client ?? WORK_LOG_ALL_CLIENTS;
   return entries.filter((entry) => {
     if (billedFilter === "unbilled" && entry.invoiceId != null) {
       return false;
     }
     if (billedFilter === "billed" && entry.invoiceId == null) {
+      return false;
+    }
+    if (client !== WORK_LOG_ALL_CLIENTS && workLogClientKey(entry.clientName) !== client) {
+      return false;
+    }
+    // ISO dates compare as text. A bound left empty is open.
+    if (narrow.fromDate && entry.date < narrow.fromDate) {
+      return false;
+    }
+    if (narrow.toDate && entry.date > narrow.toDate) {
       return false;
     }
     if (needle !== "") {
@@ -255,6 +274,91 @@ export function filterWorkLogEntries<
     }
     return true;
   });
+}
+
+/** The client filter's value for every client. */
+export const WORK_LOG_ALL_CLIENTS = "";
+/** The client filter's value for entries with no client set. */
+export const WORK_LOG_NO_CLIENT = "\u0000none";
+
+/** The client and date range a work log list is narrowed to, as both apps' filters set them. */
+export interface WorkLogNarrowing {
+  /** `WORK_LOG_ALL_CLIENTS`, `WORK_LOG_NO_CLIENT`, or one client's name as `listWorkLogClients` gives it. */
+  client?: string;
+  /** "YYYY-MM-DD", inclusive; empty or left out is open. */
+  fromDate?: string;
+  /** "YYYY-MM-DD", inclusive; empty or left out is open. */
+  toDate?: string;
+}
+
+/** The client filter's value for one entry: its trimmed name, or `WORK_LOG_NO_CLIENT`. */
+export function workLogClientKey(clientName: string | null | undefined): string {
+  const name = clientName?.trim() ?? "";
+  return name === "" ? WORK_LOG_NO_CLIENT : name;
+}
+
+/**
+ * The client filter's choices: each client named on an entry once, A to Z (ignoring case), then
+ * whether any entry has no client, so the filter offers "No client set" only when it matches.
+ */
+export interface WorkLogClientChoices {
+  /** Each client named on an entry once, A to Z ignoring case. */
+  clients: Array<string>;
+  /** Some entry has no client, so "No client set" would match. */
+  hasNoClient: boolean;
+}
+
+export function listWorkLogClients(
+  entries: ReadonlyArray<Pick<InvoicingPageWorkLogEntry, "clientName">>,
+): WorkLogClientChoices {
+  const names = new Set<string>();
+  let hasNoClient = false;
+  for (const entry of entries) {
+    const key = workLogClientKey(entry.clientName);
+    if (key === WORK_LOG_NO_CLIENT) {
+      hasNoClient = true;
+    } else {
+      names.add(key);
+    }
+  }
+  const clients = [...names].sort((a, b) => a.localeCompare(b, "en-GB", { sensitivity: "base" }));
+  return { clients, hasNoClient };
+}
+
+/**
+ * "Select all shown": with every unbilled entry shown already selected, clears them; otherwise
+ * adds the shown unbilled entries not yet selected, in the order shown, stopping at
+ * `MAX_INVOICE_ENTRIES`. Entries selected but not shown stay as they are.
+ */
+export function toggleAllShownWorkLogSelection(
+  selectedIds: ReadonlyArray<string>,
+  shownUnbilledIds: ReadonlyArray<string>,
+): Array<string> {
+  if (workLogShownSelection(selectedIds, shownUnbilledIds) === "all") {
+    return selectedIds.filter((id) => !shownUnbilledIds.includes(id));
+  }
+  const next = [...selectedIds];
+  for (const id of shownUnbilledIds) {
+    if (isWorkLogSelectionFull(next.length)) {
+      break;
+    }
+    if (!next.includes(id)) {
+      next.push(id);
+    }
+  }
+  return next;
+}
+
+/** How much of what is shown is selected, for the "Select all shown" box (ticked, dash or empty). */
+export function workLogShownSelection(
+  selectedIds: ReadonlyArray<string>,
+  shownUnbilledIds: ReadonlyArray<string>,
+): "none" | "some" | "all" {
+  const picked = shownUnbilledIds.filter((id) => selectedIds.includes(id)).length;
+  if (picked === 0) {
+    return "none";
+  }
+  return picked === shownUnbilledIds.length ? "all" : "some";
 }
 
 /** Returns only unbilled entries whose ids appear in `selectedIds`, preserving input order. */
@@ -512,6 +616,7 @@ export function buildInvoicingKpiItems(kpis: InvoicingKpiSummary): InvoicingKpiI
 // ---------------------------------------------------------------------------
 
 export const INVOICING_FIELD_MESSAGES = {
+  workDate: "Enter a valid date worked.",
   descriptionMissing: "Enter a work description.",
   descriptionTooLong: "Keep the work description to 500 characters or fewer.",
   hours: "Enter hours worked as a number from 0 to 10,000, with up to two decimal places.",
@@ -627,6 +732,7 @@ export function hasFieldErrors(
 }
 
 export interface WorkLogFieldErrors {
+  date?: string;
   description?: string;
   hours?: string;
   rate?: string;
@@ -635,6 +741,8 @@ export interface WorkLogFieldErrors {
 }
 
 export interface WorkLogFieldsInput {
+  /** "YYYY-MM-DD" from the date field; left out (an edit that keeps the date) is not checked. */
+  date?: string;
   description: string;
   hoursText: string;
   hourlyRateText: string;
@@ -647,6 +755,9 @@ export interface WorkLogFieldsInput {
 /** One line per work log field the contract would refuse; empty when the form can be sent. */
 export function validateWorkLogFields(input: WorkLogFieldsInput): WorkLogFieldErrors {
   const errors: WorkLogFieldErrors = {};
+  if (input.date !== undefined && !isIsoCalendarDate(input.date)) {
+    errors.date = INVOICING_FIELD_MESSAGES.workDate;
+  }
   const description = input.description.trim();
   if (!description) {
     errors.description = INVOICING_FIELD_MESSAGES.descriptionMissing;
@@ -755,6 +866,10 @@ export interface UpdateWorkLogFormInput {
   hourlyRateText: string;
   /** The optional extra detail; empty clears it, left out leaves the saved detail as it is. */
   notes?: string;
+  /** "YYYY-MM-DD"; left out leaves the saved date as it is. */
+  date?: string;
+  /** Empty clears the client; left out leaves the saved client as it is. */
+  clientName?: string;
 }
 
 export interface UpdateWorkLogPayload {
@@ -762,6 +877,8 @@ export interface UpdateWorkLogPayload {
   hoursWorked: number;
   hourlyRate: number;
   notes?: string | null;
+  date?: string;
+  clientName?: string | null;
 }
 
 /** Builds the update work log request body, or null when any field breaks a contract bound. */
@@ -778,6 +895,8 @@ export function buildUpdateWorkLogRequest(
     hoursWorked: hours,
     hourlyRate: rate,
     ...(input.notes !== undefined && { notes: input.notes.trim() || null }),
+    ...(input.date !== undefined && { date: input.date }),
+    ...(input.clientName !== undefined && { clientName: input.clientName.trim() || null }),
   };
 }
 

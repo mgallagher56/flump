@@ -71,6 +71,13 @@ const kpiValues = (label: string) => {
   return within(card);
 };
 
+/** Opens the Log work dialog, where the add form now lives (16 December 2026). */
+const openLogWork = () => fireEvent.click(screen.getByRole("button", { name: "Log work" }));
+
+/** Opens the Create invoice dialog, where the draft form and the entries to bill now live. */
+const openCreateInvoice = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Create invoice" }));
+
 describe("InvoicingWorkspace characterisation (before engine move)", () => {
   beforeEach(() => {
     downloadCsvMock.mockReset();
@@ -87,6 +94,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       />,
     );
 
+    openLogWork();
     const hoursInput = screen.getByLabelText<HTMLInputElement>("Hours worked");
     const rateInput = screen.getByLabelText<HTMLInputElement>("Hourly rate (£)");
     const liveAmount = screen.getByTestId("live-entry-amount");
@@ -128,6 +136,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
         todayIso="2026-11-21"
       />,
     );
+    openLogWork();
     expect(screen.getByLabelText<HTMLInputElement>("Hourly rate (£)").value).toBe("");
     expect(screen.getByTestId("live-entry-amount").textContent).toBe("Line amount: Not set");
     expect(screen.getByText("Default rate: Not set.")).toBeTruthy();
@@ -142,6 +151,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
         todayIso="2026-11-21"
       />,
     );
+    openLogWork();
     expect(screen.getByLabelText<HTMLInputElement>("Hourly rate (£)").value).toBe("0");
     expect(screen.getByText("Default rate: £0 per hour.")).toBeTruthy();
     unmountZero();
@@ -155,6 +165,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
         todayIso="2026-11-21"
       />,
     );
+    openLogWork();
     expect(screen.getByLabelText<HTMLInputElement>("Hourly rate (£)").value).toBe("92.5");
     expect(screen.getByText("Default rate: £92.50 per hour.")).toBeTruthy();
   });
@@ -187,10 +198,11 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Create draft invoice (INV-0003)" })).toBeTruthy();
+    openCreateInvoice();
+    expect(screen.getByRole("dialog", { name: "Create invoice INV-0003" })).toBeTruthy();
 
-    fireEvent.click(screen.getByLabelText("Select Entry one for draft invoice"));
-    fireEvent.click(screen.getByLabelText("Select Entry two for draft invoice"));
+    fireEvent.click(screen.getByLabelText("Entry one"));
+    fireEvent.click(screen.getByLabelText("Entry two"));
 
     const totalsBox = screen.getByTestId("draft-invoice-totals");
     const vatInput = screen.getByLabelText<HTMLInputElement>("VAT rate (%)");
@@ -234,6 +246,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
         todayIso="2026-11-21"
       />,
     );
+    openCreateInvoice();
     fireEvent.change(screen.getByLabelText("VAT rate (%)"), { target: { value: "20" } });
     expect(screen.getByTestId("draft-invoice-totals").textContent).toContain("VAT numberNot set");
   });
@@ -268,8 +281,8 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     expect(billedRow.textContent).toContain("Billed");
     expect(billedRow.textContent).toContain("Locked on invoice");
     expect(within(billedRow).queryByRole("checkbox")).toBeNull();
-    expect(within(billedRow).queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(within(billedRow).queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(within(billedRow).queryByRole("button", { name: /^Edit / })).toBeNull();
+    expect(within(billedRow).queryByRole("button", { name: /^Delete / })).toBeNull();
 
     // 9 entries: first 8 outside drawer, 9th inside "Show all 9 work log entries"
     const nineEntries = [
@@ -313,11 +326,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     // Unmatched search shows empty message
     await user.clear(searchInput);
     await user.type(searchInput, "nonexistent-client-xyz");
-    expect(
-      screen.getByText(
-        "No work log entries match this view. Add a billable entry above to get started.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("No work log entries match these filters.")).toBeTruthy();
 
     // Clear search and filter by billed
     await user.clear(searchInput);
@@ -538,6 +547,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     );
 
     // 1. Create work log: whitespace-only description does not submit
+    openLogWork();
     fireEvent.change(screen.getByLabelText("Work description"), { target: { value: "   " } });
     fireEvent.submit(screen.getByTestId("add-work-log-form"));
     expect(onCreateWorkLog).not.toHaveBeenCalled();
@@ -563,7 +573,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
 
     // 2. Update work log: trims description and sends If-Match
     const row = screen.getByTestId(`work-log-row-${editableWorkLog.id}`);
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Edit / }));
     fireEvent.change(within(row).getByLabelText("Edit work description"), {
       target: { value: "  Updated description  " },
     });
@@ -577,11 +587,12 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     );
 
     // 3. Create invoice: invalid without selected entries or blank clientName; VAT > 100 blocks submit with a field line; valid empty VAT sends null
+    openCreateInvoice();
     fireEvent.change(screen.getByLabelText("Client name"), { target: { value: "  Client X  " } });
     fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
     expect(onCreateInvoice).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText("Select Original description for draft invoice"));
+    fireEvent.click(screen.getByLabelText("Original description"));
     fireEvent.change(screen.getByLabelText("Client email (optional)"), {
       target: { value: "  billing@clientx.example  " },
     });

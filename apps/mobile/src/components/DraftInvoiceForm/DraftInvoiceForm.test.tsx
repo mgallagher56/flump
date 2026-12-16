@@ -19,7 +19,7 @@ describe("DraftInvoiceForm", () => {
 
   it("shows the next number, the selection, empty VAT and the live totals without VAT", async () => {
     await renderForm(draftInvoiceFormStates.twoSelected);
-    expect(screen.getByText("Create draft invoice (INV-0005)")).toBeOnTheScreen();
+    expect(screen.getByText("Create invoice INV-0005")).toBeOnTheScreen();
     // By hand: 10 + 5.5 = 15.50 hrs; £625 + £440 = £1,065.
     expect(screen.getByText("2 selected (15.50 hrs)")).toBeOnTheScreen();
     expect(screen.getByTestId("draft-invoice-form-vat-rate").props.value).toBe("");

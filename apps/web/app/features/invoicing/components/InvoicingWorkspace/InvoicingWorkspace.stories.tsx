@@ -145,14 +145,39 @@ export const Light: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Work log and invoicing")).toBeInTheDocument();
-    await expect(canvas.getByText("Leave empty for no VAT.")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Log work" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Create invoice" })).toBeInTheDocument();
+  },
+};
 
-    // Select an unbilled work entry and preview VAT
-    const checkbox = canvas.getByLabelText("Select Design system token audit for draft invoice");
-    await userEvent.click(checkbox);
-    const vatInput = canvas.getByLabelText("VAT rate (%)");
-    await userEvent.type(vatInput, "20");
-    await expect(canvas.getByText("VAT (20%)")).toBeInTheDocument();
+/** Log work opens a dialog with the add form (Home's Log work opens it straight away). */
+export const LogWorkDialog: Story = {
+  args: { ...baseArgs, startLogging: true },
+  play: async ({ canvasElement }) => {
+    // The dialog renders in a portal, outside the canvas.
+    const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
+      name: "Log billable work",
+    });
+    await expect(within(dialog).getByLabelText("Work description")).toBeInTheDocument();
+    await expect(
+      within(dialog).getByText("For your own records. Invoices show the work description only."),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Create invoice: pick the work to bill (narrowed by client and dates), then the client details. */
+export const CreateInvoiceDialog: Story = {
+  args: baseArgs,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Create invoice" }));
+    const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
+      name: /^Create invoice /,
+    });
+    await expect(within(dialog).getByText("Leave empty for no VAT.")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByLabelText("Design system token audit"));
+    await userEvent.type(within(dialog).getByLabelText("VAT rate (%)"), "20");
+    await expect(within(dialog).getByText("VAT (20%)")).toBeInTheDocument();
   },
 };
 
@@ -180,9 +205,11 @@ export const RefusalLine: Story = {
 
 /** Values the server would refuse show a line on each field, and nothing is sent. */
 export const FieldErrors: Story = {
-  args: { ...baseArgs, onCreateWorkLog: fn() },
+  args: { ...baseArgs, startLogging: true, onCreateWorkLog: fn() },
   play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(
+      within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Log billable work" }),
+    );
     const hours = canvas.getByLabelText("Hours worked");
     const rate = canvas.getByLabelText("Hourly rate (£)");
     await userEvent.clear(hours);
@@ -205,9 +232,15 @@ export const FieldErrors: Story = {
 
 /** No default hourly rate saved: the rate starts empty and the line amount says Not set. */
 export const NoDefaultRate: Story = {
-  args: { ...baseArgs, settings: { ...settingsFixture, defaultHourlyRate: null } },
+  args: {
+    ...baseArgs,
+    startLogging: true,
+    settings: { ...settingsFixture, defaultHourlyRate: null },
+  },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    const canvas = within(
+      within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Log billable work" }),
+    );
     await expect(canvas.getByTestId("live-entry-amount")).toHaveTextContent("Line amount: Not set");
     await expect(canvas.getByText("Default rate: Not set.")).toBeInTheDocument();
   },
@@ -237,7 +270,7 @@ export const MarkAsPaid: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     await expect(args.onMarkInvoicePaid).toHaveBeenCalledWith(
       "33333333-3333-4333-8333-333333333301",
-      { paidDate: "2026-11-21" },
+      { paidDate: "2026-11-21", addToSelfAssessment: true },
       '"2026-11-06T09:00:00.000Z"',
     );
   },

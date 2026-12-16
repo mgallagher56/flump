@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  listWorkLogClients,
+  toggleAllShownWorkLogSelection,
+  WORK_LOG_ALL_CLIENTS,
+  WORK_LOG_NO_CLIENT,
+  workLogShownSelection,
   DEFAULT_INVOICE_PREFIX,
   INVOICING_FIELD_MESSAGES,
   DEFAULT_PRINT_BUSINESS_NAME,
@@ -114,6 +119,16 @@ const makeInvoice = (
 });
 
 const makeItems = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+/** One work entry for the client and date narrowing tests. */
+const row = (id: string, date: string, clientName: string | null, billed = false) => ({
+  id,
+  date,
+  clientName,
+  description: "Work",
+  notes: null,
+  invoiceId: billed ? "inv" : null,
+});
 
 describe("invoicing page engine (E12 S23 PR A)", () => {
   describe("typing and money display helpers", () => {
@@ -630,14 +645,107 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       const entries = [
         {
           id: "a",
+          date: "2026-11-01",
           invoiceId: null,
           description: "Review",
           clientName: null,
           notes: "Checkout bug",
         },
-        { id: "b", invoiceId: null, description: "Build", clientName: null, notes: null },
+        {
+          id: "b",
+          date: "2026-11-01",
+          invoiceId: null,
+          description: "Build",
+          clientName: null,
+          notes: null,
+        },
       ];
       expect(filterWorkLogEntries(entries, "all", "checkout").map((e) => e.id)).toEqual(["a"]);
+    });
+
+    describe("client and date range narrowing", () => {
+      const rows = [
+        row("a", "2026-08-01", "Acme"),
+        row("b", "2026-08-15", " acme "),
+        row("c", "2026-09-01", "Beta", true),
+        row("d", "2026-09-30", null),
+        row("e", "2026-10-01", "  "),
+      ];
+      const ids = (narrow: Parameters<typeof filterWorkLogEntries>[3]) =>
+        filterWorkLogEntries(rows, "all", "", narrow).map((e) => e.id);
+
+      it("lists each client once, A to Z, and says when some entries have none", () => {
+        // "Acme" and "acme" differ in case only: both are listed, as the backend keeps both.
+        const { clients, hasNoClient } = listWorkLogClients(rows);
+        expect(clients).toHaveLength(3);
+        expect(clients.at(-1)).toBe("Beta");
+        expect(new Set(clients)).toEqual(new Set(["Acme", "acme", "Beta"]));
+        expect(hasNoClient).toBe(true);
+        expect(listWorkLogClients([row("x", "2026-01-01", "Zed")])).toEqual({
+          clients: ["Zed"],
+          hasNoClient: false,
+        });
+      });
+
+      it("narrows to one client by its trimmed name, or to entries with none", () => {
+        expect(ids({ client: "Acme" })).toEqual(["a"]);
+        expect(ids({ client: "acme" })).toEqual(["b"]);
+        expect(ids({ client: WORK_LOG_NO_CLIENT })).toEqual(["d", "e"]);
+        expect(ids({ client: WORK_LOG_ALL_CLIENTS })).toEqual(["a", "b", "c", "d", "e"]);
+      });
+
+      it("keeps both ends of the date range, and an empty end is open", () => {
+        expect(ids({ fromDate: "2026-08-15", toDate: "2026-09-30" })).toEqual(["b", "c", "d"]);
+        expect(ids({ fromDate: "2026-09-01" })).toEqual(["c", "d", "e"]);
+        expect(ids({ toDate: "2026-08-01", fromDate: "" })).toEqual(["a"]);
+      });
+    });
+
+    describe("select all shown", () => {
+      it("adds what is shown, then clears it, leaving selections not shown alone", () => {
+        const picked = toggleAllShownWorkLogSelection(["z"], ["a", "b"]);
+        expect(picked).toEqual(["z", "a", "b"]);
+        expect(workLogShownSelection(picked, ["a", "b"])).toBe("all");
+        expect(toggleAllShownWorkLogSelection(picked, ["a", "b"])).toEqual(["z"]);
+      });
+
+      it("fills the rest when some are picked, and reports a part selection", () => {
+        expect(workLogShownSelection(["b"], ["a", "b"])).toBe("some");
+        expect(toggleAllShownWorkLogSelection(["b"], ["a", "b"])).toEqual(["b", "a"]);
+        expect(workLogShownSelection([], ["a"])).toBe("none");
+        expect(workLogShownSelection([], [])).toBe("none");
+      });
+
+      it("stops at the most one invoice takes", () => {
+        const shown = Array.from({ length: MAX_INVOICE_ENTRIES + 5 }, (_, i) => `e${i}`);
+        expect(toggleAllShownWorkLogSelection([], shown)).toHaveLength(MAX_INVOICE_ENTRIES);
+      });
+    });
+
+    it("checks the date worked when one is given, as the phone does", () => {
+      const base = { description: "Work", hoursText: "1", hourlyRateText: "10" };
+      expect(validateWorkLogFields({ ...base, date: "2026-02-30" }).date).toBe(
+        "Enter a valid date worked.",
+      );
+      expect(validateWorkLogFields({ ...base, date: "" }).date).toBe("Enter a valid date worked.");
+      expect(validateWorkLogFields({ ...base, date: "2026-02-28" }).date).toBeUndefined();
+      expect(validateWorkLogFields(base).date).toBeUndefined();
+    });
+
+    it("an edit can move the date and change or clear the client, and leaves them out otherwise", () => {
+      const base = { description: "Work", hoursText: "1", hourlyRateText: "10" };
+      expect(buildUpdateWorkLogRequest(base)).toEqual({
+        description: "Work",
+        hoursWorked: 1,
+        hourlyRate: 10,
+      });
+      expect(
+        buildUpdateWorkLogRequest({ ...base, date: "2026-03-01", clientName: "  New Co " }),
+      ).toMatchObject({ date: "2026-03-01", clientName: "New Co" });
+      expect(buildUpdateWorkLogRequest({ ...base, clientName: " " })).toMatchObject({
+        clientName: null,
+      });
+      expect(buildUpdateWorkLogRequest({ ...base, date: "2026-13-01" })).toBeNull();
     });
 
     it("carries the optional extra detail on work log adds and edits", () => {

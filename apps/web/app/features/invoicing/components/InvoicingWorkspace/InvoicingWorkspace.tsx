@@ -26,6 +26,7 @@ import {
   invoicingMoneyFractionDigits,
   isWorkLogEntryLocked,
   isWorkLogSelectionFull,
+  listWorkLogClients,
   MAX_INVOICE_ENTRIES,
   previewDraftInvoiceTotals,
   previewWorkLogAmount,
@@ -33,11 +34,15 @@ import {
   selectUnbilledWorkLogEntries,
   shouldShowDraftVatRow,
   splitWorkLogEntries,
+  toggleAllShownWorkLogSelection,
   toggleWorkLogSelection,
   validateInvoiceFields,
   validateInvoicingSettingsFields,
   validateWorkLogFields,
+  WORK_LOG_ALL_CLIENTS,
   WORK_LOG_BILLED_FILTERS,
+  WORK_LOG_NO_CLIENT,
+  workLogShownSelection,
 } from "@flump/finance-engine/invoicing";
 import type {
   InvoiceFieldErrors,
@@ -46,10 +51,11 @@ import type {
   WorkLogBilledFilter,
   WorkLogFieldErrors,
 } from "@flump/finance-engine/invoicing";
-import { RotateCcw } from "@flump/icons/web";
+import { Pencil, Plus, RotateCcw, Trash2 } from "@flump/icons/web";
 import {
   Checkbox,
   CollapsibleDrawer,
+  Dialog,
   formatDate,
   formatMoney,
   FormField,
@@ -62,7 +68,6 @@ import {
   PageHeader,
   Select,
   Tabs,
-  VisuallyHidden,
 } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
@@ -86,6 +91,8 @@ import {
   fullRowField,
   invoiceCard,
   invoiceCardList,
+  pickerList,
+  pickerToolbar,
   numericValue,
   primaryButton,
   printColumns,
@@ -96,10 +103,12 @@ import {
   secondaryButton,
   sectionCard,
   sectionHeaderRow,
+  sectionActions,
   sectionSubtitle,
   sectionTitle,
   statusGroup,
   statusPill,
+  dialogForm,
   tableCell,
   tableHeaderCell,
   textAreaStyle,
@@ -174,8 +183,52 @@ function formatMetaPart(part: InvoiceMetaPart): string {
 }
 
 function money(value: number): string {
-  return formatMoney(value, { fractionDigits: invoicingMoneyFractionDigits(value) }).text;
+  return formatMoney(value, {
+    fractionDigits: invoicingMoneyFractionDigits(value),
+  }).text;
 }
+
+interface DateRangeFieldsProps {
+  idPrefix: string;
+  from: string;
+  onFrom: (next: string) => void;
+  to: string;
+  onTo: (next: string) => void;
+}
+
+/** From and to dates, both kept; an empty one is open. */
+const DateRangeFields: FC<DateRangeFieldsProps> = ({ idPrefix, from, onFrom, to, onTo }) => (
+  <>
+    <div className={fieldGroup()}>
+      <label className={fieldLabel()} htmlFor={`${idPrefix}-from`}>
+        From
+      </label>
+      <input
+        id={`${idPrefix}-from`}
+        data-testid={`${idPrefix}-from`}
+        type="date"
+        className={textInputStyle()}
+        value={from}
+        max={to || undefined}
+        onChange={(e) => onFrom(e.target.value)}
+      />
+    </div>
+    <div className={fieldGroup()}>
+      <label className={fieldLabel()} htmlFor={`${idPrefix}-to`}>
+        To
+      </label>
+      <input
+        id={`${idPrefix}-to`}
+        data-testid={`${idPrefix}-to`}
+        type="date"
+        className={textInputStyle()}
+        value={to}
+        min={from || undefined}
+        onChange={(e) => onTo(e.target.value)}
+      />
+    </div>
+  </>
+);
 
 export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   settings,
@@ -207,11 +260,19 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     [settings, workLogs, invoices, todayIso],
   );
   const [activeTab, setActiveTab] = useState<string>(startLogging ? "work-log" : initialTab);
+  // Home's "Log work" opens the Log work dialog at once.
+  const [logWorkOpen, setLogWorkOpen] = useState(startLogging);
+  const [createInvoiceOpen, setCreateInvoiceOpen] = useState(false);
   useEffect(() => {
-    if (startLogging) {
-      document.getElementById("work-log-description")?.focus();
+    if (!logWorkOpen) {
+      return;
     }
-  }, [startLogging]);
+    // After the dialog's own first focus, so typing starts in the description.
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("work-log-description")?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [logWorkOpen]);
   const [printingInvoiceId, setPrintingInvoiceId] = useState<string | null>(null);
 
   // Work log add form state
@@ -235,6 +296,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   // Work log filters & multi-select
   const [billedFilter, setBilledFilter] = useState<WorkLogBilledFilter>("all");
   const [searchText, setSearchText] = useState<string>("");
+  const [clientFilter, setClientFilter] = useState<string>(WORK_LOG_ALL_CLIENTS);
+  const [fromDate, setFromDate] = useState<string>("");
+  const [toDate, setToDate] = useState<string>("");
+  // The Create invoice dialog's own narrowing, started from the list's as it opens.
+  const [pickClient, setPickClient] = useState<string>(WORK_LOG_ALL_CLIENTS);
+  const [pickFrom, setPickFrom] = useState<string>("");
+  const [pickTo, setPickTo] = useState<string>("");
   const [selectedEntryIds, setSelectedEntryIds] = useState<Array<string>>([]);
 
   // New draft invoice builder state (never defaults or suggests a VAT rate)
@@ -288,9 +356,27 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   );
 
   const filteredWorkLogs = useMemo(
-    () => filterWorkLogEntries(workLogs, billedFilter, searchText),
-    [workLogs, billedFilter, searchText],
+    () =>
+      filterWorkLogEntries(workLogs, billedFilter, searchText, {
+        client: clientFilter,
+        fromDate,
+        toDate,
+      }),
+    [workLogs, billedFilter, searchText, clientFilter, fromDate, toDate],
   );
+
+  const clientChoices = useMemo(() => listWorkLogClients(workLogs), [workLogs]);
+
+  const pickerEntries = useMemo(
+    () =>
+      filterWorkLogEntries(workLogs, "unbilled", "", {
+        client: pickClient,
+        fromDate: pickFrom,
+        toDate: pickTo,
+      }),
+    [workLogs, pickClient, pickFrom, pickTo],
+  );
+  const pickerIds = useMemo(() => pickerEntries.map((entry) => entry.id), [pickerEntries]);
 
   const workLogSplit = useMemo(() => splitWorkLogEntries(filteredWorkLogs), [filteredWorkLogs]);
 
@@ -305,6 +391,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     [selectedUnbilledEntries],
   );
   const selectionFull = isWorkLogSelectionFull(liveSelectedIds.length);
+  const shownSelection = workLogShownSelection(liveSelectedIds, pickerIds);
 
   const draftPreviewTotals = useMemo(
     () => previewDraftInvoiceTotals(selectedUnbilledEntries, newVatRateText),
@@ -349,6 +436,22 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setSelectedEntryIds(toggleWorkLogSelection(liveSelectedIds, entryId));
   };
 
+  /** Opens Create invoice narrowed as the list is, with the client filled from it when empty. */
+  const handleOpenCreateInvoice = () => {
+    setPickClient(clientFilter);
+    setPickFrom(fromDate);
+    setPickTo(toDate);
+    if (
+      newClientName.trim() === "" &&
+      clientFilter !== WORK_LOG_ALL_CLIENTS &&
+      clientFilter !== WORK_LOG_NO_CLIENT
+    ) {
+      setNewClientName(clientFilter);
+    }
+    setCreateInvoiceErrors({});
+    setCreateInvoiceOpen(true);
+  };
+
   const handleAddWorkLogSubmit = (event: FormEvent) => {
     event.preventDefault();
     const form = {
@@ -372,6 +475,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     onCreateWorkLog?.(payload);
     setEntryDescription("");
     setEntryNotes("");
+    setLogWorkOpen(false);
   };
 
   const handleStartEditWorkLog = (entry: WorkLogEntryDto) => {
@@ -432,6 +536,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setNewClientAddress("");
     setNewVatRateText("");
     setNewNotes("");
+    setCreateInvoiceOpen(false);
     setActiveTab("invoices");
   };
 
@@ -493,14 +598,31 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     }
   };
 
+  /** The client filter, as on the list and in Create invoice: every client, each one, or none. */
+  const renderClientFilter = (id: string, value: string, onChange: (next: string) => void) => (
+    <div className={fieldGroup()}>
+      <label className={fieldLabel()} htmlFor={id}>
+        Client
+      </label>
+      <Select id={id} data-testid={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value={WORK_LOG_ALL_CLIENTS}>All clients</option>
+        {clientChoices.clients.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+        {clientChoices.hasNoClient ? (
+          <option value={WORK_LOG_NO_CLIENT}>No client set</option>
+        ) : null}
+      </Select>
+    </div>
+  );
+
   const renderWorkLogRows = (entries: ReadonlyArray<WorkLogEntryDto>) => (
     <div className={dataTableWrapper()}>
       <table className={dataTable()}>
         <thead>
           <tr>
-            <th className={tableHeaderCell()} scope="col">
-              Select
-            </th>
             <th className={tableHeaderCell()} scope="col">
               Date
             </th>
@@ -531,29 +653,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           {entries.map((entry) => {
             const isBilled = isWorkLogEntryLocked(entry);
             const isEditing = editingEntryId === entry.id;
-            const isSelected = liveSelectedIds.includes(entry.id);
             return (
               <tr
                 key={entry.id}
                 id={`work-log-row-${entry.id}`}
                 data-testid={`work-log-row-${entry.id}`}
               >
-                <td className={tableCell()}>
-                  {isBilled ? (
-                    <span className={fieldHelper()}>Billed</span>
-                  ) : (
-                    <Checkbox
-                      checked={isSelected}
-                      disabled={selectionFull && !isSelected}
-                      data-testid={`select-work-log-${entry.id}`}
-                      id={`select-work-log-${entry.id}`}
-                      label={
-                        <VisuallyHidden>{`Select ${entry.description} for draft invoice`}</VisuallyHidden>
-                      }
-                      onChange={() => handleToggleSelectEntry(entry.id)}
-                    />
-                  )}
-                </td>
                 <td className={tableCell()}>{formatDisplayDate(entry.date)}</td>
                 <td className={tableCell()}>
                   {isEditing ? (
@@ -572,7 +677,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         onChange={(e) => {
                           setEditDescription(e.target.value);
                           if (editWorkLogErrors.description) {
-                            setEditWorkLogErrors((prev) => ({ ...prev, description: undefined }));
+                            setEditWorkLogErrors((prev) => ({
+                              ...prev,
+                              description: undefined,
+                            }));
                           }
                         }}
                       />
@@ -602,7 +710,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         onChange={(e) => {
                           setEditNotes(e.target.value);
                           if (editWorkLogErrors.notes) {
-                            setEditWorkLogErrors((prev) => ({ ...prev, notes: undefined }));
+                            setEditWorkLogErrors((prev) => ({
+                              ...prev,
+                              notes: undefined,
+                            }));
                           }
                         }}
                       />
@@ -649,7 +760,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         onChange={(e) => {
                           setEditHours(e.target.value);
                           if (editWorkLogErrors.hours) {
-                            setEditWorkLogErrors((prev) => ({ ...prev, hours: undefined }));
+                            setEditWorkLogErrors((prev) => ({
+                              ...prev,
+                              hours: undefined,
+                            }));
                           }
                         }}
                       />
@@ -685,7 +799,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         onChange={(e) => {
                           setEditRate(e.target.value);
                           if (editWorkLogErrors.rate) {
-                            setEditWorkLogErrors((prev) => ({ ...prev, rate: undefined }));
+                            setEditWorkLogErrors((prev) => ({
+                              ...prev,
+                              rate: undefined,
+                            }));
                           }
                         }}
                       />
@@ -707,7 +824,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   <span className={numericValue()}>{money(entry.amount)}</span>
                 </td>
                 <td className={tableCell()}>
-                  <span className={statusPill({ tone: isBilled ? "issued" : "draft" })}>
+                  <span
+                    className={statusPill({
+                      tone: isBilled ? "issued" : "draft",
+                    })}
+                  >
                     {isBilled ? "Billed" : "Unbilled"}
                   </span>
                 </td>
@@ -736,20 +857,24 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     </div>
                   ) : (
                     <div className={buttonGroup()}>
-                      <button
-                        type="button"
-                        className={secondaryButton()}
+                      <IconButton
+                        id={`edit-work-log-${entry.id}`}
+                        data-testid={`edit-work-log-${entry.id}`}
+                        label={`Edit ${entry.description}`}
+                        size="sm"
                         onClick={() => handleStartEditWorkLog(entry)}
                       >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className={secondaryButton()}
+                        <Icon icon={Pencil} size="sm" />
+                      </IconButton>
+                      <IconButton
+                        id={`delete-work-log-${entry.id}`}
+                        data-testid={`delete-work-log-${entry.id}`}
+                        label={`Delete ${entry.description}`}
+                        size="sm"
                         onClick={() => onDeleteWorkLog?.(entry.id)}
                       >
-                        Delete
-                      </button>
+                        <Icon icon={Trash2} size="sm" />
+                      </IconButton>
                     </div>
                   )}
                 </td>
@@ -761,285 +886,82 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     </div>
   );
 
-  const workLogPanel = (
-    <div className={workspaceStack()}>
+  const createInvoiceDialog = (
+    <Dialog
+      id="create-invoice-dialog"
+      open={createInvoiceOpen}
+      onOpenChange={setCreateInvoiceOpen}
+      title={`Create invoice ${nextInvoiceNumberPreview}`}
+      description="Choose the unbilled work to bill, then enter the client details. It is saved as a draft you can still change."
+      size="lg"
+    >
       <form
-        className={sectionCard()}
-        id="add-work-log-form"
-        data-testid="add-work-log-form"
-        noValidate
-        onSubmit={handleAddWorkLogSubmit}
-      >
-        <div className={sectionHeaderRow()}>
-          <div>
-            <h2 className={sectionTitle()}>Log billable work</h2>
-            <p className={sectionSubtitle()}>
-              Record self-employed hours and calculate the line amount at your hourly rate.
-            </p>
-          </div>
-          <div className={numericValue()} id="live-entry-amount" data-testid="live-entry-amount">
-            Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
-          </div>
-        </div>
-
-        <div className={formGrid()}>
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-date">
-              Date worked
-            </label>
-            <input
-              id="work-log-date"
-              data-testid="work-log-date"
-              type="date"
-              className={textInputStyle()}
-              value={entryDate}
-              onChange={(e) => setEntryDate(e.target.value)}
-              required
-            />
-          </div>
-
-          <FormField
-            id="work-log-description"
-            label="Work description"
-            error={addWorkLogErrors.description}
-            required
-          >
-            {(field) => (
-              <input
-                id={field.id}
-                data-testid="work-log-description"
-                type="text"
-                aria-invalid={field.invalid || undefined}
-                aria-describedby={field.describedBy}
-                className={textInputStyle()}
-                placeholder="Design review or development sprint"
-                value={entryDescription}
-                onChange={(e) => {
-                  setEntryDescription(e.target.value);
-                  if (addWorkLogErrors.description) {
-                    setAddWorkLogErrors((prev) => ({ ...prev, description: undefined }));
-                  }
-                }}
-                required={field.required}
-              />
-            )}
-          </FormField>
-
-          <FormField
-            id="work-log-client"
-            label="Client name (optional)"
-            error={addWorkLogErrors.clientName}
-          >
-            {(field) => (
-              <input
-                id={field.id}
-                data-testid="work-log-client"
-                type="text"
-                aria-invalid={field.invalid || undefined}
-                aria-describedby={field.describedBy}
-                className={textInputStyle()}
-                placeholder="Client company name"
-                value={entryClientName}
-                onChange={(e) => {
-                  setEntryClientName(e.target.value);
-                  if (addWorkLogErrors.clientName) {
-                    setAddWorkLogErrors((prev) => ({ ...prev, clientName: undefined }));
-                  }
-                }}
-              />
-            )}
-          </FormField>
-
-          <FormField
-            id="work-log-hours"
-            label="Hours worked"
-            error={addWorkLogErrors.hours}
-            required
-          >
-            {(field) => (
-              <input
-                id={field.id}
-                data-testid="work-log-hours"
-                type="text"
-                inputMode="decimal"
-                aria-invalid={field.invalid || undefined}
-                aria-describedby={field.describedBy}
-                className={textInputStyle()}
-                value={entryHours}
-                onChange={(e) => {
-                  setEntryHours(e.target.value);
-                  if (addWorkLogErrors.hours) {
-                    setAddWorkLogErrors((prev) => ({ ...prev, hours: undefined }));
-                  }
-                }}
-                required={field.required}
-              />
-            )}
-          </FormField>
-
-          <FormField
-            id="work-log-rate"
-            label="Hourly rate (£)"
-            hint={
-              settings.defaultHourlyRate !== null
-                ? `Default rate: ${money(settings.defaultHourlyRate)} per hour.`
-                : "Default rate: Not set."
-            }
-            error={addWorkLogErrors.rate}
-            required
-          >
-            {(field) => (
-              <input
-                id={field.id}
-                data-testid="work-log-rate"
-                type="text"
-                inputMode="decimal"
-                aria-invalid={field.invalid || undefined}
-                aria-describedby={field.describedBy}
-                className={textInputStyle()}
-                value={entryRate}
-                onChange={(e) => {
-                  setEntryRate(e.target.value);
-                  if (addWorkLogErrors.rate) {
-                    setAddWorkLogErrors((prev) => ({ ...prev, rate: undefined }));
-                  }
-                }}
-                required={field.required}
-              />
-            )}
-          </FormField>
-
-          <FormField
-            id="work-log-notes"
-            label="Extra detail (optional)"
-            hint="For your own records. Invoices show the work description only."
-            error={addWorkLogErrors.notes}
-            className={fullRowField()}
-          >
-            {(field) => (
-              <textarea
-                id={field.id}
-                data-testid="work-log-notes"
-                aria-invalid={field.invalid || undefined}
-                aria-describedby={field.describedBy}
-                className={textAreaStyle()}
-                rows={3}
-                value={entryNotes}
-                onChange={(e) => {
-                  setEntryNotes(e.target.value);
-                  if (addWorkLogErrors.notes) {
-                    setAddWorkLogErrors((prev) => ({ ...prev, notes: undefined }));
-                  }
-                }}
-              />
-            )}
-          </FormField>
-        </div>
-
-        <div className={actionRow()}>
-          <span className={fieldHelper()}>Income source: Self-employed</span>
-          <button
-            type="submit"
-            id="submit-work-log-btn"
-            data-testid="submit-work-log-btn"
-            className={primaryButton()}
-            disabled={isSubmitting}
-          >
-            Add work entry
-          </button>
-        </div>
-      </form>
-
-      <section className={sectionCard()} aria-label="Recorded work log entries">
-        <div className={sectionHeaderRow()}>
-          <h2 className={sectionTitle()}>Recorded work log entries</h2>
-          <button
-            type="button"
-            id="export-work-logs-csv-btn"
-            data-testid="export-work-logs-csv-btn"
-            className={secondaryButton()}
-            disabled={filteredWorkLogs.length === 0}
-            onClick={handleExportWorkLogsCsv}
-          >
-            Export work log CSV
-          </button>
-        </div>
-        <div className={filterBar()}>
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-filter-status">
-              Filter entries
-            </label>
-            <Select
-              id="work-log-filter-status"
-              data-testid="work-log-filter-status"
-              value={billedFilter}
-              onChange={(e) => {
-                const filter = oneOf(WORK_LOG_BILLED_FILTERS, e.target.value);
-                if (filter) {
-                  setBilledFilter(filter);
-                }
-              }}
-            >
-              <option value="all">All entries</option>
-              <option value="unbilled">Unbilled entries</option>
-              <option value="billed">Billed entries</option>
-            </Select>
-          </div>
-
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-search">
-              Search description or client
-            </label>
-            <input
-              id="work-log-search"
-              data-testid="work-log-search"
-              type="text"
-              className={textInputStyle()}
-              placeholder="Filter by keyword"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {workLogSplit.totalCount === 0 ? (
-          <div className={emptyBox()}>
-            No work log entries match this view. Add a billable entry above to get started.
-          </div>
-        ) : workLogSplit.hasOverflow ? (
-          <>
-            {renderWorkLogRows(workLogSplit.visible)}
-            <CollapsibleDrawer
-              title={`Show all ${workLogSplit.totalCount} work log entries`}
-              defaultOpen={false}
-            >
-              {renderWorkLogRows(workLogSplit.overflow)}
-            </CollapsibleDrawer>
-          </>
-        ) : (
-          renderWorkLogRows(workLogSplit.visible)
-        )}
-      </section>
-
-      <form
-        className={sectionCard()}
+        className={dialogForm()}
         id="create-draft-invoice-form"
         data-testid="create-draft-invoice-form"
         noValidate
         onSubmit={handleCreateInvoiceSubmit}
       >
-        <div className={sectionHeaderRow()}>
-          <div>
-            <h2 className={sectionTitle()}>Create draft invoice ({nextInvoiceNumberPreview})</h2>
-            <p className={sectionSubtitle()}>
-              Select unbilled work log entries above and enter the client details for this invoice.
-            </p>
+        <fieldset className={pickerToolbar()}>
+          <legend className={fieldLabel()}>Work to bill</legend>
+          <div className={filterBar()}>
+            {renderClientFilter("invoice-pick-client", pickClient, setPickClient)}
+            <DateRangeFields
+              idPrefix="invoice-pick"
+              from={pickFrom}
+              onFrom={setPickFrom}
+              to={pickTo}
+              onTo={setPickTo}
+            />
           </div>
-          <span className={statusPill({ tone: "draft" })}>
+          <Checkbox
+            id="select-all-shown"
+            data-testid="select-all-shown"
+            checked={shownSelection === "all"}
+            indeterminate={shownSelection === "some"}
+            disabled={pickerIds.length === 0}
+            label={`Select all shown (${pickerIds.length})`}
+            onChange={() =>
+              setSelectedEntryIds(toggleAllShownWorkLogSelection(liveSelectedIds, pickerIds))
+            }
+          />
+          {pickerEntries.length === 0 ? (
+            <div className={emptyBox()}>No unbilled work log entries match these filters.</div>
+          ) : (
+            <ul className={pickerList()} aria-label="Unbilled work log entries">
+              {pickerEntries.map((entry) => {
+                const isSelected = liveSelectedIds.includes(entry.id);
+                return (
+                  <li key={entry.id}>
+                    <Checkbox
+                      checked={isSelected}
+                      disabled={selectionFull && !isSelected}
+                      data-testid={`select-work-log-${entry.id}`}
+                      id={`select-work-log-${entry.id}`}
+                      label={entry.description}
+                      hint={[
+                        formatDisplayDate(entry.date),
+                        entry.clientName ?? "No client set",
+                        `${formatWorkLogHours(entry.hoursWorked)} hrs`,
+                        money(entry.amount),
+                      ].join(" · ")}
+                      onChange={() => handleToggleSelectEntry(entry.id)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p
+            className={fieldHelper()}
+            aria-live="polite"
+            id="invoice-pick-count"
+            data-testid="invoice-pick-count"
+          >
             {selectedUnbilledEntries.length} selected ({draftPreviewTotals.totalHours.toFixed(2)}{" "}
             hrs)
-          </span>
-        </div>
+          </p>
+        </fieldset>
         {selectionFull ? (
           <p
             className={fieldHelper()}
@@ -1070,7 +992,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 onChange={(e) => {
                   setNewClientName(e.target.value);
                   if (createInvoiceErrors.clientName) {
-                    setCreateInvoiceErrors((prev) => ({ ...prev, clientName: undefined }));
+                    setCreateInvoiceErrors((prev) => ({
+                      ...prev,
+                      clientName: undefined,
+                    }));
                   }
                 }}
                 required={field.required}
@@ -1096,7 +1021,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 onChange={(e) => {
                   setNewClientEmail(e.target.value);
                   if (createInvoiceErrors.clientEmail) {
-                    setCreateInvoiceErrors((prev) => ({ ...prev, clientEmail: undefined }));
+                    setCreateInvoiceErrors((prev) => ({
+                      ...prev,
+                      clientEmail: undefined,
+                    }));
                   }
                 }}
               />
@@ -1136,7 +1064,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 onChange={(e) => {
                   setNewClientAddress(e.target.value);
                   if (createInvoiceErrors.clientAddress) {
-                    setCreateInvoiceErrors((prev) => ({ ...prev, clientAddress: undefined }));
+                    setCreateInvoiceErrors((prev) => ({
+                      ...prev,
+                      clientAddress: undefined,
+                    }));
                   }
                 }}
               />
@@ -1162,7 +1093,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 onChange={(e) => {
                   setNewVatRateText(e.target.value);
                   if (createInvoiceErrors.vatRate) {
-                    setCreateInvoiceErrors((prev) => ({ ...prev, vatRate: undefined }));
+                    setCreateInvoiceErrors((prev) => ({
+                      ...prev,
+                      vatRate: undefined,
+                    }));
                   }
                 }}
               />
@@ -1187,7 +1121,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 onChange={(e) => {
                   setNewNotes(e.target.value);
                   if (createInvoiceErrors.notes) {
-                    setCreateInvoiceErrors((prev) => ({ ...prev, notes: undefined }));
+                    setCreateInvoiceErrors((prev) => ({
+                      ...prev,
+                      notes: undefined,
+                    }));
                   }
                 }}
               />
@@ -1222,17 +1159,360 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           <span className={fieldHelper()}>
             Payment terms: {settings.defaultPaymentTermsDays} days
           </span>
-          <button
-            type="submit"
-            id="create-draft-invoice-btn"
-            data-testid="create-draft-invoice-btn"
-            className={primaryButton()}
-            disabled={selectedUnbilledEntries.length === 0 || isSubmitting}
-          >
-            Create draft invoice from selected
-          </button>
+          <div className={buttonGroup()}>
+            <button
+              type="button"
+              className={secondaryButton()}
+              onClick={() => setCreateInvoiceOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="create-draft-invoice-btn"
+              data-testid="create-draft-invoice-btn"
+              className={primaryButton()}
+              disabled={selectedUnbilledEntries.length === 0 || isSubmitting}
+            >
+              Create draft invoice
+            </button>
+          </div>
         </div>
       </form>
+    </Dialog>
+  );
+
+  const logWorkDialog = (
+    <Dialog
+      id="log-work-dialog"
+      open={logWorkOpen}
+      onOpenChange={setLogWorkOpen}
+      title="Log billable work"
+      description="Record self-employed hours and calculate the line amount at your hourly rate."
+      size="lg"
+    >
+      <form
+        className={dialogForm()}
+        id="add-work-log-form"
+        data-testid="add-work-log-form"
+        noValidate
+        onSubmit={handleAddWorkLogSubmit}
+      >
+        <div className={formGrid()}>
+          <FormField id="work-log-date" label="Date worked" error={addWorkLogErrors.date} required>
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-date"
+                type="date"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                value={entryDate}
+                onChange={(e) => {
+                  setEntryDate(e.target.value);
+                  if (addWorkLogErrors.date) {
+                    setAddWorkLogErrors((prev) => ({
+                      ...prev,
+                      date: undefined,
+                    }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
+
+          <FormField
+            id="work-log-description"
+            label="Work description"
+            error={addWorkLogErrors.description}
+            required
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-description"
+                type="text"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="Design review or development sprint"
+                value={entryDescription}
+                onChange={(e) => {
+                  setEntryDescription(e.target.value);
+                  if (addWorkLogErrors.description) {
+                    setAddWorkLogErrors((prev) => ({
+                      ...prev,
+                      description: undefined,
+                    }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
+
+          <FormField
+            id="work-log-client"
+            label="Client name (optional)"
+            error={addWorkLogErrors.clientName}
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-client"
+                type="text"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="Client company name"
+                value={entryClientName}
+                onChange={(e) => {
+                  setEntryClientName(e.target.value);
+                  if (addWorkLogErrors.clientName) {
+                    setAddWorkLogErrors((prev) => ({
+                      ...prev,
+                      clientName: undefined,
+                    }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
+
+          <FormField
+            id="work-log-hours"
+            label="Hours worked"
+            error={addWorkLogErrors.hours}
+            required
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-hours"
+                type="text"
+                inputMode="decimal"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                value={entryHours}
+                onChange={(e) => {
+                  setEntryHours(e.target.value);
+                  if (addWorkLogErrors.hours) {
+                    setAddWorkLogErrors((prev) => ({
+                      ...prev,
+                      hours: undefined,
+                    }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
+
+          <FormField
+            id="work-log-rate"
+            label="Hourly rate (£)"
+            hint={
+              settings.defaultHourlyRate !== null
+                ? `Default rate: ${money(settings.defaultHourlyRate)} per hour.`
+                : "Default rate: Not set."
+            }
+            error={addWorkLogErrors.rate}
+            required
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-rate"
+                type="text"
+                inputMode="decimal"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                value={entryRate}
+                onChange={(e) => {
+                  setEntryRate(e.target.value);
+                  if (addWorkLogErrors.rate) {
+                    setAddWorkLogErrors((prev) => ({
+                      ...prev,
+                      rate: undefined,
+                    }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
+
+          <FormField
+            id="work-log-notes"
+            label="Extra detail (optional)"
+            hint="For your own records. Invoices show the work description only."
+            error={addWorkLogErrors.notes}
+            className={fullRowField()}
+          >
+            {(field) => (
+              <textarea
+                id={field.id}
+                data-testid="work-log-notes"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textAreaStyle()}
+                rows={3}
+                value={entryNotes}
+                onChange={(e) => {
+                  setEntryNotes(e.target.value);
+                  if (addWorkLogErrors.notes) {
+                    setAddWorkLogErrors((prev) => ({
+                      ...prev,
+                      notes: undefined,
+                    }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
+        </div>
+
+        <div className={actionRow()}>
+          <div className={buttonGroup()}>
+            <span className={numericValue()} id="live-entry-amount" data-testid="live-entry-amount">
+              Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
+            </span>
+            <span className={fieldHelper()}>Income source: Self-employed</span>
+          </div>
+          <div className={buttonGroup()}>
+            <button
+              type="button"
+              className={secondaryButton()}
+              onClick={() => setLogWorkOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="submit-work-log-btn"
+              data-testid="submit-work-log-btn"
+              className={primaryButton()}
+              disabled={isSubmitting}
+            >
+              Add work entry
+            </button>
+          </div>
+        </div>
+      </form>
+    </Dialog>
+  );
+
+  const workLogPanel = (
+    <div className={workspaceStack()}>
+      {logWorkDialog}
+      {createInvoiceDialog}
+      <section className={sectionCard()} aria-label="Recorded work log entries">
+        <div className={sectionHeaderRow()}>
+          <h2 className={sectionTitle()}>Recorded work log entries</h2>
+          <div className={sectionActions()}>
+            <button
+              type="button"
+              id="log-work-btn"
+              data-testid="log-work-btn"
+              className={primaryButton()}
+              onClick={() => setLogWorkOpen(true)}
+            >
+              <Icon icon={Plus} size="sm" />
+              Log work
+            </button>
+            <button
+              type="button"
+              id="create-invoice-btn"
+              data-testid="create-invoice-btn"
+              className={secondaryButton()}
+              disabled={savedPage.kpis.unbilledEntryCount === 0}
+              onClick={handleOpenCreateInvoice}
+            >
+              Create invoice
+            </button>
+            <button
+              type="button"
+              id="export-work-logs-csv-btn"
+              data-testid="export-work-logs-csv-btn"
+              className={secondaryButton()}
+              disabled={filteredWorkLogs.length === 0}
+              onClick={handleExportWorkLogsCsv}
+            >
+              Export work log CSV
+            </button>
+          </div>
+        </div>
+        <div className={filterBar()}>
+          <div className={fieldGroup()}>
+            <label className={fieldLabel()} htmlFor="work-log-filter-status">
+              Filter entries
+            </label>
+            <Select
+              id="work-log-filter-status"
+              data-testid="work-log-filter-status"
+              value={billedFilter}
+              onChange={(e) => {
+                const filter = oneOf(WORK_LOG_BILLED_FILTERS, e.target.value);
+                if (filter) {
+                  setBilledFilter(filter);
+                }
+              }}
+            >
+              <option value="all">All entries</option>
+              <option value="unbilled">Unbilled entries</option>
+              <option value="billed">Billed entries</option>
+            </Select>
+          </div>
+
+          <div className={fieldGroup()}>
+            <label className={fieldLabel()} htmlFor="work-log-search">
+              Search description or client
+            </label>
+            <input
+              id="work-log-search"
+              data-testid="work-log-search"
+              type="text"
+              className={textInputStyle()}
+              placeholder="Filter by keyword"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+          </div>
+
+          {renderClientFilter("work-log-filter-client", clientFilter, setClientFilter)}
+          <DateRangeFields
+            idPrefix="work-log-filter"
+            from={fromDate}
+            onFrom={setFromDate}
+            to={toDate}
+            onTo={setToDate}
+          />
+        </div>
+
+        {workLogSplit.totalCount === 0 ? (
+          <div className={emptyBox()}>
+            {workLogs.length === 0
+              ? "No work logged yet. Add your first billable entry with Log work."
+              : "No work log entries match these filters."}
+          </div>
+        ) : workLogSplit.hasOverflow ? (
+          <>
+            {renderWorkLogRows(workLogSplit.visible)}
+            <CollapsibleDrawer
+              title={`Show all ${workLogSplit.totalCount} work log entries`}
+              defaultOpen={false}
+            >
+              {renderWorkLogRows(workLogSplit.overflow)}
+            </CollapsibleDrawer>
+          </>
+        ) : (
+          renderWorkLogRows(workLogSplit.visible)
+        )}
+      </section>
     </div>
   );
 
@@ -1352,7 +1632,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           onChange={(e) => {
                             setEditInvoiceClientName(e.target.value);
                             if (editInvoiceErrors.clientName) {
-                              setEditInvoiceErrors((prev) => ({ ...prev, clientName: undefined }));
+                              setEditInvoiceErrors((prev) => ({
+                                ...prev,
+                                clientName: undefined,
+                              }));
                             }
                           }}
                         />
@@ -1377,7 +1660,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           onChange={(e) => {
                             setEditInvoiceVatRateText(e.target.value);
                             if (editInvoiceErrors.vatRate) {
-                              setEditInvoiceErrors((prev) => ({ ...prev, vatRate: undefined }));
+                              setEditInvoiceErrors((prev) => ({
+                                ...prev,
+                                vatRate: undefined,
+                              }));
                             }
                           }}
                         />
@@ -1400,7 +1686,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           onChange={(e) => {
                             setEditInvoiceNotes(e.target.value);
                             if (editInvoiceErrors.notes) {
-                              setEditInvoiceErrors((prev) => ({ ...prev, notes: undefined }));
+                              setEditInvoiceErrors((prev) => ({
+                                ...prev,
+                                notes: undefined,
+                              }));
                             }
                           }}
                         />
@@ -1985,7 +2274,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           aria-label="Invoicing sections"
           items={[
             { value: "work-log", label: "Work log" },
-            { value: "invoices", label: `Invoices (${savedPage.invoiceCount})` },
+            {
+              value: "invoices",
+              label: `Invoices (${savedPage.invoiceCount})`,
+            },
             { value: "settings", label: "Invoicing settings" },
           ]}
           value={activeTab}

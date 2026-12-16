@@ -37,6 +37,8 @@ interface MobileInvoicingCopy {
   META_SEPARATOR: string;
   markPaidTitle(invoiceNumber: string): string;
   restoreToDraftLabel(invoiceNumber: string): string;
+  editEntryLabel(description: string): string;
+  deleteEntryLabel(description: string): string;
   nextInvoiceFormatLine(nextInvoiceNumber: string): string;
   selectEntryLabel(description: string): string;
   createDraftInvoiceTitle(nextInvoiceNumber: string): string;
@@ -102,6 +104,10 @@ const MOBILE_ONLY = new Set([
   "WORK_LOG_FORM.deleteConfirmMessage",
   "WORK_LOG_FORM.deleteConfirmLabel",
   "DRAFT_INVOICE_FORM.open",
+  // The phone picks entries in its list, then opens the draft sheet; web picks them inside its
+  // Create invoice dialog (16 December 2026), so these words are the phone's own.
+  "WORK_LOG_LIST.select",
+  "DRAFT_INVOICE_FORM.subtitle",
   "DRAFT_INVOICE_FORM.issueDateInvalid",
   "DRAFT_INVOICE_FORM.noneSelected",
   "DRAFT_INVOICE_FORM.createdToast",
@@ -232,8 +238,9 @@ const webJsx = (pattern: RegExp) => expect(pattern.test(WEB)).toBe(true);
 describe("the mobile Invoices section and draft invoice say what web's say (S23 PR C)", () => {
   it("fills web's draft invoice JSX the same way", async () => {
     const copy = await load();
-    webJsx(/>\s*Create draft invoice \(\{nextInvoiceNumberPreview\}\)\s*</);
-    expect(copy.createDraftInvoiceTitle("INV-0005")).toBe("Create draft invoice (INV-0005)");
+    expect(copy.createDraftInvoiceTitle("INV-0005")).toBe(
+      webTemplate("Create invoice ", ["INV-0005"]),
+    );
     webJsx(
       /\{selectedUnbilledEntries\.length\} selected \(\{draftPreviewTotals\.totalHours\.toFixed\(2\)\}\{" "\} hrs\)/,
     );
@@ -246,8 +253,13 @@ describe("the mobile Invoices section and draft invoice say what web's say (S23 
     expect(copy.selectionFullLine(1200)).toBe(
       webTemplate("A draft invoice takes up to ", ["1,200"]),
     );
-    expect(copy.selectEntryLabel("Design review")).toBe(
-      webTemplate("Select ${entry.description} for draft invoice", ["Design review"]),
+    // The phone's own (see MOBILE_ONLY): web's picker names each box by the description.
+    expect(copy.selectEntryLabel("Design review")).toBe("Select Design review for draft invoice");
+    expect(copy.editEntryLabel("Design review")).toBe(
+      webTemplate("Edit ${entry.description}", ["Design review"]),
+    );
+    expect(copy.deleteEntryLabel("Design review")).toBe(
+      webTemplate("Delete ${entry.description}", ["Design review"]),
     );
   });
 
