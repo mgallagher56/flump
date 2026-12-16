@@ -305,6 +305,7 @@ const success = { success: true };
 const ADMIN_EMPTY_LISTS = new Map([
   ["/beta/admin/invites", "invites"],
   ["/beta/admin/feedback", "reports"],
+  ["/features/admin", "features"],
 ]);
 
 /**
