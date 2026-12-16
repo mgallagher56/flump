@@ -11,24 +11,44 @@ describe("isBankConnectionAllowed", () => {
     expect(isBankConnectionAllowed({}, "u")).toBe(true);
   });
 
-  it("allows only allowlisted user ids in production", () => {
-    const env = { NODE_ENV: "production", BANK_CONNECTIONS_ALLOWED_USER_IDS: "owner, other " };
-    expect(isBankConnectionAllowed(env, "owner")).toBe(true);
-    expect(isBankConnectionAllowed(env, "other")).toBe(true);
-    expect(isBankConnectionAllowed(env, "stranger")).toBe(false);
-    expect(isBankConnectionAllowed(env, undefined)).toBe(false);
+  it("refuses everyone in production before the bank launch gate, the allow-list included", () => {
+    const env = {
+      NODE_ENV: "production",
+      BANK_CONNECTIONS_ALLOWED_USER_IDS: "owner",
+    };
+    expect(isBankConnectionAllowed(env, "owner")).toBe(false);
+    expect(isBankConnectionAllowed({ ...env, BANK_CONNECTIONS_ENABLED: "true" }, "u")).toBe(false);
+    expect(isBankConnectionAllowed(env, "owner", false)).toBe(false);
+  });
+
+  it("allows only allowlisted user ids in production once the gate passes", () => {
+    const env = {
+      NODE_ENV: "production",
+      BANK_CONNECTIONS_ALLOWED_USER_IDS: "owner, other ",
+    };
+    expect(isBankConnectionAllowed(env, "owner", true)).toBe(true);
+    expect(isBankConnectionAllowed(env, "other", true)).toBe(true);
+    expect(isBankConnectionAllowed(env, "stranger", true)).toBe(false);
+    expect(isBankConnectionAllowed(env, undefined, true)).toBe(false);
   });
 
   it("lets the allowlist override an explicit off, and the flag open it to everyone", () => {
     expect(
       isBankConnectionAllowed(
-        { BANK_CONNECTIONS_ENABLED: "false", BANK_CONNECTIONS_ALLOWED_USER_IDS: "owner" },
+        {
+          BANK_CONNECTIONS_ENABLED: "false",
+          BANK_CONNECTIONS_ALLOWED_USER_IDS: "owner",
+        },
         "owner",
       ),
     ).toBe(true);
     expect(isBankConnectionAllowed({ BANK_CONNECTIONS_ENABLED: "false" }, "u")).toBe(false);
     expect(
-      isBankConnectionAllowed({ NODE_ENV: "production", BANK_CONNECTIONS_ENABLED: "true" }, "u"),
+      isBankConnectionAllowed(
+        { NODE_ENV: "production", BANK_CONNECTIONS_ENABLED: "true" },
+        "u",
+        true,
+      ),
     ).toBe(true);
   });
 
