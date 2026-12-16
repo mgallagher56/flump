@@ -28,7 +28,7 @@ export function isSidebarWidth(
 }
 
 /**
- * The window's own answer, from its width, its text size and the side safe areas of the window (the root safe
+ * The window's own answer, from its width, its text size and its side safe areas (the root safe
  * area provider). Read once, by the signed-in layout, which hands it down in `SidebarModeContext`:
  * the pages beside the sidebar get their own safe areas, with no left inset, so a page working it
  * out again could disagree at the edge.

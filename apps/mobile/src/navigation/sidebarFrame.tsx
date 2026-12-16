@@ -79,9 +79,10 @@ function SidebarNav({
 
 /**
  * The signed-in app's frame (tablet plan, piece 2). On a window wide enough, less its side safe
- * areas, for the sidebar at the text size in use and the pages beside it (`useSidebarWidth`) the sidebar sits to the left of the pages, and stays while
- * pages are pushed; the full-screen flows (onboarding, the check-in) hide it. Narrower, the pages
- * fill the window and the tabs draw their bar, as on a phone. The pages are always the same child
+ * areas, for the sidebar at the text size in use and the pages beside it (`useSidebarWidth`), the
+ * sidebar sits to the left of the pages, and stays while pages are pushed; the full-screen flows
+ * (onboarding, the check-in) hide it. Narrower, the pages fill the window and the tabs draw their
+ * bar, as on a phone. The pages are always the same child
  * here, so a turn or a Split View resize switches between the two with the current page kept.
  *
  * The pages sit in their own safe area provider: beside the sidebar the window's left safe area is

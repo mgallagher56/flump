@@ -1,6 +1,6 @@
-import { light } from "@flump/tokens/native";
+import { light, spacing } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { BackHandler, Dimensions } from "react-native";
+import { BackHandler, Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { isStyle, viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -33,7 +33,8 @@ const rowIds = () =>
 
 /** The sidebar column's drawn width. */
 function columnWidth() {
-  const style: unknown = screen.getByTestId("sidebar-column").props.style;
+  const style: unknown = screen.getByTestId("sidebar-column", { includeHiddenElements: true }).props
+    .style;
   return viewStyle(isStyle(style) ? style : null).width;
 }
 
@@ -65,16 +66,29 @@ describe("Sidebar", () => {
     expect(screen.getByTestId("sidebar-group-borrowing")).toHaveTextContent("Debt and borrowing");
   });
 
-  it("grows with the text size, so its names keep their room: 264 wide at the default size, 528 at 200%", async () => {
+  it("is 264 wide at the default text size", async () => {
     const spy = jest
       .spyOn(Dimensions, "get")
       .mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 });
     try {
       await sidebar(sidebarStates.defaultPages);
       expect(columnWidth()).toBe(264);
-      spy.mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 2 });
-      await sidebar(sidebarStates.defaultPages);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("grows with the text size, so its names keep their room: 528 wide at 200%, its menu beside it", async () => {
+    const spy = jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 2 });
+    try {
+      await sidebar({ ...sidebarStates.defaultPages, initiallyMenuOpen: true });
       expect(columnWidth()).toBe(528);
+      const place: unknown = screen.getByTestId("sidebar-menu-place").props.style;
+      expect(viewStyle(isStyle(place) ? place : null).paddingLeft).toBe(
+        528 + StyleSheet.hairlineWidth + spacing["3"],
+      );
     } finally {
       spy.mockRestore();
     }

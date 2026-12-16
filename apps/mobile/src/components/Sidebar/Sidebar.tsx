@@ -19,6 +19,7 @@ import type { IconName, MorePage } from "../../navigation/navItems";
 import { groupHolding } from "../../navigation/pageSwitches";
 import type { MoreEntry } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { FlumpLogo } from "../FlumpLogo/FlumpLogo";
 import { Icon } from "../Icon/Icon";
@@ -203,8 +204,8 @@ export function Sidebar({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useContext(SafeAreaInsetsContext);
   // As wide as its names need at the person's text size, so they never break inside a word.
-  const { fontScale } = useWindowDimensions();
-  const width = sidebarColumnWidth(fontScale);
+  // `useTextScale`: the window's text size in the app, the preview's in the gallery and tests.
+  const width = sidebarColumnWidth(useTextScale());
   const columnWidth = useMemo(() => ({ width }), [width]);
   const menuAreaPadding = useMemo(
     () => createMenuAreaPadding(theme, insets, width),
@@ -432,7 +433,11 @@ export function Sidebar({
           >
             {null}
           </Pressable>
-          <View pointerEvents="box-none" style={[styles.menuArea, menuAreaPadding]}>
+          <View
+            pointerEvents="box-none"
+            style={[styles.menuArea, menuAreaPadding]}
+            testID="sidebar-menu-place"
+          >
             <View
               accessibilityViewIsModal
               onAccessibilityEscape={dismiss}
