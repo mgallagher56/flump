@@ -6,7 +6,7 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
  * The sidebar's width, its left safe area aside (the approved mock-up, 11 December 2026): room for
- * "Savings and pension" beside its stamp and chevron, and on an iPad mini in portrait (744) still
+ * "Savings and retirement" beside its stamp and chevron, and on an iPad mini in portrait (744) still
  * leaves the page more than the 320 points a small phone has.
  */
 export const SIDEBAR_WIDTH = 264;

@@ -559,7 +559,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### home: Flump: finance without the fog
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
-- Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, take visitors from the hero's call to action to the four Start in minutes steps, where they try their own ballpark figures and see net worth, left over each month and breathing room (nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ, and open the interactive preview or sign in with an invite link.
+- Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and retirement, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, take visitors from the hero's call to action to the four Start in minutes steps, where they try their own ballpark figures and see net worth, left over each month and breathing room (nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ, and open the interactive preview or sign in with an invite link.
 
 | Section            | Component                                                             | Facts read | Figures |
 | ------------------ | --------------------------------------------------------------------- | ---------- | ------- |
@@ -604,7 +604,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### preview: Interactive preview | Flump
 
 - Route: `/preview` (auth: `public`, file: `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`)
-- Purpose: Let visitors explore five interactive sample previews (the Dashboard picture, the Monthly check-in, Breathing room, Savings and pension, and Debt and borrowing) worked out by the finance engine over static renter and homeowner sample households, with one household switch for all of them, a link from each to its area page, and a close that offers sign-in for people with an invite link.
+- Purpose: Let visitors explore five interactive sample previews (the Dashboard picture, the Monthly check-in, Breathing room, Savings and retirement, and Debt and borrowing) worked out by the finance engine over static renter and homeowner sample households, with one household switch for all of them, a link from each to its area page, and a close that offers sign-in for people with an invite link.
 
 | Section                   | Component                                                   | Facts read | Figures |
 | ------------------------- | ----------------------------------------------------------- | ---------- | ------- |

@@ -24,7 +24,7 @@ const TOP_LEVEL_KEYS: ReadonlySet<string> = new Set([
 
 /**
  * Top-level items inline on tablets: the default bottom bar's tabs that are top-level menu items
- * (Home, Budget, Pay). A default tab inside a group (Savings, in Savings and pension) does not pull
+ * (Home, Budget, Pay). A default tab inside a group (Savings, in Savings and retirement) does not pull
  * its group inline, nor mark the page inline, so the tablet drawer keeps it. The rest wait for
  * navWide. The person's own phone tabs do not change the tablet top bar.
  */

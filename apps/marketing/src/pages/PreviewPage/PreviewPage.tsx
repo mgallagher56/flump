@@ -106,7 +106,7 @@ const PreviewMoment: FC<PreviewMomentProps> = ({
 /**
  * The interactive preview (PR A; the approved preview prototype, 27 Nov 2026, OTHER-PAGES-PLAN
  * slice P2): the hero with still orbs (scene level S0, no script), then the moments, each a band
- * (Savings and pension and Debt and borrowing added 9 Dec 2026, so every area page's preview
+ * (Savings and retirement and Debt and borrowing added 9 Dec 2026, so every area page's preview
  * link lands on something), then the close with the getting started ticket. By the rules for previews: the frames
  * arrive once and then nothing moves near them, no counting and no chart drawing inside them, and
  * the bands stay solid. One household switch drives every frame. Strictly fed from
@@ -183,16 +183,16 @@ export const PreviewPage: FC = () => {
         </PreviewMoment>
         <PreviewMoment
           id="savings-pension"
-          link={{ to: "/features/savings-and-pension", label: "About savings and pension" }}
+          link={{ to: "/features/savings-and-pension", label: "About savings and retirement" }}
           text="See each savings account with its rate and an estimate of how it could grow, beside your pension pots."
-          title="Savings and pension"
+          title="Savings and retirement"
           tone="canvas"
         >
           <PreviewFrame
             household={household}
             id="preview-frame-savings-pension"
             onHouseholdChange={setHousehold}
-            title="Savings and pension"
+            title="Savings and retirement"
             titleAs="p"
           >
             <SavingsPensionPreview household={household} id="marketing-savings-pension-preview" />

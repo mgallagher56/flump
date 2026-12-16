@@ -23,7 +23,7 @@ const TITLES = [
   "Take-home pay",
   "Budget and breathing room",
   "Debt and borrowing",
-  "Savings and pension",
+  "Savings and retirement",
   "Accounts and net worth",
   "Where you stand, on one page",
 ];

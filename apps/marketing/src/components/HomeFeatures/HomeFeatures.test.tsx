@@ -153,7 +153,7 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
       "Accounts",
       "Budget",
       "Pay",
-      "Savings and pension",
+      "Savings and retirement",
       "Debt and borrowing",
       "Connect AI",
     ]);
@@ -175,7 +175,7 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     scrollRowTo(600);
     expect(currentDot()).toEqual(["Pay"]);
     expect(screen.getByRole("button", { name: "Previous: Budget" })).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Next: Savings and pension" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Savings and retirement" }));
     // From 600px, the fourth tile sits 300px further on.
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 900, behavior: "smooth" });
   });

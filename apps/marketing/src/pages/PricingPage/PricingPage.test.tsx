@@ -101,7 +101,7 @@ describe("PricingPage (D10 b)", () => {
     );
     expect(items.map((li) => li.textContent)).toEqual([...BETA_FEATURES]);
     expect(items[0]?.textContent).toBe(
-      "All five areas of the Flump app: accounts, budget, pay, savings and pension, and debt and borrowing",
+      "All five areas of the Flump app: accounts, budget, pay, savings and retirement, and debt and borrowing",
     );
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/CSV|auto-categorisation|FCA|real-time|trial|Pro\b|No credit card/i);

@@ -5,7 +5,7 @@ const noop = () => {};
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
 export const listRowStates = {
   page: { label: "Pension", icon: "coins", onPress: noop },
-  longLabel: { label: "Savings and pension", icon: "piggy-bank", onPress: noop },
+  longLabel: { label: "Savings and retirement", icon: "piggy-bank", onPress: noop },
   action: { label: "Sign out", icon: "log-out", onPress: noop, accessibilityRole: "button" },
   noIcon: { label: "This phone", onPress: noop },
   tile: {
