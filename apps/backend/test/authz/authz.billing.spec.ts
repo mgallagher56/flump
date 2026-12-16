@@ -15,6 +15,7 @@ import type { BillingStripeClient, BillingStripeEvent } from "../../src/billing/
 import { BankConnection } from "../../src/entities/bank-connection.entity";
 import { EntitlementGrant } from "../../src/entities/entitlement-grant.entity";
 import { FeatureStatesService } from "../../src/features/feature-states.service";
+import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
@@ -172,14 +173,15 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     });
   };
 
+  // null sends no Stripe-Signature header at all (undefined would take the default signature).
   const sendWebhook = (
     event: BillingStripeEvent,
-    signature: string | undefined = `t=1,v1=${randHex()}`,
+    signature: string | null = `t=1,v1=${randHex()}`,
   ) => {
     let req = request(h.app.getHttpServer())
       .post("/webhooks/stripe")
       .set("Content-Type", "application/json");
-    if (signature !== undefined) {
+    if (signature !== null) {
       req = req.set("stripe-signature", signature);
     }
     return req.send(JSON.stringify(event));
@@ -208,6 +210,8 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
 
   beforeEach(async () => {
     await truncateAll(h.dataSource);
+    // Tombstones were truncated: drop the guard's cached "erased" answers with them.
+    h.app.get(AccountDeletionService).clearErasedCache();
     await h.resetRateLimits();
     h.app.get(FeatureStatesService).forget();
     process.env.STRIPE_SECRET_KEY = testSecretKey;
@@ -326,7 +330,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       // Missing signature -> 400, nothing written
       const missingSig = await sendWebhook(
         { id: tok("evt"), type: "invoice.paid", data: {} },
-        undefined,
+        null,
       );
       expect(missingSig.status).toBe(400);
 
@@ -339,6 +343,13 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       });
       expect(badSig.status).toBe(400);
       verifyShouldFail = false;
+
+      // The Stripe customer POST /billing/checkout links to USER_A: refunds and erasure find the
+      // user through it (the fake charge carries no metadata).
+      await h.dataSource.query(
+        `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id") VALUES ($1, $2)`,
+        [USER_A, nextCusId],
+      );
 
       // Subscription grant via checkout.session.completed (re-fetches session & subscription)
       const evt1 = {
@@ -404,7 +415,9 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       ).toBe(false);
 
       // Erasure queues Stripe cleanup and blocks future webhook resurrection
-      const delRes = await h.call("delete", "/user-profile", h.tokens.a);
+      const delRes = await h.call("delete", "/user-profile", h.tokens.a, {
+        confirmation: "DELETE",
+      });
       expect(delRes.status).toBe(200);
       await h.app.get(StripeCleanup).run();
       expect(deletedCustomers).toContain(nextCusId);
@@ -616,7 +629,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         const rec = await h.call("post", "/tax-records", h.tokens.b, {
           type: "expense",
           source: "self-employed",
-          category: "software",
+          category: "office_costs",
           name: `Tool ${i + 1}`,
           amount: 10 + i,
           frequency: "one-off",
@@ -660,7 +673,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       const pastYearRec = await h.call("post", "/tax-records", h.tokens.b, {
         type: "expense",
         source: "self-employed",
-        category: "software",
+        category: "office_costs",
         name: "Past year tool",
         amount: 42,
         frequency: "one-off",

@@ -9,8 +9,8 @@ export const BILLING_ENV_VARS = [
   "STRIPE_PORTAL_CONFIG_ID",
 ] as const;
 
-export const STRIPE_SECRET_KEY_PATTERN = /^rk_(?:test|live)_\S+$/;
-export const STRIPE_WEBHOOK_SECRET_PATTERN = /^whsec_\S+$/;
+export const STRIPE_RESTRICTED_KEY_PATTERN = /^rk_(?:test|live)_\S+$/;
+export const STRIPE_WEBHOOK_SIGNING_KEY_PATTERN = /^whsec_\S+$/;
 export const STRIPE_PORTAL_CONFIG_ID_PATTERN = /^bpc_\S+$/;
 
 const DEV_WEB_ORIGIN = "http://localhost:5173";

@@ -394,7 +394,8 @@ describe("StripeWebhookService", () => {
   });
 
   it("returns 503 billing_unavailable when Stripe is missing or webhook secret is blank/unset", async () => {
-    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "   ");
+    // A blank value, built at run time like every sample secret (AGENTS.md section 15).
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", " ".repeat(3));
     const db = makeFakeDb();
     const service = new StripeWebhookService(db.dataSource, null);
     const err = await caught(
@@ -433,7 +434,8 @@ describe("StripeWebhookService", () => {
     await caught(service.handleWebhook("not-a-buffer", "t=1,v1=bad"), BadRequestException);
     expect(verify).not.toHaveBeenCalled();
 
-    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "  whsec_trimmed  ");
+    const signingKey = idOf("whsec");
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", `  ${signingKey}  `);
     const badSigErr = await caught(
       service.handleWebhook(Buffer.from("{}"), "t=1,v1=bad"),
       BadRequestException,
@@ -442,7 +444,7 @@ describe("StripeWebhookService", () => {
       code: "validation_failed",
       message: "Invalid webhook signature.",
     });
-    expect(verify).toHaveBeenCalledWith(Buffer.from("{}"), "t=1,v1=bad", "whsec_trimmed");
+    expect(verify).toHaveBeenCalledWith(Buffer.from("{}"), "t=1,v1=bad", signingKey);
     expect(db.events.size).toBe(0);
     expect(db.grants.size).toBe(0);
   });
