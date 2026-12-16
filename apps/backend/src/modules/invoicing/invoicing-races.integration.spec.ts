@@ -276,5 +276,27 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         winnerId === invoiceB ? [200] : [100, 100],
       );
     });
+
+    it("restoring a void invoice and a new invoice claiming its entry: one claim, the other gets a 409", async () => {
+      const e1 = await workLog("voided then contested");
+      const voided = await invoiceFor([e1], "Voided");
+      await service.voidInvoice(PERSON, voided);
+      // The void kept its entry in the uuid[] column, in real Postgres.
+      const kept: Array<{ voided_entry_ids: Array<string> }> = await ds.query(
+        "SELECT voided_entry_ids FROM invoices WHERE id = $1",
+        [voided],
+      );
+      expect(kept).toEqual([{ voided_entry_ids: [e1] }]);
+
+      const holder = await holdRows([e1]);
+      const requests: Array<Promise<string>> = [
+        invoiceFor([e1], "New"),
+        service.restoreInvoiceToDraft(PERSON, voided).then((view) => view.invoice.id),
+      ];
+      await waitForBlocked(2);
+      await release(holder);
+      const winnerId = oneWonOneRefused(await Promise.allSettled(requests));
+      expect(await linkedTo([e1])).toEqual([winnerId]);
+    });
   },
 );

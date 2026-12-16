@@ -644,7 +644,8 @@ export class InvoicingService {
       if (entries.length !== ids.length) {
         throw invoiceStateConflict(INVOICE_RESTORE_REFUSALS.entryDeleted);
       }
-      if (entries.some((entry) => entry.invoiceId !== null)) {
+      // An entry already linked back to this invoice (an agent undo of its delete) is not a clash.
+      if (entries.some((entry) => entry.invoiceId !== null && entry.invoiceId !== invoice.id)) {
         throw invoiceStateConflict(INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice);
       }
       for (const entry of entries) {
@@ -660,6 +661,7 @@ export class InvoicingService {
         invoice.vatRatePct === null ? null : Number(invoice.vatRatePct),
       );
       invoice.subtotal = totals.subtotal;
+      invoice.vatRatePct = totals.vatRatePct;
       invoice.vatAmount = totals.vatAmount;
       invoice.total = totals.total;
       invoice.voidedEntryIds = [];

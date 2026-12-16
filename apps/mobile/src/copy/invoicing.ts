@@ -296,7 +296,7 @@ export const INVOICE_ACTIONS = {
   deletedElsewhere: "This draft invoice was deleted on another device.",
   notDraftElsewhere: "This invoice is no longer a draft, so it cannot be edited.",
   voidConfirmMessage:
-    "It stays in your list as void, and its work entries become unbilled again. You can restore it to draft while those entries are not on another invoice.",
+    "It stays in your list as void, and its work entries become unbilled again. You can restore it to draft unless one of those entries is deleted or put on another invoice.",
   voidConfirmLabel: "Void invoice",
   deleteConfirmMessage:
     "The draft is removed, and its work entries become unbilled again. This cannot be undone.",
