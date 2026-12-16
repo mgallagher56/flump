@@ -252,11 +252,16 @@ export type IssueInvoiceRequest = z.infer<typeof IssueInvoiceRequest>;
 
 export const MarkInvoicePaidRequest = z.strictObject({
   paidDate: IsoDate,
+  /** Also add the invoice's subtotal to Self Assessment as self-employed income, in one step. */
+  addToSelfAssessment: z.boolean().optional(),
 });
 export type MarkInvoicePaidRequest = z.infer<typeof MarkInvoicePaidRequest>;
 
 export const VoidInvoiceRequest = z.strictObject({});
 export type VoidInvoiceRequest = z.infer<typeof VoidInvoiceRequest>;
+
+export const RestoreInvoiceToDraftRequest = z.strictObject({});
+export type RestoreInvoiceToDraftRequest = z.infer<typeof RestoreInvoiceToDraftRequest>;
 
 export const SyncInvoiceToTaxRequest = z.strictObject({});
 export type SyncInvoiceToTaxRequest = z.infer<typeof SyncInvoiceToTaxRequest>;

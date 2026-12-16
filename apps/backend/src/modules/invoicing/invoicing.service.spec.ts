@@ -14,10 +14,13 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { InvoicingController } from "./invoicing.controller";
-import { InvoicingService } from "./invoicing.service";
+import { INVOICE_RESTORE_REFUSALS, InvoicingService } from "./invoicing.service";
 
 const OWNER_A = ["user", "01HZX3Q9V7C2M8N4P6R0S5T1WA"].join("_");
 const OWNER_B = ["user", "01HZX3Q9V7C2M8N4P6R0S5T1WB"].join("_");
+/** The controller reads only `req.user.id`, so a request is that and nothing more. */
+const REQ_A = { user: { id: OWNER_A } } as never;
+const REQ_B = { user: { id: OWNER_B } } as never;
 const T0 = new Date("2026-11-21T10:00:00.000Z");
 const T1 = new Date("2026-11-21T11:00:00.000Z");
 
@@ -272,7 +275,7 @@ function createInMemoryHarness(planService: PlanService = allowAllPlanService())
 describe("InvoicingService & InvoicingController (E37 S1)", () => {
   it("returns default unsaved settings and updates settings with If-Match optimistic concurrency", async () => {
     const { controller } = createInMemoryHarness();
-    const req = { user: { id: OWNER_A } } as never;
+    const req = REQ_A;
 
     const initial = await controller.getSettings(req);
     expect(initial.settings).toEqual({
@@ -338,8 +341,8 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
 
   it("creates, filters, updates, and deletes work log entries and enforces If-Match 412", async () => {
     const { controller } = createInMemoryHarness();
-    const reqA = { user: { id: OWNER_A } } as never;
-    const reqB = { user: { id: OWNER_B } } as never;
+    const reqA = REQ_A;
+    const reqB = REQ_B;
 
     // Working: 7.5 hours x £65.00 = £487.50
     const created = await controller.createWorkLog(reqA, {
@@ -395,7 +398,7 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
 
   it("enforces invoice lifecycle, VAT calculation, work-log locking (409), and void unlinking", async () => {
     const { controller } = createInMemoryHarness();
-    const req = { user: { id: OWNER_A } } as never;
+    const req = REQ_A;
 
     const e1 = (
       await controller.createWorkLog(req, {
@@ -519,9 +522,152 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it("restores an issued or void invoice to draft, giving a void back the entries it released", async () => {
+    const { controller } = createInMemoryHarness();
+    const req = REQ_A;
+    const log = async (description: string) =>
+      (
+        await controller.createWorkLog(req, {
+          date: "2026-11-01",
+          description,
+          hoursWorked: 2,
+          hourlyRate: 50,
+        })
+      ).entry;
+    const e1 = await log("First task");
+    const e2 = await log("Second task");
+    const draft = (
+      await controller.createInvoice(req, {
+        workLogEntryIds: [e1.id, e2.id],
+        clientName: "Client X",
+        issueDate: "2026-11-15",
+      })
+    ).invoice;
+
+    // A draft has nothing to restore.
+    await expect(controller.restoreInvoiceToDraft(req, draft.id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+
+    // Issued -> draft keeps the number and the entries, and the draft can be edited again.
+    await controller.issueInvoice(req, draft.id);
+    const reopened = (await controller.restoreInvoiceToDraft(req, draft.id)).invoice;
+    expect(reopened.status).toBe("draft");
+    expect(reopened.invoiceNumber).toBe(draft.invoiceNumber);
+    expect(reopened.entries.map((e) => e.id).sort()).toEqual([e1.id, e2.id].sort());
+    expect(
+      (await controller.updateInvoice(req, draft.id, { clientName: "Client Y" })).invoice
+        .clientName,
+    ).toBe("Client Y");
+
+    // Void -> draft links back the entries the void released; totals by hand: 2 x (2 h x £50) = £200.
+    await controller.voidInvoice(req, draft.id);
+    const restored = (await controller.restoreInvoiceToDraft(req, draft.id)).invoice;
+    expect(restored.status).toBe("draft");
+    expect(restored.entries.map((e) => e.id).sort()).toEqual([e1.id, e2.id].sort());
+    expect(restored.subtotal).toBe(200);
+    expect(restored.total).toBe(200);
+    const unbilled = (await controller.listWorkLogs(req, { billed: "false" })).entries;
+    expect(unbilled).toEqual([]);
+
+    // An entry put on another invoice since the void blocks the restore, and nothing changes.
+    await controller.voidInvoice(req, draft.id);
+    const other = (
+      await controller.createInvoice(req, {
+        workLogEntryIds: [e2.id],
+        clientName: "Client Z",
+        issueDate: "2026-11-20",
+      })
+    ).invoice;
+    await expect(controller.restoreInvoiceToDraft(req, draft.id)).rejects.toThrow(
+      INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice,
+    );
+    expect((await controller.getInvoice(req, draft.id)).invoice.status).toBe("void");
+    expect((await controller.getInvoice(req, other.id)).invoice.entries.map((e) => e.id)).toEqual([
+      e2.id,
+    ]);
+
+    // A paid invoice is never restored.
+    await controller.issueInvoice(req, other.id);
+    await controller.markInvoicePaid(req, other.id, { paidDate: "2026-11-21" });
+    await expect(controller.restoreInvoiceToDraft(req, other.id)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+  });
+
+  it("refuses to restore a void that kept no entries, as voids made before they were kept", async () => {
+    const { controller, invoiceRows } = createInMemoryHarness();
+    const req = REQ_A;
+    const entry = (
+      await controller.createWorkLog(req, {
+        date: "2026-11-01",
+        description: "Task",
+        hoursWorked: 1,
+        hourlyRate: 50,
+      })
+    ).entry;
+    const draft = (
+      await controller.createInvoice(req, {
+        workLogEntryIds: [entry.id],
+        clientName: "Client X",
+        issueDate: "2026-11-15",
+      })
+    ).invoice;
+    await controller.voidInvoice(req, draft.id);
+    const row = invoiceRows.find((r) => r.id === draft.id);
+    if (!row) {
+      throw new Error("invoice row missing");
+    }
+    row.voidedEntryIds = [];
+    await expect(controller.restoreInvoiceToDraft(req, draft.id)).rejects.toThrow(
+      INVOICE_RESTORE_REFUSALS.nothingKept,
+    );
+  });
+
+  it("marks paid and adds to Self Assessment in one step when asked", async () => {
+    const { controller, taxRecordRows } = createInMemoryHarness();
+    const req = REQ_A;
+    const entry = (
+      await controller.createWorkLog(req, {
+        date: "2026-11-01",
+        description: "Task",
+        hoursWorked: 4,
+        hourlyRate: 50,
+      })
+    ).entry;
+    const make = async () => {
+      const draft = (
+        await controller.createInvoice(req, {
+          workLogEntryIds: [entry.id],
+          clientName: "Client X",
+          issueDate: "2026-11-15",
+        })
+      ).invoice;
+      await controller.issueInvoice(req, draft.id);
+      return draft;
+    };
+
+    const first = await make();
+    const paid = (
+      await controller.markInvoicePaid(req, first.id, {
+        paidDate: "2026-11-21",
+        addToSelfAssessment: true,
+      })
+    ).invoice;
+    expect(paid.status).toBe("paid");
+    expect(paid.taxRecordId).toBeTruthy();
+    expect(taxRecordRows).toHaveLength(1);
+    // By hand: 4 h x £50 = £200, dated the day it was paid.
+    expect(taxRecordRows[0]).toMatchObject({
+      id: paid.taxRecordId,
+      amount: 200,
+      date: "2026-11-21",
+    });
+  });
+
   it("allows deleting a draft invoice and unlinks its work log entries", async () => {
     const { controller } = createInMemoryHarness();
-    const req = { user: { id: OWNER_A } } as never;
+    const req = REQ_A;
 
     const entry = (
       await controller.createWorkLog(req, {
@@ -552,8 +698,8 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
 
   it("syncInvoiceToTax creates a single Self Assessment income row using subtotal (ex-VAT), enforces paid status and If-Match, and is idempotent", async () => {
     const { controller, taxRecordRows } = createInMemoryHarness();
-    const req = { user: { id: OWNER_A } } as never;
-    const otherReq = { user: { id: OWNER_B } } as never;
+    const req = REQ_A;
+    const otherReq = REQ_B;
 
     const entry = (
       await controller.createWorkLog(req, {

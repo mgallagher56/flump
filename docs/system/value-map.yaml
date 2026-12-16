@@ -2466,7 +2466,7 @@ facts:
     area: tax
     source_of_truth:
       {
-        ref: "invoices.invoice_number, status, client_name, client_email, client_address, issue_date, due_date, paid_date, vat_rate_pct, notes, tax_record_id",
+        ref: "invoices.invoice_number, status, client_name, client_email, client_address, issue_date, due_date, paid_date, vat_rate_pct, notes, tax_record_id, voided_entry_ids",
         path: apps/backend/src/entities/invoice.entity.ts,
       }
     other_stores:

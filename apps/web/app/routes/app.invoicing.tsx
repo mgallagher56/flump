@@ -13,6 +13,7 @@ import {
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
 } from "@flump/api-contract";
+import { INVOICE_RESTORE_REFUSALS } from "@flump/finance-engine/invoicing";
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 import { data, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
@@ -98,6 +99,17 @@ export const loader = async (args: LoaderFunctionArgs) => {
     mtdPosition,
   };
 };
+
+const RESTORE_REFUSAL_LINES: ReadonlyArray<string> = Object.values(INVOICE_RESTORE_REFUSALS);
+
+/**
+ * A restore to draft is refused for a reason the person can act on (an entry deleted or now on
+ * another invoice), so its line is shown as the backend wrote it. Only the engine's known lines
+ * pass: any other server text still gets the general refusal line.
+ */
+function restoreRefusal(detail: string | undefined): string | undefined {
+  return detail !== undefined && RESTORE_REFUSAL_LINES.includes(detail) ? detail : undefined;
+}
 
 /** A request schema: its `parse` checks the payload and returns the typed request. */
 interface PayloadSchema<T> {
@@ -231,6 +243,16 @@ export const action = async (args: ActionFunctionArgs) => {
         });
         return { ok: true as const, invoice: result.invoice };
       }
+      case "restore-invoice": {
+        const result = await backendFetch(`/invoices/${encodeURIComponent(id)}/restore-draft`, {
+          schema: InvoiceResponse,
+          accessToken: token,
+          method: "POST",
+          body: {},
+          ifMatch: ifMatchFromForm(formData),
+        });
+        return { ok: true as const, invoice: result.invoice };
+      }
       case "sync-invoice-to-tax": {
         const result = await backendFetch(`/invoices/${encodeURIComponent(id)}/sync-to-tax`, {
           schema: InvoiceResponse,
@@ -252,7 +274,10 @@ export const action = async (args: ActionFunctionArgs) => {
     }
     if (error instanceof BackendError && (error.status === 409 || error.status === 400)) {
       return data(
-        { success: false as const, error: INVOICING_REFUSAL_MESSAGE },
+        {
+          success: false as const,
+          error: restoreRefusal(error.detail) ?? INVOICING_REFUSAL_MESSAGE,
+        },
         { status: error.status },
       );
     }
@@ -324,6 +349,7 @@ export default function InvoicingRoute(): ReactElement {
         submitAction("mark-invoice-paid", { id, payload, ifMatch })
       }
       onVoidInvoice={(id, ifMatch) => submitAction("void-invoice", { id, ifMatch })}
+      onRestoreInvoice={(id, ifMatch) => submitAction("restore-invoice", { id, ifMatch })}
       onSyncInvoiceToTax={(id, ifMatch) => submitAction("sync-invoice-to-tax", { id, ifMatch })}
       onUpdateSettings={(payload, ifMatch) => submitAction("update-settings", { payload, ifMatch })}
     />

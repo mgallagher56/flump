@@ -2257,7 +2257,7 @@ Read by:
 
 - Id: `invoices` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
-- Source of truth: `invoices.invoice_number, status, client_name, client_email, client_address, issue_date, due_date, paid_date, vat_rate_pct, notes, tax_record_id` in `apps/backend/src/entities/invoice.entity.ts`
+- Source of truth: `invoices.invoice_number, status, client_name, client_email, client_address, issue_date, due_date, paid_date, vat_rate_pct, notes, tax_record_id, voided_entry_ids` in `apps/backend/src/entities/invoice.entity.ts`
 - Note: E37 S1 + section 10 (D2 b): vat_rate_pct is typed by the user and never defaulted or suggested; vat_amount is stored with status derived.
 
 Other stores:

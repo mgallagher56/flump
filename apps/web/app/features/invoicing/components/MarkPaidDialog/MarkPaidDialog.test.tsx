@@ -90,9 +90,23 @@ describe("MarkPaidDialog", () => {
     const { dialog, field, onConfirm, onCancel } = renderDialog();
     fireEvent.change(field, { target: { value: "2026-03-30" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
-    expect(onConfirm).toHaveBeenCalledWith("2026-03-30");
+    expect(onConfirm).toHaveBeenCalledWith("2026-03-30", true);
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds to Self Assessment by default, and sends false once unticked", () => {
+    const { dialog, onConfirm } = renderDialog();
+    const box = within(dialog).getByRole("checkbox", { name: "Add to Self Assessment" });
+    expect(box).toHaveProperty("checked", true);
+    expect(
+      within(dialog).getByText(
+        "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(box);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    expect(onConfirm).toHaveBeenCalledWith("2026-04-10", false);
   });
 
   it("renders nothing while closed", () => {

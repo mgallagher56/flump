@@ -47,7 +47,22 @@ describe("MarkPaidForm", () => {
     const onConfirm = jest.fn();
     await renderForm({ ...markPaidFormStates.today, onConfirm });
     await userEvent.setup().press(screen.getByTestId("mark-paid-form-submit"));
-    expect(onConfirm).toHaveBeenCalledWith("2026-11-21");
+    expect(onConfirm).toHaveBeenCalledWith("2026-11-21", true);
+  });
+
+  it("adds to Self Assessment by default, with web's words, and sends false once switched off", async () => {
+    const onConfirm = jest.fn();
+    await renderForm({ ...markPaidFormStates.today, onConfirm });
+    const toggle = screen.getByRole("switch", { name: "Add to Self Assessment" });
+    expect(toggle).toBeChecked();
+    expect(
+      screen.getByText(
+        "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
+      ),
+    ).toBeOnTheScreen();
+    await userEvent.setup().press(toggle);
+    await userEvent.setup().press(screen.getByTestId("mark-paid-form-submit"));
+    expect(onConfirm).toHaveBeenCalledWith("2026-11-21", false);
   });
 
   it("refuses a date before the issue date, naming it, and sends nothing", async () => {
@@ -100,7 +115,7 @@ describe("MarkPaidForm", () => {
       "It will count as paid in the 2026/27 tax year.",
     );
     await user.press(screen.getByTestId("mark-paid-form-submit"));
-    expect(onConfirm).toHaveBeenCalledWith("2026-11-06");
+    expect(onConfirm).toHaveBeenCalledWith("2026-11-06", true);
   });
 
   it("cancels without sending", async () => {

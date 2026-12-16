@@ -36,6 +36,7 @@ interface MobileInvoicingCopy {
   INVOICE_PDF: Record<string, string>;
   META_SEPARATOR: string;
   markPaidTitle(invoiceNumber: string): string;
+  restoreToDraftLabel(invoiceNumber: string): string;
   nextInvoiceFormatLine(nextInvoiceNumber: string): string;
   selectEntryLabel(description: string): string;
   createDraftInvoiceTitle(nextInvoiceNumber: string): string;
@@ -373,10 +374,20 @@ describe("the mobile Mark as paid sheet says what web's dialog says (S23 follow-
       message: "This cannot be undone, and the paid date cannot be changed afterwards.",
       confirm: "Mark as paid",
       cancel: "Cancel",
+      addToSelfAssessmentLabel: "Add to Self Assessment",
+      addToSelfAssessmentHint:
+        "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
     });
     for (const words of Object.values(copy.MARK_PAID_FORM)) {
       expect(webSays(words)).toBe(true);
     }
+  });
+
+  it("names the restore to draft icon button as web does", async () => {
+    const copy = await load();
+    expect(copy.restoreToDraftLabel("INV-0001")).toBe(
+      webTemplate("Restore ${invoice.invoiceNumber} to draft", ["INV-0001"]),
+    );
   });
 
   it("fills web's dialog title the same way", async () => {

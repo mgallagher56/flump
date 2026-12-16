@@ -10,6 +10,7 @@ import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/a
 import {
   buildInvoicesCsvExport,
   buildWorkLogsCsvExport,
+  INVOICE_RESTORE_REFUSALS,
   INVOICING_FIELD_MESSAGES,
   selectInvoicingPage,
 } from "@flump/finance-engine/invoicing";
@@ -955,15 +956,16 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
      * - INV-0004 void: voiding unlinks the entries, so 0 items and 0.00 hrs, with the stored
      *   subtotal £500 and total £500
      * Actions (web's InvoicingWorkspace): draft Edit draft, Issue invoice, Void invoice, Delete
-     * draft; issued Mark as paid, Void invoice; paid Add to Self Assessment; void none; each card
-     * also offers Share as PDF (S23 follow-ups ruling 3).
+     * draft; issued Mark as paid, Void invoice; paid Add to Self Assessment; void none; issued and
+     * void also offer restore to draft (an icon beside the status); each card also offers Share as
+     * PDF (S23 follow-ups ruling 3).
      */
     const page = selectInvoicingPage(SETTINGS, WORK_LOGS, INVOICES, TODAY_ISO);
     expect(page.invoices.map((c) => c.actions.actions)).toEqual([
       ["edit-draft", "issue", "void", "delete-draft", "print"],
-      ["mark-paid", "void", "print"],
+      ["mark-paid", "void", "restore-draft", "print"],
       ["sync-to-tax", "print"],
-      ["print"],
+      ["restore-draft", "print"],
     ]);
 
     await renderInvoicing(fakeApi(routesFor()));
@@ -1015,8 +1017,9 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(voided.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
     expect(voided.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
     expect(voided.getByLabelText("Total, £500")).toBeOnTheScreen();
-    // Only Share as PDF, which writes nothing to the account.
-    expect(voided.getAllByRole("button")).toHaveLength(1);
+    // Restore to draft beside the status, and Share as PDF, which writes nothing to the account.
+    expect(voided.getAllByRole("button")).toHaveLength(2);
+    expect(voided.getByLabelText("Restore INV-0004 to draft")).toBeOnTheScreen();
 
     // Share as PDF replaces the website print link (S23 follow-ups ruling 3).
     for (const id of [DRAFT, ISSUED, PAID, VOID]) {
@@ -1244,7 +1247,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
       {
         method: "POST",
         path: `/invoices/${ISSUED.id}/mark-paid`,
-        body: { paidDate: "2026-11-06" },
+        body: { paidDate: "2026-11-06", addToSelfAssessment: true },
         ifMatch: `"${ISSUED.updatedAt}"`,
       },
     ]);
@@ -1313,6 +1316,45 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(screen.getByText("Invoice voided")).toBeOnTheScreen();
     expect(reads("/work-logs")).toBeGreaterThan(before.logs);
     expect(reads("/invoicing/settings")).toBeGreaterThan(before.settings);
+  });
+
+  it("restore to draft sends at once with If-Match, and a refusal with a known reason shows that reason", async () => {
+    let refuse = true;
+    const live = liveInvoices();
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": live.get,
+          [`POST /invoices/${VOID.id}/restore-draft`]: () => {
+            if (refuse) {
+              refuse = false;
+              return fail(
+                "client",
+                409,
+                "conflict",
+                INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice,
+              );
+            }
+            return live.set(VOID.id, { status: "draft", updatedAt: "2026-11-21T12:00:00.000Z" });
+          },
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    await openInvoices();
+
+    await user().press(screen.getByLabelText(`Restore ${VOID.invoiceNumber} to draft`));
+    await settle();
+    expect(screen.getByText(INVOICE_RESTORE_REFUSALS.entryOnAnotherInvoice)).toBeOnTheScreen();
+
+    await user().press(screen.getByLabelText(`Restore ${VOID.invoiceNumber} to draft`));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "POST").at(-1)).toMatchObject({
+      path: `/invoices/${VOID.id}/restore-draft`,
+      body: {},
+      ifMatch: `"${VOID.updatedAt}"`,
+    });
+    expect(screen.getByText("Invoice restored to draft")).toBeOnTheScreen();
   });
 
   it("Issue invoice sends at once with If-Match, and a 409 shows the plain refusal line and reads again", async () => {

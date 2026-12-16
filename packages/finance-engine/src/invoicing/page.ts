@@ -356,6 +356,7 @@ export type InvoiceActionKind =
   | "delete-draft"
   | "sync-to-tax"
   | "view-self-assessment"
+  | "restore-draft"
   | "print";
 
 export interface InvoiceCardActions {
@@ -365,6 +366,8 @@ export interface InvoiceCardActions {
   canMarkPaid: boolean;
   canVoid: boolean;
   canDeleteDraft: boolean;
+  /** Issued or void: an undo button puts it back to draft. */
+  canRestoreDraft: boolean;
   canSyncToTax: boolean;
   isSyncedToTax: boolean;
   canPrint: boolean;
@@ -381,10 +384,13 @@ export function invoiceCardActions(
   const canSyncToTax = isPaid && !invoice.taxRecordId;
 
   const actions: Array<InvoiceActionKind> = [];
+  const isVoid = invoice.status === "void";
   if (isDraft) {
     actions.push("edit-draft", "issue", "void", "delete-draft");
   } else if (isIssued) {
-    actions.push("mark-paid", "void");
+    actions.push("mark-paid", "void", "restore-draft");
+  } else if (isVoid) {
+    actions.push("restore-draft");
   } else if (isPaid) {
     actions.push(isSyncedToTax ? "view-self-assessment" : "sync-to-tax");
   }
@@ -397,6 +403,7 @@ export function invoiceCardActions(
     canMarkPaid: isIssued,
     canVoid: isDraft || isIssued,
     canDeleteDraft: isDraft,
+    canRestoreDraft: isIssued || isVoid,
     canSyncToTax,
     isSyncedToTax,
     canPrint: true,
@@ -1169,3 +1176,13 @@ export function selectInvoicingPage<
     invoices: invoiceCards,
   };
 }
+
+/** Why a void cannot be put back to draft; the server refuses with these words and the apps show them as they are. */
+export const INVOICE_RESTORE_REFUSALS = {
+  nothingKept:
+    "This invoice was voided before Flump kept its work entries, so it cannot be restored. Create a new draft from the entries instead.",
+  entryDeleted:
+    "A work entry from this invoice has been deleted since it was voided, so it cannot be restored.",
+  entryOnAnotherInvoice:
+    "A work entry from this invoice is now on another invoice. Take it off that invoice, then restore this one.",
+} as const;

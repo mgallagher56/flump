@@ -12,6 +12,16 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["2"],
     },
     title: { flexShrink: 1 },
+    /** The status badge with the restore to draft icon beside it. */
+    statusGroup: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
+    /** The icon alone, in a touch target as tall as a large control. */
+    restore: {
+      alignItems: "center",
+      justifyContent: "center",
+      minWidth: theme.sizes["control.lg"],
+      minHeight: theme.sizes["control.lg"],
+      borderRadius: theme.radii.full,
+    },
     totals: { gap: theme.spacing["2"] },
     /** Label and figure on one line, wrapping under each other at large text. */
     totalRow: {

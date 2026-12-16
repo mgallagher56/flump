@@ -61,6 +61,7 @@ describe("InvoiceCard", () => {
     await userEvent.setup().press(screen.getByLabelText("Void invoice INV-0002"));
     expect(onMarkPaid).toHaveBeenCalledWith(expect.objectContaining({ invoiceNumber: "INV-0002" }));
     expect(onVoid).toHaveBeenCalledWith(expect.objectContaining({ invoiceNumber: "INV-0002" }));
+    expect(screen.getByLabelText("Restore INV-0002 to draft")).toBeOnTheScreen();
   });
 
   it("a paid invoice offers Add to Self Assessment with web's helper sentence, and the meta line ends with Paid", async () => {
@@ -90,14 +91,19 @@ describe("InvoiceCard", () => {
     expect(onViewSelfAssessment).toHaveBeenCalledTimes(1);
   });
 
-  it("a void invoice shows 0 items and its stored figures, with no write action", async () => {
-    await renderCard(invoiceCardStates.void);
+  it("a void invoice shows 0 items and its stored figures, with only restore to draft as a write", async () => {
+    const onRestoreDraft = jest.fn();
+    await renderCard({ ...invoiceCardStates.void, onRestoreDraft });
     expect(screen.getByText("Void")).toBeOnTheScreen();
     expect(screen.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
     expect(screen.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
     expect(screen.getByLabelText("Total, £500")).toBeOnTheScreen();
-    // Share as PDF is the only button left: it writes nothing to the account.
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    // The undo icon beside the status, and Share as PDF, which writes nothing to the account.
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    await userEvent.setup().press(screen.getByLabelText("Restore INV-0005 to draft"));
+    expect(onRestoreDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ invoiceNumber: "INV-0005" }),
+    );
     expect(screen.getByLabelText("Share as PDF INV-0005")).toBeOnTheScreen();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });

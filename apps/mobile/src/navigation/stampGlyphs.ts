@@ -42,6 +42,7 @@ import {
   plus,
   poundSterling,
   receipt,
+  rotateCcw,
   scale,
   settings,
   shieldCheck,
@@ -102,4 +103,5 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   "user-round": userRound,
   receipt,
   "calendar-check": calendarCheck,
+  "rotate-ccw": rotateCcw,
 };

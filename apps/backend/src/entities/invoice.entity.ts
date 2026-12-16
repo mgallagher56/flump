@@ -103,6 +103,14 @@ export class Invoice {
   @Column({ name: "issued_at", type: "timestamptz", nullable: true })
   issuedAt: Date | null;
 
+  /**
+   * The work log entries a void released (their ids), kept so the void can be undone: restoring
+   * to draft puts them back. Empty for any other status, and for voids made before this was kept
+   * (InvoiceVoidedEntries1797460000000).
+   */
+  @Column("uuid", { name: "voided_entry_ids", array: true, default: () => "'{}'" })
+  voidedEntryIds: Array<string>;
+
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 

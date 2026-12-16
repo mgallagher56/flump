@@ -254,6 +254,23 @@ export class InvoicingController {
     return { invoice: view.invoice };
   }
 
+  @Post("invoices/:id/restore-draft")
+  @HttpCode(200)
+  async restoreInvoiceToDraft(
+    @Req() req: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Headers("if-match") ifMatch?: string,
+    @Res({ passthrough: true }) res?: Response,
+  ): Promise<InvoiceResponse> {
+    const view = await this.invoicingService.restoreInvoiceToDraft(
+      req.user.id,
+      id,
+      expectedVersion(ifMatch),
+    );
+    setEtag(res, view.updatedAt);
+    return { invoice: view.invoice };
+  }
+
   @Post("invoices/:id/sync-to-tax")
   @HttpCode(200)
   async syncInvoiceToTax(
