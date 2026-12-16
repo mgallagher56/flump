@@ -14,6 +14,8 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import {
   hoursText,
+  deleteEntryLabel,
+  editEntryLabel,
   selectEntryLabel,
   showAllWorkLogEntries,
   WORK_LOG_FILTER_OPTIONS,
@@ -21,7 +23,6 @@ import {
 } from "../../copy/invoicing";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { FormField } from "../FormField/FormField";
@@ -200,23 +201,25 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
                   onPress={() => onToggleSelect(entry)}
                 />
               ) : null}
-              <Button
-                label={WORK_LOG_LIST.edit}
-                accessibilityLabel={`${WORK_LOG_LIST.edit} ${entry.description}`}
-                variant="secondary"
-                size="sm"
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={editEntryLabel(entry.description)}
+                style={styles.iconAction}
                 testID={`${testID}-edit-${entry.id}`}
                 onPress={() => onEdit(entry)}
-              />
+              >
+                <Icon name="pencil" size="sm" color="primary" />
+              </Pressable>
               {onDelete && !waiting ? (
-                <Button
-                  label={WORK_LOG_LIST.delete}
-                  accessibilityLabel={`${WORK_LOG_LIST.delete} ${entry.description}`}
-                  variant="secondary"
-                  size="sm"
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={deleteEntryLabel(entry.description)}
+                  style={styles.iconAction}
                   testID={`${testID}-delete-${entry.id}`}
                   onPress={() => onDelete(entry)}
-                />
+                >
+                  <Icon name="trash-2" size="sm" color="primary" />
+                </Pressable>
               ) : null}
             </View>
           )}

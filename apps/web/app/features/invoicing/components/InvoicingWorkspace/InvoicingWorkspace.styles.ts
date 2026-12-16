@@ -247,7 +247,7 @@ export const filterBar = cva({
     display: "flex",
     flexWrap: "wrap",
     alignItems: "flex-end",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     gap: "3",
     p: "3",
     borderRadius: "lg",
@@ -461,5 +461,61 @@ export const printTotalRow = cva({
     gap: "4",
     fontSize: "sm",
     color: "text.primary",
+  },
+});
+
+/** The buttons at the head of a section: they wrap under the title on a narrow screen. */
+export const sectionActions = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: "2",
+  },
+});
+
+/** A form inside a dialog: its parts one under another. */
+export const dialogForm = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4",
+  },
+});
+
+/** Create invoice's "Work to bill": the filters, Select all shown and the entries to pick. */
+export const pickerToolbar = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "3",
+    minWidth: "0",
+    borderWidth: "0",
+    p: "0",
+    m: "0",
+  },
+});
+
+/** The unbilled entries to pick, one per row with a line between, scrolling past ten or so. */
+export const pickerList = cva({
+  base: {
+    listStyle: "none",
+    m: "0",
+    p: "0",
+    maxHeight: "22rem",
+    overflowY: "auto",
+    borderRadius: "lg",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "border.subtle",
+    "& > li": {
+      px: "3",
+      py: "1",
+    },
+    "& > li + li": {
+      borderTopWidth: "1px",
+      borderTopStyle: "solid",
+      borderTopColor: "border.subtle",
+    },
   },
 });

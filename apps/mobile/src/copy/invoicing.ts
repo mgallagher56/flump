@@ -122,14 +122,15 @@ export const WORK_LOG_LIST = {
   filterLabel: "Filter entries",
   searchLabel: "Search description or client",
   searchHint: "Filter by keyword",
-  empty: "No work log entries match this view. Add a billable entry above to get started.",
+  empty: "No work log entries match these filters.",
   billed: "Billed",
   unbilled: "Unbilled",
   lockedOnInvoice: "Locked on invoice",
-  edit: "Edit",
-  delete: "Delete",
   notSet: "Not set",
-  /** Web's select column heading, shown beside each unbilled row's checkbox. */
+  /**
+   * Mobile only: beside each unbilled row's checkbox. Web picks the entries inside its Create
+   * invoice dialog; the phone still picks them in the list, then opens the draft invoice sheet.
+   */
   select: "Select",
   dateHeading: "Date",
   clientHeading: "Client",
@@ -147,10 +148,15 @@ export const WORK_LOG_FILTER_OPTIONS = [
 export const showAllWorkLogEntries = (totalCount: number) =>
   `Show all ${totalCount} work log entries`;
 
-/** Web's checkbox label for one unbilled row. */
+/** Mobile only: the checkbox label for one unbilled row in the phone's list (see `select`). */
 export const selectEntryLabel = (description: string) => `Select ${description} for draft invoice`;
 
+/** The icon buttons on one unbilled row: web's accessible names. */
+export const editEntryLabel = (description: string) => `Edit ${description}`;
+export const deleteEntryLabel = (description: string) => `Delete ${description}`;
+
 export const DRAFT_INVOICE_FORM = {
+  /** Mobile only: the phone picks entries in the list above the sheet (web picks in its dialog). */
   subtitle: "Select unbilled work log entries above and enter the client details for this invoice.",
   clientNameLabel: "Client name",
   clientNameHint: "Client company name",
@@ -167,7 +173,7 @@ export const DRAFT_INVOICE_FORM = {
   vatNumber: "VAT number",
   total: "Total",
   notSet: "Not set",
-  submit: "Create draft invoice from selected",
+  submit: "Create draft invoice",
   cancel: "Cancel",
   /** Mobile only: opens the draft invoice sheet with the selected entries. */
   open: "Enter client details",
@@ -183,7 +189,7 @@ export const DRAFT_INVOICE_FORM = {
 } as const;
 
 export const createDraftInvoiceTitle = (nextInvoiceNumber: string) =>
-  `Create draft invoice (${nextInvoiceNumber})`;
+  `Create invoice ${nextInvoiceNumber}`;
 export const selectedEntriesLabel = (count: number, formattedHours: string) =>
   `${count} selected (${formattedHours} hrs)`;
 export const vatRateLabel = (vatRatePct: number) => `VAT (${vatRatePct}%)`;

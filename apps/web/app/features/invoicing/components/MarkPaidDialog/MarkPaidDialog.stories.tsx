@@ -27,7 +27,7 @@ export const Default: Story = {
       within(dialog).getByText("It will count as paid in the 2026/27 tax year."),
     ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
-    await expect(args.onConfirm).toHaveBeenCalledWith("2026-11-21");
+    await expect(args.onConfirm).toHaveBeenCalledWith("2026-11-21", true);
   },
 };
 

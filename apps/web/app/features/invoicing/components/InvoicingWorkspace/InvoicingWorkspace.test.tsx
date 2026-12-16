@@ -1,6 +1,6 @@
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
 import { INVOICING_FIELD_MESSAGES as LINES } from "@flump/finance-engine/invoicing";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
@@ -148,13 +148,21 @@ function expectFieldLine(control: HTMLElement, message: string) {
 /** The numbered entry's description in the 201-entry selection test ("Entry 007"). */
 const entryName = (i: number) => `Entry ${String(i).padStart(3, "0")}`;
 
-/** Searches for the numbered entry alone (one row draws, so 200 ticks stay quick) and finds its box. */
-const selectBox = (i: number): HTMLElement => {
-  fireEvent.change(screen.getByLabelText("Search description or client"), {
-    target: { value: entryName(i) },
-  });
-  return screen.getByLabelText(`Select ${entryName(i)} for draft invoice`);
-};
+/** The numbered entry's box in Create invoice's list of work to bill. */
+const selectBox = (i: number): HTMLElement => screen.getByLabelText(entryName(i));
+
+/** The last two characters of each work log row's id, in the order drawn. */
+const rows = () =>
+  [...document.querySelectorAll('[data-testid^="work-log-row-"]')].map((row) =>
+    row.getAttribute("data-testid")?.slice(-2),
+  );
+
+/** Opens the Log work dialog from the button above the work log. */
+const openLogWork = () => fireEvent.click(screen.getByRole("button", { name: "Log work" }));
+
+/** Opens the Create invoice dialog from the button above the work log. */
+const openCreateInvoice = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Create invoice" }));
 
 const renderForSettings = () => {
   const onUpdateSettings = vi.fn();
@@ -182,7 +190,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     vi.useRealTimers();
   });
 
-  it("opened from Home's Log work, starts on the Work log with the description focused", () => {
+  it("opened from Home's Log work, opens Log work with the description focused", async () => {
     render(
       <InvoicingWorkspace
         settings={settingsFixture}
@@ -194,7 +202,10 @@ describe("InvoicingWorkspace (E37 S2)", () => {
         startLogging
       />,
     );
-    expect(document.activeElement).toBe(screen.getByTestId("work-log-description"));
+    expect(screen.getByRole("dialog", { name: "Log billable work" })).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId("work-log-description")),
+    );
   });
 
   it("renders the 4 KPI strip figures from @repo/finance-engine and the VAT helper line", () => {
@@ -219,7 +230,9 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`).textContent).not.toContain(
       "2026-11-18",
     );
+    openLogWork();
     expect(screen.getByLabelText<HTMLInputElement>("Date worked").value).toBe("2026-11-21");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     // Matching any count, so a wrong count fails on its value, not on a missing element.
     expect(screen.getAllByText(/^\d+ unbilled entries$/).map((el) => el.textContent)).toEqual([
       "2 unbilled entries",
@@ -229,6 +242,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(screen.getAllByText(/^\d+ issued$/).map((el) => el.textContent)).toEqual(["1 issued"]);
 
     // Owner-approved helper line beside VAT rate input (never defaulted or suggested)
+    openCreateInvoice();
     expect(screen.getAllByText("Leave empty for no VAT.").length).toBeGreaterThanOrEqual(1);
     const vatInput = screen.getByLabelText("VAT rate (%)") as HTMLInputElement;
     expect(vatInput.value).toBe("");
@@ -264,6 +278,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       />,
     );
 
+    openLogWork();
     fireEvent.change(screen.getByLabelText("Work description"), {
       target: { value: "Schema migration review" },
     });
@@ -283,6 +298,8 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       notes: null,
       incomeSource: "self-employed",
     });
+    // The dialog closes once the entry is sent.
+    expect(screen.queryByRole("dialog", { name: "Log billable work" })).toBeNull();
   });
 
   it("adds, shows and edits the optional extra detail on a work entry", () => {
@@ -308,6 +325,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     const shown = document.querySelector(`[data-testid="work-log-notes-${first.id}"]`);
     expect(shown?.textContent).toBe("Checked every form\nFixed two labels");
 
+    openLogWork();
     fireEvent.change(screen.getByLabelText("Work description"), { target: { value: "Review" } });
     fireEvent.change(screen.getByLabelText("Extra detail (optional)"), {
       target: { value: "  Went through the checkout  " },
@@ -317,10 +335,12 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       expect.objectContaining({ description: "Review", notes: "Went through the checkout" }),
     );
     // The add form empties the detail with the description, ready for the next entry.
+    openLogWork();
     expect(screen.getByLabelText("Extra detail (optional)")).toHaveProperty("value", "");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     const row = screen.getByTestId(`work-log-row-${first.id}`);
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    fireEvent.click(within(row).getByRole("button", { name: /^Edit / }));
     const detail = within(row).getByLabelText("Extra detail (optional)");
     expect(detail).toHaveProperty("value", "Checked every form\nFixed two labels");
     fireEvent.change(detail, { target: { value: "" } });
@@ -344,6 +364,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
         onCreateWorkLog={onCreateWorkLog}
       />,
     );
+    openLogWork();
     fireEvent.change(screen.getByLabelText("Work description"), { target: { value: "Review" } });
     const detail = screen.getByLabelText("Extra detail (optional)");
     fireEvent.change(detail, { target: { value: "x".repeat(2001) } });
@@ -365,8 +386,9 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("Select Frontend accessibility pass for draft invoice"));
-    fireEvent.click(screen.getByLabelText("Select Backend contract wiring for draft invoice"));
+    openCreateInvoice();
+    fireEvent.click(screen.getByLabelText("Frontend accessibility pass"));
+    fireEvent.click(screen.getByLabelText("Backend contract wiring"));
 
     fireEvent.change(screen.getByLabelText("Client name"), {
       target: { value: "Britannia Media Ltd" },
@@ -382,7 +404,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(totalsBox.textContent).toContain("£250");
     expect(totalsBox.textContent).toContain("£1,500");
 
-    fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create draft invoice" }));
     expect(onCreateInvoice).toHaveBeenCalledWith({
       workLogEntryIds: [
         "22222222-2222-4222-8222-222222222201",
@@ -397,8 +419,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     });
   });
 
-  // 201 rows and 200 clicks: slow on a busy CI runner, so it gets its own time limit.
-  it("stops the selection at the engine's 200 entries, with a line, and a ticked entry still clears", () => {
+  it("Select all shown stops at the engine's 200 entries, with a line, and a ticked entry still clears", () => {
     const base = workLogsFixture[0];
     if (!base) {
       throw new Error("no work log fixture");
@@ -419,16 +440,19 @@ describe("InvoicingWorkspace (E37 S2)", () => {
         onCreateInvoice={onCreateInvoice}
       />,
     );
-    for (let i = 0; i < 199; i++) {
-      fireEvent.click(selectBox(i));
-    }
+    openCreateInvoice();
     expect(screen.queryByTestId("work-log-selection-full")).toBeNull();
-    fireEvent.click(selectBox(199));
+    const all = screen.getByRole("checkbox", { name: "Select all shown (201)" });
+    fireEvent.click(all);
+    // The first 200 shown, the most one invoice takes.
     expect(screen.getByTestId("work-log-selection-full").textContent).toBe(
       "A draft invoice takes up to 200 entries. Clear one to select another.",
     );
+    expect(screen.getByTestId("invoice-pick-count").textContent).toContain("200 selected");
     expect(selectBox(200).hasAttribute("disabled")).toBe(true);
     expect(selectBox(0).hasAttribute("disabled")).toBe(false);
+    // Part of what is shown: the box shows a dash, not a tick.
+    expect(all).toHaveProperty("indeterminate", true);
     fireEvent.click(selectBox(200));
     expect(selectBox(200).matches(":checked")).toBe(false);
 
@@ -439,11 +463,96 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(selectBox(200).matches(":checked")).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Client name"), { target: { value: "Albion Retail" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create draft invoice" }));
     expect(onCreateInvoice).toHaveBeenCalledWith(
       expect.objectContaining({ workLogEntryIds: entries.slice(1).map((entry) => entry.id) }),
     );
   }, 30_000);
+
+  it("narrows the list and the work to bill by client and dates, and Create invoice starts from the list's", () => {
+    const [a, b] = workLogsFixture;
+    if (!a || !b) {
+      throw new Error("no work log fixtures");
+    }
+    const entries: Array<WorkLogEntryDto> = [
+      {
+        ...a,
+        id: "22222222-2222-4222-8222-0000000000a1",
+        description: "Aug A",
+        date: "2026-08-03",
+        clientName: "Acme",
+        invoiceId: null,
+      },
+      {
+        ...a,
+        id: "22222222-2222-4222-8222-0000000000a2",
+        description: "Sep A",
+        date: "2026-09-10",
+        clientName: "Acme",
+        invoiceId: null,
+      },
+      {
+        ...b,
+        id: "22222222-2222-4222-8222-0000000000b1",
+        description: "Aug B",
+        date: "2026-08-20",
+        clientName: "Beta",
+        invoiceId: null,
+      },
+      {
+        ...b,
+        id: "22222222-2222-4222-8222-0000000000c1",
+        description: "Aug none",
+        date: "2026-08-21",
+        clientName: null,
+        invoiceId: null,
+      },
+    ];
+    const onCreateInvoice = vi.fn();
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={entries}
+        invoices={[]}
+        todayIso="2026-11-21"
+        onCreateInvoice={onCreateInvoice}
+      />,
+    );
+    const client = screen.getByLabelText("Client");
+    expect([...client.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "All clients",
+      "Acme",
+      "Beta",
+      "No client set",
+    ]);
+    fireEvent.change(client, { target: { value: "Acme" } });
+    expect(rows()).toEqual(["a1", "a2"]);
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-08-31" } });
+    expect(rows()).toEqual(["a1"]);
+
+    openCreateInvoice();
+    const dialog = within(screen.getByRole("dialog", { name: /^Create invoice / }));
+    // Started from the list's client and dates, with the client name filled in.
+    expect(dialog.getByLabelText<HTMLInputElement>("Client name").value).toBe("Acme");
+    expect(dialog.getAllByRole("checkbox").map((box) => box.getAttribute("id"))).toEqual([
+      "select-all-shown",
+      "select-work-log-22222222-2222-4222-8222-0000000000a1",
+    ]);
+    // Widened in the dialog only: the list keeps its own filters.
+    fireEvent.change(dialog.getByLabelText("To"), { target: { value: "" } });
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (2)" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Create draft invoice" }));
+    expect(onCreateInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientName: "Acme",
+        workLogEntryIds: [
+          "22222222-2222-4222-8222-0000000000a1",
+          "22222222-2222-4222-8222-0000000000a2",
+        ],
+      }),
+    );
+  });
 
   it("checks the paid date in the confirm dialog and sends the date picked", () => {
     const onMarkInvoicePaid = vi.fn();
@@ -886,6 +995,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   describe("field lines: an empty or unreadable value shows a line and sends nothing", () => {
     it("adding work: empty description, unreadable hours and the empty rate", () => {
       const { onCreateWorkLog } = renderForValidation();
+      openLogWork();
       fireEvent.change(screen.getByLabelText("Hours worked"), { target: { value: "abc" } });
       fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
       expect(onCreateWorkLog).not.toHaveBeenCalled();
@@ -897,7 +1007,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     it("editing work: blank description, negative hours and a rate that is not a number", () => {
       const { onUpdateWorkLog } = renderForValidation();
       const row = screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`);
-      fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+      fireEvent.click(within(row).getByRole("button", { name: /^Edit / }));
       fireEvent.change(screen.getByLabelText("Edit work description"), {
         target: { value: "   " },
       });
@@ -914,13 +1024,12 @@ describe("InvoicingWorkspace (E37 S2)", () => {
 
     it("creating a draft: empty client name and a VAT rate over 100, negative or not a number", () => {
       const { onCreateInvoice } = renderForValidation();
-      fireEvent.click(
-        screen.getByLabelText("Select Frontend accessibility pass for draft invoice"),
-      );
+      openCreateInvoice();
+      fireEvent.click(screen.getByLabelText("Frontend accessibility pass"));
       for (const badVat of ["105", "-5", "abc"]) {
         fireEvent.change(screen.getByLabelText("Client name"), { target: { value: "   " } });
         fireEvent.change(screen.getByLabelText("VAT rate (%)"), { target: { value: badVat } });
-        fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
+        fireEvent.click(screen.getByRole("button", { name: "Create draft invoice" }));
         expect(onCreateInvoice).not.toHaveBeenCalled();
         expectFieldLine(screen.getByLabelText("Client name"), LINES.clientNameMissing);
         expectFieldLine(screen.getByLabelText("VAT rate (%)"), LINES.vatRate);
@@ -958,6 +1067,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
   describe("contract limits: a value the server would refuse shows a line and sends nothing", () => {
     it("adding work: hours over 10,000, a rate with three decimals, a long description and client", () => {
       const { onCreateWorkLog } = renderForValidation();
+      openLogWork();
       fireEvent.change(screen.getByLabelText("Work description"), {
         target: { value: "d".repeat(501) },
       });
@@ -977,7 +1087,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     it("editing work: hours with three decimals and a description over 500 characters", () => {
       const { onUpdateWorkLog } = renderForValidation();
       const row = screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`);
-      fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+      fireEvent.click(within(row).getByRole("button", { name: /^Edit / }));
       fireEvent.change(screen.getByLabelText("Edit work description"), {
         target: { value: "d".repeat(501) },
       });
@@ -994,9 +1104,8 @@ describe("InvoicingWorkspace (E37 S2)", () => {
 
     it("creating a draft: a bad email, long name, address and notes, and VAT with three decimals", () => {
       const { onCreateInvoice } = renderForValidation();
-      fireEvent.click(
-        screen.getByLabelText("Select Frontend accessibility pass for draft invoice"),
-      );
+      openCreateInvoice();
+      fireEvent.click(screen.getByLabelText("Frontend accessibility pass"));
       fireEvent.change(screen.getByLabelText("Client name"), {
         target: { value: "c".repeat(201) },
       });
@@ -1010,7 +1119,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       fireEvent.change(screen.getByLabelText("Payment notes (optional)"), {
         target: { value: "n".repeat(2001) },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create draft invoice" }));
       expect(onCreateInvoice).not.toHaveBeenCalled();
       expectFieldLine(screen.getByLabelText("Client name"), LINES.clientNameTooLong);
       expectFieldLine(screen.getByLabelText("Client email (optional)"), LINES.clientEmail);

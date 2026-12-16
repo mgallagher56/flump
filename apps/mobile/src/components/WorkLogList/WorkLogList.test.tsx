@@ -88,11 +88,7 @@ describe("WorkLogList", () => {
       ...workLogListStates.mixedRows,
       searchText: "no-such-client",
     });
-    expect(
-      screen.getByText(
-        "No work log entries match this view. Add a billable entry above to get started.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("No work log entries match these filters.")).toBeOnTheScreen();
   });
 
   it("shows first 8 rows and keeps the rest behind Show all N work log entries", async () => {
