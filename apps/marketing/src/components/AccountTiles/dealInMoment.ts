@@ -4,7 +4,7 @@ import type { MomentTimeline } from "../../motion/moments/arrive";
 import { figureFormat } from "../CountUpFigure/figureFormats";
 
 /*
- * The accounts deal (STYLE-GUIDE 11.2; prototype 11's `buildAccounts`), in arrive units: the six
+ * The accounts deal (STYLE-GUIDE 11.2; prototype 11's `buildAccounts`), in arrive units: the
  * cards are dealt one by one from a pile at the deck's centre to their places, each with the
  * prototype's small turn and scale, on the calm in-out ease, and the net worth counts through the
  * running total as each card lands (what you have adds, what you owe takes away), ending on its

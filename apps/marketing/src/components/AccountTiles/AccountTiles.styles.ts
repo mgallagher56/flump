@@ -1,8 +1,9 @@
 import { css } from "@repo/ui/styled-system/css";
 
 /*
- * The accounts set piece (prototype 11's `p11-v-accounts`): six small glass cards in a grid, two
- * columns and three from 34rem of its own width, then the net worth card. At rest no card lies on
+ * The accounts set piece (prototype 11's `p11-v-accounts`): small glass cards in two groups, what
+ * you have and what you owe, each a grid of two columns and three from 34rem of its own width,
+ * then the net worth card. At rest no card lies on
  * another; in flight the card dealt later is on top. Neutral glass and ink only (MK5).
  */
 
@@ -21,6 +22,25 @@ export const body = css({
 
 export const deck = css({
   position: "relative",
+  display: "grid",
+  gap: "14px",
+});
+
+/** One group: its small heading, then its cards. Not positioned, so a card measures from the deck. */
+export const group = css({
+  display: "grid",
+  gap: "6px",
+  minWidth: "0",
+});
+
+export const groupHeading = css({
+  margin: "0",
+  color: "text.secondary",
+  fontSize: "sm",
+  fontWeight: "semibold",
+});
+
+export const groupList = css({
   listStyle: "none",
   margin: "0",
   padding: "0",
@@ -31,13 +51,13 @@ export const deck = css({
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
     gap: "14px",
   },
-  // A card dealt later lies on top while in flight.
+  // A card dealt later lies on top while in flight: what you owe is dealt after what you have.
   "& > li:nth-child(1)": { zIndex: "1" },
   "& > li:nth-child(2)": { zIndex: "2" },
   "& > li:nth-child(3)": { zIndex: "3" },
-  "& > li:nth-child(4)": { zIndex: "4" },
-  "& > li:nth-child(5)": { zIndex: "5" },
-  "& > li:nth-child(6)": { zIndex: "6" },
+  "&[data-group=owe] > li:nth-child(1)": { zIndex: "4" },
+  "&[data-group=owe] > li:nth-child(2)": { zIndex: "5" },
+  "&[data-group=owe] > li:nth-child(3)": { zIndex: "6" },
 });
 
 export const deal = css({
@@ -77,11 +97,6 @@ export const cardAmount = css({
   letterSpacing: "-0.01em",
   overflowWrap: "anywhere",
   fontVariantNumeric: "tabular-nums",
-});
-
-export const cardKind = css({
-  color: "text.secondary",
-  fontSize: "xs",
 });
 
 export const total = css({

@@ -15,15 +15,17 @@ const meta: Meta<typeof AccountTiles> = {
     ),
   ],
   args: {
+    // The mortgage sample household (packages/finance-engine/src/sample-households/homeowner.ts):
+    // 5,000 + 21,000 + 175,000 - 155,000 - 1,200 - 4,800 = 40,000.
     tiles: [
-      { id: "cash", name: "Cash and savings", amount: 21_000, owed: false },
-      { id: "pension", name: "Pension", amount: 96_000, owed: false },
-      { id: "home", name: "Home (your estimate)", amount: 310_000, owed: false },
-      { id: "mortgage", name: "Mortgage", amount: 186_000, owed: true },
-      { id: "card", name: "Credit card", amount: 1800, owed: true },
-      { id: "loan", name: "Personal loan", amount: 7200, owed: true },
+      { id: "cash", name: "Cash and savings", amount: 5000, owed: false },
+      { id: "pension", name: "Pension", amount: 21_000, owed: false },
+      { id: "home", name: "Home (your estimate)", amount: 175_000, owed: false },
+      { id: "mortgage", name: "Mortgage", amount: 155_000, owed: true },
+      { id: "card", name: "Credit card", amount: 1200, owed: true },
+      { id: "loan", name: "Personal loan", amount: 4800, owed: true },
     ],
-    netWorth: 232_000,
+    netWorth: 40_000,
   },
 };
 
@@ -33,6 +35,8 @@ type Story = StoryObj<typeof AccountTiles>;
 const assertTiles: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getAllByRole("listitem")).toHaveLength(6);
+  await expect(canvas.getByRole("list", { name: "What you have" })).toBeVisible();
+  await expect(canvas.getByRole("list", { name: "What you owe" })).toBeVisible();
   await expect(canvas.getByText("Example")).toBeVisible();
 };
 
