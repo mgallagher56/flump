@@ -251,6 +251,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
             ) : null}
             {stepId === "review" ? (
               <FinishSummary
+                budgetOpen={isAreaOn("budget")}
                 error={error}
                 isSubmitting={isSubmitting}
                 modules={modules}

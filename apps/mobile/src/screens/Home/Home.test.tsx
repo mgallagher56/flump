@@ -261,6 +261,28 @@ describe("Home", () => {
     expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
   });
 
+  it("early access (Accounts, history and check-in not open): no way into a closed area", async () => {
+    await home(
+      fakeApi(routes(household([]), { "GET /features": () => ({ features: ["pay", "budget"] }) })),
+    );
+    expect(
+      await screen.findByText("Your net worth shows here once accounts open in Flump."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Add an account" })).toBeNull();
+    expect(screen.queryByTestId("check-in-row")).toBeNull();
+  });
+
+  it("with accounts but Accounts and history not open, no links under the figure", async () => {
+    await home(
+      fakeApi(
+        routes(household(RISING), { "GET /features": () => ({ features: ["pay", "budget"] }) }),
+      ),
+    );
+    await screen.findByTestId("home-hero");
+    expect(screen.queryByTestId("home-open-accounts")).toBeNull();
+    expect(screen.queryByTestId("home-view-history")).toBeNull();
+  });
+
   it("empty accounts still offer Add an account in the app, never the website (S8)", async () => {
     const { onAddAccount } = await home(fakeApi(routes(household([]))));
     await userEvent.setup().press(await screen.findByRole("link", { name: "Add an account" }));
@@ -399,8 +421,8 @@ describe("Home", () => {
     await home(api);
     await screen.findByTestId("home-hero");
     await settle();
-    // The check-in's four reads and the budget.
-    expect(api.request).toHaveBeenCalledTimes(5);
+    // The check-in's four reads, the budget and the rollout flags (shared with the tab bar).
+    expect(api.request).toHaveBeenCalledTimes(6);
     expect(screen.queryByTestId("check-in-row")).toBeNull();
   });
 
@@ -538,16 +560,17 @@ describe("Home", () => {
       await home(api);
       expect(await screen.findByText("£52,100")).toBeOnTheScreen();
       await settle();
-      // The check-in's four reads and the budget (S5b).
-      expect(api.request).toHaveBeenCalledTimes(5);
+      // The check-in's four reads, the budget (S5b) and the rollout flags.
+      expect(api.request).toHaveBeenCalledTimes(6);
       slow = true;
       await act(async () => {
         void refreshControl()?.onRefresh();
       });
-      expect(api.request).toHaveBeenCalledTimes(10);
+      // Pull to refresh reads the five again; the flags keep their own schedule.
+      expect(api.request).toHaveBeenCalledTimes(11);
       const paths = jest
         .mocked(api.request)
-        .mock.calls.slice(5)
+        .mock.calls.slice(6)
         .map((call) => call[0]);
       expect(paths).toContain("/budget-entries");
       expect(refreshControl()?.refreshing).toBe(true);

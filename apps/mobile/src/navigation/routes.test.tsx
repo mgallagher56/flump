@@ -519,6 +519,14 @@ describe("the signed-in routes", () => {
     expect(await screen.findAllByRole("header", { name: title })).toHaveLength(1);
   });
 
+  it("flump://page/<key> into an area not open yet is a page the app does not know, as on web", async () => {
+    await openApp("/page/mortgage", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: ["pay", "budget"] }),
+    });
+    expect(await screen.findByTestId("page-not-found")).toBeOnTheScreen();
+    expect(screen.queryByTestId("mortgage")).toBeNull();
+  });
+
   it("flump://page/retirement is the app's own Retirement plan, not a placeholder (S21)", async () => {
     const { router } = await openApp("/page/retirement");
     expect(router.getPathname()).toBe("/page/retirement");

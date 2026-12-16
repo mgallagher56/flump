@@ -6,15 +6,17 @@ import {
   getUkTaxYearContext,
   inferModules,
   isInvalidAge,
+  isOnboardingFieldShown,
   MODULE_LABELS,
+  onboardingSteps,
   ownsHome,
-  REVIEW_STEP,
-  STEP_IDS,
   STEP_LABELS,
   STEPPER_LABELS,
   valuesFromProfile,
+  withoutClosedAreaAnswers,
 } from "@flump/finance-engine/onboarding";
 import type {
+  OnboardingArea,
   OnboardingPageKey,
   OnboardingSummary,
   OnboardingValues,
@@ -66,6 +68,8 @@ import {
   STEPPER as STEPPER_WORDS,
   STUDENT_LOAN_OPTIONS,
 } from "../../copy/onboarding";
+import { isFeatureOn, useFeaturesRead } from "../../data/features";
+import type { RolloutFeatures } from "../../data/features";
 import { useOnboardingWrites } from "../../data/onboarding";
 import { classifyApiError } from "../../data/problems";
 import { parseOnboardingProfile, useProfile } from "../../data/profile";
@@ -81,8 +85,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 /** Web's `SALARY_PRESETS`: example salaries a tap fills in. */
 const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
-
-const STEPPER = STEP_IDS.map((id) => STEPPER_LABELS[id]);
 
 type FinishDestination = "home" | "budget";
 
@@ -114,7 +116,9 @@ export function Onboarding({
   onAlreadyFinished,
 }: OnboardingProps) {
   const profile = useProfile({ enabled: !offline });
-  const loading = !offline && profile.data === undefined && !profile.isError;
+  // Setup waits for the rollout flags too, so its steps never shrink under the person's thumb.
+  const flags = useFeaturesRead({ enabled: !offline });
+  const loading = !offline && ((profile.data === undefined && !profile.isError) || flags.waiting);
   const skeleton = useDelayedLoading(loading);
   const shownOnline = useShownOnline(offline);
   // Set before leaving after Finish, so the saved `onboardingCompleted` is not a second redirect.
@@ -168,6 +172,7 @@ export function Onboarding({
   return (
     <Flow
       initial={initial}
+      features={flags.features}
       offline={offline}
       onFinished={(destination) => {
         leaving.current = true;
@@ -180,19 +185,33 @@ export function Onboarding({
 
 function Flow({
   initial,
+  features,
   offline,
   onFinished,
   onSavedAndExit,
 }: {
   initial: OnboardingValues;
+  /** The areas open to this person; null (unknown) counts every area as open. */
+  features: RolloutFeatures;
   offline: boolean;
   onFinished: (destination: FinishDestination) => void;
   onSavedAndExit: () => void;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const form = useOnboardingForm(initial);
-  const { values, step } = form;
+  // Steps and answers for areas not open yet (rollout flags) are left out, as on web: Finish would
+  // only save rows that no page could show. Unknown flags (null) count as open.
+  const { steps, isAreaOn } = useMemo(() => {
+    const areaOn = (area: OnboardingArea) => isFeatureOn(features, area);
+    return { steps: onboardingSteps(areaOn), isAreaOn: areaOn };
+  }, [features]);
+  const isShown = (field: keyof OnboardingValues) => isOnboardingFieldShown(field, isAreaOn);
+  const stepper = useMemo(() => steps.map((id) => STEPPER_LABELS[id]), [steps]);
+  const reviewStep = steps.length;
+  const budgetOpen = isAreaOn("budget");
+  const form = useOnboardingForm(initial, steps);
+  const { step } = form;
+  const values = withoutClosedAreaAnswers(form.values, isAreaOn);
   const summary = deriveOnboardingSummary(values);
   const modules = inferModules(values);
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
@@ -216,10 +235,10 @@ function Flow({
       screenRef.current?.scrollToTop();
       // The new step is said without moving focus, as the check-in's cards (CheckIn.tsx).
       AccessibilityInfo.announceForAccessibility(
-        `${STEPPER_WORDS.stepOf(step, STEPPER.length)}: ${STEPPER[step - 1] ?? ""}`,
+        `${STEPPER_WORDS.stepOf(step, stepper.length)}: ${stepper[step - 1] ?? ""}`,
       );
     }
-  }, [step, moved]);
+  }, [step, moved, stepper]);
   const move =
     <A extends Array<unknown>>(fn: (...args: A) => void) =>
     (...args: A) => {
@@ -235,7 +254,7 @@ function Flow({
     setSubmitting(true);
     setFinishError(null);
     // Never throws: a failure comes back as `failed`.
-    const result = await writes.finish({ values, summary, modules });
+    const result = await writes.finish({ values, summary, modules, budgetOpen });
     if (result.status === "saved") {
       // The guard stays set: the screen is leaving, so a late second tap sends nothing.
       AccessibilityInfo.announceForAccessibility(SAVE_ERRORS.saved);
@@ -270,8 +289,8 @@ function Flow({
     setExitError(SAVE_ERRORS.saveAndExit);
   };
 
-  const stepId = STEP_IDS[step - 1] ?? "income";
-  const alertText = exitError ?? (step === REVIEW_STEP ? null : finishError);
+  const stepId = steps[step - 1] ?? "income";
+  const alertText = exitError ?? (step === reviewStep ? null : finishError);
   const liveSummary = (
     <OnboardingLiveSummary
       summary={summary}
@@ -294,7 +313,7 @@ function Flow({
           testID="onboarding-save-and-exit"
         />
       </View>
-      <OnboardingStepper labels={STEPPER} current={step} testID="onboarding-stepper" />
+      <OnboardingStepper labels={stepper} current={step} testID="onboarding-stepper" />
       <TaxRatesStatusBanner rates={ratesContext} />
       {offline ? (
         <InlineAlert message={SAVED_FIGURES.changes} tone="info" testID="onboarding-offline" />
@@ -326,6 +345,7 @@ function Flow({
               values={values}
               update={form.update}
               setHousingStatus={form.setHousingStatus}
+              isShown={isShown}
             />
           </StepFrame>
         ) : null}
@@ -339,13 +359,15 @@ function Flow({
             onNext={move(form.next)}
             onSkip={move(form.skip)}
           >
-            <SavingsFields values={values} update={form.update} />
+            <SavingsFields values={values} update={form.update} isShown={isShown} />
           </StepFrame>
         ) : null}
         {stepId === "review" ? (
           <Review
             styles={styles}
             values={values}
+            steps={steps}
+            budgetOpen={budgetOpen}
             summary={summary}
             modules={modules}
             outcomes={form.outcomes}
@@ -528,26 +550,35 @@ function IncomeFields({
   );
 }
 
+type IsShown = (field: keyof OnboardingValues) => boolean;
+
 function HousingFields({
   values,
   update,
   setHousingStatus,
+  isShown,
 }: {
   values: OnboardingValues;
   update: Update;
   setHousingStatus: (status: NonNullable<OnboardingValues["housingStatus"]>) => void;
+  /** Whether to ask for an answer (its rollout area is open). */
+  isShown: IsShown;
 }) {
   const status = values.housingStatus;
-  const costField = status ? COST_FIELD[status] : undefined;
+  const costField = status && isShown("monthlyHousingCost") ? COST_FIELD[status] : undefined;
+  // The home's value and mortgage feed Mortgage; they wait while that area is not open.
+  const asksHome = ownsHome(status) && isShown("propertyValue");
   return (
     <>
-      <OptionList
-        label={HOUSING.legend}
-        options={HOUSING_OPTIONS}
-        value={status}
-        onChange={setHousingStatus}
-        testID="onboarding-housing"
-      />
+      {isShown("housingStatus") ? (
+        <OptionList
+          label={HOUSING.legend}
+          options={HOUSING_OPTIONS}
+          value={status}
+          onChange={setHousingStatus}
+          testID="onboarding-housing"
+        />
+      ) : null}
       {costField ? (
         <FormField label={costField.label} hint={costField.hint}>
           <CurrencyInput
@@ -558,7 +589,7 @@ function HousingFields({
           />
         </FormField>
       ) : null}
-      {ownsHome(status) ? (
+      {asksHome ? (
         <FormField label={HOUSING.homeValueLabel}>
           <CurrencyInput
             value={values.propertyValue}
@@ -568,7 +599,7 @@ function HousingFields({
           />
         </FormField>
       ) : null}
-      {status === "mortgage" ? (
+      {asksHome && status === "mortgage" ? (
         <FormField label={HOUSING.mortgageLabel}>
           <CurrencyInput
             value={values.mortgageBalance}
@@ -579,21 +610,23 @@ function HousingFields({
         </FormField>
       ) : null}
       {/* Setup asks no share, so the equity is the whole home's. */}
-      {ownsHome(status) ? (
+      {asksHome ? (
         <HomeEquityLine
           homeValue={values.propertyValue}
           mortgageBalance={status === "mortgage" ? values.mortgageBalance : null}
           testID="onboarding-home-equity"
         />
       ) : null}
-      <FormField label={HOUSING.otherLabel} hint={HOUSING.otherHint}>
-        <CurrencyInput
-          value={values.monthlyOtherOutgoings}
-          onValueChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
-          accessibilityLabel={HOUSING.otherLabel}
-          testID="onboarding-other"
-        />
-      </FormField>
+      {isShown("monthlyOtherOutgoings") ? (
+        <FormField label={HOUSING.otherLabel} hint={HOUSING.otherHint}>
+          <CurrencyInput
+            value={values.monthlyOtherOutgoings}
+            onValueChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
+            accessibilityLabel={HOUSING.otherLabel}
+            testID="onboarding-other"
+          />
+        </FormField>
+      ) : null}
     </>
   );
 }
@@ -601,43 +634,59 @@ function HousingFields({
 /** Web's pension contribution limit on this step. */
 const PENSION_PERCENT_MAX = 50;
 
-function SavingsFields({ values, update }: { values: OnboardingValues; update: Update }) {
+function SavingsFields({
+  values,
+  update,
+  isShown,
+}: {
+  values: OnboardingValues;
+  update: Update;
+  isShown: IsShown;
+}) {
   return (
     <>
-      <FormField label={SAVINGS.cashLabel}>
-        <CurrencyInput
-          value={values.cashSavings}
-          onValueChange={(cashSavings) => update({ cashSavings })}
-          accessibilityLabel={SAVINGS.cashLabel}
-          testID="onboarding-cash"
-        />
-      </FormField>
-      <FormField label={SAVINGS.potLabel}>
-        <CurrencyInput
-          value={values.pensionPot}
-          onValueChange={(pensionPot) => update({ pensionPot })}
-          accessibilityLabel={SAVINGS.potLabel}
-          testID="onboarding-pot"
-        />
-      </FormField>
-      <FormField label={SAVINGS.percentLabel} hint={SAVINGS.percentHint}>
-        <PercentInput
-          value={values.pensionPercent}
-          decimals={1}
-          holdOnBlur={(v) => Math.min(v, PENSION_PERCENT_MAX)}
-          onValueChange={(pensionPercent) => update({ pensionPercent })}
-          accessibilityLabel={SAVINGS.percentLabel}
-          testID="onboarding-percent"
-        />
-      </FormField>
-      <FormField label={SAVINGS.debtLabel} hint={SAVINGS.debtHint}>
-        <CurrencyInput
-          value={values.unsecuredDebt}
-          onValueChange={(unsecuredDebt) => update({ unsecuredDebt })}
-          accessibilityLabel={SAVINGS.debtLabel}
-          testID="onboarding-debt"
-        />
-      </FormField>
+      {isShown("cashSavings") ? (
+        <FormField label={SAVINGS.cashLabel}>
+          <CurrencyInput
+            value={values.cashSavings}
+            onValueChange={(cashSavings) => update({ cashSavings })}
+            accessibilityLabel={SAVINGS.cashLabel}
+            testID="onboarding-cash"
+          />
+        </FormField>
+      ) : null}
+      {isShown("pensionPot") ? (
+        <FormField label={SAVINGS.potLabel}>
+          <CurrencyInput
+            value={values.pensionPot}
+            onValueChange={(pensionPot) => update({ pensionPot })}
+            accessibilityLabel={SAVINGS.potLabel}
+            testID="onboarding-pot"
+          />
+        </FormField>
+      ) : null}
+      {isShown("pensionPercent") ? (
+        <FormField label={SAVINGS.percentLabel} hint={SAVINGS.percentHint}>
+          <PercentInput
+            value={values.pensionPercent}
+            decimals={1}
+            holdOnBlur={(v) => Math.min(v, PENSION_PERCENT_MAX)}
+            onValueChange={(pensionPercent) => update({ pensionPercent })}
+            accessibilityLabel={SAVINGS.percentLabel}
+            testID="onboarding-percent"
+          />
+        </FormField>
+      ) : null}
+      {isShown("unsecuredDebt") ? (
+        <FormField label={SAVINGS.debtLabel} hint={SAVINGS.debtHint}>
+          <CurrencyInput
+            value={values.unsecuredDebt}
+            onValueChange={(unsecuredDebt) => update({ unsecuredDebt })}
+            accessibilityLabel={SAVINGS.debtLabel}
+            testID="onboarding-debt"
+          />
+        </FormField>
+      ) : null}
     </>
   );
 }
@@ -656,15 +705,17 @@ const money = (label: string, v: number | null): Row | null =>
 const monthly = (label: string, v: number | null): Row | null =>
   v === null ? null : [label, REVIEW.aMonth(formatCurrency(v))];
 
-/** Web's review rows, each only when answered. */
-function reviewGroups(values: OnboardingValues) {
+/**
+ * Web's review rows, each only when answered. A step not shown (its rollout areas not open) has no
+ * group, and each Edit goes to its step's number among `steps`.
+ */
+function reviewGroups(values: OnboardingValues, steps: ReadonlyArray<StepId>) {
   const status = values.housingStatus;
   const costLabel = status ? REVIEW_HOUSING_COST[status] : undefined;
   const entered = (rows: Array<Row | null>) => rows.filter((row): row is Row => row !== null);
-  const groups: Array<{ id: StepId; step: number; rows: Array<Row> }> = [
+  const groups: Array<{ id: StepId; rows: Array<Row> }> = [
     {
       id: "income",
-      step: 1,
       rows: entered([
         values.incomeMode === "gross"
           ? money(REVIEW_ROWS.gross, values.grossSalary)
@@ -677,7 +728,6 @@ function reviewGroups(values: OnboardingValues) {
     },
     {
       id: "housing",
-      step: 2,
       rows: entered([
         status ? [REVIEW_ROWS.housing, labelOf(HOUSING_OPTIONS, status)] : null,
         costLabel ? monthly(costLabel, values.monthlyHousingCost) : null,
@@ -688,7 +738,6 @@ function reviewGroups(values: OnboardingValues) {
     },
     {
       id: "savings",
-      step: 3,
       rows: entered([
         money(REVIEW_ROWS.cash, values.cashSavings),
         money(REVIEW_ROWS.pot, values.pensionPot),
@@ -699,13 +748,18 @@ function reviewGroups(values: OnboardingValues) {
       ]),
     },
   ];
-  return groups;
+  return groups.flatMap((group) => {
+    const step = steps.indexOf(group.id) + 1;
+    return step > 0 ? [{ ...group, step }] : [];
+  });
 }
 
 /** Web's `FinishSummary`: what will be saved, the sections, and the two ways to finish. */
 function Review({
   styles,
   values,
+  steps,
+  budgetOpen,
   summary,
   modules,
   outcomes,
@@ -721,6 +775,9 @@ function Review({
 }: {
   styles: Styles;
   values: OnboardingValues;
+  steps: ReadonlyArray<StepId>;
+  /** False while Budget is not open yet: no "Finish and add common budget items". */
+  budgetOpen: boolean;
   summary: OnboardingSummary;
   modules: ReadonlyArray<OnboardingPageKey>;
   outcomes: Partial<Record<StepId, StepOutcome>>;
@@ -750,7 +807,7 @@ function Review({
         {REVIEW.title}
       </Text>
       {liveSummary}
-      {reviewGroups(values).map((group) => (
+      {reviewGroups(values, steps).map((group) => (
         <View key={group.id} style={styles.group} testID={`onboarding-review-${group.id}`}>
           <View style={styles.groupHeader}>
             <Text textStyle="heading.sm" accessibilityRole="header" style={styles.grow}>
@@ -818,13 +875,15 @@ function Review({
           onPress={() => onFinish("home")}
           testID="onboarding-finish"
         />
-        <Button
-          label={REVIEW.finishToBudget}
-          variant="outline"
-          disabled={cannotFinish || submitting}
-          onPress={() => onFinish("budget")}
-          testID="onboarding-finish-budget"
-        />
+        {budgetOpen ? (
+          <Button
+            label={REVIEW.finishToBudget}
+            variant="outline"
+            disabled={cannotFinish || submitting}
+            onPress={() => onFinish("budget")}
+            testID="onboarding-finish-budget"
+          />
+        ) : null}
         <Button
           label={STEP_ACTIONS.back}
           variant="ghost"

@@ -19,8 +19,10 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { CHECKLIST } from "../../copy/onboarding";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useFeatures } from "../../data/features";
 import { useChecklistMutations } from "../../data/profile";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
+import { pagesInOpenAreas } from "../../navigation/pageSwitches";
 
 export interface HomeChecklist {
   inputs: SetupChecklistInputs;
@@ -33,6 +35,7 @@ export interface HomeChecklist {
 /** Null until every read it needs has answered: never a checklist from rows not yet read. */
 export function useSetupChecklist({ offline }: { offline: boolean }): HomeChecklist | null {
   const { accounts, profile } = useCheckInQueries();
+  const features = useFeatures({ enabled: !offline });
   const budget = useBudgetEntriesQuery();
   const p = profile.data;
   const taxNeeded =
@@ -92,8 +95,13 @@ export function useSetupChecklist({ offline }: { offline: boolean }): HomeCheckl
       currentTaxYearRecordsCount: records?.filter((r) => isRecordActiveInTaxYear(r, taxYear))
         .length,
     });
-    return { ...flags, completedSteps, enabledPages: p.enabledPages ?? undefined };
-  }, [a, b, p, records, taxRead, skipped]);
+    // A step whose area is not open yet (rollout flags) is left out: it would open a closed page.
+    return {
+      ...flags,
+      completedSteps,
+      enabledPages: pagesInOpenAreas(p.enabledPages, { features }),
+    };
+  }, [a, b, p, records, taxRead, skipped, features]);
 
   if (!inputs || !p) {
     return null;

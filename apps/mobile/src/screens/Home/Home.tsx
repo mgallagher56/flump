@@ -24,6 +24,7 @@ import { changeLine, HOME, STRIP } from "../../copy/home";
 import { WORK_LOG_ROW } from "../../copy/invoicing";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
+import { isFeatureOn, useFeatures } from "../../data/features";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { checkInRow } from "../../features/check-in/checkInFlow";
 import { londonToday } from "../../features/check-in/useCheckInData";
@@ -177,13 +178,19 @@ function HomeBody({
 }) {
   const offline = useContext(ShellContext)?.offline ?? false;
   const checklist = useSetupChecklist({ offline });
+  // Links lead only to areas open to this person (rollout flags), as on web's Home.
+  const features = useFeatures({ enabled: !offline });
+  const open: HomeAreas = {
+    accounts: isFeatureOn(features, "accountsList"),
+    history: isFeatureOn(features, "netWorthHistory"),
+  };
   // Nothing for 200 ms, then blocks the hero's and the strip's size for at least 400 ms, on one
   // timer so both arrive together. A refetch keeps what is shown.
   const skeleton = useDelayedLoading(home.status === "loading");
   if (home.status === "notSetUp") {
     return <NotSetUp edges={TAB_EDGES} />;
   }
-  const row = checkInRow(checkIn, londonToday(now()));
+  const row = isFeatureOn(features, "checkIn") ? checkInRow(checkIn, londonToday(now())) : null;
   return (
     <Screen edges={TAB_EDGES} column="wide" testID="home" onRefresh={onRefresh}>
       {/* Above the hero, where web's dashboard puts TaxRatesStatusBanner (HomeDashboard). */}
@@ -192,6 +199,7 @@ function HomeBody({
       ) : null}
       <NetWorth
         home={home}
+        open={open}
         skeleton={skeleton}
         onOpenHistory={onOpenHistory}
         onOpenAccounts={onOpenAccounts}
@@ -296,8 +304,15 @@ function Strip({
 }
 
 /** The hero and its one line, or what stands in for them while loading or after a failed read. */
+/** Which of Home's ways into other areas are open (rollout flags). */
+interface HomeAreas {
+  accounts: boolean;
+  history: boolean;
+}
+
 function NetWorth({
   home,
+  open,
   skeleton,
   onOpenHistory,
   onOpenAccounts,
@@ -306,6 +321,7 @@ function NetWorth({
   onAddEstimate,
 }: {
   home: Exclude<HomeDataState, { status: "notSetUp" }>;
+  open: HomeAreas;
   skeleton: boolean;
   onOpenHistory: () => void;
   onOpenAccounts: () => void;
@@ -363,9 +379,9 @@ function NetWorth({
       <HeroFigure
         label={HOME.heroLabel}
         value={null}
-        emptyPrompt={HOME.emptyPrompt}
+        emptyPrompt={open.accounts ? HOME.emptyPrompt : HOME.emptyPromptAccountsClosed}
         emptyAction={
-          offline
+          offline || !open.accounts
             ? undefined
             : {
                 label: HOME.addAccount,
@@ -390,14 +406,16 @@ function NetWorth({
         aside={hero.trend ? <NetWorthTrendBars trend={hero.trend} fill={wide} /> : null}
         testID="home-hero"
       />
-      <Button
-        label={HOME.yourAccounts}
-        variant="link"
-        accessibilityRole="link"
-        testID="home-open-accounts"
-        onPress={onOpenAccounts}
-      />
-      {hero.trend ? (
+      {open.accounts ? (
+        <Button
+          label={HOME.yourAccounts}
+          variant="link"
+          accessibilityRole="link"
+          testID="home-open-accounts"
+          onPress={onOpenAccounts}
+        />
+      ) : null}
+      {hero.trend && open.history ? (
         <Button
           label={ACCOUNTS.seeHowItHasChanged}
           variant="link"
@@ -409,7 +427,7 @@ function NetWorth({
       <NetWorthBasisLine
         leftOut={hero.leftOut}
         onChangeWhatCounts={onChangeWhatCounts}
-        onAddEstimate={offline ? undefined : onAddEstimate}
+        onAddEstimate={offline || !open.accounts ? undefined : onAddEstimate}
       />
     </>
   );

@@ -25,6 +25,7 @@ import {
 } from "./components/DashboardKpiStrip/DashboardKpiStrip";
 import {
   HERO_EMPTY_PROMPT,
+  HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED,
   HERO_LABEL,
   HERO_LABEL_WITH_HOME,
 } from "./components/HomeDashboard/HomeDashboard";
@@ -96,6 +97,7 @@ describe("the mobile Home hero says what web's Home says", () => {
       "utf8",
     );
     expect(HOME.emptyPrompt).toBe(HERO_EMPTY_PROMPT);
+    expect(HOME.emptyPromptAccountsClosed).toBe(HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED);
     expect(dashboard).toContain(`>${HOME.addAccount}</Link>`);
   });
 

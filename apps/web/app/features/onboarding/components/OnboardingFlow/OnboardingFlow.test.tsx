@@ -295,4 +295,16 @@ describe("<OnboardingFlow />", () => {
     fireEvent.click(within(review).getByRole("button", { name: /Edit Housing/ }));
     expect(screen.getByLabelText("Monthly mortgage payment")).toBeDefined();
   });
+
+  it("offers no budget wizard on the review while Budget is not open", () => {
+    render(
+      <RolloutFeaturesContext.Provider value={["pay"]}>
+        <OnboardingFlow />
+      </RolloutFeaturesContext.Provider>,
+    );
+    fireEvent.click(stepButton(/Step 2 of 2: Review/));
+    const review = screen.getByTestId("onboarding-finish-summary");
+    expect(within(review).queryByRole("heading", { name: "Housing" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /common budget items/ })).toBeNull();
+  });
 });

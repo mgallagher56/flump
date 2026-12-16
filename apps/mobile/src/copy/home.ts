@@ -24,6 +24,8 @@ export const HOME = {
   heroLabelWithHome: "Net worth, including your home estimate",
   /** Web's hero `emptyPrompt`, with no accounts yet. Never £0. */
   emptyPrompt: "Add an account to see your net worth.",
+  /** Web's `HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED`: Accounts not open yet (rollout flags). */
+  emptyPromptAccountsClosed: "Your net worth shows here once accounts open in Flump.",
   /** Web's Home "Your accounts" link: Accounts is reached from Home, not a default tab. */
   yourAccounts: "Your accounts",
   /** Web's hero action, opening the app's add form (E12 S8). */

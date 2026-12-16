@@ -6,6 +6,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { findMorePage, MORTGAGE_ESTIMATES_KEY } from "../../../src/navigation/navItems";
 import { useOpenTab } from "../../../src/navigation/openTab";
+import { isPageInClosedArea } from "../../../src/navigation/pageSwitches";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
@@ -60,7 +61,8 @@ function DismissToTab({ href }: { href: Href }) {
 export default function MorePageRoute() {
   // `log`: Home's "Log work" opens Work log and invoicing at its add sheet, here or on its tab.
   const { key, log } = useLocalSearchParams<{ key: string; log?: string }>();
-  const { activeKeys, waiting } = usePhoneTabs();
+  const { activeKeys, waiting, features } = usePhoneTabs();
+  const openTab = useOpenTab();
   // The quick actions plus sits above the bottom safe area here, as there is no tab bar.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   // On its tab, Work log and invoicing still gets the "Log work" request. Kept the same object
@@ -72,6 +74,10 @@ export default function MorePageRoute() {
 
   if (key === "settings") {
     return <Redirect href="/settings" />;
+  }
+  // A page in an area not open yet (rollout flags) is a page the app does not know, as on web.
+  if (isPageInClosedArea(key ?? "", { features })) {
+    return <PageNotFound way="more" onGo={() => openTab("/more")} />;
   }
   // Accounts, Budget and Pay are tabs whatever the profile says; the other bar pages wait for it.
   const undecided = waiting && isPhoneTabKey(key) && !isAlwaysTabRoute(key);
