@@ -39,7 +39,7 @@ const workLogsFixture: Array<WorkLogEntryDto> = [
     clientName: "Britannia Media Ltd",
     incomeSource: "self-employed",
     invoiceId: null,
-    notes: null,
+    notes: "Checked every token against the theme.\nFlagged three for review.",
     createdAt: "2026-11-18T17:00:00.000Z",
     updatedAt: "2026-11-18T17:00:00.000Z",
   },

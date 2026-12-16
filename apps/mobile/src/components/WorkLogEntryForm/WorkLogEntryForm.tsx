@@ -251,6 +251,25 @@ export function WorkLogEntryForm({
         </FormField>
       ) : null}
 
+      {/* Multiline has no return key to close the keyboard: kept above the last fields so Save stays in reach. */}
+      <FormField
+        label={WORK_LOG_FORM.notesLabel}
+        hint={WORK_LOG_FORM.notesHint}
+        error={fieldErrors.notes}
+      >
+        <TextField
+          value={notes}
+          onChangeText={(text) => {
+            setNotes(text);
+            clearFieldError("notes");
+          }}
+          accessibilityLabel={WORK_LOG_FORM.notesLabel}
+          autoComplete="off"
+          multiline
+          testID={`${testID}-notes`}
+        />
+      </FormField>
+
       <FormField label={WORK_LOG_FORM.hoursLabel} error={fieldErrors.hours}>
         <TextField
           value={hoursText}
@@ -281,24 +300,6 @@ export function WorkLogEntryForm({
           }}
           accessibilityLabel={WORK_LOG_FORM.rateLabel}
           testID={`${testID}-rate`}
-        />
-      </FormField>
-
-      <FormField
-        label={WORK_LOG_FORM.notesLabel}
-        hint={WORK_LOG_FORM.notesHint}
-        error={fieldErrors.notes}
-      >
-        <TextField
-          value={notes}
-          onChangeText={(text) => {
-            setNotes(text);
-            clearFieldError("notes");
-          }}
-          accessibilityLabel={WORK_LOG_FORM.notesLabel}
-          autoComplete="off"
-          multiline
-          testID={`${testID}-notes`}
         />
       </FormField>
 

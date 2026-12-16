@@ -321,7 +321,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
 
     const row = screen.getByTestId(`work-log-row-${first.id}`);
     fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    const detail = within(row).getByLabelText("Edit extra detail");
+    const detail = within(row).getByLabelText("Extra detail (optional)");
     expect(detail).toHaveProperty("value", "Checked every form\nFixed two labels");
     fireEvent.change(detail, { target: { value: "" } });
     fireEvent.click(within(row).getByRole("button", { name: "Save entry" }));

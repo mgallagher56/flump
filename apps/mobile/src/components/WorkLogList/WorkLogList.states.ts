@@ -58,6 +58,18 @@ export const workLogListStates = {
     onEdit: noop,
     onDelete: noop,
   },
+  withNotes: {
+    entries: [
+      { ...UNBILLED_ENTRY, notes: "Checked every form.\nFixed two labels." },
+      NO_CLIENT_ENTRY,
+    ],
+    billedFilter: "all",
+    onBilledFilterChange: noop,
+    searchText: "",
+    onSearchTextChange: noop,
+    onEdit: noop,
+    onDelete: noop,
+  },
   offline: {
     entries: [UNBILLED_ENTRY, BILLED_ENTRY],
     billedFilter: "all",

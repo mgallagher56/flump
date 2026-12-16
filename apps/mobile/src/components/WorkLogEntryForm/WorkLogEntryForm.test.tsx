@@ -82,12 +82,10 @@ describe("WorkLogEntryForm", () => {
   it("keeps the saved extra detail on edit and clears it when emptied", async () => {
     const user = userEvent.setup();
     const onSaveEdit = jest.fn();
-    await renderForm({
-      ...workLogEntryFormStates.editEntry,
-      initial: { ...workLogEntryFormStates.editEntry.initial, notes: "Saved detail" },
-      onSaveEdit,
-    });
-    expect(screen.getByTestId("work-log-entry-form-notes").props.value).toBe("Saved detail");
+    await renderForm({ ...workLogEntryFormStates.editWithNotes, onSaveEdit });
+    expect(screen.getByTestId("work-log-entry-form-notes").props.value).toBe(
+      "Checked every form.\nFixed two labels.",
+    );
     await user.clear(screen.getByTestId("work-log-entry-form-notes"));
     await user.press(screen.getByTestId("work-log-entry-form-submit"));
     expect(onSaveEdit).toHaveBeenCalledWith(expect.objectContaining({ notes: null }));
