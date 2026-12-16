@@ -8,6 +8,7 @@
  *   GET  /sso/jwks/:clientId                 the public signing key
  * Canned /v1:
  *   GET  /v1/app/client-policy               public
+ *   GET  /v1/features                        bearer; every rollout area open (backend defaults)
  *   GET  /v1/user-profile                    bearer; 401 or 403 not_invited by scenario
  *   PATCH /v1/user-profile                   bearer; the strict UpdateProfileRequest body and,
  *                                           when sent, If-Match against the profile's version
@@ -120,6 +121,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { FEATURE_KEYS } from "@flump/api-contract";
 import {
   CreateAccountRequest,
   CreateBudgetEntryRequest,
@@ -927,6 +929,13 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         res.setHeader("etag", etagFor(plan.updatedAt));
       }
       return json(res, 200, { plan });
+    }
+    if (req.method === "GET" && path === "/features") {
+      // The rollout flags: every area open, as the backend's defaults have them.
+      if (!invitedSession(req, res)) {
+        return;
+      }
+      return json(res, 200, { features: [...FEATURE_KEYS] });
     }
     if (req.method === "PUT" && path === "/retirement-plan") {
       const session = invitedSession(req, res);

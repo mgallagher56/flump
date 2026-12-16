@@ -10,6 +10,8 @@ import {
   AccountListResponse,
   ClientPolicyResponse,
   ErrorResponse,
+  FEATURE_KEYS,
+  FeatureListResponse,
   SnapshotCheckInsResponse,
   UpsertSnapshotResponse,
   UserProfileResponse,
@@ -543,6 +545,15 @@ async function readAll(api: Awaited<ReturnType<typeof signedIn>>) {
 
 const put = (api: Awaited<ReturnType<typeof signedIn>>, month: string, body: unknown) =>
   api(`/v1/snapshots/${month}`, { method: "PUT", body: JSON.stringify(body) });
+
+describe("rollout flags", () => {
+  it("serves every area open, as the backend's defaults, so flows see the app as people do", async () => {
+    const api = await signedIn();
+    const res = await api("/v1/features");
+    expect(res.status).toBe(200);
+    expect(FeatureListResponse.parse(await res.json()).features).toEqual([...FEATURE_KEYS]);
+  });
+});
 
 describe("check-in routes (S3)", () => {
   it("serves six manual accounts in saved order, each with no details, ignoring the query", async () => {
