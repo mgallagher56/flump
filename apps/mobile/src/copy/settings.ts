@@ -9,6 +9,7 @@
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks. The net worth choices state
  * what each one does and never suggest which is better (advice policy R1).
  */
+import { SECTION_SWITCH_COPY } from "@flump/api-contract";
 import { ordinalDay } from "@flump/format";
 import type { ThemePreference } from "../device/themePreference";
 import { deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device";
@@ -73,12 +74,14 @@ export const PROFILE = {
   checkInTitle: "Monthly check-in",
   checkInDay: "Check-in day",
   checkInDayHint: "In months with fewer days, the check-in falls on the last day of the month.",
-  /** Web's "Sections you use" section and its Self Assessment switch. */
+  /**
+   * Web's "Sections you use" section and its Self Assessment switch, whose words are the shared
+   * switch copy web's switches show (SECTION_SWITCH_COPY).
+   */
   sectionsTitle: "Sections you use",
   sectionsDescription: "Turn on extra sections for your menu and dashboard.",
-  selfAssessment: "Self Assessment",
-  selfAssessmentHint:
-    "Income and expense records by tax year, for self-employed or rental income. Adds a tax page to your menu and dashboard.",
+  selfAssessment: SECTION_SWITCH_COPY.tax.label,
+  selfAssessmentHint: SECTION_SWITCH_COPY.tax.description,
   /**
    * The rest of web's Profile tab that the app does not edit yet. Shown whatever the build's
    * configuration, so the page says it even when the link can only say "Open the Flump website".

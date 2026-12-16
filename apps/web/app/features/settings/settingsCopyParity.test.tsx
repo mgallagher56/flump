@@ -2,6 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { SECTION_SWITCH_COPY } from "@flump/api-contract";
 import { ThemeToggle } from "@repo/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -34,6 +35,7 @@ import {
   PROFILE_SAVED_MESSAGE,
 } from "~/features/settings/components/ProfileSections/ProfileSections";
 import { QUICK_ACTIONS_DESCRIPTION } from "~/features/settings/components/QuickActionsSetting/QuickActionsSetting";
+import { SectionsYouUse } from "~/features/settings/components/SectionsYouUse/SectionsYouUse";
 import { settingsTabItems } from "~/features/settings/settings-tabs";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
 import enCommon from "../../../public/locales/en/common.json";
@@ -126,11 +128,26 @@ describe("the mobile Settings say what web's Settings say", () => {
     for (const words of [
       `title="${PROFILE.sectionsTitle}"`,
       `description="${PROFILE.sectionsDescription}"`,
-      `label="${PROFILE.selfAssessment}"`,
-      `hint="${PROFILE.selfAssessmentHint}"`,
     ]) {
       expect(tab).toContain(words);
     }
+  });
+
+  it("the Self Assessment switch: both apps say the shared switch copy", async () => {
+    const { PROFILE } = await load();
+    // The app takes its words from the shared copy (coordinator, 16 Dec 2026).
+    expect(PROFILE.selfAssessment).toBe(SECTION_SWITCH_COPY.tax.label);
+    expect(PROFILE.selfAssessmentHint).toBe(SECTION_SWITCH_COPY.tax.description);
+    // Web's Sections you use shows the same shared copy on its Self Assessment switch.
+    const markup = renderToStaticMarkup(
+      createElement(SectionsYouUse, {
+        profile: { enabledPages: [], dashboardWidgets: [] },
+        switches: ["tax"],
+        onSave: async () => undefined,
+      }),
+    );
+    expect(markup).toContain(`>${SECTION_SWITCH_COPY.tax.label}<`);
+    expect(markup).toContain(`>${SECTION_SWITCH_COPY.tax.description}<`);
   });
 
   it("Phone tabs: web's words, but the app's description names the website where web's names the app", async () => {
