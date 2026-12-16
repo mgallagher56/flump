@@ -1061,6 +1061,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "checkInDay",
         "phoneTabs",
         "quickActions",
+        "introsSeen",
         "studentLoanPlans",
         "housingStatus",
         "monthlyHousingCost",
@@ -1128,6 +1129,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         hasResetFinancialData:
           "app state: the person has used reset; profile-view.ts then shows unset pension rates as 0",
         onboardingCompleted: "app state: onboarding has finished, used to route the first visit",
+        introsSeen: "app state: which intros for new users have been shown, so each shows once",
         lastActiveAt: "when the person last used the app, for the inactive-account policy",
         createdAt: WRITTEN_AT,
         updatedAt: WRITTEN_AT,
