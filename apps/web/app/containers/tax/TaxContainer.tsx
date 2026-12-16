@@ -303,12 +303,16 @@ const SelfAssessmentPage: FC<{
   // The salary save has a fetcher of its own, so the workings dialog shows only its own failure,
   // never a record save's or delete's from the shared editor fetcher.
   const profileFetcher = useFetcher();
-  const profileSaveOutcome = useFetcherOutcome(profileFetcher);
+  const {
+    begin: beginProfileSave,
+    dismiss: dismissProfileSave,
+    error: profileSaveError,
+  } = useFetcherOutcome(profileFetcher);
   const openWorkings = useCallback(() => {
     // A failure from an earlier visit is not news on reopening.
-    profileSaveOutcome.dismiss();
+    dismissProfileSave();
     setWorkingsOpen(true);
-  }, [profileSaveOutcome.dismiss]);
+  }, [dismissProfileSave]);
 
   const activeYearData = page.result;
   // The fact to add when the selected year's estimate cannot be worked out.
@@ -318,7 +322,7 @@ const SelfAssessmentPage: FC<{
 
   const handleSaveProfile = useCallback(() => {
     setIsProfileSaving(true);
-    profileSaveOutcome.begin();
+    beginProfileSave();
     void profileFetcher.submit(
       {
         intent: "update-profile",
@@ -329,7 +333,7 @@ const SelfAssessmentPage: FC<{
       { method: "POST" },
     );
     setTimeout(() => setIsProfileSaving(false), 800);
-  }, [payeSalary, profileFetcher, userProfile, profileSaveOutcome.begin]);
+  }, [payeSalary, profileFetcher, userProfile, beginProfileSave]);
 
   const recordsInSelectedTaxYear = useMemo(
     () => initialRecords.filter((r) => getTaxYearForRecordDate(r.date) === selectedTaxYear),
@@ -514,7 +518,7 @@ const SelfAssessmentPage: FC<{
               onPayeSalaryChange={setPayeSalary}
               rentalShares={shareLines}
               onSave={handleSaveProfile}
-              saveError={profileSaveOutcome.error}
+              saveError={profileSaveError}
               saving={isProfileSaving}
             />
           </Dialog>
