@@ -25,8 +25,10 @@ import { mainContent, pairBands } from "./HomePage.styles";
  * 2026, which the Pay page keeps); the mobile app, coming soon to Android and iOS (feature review,
  * owner, 9 Dec 2026; moved up to here, owner, 11 Dec 2026); security as a card like its
  * neighbours; More detail beside the questions; the calm close. Bands alternate `card` and
- * `canvas` with no solid band (UX-GUIDELINES 12.2), but for the mobile app and security, both
- * `canvas`, side by side since the merge (an open question for the owner). The server render is
+ * `canvas` with no solid band (UX-GUIDELINES 12.2): features card, journey canvas, Start in minutes
+ * card, mobile app canvas, security card, More detail canvas, the questions card, close canvas.
+ * Merging "Try it" removed a card band, so security and the pair turned over. From 75rem the pair
+ * is one card band, which meets the card security band above it. The server render is
  * the finished, still page (MK1): every motion is an enhancement loaded after first paint, and
  * none plays with reduced motion.
  *

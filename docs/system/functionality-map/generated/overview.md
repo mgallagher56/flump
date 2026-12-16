@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 78 | Sections: 515 | Excluded routes: 24
+Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 
 ## web
 
@@ -561,21 +561,20 @@ Mapped pages: 78 | Sections: 515 | Excluded routes: 24
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
 - Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, take visitors from the hero's call to action to the four Start in minutes steps, where they try their own ballpark figures and see net worth, left over each month and breathing room (nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ, and open the interactive preview or sign in with an invite link.
 
-| Section            | Component                                                               | Facts read | Figures |
-| ------------------ | ----------------------------------------------------------------------- | ---------- | ------- |
-| `site-header`      | `apps/marketing/src/components/Header/Header.tsx`                       | -          | -       |
-| `hero`             | `apps/marketing/src/components/HomeHero/HomeHero.tsx`                   | -          | -       |
-| `features`         | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`           | -          | -       |
-| `journey`          | `apps/marketing/src/components/HomeJourney/HomeJourney.tsx`             | -          | -       |
-| `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx`   | -          | -       |
-| `where-you-stand`  | `apps/marketing/src/components/HomeWhereYouStand/HomeWhereYouStand.tsx` | -          | -       |
-| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`         | -          | -       |
-| `security`         | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`           | -          | -       |
-| `more-detail`      | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`       | -          | -       |
-| `faq`              | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                     | -          | -       |
-| `get-started`      | `apps/marketing/src/components/HomeClose/HomeClose.tsx`                 | -          | -       |
-| `section-control`  | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx`     | -          | -       |
-| `site-footer`      | `apps/marketing/src/components/Footer/Footer.tsx`                       | -          | -       |
+| Section            | Component                                                             | Facts read | Figures |
+| ------------------ | --------------------------------------------------------------------- | ---------- | ------- |
+| `site-header`      | `apps/marketing/src/components/Header/Header.tsx`                     | -          | -       |
+| `hero`             | `apps/marketing/src/components/HomeHero/HomeHero.tsx`                 | -          | -       |
+| `features`         | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`         | -          | -       |
+| `journey`          | `apps/marketing/src/components/HomeJourney/HomeJourney.tsx`           | -          | -       |
+| `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx` | -          | -       |
+| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`       | -          | -       |
+| `security`         | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`         | -          | -       |
+| `more-detail`      | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`     | -          | -       |
+| `faq`              | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                   | -          | -       |
+| `get-started`      | `apps/marketing/src/components/HomeClose/HomeClose.tsx`               | -          | -       |
+| `section-control`  | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx`   | -          | -       |
+| `site-footer`      | `apps/marketing/src/components/Footer/Footer.tsx`                     | -          | -       |
 
 ### mobile-app: Flump mobile app for Android and iOS | Flump
 

@@ -6,6 +6,7 @@ import { HomeWhereYouStand } from "../HomeWhereYouStand/HomeWhereYouStand";
 import type { WhereYouStandParts } from "../HomeWhereYouStand/HomeWhereYouStand";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
+  legacyAnchor,
   step,
   stepBody,
   stepList,
@@ -19,6 +20,9 @@ import {
 
 /** The band's anchor: the hero's call to action and the features index link here. */
 export const START_IN_MINUTES_ID = "start";
+
+/** Ids of the bands that merged into this one (16 Dec 2026): `/#rough-figures`, `/#where-you-stand`. */
+export const LEGACY_ANCHORS = ["rough-figures", "where-you-stand"] as const;
 
 const START_SUBTITLE =
   "Change the example figures below to your own ballpark figures. Nothing is saved or sent.";
@@ -112,7 +116,9 @@ export function roughFiguresMoment({ gsap }: GsapKit, root: HTMLElement): undefi
     if (node) {
       timeline.fromTo(node, { "--lit": 0 }, { "--lit": 1, duration: 0.5 }, at);
     }
-    timeline.fromTo(item, { x: 12 }, { x: 0, duration: 0.9, ease: "calm" }, at);
+    // Only the words settle: the fields and figures in a step stay still while the visitor types.
+    const words = Array.from(item.querySelectorAll(":scope > h3, :scope > p"));
+    timeline.fromTo(words, { x: 12 }, { x: 0, duration: 0.9, ease: "calm" }, at);
   });
 }
 
@@ -142,6 +148,10 @@ export const HomeRoughFigures: FC = () => {
       title="Start in minutes"
       tone="card"
     >
+      {/* Old links to the two bands that merged into this one land here. */}
+      {LEGACY_ANCHORS.map((id) => (
+        <span aria-hidden="true" className={legacyAnchor} id={id} key={id} />
+      ))}
       <HomeWhereYouStand>
         {(parts) => (
           <div ref={rootRef}>

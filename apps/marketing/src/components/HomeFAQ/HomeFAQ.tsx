@@ -94,7 +94,7 @@ export const HomeFAQ: FC = () => {
       id="faq"
       stop="Questions"
       title="Frequently asked questions"
-      tone="canvas"
+      tone="card"
       width="narrow"
     >
       <ul className={faqList} ref={listRef}>

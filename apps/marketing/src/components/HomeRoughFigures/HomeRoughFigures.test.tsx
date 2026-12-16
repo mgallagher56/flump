@@ -3,7 +3,12 @@ import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
-import { HomeRoughFigures, roughFiguresMoment, SCROLL_LAG } from "./HomeRoughFigures";
+import {
+  HomeRoughFigures,
+  LEGACY_ANCHORS,
+  roughFiguresMoment,
+  SCROLL_LAG,
+} from "./HomeRoughFigures";
 
 const band = (
   <MemoryRouter>
@@ -86,7 +91,8 @@ describe("HomeRoughFigures", () => {
     // The example: 6,000 + 20,000 - 12,000 = £14,000 net worth; 2,400 - 1,900 = £500 left over.
     expect(html).toContain("£14,000");
     expect(html).toContain("£500");
-    expect(html).not.toMatch(/\brough\b/i);
+    // The empty anchors keep the old ids ("rough-figures"); the words a visitor reads never say it.
+    expect(html.replaceAll(/ id="(rough-figures|where-you-stand)"/g, "")).not.toMatch(/\brough\b/i);
   });
 
   it("is the band's stop, named Start in minutes, at the hero's anchor", () => {
@@ -94,6 +100,18 @@ describe("HomeRoughFigures", () => {
     const region = screen.getByRole("region", { name: "Start in minutes" });
     expect(region.getAttribute("data-home-section-name")).toBe("Start in minutes");
     expect(region.id).toBe("start");
+  });
+
+  it("keeps the old rough-figures and where-you-stand links landing in the band, at its top edge", () => {
+    render(band);
+    const region = screen.getByRole("region", { name: "Start in minutes" });
+    expect([...LEGACY_ANCHORS]).toEqual(["rough-figures", "where-you-stand"]);
+    for (const id of LEGACY_ANCHORS) {
+      const anchor = document.getElementById(id);
+      expect(region.contains(anchor)).toBe(true);
+      expect(anchor?.textContent).toBe("");
+      expect(anchor?.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 
   it("ties the line and the circles to scroll, as prototype 11", () => {
@@ -120,6 +138,14 @@ describe("HomeRoughFigures", () => {
     expect(lit.map((c) => c.at)).toEqual([0, 1.1, 2.2, 3.3000000000000003]);
     const settle = rest.filter((c) => c.vars.x === 0);
     expect(settle).toHaveLength(4);
+    // Only each step's title and words move; the fields and figures stay still.
+    for (const c of settle) {
+      const moved = Array.isArray(c.target) ? c.target.filter((t) => t instanceof Element) : [];
+      expect(moved.map((el) => el.tagName)).toEqual(["H3", "P"]);
+      expect(moved.some((el) => el.querySelector("input") || el.closest("[data-step-try]"))).toBe(
+        false,
+      );
+    }
     expect(rest).toHaveLength(8);
     vi.unstubAllGlobals();
   });

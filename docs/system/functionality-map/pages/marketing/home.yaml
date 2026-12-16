@@ -22,9 +22,6 @@ sections:
   - id: start-in-minutes
     component: apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx
 
-  - id: where-you-stand
-    component: apps/marketing/src/components/HomeWhereYouStand/HomeWhereYouStand.tsx
-
   - id: mobile-app
     component: apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx
 
