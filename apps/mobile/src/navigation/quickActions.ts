@@ -42,12 +42,20 @@ export const openLogWork = () =>
 /**
  * The account add form (E12 S8), opened on a starting type when one is given, and told which page
  * opened it (`opener`, see `sidebarPlace`) when a page does. The global Add and plus quick actions
- * deliberately pass no opener: a global menu, so the sidebar marks Accounts.
+ * deliberately pass no opener: a global menu, so the sidebar marks Accounts. `subtype` starts a
+ * home or property on its kind ("rental" from buy to let), as web's `initialSubtype` does.
  */
-export function openAddAccount(type?: string, opener?: SharedPageOpener): void {
+export function openAddAccount(
+  type?: string,
+  opener?: SharedPageOpener,
+  subtype?: "home" | "rental",
+): void {
   const params: Record<string, string> = {};
   if (type !== undefined) {
     params.type = type;
+  }
+  if (subtype !== undefined) {
+    params.subtype = subtype;
   }
   if (opener !== undefined) {
     params[OPENER_PARAM] = opener;

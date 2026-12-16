@@ -94,11 +94,14 @@ export interface MortgageProps {
   onOpenOverpayOrSave: () => void;
   /** Opens the app's own Mortgage estimates screen: web's header action (S22). */
   onOpenEstimates: () => void;
-  /** Opens S8's account form to add a mortgage. */
-  onAddMortgage: () => void;
+  /**
+   * Opens S8's account form to add a mortgage, its property on this kind: "rental" from the Buy to
+   * let tab, as web's add form starts.
+   */
+  onAddMortgage: (kind: "home" | "rental") => void;
   /** Opens S8's account form for this mortgage; delete sits inside it. */
   onEditMortgage: (id: string) => void;
-  /** Opens the Accounts tab: buy to let's "Manage" on its properties. */
+  /** Opens Accounts: buy to let's "Edit on Accounts" once it has properties. */
   onOpenAccounts: () => void;
   /**
    * Opens the what-if on its rate change tool, once per request: Mortgage estimates' "See what a
@@ -249,7 +252,7 @@ export function Mortgage({
 interface ReadyProps {
   links: MortgageWebLinks;
   onOpenOverpayOrSave: () => void;
-  onAddMortgage: () => void;
+  onAddMortgage: MortgageProps["onAddMortgage"];
   onEditMortgage: (id: string) => void;
   onOpenAccounts: () => void;
   /** How many rate change requests have come; a new one opens the what-if on that tool. */
@@ -309,8 +312,10 @@ function Ready({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Restored offline (E12 S7): no add or edit, since each writes. The what-if stays.
   const offline = useContext(ShellContext)?.offline ?? false;
+  // The add form starts on the tab's kind: a buy to let mortgage's property is a rental.
+  const addMortgage = () => onAddMortgage(page.isBtl ? "rental" : "home");
   const editChosen = () =>
-    page.selectedAccountId ? onEditMortgage(page.selectedAccountId) : onAddMortgage();
+    page.selectedAccountId ? onEditMortgage(page.selectedAccountId) : addMortgage();
 
   if (page.noAccount) {
     const words = emptyWords(page.isBtl ? "btl" : page.assumesNoMortgage ? "none" : "noAccount");
@@ -321,7 +326,7 @@ function Ready({
         actions={
           offline
             ? []
-            : [{ label: words.action, onPress: onAddMortgage, testID: "mortgage-empty-add" }]
+            : [{ label: words.action, onPress: addMortgage, testID: "mortgage-empty-add" }]
         }
         testID="mortgage-empty"
       />
@@ -462,6 +467,9 @@ function Ready({
               link={links.btlProperties}
               offline={offline}
               onOpenAccounts={onOpenAccounts}
+              // The mortgage's own form adds its property, linked and let (as "Add the property's
+              // value" does), unless the page cannot tell which property it is for.
+              onAddProperty={page.homeAmbiguous ? undefined : editChosen}
               today={today}
             />
           ) : null
@@ -659,12 +667,14 @@ function BtlProperties({
   link,
   offline,
   onOpenAccounts,
+  onAddProperty,
   today,
 }: {
   page: MortgagePageFromRows;
   link: WebLink;
   offline: boolean;
   onOpenAccounts: () => void;
+  onAddProperty?: () => void;
   today: () => Date;
 }) {
   const records = useTaxRecordsQuery({ enabled: !offline });
@@ -689,7 +699,12 @@ function BtlProperties({
     );
   }
   return (
-    <BtlOverview properties={properties} onManage={onOpenAccounts} testID="mortgage-btl-overview" />
+    <BtlOverview
+      properties={properties}
+      onManage={onOpenAccounts}
+      onAddProperty={onAddProperty}
+      testID="mortgage-btl-overview"
+    />
   );
 }
 

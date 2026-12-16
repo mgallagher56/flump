@@ -40,7 +40,14 @@ export type HomeFigureField =
   | "fixedRateEndDate";
 
 export type HomeFormMode =
-  | { kind: "add"; estimate?: boolean; withMortgage?: boolean; name?: string }
+  | {
+      kind: "add";
+      estimate?: boolean;
+      withMortgage?: boolean;
+      name?: string;
+      /** The property's starting kind ("rental" from buy to let's add); "home" when left out. */
+      subtype?: "home" | "rental";
+    }
   | { kind: "edit"; account: FormAccount };
 
 export interface UseHomeFormInput {
@@ -106,7 +113,7 @@ function homeStartFor(mode: HomeFormMode, accounts: ReadonlyArray<FormAccount>):
   }
   return {
     pair: { property: null, mortgage: null },
-    state: newHomeForm({ name: mode.name, hasMortgage: mode.withMortgage }),
+    state: newHomeForm({ name: mode.name, hasMortgage: mode.withMortgage, kind: mode.subtype }),
     openedRow: null,
   };
 }

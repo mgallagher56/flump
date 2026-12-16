@@ -5,7 +5,6 @@
     ".agents/**",
     "scripts/__fixtures__/**",
     "docs/design/app-redesign/reference/capture/**",
-    "apps/web/app/features/dashboard/components/AccountsWidget/AccountsWidget.styles.ts",
     "apps/web/app/features/dashboard/components/DebtWidget/DebtWidget.styles.ts",
     "apps/web/app/features/dashboard/components/MortgageWidget/MortgageWidget.styles.ts",
     "apps/web/app/features/dashboard/components/PensionWidget/PensionWidget.styles.ts",

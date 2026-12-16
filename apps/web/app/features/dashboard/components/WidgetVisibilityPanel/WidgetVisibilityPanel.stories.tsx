@@ -11,8 +11,8 @@ const meta: Meta<typeof WidgetVisibilityPanel> = {
   parameters: { layout: "padded" },
   args: {
     open: true,
-    widgetKeys: ["accounts", "budget", "debt", "savings"],
-    visibleKeys: ["accounts", "budget"],
+    widgetKeys: ["tax", "budget", "debt", "savings"],
+    visibleKeys: ["tax", "budget"],
     error: null,
   },
   render: (args) => {

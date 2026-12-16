@@ -32,23 +32,36 @@ export interface BtlOverviewProps {
   properties: ReadonlyArray<BtlOverviewProperty>;
   /** Opens Accounts, where each rental property is kept. */
   onManage: () => void;
+  /**
+   * With no rental property saved, adds it here instead (owner, 12 Dec 2026: an area adds its own
+   * accounts; Accounts is the shared data, not where an area sends people to add). Left out when
+   * the page cannot tell which property the mortgage is for: then "Edit on Accounts" stays.
+   */
+  onAddProperty?: () => void;
 }
 
 /**
  * The properties the user lets, read from their rental Property accounts (HM-4, DB-1), each with
  * its gross yield. Rent is entered once, in Self Assessment, linked to the property (HM-5, L22).
  */
-export const BtlOverview: FC<BtlOverviewProps> = ({ properties, onManage }) => {
+export const BtlOverview: FC<BtlOverviewProps> = ({ properties, onManage, onAddProperty }) => {
   const count = properties.length;
+  const adds = count === 0 && onAddProperty !== undefined;
   const hasYield = (property: BtlOverviewProperty) =>
     property.yieldPct !== null && property.yieldPct !== undefined;
   const anyWithoutRent = properties.some((property) => !hasYield(property));
   return (
     <PageSection
       action={
-        <Button size="sm" variant="outline" onClick={onManage}>
-          Edit on Accounts
-        </Button>
+        adds ? (
+          <Button size="sm" variant="outline" onClick={onAddProperty}>
+            Add the property you let
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" onClick={onManage}>
+            Edit on Accounts
+          </Button>
+        )
       }
       className={stackedHeaderSection()}
       description="The properties you let, as saved on Accounts."
@@ -61,7 +74,7 @@ export const BtlOverview: FC<BtlOverviewProps> = ({ properties, onManage }) => {
       <div className={btlCard()}>
         <p className={btlSubtitle()}>
           {count === 0
-            ? "No rental property saved on Accounts yet"
+            ? "No rental property saved yet"
             : `${count} ${count === 1 ? "property" : "properties"}`}
         </p>
         {count > 0 ? (

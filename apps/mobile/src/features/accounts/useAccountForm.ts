@@ -48,6 +48,8 @@ export type AccountFormMode =
       type?: AccountFormState["type"];
       /** The name typed before the type changed from "Home or property". */
       name?: string;
+      /** A home or property's starting kind ("rental" from buy to let's add). */
+      subtype?: "home" | "rental";
     }
   | { kind: "edit"; account: FormAccount };
 

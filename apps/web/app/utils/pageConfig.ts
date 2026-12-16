@@ -8,7 +8,12 @@ export type AppPageKey =
   | "mortgage"
   | "tax";
 
-export type DashboardWidgetKey = AppPageKey;
+/**
+ * The Home section cards. Accounts has none (owner, 12 Dec 2026: Accounts is the data every area
+ * reads and writes, not an area of its own). Home leads with its net worth and links "Your
+ * accounts" under it, so a card would only repeat that. The key stays a page key.
+ */
+export type DashboardWidgetKey = Exclude<AppPageKey, "accounts">;
 
 export interface AppPageConfig {
   key: AppPageKey;
@@ -111,7 +116,12 @@ export const APP_PAGES: Record<AppPageKey, AppPageConfig> = {
   },
 };
 
-export const ALL_DASHBOARD_WIDGET_KEYS: Array<DashboardWidgetKey> = [...ALL_PAGE_KEYS];
+/** Whether a saved key is a Home section (a saved "accounts" from before is not). */
+export const isDashboardWidgetKey = (key: string): key is DashboardWidgetKey =>
+  key !== "accounts" && (ALL_PAGE_KEYS as Array<string>).includes(key);
+
+export const ALL_DASHBOARD_WIDGET_KEYS: Array<DashboardWidgetKey> =
+  ALL_PAGE_KEYS.filter(isDashboardWidgetKey);
 
 /**
  * Opt-in modules are off by default and switched on in Settings (or by onboarding when the user is
@@ -121,7 +131,8 @@ export const OPT_IN_PAGE_KEYS: Array<AppPageKey> = ["tax"];
 export const DEFAULT_ENABLED_PAGES: Array<AppPageKey> = ALL_PAGE_KEYS.filter(
   (k) => !OPT_IN_PAGE_KEYS.includes(k),
 );
-export const DEFAULT_DASHBOARD_WIDGETS: Array<DashboardWidgetKey> = [...DEFAULT_ENABLED_PAGES];
+export const DEFAULT_DASHBOARD_WIDGETS: Array<DashboardWidgetKey> =
+  DEFAULT_ENABLED_PAGES.filter(isDashboardWidgetKey);
 
 export function isPageEnabled(
   enabledPages: Array<string> | null | undefined,

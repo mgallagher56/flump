@@ -32,11 +32,14 @@ export const Populated: Story = {
 };
 
 export const NoProperties: Story = {
-  args: { properties: [] },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("No rental property saved on Accounts yet"),
-    ).toBeTruthy();
+  args: { properties: [], onAddProperty: fn() },
+  play: async ({ canvasElement, args }) => {
+    await expect(within(canvasElement).getByText("No rental property saved yet")).toBeTruthy();
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Add the property you let" }),
+    );
+    await expect(args.onAddProperty).toHaveBeenCalled();
+    await expect(args.onManage).not.toHaveBeenCalled();
   },
 };
 

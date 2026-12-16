@@ -244,6 +244,8 @@ describe("Mortgage", () => {
       ).toBeNull();
       await user().press(screen.getByRole("button", { name: "Add a mortgage" }));
       expect(props.onAddMortgage).toHaveBeenCalledTimes(1);
+      // A residential page's add starts the property as a home.
+      expect(props.onAddMortgage).toHaveBeenCalledWith("home");
     });
 
     it("shows the prototype's sections in its order", async () => {
@@ -596,6 +598,41 @@ describe("Mortgage", () => {
       expect(screen.queryByTestId("mortgage-btl-properties")).toBeNull();
       await user().press(screen.getByRole("button", { name: "Edit on Accounts" }));
       expect(props.onOpenAccounts).toHaveBeenCalledTimes(1);
+    });
+
+    it("no rental property saved: adds it on the buy to let mortgage's own form", async () => {
+      const h = ownerHousehold({
+        accounts: (rows) => {
+          const mortgageRow = rows.find((a) => a.type === "Mortgage");
+          if (!mortgageRow) {
+            throw new Error("The owner household has a mortgage");
+          }
+          return [
+            ...rows,
+            {
+              ...mortgageRow,
+              id: BTL_ID,
+              name: "Flat mortgage",
+              accountSubtype: "btl_mortgage",
+              balance: -120_000,
+              interestRate: 5,
+              monthlyContribution: null,
+              termMonths: 120,
+              repaymentType: "interest-only",
+              fixedRateEndDate: null,
+              linkedAccountId: null,
+            },
+          ];
+        },
+      });
+      const props = await mortgage(fakeApi(routes(h, { "GET /tax-records": () => [] })));
+      await openBtl();
+      expect(await screen.findByText("No rental property saved yet")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Edit on Accounts" })).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Add the property you let" }));
+      // The mortgage's form adds its property, linked and let: Accounts is not opened.
+      expect(props.onEditMortgage).toHaveBeenCalledWith(BTL_ID);
+      expect(props.onOpenAccounts).not.toHaveBeenCalled();
     });
 
     it("online with no rent recorded: no yield, and web's prompt", async () => {

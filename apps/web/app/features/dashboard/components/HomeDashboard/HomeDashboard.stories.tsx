@@ -8,7 +8,7 @@ import type { HomeDashboardProps } from "./HomeDashboard";
 const userProfile = {
   firstName: "Alex",
   enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage"],
-  dashboardWidgets: ["accounts", "budget", "debt", "savings", "pension", "mortgage"],
+  dashboardWidgets: ["budget", "debt", "savings", "pension", "mortgage"],
 };
 
 const populated: HomeDashboardProps = {

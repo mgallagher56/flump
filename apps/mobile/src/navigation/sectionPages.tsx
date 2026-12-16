@@ -43,7 +43,8 @@ function accountLinks(opener: SharedPageOpener) {
       router.push({ pathname: "/accounts/[id]/edit", params: { id, [OPENER_PARAM]: opener } }),
     openAccount: (id: string) =>
       router.push({ pathname: "/accounts/[id]", params: { id, [OPENER_PARAM]: opener } }),
-    addAccount: (type: string) => openAddAccount(type, opener),
+    addAccount: (type: string, subtype?: "home" | "rental") =>
+      openAddAccount(type, opener, subtype),
   };
 }
 
@@ -120,7 +121,7 @@ export function MortgageSectionPage() {
           }}
           onOpenOverpayOrSave={openOverpayOrSave}
           onOpenEstimates={openMortgageEstimates}
-          onAddMortgage={() => MORTGAGE_LINKS.addAccount(ADD_ACCOUNT_TYPE.mortgage)}
+          onAddMortgage={(kind) => MORTGAGE_LINKS.addAccount(ADD_ACCOUNT_TYPE.mortgage, kind)}
           onEditMortgage={MORTGAGE_LINKS.editAccount}
           onOpenAccounts={() => openTab("/accounts")}
           openRateChange={tool === RATE_CHANGE_TOOL}

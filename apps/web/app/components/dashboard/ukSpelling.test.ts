@@ -49,7 +49,8 @@ describe("UK spelling in widget and debt dialog copy", () => {
 
   it("covers the migrated dashboard widgets and keeps their labels unabbreviated", () => {
     const names = files.map((f) => path.basename(f));
-    for (const widget of ["Accounts", "Budget", "Debt", "Savings"]) {
+    // Accounts has no card any more (owner, 12 Dec 2026).
+    for (const widget of ["Budget", "Debt", "Savings"]) {
       expect(names).toContain(`${widget}Widget.tsx`);
     }
     for (const file of files.filter((f) => f.includes("features/dashboard"))) {

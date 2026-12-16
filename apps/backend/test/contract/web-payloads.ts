@@ -15,6 +15,8 @@
  */
 
 const ONBOARDING_PAGES = ["accounts", "budget", "savings", "debt", "pension", "mortgage"];
+/** The Home sections: every page but Accounts, which has no section card (12 Dec 2026). */
+const ONBOARDING_SECTIONS = ONBOARDING_PAGES.filter((page) => page !== "accounts");
 
 /** PATCH /user-profile sent first by onboarding handleFinish (after JSON serialisation). */
 export const ONBOARDING_PROFILE = {
@@ -32,7 +34,7 @@ export const ONBOARDING_PROFILE = {
   pensionPercent: 5,
   isSalarySacrifice: false,
   enabledPages: ONBOARDING_PAGES,
-  dashboardWidgets: ONBOARDING_PAGES,
+  dashboardWidgets: ONBOARDING_SECTIONS,
 };
 
 /** POST /accounts, one per seeded baseline account. */

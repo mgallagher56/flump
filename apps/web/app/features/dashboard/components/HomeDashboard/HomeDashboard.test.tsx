@@ -432,12 +432,16 @@ describe("HomeDashboard", () => {
     expect(screen.getByTestId("widget-card-mortgage")).toBeTruthy();
     expect(screen.getByTestId("widget-card-savings")).toBeTruthy();
     expect(screen.getByTestId("widget-card-pension")).toBeTruthy();
-    expect(screen.getByTestId("widget-card-accounts")).toBeTruthy();
-    expect(selectSectionCards(["accounts", "budget", "tax"])).toEqual([
-      "tax",
-      "budget",
-      "accounts",
-    ]);
+    expect(selectSectionCards(["budget", "tax"])).toEqual(["tax", "budget"]);
+  });
+
+  it("draws no Accounts card, even when an older save ticked it (owner, 12 Dec 2026)", () => {
+    // The mocked profile's saved sections still name "accounts", as older saves do.
+    renderDashboard(withDebt);
+    expect(screen.queryByTestId("widget-card-accounts")).toBeNull();
+    expect(screen.getByTestId("widget-card-debt")).toBeTruthy();
+    // The hero's figure and Your accounts link are its way in.
+    expect(screen.getByRole("link", { name: "Your accounts" })).toBeDefined();
   });
 
   it("folds the unverified tax estimate into the one notice", () => {
@@ -673,14 +677,16 @@ describe("HomeDashboard", () => {
     renderDashboard(withDebt);
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
     const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
-    for (const name of [/^Accounts/, /^Budget/, /^Self Assessment/]) {
+    for (const name of [/^Savings/, /^Budget/, /^Self Assessment/]) {
       fireEvent.click(within(dialog).getByRole("checkbox", { name }));
     }
-    const accounts = within(dialog).getByRole("checkbox", {
-      name: /^Accounts/,
+    const savings = within(dialog).getByRole("checkbox", {
+      name: /^Savings/,
     }) as HTMLInputElement;
-    await waitFor(() => expect(accounts.checked).toBe(false));
-    expect(accounts.disabled).toBe(false);
+    await waitFor(() => expect(savings.checked).toBe(false));
+    expect(savings.disabled).toBe(false);
+    // Accounts is no section, so the panel never offers it.
+    expect(within(dialog).queryByRole("checkbox", { name: /^Accounts/ })).toBeNull();
   });
 
   it("shows the all-hidden empty state that reopens the choices", async () => {
@@ -694,21 +700,14 @@ describe("HomeDashboard", () => {
   });
 
   it("draws the cards in the saved order, with sections it does not name after them", () => {
-    mockSavedOrder.current = ["tax", "accounts"];
+    // An older saved order still names accounts: it is read past.
+    mockSavedOrder.current = ["tax", "accounts", "budget"];
     try {
       renderDashboard(withDebt);
       const drawn = Array.from(document.querySelectorAll("[data-section-card]")).map((card) =>
         card.getAttribute("data-section-card"),
       );
-      expect(drawn).toEqual([
-        "tax",
-        "accounts",
-        "debt",
-        "mortgage",
-        "savings",
-        "pension",
-        "budget",
-      ]);
+      expect(drawn).toEqual(["tax", "budget", "debt", "mortgage", "savings", "pension"]);
     } finally {
       mockSavedOrder.current = [];
     }
@@ -722,7 +721,7 @@ describe("HomeDashboard", () => {
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     const payload = mockUpdateProfile.mock.calls[0]?.[0];
     expect(Object.keys(payload)).toEqual(["dashboardWidgetOrder"]);
-    // Default: debt, mortgage, savings, pension, tax, budget, accounts. Budget swaps with tax.
+    // Default: debt, mortgage, savings, pension, tax, budget. Budget swaps with tax.
     expect(payload.dashboardWidgetOrder).toEqual([
       "debt",
       "mortgage",
@@ -730,7 +729,6 @@ describe("HomeDashboard", () => {
       "pension",
       "budget",
       "tax",
-      "accounts",
     ]);
     const drawn = Array.from(document.querySelectorAll("[data-section-card]")).map((card) =>
       card.getAttribute("data-section-card"),
@@ -771,7 +769,7 @@ describe("HomeDashboard", () => {
   });
 
   it("puts the default order back and saves it", async () => {
-    mockSavedOrder.current = ["accounts"];
+    mockSavedOrder.current = ["budget"];
     try {
       renderDashboard(withDebt);
       fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));

@@ -1102,7 +1102,13 @@ const MortgageContainer: FC = () => {
       />
 
       {isBtl ? (
-        <BtlOverview properties={btlProperties} onManage={() => void navigate(ACCOUNTS_ROUTE)} />
+        <BtlOverview
+          properties={btlProperties}
+          // The edit form adds the property, linked and let, as "Add the property value" does,
+          // unless the page cannot tell which property the mortgage is for.
+          onAddProperty={homeFromAccounts ? undefined : startEditing}
+          onManage={() => void navigate(ACCOUNTS_ROUTE)}
+        />
       ) : null}
 
       <MortgageSummary

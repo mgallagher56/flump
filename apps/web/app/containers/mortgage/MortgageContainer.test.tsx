@@ -2223,6 +2223,22 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       expect(mockNavigate).toHaveBeenCalledWith("/app/accounts");
     });
 
+    test("with no rental saved, the overview adds it on the mortgage's own form", () => {
+      const [mortgage] = btlAccounts();
+      loaderData = {
+        accounts: [{ ...mortgage, linkedAccountId: null }],
+        accountDetails: [],
+        userProfile: {},
+      };
+      customRender(<MortgageContainer />);
+      expect(screen.getByText("No rental property saved yet")).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Edit on Accounts" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Add the property you let" }));
+      // The form that adds the rental and links it (see "adds a rental and links it").
+      expect(screen.getByLabelText(/^What the property is worth/)).toBeDefined();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
     test("a rental with a blank or missing name is listed by the standard label", () => {
       const [mortgage, rental] = btlAccounts();
       loaderData = {

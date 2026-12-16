@@ -11,6 +11,7 @@ import { useNavigate } from "react-router";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
+import { isDashboardWidgetKey } from "~/utils/pageConfig";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import type { OnboardingSummary } from "./deriveOnboardingSummary";
 import { inferModules } from "./inferModules";
@@ -94,7 +95,7 @@ export function useFinishOnboarding(
     setIsSubmitting(true);
     setError(null);
     const pagesToSave = inferModules(values);
-    const dashboardWidgets: Array<DashboardWidgetKey> = [...pagesToSave];
+    const dashboardWidgets: Array<DashboardWidgetKey> = pagesToSave.filter(isDashboardWidgetKey);
     // No dashboardWidgetOrder: the section order is the user's own, set on the dashboard.
     const cash = values.cashSavings ?? 0;
     const pot = values.pensionPot ?? 0;

@@ -11,20 +11,24 @@ import {
 
 describe("sectionOrder", () => {
   it("draws all available sections in the default order when nothing is saved", () => {
-    expect(
-      selectSectionCards(["accounts", "budget", "debt", "savings", "pension", "mortgage"]),
-    ).toEqual(["debt", "mortgage", "savings", "pension", "budget", "accounts"]);
-    expect(selectSectionCards(["accounts", "budget", "tax"])).toEqual([
-      "tax",
+    expect(selectSectionCards(["budget", "debt", "savings", "pension", "mortgage"])).toEqual([
+      "debt",
+      "mortgage",
+      "savings",
+      "pension",
       "budget",
-      "accounts",
     ]);
+    expect(selectSectionCards(["budget", "tax"])).toEqual(["tax", "budget"]);
+  });
+
+  it("has no Accounts section: Home's hero and Your accounts link are its way in", () => {
+    expect(SECTION_PRIORITY).not.toContain("accounts");
   });
 
   it("orders the panel's rows the same way the cards are drawn", () => {
     const order = resolveSectionOrder(["budget", "debt"]);
-    const ticked = ["accounts", "budget", "debt", "pension", "tax"] as const;
-    const rows = orderSections(["accounts", "budget", "debt", "savings", "pension", "tax"], order);
+    const ticked = ["budget", "debt", "pension", "tax"] as const;
+    const rows = orderSections(["budget", "debt", "savings", "pension", "tax"], order);
     const shown = selectSectionCards([...ticked], order);
     expect(shown).toEqual(rows.filter((k) => (ticked as ReadonlyArray<string>).includes(k)));
   });
@@ -39,7 +43,7 @@ describe("resolveSectionOrder", () => {
 
   it("keeps the saved order and puts sections it does not name at the end, in default order", () => {
     // Saved: budget, pension. The rest follow in SECTION_PRIORITY order: debt, mortgage,
-    // savings, tax, accounts.
+    // savings, tax.
     expect(resolveSectionOrder(["budget", "pension"])).toEqual([
       "budget",
       "pension",
@@ -47,30 +51,18 @@ describe("resolveSectionOrder", () => {
       "mortgage",
       "savings",
       "tax",
-      "accounts",
     ]);
   });
 
-  it("drops unknown, retired and repeated keys", () => {
-    expect(resolveSectionOrder(["forecast", "tax", "retirement", "tax", "debt"])).toEqual([
-      "tax",
-      "debt",
-      "mortgage",
-      "savings",
-      "pension",
-      "budget",
-      "accounts",
-    ]);
+  it("drops unknown, retired and repeated keys, and a saved accounts", () => {
+    expect(
+      resolveSectionOrder(["forecast", "accounts", "tax", "retirement", "tax", "debt"]),
+    ).toEqual(["tax", "debt", "mortgage", "savings", "pension", "budget"]);
   });
 
   it("orders cards by the saved order", () => {
-    const order = resolveSectionOrder(["accounts", "tax"]);
-    expect(selectSectionCards(["debt", "tax", "accounts", "budget"], order)).toEqual([
-      "accounts",
-      "tax",
-      "debt",
-      "budget",
-    ]);
+    const order = resolveSectionOrder(["budget", "tax"]);
+    expect(selectSectionCards(["debt", "tax", "budget"], order)).toEqual(["budget", "tax", "debt"]);
   });
 });
 
@@ -84,7 +76,7 @@ describe("moveSection", () => {
 
   it("leaves the order alone at either end", () => {
     expect(moveSection(order, "debt", -1)).toEqual(order);
-    expect(moveSection(order, "accounts", 1)).toEqual(order);
+    expect(moveSection(order, "budget", 1)).toEqual(order);
   });
 
   it("does not change the order it was given", () => {

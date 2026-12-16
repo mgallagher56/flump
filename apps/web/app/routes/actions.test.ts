@@ -840,7 +840,8 @@ describe("onboarding action", () => {
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body)).toEqual({
       enabledPages: ["accounts", "budget"],
-      dashboardWidgets: ["accounts", "budget"],
+      // Accounts has no Home section card (owner, 12 Dec 2026).
+      dashboardWidgets: ["budget"],
       onboardingCompleted: true,
     });
   });

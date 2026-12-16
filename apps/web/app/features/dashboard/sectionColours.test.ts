@@ -17,17 +17,15 @@ describe("SECTION_COLOURS", () => {
   });
 
   it("is the same colour the section's pages use (one home per value)", () => {
-    // Pension page tile is sky like its card; tax is violet; budget rose; accounts damson (accent).
+    // Pension page tile is sky like its card; tax is violet; budget rose. Accounts has no section.
     // Literal colours, so a change to the map has to be a deliberate edit here too.
     expect(SECTION_COLOURS.pension).toBe("sky");
     expect(SECTION_COLOURS.tax).toBe("violet");
     expect(SECTION_COLOURS.budget).toBe("rose");
-    expect(SECTION_COLOURS.accounts).toBe("damson");
     expect(SECTION_COLOURS.retirement).toBe(SECTION_COLOURS.pension);
     expect(ICON_TILE_DOMAIN_TONE.pension).toBe(SECTION_TILE_TONE[SECTION_COLOURS.pension]);
     expect(ICON_TILE_DOMAIN_TONE.tax).toBe(SECTION_TILE_TONE[SECTION_COLOURS.tax]);
     expect(ICON_TILE_DOMAIN_TONE.budget).toBe(SECTION_TILE_TONE[SECTION_COLOURS.budget]);
-    expect(ICON_TILE_DOMAIN_TONE.accounts).toBe(SECTION_TILE_TONE[SECTION_COLOURS.accounts]);
     expect(ICON_TILE_DOMAIN_TONE.mortgage).toBe(SECTION_TILE_TONE[SECTION_COLOURS.mortgage]);
     expect(ICON_TILE_DOMAIN_TONE.savings).toBe(SECTION_TILE_TONE[SECTION_COLOURS.savings]);
     expect(ICON_TILE_DOMAIN_TONE.debt).toBe(SECTION_TILE_TONE[SECTION_COLOURS.debt]);

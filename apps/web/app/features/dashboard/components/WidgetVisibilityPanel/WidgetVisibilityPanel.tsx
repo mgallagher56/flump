@@ -59,7 +59,6 @@ const SECTION_RULE = (max?: number) =>
 
 /** What each section card shows, in plain words (no "AER", "salary sacrifice" or "0% deal"). */
 export const SECTION_COPY: Record<DashboardWidgetKey, { label: string; description: string }> = {
-  accounts: { label: "Accounts", description: "How many accounts you have added" },
   budget: { label: "Budget", description: "What you spend each month" },
   debt: { label: "Cards and loans", description: "What you owe and when it could be paid off" },
   savings: { label: "Savings", description: "What you have in savings and investments" },
