@@ -527,6 +527,17 @@ describe("the signed-in routes", () => {
     expect(screen.queryByTestId("mortgage")).toBeNull();
   });
 
+  it("flump://page/<key> waits for the first flags read, so a closed area's page is never drawn", async () => {
+    const flags = held({ features: ["pay", "budget"] });
+    await openApp("/page/mortgage", { status: "signedIn" }, data, undefined, {
+      "GET /features": flags.route,
+    });
+    expect(screen.queryByTestId("mortgage")).toBeNull();
+    expect(screen.queryByTestId("page-not-found")).toBeNull();
+    await act(async () => flags.release());
+    expect(await screen.findByTestId("page-not-found")).toBeOnTheScreen();
+  });
+
   it("flump://page/retirement is the app's own Retirement plan, not a placeholder (S21)", async () => {
     const { router } = await openApp("/page/retirement");
     expect(router.getPathname()).toBe("/page/retirement");

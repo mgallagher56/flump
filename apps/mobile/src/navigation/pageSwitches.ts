@@ -144,8 +144,13 @@ const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
  * the app answers as for a page it does not know, as web answers 404 for a closed area's page.
  */
 export function isPageInClosedArea(key: string, facts: MoreNavFacts): boolean {
-  const area = isPageKey(key) ? PAGE_AREA[key] : OTHER_PAGE_AREA.get(key);
+  const area = pageArea(key);
   return area !== undefined && !isAreaOpen(facts, area);
+}
+
+/** The rollout area a `flump://page/<key>` page belongs to, if it has one (Settings has none). */
+export function pageArea(key: string): FeatureKey | undefined {
+  return isPageKey(key) ? PAGE_AREA[key] : OTHER_PAGE_AREA.get(key);
 }
 
 /**
