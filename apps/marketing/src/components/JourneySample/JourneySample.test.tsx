@@ -127,7 +127,7 @@ describe("JourneySample", () => {
     // Worked in "compares the card and loan with an example £50 a month more" below.
     expect(facts).toEqual([
       "Estimated paid offJanuary 2030",
-      "With £50 a month moreMarch 2029£439 less interest",
+      "Estimated with £50 a month moreMarch 2029£439 less interest",
     ]);
     expect(container.textContent).not.toMatch(/mortgage|fixed rate/i);
   });
@@ -300,8 +300,10 @@ describe("JourneySample", () => {
       "Breathing room",
       "What you owe",
     ]);
-    // What you owe, read from the engine's figures, never typed in or summed here.
-    expect(tiles[3]?.textContent).toContain(formatGbp(SAMPLE_HOME_SUMMARY.owed ?? Number.NaN));
+    // What you owe, worked by hand: the homeowner sample's credit card £1,200 + personal loan
+    // £4,800 = £6,000. The mortgage is excluded, as in the engine's What you owe rule.
+    expect(tiles[3]?.textContent).toContain("£6,000");
+    expect(SAMPLE_HOME_SUMMARY.owed).toBe(6000);
     expect(screen.getByTestId("journey-figure-picture-net-worth").textContent).toBe(
       formatGbpHundreds(SAMPLE_HOME.netWorth).repeat(2),
     );
