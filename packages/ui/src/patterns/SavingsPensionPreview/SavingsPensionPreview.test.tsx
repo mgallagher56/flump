@@ -78,6 +78,8 @@ describe("SavingsPensionPreview", () => {
 describe("SavingsPensionPreview savings list", () => {
   it("leaves debts out of the savings list", () => {
     render(<SavingsPensionPreview household="renter" id="sp" />);
-    expect(screen.queryByTestId("sp-savings-list-sample-renter-student-loan")).toBeNull();
+    // The renter's credit card is a debt, so it is not a savings row.
+    expect(screen.queryByTestId("sp-savings-list-sample-renter-card")).toBeNull();
+    expect(screen.getByTestId("sp-savings-list-sample-renter-cash-isa")).toBeDefined();
   });
 });

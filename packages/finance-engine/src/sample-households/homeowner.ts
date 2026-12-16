@@ -1,6 +1,6 @@
 import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
-import { budgetEntry } from "../picture/__fixtures__/builders.js";
-import type { PersonaFixture } from "../picture/__fixtures__/types.js";
+import { monthlyBudgetRow } from "./sample-rows.js";
+import type { SampleHouseholdFixture } from "./sample-rows.js";
 
 /**
  * The marketing site's "Paying a mortgage" sample household. Sample data only, kept apart from the
@@ -15,13 +15,16 @@ import type { PersonaFixture } from "../picture/__fixtures__/types.js";
  * Net worth, default basis (home and mortgage count): 5,000 cash + 21,000 pension + 175,000 home
  * - 155,000 mortgage - 1,200 card - 4,800 loan = GBP 40,000, the same as the renting sample.
  *
- * The budget's take-home row is the engine's figure for this profile in 2026/27: 35,000 - 1,750
+ * Tax year: the previews build the picture with no tax year given, so the engine uses the current
+ * one by the clock. The figures below are for 2026/27, and 2027/28 gives the same (personal
+ * allowance, basic rate band and National Insurance thresholds frozen). The budget's take-home
+ * row is the engine's figure for this profile: 35,000 - 1,750
  * pension (5%) - 4,136 income tax ((33,250 - 12,570) x 20%) - 1,794.40 National Insurance
  * ((35,000 - 12,570) x 8%) = 27,319.60 a year, 2,277 a month. Outgoings 800 + 280 + 300 + 150 +
  * 250 + 190 = 1,970, so 307 is left over. Card and loan payments (40 + 150 = 190) are an
  * essential row, as the app models debt payments.
  */
-export const sampleHomeowner: PersonaFixture = {
+export const sampleHomeowner: SampleHouseholdFixture = {
   netWorthBasis: DEFAULT_NET_WORTH_BASIS,
   profile: {
     annualSalary: 35_000,
@@ -80,15 +83,17 @@ export const sampleHomeowner: PersonaFixture = {
   ],
   details: [],
   budget: [
-    budgetEntry("sample-homeowner-b1", "income", "Salary (net)", 2277, { isIncome: true }),
-    budgetEntry("sample-homeowner-b2", "housing", "Mortgage payment", 800, { isEssential: true }),
-    budgetEntry("sample-homeowner-b3", "bills", "Council tax and energy", 280, {
+    monthlyBudgetRow("sample-homeowner-b1", "income", "Salary (net)", 2277, { isIncome: true }),
+    monthlyBudgetRow("sample-homeowner-b2", "housing", "Mortgage payment", 800, {
       isEssential: true,
     }),
-    budgetEntry("sample-homeowner-b4", "food", "Groceries", 300, { isEssential: true }),
-    budgetEntry("sample-homeowner-b5", "savings", "Cash saving", 150),
-    budgetEntry("sample-homeowner-b6", "leisure", "Going out", 250),
-    budgetEntry("sample-homeowner-b7", "debt", "Card and loan payments", 190, {
+    monthlyBudgetRow("sample-homeowner-b3", "bills", "Council tax and energy", 280, {
+      isEssential: true,
+    }),
+    monthlyBudgetRow("sample-homeowner-b4", "food", "Groceries", 300, { isEssential: true }),
+    monthlyBudgetRow("sample-homeowner-b5", "savings", "Cash saving", 150),
+    monthlyBudgetRow("sample-homeowner-b6", "leisure", "Going out", 250),
+    monthlyBudgetRow("sample-homeowner-b7", "debt", "Card and loan payments", 190, {
       isEssential: true,
     }),
   ],

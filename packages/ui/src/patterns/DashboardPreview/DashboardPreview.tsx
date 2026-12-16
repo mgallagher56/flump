@@ -81,7 +81,6 @@ export const DashboardPreview: FC<DashboardPreviewProps> = ({
       <KpiCard
         key="owed"
         label="What you owe"
-        subtext={studentLoans > 0 ? "Includes a student loan" : undefined}
         value={owedOutsideMortgage}
         valueFormat={{ fractionDigits: 0 }}
       />,

@@ -7,8 +7,8 @@ const AS_OF = new Date("2026-11-01T12:00:00Z");
 // Worked by hand from the sample households (packages/finance-engine/src/sample-households/).
 // Monthly rates: 22.9% / 12 = 1.9083% on the cards, 6.9% / 12 = 0.575% on the loan.
 //
-// renter (renter.ts): a credit card of 1,000 at 22.9% APR, 40 a month, and a 38,000 Plan 2
-//   student loan, which is not in the debt-free date. No mortgage, so no mortgage section.
+// renter (renter.ts): a credit card of 1,000 at 22.9% APR, 40 a month, and no other debt. No
+//   mortgage, so no mortgage section.
 //   debt-free date, measured from AS_OF (1 November 2026): the card clears in
 //   -ln(1 - 0.019083 x 1,000 / 40) / ln(1.019083) = 0.6483 / 0.018903 = 34.3, so 35 months;
 //   month 35 after November 2026 is October 2029.
@@ -24,23 +24,18 @@ const AS_OF = new Date("2026-11-01T12:00:00Z");
 //     cleared in month 38 (whether the loan's spare 80 in month 36 moves across or not);
 //   - month 38 after November 2026 is January 2030.
 describe("DebtBorrowingPreview", () => {
-  it("shows the renter's card, student loan and no mortgage section", () => {
+  it("shows the renter's card and no mortgage section", () => {
     const { container } = render(<DebtBorrowingPreview asOf={AS_OF} household="renter" id="db" />);
-
-    const loan = within(screen.getByTestId("db-student-loan-sample-renter-student-loan"));
-    expect(loan.getByText("Student loan")).toBeDefined();
-    expect(loan.getByText("£38,000")).toBeDefined();
-    expect(loan.getByText("Repayments come out of your pay")).toBeDefined();
 
     const card = within(screen.getByTestId("db-cards-and-loans-sample-renter-card"));
     expect(card.getByText("Credit card")).toBeDefined();
     expect(card.getByText("22.9% APR")).toBeDefined();
     expect(card.getByText("£1,000")).toBeDefined();
-    // The student loan is not in the debt-free date: the card alone clears in October 2029.
+    // The card clears in October 2029.
     const date = within(screen.getByTestId("db-debt-free-date"));
     expect(date.getByText("October 2029")).toBeDefined();
     expect(screen.queryByTestId("db-mortgage")).toBeNull();
-    expect(container.textContent).not.toMatch(/mortgage|Not set/i);
+    expect(container.textContent).not.toMatch(/mortgage|student loan|Not set/i);
   });
 
   it("shows the homeowner's card, loan, debt-free date and mortgage", () => {
@@ -103,17 +98,5 @@ describe("DebtBorrowingPreview", () => {
       "Not paid off at minimum payments",
     );
     expect(debtFreeDateText(null)).toBe("Not set");
-  });
-});
-
-describe("DebtBorrowingPreview sections", () => {
-  it("lists only student loans under Student loan, and has no such section without one", () => {
-    const { unmount } = render(<DebtBorrowingPreview asOf={AS_OF} household="renter" id="db" />);
-    // The renter's current account and cash ISA are not debts.
-    const list = screen.getByRole("list", { name: "Student loans" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
-    unmount();
-    render(<DebtBorrowingPreview asOf={AS_OF} household="homeowner" id="db-owner" />);
-    expect(screen.queryByTestId("db-owner-student-loan")).toBeNull();
   });
 });

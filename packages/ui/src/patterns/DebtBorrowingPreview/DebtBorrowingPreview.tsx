@@ -1,6 +1,6 @@
 import { buildFinancialPicture, PortfolioSnapshot, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
-import { CreditCard, GraduationCap, House } from "@flump/icons/web";
+import { CreditCard, House } from "@flump/icons/web";
 import type { FC } from "react";
 import { IconTile } from "../../primitives/IconTile/IconTile";
 import type { IconTileDomain } from "../../primitives/IconTile/IconTile";
@@ -78,9 +78,8 @@ const monthYear = (isoDate: string): string =>
 
 /**
  * A sample household's debts and borrowing: cards and loans with their rates and an estimated
- * debt-free date on minimum payments, a student loan where there is one, and, where the household
- * has a mortgage, its balance, rate and when its fixed rate ends. A household with no mortgage
- * simply has no mortgage section. Every figure comes from `@flump/finance-engine` over the
+ * debt-free date on minimum payments and, where the household has a mortgage, its balance, rate
+ * and when its fixed rate ends. A household with no mortgage simply has no mortgage section. Every figure comes from `@flump/finance-engine` over the
  * `SAMPLE_HOUSEHOLDS` fixture; an unknown figure reads "Not set". Rates are shown as facts, with
  * no label or colour that judges them.
  */
@@ -109,15 +108,6 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
     };
   });
 
-  const studentLoans: Array<PreviewRow> = resolved
-    .filter((account) => account.category === "studentLoans")
-    .map((account) => ({
-      id: account.id,
-      name: checkInAccountLabel(account.name, account.rawType),
-      detail: "Repayments come out of your pay",
-      figure: gbp(account.nominalBalance),
-    }));
-
   const mortgages: Array<PreviewRow> = resolved
     .filter((account) => account.category === "mortgages")
     .map((account) => {
@@ -140,16 +130,6 @@ export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
       domain: "debt",
       icon: CreditCard,
       rows: cardsAndLoans,
-    });
-  }
-  if (studentLoans.length > 0) {
-    sections.push({
-      id: "student-loan",
-      title: "Student loan",
-      label: "Student loans",
-      domain: "debt",
-      icon: GraduationCap,
-      rows: studentLoans,
     });
   }
   if (mortgages.length > 0) {
