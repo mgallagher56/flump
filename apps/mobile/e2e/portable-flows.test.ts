@@ -308,10 +308,10 @@ describe("iOS-portable Maestro flows", () => {
   );
 
   it.each(
-    mustCentre
-      // A scroll with no direction scrolls down, as Maestro's default.
-      .filter((scroll) => !SCROLLS_UP.test(scroll.block))
-      .map((scroll) => [`${scroll.relPath}:${scroll.line}`, scroll.block]),
+    // A scroll with no direction scrolls down, as Maestro's default.
+    mustCentre.flatMap((scroll) =>
+      SCROLLS_UP.test(scroll.block) ? [] : [[`${scroll.relPath}:${scroll.line}`, scroll.block]],
+    ),
   )("%s scrolls down slowly enough to stop below the header", (_where, block) => {
     const speed = /^\s+speed:\s*(\d+)\s*$/m.exec(block)?.[1];
     expect(speed).toBeDefined();
