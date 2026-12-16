@@ -121,11 +121,14 @@ export const barSegment = cva({
   defaultVariants: { dim: false },
 });
 
-/** What is left over: the space that remains, outlined in mint with a dashed line. */
+/**
+ * What is left over: the space that remains, outlined with a neutral dashed line so it never reads
+ * as a category's colour (housing takes the mint series).
+ */
 export const barLeftOver = cva({
   base: {
     fill: "none",
-    stroke: "primary",
+    stroke: "border.strong",
     strokeWidth: "1.5",
     strokeDasharray: "5 4",
     // Its inside answers the pointer too, though it is not filled.
@@ -161,46 +164,42 @@ export const readoutText = css({
   fontVariantNumeric: "tabular-nums",
 });
 
-export const rows = css({
-  listStyle: "none",
-  margin: "0",
-  padding: "0",
+/** The legend's columns: one, or two once the panel is wide enough. */
+const legendGrid = {
   display: "grid",
   gap: { base: "3px 16px", md: "6px 24px" },
   "@container (min-width: 26rem)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+} as const;
+
+/** The legend: the list of outgoings, then the left-over key in the next cell. */
+export const rows = css(legendGrid);
+
+export const rowList = css({
+  ...legendGrid,
+  gridColumn: "1 / -1",
+  listStyle: "none",
+  margin: "0",
+  padding: "0",
 });
 
 /**
- * A legend row: a button, so a keyboard reaches it, that lights its part of the bar on hover,
- * focus or tap. Padded into its own margin, so the legend sits where it did.
+ * A legend row: a plain row that lights, with its part of the bar, while the pointer is on it.
+ * Padded into its own margin, so the legend sits where it did.
  */
 export const row = cva({
   base: {
     display: "grid",
-    gridTemplateColumns: "12px 1fr auto",
+    gridTemplateColumns: "{spacing.3} 1fr auto",
     alignItems: "center",
-    gap: "10px",
-    width: "calc(100% + 12px)",
-    margin: "-2px -6px",
-    padding: "2px 6px",
-    borderWidth: "0",
-    borderRadius: "6px",
-    backgroundColor: "transparent",
-    color: "text.primary",
-    font: "inherit",
+    gap: "2",
+    marginInline: "-1",
+    paddingInline: "1",
+    borderRadius: "sm",
     fontSize: { base: "sm", md: "md" },
-    textAlign: "left",
-    cursor: "default",
     "& > :last-child": { fontVariantNumeric: "tabular-nums" },
-    _focusVisible: {
-      outlineWidth: "2px",
-      outlineStyle: "solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "0",
-    },
   },
   variants: {
-    active: { true: { backgroundColor: "surface.hover" }, false: {} },
+    active: { true: { backgroundColor: "surface.subtle" }, false: {} },
   },
   defaultVariants: { active: false },
 });
@@ -218,7 +217,7 @@ export const swatch = cva({
       leftOver: {
         borderWidth: "1.5px",
         borderStyle: "dashed",
-        borderColor: "primary",
+        borderColor: "border.strong",
         backgroundColor: "transparent",
       },
     },

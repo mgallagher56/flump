@@ -112,10 +112,12 @@ const BudgetReadout: FC<{ part: BudgetPart }> = ({ part }) => {
 };
 
 /**
- * The budget bar and its legend. Pointing at a part of the bar, or at a legend row, or focusing or
- * tapping a row, shows that part's readout over the bar and lights its row; the other parts step
- * back. The server render shows the finished, still bar with nothing lit (MK1). The legend is the
- * one text alternative: the bar and its readout are hidden from assistive technology.
+ * The budget bar and its legend. Pointing at a part of the bar, or at a legend row, shows that
+ * part's readout over the bar and lights its row; the other parts step back. A tap does the same
+ * and keeps it. The highlight is for the pointer only: the rows are plain list items, not controls.
+ * The server render shows the finished, still bar with nothing lit (MK1). The list of outgoings and
+ * the left-over figure below are the text alternative: the bar, its readout and the left-over
+ * legend row are hidden from assistive technology.
  */
 const BudgetSample: FC<SampleProps> = () => {
   const [active, setActive] = useState<string | null>(null);
@@ -129,12 +131,6 @@ const BudgetSample: FC<SampleProps> = () => {
         setActive((current) => (current === id ? null : current));
       }
     },
-  });
-  const rowEvents = (id: string) => ({
-    ...point(id),
-    onBlur: () => setActive((current) => (current === id ? null : current)),
-    onClick: () => setActive(id),
-    onFocus: () => setActive(id),
   });
   return (
     <div className={`${s.panel} ${s.budget}`} data-sample="budget">
@@ -185,36 +181,35 @@ const BudgetSample: FC<SampleProps> = () => {
         </svg>
         {activePart && <BudgetReadout part={activePart} />}
       </div>
-      <ol aria-label="Example outgoings" className={s.rows}>
-        {SAMPLE_BUDGET.segments.map((seg) => (
-          <li key={seg.id}>
-            <button
+      <div className={s.rows}>
+        <ol aria-label="Example outgoings" className={s.rowList}>
+          {SAMPLE_BUDGET.segments.map((seg) => (
+            <li
               className={s.row({ active: active === seg.id })}
               data-budget-row=""
-              type="button"
-              {...rowEvents(seg.id)}
+              key={seg.id}
+              {...point(seg.id)}
             >
               <span aria-hidden="true" className={s.swatch({ tone: s.budgetTone(seg.category) })} />
               <span>{seg.label}</span>
               <span>{formatGbp(seg.amount)}</span>
-            </button>
-          </li>
-        ))}
+            </li>
+          ))}
+        </ol>
         {LEFT_OVER && (
-          <li>
-            <button
-              className={s.row({ active: active === LEFT_OVER_ID })}
-              data-budget-left-row=""
-              type="button"
-              {...rowEvents(LEFT_OVER_ID)}
-            >
-              <span aria-hidden="true" className={s.swatch({ tone: "leftOver" })} />
-              <span>{LEFT_OVER.label}</span>
-              <span>{formatGbp(LEFT_OVER.amount)}</span>
-            </button>
-          </li>
+          // The dashed box's key, for sighted readers: the figure below says it once for everyone.
+          <div
+            aria-hidden="true"
+            className={s.row({ active: active === LEFT_OVER_ID })}
+            data-budget-left-row=""
+            {...point(LEFT_OVER_ID)}
+          >
+            <span className={s.swatch({ tone: "leftOver" })} />
+            <span>{LEFT_OVER.label}</span>
+            <span>{formatGbp(LEFT_OVER.amount)}</span>
+          </div>
         )}
-      </ol>
+      </div>
       <div className={s.foot}>
         <p className={s.stat} data-budget-stat="">
           <span>Left over each month</span>
