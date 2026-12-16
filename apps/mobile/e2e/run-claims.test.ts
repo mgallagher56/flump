@@ -17,15 +17,34 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { findOnPath, isolatedPath } from "../../../scripts/lib/fake-bin";
 
 const claimsScript = join(__dirname, "run-claims.sh");
 
 /** Runs `body` in a bash that has sourced run-claims.sh with its claims under `claims`. */
-function bash(claims: string, body: string) {
+function bash(claims: string, body: string, env: Record<string, string> = {}) {
   return spawnSync("bash", ["-c", `set -euo pipefail\nsource "${claimsScript}"\n${body}`], {
     encoding: "utf8",
-    env: { ...process.env, E2E_CLAIMS: claims },
+    env: { ...process.env, E2E_CLAIMS: claims, ...env },
   });
+}
+
+/**
+ * A PATH whose mkdir reports success when the folder already exists, as the Rust coreutils mkdir
+ * (Ubuntu's default from 25.10, and on GitHub's ubuntu-26.04 runners) does before 0.11 when another
+ * process makes the folder between its check and its own make (uutils/coreutils#13970). A claim
+ * must hold whatever mkdir says.
+ */
+function lenientMkdirPath(dir: string) {
+  const realMkdir = findOnPath("mkdir");
+  if (!realMkdir) {
+    throw new Error("mkdir is not installed");
+  }
+  const mkdir = `#!/bin/sh
+for last; do :; done
+"${realMkdir}" "$@" 2> /dev/null || [ -d "$last" ]
+`;
+  return isolatedPath(dir, { fakes: { mkdir }, tools: ["ps", "find", "cksum"] });
 }
 
 /** A claim held by this test's own process, which stays alive while the test runs. */
@@ -132,13 +151,47 @@ release_claims
     expect(result.stdout.trim()).toBe("released");
   });
 
-  it("takes over a claim with no owner only once it is a minute old", () => {
+  it("takes over a claim with an empty owner only once it is a minute old", () => {
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    // The owner file is won first and written next: empty, it is a claim being made now.
     mkdirSync(join(claims, "ios-AAAA"));
+    writeFileSync(join(claims, "ios-AAAA", "owner"), "");
     expect(bash(claims, `claim_device ios AAAA AAAA`).status).toBe(1);
     const old = new Date(Date.now() - 5 * 60 * 1000);
-    utimesSync(join(claims, "ios-AAAA"), old, old);
+    utimesSync(join(claims, "ios-AAAA", "owner"), old, old);
     expect(bash(claims, `claim_device ios AAAA AAAA`).status).toBe(0);
+  });
+
+  it("claims a folder that has no owner file, since the owner file is the claim", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    mkdirSync(join(claims, "ios-AAAA"));
+    const result = bash(
+      claims,
+      `claim_device ios AAAA AAAA; cut -d ' ' -f 1 "$claims_root/ios-AAAA/owner"`,
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim().split("\n")[1]).toMatch(/^\d+$/);
+  });
+
+  it("keeps a live run's device and ports when mkdir says it made a folder that was there", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    const PATH = lenientMkdirPath(mkdtempSync(join(tmpdir(), "claims-bin-")));
+    holdLive(claims, "android-emulator-5554");
+    holdLive(claims, "ports-0");
+    const result = bash(
+      claims,
+      `id="$(claim_device android "" emulator-5554 emulator-5556)"; claim_ports
+echo "$id $METRO_PORT $FIXTURE_PORT"`,
+      { PATH },
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout.trim()).toBe("emulator-5556 8083 8789");
+    // The live run's claims still name it.
+    for (const name of ["android-emulator-5554", "ports-0"]) {
+      expect(readFileSync(join(claims, name, "owner"), "utf8")).toMatch(
+        new RegExp(`^${process.pid} `),
+      );
+    }
   });
 
   it("leaves a claim alone while another run is taking it over", () => {
@@ -194,6 +247,8 @@ release_claims
         env: {
           ...process.env,
           OUT: claims,
+          // The mkdir of GitHub's ubuntu-26.04 runners, which let both runs win one device.
+          PATH: lenientMkdirPath(join(claims, "tools")),
           E2E_CLAIMS: join(claims, "store"),
           E2E_CLAIMS_TRACE: join(claims, "trace"),
         },

@@ -4,9 +4,15 @@
 # of ports, and no run can take what another holds.
 #
 # A claim is a folder under E2E_CLAIMS (default ~/.cache/flump/e2e-claims, the same for every
-# checkout) made with mkdir, which only one process can win. It holds the claiming run's process id
-# and start time; a claim whose run has gone (killed, computer restarted) is taken over. Every claim
-# this run made is removed by release_claims, which the runners call on exit.
+# checkout) whose owner file holds the claiming run's process id and start time. The owner file is
+# what is won: bash creates it with noclobber (open with O_EXCL), which only one process can win. A
+# claim whose run has gone (killed, computer restarted) is taken over. Every claim this run made is
+# removed by release_claims, which the runners call on exit.
+#
+# mkdir's exit status is not used to decide a claim: the Rust coreutils mkdir (uutils, the default
+# mkdir from Ubuntu 25.10, and on GitHub's ubuntu-26.04 runners) before 0.11 checks for the folder
+# and then makes it, and reports success when another process made it in between, so two runs could
+# both win one claim (uutils/coreutils#13970).
 #
 #   claim_device android|ios <wanted-id> <booted-id>...   prints the device it claimed
 #   claim_ports                                           sets METRO_PORT and FIXTURE_PORT
@@ -73,19 +79,28 @@ claims_old() {
   [ -n "$(find "$1" -maxdepth 0 -mmin +1 2> /dev/null)" ]
 }
 
+# Creates the file $1 holding $2, failing if it already exists, whoever made it. Done by bash
+# itself (noclobber opens with O_EXCL), so no outside tool's idea of "already exists" can let two
+# processes both create it.
+claims_create() {
+  (
+    set -o noclobber
+    printf '%s\n' "$2" > "$1"
+  ) 2> /dev/null
+}
+
 # Takes the claim named $1, or fails if a run that is still alive holds it.
 claims_take() {
   local dir="$claims_root/$1"
-  mkdir -p "$claims_root"
-  if mkdir "$dir" 2> /dev/null; then
-    claims_identity "$claims_owner" > "$dir/owner"
+  mkdir -p "$dir" 2> /dev/null || true
+  if claims_create "$dir/owner" "$(claims_identity "$claims_owner")"; then
     claims_trace "$1 made owner='$(cat "$dir/owner" 2> /dev/null || true)'"
     return 0
   fi
   # Taking over a claim whose holder has gone is done under a second lock, so two runs that both
   # saw the same dead holder cannot both win it. A takeover lock left by a run killed inside this
   # step is cleared after a minute.
-  if ! mkdir "$dir.takeover" 2> /dev/null; then
+  if ! claims_create "$dir.takeover" "$claims_owner"; then
     # Renamed first, so the lock removed is almost always the old one this run looked at.
     if claims_old "$dir.takeover" && mv "$dir.takeover" "$dir.takeover.old.$claims_owner" 2> /dev/null; then
       rm -rf "$dir.takeover.old.$claims_owner"
@@ -96,18 +111,22 @@ claims_take() {
   fi
   local holder taken=1
   holder="$(cat "$dir/owner" 2> /dev/null || true)"
-  if [ -z "$holder" ]; then
-    # The folder is made before its owner file is written: an empty owner is a claim being made
-    # now, unless it is over a minute old (its run was killed between the two).
-    claims_old "$dir" && taken=0
+  if [ ! -e "$dir/owner" ]; then
+    # Let go of (or its folder removed) since this run looked: free, and still won only by the
+    # create below.
+    taken=0
+  elif [ -z "$holder" ]; then
+    # The owner file is created before its contents are written: an empty owner is a claim being
+    # made now, unless it is over a minute old (its run was killed between the two).
+    claims_old "$dir/owner" && taken=0
   elif ! claims_alive "$holder"; then
     taken=0
   fi
   claims_trace "$1 takeover holder='$holder' take=$([ "$taken" = 0 ] && echo yes || echo no)"
   if [ "$taken" = 0 ]; then
-    rm -rf "$dir"
-    if mkdir "$dir" 2> /dev/null; then
-      claims_identity "$claims_owner" > "$dir/owner"
+    rm -f "$dir/owner"
+    mkdir -p "$dir" 2> /dev/null || true
+    if claims_create "$dir/owner" "$(claims_identity "$claims_owner")"; then
       claims_trace "$1 took over owner='$(cat "$dir/owner" 2> /dev/null || true)'"
     else
       taken=1
