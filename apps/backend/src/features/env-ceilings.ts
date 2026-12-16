@@ -9,7 +9,8 @@ type Env = Record<string, string | undefined>;
  * The older switches, kept as a ceiling over the rollout flags (12 Dec 2026). Each one is a launch
  * lock with its own rule (a boot guard, a law check, an owner allow-list), so a flag can narrow
  * who sees the area but never open it past its switch:
- * - `bankSync`: BANK_CONNECTIONS_ENABLED and its allow-list (bank-connections.access.ts).
+ * - `bankSync`: BANK_CONNECTIONS_ENABLED and its allow-list (bank-connections.access.ts), closed in
+ *   production until the bank launch gate passes.
  * - `household`: HOUSEHOLD_ENABLED, off until the three launch conditions (household-gate.ts).
  * - `connectAi` and `imports`: the MCP allow-list and MCP_OPEN_ACCESS (mcp-access.ts). Imports
  *   shared that allow-list before the flags (its own guard, now replaced by the flag).
@@ -33,7 +34,8 @@ export function envAllows(key: FeatureKey, env: Env, userId: string): boolean {
  * Whether an area's older switch is open to everyone, for the public list (GET /features/public):
  * the ceiling as it stands for a caller on no allow-list. An allow-list only adds people, so an
  * area open to its allow-list alone is not open to everyone.
- * - `bankSync`: BANK_CONNECTIONS_ENABLED on (or unset outside production).
+ * - `bankSync`: BANK_CONNECTIONS_ENABLED on (or unset outside production), closed in production
+ *   until the bank launch gate passes.
  * - `household`: HOUSEHOLD_ENABLED.
  * - `connectAi` and `imports`: MCP_OPEN_ACCESS on (or unset outside production-like hosts).
  */

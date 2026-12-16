@@ -58,6 +58,12 @@ describe("envAllowsEveryone", () => {
   it("bank sync: an allow-list alone is not open to everyone; the switch on is, outside production", () => {
     const env = { ...PRODUCTION, BANK_CONNECTIONS_ALLOWED_USER_IDS: OWNER };
     expect(envAllowsEveryone("bankSync", env)).toBe(false);
+    expect(
+      envAllowsEveryone("bankSync", {
+        BANK_CONNECTIONS_ENABLED: "false",
+        BANK_CONNECTIONS_ALLOWED_USER_IDS: OWNER,
+      }),
+    ).toBe(false);
     // Closed in production before the bank launch gate, whatever the switch says.
     expect(
       envAllowsEveryone("bankSync", {

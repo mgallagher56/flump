@@ -1,3 +1,4 @@
+import { isProductionLike } from "../auth/mcp-access";
 import { BANK_LAUNCH_GATE_PASSED } from "./launch-gate";
 
 /**
@@ -7,10 +8,11 @@ import { BANK_LAUNCH_GATE_PASSED } from "./launch-gate";
  * and refresh through the API manifest (features/env-ceilings.ts).
  *
  * - `BANK_CONNECTIONS_ALLOWED_USER_IDS`: comma-separated WorkOS user ids that may connect.
- * - `BANK_CONNECTIONS_ENABLED=true`: open to every signed-in user. Defaults to off in
- *   production and on elsewhere so local development and tests keep working.
+ * - `BANK_CONNECTIONS_ENABLED=true`: open to every signed-in user. Defaults to off on a
+ *   production-like host (NODE_ENV=production or any Railway environment) and on elsewhere, so
+ *   local development and tests keep working.
  *
- * In production nobody can connect, the allow-list included, until the bank launch gate passes
+ * On a production-like host nobody can connect, the allow-list included, until the bank launch gate passes
  * (`BANK_LAUNCH_GATE_PASSED`, launch-gate.ts). The owner turned the allow-listed route off on
  * 16 Dec 2026: no screen offers it, and the privacy notice says Flump does not connect to a bank.
  */
@@ -19,7 +21,7 @@ export function isBankConnectionAllowed(
   userId: string | undefined,
   launchGatePassed: boolean = BANK_LAUNCH_GATE_PASSED,
 ): boolean {
-  if (env.NODE_ENV === "production" && !launchGatePassed) {
+  if (isProductionLike(env) && !launchGatePassed) {
     return false;
   }
   const allowed = (env.BANK_CONNECTIONS_ALLOWED_USER_IDS ?? "")
@@ -37,5 +39,5 @@ export function isBankConnectionAllowed(
   if (flag === "false") {
     return false;
   }
-  return env.NODE_ENV !== "production";
+  return !isProductionLike(env);
 }
