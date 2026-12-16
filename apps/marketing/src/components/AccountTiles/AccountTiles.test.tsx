@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import type { MomentTimeline } from "../../motion/moments/arrive";
@@ -13,15 +13,28 @@ const TILES: Array<AccountTile> = [
 ];
 
 describe("AccountTiles", () => {
-  it("lists each account with its amount and whether it is had or owed, in words", () => {
+  it("groups the accounts under what you have and what you owe, each with its amount", () => {
     render(<AccountTiles netWorth={329_200} tiles={TILES} />);
-    const items = screen.getAllByRole("listitem");
-    expect(items.map((li) => li.textContent)).toEqual([
-      "Cash and savings£21,000You have",
-      "Home (your estimate)£310,000You have",
-      "Credit card£1,800You owe",
-    ]);
-    expect(screen.getByRole("list", { name: "Example accounts" })).toBeTruthy();
+    // Two lists, each named by its small heading.
+    expect(screen.getAllByRole("list")).toHaveLength(2);
+    const have = screen.getByRole("list", { name: "What you have" });
+    expect(
+      within(have)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Cash and savings£21,000", "Home (your estimate)£310,000"]);
+    const owe = screen.getByRole("list", { name: "What you owe" });
+    expect(
+      within(owe)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Credit card£1,800"]);
+  });
+
+  it("leaves out a group with no accounts", () => {
+    render(<AccountTiles netWorth={21_000} tiles={TILES.filter((tile) => !tile.owed)} />);
+    expect(screen.getByRole("list", { name: "What you have" })).toBeTruthy();
+    expect(screen.queryByText("What you owe")).toBeNull();
   });
 
   it("puts prototype 11's bubble field, layout a, behind the cards, hidden from assistive technology", () => {
