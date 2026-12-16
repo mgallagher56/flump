@@ -45,6 +45,8 @@ interface MobileInvoicingCopy {
   selectedEntriesLabel(count: number, formattedHours: string): string;
   selectionFullLine(max: number): string;
   vatRateLabel(vatRatePct: number): string;
+  ratePerHour(formattedRate: string): string;
+  subtotalWithHours(formattedHours: string): string;
   paymentTermsLabel(days: number): string;
   invoiceTitle(invoiceNumber: string, clientName: string): string;
   issuedOn(formattedDate: string): string;
@@ -77,6 +79,8 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), "u
 const WEB = [
   "./components/InvoicingWorkspace/InvoicingWorkspace.tsx",
   "./components/MarkPaidDialog/MarkPaidDialog.tsx",
+  "./components/InvoicePrintDialog/InvoicePrintDialog.tsx",
+  "./components/InvoicePrintSheet/InvoicePrintSheet.tsx",
   "../../services/conflict.ts",
   "../dashboard/components/WorkLogRow/WorkLogRow.tsx",
 ]
@@ -344,25 +348,37 @@ describe("the phone's invoice PDF says what web's print sheet says (S23 follow-u
   it("pins every label of the sheet, word for word", async () => {
     const copy = await load();
     expect(copy.INVOICE_PDF).toEqual({
-      vatNumber: "VAT number:",
+      vatNumber: "VAT number",
       invoice: "Invoice",
-      status: "Status:",
-      issueDate: "Issue date:",
-      dueDate: "Due date:",
-      paidDate: "Paid date:",
+      status: "Status",
+      issueDate: "Issue date",
+      dueDate: "Due date",
+      paidDate: "Paid date",
+      rate: "Rate",
+      amountDue: "Amount due",
+      amountPaid: "Amount paid",
       billTo: "Bill to",
       date: "Date",
       description: "Description",
       hours: "Hours",
-      rate: "Rate",
       amount: "Amount",
       subtotal: "Subtotal",
-      total: "Total",
-      paymentNotes: "Payment notes:",
+      totalDue: "Total due",
+      totalPaid: "Total paid",
+      paymentDetails: "Payment details",
+      showExtraDetail: "Show extra detail",
+      extraDetailHint: "Prints each entry's extra detail in small text under its description.",
     });
     for (const words of Object.values(copy.INVOICE_PDF)) {
       expect(webSays(words)).toBe(true);
     }
+    // Web builds these two from the same words (InvoicePrintSheet).
+    expect(copy.ratePerHour("£36")).toBe("£36 per hour");
+    expect(copy.ratePerHour("£36")).toBe(
+      webTemplate("${money(model.rate.hourlyRate)} per hour", ["£36"]),
+    );
+    expect(copy.subtotalWithHours("15.25")).toBe("Subtotal (15.25 hours)");
+    expect(copy.subtotalWithHours("15.25")).toBe(webTemplate("Subtotal (", ["15.25"]));
     expect(copy.vatRateLabel(20)).toBe("VAT (20%)");
   });
 

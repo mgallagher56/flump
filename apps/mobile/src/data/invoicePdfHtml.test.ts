@@ -71,23 +71,25 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
         "Studio North Ltd",
         "1 High Street York",
         "hello@studionorth.test",
-        "VAT number: GB123456789",
+        "VAT number GB123456789",
         "Invoice INV-0003",
-        "Status: Paid",
-        "Issue date: 10 Oct 2026",
-        "Due date: 9 Nov 2026",
-        "Paid date: 20 Nov 2026",
         "Bill to",
         "Northumbrian Co",
         "accounts@northumbrian.test",
         "2 Quayside Newcastle",
+        "Issue date 10 Oct 2026",
+        "Due date 9 Nov 2026",
+        "Paid date 20 Nov 2026",
+        "Amount paid £1,200.60",
+        // £80 and £80.20: mixed rates, so a Rate column and no single rate.
         "Date Description Hours Rate Amount",
         "1 Oct 2026 Discovery workshop 10.00 £80 £800",
         "2 Oct 2026 Follow-up 2.50 £80.20 £200.50",
-        "Subtotal £1,000.50",
+        // 10.00 + 2.50 = 12.50 hours.
+        "Subtotal (12.50 hours) £1,000.50",
         "VAT (20%) £200.10",
-        "Total £1,200.60",
-        "Payment notes: BACS within 30 days",
+        "Total paid £1,200.60",
+        "Payment details BACS within 30 days",
       ].join(" "),
     );
     expect(html).not.toContain("Print preview");
@@ -114,12 +116,48 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
       ),
     );
     const page = text(html);
-    expect(page.startsWith("Self-employed invoice Invoice INV-0003 Status: Issued")).toBe(true);
-    for (const absent of ["VAT", "Paid date:", "Payment notes:", "@", "Quayside"]) {
+    expect(page.startsWith("Self-employed invoice Invoice INV-0003 Bill to Northumbrian Co")).toBe(
+      true,
+    );
+    for (const absent of ["VAT", "Paid date", "Payment details", "Status", "@", "Quayside"]) {
       expect(page).not.toContain(absent);
     }
-    expect(page).toContain("Bill to Northumbrian Co Date Description");
-    expect(page.endsWith("Subtotal £1,000.50 Total £1,000.50")).toBe(true);
+    expect(page).toContain("Due date 9 Nov 2026 Amount due £1,000.50 Date Description");
+    expect(page.endsWith("Subtotal (12.50 hours) £1,000.50 Total due £1,000.50")).toBe(true);
+  });
+
+  it("shows one shared rate once, with no Rate column", () => {
+    const oneRate = {
+      ...INVOICE,
+      entries: INVOICE.entries.map((entry) => ({ ...entry, hourlyRate: 80 })),
+    };
+    const page = text(buildInvoicePdfHtml(buildInvoicePrintModel(oneRate, SETTINGS)));
+    expect(page).toContain("Paid date 20 Nov 2026 Rate £80 per hour Amount paid");
+    expect(page).toContain(
+      "Date Description Hours Amount 1 Oct 2026 Discovery workshop 10.00 £800",
+    );
+  });
+
+  it("prints a line's extra detail under its description only when asked", () => {
+    const withNotes = {
+      ...INVOICE,
+      entries: INVOICE.entries.map((entry, i) =>
+        i === 0 ? { ...entry, notes: "Agenda and notes sent." } : entry,
+      ),
+    };
+    const plain = buildInvoicePdfHtml(buildInvoicePrintModel(withNotes, SETTINGS));
+    expect(plain).not.toContain("Agenda and notes sent.");
+    const detailed = buildInvoicePdfHtml(
+      buildInvoicePrintModel(withNotes, SETTINGS, { showExtraDetail: true }),
+    );
+    expect(detailed).toContain(
+      '<div class="description">Discovery workshop</div><div class="detail">Agenda and notes sent.</div>',
+    );
+  });
+
+  it("prints black on white from the printed document's tokens, whatever the theme", () => {
+    const html = buildInvoicePdfHtml(buildInvoicePrintModel(INVOICE, SETTINGS));
+    expect(html).toContain("color: #0f172a; background: #ffffff;");
   });
 
   it("escapes every typed value, so nothing typed becomes markup", () => {
@@ -140,6 +178,7 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
           id: "w1",
           date: hostile,
           description: hostile,
+          detail: hostile,
           hoursWorked: 1,
           hoursFormatted: hostile,
           hourlyRate: 1,
@@ -151,9 +190,9 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
     expect(html).not.toContain("<script");
     expect(html).not.toContain("<img");
     const escaped = escapeHtml(hostile);
-    // Every typed value, escaped: the invoice number twice (the page title and the heading), and
-    // the date shown as typed when it is not a date.
-    expect(html.split(escaped).length - 1).toBe(13);
+    // Every typed value, escaped: the invoice number twice (the page title and the heading), the
+    // date shown as typed when it is not a date, and the line's extra detail.
+    expect(html.split(escaped).length - 1).toBe(14);
     // Nothing of it is left anywhere unescaped.
     expect(html.replaceAll(escaped, "")).not.toMatch(/alert|onerror/);
   });

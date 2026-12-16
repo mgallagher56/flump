@@ -13,7 +13,6 @@ import type {
 import {
   buildCreateInvoiceRequest,
   buildCreateWorkLogRequest,
-  buildInvoicePrintModel,
   buildInvoicesCsvExport,
   buildUpdateInvoiceRequest,
   buildUpdateInvoicingSettingsRequest,
@@ -72,11 +71,12 @@ import {
   Select,
   Tabs,
 } from "@repo/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
+import { InvoicePrintDialog } from "../InvoicePrintDialog/InvoicePrintDialog";
 import { MarkPaidDialog } from "../MarkPaidDialog/MarkPaidDialog";
 import {
   actionRow,
@@ -99,11 +99,6 @@ import {
   pickerToolbar,
   numericValue,
   primaryButton,
-  printColumns,
-  printHide,
-  printSheet,
-  printTotalRow,
-  printTotalsBox,
   secondaryButton,
   sectionCard,
   sectionHeaderRow,
@@ -463,12 +458,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const nextInvoiceNumberPreview = savedPage.nextInvoiceNumber;
 
-  const printingInvoiceModel = useMemo(() => {
-    const printingInvoice = printingInvoiceId
-      ? (invoices.find((inv) => inv.id === printingInvoiceId) ?? null)
-      : null;
-    return printingInvoice ? buildInvoicePrintModel(printingInvoice, settings) : null;
-  }, [invoices, printingInvoiceId, settings]);
+  // The invoice in the print preview; gone (and the preview closed) if it leaves the list.
+  const printingInvoice = printingInvoiceId
+    ? (invoices.find((inv) => inv.id === printingInvoiceId) ?? null)
+    : null;
 
   const handleExportWorkLogsCsv = () => {
     const { fileName, content } = buildWorkLogsCsvExport(
@@ -483,12 +476,6 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     const { fileName, content } = buildInvoicesCsvExport(invoices, todayIso);
     downloadCsv(fileName, content);
   };
-
-  useEffect(() => {
-    if (printingInvoiceId && typeof window !== "undefined" && typeof window.print === "function") {
-      window.print();
-    }
-  }, [printingInvoiceId]);
 
   const handleOpenPrintView = (invoiceId: string) => {
     setPrintingInvoiceId(invoiceId);
@@ -1447,7 +1434,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           <FormField
             id="work-log-notes"
             label="Extra detail (optional)"
-            hint="For your own records. Invoices show the work description only."
+            hint="For your own records. It only shows on an invoice if you tick Show extra detail."
             error={addWorkLogErrors.notes}
             className={fullRowField()}
           >
@@ -2165,136 +2152,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   return (
     <PageBody>
-      {printingInvoiceModel ? (
-        <section
-          id="invoice-print-sheet"
-          data-testid="invoice-print-sheet"
-          aria-label={`Printable invoice ${printingInvoiceModel.invoiceNumber}`}
-          className={printSheet()}
-        >
-          <div className={`${sectionHeaderRow()} ${printHide()}`}>
-            <span className={sectionSubtitle()}>Print preview</span>
-            <div className={buttonGroup()}>
-              <button
-                type="button"
-                className={primaryButton()}
-                onClick={() => {
-                  if (typeof window !== "undefined" && typeof window.print === "function") {
-                    window.print();
-                  }
-                }}
-              >
-                Print now
-              </button>
-              <button
-                type="button"
-                id="close-print-sheet-btn"
-                data-testid="close-print-sheet-btn"
-                className={secondaryButton()}
-                onClick={() => setPrintingInvoiceId(null)}
-              >
-                Close print view
-              </button>
-            </div>
-          </div>
+      <InvoicePrintDialog
+        invoice={printingInvoice}
+        settings={settings}
+        onClose={() => setPrintingInvoiceId(null)}
+      />
 
-          <div className={printColumns()}>
-            <div>
-              <h2 className={sectionTitle()}>{printingInvoiceModel.businessName}</h2>
-              {printingInvoiceModel.businessAddress ? (
-                <div className={fieldHelper()}>{printingInvoiceModel.businessAddress}</div>
-              ) : null}
-              {printingInvoiceModel.businessEmail ? (
-                <div className={fieldHelper()}>{printingInvoiceModel.businessEmail}</div>
-              ) : null}
-              {printingInvoiceModel.vatNumber ? (
-                <div className={fieldHelper()}>VAT number: {printingInvoiceModel.vatNumber}</div>
-              ) : null}
-            </div>
-
-            <div>
-              <div className={sectionTitle()}>Invoice {printingInvoiceModel.invoiceNumber}</div>
-              <div className={fieldHelper()}>
-                Status: {STATUS_LABELS[printingInvoiceModel.status]}
-              </div>
-              <div className={fieldHelper()}>
-                Issue date: {formatDisplayDate(printingInvoiceModel.issueDate)}
-              </div>
-              <div className={fieldHelper()}>
-                Due date: {formatDisplayDate(printingInvoiceModel.dueDate)}
-              </div>
-              {printingInvoiceModel.paidDate ? (
-                <div className={fieldHelper()}>
-                  Paid date: {formatDisplayDate(printingInvoiceModel.paidDate)}
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <div>
-            <div className={fieldLabel()}>Bill to</div>
-            <div className={sectionTitle()}>{printingInvoiceModel.clientName}</div>
-            {printingInvoiceModel.clientEmail ? (
-              <div className={fieldHelper()}>{printingInvoiceModel.clientEmail}</div>
-            ) : null}
-            {printingInvoiceModel.clientAddress ? (
-              <div className={fieldHelper()}>{printingInvoiceModel.clientAddress}</div>
-            ) : null}
-          </div>
-
-          <div className={dataTableWrapper()}>
-            <table className={dataTable()}>
-              <thead>
-                <tr>
-                  <th className={tableHeaderCell()}>Date</th>
-                  <th className={tableHeaderCell()}>Description</th>
-                  <th className={tableHeaderCell()}>Hours</th>
-                  <th className={tableHeaderCell()}>Rate</th>
-                  <th className={tableHeaderCell()}>Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {printingInvoiceModel.lines.map((line) => (
-                  <tr key={line.id}>
-                    <td className={tableCell()}>{formatDisplayDate(line.date)}</td>
-                    <td className={tableCell()}>{line.description}</td>
-                    <td className={tableCell()}>{line.hoursFormatted}</td>
-                    <td className={tableCell()}>{money(line.hourlyRate)}</td>
-                    <td className={tableCell()}>{money(line.amount)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className={printTotalsBox()}>
-            <div className={printTotalRow()}>
-              <span>Subtotal</span>
-              <span className={numericValue()}>{money(printingInvoiceModel.subtotal)}</span>
-            </div>
-            {printingInvoiceModel.showVat ? (
-              <div className={printTotalRow()}>
-                <span>VAT ({printingInvoiceModel.vatRatePct}%)</span>
-                <span className={numericValue()}>{money(printingInvoiceModel.vatAmount)}</span>
-              </div>
-            ) : null}
-            <div className={printTotalRow()}>
-              <strong>Total</strong>
-              <strong className={numericValue()}>{money(printingInvoiceModel.total)}</strong>
-            </div>
-          </div>
-
-          {printingInvoiceModel.notes ? (
-            <div className={fieldHelper()}>Payment notes: {printingInvoiceModel.notes}</div>
-          ) : null}
-        </section>
-      ) : null}
-
-      <div
-        className={`${workspaceStack()} ${printingInvoiceModel ? printHide() : ""}`}
-        id="invoicing-workspace"
-        data-testid="invoicing-workspace"
-      >
+      <div className={workspaceStack()} id="invoicing-workspace" data-testid="invoicing-workspace">
         <PageHeader
           title="Work log and invoicing"
           subtitle="Log self-employed hours, build numbered invoices, and track payments by UK tax year."

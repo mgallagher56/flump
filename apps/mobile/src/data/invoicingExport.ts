@@ -13,6 +13,7 @@
 import { buildInvoicePrintModel, invoicePdfFileName } from "@flump/finance-engine/invoicing";
 import type {
   CsvExportArtifact,
+  InvoicePrintOptions,
   InvoicingPageInvoice,
   InvoicingPageSettings,
 } from "@flump/finance-engine/invoicing";
@@ -134,17 +135,21 @@ export interface InvoicePdfArtifact {
 /** The engine's name (`invoice-INV-0001.pdf`); nothing else is used. */
 const PDF_FILE_NAME = /^invoice(?:-[A-Za-z0-9]+)*\.pdf$/;
 
-/** The engine's print model, its file name and the HTML for one invoice. */
+/**
+ * The engine's print model, its file name and the HTML for one invoice; `options.showExtraDetail`
+ * prints each line's extra detail (off unless the person turned it on).
+ */
 export function buildInvoicePdfArtifact(
   invoice: InvoicingPageInvoice,
   settings: Pick<
     InvoicingPageSettings,
     "businessName" | "businessAddress" | "businessEmail" | "vatNumber"
   >,
+  options: InvoicePrintOptions = {},
 ): InvoicePdfArtifact {
   return {
     fileName: invoicePdfFileName(invoice.invoiceNumber),
-    html: buildInvoicePdfHtml(buildInvoicePrintModel(invoice, settings)),
+    html: buildInvoicePdfHtml(buildInvoicePrintModel(invoice, settings, options)),
   };
 }
 

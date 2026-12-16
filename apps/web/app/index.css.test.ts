@@ -104,4 +104,17 @@ describe("apps/web index.css", () => {
       /@media \(forced-colors: active\), print\s*\{\s*body\s*\{\s*background-image:\s*none;?\s*\}/,
     );
   });
+
+  it("prints a print root alone, on an A4 page with no margin for the browser's header and footer", () => {
+    // Unlayered, so the hiding beats every component recipe.
+    expect(unlayered).toMatch(/@page flump-document\s*\{\s*size:\s*A4;\s*margin:\s*0;\s*\}/);
+    expect(unlayered).toContain(
+      "html:has([data-print-root])\n    :is(body *):not([data-print-root], [data-print-root] *, :has([data-print-root])) {\n    display: none !important;",
+    );
+    // The elements that hold the sheet (the dialog and its overlay) stop being a fixed, scrolling box.
+    expect(unlayered).toMatch(
+      /html:has\(\[data-print-root\]\) :has\(\[data-print-root\]\) \{\s*page: flump-document;\s*position: static !important;[^}]*max-height: none !important;\s*overflow: visible !important;/,
+    );
+    expect(unlayered).toMatch(/\[data-print-root\] \{\s*page: flump-document;/);
+  });
 });

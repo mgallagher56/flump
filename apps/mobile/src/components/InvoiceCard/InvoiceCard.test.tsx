@@ -128,6 +128,30 @@ describe("InvoiceCard", () => {
     ).toBeNull();
   });
 
+  it("offers Show extra detail beside Share as PDF when an entry has extra detail", async () => {
+    const onExtraDetailChange = jest.fn();
+    await renderCard({ ...invoiceCardStates.extraDetailOff, onExtraDetailChange });
+    const toggle = screen.getByRole("switch", { name: "Show extra detail" });
+    expect(toggle.props.accessibilityState).toEqual(expect.objectContaining({ checked: false }));
+    await userEvent.setup().press(toggle);
+    expect(onExtraDetailChange).toHaveBeenCalledWith(
+      expect.objectContaining({ invoiceNumber: "INV-0002" }),
+      true,
+    );
+  });
+
+  it("shows the switch on when it is on, and turns it off", async () => {
+    const onExtraDetailChange = jest.fn();
+    await renderCard({ ...invoiceCardStates.extraDetailOn, onExtraDetailChange });
+    await userEvent.setup().press(screen.getByRole("switch", { name: "Show extra detail" }));
+    expect(onExtraDetailChange).toHaveBeenCalledWith(expect.anything(), false);
+  });
+
+  it("has no Show extra detail switch when no entry has extra detail", async () => {
+    await renderCard({ ...invoiceCardStates.issuedWithVat, onExtraDetailChange: jest.fn() });
+    expect(screen.queryByRole("switch", { name: "Show extra detail" })).toBeNull();
+  });
+
   it("while the PDF is being made the button is busy and ignores presses", async () => {
     const onSharePdf = jest.fn();
     await renderCard({ ...invoiceCardStates.pdfBusy, onSharePdf });
