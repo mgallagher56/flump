@@ -18,6 +18,8 @@ import { numericTransformer } from "./numeric.transformer";
 // The (id, user_id) key invoices.tax_record_id references, so an invoice can only name its own
 // user's tax record (InvoiceOwnerKeys1795635000000).
 @Index("UQ_tax_records_id_user_id", ["id", "userId"], { unique: true })
+// Free-plan receipt count per UK tax year (TaxRecordReceiptAttachedAt1797400100000).
+@Index("IDX_tax_records_user_receipt_attached_at", ["userId", "receiptAttachedAt"])
 @Entity("tax_records")
 export class TaxRecord {
   @PrimaryGeneratedColumn("uuid")
@@ -80,6 +82,10 @@ export class TaxRecord {
   /** The receipt file's size in bytes (before encryption), for the per-person allowance. */
   @Column({ name: "receipt_size", type: "integer", nullable: true, select: false })
   receiptSize: number | null;
+
+  /** When the first receipt was attached to this record (UTC), for the per-tax-year limit. */
+  @Column({ name: "receipt_attached_at", type: "timestamptz", nullable: true, select: false })
+  receiptAttachedAt: Date | null;
 
   /**
    * The account the record describes (system audit slice 7): a rental Property or its mortgage

@@ -12,19 +12,21 @@ export interface UkTaxYearDateWindow {
   taxYear: string;
   startDate: string;
   endDate: string;
+  startUtc: Date;
+  endUtc: Date;
 }
 
 const ONE_HOUR_MS = 3_600_000;
 
-/** Exact UTC instant of 00:00:00 Europe/London on the 1st of (year, month [1..12]). */
-function londonMonthStartUtc(year: number, month: number): Date {
-  const target = `${year}-${String(month).padStart(2, "0")}-01`;
+/** Exact UTC instant of 00:00:00 Europe/London on `(year, month [1..12], day [1..31])`. */
+function londonDayStartUtc(year: number, month: number, day: number): Date {
+  const target = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   // During BST (UTC+1), midnight Europe/London falls at 23:00Z the day before; during GMT at 00:00Z.
-  const bstStart = new Date(Date.UTC(year, month - 1, 1) - ONE_HOUR_MS);
+  const bstStart = new Date(Date.UTC(year, month - 1, day) - ONE_HOUR_MS);
   if (getUkCalendarDate(bstStart) === target) {
     return bstStart;
   }
-  return new Date(Date.UTC(year, month - 1, 1));
+  return new Date(Date.UTC(year, month - 1, day));
 }
 
 /**
@@ -44,14 +46,14 @@ export function londonMonthWindow(now: Date = new Date()): LondonMonthWindow {
     monthKey,
     startDate: `${monthKey}-01`,
     endDate: `${monthKey}-${String(lastDay).padStart(2, "0")}`,
-    startUtc: londonMonthStartUtc(year, month),
-    endUtc: londonMonthStartUtc(nextYear, nextMonth),
+    startUtc: londonDayStartUtc(year, month, 1),
+    endUtc: londonDayStartUtc(nextYear, nextMonth, 1),
   };
 }
 
 /**
- * Current UK tax year window (`6 April` to `5 April`, inclusive `YYYY-MM-DD` bounds) on the
- * Europe/London clock.
+ * Current UK tax year window (`6 April` to `5 April` on the Europe/London clock):
+ * inclusive `YYYY-MM-DD` bounds and half-open `[startUtc, endUtc)` UTC instants.
  */
 export function ukTaxYearDateWindow(now: Date = new Date()): UkTaxYearDateWindow {
   const ukDate = getUkCalendarDate(now);
@@ -61,5 +63,7 @@ export function ukTaxYearDateWindow(now: Date = new Date()): UkTaxYearDateWindow
     taxYear,
     startDate: `${startYear}-04-06`,
     endDate: `${startYear + 1}-04-05`,
+    startUtc: londonDayStartUtc(startYear, 4, 6),
+    endUtc: londonDayStartUtc(startYear + 1, 4, 6),
   };
 }

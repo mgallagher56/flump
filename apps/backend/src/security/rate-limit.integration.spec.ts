@@ -60,6 +60,15 @@ class ProbeMcpController {
   }
 }
 
+@Controller()
+class ProbeStripeWebhookController {
+  @Post("webhooks/stripe")
+  @RateLimit("stripeWebhook")
+  stripeWebhook() {
+    return { received: true };
+  }
+}
+
 describe("rate limiting (E20-N13)", () => {
   let app: INestApplication;
   let base = "";
@@ -82,7 +91,12 @@ describe("rate limiting (E20-N13)", () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [SecurityModule],
-      controllers: [ProbeController, ProbeHealthController, ProbeMcpController],
+      controllers: [
+        ProbeController,
+        ProbeHealthController,
+        ProbeMcpController,
+        ProbeStripeWebhookController,
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.listen(0, "127.0.0.1");
@@ -116,6 +130,11 @@ describe("rate limiting (E20-N13)", () => {
     expect(health.every((r) => r.status === 200)).toBe(true);
     const mcp = await burst(350, "POST", "/mcp");
     expect(mcp.every((r) => r.status === 201)).toBe(true);
+  });
+
+  it("allows burst Stripe webhook deliveries above the 300/min global per-IP ceiling", async () => {
+    const webhooks = await burst(350, "POST", "/webhooks/stripe");
+    expect(webhooks.every((r) => r.status === 201)).toBe(true);
   });
 });
 

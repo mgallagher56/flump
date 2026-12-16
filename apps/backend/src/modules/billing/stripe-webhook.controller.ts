@@ -2,6 +2,7 @@ import type { StripeWebhookResponse } from "@flump/api-contract";
 import { Controller, Headers, HttpCode, Post, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { PublicWebhook } from "../../auth/public-webhook";
+import { RateLimit } from "../../security/rate-limit.decorator";
 import { StripeWebhookService } from "./stripe-webhook.service";
 
 @Controller()
@@ -10,6 +11,7 @@ export class StripeWebhookController {
 
   @Post("webhooks/stripe")
   @HttpCode(200)
+  @RateLimit("stripeWebhook")
   @PublicWebhook(
     "Stripe webhook authenticated via Stripe-Signature HMAC verification on the raw request body",
   )

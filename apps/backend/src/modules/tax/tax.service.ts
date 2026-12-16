@@ -80,13 +80,22 @@ export interface ReceiptFile {
  */
 export const MAX_BULK_TAX_RECORDS = CONTRACT_MAX_BULK_TAX_RECORDS;
 
-/** Tax record as returned to clients: never the receipt bytes, its object key or its size. */
-export type TaxRecordResponse = Omit<TaxRecord, "receiptData" | "receiptKey" | "receiptSize"> & {
+/** Tax record as returned to clients: never the receipt bytes, its object key, size, or attach timestamp. */
+export type TaxRecordResponse = Omit<
+  TaxRecord,
+  "receiptData" | "receiptKey" | "receiptSize" | "receiptAttachedAt"
+> & {
   hasReceipt: boolean;
 };
 
 export const toTaxRecordResponse = (record: TaxRecord): TaxRecordResponse => {
-  const { receiptData, receiptKey, receiptSize: _size, ...rest } = record;
+  const {
+    receiptData,
+    receiptKey,
+    receiptSize: _size,
+    receiptAttachedAt: _attachedAt,
+    ...rest
+  } = record;
   // The receipt columns are `select: false`, so reads carry the metadata only.
   const hasReceipt =
     (receiptData !== undefined && receiptData !== null) ||

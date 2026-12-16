@@ -364,13 +364,14 @@ describe("TaxService.uploadReceipt", () => {
     const key = h.reservedKey();
     expect(key).toMatch(/^receipts\/[0-9a-f]{32}$/);
     expect(key).not.toContain("u1");
-    // What the save wrote on the row.
+    // What the save wrote on the row, including first-attachment timestamp.
     expect(h.row).toMatchObject({
       receiptKey: key,
       receiptSize: PDF.length,
       receiptMimeType: "application/pdf",
       receiptFilename: "Rent, May (1).pdf",
       receiptData: null,
+      receiptAttachedAt: expect.any(Date),
     });
     const sealed = h.store.objects.get(key);
     expect(sealed?.length).toBe(PDF.length + 31);
@@ -493,11 +494,23 @@ describe("TaxService.uploadReceipt", () => {
     expect(h.cleanup.kicks).toBe(1);
   });
 
-  it("kicks the clean-up when the upload replaced a receipt object", async () => {
+  it("kicks the clean-up when the upload replaced a receipt object and preserves receiptAttachedAt", async () => {
     const h = harness();
+    const originalAttachedAt = new Date("2026-05-10T09:00:00.000Z");
     h.row.receiptKey = `receipts/${"cd".repeat(16)}`;
+    h.row.receiptAttachedAt = originalAttachedAt;
     await h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
     expect(h.cleanup.kicks).toBe(1);
+    expect(h.row.receiptAttachedAt).toEqual(originalAttachedAt);
+  });
+
+  it("preserves receiptAttachedAt when replacing a legacy receiptData attachment", async () => {
+    const h = harness();
+    const originalAttachedAt = new Date("2026-05-11T09:00:00.000Z");
+    h.row.receiptData = "v1:iv:tag:ct";
+    h.row.receiptAttachedAt = originalAttachedAt;
+    await h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
+    expect(h.row.receiptAttachedAt).toEqual(originalAttachedAt);
   });
 
   it("refuses uploadReceipt before storing an object when receipts_per_tax_year limit is hit", async () => {

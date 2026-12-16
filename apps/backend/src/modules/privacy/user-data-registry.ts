@@ -697,6 +697,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
           "the receipt's opaque key in object storage, meaningless outside Flump; the file itself is exported as receiptData",
         receiptSize:
           "the receipt file's size, kept for the receipt allowance; the file itself is exported as receiptData",
+        receiptAttachedAt:
+          "internal timestamp of when the receipt was attached, for the per-tax-year plan limit",
       },
       orderBy: ["id"],
       // Each row's receipt file (up to 4 MB) is read from object storage into receiptData.
@@ -727,6 +729,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         receiptKey:
           "where the receipt file is kept in object storage, an opaque key; the file is the tax-records fact",
         receiptSize: "the receipt file's size, for the receipt allowance; not a fact about money",
+        receiptAttachedAt: "when the receipt was attached, for the per-tax-year plan limit",
       },
     },
   }),

@@ -2,10 +2,27 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { clientKey } from "./client-key";
-import { IP_RATE_LIMIT, isExemptPath, RATE_LIMIT_SKIP } from "./rate-limit.decorator";
+import {
+  IP_OVERRIDE_RATE_LIMIT_CLASSES,
+  IP_RATE_LIMIT,
+  isExemptPath,
+  RATE_LIMIT_CLASS,
+  RATE_LIMIT_POLICIES,
+  RATE_LIMIT_SKIP,
+} from "./rate-limit.decorator";
+import type { RateLimitClass } from "./rate-limit.decorator";
 import { rejectRateLimited } from "./rate-limit.http";
 import { RateLimitStore } from "./rate-limit.store";
 import { resolveClientIpHmacKey, verifiedClientIp } from "./signed-client-ip";
+
+function isIpOverrideRateLimitClass(value: unknown): value is RateLimitClass {
+  for (const cls of IP_OVERRIDE_RATE_LIMIT_CLASSES) {
+    if (cls === value) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Per-IP ceiling (E20-N13). req.ip honours the single trusted proxy hop set in security.config,
@@ -35,12 +52,8 @@ export class IpRateLimitGuard implements CanActivate {
     if (context.getType() !== "http") {
       return true;
     }
-    if (
-      this.reflector.getAllAndOverride<boolean>(RATE_LIMIT_SKIP, [
-        context.getHandler(),
-        context.getClass(),
-      ])
-    ) {
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(RATE_LIMIT_SKIP, targets)) {
       return true;
     }
     const http = context.switchToHttp();
@@ -50,7 +63,12 @@ export class IpRateLimitGuard implements CanActivate {
     }
 
     const ip = verifiedClientIp(req.headers, this.clientIpKey) ?? req.ip;
-    const decision = this.store.hit(`ip:${clientKey(ip)}`, IP_RATE_LIMIT);
+    const addrKey = clientKey(ip);
+    const rawClass: unknown = this.reflector.getAllAndOverride(RATE_LIMIT_CLASS, targets);
+    const overrideClass = isIpOverrideRateLimitClass(rawClass) ? rawClass : null;
+    const bucketKey = overrideClass ? `ip:${addrKey}:${overrideClass}` : `ip:${addrKey}`;
+    const windows = overrideClass ? RATE_LIMIT_POLICIES[overrideClass] : IP_RATE_LIMIT;
+    const decision = this.store.hit(bucketKey, windows);
     if (!decision.allowed) {
       rejectRateLimited(
         http.getResponse(),

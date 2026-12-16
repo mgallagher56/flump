@@ -89,6 +89,9 @@ export class FlumpPlusBilling1797400000000 implements MigrationInterface {
           "source" IN ('stripe', 'app_store', 'play', 'manual')
           AND "plan" IN ('monthly', 'annual', 'lifetime', 'manual')
           AND "status" IN ('active', 'ended')
+        ),
+        CONSTRAINT "CHK_entitlement_grants_period_end" CHECK (
+          "current_period_end" IS NOT NULL OR "plan" IN ('lifetime', 'manual')
         )
       )`);
     await queryRunner.query(

@@ -29,6 +29,13 @@ interface BillingCheckoutSession {
   payment_intent: string | { id: string } | null;
   client_reference_id: string | null;
   metadata?: Partial<Record<string, string>> | null;
+  line_items?: {
+    data?: Array<{
+      price?: {
+        lookup_key?: string | null;
+      } | null;
+    }>;
+  } | null;
 }
 
 export interface BillingSubscription {
@@ -199,7 +206,9 @@ export class StripeSdkClient implements BillingStripeClient {
   }
 
   async retrieveCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session> {
-    return this.sdk.checkout.sessions.retrieve(sessionId);
+    return this.sdk.checkout.sessions.retrieve(sessionId, {
+      expand: ["line_items.data.price"],
+    });
   }
 
   async retrieveSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
