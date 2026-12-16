@@ -54,7 +54,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/accounts",
     menuDescription: "Every account and your net worth",
     h1: "Accounts and net worth",
-    lead: "Your financial world in one clear view, added up into your net worth.",
+    lead: "Every account in one clear view, added up into your net worth.",
     facts: [
       "Add what you own and what you owe, from current accounts and savings to pensions, cards and loans. Flump adds them up into your net worth.",
       "A short monthly check-in keeps your figures up to date, and the history page shows how they change.",
@@ -106,7 +106,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/pay",
     menuDescription: "Take-home pay, and Self Assessment if you need it",
     h1: "Take-home pay",
-    lead: "Your take-home pay and what a change would do to it, with Self Assessment if you need it.",
+    lead: "Your take-home pay and an estimate of what a change would do to it, with Self Assessment if you need it.",
     facts: [
       "Enter your salary to see your take-home pay after Income Tax, National Insurance, pension and student loan.",
       "Model a pay rise to see how much of it you would keep.",

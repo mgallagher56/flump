@@ -210,8 +210,9 @@ const TileLabel: FC<{ label: string; explain?: string }> = ({ label, explain }) 
 );
 
 /**
- * The finished Home page: net worth, then the rest of its summary (owner feedback, 16 Dec 2026).
- * Left over and breathing room explain themselves in info tips, in the app's own words.
+ * The finished Home page: net worth, then the figures the app's Home shows beside it (left over each
+ * month, breathing room and what you owe), each read from the engine. Left over and breathing room
+ * explain themselves in info tips, in the app's own words.
  */
 const PictureSample: FC = () => (
   <figure className={`${s.panel} ${s.dash}`} data-sample="picture">
@@ -259,14 +260,6 @@ const PictureSample: FC = () => (
           />
         </div>
       )}
-      <div className={s.dashTile({ lead: false })} data-tile="">
-        <TileLabel label="Savings and pension" />
-        <CountUpFigure
-          className={s.dashFigure({ lead: false })}
-          format="gbp"
-          value={SAMPLE_HOME_SUMMARY.savingsAndPension}
-        />
-      </div>
     </div>
   </figure>
 );

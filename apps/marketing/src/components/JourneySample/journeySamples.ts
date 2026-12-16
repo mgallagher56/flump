@@ -3,7 +3,6 @@ import {
   calculateDebtSchedule,
   PortfolioSnapshot,
   SAMPLE_HOUSEHOLDS,
-  selectPensionPotsTotal,
 } from "@flump/finance-engine";
 import type { DebtItem, SampleHousehold } from "@flump/finance-engine";
 import { formatGbp, formatGbpHundreds } from "../CountUpFigure/figureFormats";
@@ -78,13 +77,12 @@ export function sampleFiguresFor(fixture: Fixture) {
   } as const;
 
   /**
-   * The rest of the Home summary, from the engine as the app's Home reads it: what you owe is the
-   * consumer debt total (cards, loans and overdrafts, the mortgage apart; null when there is none),
-   * and savings and pension adds the savings total to the pension pots.
+   * What you owe, as the app's Home strip shows it: the engine's consumer debt total (cards, loans
+   * and overdrafts, the mortgage apart; null when there is none). Read from the engine, never summed
+   * here.
    */
   const homeSummary = {
     owed: picture.consumerDebtTotal,
-    savingsAndPension: picture.savings.balance + selectPensionPotsTotal(snapshot).total,
   } as const;
 
   /** The six account cards, what you have first, then what you owe. */
@@ -215,7 +213,7 @@ const FIGURES = sampleFiguresFor(SAMPLE_HOUSEHOLDS.homeowner.fixture);
 
 /** The Home page's three figures, from the engine (null when the engine does not know one). */
 export const SAMPLE_HOME = FIGURES.home;
-/** The rest of the Home summary: what you owe, and savings and pension together. */
+/** The rest of the Home summary: what you owe, from the engine. */
 export const SAMPLE_HOME_SUMMARY = FIGURES.homeSummary;
 /** The six account cards, what you have first, then what you owe. */
 export const SAMPLE_ACCOUNT_CARDS = FIGURES.accountCards;

@@ -180,9 +180,7 @@ export const pathStep = css({
   alignItems: "center",
   gap: "2",
   color: "text.primary",
-  fontSize: "md",
-  fontWeight: "semibold",
-  lineHeight: "1.3",
+  textStyle: "heading.sm",
   _before: {
     content: "counter(journey-step)",
     display: "inline-grid",

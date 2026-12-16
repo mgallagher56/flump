@@ -111,9 +111,9 @@ export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
     key: "picture",
     short: SHORT.picture,
     title: "Where you stand, on one page",
-    // The full Home summary; breathing room is explained by its tile's info tip, not a line here
-    // (owner feedback, 16 Dec 2026).
-    lead: "Your Home page brings it all together: net worth, left over each month, breathing room, what you owe, and savings and pension.",
+    // The figures the app's Home shows; breathing room is explained by its tile's info tip, not a
+    // line here (owner feedback, 16 Dec 2026).
+    lead: "Your Home page brings it all together: net worth, left over each month, breathing room and what you owe.",
     orbTones: ORB_TONES.picture,
     dot: DOT.picture,
   },
