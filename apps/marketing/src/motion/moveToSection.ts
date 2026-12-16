@@ -1,7 +1,8 @@
 /**
  * Moving to a section of the home page: the section control's next and previous, and the hero's
- * call to action to "Start in minutes". Kept apart from the control so a page that only has the
- * call to action (`LitCtas`) loads no control.
+ * call to action to "Start in minutes" (through `useMoveToSectionClick`). Kept apart from the
+ * control, and out of the shared call to action (`LitCtas`), so the pages that load that button
+ * first carry none of it.
  */
 
 /**
