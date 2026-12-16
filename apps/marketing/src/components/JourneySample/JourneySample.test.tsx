@@ -325,6 +325,18 @@ describe("sampleFiguresFor", () => {
   const renter = SAMPLE_HOUSEHOLDS.renter.fixture;
   const outgoing = renter.budget[1] as (typeof renter.budget)[number];
 
+  it("with no cards or loans, the debt sample starts and ends at nothing, and £50 more saves nothing", () => {
+    const figures = sampleFiguresFor({
+      ...renter,
+      accounts: renter.accounts.filter((account) => account.type !== "Credit Card"),
+    });
+    expect(figures.debt.start).toBe(0);
+    expect(figures.debt.points).toHaveLength(1);
+    expect(figures.debt.endLabel).toBe("November 2026");
+    expect(figures.debt.startLabel).toBe("November 2026");
+    expect(figures.debt.extra).toEqual({ monthly: 50, endLabel: "November 2026", interestLess: 0 });
+  });
+
   it("reads a renter's figures, with £0 cards for the accounts they do not have", () => {
     const figures = sampleFiguresFor(renter);
     // Current £1,500 + ISA £8,500 + pension £31,000 − card £1,000 = £40,000; £2,277 in (the

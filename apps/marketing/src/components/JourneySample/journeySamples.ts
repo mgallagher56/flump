@@ -2,6 +2,7 @@ import {
   buildFinancialPicture,
   calculateDebtSchedule,
   PortfolioSnapshot,
+  SAMPLE_AS_OF,
   SAMPLE_HOUSEHOLDS,
 } from "@flump/finance-engine";
 import type { DebtItem, SampleHousehold } from "@flump/finance-engine";
@@ -31,8 +32,8 @@ const longMonthYear = new Intl.DateTimeFormat("en-GB", {
 export { formatGbp, formatGbpHundreds };
 
 const monthDate = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex, 15));
-/** The month the sample's figures are "now". Fixed, so the server and browser agree. */
-const NOW = { year: 2026, month: 10 }; // November 2026 (months count from 0)
+/** The month the sample's figures are "now" (`SAMPLE_AS_OF`, November 2026), fixed. */
+const NOW = { year: SAMPLE_AS_OF.getUTCFullYear(), month: SAMPLE_AS_OF.getUTCMonth() };
 
 const sum = (entries: ReadonlyArray<{ amount: number }>) =>
   entries.reduce((total, entry) => total + entry.amount, 0);

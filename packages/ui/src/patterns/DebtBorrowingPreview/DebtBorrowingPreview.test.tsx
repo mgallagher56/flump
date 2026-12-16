@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { DebtBorrowingPreview, debtFreeDateText } from "./DebtBorrowingPreview";
 
 const AS_OF = new Date("2026-11-01T12:00:00Z");
@@ -24,6 +24,19 @@ const AS_OF = new Date("2026-11-01T12:00:00Z");
 //     cleared in month 38 (whether the loan's spare 80 in month 36 moves across or not);
 //   - month 38 after November 2026 is January 2030.
 describe("DebtBorrowingPreview", () => {
+  it("measures from the samples' month when no date is given, whatever the clock says", () => {
+    // SAMPLE_AS_OF is 15 November 2026: the renter's card clears in October 2029 (worked above),
+    // the date the marketing journey shows, not a month that moves with the clock.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-06-10T12:00:00Z") });
+    try {
+      render(<DebtBorrowingPreview household="renter" id="db-default" />);
+      const date = within(screen.getByTestId("db-default-debt-free-date"));
+      expect(date.getByText("October 2029")).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows the renter's card and no mortgage section", () => {
     const { container } = render(<DebtBorrowingPreview asOf={AS_OF} household="renter" id="db" />);
 
