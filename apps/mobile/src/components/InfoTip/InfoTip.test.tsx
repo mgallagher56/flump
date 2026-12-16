@@ -281,6 +281,9 @@ describe("InfoTip", () => {
         // The target reaches up across the gap to the words, never over them.
         const trigger = viewStyle(screen.getByRole("button", { name: "About Safe" }).props.style);
         expect(trigger.marginTop).toBeGreaterThanOrEqual(-Number(row.gap));
+        // The glyph keeps the leading edge, its stamp's disc in line with the words.
+        expect(trigger).toMatchObject({ alignItems: "flex-start", minWidth: 48 });
+        expect(trigger.marginLeft).toBeGreaterThan(0);
       }
     },
   );
