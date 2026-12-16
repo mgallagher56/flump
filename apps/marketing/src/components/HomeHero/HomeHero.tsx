@@ -12,7 +12,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { TAGLINE } from "../../utils/site";
@@ -168,9 +168,11 @@ const Dashboard: FC = () => (
  * It reads as a link that moves down the page: underlined words and a down arrow, never a
  * disclosure chevron on a pill, which looked like a section that opens (owner feedback, 16 Dec
  * 2026). A router link, so `ScrollManager` glides to the section when motion is allowed and moves
- * focus there; without script it is a plain `#features` link.
+ * focus there; without script it is a plain `#features` link. It keeps the query string (such as
+ * `?hero=timed`), so the move stays in the page the visitor has open and the glide still plays.
  */
 const ScrollCue: FC = () => {
+  const { search } = useLocation();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 60);
@@ -183,7 +185,7 @@ const ScrollCue: FC = () => {
       className={scrollCue}
       data-scrolled={scrolled}
       data-testid="hero-scroll-cue"
-      to="#features"
+      to={{ search, hash: "#features" }}
     >
       <span className={scrollCueText}>See the five areas</span>
       <ArrowDown aria-hidden="true" size={18} />

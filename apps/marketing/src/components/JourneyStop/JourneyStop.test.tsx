@@ -27,6 +27,7 @@ vi.mock("../../motion/useGsapMoment", () => ({
 }));
 
 const stopAt = (index: number) => JOURNEY_STOPS[index] as JourneyStopCopy;
+const fact = (key: string) => JOURNEY_STOPS.find((stop) => stop.key === key)?.fact;
 
 const tree = (index: number, live = false) => (
   <MemoryRouter>
@@ -157,7 +158,6 @@ describe("JourneyStop", () => {
   });
 
   it("picks each area's fact so the stop never repeats its lead (owner feedback, 16 Dec 2026)", () => {
-    const fact = (key: string) => JOURNEY_STOPS.find((stop) => stop.key === key)?.fact;
     expect(fact("budget")).toBe(
       "Ballpark figures are enough to start. Swap in your actual figures when it suits you.",
     );

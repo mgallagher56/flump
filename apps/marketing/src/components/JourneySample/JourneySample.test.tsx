@@ -132,11 +132,9 @@ describe("JourneySample", () => {
       "Left over each month",
       "Breathing room",
       "What you owe",
-      "Savings and pension",
     ]);
-    // Owed and savings and pension, read from the engine's figures, never typed in.
+    // What you owe, read from the engine's figures, never typed in or summed here.
     expect(tiles[3]?.textContent).toContain(formatGbp(SAMPLE_HOME_SUMMARY.owed ?? Number.NaN));
-    expect(tiles[4]?.textContent).toContain(formatGbp(SAMPLE_HOME_SUMMARY.savingsAndPension));
     expect(screen.getByTestId("journey-figure-picture-net-worth").textContent).toBe(
       formatGbpHundreds(SAMPLE_HOME.netWorth).repeat(2),
     );
@@ -243,13 +241,11 @@ describe("sampleFiguresFor", () => {
     });
     // Owed as the app's Home shows it: card £1,000 + loan £500 = £1,500 (the mortgage apart).
     expect(figures.homeSummary.owed).toBe(1500);
-    // Savings £3,000 + investments £2,000 + pension pot £40,000 = £45,000.
-    expect(figures.homeSummary.savingsAndPension).toBe(45_000);
   });
 
-  it("gives no what you owe when nothing is owed, and £0 savings and pension with no accounts", () => {
+  it("gives no what you owe when nothing is owed", () => {
     const { homeSummary } = sampleFiguresFor({ ...renter, accounts: [], budget: [] });
-    expect(homeSummary).toEqual({ owed: null, savingsAndPension: 0 });
+    expect(homeSummary).toEqual({ owed: null });
   });
 
   it("leaves out the Home page figures the engine cannot know", () => {

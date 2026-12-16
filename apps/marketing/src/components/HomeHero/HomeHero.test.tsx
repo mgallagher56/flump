@@ -119,6 +119,27 @@ describe("HomeHero", () => {
     expect(document.activeElement).toBe(features);
   });
 
+  it("keeps the query string when the cue is followed, so it still glides in the same page", async () => {
+    const scrollIntoView = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/?hero=timed"]}>
+        <ScrollManager />
+        <HomeHero />
+        <section id="features" />
+      </MemoryRouter>,
+    );
+    const features = document.getElementById("features");
+    if (!features) {
+      throw new Error("Expected the features section");
+    }
+    features.scrollIntoView = scrollIntoView;
+    const cue = screen.getByRole("link", { name: "See the five areas" });
+    expect(cue.getAttribute("href")).toBe("/?hero=timed#features");
+    await act(async () => cue.click());
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+    expect(document.activeElement).toBe(features);
+  });
+
   it("goes to the five areas at once after Reduce motion", async () => {
     document.documentElement.dataset.motion = "reduce";
     const scrollIntoView = vi.fn();
