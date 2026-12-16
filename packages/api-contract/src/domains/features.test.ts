@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { allRoutes, findRoute } from "../manifest.js";
-import { FEATURE_KEYS, FEATURE_NAME, FeatureListResponse, isFeatureKey } from "./features.js";
+import {
+  AdminFeatureListResponse,
+  FEATURE_KEYS,
+  FEATURE_NAME,
+  FeatureListResponse,
+  isFeatureKey,
+  PublicFeatureListResponse,
+} from "./features.js";
 
 describe("rollout flag keys", () => {
   it("names every area once, with no two areas sharing a name", () => {
@@ -18,10 +25,50 @@ describe("rollout flag keys", () => {
     expect(new Set(FEATURE_KEYS).size).toBe(FEATURE_KEYS.length);
   });
 
-  it("GET /features answers known keys only", () => {
+  it("GET /features and GET /features/public drop unknown area keys while rejecting malformed shapes", () => {
     expect(FeatureListResponse.safeParse({ features: ["pay", "budget"] }).success).toBe(true);
-    expect(FeatureListResponse.safeParse({ features: ["nope"] }).success).toBe(false);
+    expect(FeatureListResponse.parse({ features: ["pay", "futureArea", "budget"] })).toEqual({
+      features: ["pay", "budget"],
+    });
+    expect(FeatureListResponse.parse({ features: ["nope"] })).toEqual({ features: [] });
+    expect(FeatureListResponse.safeParse({ features: [123] }).success).toBe(false);
     expect(FeatureListResponse.safeParse({ features: [], extra: 1 }).success).toBe(false);
+
+    expect(
+      PublicFeatureListResponse.parse({ features: ["plus", "unreleasedArea", "pay"] }),
+    ).toEqual({
+      features: ["plus", "pay"],
+    });
+    expect(PublicFeatureListResponse.safeParse({ features: [null] }).success).toBe(false);
+    expect(PublicFeatureListResponse.safeParse({ features: [], extra: 1 }).success).toBe(false);
+  });
+
+  it("GET /features/admin drops entries with unknown area keys and rejects invalid states", () => {
+    const knownEntry = {
+      key: "pay",
+      state: "on",
+      defaultState: "on",
+      saved: false,
+      updatedAt: null,
+      reviews: [],
+    };
+    const futureEntry = {
+      ...knownEntry,
+      key: "futureArea",
+    };
+    expect(AdminFeatureListResponse.parse({ features: [knownEntry, futureEntry] })).toEqual({
+      features: [knownEntry],
+    });
+    expect(
+      AdminFeatureListResponse.safeParse({
+        features: [{ ...knownEntry, state: "invalid" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      AdminFeatureListResponse.safeParse({
+        features: [{ ...knownEntry, key: 123 }],
+      }).success,
+    ).toBe(false);
   });
 });
 
