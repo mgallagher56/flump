@@ -757,6 +757,44 @@ describe("CI hardening (SEC-E)", () => {
     }
   });
 
+  test("no workflow or Dockerfile pulls straight from Docker Hub", () => {
+    // Anonymous Docker Hub pulls from shared runner IPs are refused (401, 429) and failed every
+    // container job on 16 Dec 2026. A reference with no registry host (no dot before the first
+    // slash) is a Docker Hub pull; use mirror.gcr.io/<namespace>/<name> or the image's own registry.
+    const fromHub = (ref: string) => !/^[^/]+\.[^/]+\//.test(ref);
+    const hub: Array<string> = [];
+    for (const { file, source, workflow } of hardened) {
+      for (const [id, job] of Object.entries(workflow.jobs)) {
+        const container = typeof job.container === "string" ? job.container : job.container?.image;
+        for (const image of [container, ...Object.values(job.services ?? {}).map((s) => s.image)]) {
+          if (image !== undefined && fromHub(image)) {
+            hub.push(`${file}#${id}: ${image}`);
+          }
+        }
+      }
+      for (const m of source.matchAll(/^\s*[A-Z_]+_IMAGE:\s*(\S+)/gm)) {
+        if (fromHub(m[1] as string)) {
+          hub.push(`${file}: ${m[1]}`);
+        }
+      }
+    }
+    for (const file of [
+      "apps/backend/Dockerfile",
+      "apps/web/Dockerfile",
+      "apps/marketing/Dockerfile",
+      "scripts/ops/backup.Dockerfile",
+      "apps/e2e/visual/visual.Dockerfile",
+    ]) {
+      const dockerfile = readFileSync(resolve(repoRoot, file), "utf8");
+      for (const m of dockerfile.matchAll(/^FROM\s+(\S+:\S+)/gm)) {
+        if (fromHub(m[1] as string)) {
+          hub.push(`${file}: ${m[1]}`);
+        }
+      }
+    }
+    expect(hub).toEqual([]);
+  });
+
   test("no workflow runs with a privileged trigger or broad default permissions", () => {
     for (const { file, source, workflow } of hardened) {
       expect(Object.keys(workflow.on), file).not.toContain("pull_request_target");
