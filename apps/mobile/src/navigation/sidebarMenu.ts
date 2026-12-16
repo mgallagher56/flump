@@ -1,6 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { NavigationContext } from "expo-router/react-navigation";
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { PageAction, PageActionsOwner, PageFocus } from "./pageActions";
 
 /**
@@ -61,19 +61,16 @@ export function useReportSidebarMenuWithFocus(
   const registry = useContext(SidebarMenuContext);
   const [owner] = useState<PageActionsOwner>(() => Symbol("host"));
   // Focus as the events tell it: `isFocused()` can still read the old state while they are sent.
-  // Outside a navigator the host counts as focused; inside one, the first answer is read once the
-  // host has mounted (before paint), never during render, where React Navigation warns that
-  // `isFocused()` reads state the render may not commit.
-  const [focused, setFocused] = useState(!navigation);
-  useLayoutEffect(() => {
-    setFocused(!navigation || navigation.isFocused());
-  }, [navigation]);
+  // Until the first event, the screen is asked, in the effect below and never during render, where
+  // React Navigation warns that `isFocused()` reads state the render may not commit. Outside a
+  // navigator the host counts as focused.
+  const [told, setTold] = useState<boolean | null>(null);
   useEffect(() => {
     if (!navigation) {
       return;
     }
-    const offFocus = navigation.addListener("focus", () => setFocused(true));
-    const offBlur = navigation.addListener("blur", () => setFocused(false));
+    const offFocus = navigation.addListener("focus", () => setTold(true));
+    const offBlur = navigation.addListener("blur", () => setTold(false));
     return () => {
       offFocus();
       offBlur();
@@ -83,12 +80,13 @@ export function useReportSidebarMenuWithFocus(
     if (!registry) {
       return;
     }
+    const focused = told ?? (!navigation || navigation.isFocused());
     if (menu && focused) {
       registry.set(owner, menu);
     } else {
       registry.clear(owner);
     }
-  }, [registry, menu, focused, owner]);
+  }, [registry, menu, told, navigation, owner]);
   // Gone with the host: only on unmount, so a new menu replaces the old one with no gap.
   useEffect(() => () => registry?.clear(owner), [registry, owner]);
 }
