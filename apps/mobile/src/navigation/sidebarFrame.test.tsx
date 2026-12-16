@@ -59,8 +59,12 @@ const told = (width: number | null, left: number, right: number, x: number, side
   `width ${String(width)}, left ${left}, right ${right}, x ${x}, sidebar ${String(sidebar)}`;
 
 /** Renders the frame in a window `width` wide, with the window's own safe areas. */
-async function frameIn(width: number, insets = { top: 24, right: 0, bottom: 20, left: 0 }) {
-  jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 820, scale: 2, fontScale: 1 });
+async function frameIn(
+  width: number,
+  insets = { top: 24, right: 0, bottom: 20, left: 0 },
+  fontScale = 1,
+) {
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 820, scale: 2, fontScale });
   await render(
     <SafeAreaProvider initialMetrics={{ insets, frame: { x: 0, y: 0, width, height: 820 } }}>
       <ThemeProvider scheme="light">
@@ -102,6 +106,20 @@ describe("SidebarFrame", () => {
         true,
       ),
     );
+  });
+
+  it("at 200% text the sidebar is twice as wide, so its names keep their room, and the pages start past it", async () => {
+    const seen = await frameIn(1180, undefined, 2);
+    expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+    expect(seen).toHaveTextContent(
+      told(1180 - 528 - StyleSheet.hairlineWidth, 0, 0, 528 + StyleSheet.hairlineWidth, true),
+    );
+  });
+
+  it("at 200% text an iPad mini in portrait (744) keeps the tab bar: no room for the wider sidebar", async () => {
+    const seen = await frameIn(744, { top: 24, right: 0, bottom: 20, left: 0 }, 2);
+    expect(screen.queryByTestId("sidebar")).toBeNull();
+    expect(seen).toHaveTextContent(told(null, 0, 0, 0, false));
   });
 
   it("narrower than 600, no sidebar: the pages keep the window's safe areas and no area width", async () => {

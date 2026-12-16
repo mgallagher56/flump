@@ -17,7 +17,15 @@ const SETTINGS_PAGES = [
   // First, so someone looking under Settings for their name finds it; Profile links back here.
   { key: "profile", label: SETTINGS.profile, testID: "settings-row-profile" },
   { key: "preferences", label: SETTINGS.preferences, testID: "settings-row-preferences" },
-  { key: "phone", label: SETTINGS.phone, testID: "settings-row-phone" },
+  // Named for the device ("This iPad" on an iPad), read as the list draws: the device's noun is set
+  // as the app starts, after this file loads.
+  {
+    key: "phone",
+    get label(): string {
+      return SETTINGS.phone;
+    },
+    testID: "settings-row-phone",
+  },
   { key: "connectAi", label: SETTINGS.connectAi, testID: "settings-row-connect-ai" },
   { key: "security", label: SETTINGS.security, testID: "settings-row-security" },
   { key: "data", label: SETTINGS.data, testID: "settings-row-data" },

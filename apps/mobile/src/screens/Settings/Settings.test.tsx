@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
+import { setDeviceNoun } from "../../copy/device";
 import { stringProp } from "../../testing/hostTree";
 import { layOutScreen } from "../../testing/pageWidth";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -43,6 +44,26 @@ const paneShown = () =>
 
 describe("Settings", () => {
   beforeEach(() => jest.useRealTimers());
+
+  it("names the device's own page for the device: This iPad on an iPad, This device on a large Android screen", async () => {
+    for (const [noun, name] of [
+      ["iPad", "This iPad"],
+      ["device", "This device"],
+    ] as const) {
+      setDeviceNoun(noun);
+      try {
+        await render(
+          <ThemeProvider scheme="light">
+            <Settings onOpen={jest.fn()} />
+          </ThemeProvider>,
+        );
+        expect(screen.getByRole("link", { name })).toBeOnTheScreen();
+        expect(screen.queryByRole("link", { name: "This phone" })).toBeNull();
+      } finally {
+        setDeviceNoun("phone");
+      }
+    }
+  });
 
   it("lists Profile, Preferences, This phone, Connect AI, Security and Data, in order, each opening its page", async () => {
     const onOpen = jest.fn();
