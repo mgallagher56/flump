@@ -1,27 +1,45 @@
+import { AuthorizationError } from "@flump/mcp";
 import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 import { encodeCursor } from "../../contract/pagination";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { at } from "../../testing/must";
 import { McpTokenService } from "./mcp-token.service";
 
+const row = {
+  id: "tok_1",
+  userId: "friend",
+  tokenHash: "h",
+  scopes: [],
+  anonymizeInstitutions: true,
+  expiresAt: new Date(Date.now() + 86_400_000),
+  revokedAt: null,
+};
+
+const membership = fakeAuthGate();
+
+function withRepo(
+  overrides: Partial<typeof row> | { expiresAt: null } = {},
+  deps: {
+    features?: { isEnabled: (key: string, userId: string) => Promise<boolean> };
+    planService?: ReturnType<typeof allowAllPlanService>;
+  } = {},
+) {
+  const repo = { findOne: vi.fn().mockResolvedValue({ ...row, ...overrides }) };
+  return new McpTokenService(
+    repo as never,
+    membership,
+    deps.features ?? ALL_AREAS_ON,
+    deps.planService ?? allowAllPlanService(),
+  );
+}
+
+const allowed = async () => (await withRepo().findTokenByHash("h"))?.id === "tok_1";
+
 describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
-  const row = {
-    id: "tok_1",
-    userId: "friend",
-    tokenHash: "h",
-    scopes: [],
-    anonymizeInstitutions: true,
-    expiresAt: new Date(Date.now() + 86_400_000),
-    revokedAt: null,
-  };
-  const membership = fakeAuthGate();
-  function withRepo(overrides: Partial<typeof row> | { expiresAt: null } = {}) {
-    const repo = { findOne: vi.fn().mockResolvedValue({ ...row, ...overrides }) };
-    return new McpTokenService(repo as never, membership, ALL_AREAS_ON);
-  }
   const original = process.env;
 
   it("returns null for a token whose owner is not allowlisted in production", async () => {
@@ -109,7 +127,6 @@ describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
       }
     }
   };
-  const allowed = async () => (await withRepo().findTokenByHash("h"))?.id === "tok_1";
 
   it("refuses a token whose owner was removed from the closed beta (S1)", async () => {
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
@@ -227,7 +244,12 @@ describe("McpTokenService.recordRequest (E17-N6)", () => {
     const qb = fakeUpdateBuilder();
     const query = vi.fn().mockResolvedValue([]);
     const repo = { createQueryBuilder: vi.fn(() => qb), query };
-    const service = new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON);
+    const service = new McpTokenService(
+      repo as never,
+      fakeAuthGate(),
+      ALL_AREAS_ON,
+      allowAllPlanService(),
+    );
     await service.recordRequest("tok_1", 3);
     // BE-06: AI-connection use marks the owner active (at most daily), keyed by the token id.
     expect(query).toHaveBeenCalledWith(expect.stringContaining('"last_active_at" = now()'), [
@@ -248,7 +270,12 @@ describe("McpTokenService.recordRequest (E17-N6)", () => {
       query: vi.fn().mockRejectedValue(new Error("x")),
     };
     await expect(
-      new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON).recordRequest("tok_1", 1),
+      new McpTokenService(
+        repo as never,
+        fakeAuthGate(),
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).recordRequest("tok_1", 1),
     ).resolves.toBeUndefined();
   });
 });
@@ -276,6 +303,7 @@ describe("McpTokenService.listTokens expiry label", () => {
       { find: vi.fn().mockResolvedValue([token]) } as never,
       fakeAuthGate(),
       ALL_AREAS_ON,
+      allowAllPlanService(),
     );
 
   afterEach(() => vi.useRealTimers());
@@ -296,7 +324,12 @@ describe("McpTokenService.listTokens expiry label", () => {
     // Tenancy contract: the lookup is filtered by the caller's user id, so one user never sees
     // another's tokens; the list reads newest first.
     const find = vi.fn().mockResolvedValue([]);
-    await new McpTokenService({ find } as never, fakeAuthGate(), ALL_AREAS_ON).listTokens("u_1");
+    await new McpTokenService(
+      { find } as never,
+      fakeAuthGate(),
+      ALL_AREAS_ON,
+      allowAllPlanService(),
+    ).listTokens("u_1");
     expect(find).toHaveBeenCalledWith({ where: { userId: "u_1" }, order: { createdAt: "DESC" } });
   });
 });
@@ -322,6 +355,7 @@ describe("McpTokenService.listTokensPage (GET /mcp-tokens, BE-09)", () => {
       repo as never,
       fakeAuthGate(),
       ALL_AREAS_ON,
+      allowAllPlanService(),
     ).listTokensPage("u_1", {
       limit: 10,
     });
@@ -340,7 +374,12 @@ describe("McpTokenService.listTokensPage (GET /mcp-tokens, BE-09)", () => {
       "0b6f4e1a-9c2d-4e3f-a1b2-c3d4e5f60711",
     ]);
     await expect(
-      new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON).listTokensPage("u_1", {
+      new McpTokenService(
+        repo as never,
+        fakeAuthGate(),
+        ALL_AREAS_ON,
+        allowAllPlanService(),
+      ).listTokensPage("u_1", {
         limit: 10,
         cursor,
       }),
@@ -371,6 +410,7 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
         tokens as never,
         fakeAuthGate({ agreed: [] }),
         ALL_AREAS_ON,
+        allowAllPlanService(),
       );
       // The whole message, exactly (toThrow with a string would match a part of it).
       await expect(service.findTokenByHash("h")).rejects.toHaveProperty(
@@ -398,6 +438,7 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
         { findOne: vi.fn().mockResolvedValue({ ...row, ...over }) } as never,
         gate,
         ALL_AREAS_ON,
+        allowAllPlanService(),
       );
       expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
       // The terms were not asked at all.
@@ -409,7 +450,7 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
 
   it("returns the token of an owner who has agreed", async () => {
     const gate = fakeAuthGate({ agreed: ["friend"] });
-    const service = new McpTokenService(repo() as never, gate, ALL_AREAS_ON);
+    const service = new McpTokenService(repo() as never, gate, ALL_AREAS_ON, allowAllPlanService());
     expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
     // One call to the gate for the owner: never the erasure (the token dies with the account).
     expect(gate.asked).toEqual([
@@ -426,7 +467,65 @@ describe("McpTokenService.findTokenByHash terms check (terms acceptance)", () =>
         },
       },
       ALL_AREAS_ON,
+      allowAllPlanService(),
     );
     await expect(service.findTokenByHash("h")).rejects.toThrow("connection refused");
+  });
+});
+
+describe("McpTokenService.findTokenByHash Flump Plus check", () => {
+  it("throws AuthorizationError(plus_required) for a live token when Plus is enforced and user lacks Plus", async () => {
+    const planService = allowAllPlanService({
+      isPlusEnforcedFor: vi.fn().mockResolvedValue(true),
+      getEntitlement: vi.fn().mockResolvedValue({ plus: false, until: null, source: null }),
+    });
+    const service = withRepo({}, { planService });
+    await expect(service.findTokenByHash("h")).rejects.toMatchObject({
+      name: AuthorizationError.name,
+      code: "plus_required",
+    });
+  });
+
+  it("allows a live token when Plus is enforced and user has active Plus", async () => {
+    const planService = allowAllPlanService({
+      isPlusEnforcedFor: vi.fn().mockResolvedValue(true),
+      getEntitlement: vi.fn().mockResolvedValue({ plus: true, until: null, source: "stripe" }),
+    });
+    const service = withRepo({}, { planService });
+    expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
+  });
+
+  it("allows a live free-user token while Plus enforcement is off for that user", async () => {
+    const getEntitlement = vi.fn();
+    const planService = allowAllPlanService({
+      isPlusEnforcedFor: vi.fn().mockResolvedValue(false),
+      getEntitlement,
+    });
+    const service = withRepo({}, { planService });
+    expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
+    expect(getEntitlement).not.toHaveBeenCalled();
+  });
+
+  it("returns null before Plus check when connectAi rollout flag is off", async () => {
+    const isPlusEnforcedFor = vi.fn().mockResolvedValue(true);
+    const features = {
+      isEnabled: vi.fn(async (key: string) => key !== "connectAi"),
+    };
+    const service = withRepo(
+      {},
+      { features, planService: allowAllPlanService({ isPlusEnforcedFor }) },
+    );
+    expect(await service.findTokenByHash("h")).toBeNull();
+    expect(isPlusEnforcedFor).not.toHaveBeenCalled();
+  });
+
+  it("leaves expired or revoked tokens to their own refusal without checking Plus", async () => {
+    const isPlusEnforcedFor = vi.fn().mockResolvedValue(true);
+    const service = withRepo(
+      { expiresAt: new Date(Date.now() - 1000) },
+      { planService: allowAllPlanService({ isPlusEnforcedFor }) },
+    );
+    expect((await service.findTokenByHash("h"))?.id).toBe("tok_1");
+    expect(isPlusEnforcedFor).not.toHaveBeenCalled();
   });
 });

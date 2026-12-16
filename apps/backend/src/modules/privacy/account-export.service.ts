@@ -121,6 +121,8 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   workLogEntries: "data",
   invoices: "data",
   feedbackReports: "data",
+  billingCustomer: "bookkeeping",
+  entitlementGrants: "bookkeeping",
 };
 
 /**

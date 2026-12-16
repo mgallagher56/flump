@@ -24,9 +24,10 @@ export type MatrixRow =
         | "household"
         | "workspace"
         | "feedback"
-        | "features";
+        | "features"
+        | "billing";
     }
-  | { status: "public"; reason: string; spec?: "mcp" };
+  | { status: "public"; reason: string; spec?: "mcp" | "billing" };
 
 const finance = { status: "covered", spec: "finance" } as const;
 const budget = { status: "covered", spec: "budget" } as const;
@@ -41,6 +42,7 @@ const household = { status: "covered", spec: "household" } as const;
 const workspace = { status: "covered", spec: "workspace" } as const;
 const feedback = { status: "covered", spec: "feedback" } as const;
 const features = { status: "covered", spec: "features" } as const;
+const billing = { status: "covered", spec: "billing" } as const;
 const mcpTransport = {
   status: "public",
   reason: "MCP transport, authenticates with a PAT itself (authz.mcp.spec.ts)",
@@ -199,6 +201,16 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
 
   // The picture's rows in one read (profile, accounts, budget, tax): the caller's own only.
   "GET /workspace": workspace,
+
+  // Flump Plus billing and Stripe webhook.
+  "GET /me/entitlements": billing,
+  "POST /billing/checkout": billing,
+  "POST /billing/portal": billing,
+  "POST /webhooks/stripe": {
+    status: "public",
+    reason: "Stripe webhook authenticated via Stripe-Signature HMAC verification",
+    spec: "billing",
+  },
 };
 
 /** Routes allowed to carry no AuthGuard. Anything else without one fails the meta-test. */
@@ -213,4 +225,5 @@ export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "GET /app/client-policy",
   "GET /app/beta",
   "GET /features/public",
+  "POST /webhooks/stripe",
 ];

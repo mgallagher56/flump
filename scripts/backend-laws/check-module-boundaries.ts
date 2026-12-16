@@ -39,6 +39,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   household: ["privacy"],
   // privacy: /mcp writes run as the token's user under the user-data write fence (finding F1).
   agent: ["finance", "imports", "privacy", "profile", "retirement"],
+  // privacy: Stripe webhook writes run under the shared user-data lock and erased-account check.
+  billing: ["privacy"],
   // GET /workspace: each list read by its own module's service inside one read-only transaction;
   // privacy: that transaction runs outside the user-data write fence, as the export's does.
   workspace: ["budget", "finance", "privacy", "profile", "tax"],

@@ -14,6 +14,7 @@ import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -106,6 +107,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds.getRepository(InvoicingSettings),
         ds.getRepository(WorkLogEntry),
         ds.getRepository(Invoice),
+        allowAllPlanService(),
       );
     });
 

@@ -41,6 +41,7 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
@@ -119,6 +120,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       identity,
       new LoggingBankConsentRevoker(),
       receiptCleanup,
+      countingStripeCleanup(),
     );
     exporter = new AccountExportService(ds, receiptStore);
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);

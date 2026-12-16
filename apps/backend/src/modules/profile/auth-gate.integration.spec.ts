@@ -14,6 +14,7 @@ import { BetaMember } from "../../entities/beta-member.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { countingStripeCleanup } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -86,6 +87,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
       new InMemoryIdentityAdapter(),
       new LoggingBankConsentRevoker(),
       countingReceiptCleanup(),
+      countingStripeCleanup(),
     );
     const terms = new TermsAcceptanceService(ds.getRepository(TermsAcceptance));
     return { gate: new AuthGateService(ds, deletion, terms), deletion, terms };

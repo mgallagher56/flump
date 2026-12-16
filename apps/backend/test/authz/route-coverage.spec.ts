@@ -48,10 +48,25 @@ describe("authz route coverage", () => {
 
   it("detects an unguarded route (self-test of the detector)", () => {
     const fake: Array<RegisteredRoute> = [
-      { key: "GET /secret", guarded: false, allowUninvited: false, allowWithoutTerms: null },
+      {
+        key: "GET /secret",
+        guarded: false,
+        allowUninvited: false,
+        allowWithoutTerms: null,
+        publicWebhook: null,
+      },
     ];
     const offenders = fake.filter((r) => !r.guarded && !UNGUARDED_ALLOWLIST.includes(r.key));
     expect(offenders).toHaveLength(1);
+  });
+
+  it("allows @PublicWebhook only on the listed webhook route, each with a reason", () => {
+    const webhooks = routes.filter((r) => r.publicWebhook !== null);
+    expect(webhooks.map((r) => r.key).sort()).toEqual(["POST /webhooks/stripe"]);
+    for (const route of webhooks) {
+      expect(route.guarded, route.key).toBe(false);
+      expect(route.publicWebhook?.trim().length ?? 0, route.key).toBeGreaterThan(20);
+    }
   });
 
   it("lets an uninvited caller through only to join, to sign out and to their own data rights", () => {

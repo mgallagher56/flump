@@ -4,6 +4,7 @@ import { DataSource, In, LessThan } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { allowAuditDelete } from "../../audit/audit-delete-guard";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { StripeCleanup } from "../../billing/stripe-cleanup";
 import { safeErrorSummary } from "../../common/log-safe";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -56,6 +57,7 @@ export class AccountDeletionService {
     @Inject(USER_IDENTITY_ADAPTER) private readonly identity: UserIdentityAdapter,
     @Inject(BANK_CONSENT_REVOKER) private readonly bankConsentRevoker: BankConsentRevoker,
     private readonly receiptCleanup: ReceiptCleanup,
+    private readonly stripeCleanup: StripeCleanup,
   ) {
     const { key, warning } = resolveTombstoneKey(process.env);
     this.key = key;
@@ -282,10 +284,11 @@ export class AccountDeletionService {
       (n, i) => n + (stragglers.linked[i] ?? 0),
     );
     this.rememberErased(userId);
-    // (b3) Receipt files. Deleting the tax_records rows in (b) queued each receipt object in
-    // receipt_object_deletions in the same transaction (a trigger), so the queue is as durable as
-    // the erasure itself. Start the clean-up now; anything it misses is retried on its schedule.
+    // (b3) Receipt files and Stripe customer deletion outbox. Deleting tax_records and
+    // billing_customers in (b) queued each item via trigger in the same transaction; kick both
+    // clean-up drainers now (anything missed is retried on schedule).
     this.receiptCleanup.kick();
+    this.stripeCleanup.kick();
 
     // Audit (after commit): the tombstone id and row counts only. No user id: the account is gone,
     // and the scrubber passes this exact shape through (isAuditEventEntry).

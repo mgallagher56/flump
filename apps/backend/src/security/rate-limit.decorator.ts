@@ -59,6 +59,8 @@ export const RATE_LIMIT_POLICIES = {
    * Fails open to the in-memory counters: a note is not a credential or an irreversible action.
    */
   feedbackSubmit: [{ limit: 5, windowMs: HOUR }],
+  /** Billing checkout and portal session creation call Stripe: ten an hour per user. */
+  billing: [{ limit: 10, windowMs: HOUR }],
 } as const satisfies Record<string, ReadonlyArray<RateLimitWindow>>;
 
 /**
@@ -90,6 +92,7 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "householdInviteCreate",
   "sessionSignOut",
   "feedbackSubmit",
+  "billing",
 ]);
 
 /**

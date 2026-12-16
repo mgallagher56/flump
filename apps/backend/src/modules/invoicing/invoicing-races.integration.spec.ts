@@ -8,6 +8,7 @@ import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import type { MigrationClass } from "../../testing/discoverMigrations";
@@ -98,6 +99,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds.getRepository(InvoicingSettings),
         ds.getRepository(WorkLogEntry),
         ds.getRepository(Invoice),
+        allowAllPlanService(),
       );
     });
 

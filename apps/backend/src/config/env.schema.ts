@@ -1,5 +1,10 @@
 import { resolveNameKeyring, resolveReceiptKeyring } from "@flump/banking/server";
 import { z } from "zod";
+import {
+  STRIPE_PORTAL_CONFIG_ID_PATTERN,
+  STRIPE_SECRET_KEY_PATTERN,
+  STRIPE_WEBHOOK_SECRET_PATTERN,
+} from "../billing/billing.config";
 
 /**
  * The one schema for every environment variable the backend reads at runtime (M18).
@@ -203,6 +208,29 @@ const backendEnvSchema = z.looseObject({
   RAILWAY_ENVIRONMENT: text(),
   RAILWAY_ENVIRONMENT_NAME: text(),
   RAILWAY_GIT_COMMIT_SHA: text(),
+
+  // Billing (Stripe, optional; all three required together in production-like environments)
+  STRIPE_SECRET_KEY: optional(
+    z
+      .string()
+      .trim()
+      .refine(
+        (v) => STRIPE_SECRET_KEY_PATTERN.test(v),
+        "must be a Stripe restricted key starting with rk_test_ or rk_live_",
+      ),
+  ),
+  STRIPE_WEBHOOK_SECRET: optional(
+    z
+      .string()
+      .trim()
+      .refine((v) => STRIPE_WEBHOOK_SECRET_PATTERN.test(v), "must start with whsec_"),
+  ),
+  STRIPE_PORTAL_CONFIG_ID: optional(
+    z
+      .string()
+      .trim()
+      .refine((v) => STRIPE_PORTAL_CONFIG_ID_PATTERN.test(v), "must start with bpc_"),
+  ),
 });
 
 export type BackendEnv = z.infer<typeof backendEnvSchema>;

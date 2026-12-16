@@ -1,11 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { PlanService } from "../../billing/plan.service";
 import { encodeCursor } from "../../contract/pagination";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { ConnectionNeedsReconnectError } from "../banking/bank-connection-sync";
@@ -63,6 +66,7 @@ const setup = (
     config?: Record<string, string>;
     outcome?: SyncOutcome;
     hasProvider?: boolean;
+    planService?: PlanService;
   } = {},
 ) => {
   const bankRepo = createInMemoryRepository(opts.rows ?? []);
@@ -134,7 +138,15 @@ const setup = (
     getProvider: vi.fn(() => (opts.hasProvider === false ? undefined : provider)),
   };
   const config = { get: vi.fn((key: string) => opts.config?.[key]) };
-  const service = financeServiceWithIntake({}, {}, bankRepo, {}, registry, config);
+  const service = financeServiceWithIntake(
+    {},
+    {},
+    bankRepo,
+    {},
+    registry,
+    config,
+    opts.planService,
+  );
   return { service, bankRepo, sync, provider, auditInsert, consentInsert, query };
 };
 
@@ -429,6 +441,36 @@ describe("FinanceService bank connections", () => {
       const result = await service.syncBankConnection(USER_A, CONN_A);
       expect(bankRepo.rows[0]).toMatchObject({ status: "connected" });
       expect(result).toMatchObject({ success: false, error: expect.stringMatching(/try again/) });
+    });
+  });
+
+  describe("Flump Plus paywall", () => {
+    it("connectBank enforces requirePlus before connecting or fetching OAuth url", async () => {
+      const requirePlus = vi
+        .fn()
+        .mockRejectedValue(new ForbiddenException({ code: "plus_required", message: "Plus" }));
+      const { service, query, provider } = setup({
+        planService: allowAllPlanService({ requirePlus }),
+      });
+      await expect(service.connectBank(USER_A, { institutionId: "barclays" })).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(requirePlus).toHaveBeenCalledWith(USER_A);
+      expect(query).not.toHaveBeenCalled();
+      expect(provider.getAuthUrl).not.toHaveBeenCalled();
+    });
+
+    it("syncBankConnection enforces requirePlus before claiming a sync lease", async () => {
+      const requirePlus = vi
+        .fn()
+        .mockRejectedValue(new ForbiddenException({ code: "plus_required", message: "Plus" }));
+      const { service, sync } = setup({
+        rows: [connectionRow({ status: "connected" })],
+        planService: allowAllPlanService({ requirePlus }),
+      });
+      await expect(service.syncBankConnection(USER_A, CONN_A)).rejects.toThrow(ForbiddenException);
+      expect(requirePlus).toHaveBeenCalledWith(USER_A);
+      expect(sync.claim).not.toHaveBeenCalled();
     });
   });
 });

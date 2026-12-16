@@ -18,10 +18,11 @@ import {
 } from "@flump/finance-engine";
 import { calculateInvoiceTotals, checkPaidDate } from "@flump/finance-engine/invoicing";
 import type { PaidDateProblem } from "@flump/finance-engine/invoicing";
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In } from "typeorm";
 import type { Repository } from "typeorm";
+import { PlanService } from "../../billing/plan.service";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { keysetPage } from "../../contract/pagination";
 import type { Page, PageRequest } from "../../contract/pagination";
@@ -175,6 +176,7 @@ export class InvoicingService {
     private readonly workLogRepository: WorkLogRepo,
     @InjectRepository(Invoice)
     private readonly invoiceRepository: InvoiceRepo,
+    @Inject(PlanService) private readonly planService: Pick<PlanService, "assertWithinLimit">,
   ) {}
 
   async getSettings(userId: string): Promise<InvoicingSettingsView> {
@@ -427,6 +429,10 @@ export class InvoicingService {
 
   async issueInvoice(userId: string, id: string, expected?: Date): Promise<InvoiceView> {
     return this.invoiceRepository.manager.transaction(async (em) => {
+      // Serialize concurrent invoice issues per user so the soft monthly limit reads committed state.
+      if (typeof em.query === "function") {
+        await em.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`invoice_issue:${userId}`]);
+      }
       const workLogRepo = em.getRepository(WorkLogEntry);
       const invoiceRepo = em.getRepository(Invoice);
 
@@ -462,7 +468,10 @@ export class InvoicingService {
         invoice.vatRatePct === null ? null : Number(invoice.vatRatePct),
       );
 
+      await this.planService.assertWithinLimit(userId, "invoices_per_month", { manager: em });
+
       invoice.status = "issued";
+      invoice.issuedAt = new Date();
       invoice.subtotal = totals.subtotal;
       invoice.vatRatePct = totals.vatRatePct;
       invoice.vatAmount = totals.vatAmount;

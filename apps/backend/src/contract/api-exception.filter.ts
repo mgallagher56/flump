@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
-import { errorCodeForStatus } from "@flump/api-contract";
+import { errorCodeForStatus, PLAN_LIMIT_KINDS } from "@flump/api-contract";
 import type {
   ErrorConflict,
   ErrorIssue,
   ErrorResponse,
+  PlanLimitKind,
   ValidationIssue,
 } from "@flump/api-contract";
 import { Catch, HttpException, Logger } from "@nestjs/common";
@@ -49,6 +50,8 @@ export interface ErrorDescription {
   issues?: Array<ErrorIssue>;
   /** `import_conflict` only: the refused change refs and why. */
   conflicts?: Array<ErrorConflict>;
+  /** `plan_limit_reached` only: which free-plan allowance was reached. */
+  limit?: PlanLimitKind;
   /** Extra response headers, for example Retry-After on a database timeout. */
   headers?: Record<string, string>;
 }
@@ -71,6 +74,9 @@ const issuesFrom = (raw: unknown): Array<ErrorIssue> | undefined => {
       : [],
   );
 };
+
+const limitKindFrom = (raw: unknown): PlanLimitKind | undefined =>
+  typeof raw === "string" ? PLAN_LIMIT_KINDS.find((k) => k === raw) : undefined;
 
 /** Conflict rows of an `import_conflict`: a ref and a snake_case code each, anything else dropped. */
 const conflictsFrom = (raw: unknown): Array<ErrorConflict> | undefined => {
@@ -190,12 +196,17 @@ export function describeException(exception: unknown): ErrorDescription {
       code === "import_conflict"
         ? conflictsFrom("conflicts" in fields ? fields.conflicts : undefined)
         : undefined;
+    const limit =
+      code === "plan_limit_reached"
+        ? limitKindFrom("limit" in fields ? fields.limit : undefined)
+        : undefined;
     return {
       status,
       code,
       message: text(message),
       ...(issues && { issues }),
       ...(conflicts && { conflicts }),
+      ...(limit && { limit }),
     };
   }
   const pgCode = pgCodeOf(exception);
@@ -297,6 +308,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       message: description.message,
       ...(description.issues && { issues: description.issues }),
       ...(description.conflicts && { conflicts: description.conflicts }),
+      ...(description.limit && { limit: description.limit }),
       requestId,
     };
     for (const [name, value] of Object.entries(description.headers ?? {})) {
