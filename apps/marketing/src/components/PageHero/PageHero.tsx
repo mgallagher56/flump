@@ -35,7 +35,7 @@ export const PageHero: FC<PageHeroProps> = ({ previewHref, tones, ...band }) => 
   return (
     <HeroBand
       {...band}
-      actions={<LitCtas previewHref={previewHref} />}
+      actions={<LitCtas href={previewHref} />}
       orbs={<HeroOrbs tones={tones} watchRef={ref} />}
       ref={ref}
     />

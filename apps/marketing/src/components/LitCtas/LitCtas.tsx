@@ -1,7 +1,8 @@
 import { Button, usePrefersReducedMotion } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef } from "react";
-import type { FC } from "react";
+import type { FC, MouseEvent } from "react";
+import { moveToSection } from "../../motion/moveToSection";
 import { litButton, row } from "./LitCtas.styles";
 
 /** Where the light sits and how far the button leans, for a pointer over a button's box. */
@@ -38,19 +39,37 @@ export function pointerLightAt(
 }
 
 export interface LitCtasProps {
-  /** Where "Interactive preview" goes: the preview, or one section of it. */
-  previewHref?: string;
+  /**
+   * Where the button goes: the preview, one section of it, or a band on the same page (`#start`,
+   * the home page's "Start in minutes").
+   */
+  href?: string;
+  /** The button's words: "Interactive preview" unless it goes somewhere else. */
+  label?: string;
   className?: string;
 }
+
+/** Whether a press is a plain left click, which the page handles: modified clicks keep the browser's. */
+const plainClick = (event: MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 /**
  * The hero's call to action with prototype 11's pointer light (`p11/hero/LitCtas.tsx`): under a
  * mouse a soft light follows the pointer inside the button and the button leans a little towards
  * it, easing back on leave; a press presses it in. Touch, pen and reduced motion get the plain
- * button: no listeners and nothing written. One primary button, "Interactive preview": invite
- * links are shared by hand, so nothing asks for an invite (owner and coordinator, 28 Nov 2026).
+ * button: no listeners and nothing written. One primary button, "Interactive preview" by default:
+ * invite links are shared by hand, so nothing asks for an invite (owner and coordinator, 28 Nov
+ * 2026).
+ *
+ * A link to a band on the same page (`#start`) moves there as the section control does
+ * (`moveToSection`): smooth unless motion is reduced, held while the page settles, with focus on
+ * the band's heading. Without JavaScript it is the browser's own jump to the band.
  */
-export const LitCtas: FC<LitCtasProps> = ({ previewHref = "/preview", className }) => {
+export const LitCtas: FC<LitCtasProps> = ({
+  href = "/preview",
+  label = "Interactive preview",
+  className,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
 
@@ -114,11 +133,30 @@ export const LitCtas: FC<LitCtasProps> = ({ previewHref = "/preview", className 
     };
   }, [reduced]);
 
+  /** Ends the hold of the last in-page move, if one is still held. */
+  const finishRef = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => finishRef.current?.(), []);
+
+  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    const band = href.startsWith("#") ? document.getElementById(href.slice(1)) : null;
+    if (!band || !plainClick(event)) {
+      return;
+    }
+    event.preventDefault();
+    finishRef.current?.();
+    finishRef.current = moveToSection(band, {
+      reduced,
+      onRelease: () => {
+        finishRef.current = undefined;
+      },
+    });
+  };
+
   return (
     <div className={cx(row, className)} data-lit-ctas="" ref={ref}>
       <Button asChild size="lg" variant="primary">
-        <a className={litButton} data-light="" href={previewHref}>
-          Interactive preview
+        <a className={litButton} data-light="" href={href} onClick={onClick}>
+          {label}
         </a>
       </Button>
     </div>

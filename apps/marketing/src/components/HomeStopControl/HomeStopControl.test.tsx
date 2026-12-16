@@ -2,14 +2,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  currentStopIndex,
-  HomeStopControl,
   holdAction,
   STOP_ARRIVE_EVENT,
-  STOP_CONTROL_RETURN_MS,
   STOP_HOLD_MS,
   STOP_HOLD_TICK_MS,
-} from "./HomeStopControl";
+} from "../../motion/moveToSection";
+import { currentStopIndex, HomeStopControl, STOP_CONTROL_RETURN_MS } from "./HomeStopControl";
 
 /** The HTML element a query found, or a clear failure when it found none. */
 function htmlElement(found: EventTarget | null | undefined): HTMLElement {
