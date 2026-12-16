@@ -277,9 +277,13 @@ describe("onboarding and rollout areas", () => {
       (key): key is keyof OnboardingValues => key in INITIAL_VALUES,
     );
     expect(fields.length).toBeGreaterThan(10);
+    // The pension contribution changes take-home pay itself, so a saved one is kept (not asked).
+    const takeHome = new Set<keyof OnboardingValues>(["pensionPercent", "isSalarySacrifice"]);
     for (const field of fields) {
-      expect(kept[field]).toEqual(isOnboardingFieldShown(field, budgetOnly) ? full[field] : null);
+      const keptAnswer = takeHome.has(field) || isOnboardingFieldShown(field, budgetOnly);
+      expect(kept[field]).toEqual(keptAnswer ? full[field] : null);
     }
+    expect(isOnboardingFieldShown("pensionPercent", budgetOnly)).toBe(false);
     const accounts = buildOnboardingSeedJobs({
       cash: kept.cashSavings ?? 0,
       pensionPot: kept.pensionPot ?? 0,
@@ -292,6 +296,28 @@ describe("onboarding and rollout areas", () => {
       otherOutgoings: 1100,
     }).filter((job) => job.enabled && job.endpoint !== "/budget-entries");
     expect(accounts).toEqual([]);
+  });
+
+  it("asks how the person lives while Mortgage alone is open, so the home can be asked for", () => {
+    expect(onboardingSteps(openOnly("mortgage"))).toEqual(["income", "housing", "review"]);
+    expect(isOnboardingFieldShown("housingStatus", openOnly("mortgage"))).toBe(true);
+    expect(isOnboardingFieldShown("monthlyHousingCost", openOnly("mortgage"))).toBe(false);
+  });
+
+  it("leaves a saved spending figure and mortgage answer alone when the housing step went unanswered", () => {
+    const update = onboardingProfileUpdate(
+      v({ grossSalary: 40_000 }),
+      { monthlyHousing: 0, otherOutgoings: 0 },
+      { firstRun: false },
+    );
+    expect(update).not.toHaveProperty("monthlyOtherOutgoings");
+    expect(update).not.toHaveProperty("hasMortgage");
+    const renting = onboardingProfileUpdate(
+      v({ housingStatus: "renting", monthlyOtherOutgoings: 1100 }),
+      { monthlyHousing: 0, otherOutgoings: 1100 },
+      { firstRun: false },
+    );
+    expect(renting).toMatchObject({ monthlyOtherOutgoings: 1100, hasMortgage: false });
   });
 
   it("numbers the stepper over the steps shown", () => {

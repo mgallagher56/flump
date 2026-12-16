@@ -52,7 +52,16 @@ export { onboardingProfileUpdate };
  * never duplicates), then `onboardingCompleted`, only after everything succeeded. The server
  * profile is the only store; no client baseline is written (D31).
  */
-export function useFinishOnboarding(values: OnboardingValues, summary: OnboardingSummary) {
+/**
+ * Finish: saves the profile, then the first accounts and budget entries. `budgetOpen` is false while
+ * Budget is not open to this person yet (rollout flags): then no budget entry is made, since no page
+ * could show it. The answers passed in already leave out those for other closed areas.
+ */
+export function useFinishOnboarding(
+  values: OnboardingValues,
+  summary: OnboardingSummary,
+  budgetOpen = true,
+) {
   const navigate = useNavigate();
   const notify = useOnboardingNotify();
   const { updateProfile, profile } = useUserProfile();
@@ -138,7 +147,7 @@ export function useFinishOnboarding(values: OnboardingValues, summary: Onboardin
       // Every enabled job runs even if one fails, so a retry only repeats what is missing.
       const seedResults = await Promise.allSettled(
         seedJobs.map(async (job) => {
-          if (!job.enabled) {
+          if (!job.enabled || (!budgetOpen && job.endpoint === "/budget-entries")) {
             return;
           }
           if (job.endpoint === "/accounts/mortgage-with-property") {

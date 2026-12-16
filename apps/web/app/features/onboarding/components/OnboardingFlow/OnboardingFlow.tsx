@@ -84,9 +84,17 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   const values = withoutClosedAreaAnswers(form.values, isAreaOn);
   const summary = deriveOnboardingSummary(values);
   const modules = inferModules(values);
-  const { finish, isSubmitting, error, saveState } = useFinishOnboarding(values, summary);
+  const { finish, isSubmitting, error, saveState } = useFinishOnboarding(
+    values,
+    summary,
+    isAreaOn("budget"),
+  );
   const seed = useSeedHydration(form.update);
-  const exit = useSaveAndExit(values, form.employmentAnswered);
+  const exit = useSaveAndExit(
+    values,
+    form.employmentAnswered,
+    isFeatureOn(features, "accountsList"),
+  );
   const [hasMoved, setHasMoved] = useState(false);
   const moved =
     <A extends Array<unknown>>(fn: (...args: A) => void) =>

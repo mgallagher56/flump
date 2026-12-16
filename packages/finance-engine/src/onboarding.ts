@@ -131,26 +131,37 @@ export function stepHasEntries(id: StepId | undefined, values: OnboardingValues)
  */
 export type OnboardingArea = "budget" | "mortgage" | "savings" | "pension" | "debt";
 
-const FIELD_AREA: Partial<Record<keyof OnboardingValues, OnboardingArea>> = {
-  housingStatus: "budget",
-  monthlyHousingCost: "budget",
-  monthlyOtherOutgoings: "budget",
-  propertyValue: "mortgage",
-  mortgageBalance: "mortgage",
-  cashSavings: "savings",
-  pensionPot: "pension",
-  pensionPercent: "pension",
-  isSalarySacrifice: "pension",
-  unsecuredDebt: "debt",
+const FIELD_AREAS: Partial<Record<keyof OnboardingValues, ReadonlyArray<OnboardingArea>>> = {
+  // How the person lives sets the housing payment (Budget) and whether a home and mortgage are
+  // asked for (Mortgage), so it is asked while either is open.
+  housingStatus: ["budget", "mortgage"],
+  monthlyHousingCost: ["budget"],
+  monthlyOtherOutgoings: ["budget"],
+  propertyValue: ["mortgage"],
+  mortgageBalance: ["mortgage"],
+  cashSavings: ["savings"],
+  pensionPot: ["pension"],
+  pensionPercent: ["pension"],
+  isSalarySacrifice: ["pension"],
+  unsecuredDebt: ["debt"],
 };
 
-/** Whether onboarding asks for an answer: always, unless the area it feeds is not open yet. */
+/**
+ * Answers that change the take-home figure itself. They are asked only with their area, but a
+ * saved answer is kept while the area is closed, so the take-home stays the person's real one.
+ */
+const TAKE_HOME_FIELDS: ReadonlySet<keyof OnboardingValues> = new Set([
+  "pensionPercent",
+  "isSalarySacrifice",
+]);
+
+/** Whether onboarding asks for an answer: always, unless no area it feeds is open yet. */
 export function isOnboardingFieldShown(
   field: keyof OnboardingValues,
   isAreaOn: (area: OnboardingArea) => boolean,
 ): boolean {
-  const area = FIELD_AREA[field];
-  return area === undefined || isAreaOn(area);
+  const areas = FIELD_AREAS[field];
+  return areas === undefined || areas.some(isAreaOn);
 }
 
 /**
@@ -172,8 +183,8 @@ export function withoutClosedAreaAnswers(
   values: OnboardingValues,
   isAreaOn: (area: OnboardingArea) => boolean,
 ): OnboardingValues {
-  const keep = <K extends keyof typeof FIELD_AREA>(field: K): OnboardingValues[K] | null =>
-    isOnboardingFieldShown(field, isAreaOn) ? values[field] : null;
+  const keep = <K extends keyof OnboardingValues>(field: K): OnboardingValues[K] | null =>
+    TAKE_HOME_FIELDS.has(field) || isOnboardingFieldShown(field, isAreaOn) ? values[field] : null;
   return {
     ...values,
     housingStatus: keep("housingStatus"),
@@ -610,8 +621,13 @@ export function onboardingProfileUpdate(
       housingStatus: values.housingStatus,
       monthlyHousingCost: summary.monthlyHousing,
     }),
-    monthlyOtherOutgoings: summary.otherOutgoings,
-    hasMortgage: values.housingStatus === "mortgage" || mortgageBalance > 0,
+    // Unanswered (skipped, or its area not open yet) sends nothing, so a saved figure stays.
+    ...(values.monthlyOtherOutgoings !== null && {
+      monthlyOtherOutgoings: summary.otherOutgoings,
+    }),
+    ...((values.housingStatus !== null || mortgageBalance > 0) && {
+      hasMortgage: values.housingStatus === "mortgage" || mortgageBalance > 0,
+    }),
     // Blank is left out: never saved as 0 and never presumed (owner decision 3).
     ...(values.pensionPercent !== null && { pensionPercent: values.pensionPercent }),
     // Not asked in onboarding: on the first run save net pay, the method the summary's take-home

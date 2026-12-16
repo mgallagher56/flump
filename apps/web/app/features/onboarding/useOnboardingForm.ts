@@ -26,7 +26,9 @@ export function useOnboardingForm(
 ) {
   const reviewStep = steps.length;
   const [values, setValues] = useState<OnboardingValues>(initial);
-  const [step, setStep] = useState<number>(1);
+  const [stepState, setStep] = useState<number>(1);
+  // The steps can shrink while the flow is open (a flag read again): never past the review.
+  const step = Math.min(stepState, reviewStep);
   const [outcomes, setOutcomes] = useState<Partial<Record<StepId, StepOutcome>>>({});
   /**
    * Set when the review sends the user back to fill in what Finish needs, so the income step can
@@ -84,8 +86,8 @@ export function useOnboardingForm(
   }, [markAndAdvance, step, steps, values]);
   const back = useCallback(() => {
     setShowMissing(false);
-    setStep((s) => Math.max(s - 1, 1));
-  }, []);
+    setStep((s) => Math.max(Math.min(s, reviewStep) - 1, 1));
+  }, [reviewStep]);
 
   /**
    * "Skip this step": moves on and keeps whatever was entered; nothing is cleared. A step with
