@@ -287,10 +287,11 @@ export function useUserEmail({ enabled = true }: { enabled?: boolean } = {}) {
 }
 
 /**
- * How a save ended: saved (the answer is in the query), conflict (changed somewhere else: nothing
- * saved, the profile read again) or failed (nothing changed).
+ * How a save ended: saved (Flump has it, and the answer is in the query), kept (kept on the phone
+ * and shown, to send when Flump answers: offline, or Flump could not be reached), conflict (changed
+ * somewhere else: nothing saved, the profile read again) or failed (nothing changed).
  */
-type SaveResult = "saved" | "conflict" | "failed";
+type SaveResult = "saved" | "kept" | "conflict" | "failed";
 export type SaveProfile = (update: ProfileUpdate) => Promise<SaveResult>;
 
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
@@ -331,11 +332,11 @@ export function useSaveProfile(): SaveProfile {
           } catch {
             return "failed";
           }
-          return "saved";
+          return "kept";
         };
         if (waiting) {
           const result = await keep(waiting);
-          if (result === "saved" && !later) {
+          if (result === "kept" && !later) {
             void waiting.flush();
           }
           return result;

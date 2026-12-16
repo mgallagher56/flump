@@ -30,6 +30,7 @@ import { PotList } from "../../components/PotList/PotList";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   contributionInputError,
@@ -48,6 +49,7 @@ import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { PENSION_PROFILE_FIELDS, useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
+import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { usePensionData } from "../../features/pension/usePensionData";
 import type { PensionDataState } from "../../features/pension/usePensionData";
 import { usePageActions } from "../../navigation/pageActions";
@@ -97,6 +99,8 @@ export function Pension({
   const { refreshAll } = useCheckInQueries();
   const skeleton = useDelayedLoading(data.status === "loading");
   const offline = useContext(ShellContext)?.offline ?? false;
+  // An edit to a pot made from here and kept on this phone is said once back here.
+  const kept = useKeptAccountNotice();
   // The page's main action lives in the quick actions plus menu ("On this page"), once the page
   // has read, never offline.
   usePageActions(
@@ -122,6 +126,7 @@ export function Pension({
     <Screen edges={EDGES} column="wide" testID="pension" onRefresh={refreshAll}>
       {/* The title is the header's page title. With nothing saved the empty state explains. */}
       {page && !page.isEmpty ? <Text color="secondary">{PENSION.description}</Text> : null}
+      {kept ? <Toast key={kept.count} message={kept.message} testID="pension-kept" /> : null}
       <Body
         data={data}
         skeleton={skeleton}

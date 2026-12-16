@@ -19,15 +19,21 @@ import { checkInEdit, checkInTarget, landSnapshot } from "../../data/checkInEdit
 import { cannotReach } from "../../data/outbox";
 import { useOutboxContext } from "../../data/OutboxProvider";
 
+/**
+ * How a save ended: sent (Flump has it), kept (kept on the phone and shown, to send when Flump
+ * answers: offline, or Flump could not be reached) or failed (nothing changed).
+ */
+type CheckInSaveResult = "sent" | "kept" | "failed";
+
 export interface SaveCheckIn {
   /** Saves some answers. `answered` reads the accounts saved in this check-in when the save runs. */
   save(
     steps: ReadonlyArray<CheckInStep>,
     values: ReadonlyArray<CheckInValue>,
     answered: () => ReadonlySet<string>,
-  ): Promise<boolean>;
+  ): Promise<CheckInSaveResult>;
   /** Marks the month done when every account already had a figure (web's "Finish check-in"). */
-  finish(): Promise<boolean>;
+  finish(): Promise<CheckInSaveResult>;
 }
 
 export function useSaveCheckIn(month: string): SaveCheckIn {
@@ -38,7 +44,7 @@ export function useSaveCheckIn(month: string): SaveCheckIn {
 
   const send = useCallback(
     (payload: () => SnapshotPayload, steps: ReadonlyArray<CheckInStep>) => {
-      const run = async () => {
+      const run = async (): Promise<CheckInSaveResult> => {
         const body = payload();
         // Offline, or behind a change to this month still waiting: kept, and sent in turn.
         const later =
@@ -49,27 +55,27 @@ export function useSaveCheckIn(month: string): SaveCheckIn {
           try {
             await later.update(checkInEdit(queryClient, month, body, steps));
           } catch {
-            return false;
+            return "failed";
           }
           if (!outbox?.offline) {
             void later.flush();
           }
-          return true;
+          return "kept";
         }
         try {
           landSnapshot(queryClient, await putSnapshot(api, month, body));
-          return true;
+          return "sent";
         } catch (error) {
           if (!outbox || !cannotReach(error)) {
-            return false;
+            return "failed";
           }
           // Flump could not be reached (the network may be up): kept with the month's versions as
           // read, so answers whose save landed with the answer lost merge as already there.
           try {
             await outbox.outbox.update(checkInEdit(queryClient, month, body, steps));
-            return true;
+            return "kept";
           } catch {
-            return false;
+            return "failed";
           }
         }
       };

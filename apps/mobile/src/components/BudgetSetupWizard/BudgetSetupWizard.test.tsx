@@ -138,6 +138,23 @@ describe("BudgetSetupWizard", () => {
     expect(props.onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("an item kept on this phone (Flump could not be reached) counts as added and goes on", async () => {
+    const onAddEntry = jest
+      .fn<ReturnType<AddEntry>, Parameters<AddEntry>>()
+      .mockResolvedValueOnce("kept")
+      .mockResolvedValue("saved");
+    const { props, ui } = setup({ mode: "add", onAddEntry });
+    await render(ui(props));
+    await fireEvent.press(screen.getByRole("button", { name: "Add these items" }));
+    expect(
+      screen.queryByText("We could not add these items. Nothing has changed. Try again."),
+    ).toBeNull();
+    // Every missing item is added once, the kept one not again.
+    expect(new Set(names(onAddEntry)).size).toBe(onAddEntry.mock.calls.length);
+    expect(onAddEntry.mock.calls.length).toBeGreaterThan(1);
+    expect(props.onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it("a second tap while adding adds nothing twice", async () => {
     let release: ((v: "saved") => void) | undefined;
     const onAddEntry = jest.fn(

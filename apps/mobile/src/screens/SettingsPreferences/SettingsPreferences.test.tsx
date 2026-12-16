@@ -1,13 +1,15 @@
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { CHECK_IN_REMINDER, PHONE_TABS, QUICK_ACTIONS, SAVE } from "../../copy/settings";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import type { AppProfile } from "../../data/profile";
 import { CHECK_IN_REMINDER_IDENTIFIER, memoryCheckInReminder } from "../../device/checkInReminder";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { asElement, stringProp } from "../../testing/hostTree";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { Home } from "../Home/Home";
 import { SettingsPreferences } from "./SettingsPreferences";
 import type { SettingsPreferencesProps } from "./SettingsPreferences";
@@ -390,6 +392,33 @@ describe("SettingsPreferences", () => {
       "We could not save that change. Nothing has changed. Try again.",
     );
     expect(screen.queryByTestId("settings-saved")).toBeNull();
+  });
+
+  it("a save kept on this phone (Flump could not be reached, network up) says kept, never Saved", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(routes(h, { "PATCH /user-profile": () => fail("unavailable") }));
+    const phone = memoryOutboxDevice();
+    const queryClient = testQueryClient();
+    const { ui } = withApi(
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={false}
+      >
+        <SettingsPreferences {...props()} />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    );
+    await render(ui);
+    await settle();
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(propertySwitch());
+    await settle();
+    expect(phone.saved()).toHaveLength(1);
+    expect(propertySwitch().props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId("settings-saved")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(screen.queryByTestId("settings-net-worth-error")).toBeNull();
   });
 
   it("a 412 says it changed somewhere else, reads the profile again and shows the saved value", async () => {

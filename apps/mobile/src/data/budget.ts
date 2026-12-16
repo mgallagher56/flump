@@ -186,10 +186,12 @@ async function deleteBudgetEntry(api: ApiClient | null, id: string): Promise<voi
 }
 
 /**
- * How a write ended: saved (the answer is in the cached list), conflict (the row changed somewhere
- * else: nothing saved, the list read again, 412) or failed (nothing changed).
+ * How a write ended: saved (Flump has it, and the answer is in the cached list), kept (kept on the
+ * phone and shown, to send when Flump answers: offline, or Flump could not be reached), conflict
+ * (the row changed somewhere else: nothing saved, the list read again, 412) or failed (nothing
+ * changed).
  */
-export type BudgetWriteResult = "saved" | "conflict" | "failed";
+export type BudgetWriteResult = "saved" | "kept" | "conflict" | "failed";
 
 /** The one cached list every write updates. */
 const key = queryKeys.budgetEntries();
@@ -237,7 +239,7 @@ export function useBudgetWrites(): BudgetWrites {
             idempotencyKey,
             ...(sentAt !== undefined && { sentAt }),
           });
-          return "saved";
+          return "kept";
         } catch {
           return "failed";
         }
@@ -275,14 +277,14 @@ export function useBudgetWrites(): BudgetWrites {
             base: valuesReplaced(fieldValues(current), body),
             version: current?.updatedAt ?? null,
           });
-          return "saved";
+          return "kept";
         } catch {
           return "failed";
         }
       };
       if (queue) {
         const result = await keep(queue);
-        if (result === "saved" && !later) {
+        if (result === "kept" && !later) {
           void queue.flush();
         }
         return result;

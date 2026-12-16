@@ -16,6 +16,7 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   acrossDebts,
@@ -40,6 +41,7 @@ import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useDebtData } from "../../features/debt/useDebtData";
 import type { DebtDataState, DebtPageState } from "../../features/debt/useDebtData";
+import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
@@ -95,6 +97,8 @@ export function Debt({
   const budget = useBudgetEntriesQuery();
   const onRefresh = () => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined);
   const skeleton = useDelayedLoading(data.status === "loading");
+  // An edit made from here and kept on this phone is said once back here.
+  const kept = useKeptAccountNotice();
   const jump: DebtJump = {
     scroll: useRef<ScrollViewInstance>(null),
     listY: useRef<number | null>(null),
@@ -118,6 +122,7 @@ export function Debt({
     <Screen edges={EDGES} column="wide" testID="debt" onRefresh={onRefresh} scrollRef={jump.scroll}>
       {/* The title is the header's page title. With no debts the empty state explains, as web's. */}
       {hasDebts ? <Text color="secondary">{DEBT.description}</Text> : null}
+      {kept ? <Toast key={kept.count} message={kept.message} testID="debt-kept" /> : null}
       <Body
         data={data}
         skeleton={skeleton}

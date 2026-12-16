@@ -111,6 +111,11 @@ export interface CheckInFlow {
   keepRest(): Promise<number>;
   /** How many the last keep kept, for the line that says so, or null. */
   kept: number | null;
+  /**
+   * What happened to the last save of an answer: sent to Flump, or kept on this phone to send
+   * later (offline, or Flump could not be reached). Null before any.
+   */
+  lastSave: "sent" | "kept" | null;
   /** Every card is saved: the summary shows. */
   finished: boolean;
   summary: CheckInSummary | null;
@@ -152,6 +157,7 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
   const [editing, setEditing] = useState<Record<string, true>>({});
   const [drafts, setDrafts] = useState<Record<string, number | null>>({});
   const [kept, setKept] = useState<number | null>(null);
+  const [lastSave, setLastSave] = useState<"sent" | "kept" | null>(null);
   const [finishFailed, setFinishFailed] = useState(false);
   const [saved, setSaved] = useState(false);
   // A resumed check-in opens at the first card with nothing recorded this month; the summary opens
@@ -224,8 +230,14 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
 
   const save = useCallback(
     async (values: Array<CheckInValue>) => {
-      const ok = await saver.save(steps, values, () => new Set(Object.keys(answersRef.current)));
-      if (ok) {
+      const result = await saver.save(
+        steps,
+        values,
+        () => new Set(Object.keys(answersRef.current)),
+      );
+      const ok = result !== "failed";
+      if (result !== "failed") {
+        setLastSave(result);
         const next = { ...answersRef.current };
         for (const v of values) {
           next[v.accountId] = v;
@@ -367,6 +379,7 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
     keepable,
     keepRest,
     kept,
+    lastSave,
     finished,
     summary,
     canFinish:
@@ -376,7 +389,8 @@ export function useCheckInFlow(inputs: CheckInInputs, saver: SaveCheckIn): Check
         return false;
       }
       inFlight.current.add("__finish");
-      const ok = await saver.finish();
+      const result = await saver.finish();
+      const ok = result !== "failed";
       inFlight.current.delete("__finish");
       setFinishFailed(!ok);
       if (ok) {

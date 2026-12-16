@@ -17,6 +17,7 @@ import { useOpenPage } from "./openPage";
 import { useOpenTab } from "./openTab";
 import { tabPathFor, usePhoneTabs } from "./phoneTabs";
 import { ADD_ACCOUNT_TYPE, openAddAccount } from "./quickActions";
+import { FocusedScreen } from "./screenFocus";
 import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
 import { OPENER_PARAM } from "./sidebarNav";
 import type { SharedPageOpener } from "./sidebarNav";
@@ -61,18 +62,20 @@ export function DebtSectionPage() {
   const openPage = useOpenPage();
   const openTab = useOpenTab();
   return (
-    <OfflineReading>
-      <Debt
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        onOpenCompare={openOverpayOrSave}
-        onOpenCalculators={() => openPage("tools")}
-        onAddDebt={() => DEBT_LINKS.addAccount(ADD_ACCOUNT_TYPE.debt)}
-        onEditDebt={DEBT_LINKS.editAccount}
-        onOpenAccount={DEBT_LINKS.openAccount}
-        onOpenBudget={() => openTab("/budget")}
-      />
-    </OfflineReading>
+    <FocusedScreen>
+      <OfflineReading>
+        <Debt
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          onOpenCompare={openOverpayOrSave}
+          onOpenCalculators={() => openPage("tools")}
+          onAddDebt={() => DEBT_LINKS.addAccount(ADD_ACCOUNT_TYPE.debt)}
+          onEditDebt={DEBT_LINKS.editAccount}
+          onOpenAccount={DEBT_LINKS.openAccount}
+          onOpenBudget={() => openTab("/budget")}
+        />
+      </OfflineReading>
+    </FocusedScreen>
   );
 }
 
@@ -107,22 +110,24 @@ export function MortgageSectionPage() {
   const { tool } = useLocalSearchParams<{ tool?: string }>();
   const forgetTool = useCallback(() => router.setParams({ tool: undefined }), []);
   return (
-    <OfflineReading>
-      <Mortgage
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        links={{
-          btlProperties: webLink(shell, MORTGAGE_WEB_ROUTE),
-        }}
-        onOpenOverpayOrSave={openOverpayOrSave}
-        onOpenEstimates={openMortgageEstimates}
-        onAddMortgage={() => MORTGAGE_LINKS.addAccount(ADD_ACCOUNT_TYPE.mortgage)}
-        onEditMortgage={MORTGAGE_LINKS.editAccount}
-        onOpenAccounts={() => openTab("/accounts")}
-        openRateChange={tool === RATE_CHANGE_TOOL}
-        onRateChangeOpened={forgetTool}
-      />
-    </OfflineReading>
+    <FocusedScreen>
+      <OfflineReading>
+        <Mortgage
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          links={{
+            btlProperties: webLink(shell, MORTGAGE_WEB_ROUTE),
+          }}
+          onOpenOverpayOrSave={openOverpayOrSave}
+          onOpenEstimates={openMortgageEstimates}
+          onAddMortgage={() => MORTGAGE_LINKS.addAccount(ADD_ACCOUNT_TYPE.mortgage)}
+          onEditMortgage={MORTGAGE_LINKS.editAccount}
+          onOpenAccounts={() => openTab("/accounts")}
+          openRateChange={tool === RATE_CHANGE_TOOL}
+          onRateChangeOpened={forgetTool}
+        />
+      </OfflineReading>
+    </FocusedScreen>
   );
 }
 
@@ -130,16 +135,18 @@ export function MortgageSectionPage() {
 export function SavingsSectionPage() {
   const shell = useShell();
   return (
-    <OfflineReading>
-      <Savings
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        onOpenEstimates={openMortgageEstimates}
-        onAddAccount={() => SAVINGS_LINKS.addAccount(ADD_ACCOUNT_TYPE.savings)}
-        onEditAccount={SAVINGS_LINKS.editAccount}
-        onOpenAccount={SAVINGS_LINKS.openAccount}
-      />
-    </OfflineReading>
+    <FocusedScreen>
+      <OfflineReading>
+        <Savings
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          onOpenEstimates={openMortgageEstimates}
+          onAddAccount={() => SAVINGS_LINKS.addAccount(ADD_ACCOUNT_TYPE.savings)}
+          onEditAccount={SAVINGS_LINKS.editAccount}
+          onOpenAccount={SAVINGS_LINKS.openAccount}
+        />
+      </OfflineReading>
+    </FocusedScreen>
   );
 }
 
@@ -149,16 +156,18 @@ export function PensionSectionPage() {
   const openPage = useOpenPage();
   const openTab = useOpenTab();
   return (
-    <OfflineReading>
-      <Pension
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        onOpenPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
-        onAddPot={() => PENSION_LINKS.addAccount(ADD_ACCOUNT_TYPE.pensionPot)}
-        onEditPot={PENSION_LINKS.editAccount}
-        onOpenRetirement={() => openPage("retirement")}
-      />
-    </OfflineReading>
+    <FocusedScreen>
+      <OfflineReading>
+        <Pension
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          onOpenPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
+          onAddPot={() => PENSION_LINKS.addAccount(ADD_ACCOUNT_TYPE.pensionPot)}
+          onEditPot={PENSION_LINKS.editAccount}
+          onOpenRetirement={() => openPage("retirement")}
+        />
+      </OfflineReading>
+    </FocusedScreen>
   );
 }
 

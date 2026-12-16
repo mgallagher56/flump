@@ -2,11 +2,13 @@ import { CreateTaxRecordRequest, UpdateTaxRecordRequest } from "@flump/api-contr
 import type { TaxRecordDto } from "@flump/api-contract";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
+import type { ReactElement } from "react";
 import { Alert, Linking, StyleSheet } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import { NOW } from "../../features/check-in/checkInTestData";
 import {
   EMPLOYED,
@@ -18,11 +20,12 @@ import {
   TRADING,
 } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
-import { SelfAssessment } from "./SelfAssessment";
+import { SelfAssessment, SelfAssessmentOff } from "./SelfAssessment";
 import type { SelfAssessmentLinks } from "./SelfAssessment";
 
 /** The website's pages (placeholder addresses). */
@@ -56,34 +59,60 @@ function routesFor({
   };
 }
 
-async function selfAssessment(api: Api, { offline = false }: { offline?: boolean } = {}) {
+async function selfAssessment(
+  api: Api,
+  {
+    offline = false,
+    phone,
+  }: {
+    offline?: boolean;
+    /** A phone that keeps changes to send later (`OutboxProvider`); none by default. */
+    phone?: ReturnType<typeof memoryOutboxDevice>;
+  } = {},
+) {
   const props = {
     onOpenSource: jest.fn(),
     onOpenPay: jest.fn(),
     onOpenAccounts: jest.fn(),
   };
   const queryClient = testQueryClient();
+  const keeping = (isOffline: boolean, page: ReactElement) =>
+    phone ? (
+      <OutboxProvider
+        device={phone.device}
+        api={api.client}
+        queryClient={queryClient}
+        offline={isOffline}
+      >
+        {page}
+      </OutboxProvider>
+    ) : (
+      page
+    );
   const build = (isOffline: boolean) =>
     withApi(
-      <ThemeProvider scheme="light">
-        <ShellContext.Provider
-          value={{
-            offline: isOffline,
-            signOut: jest.fn(),
-            retry: jest.fn(),
-            marketingOrigin: "https://m.test.invalid",
-            webAppOrigin: "https://app.test.invalid",
-          }}
-        >
-          <SelfAssessment
-            onSignOut={jest.fn()}
-            marketingOrigin="https://m.test.invalid"
-            links={LINKS}
-            now={NOW}
-            {...props}
-          />
-        </ShellContext.Provider>
-      </ThemeProvider>,
+      keeping(
+        isOffline,
+        <ThemeProvider scheme="light">
+          <ShellContext.Provider
+            value={{
+              offline: isOffline,
+              signOut: jest.fn(),
+              retry: jest.fn(),
+              marketingOrigin: "https://m.test.invalid",
+              webAppOrigin: "https://app.test.invalid",
+            }}
+          >
+            <SelfAssessment
+              onSignOut={jest.fn()}
+              marketingOrigin="https://m.test.invalid"
+              links={LINKS}
+              now={NOW}
+              {...props}
+            />
+          </ShellContext.Provider>
+        </ThemeProvider>,
+      ),
       api.client,
       queryClient,
     ).ui;
@@ -271,6 +300,56 @@ describe("SelfAssessment", () => {
         expect.objectContaining({ enabledPages: ["accounts", "budget", "tax"] }),
       );
       expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+    });
+
+    it("off: a switch kept on this phone (Flump could not be reached) shows the page, no error", async () => {
+      const off = profileWith({ ...SELF_EMPLOYED, enabledPages: ["accounts", "budget"] });
+      const patch = jest.fn(() => fail("unavailable"));
+      const api = fakeApi(routesFor({ profile: off, overrides: { "PATCH /user-profile": patch } }));
+      const phone = memoryOutboxDevice();
+      await selfAssessment(api, { phone });
+      expect(await screen.findByTestId("self-assessment-off")).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: "Turn on Self Assessment" }));
+      await settle();
+      // Tried, then kept (sent again as Flump answers reads, still out of reach here).
+      expect(patch).toHaveBeenCalled();
+      expect(phone.saved()).toMatchObject([
+        { kind: "profile.update", body: { enabledPages: ["accounts", "budget", "tax"] } },
+      ]);
+      expect(screen.queryByText("We could not turn on Self Assessment. Try again.")).toBeNull();
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+    });
+
+    it("off on its own: a switch kept on this phone never says it failed", async () => {
+      const off = profileWith({ ...SELF_EMPLOYED, enabledPages: ["accounts", "budget"] });
+      const api = fakeApi(
+        routesFor({
+          profile: off,
+          overrides: { "PATCH /user-profile": () => fail("unavailable") },
+        }),
+      );
+      const phone = memoryOutboxDevice();
+      const queryClient = testQueryClient();
+      // The button as the page holds it, before the page reads the kept profile again.
+      await render(
+        withApi(
+          <OutboxProvider
+            device={phone.device}
+            api={api.client}
+            queryClient={queryClient}
+            offline={false}
+          >
+            <SelfAssessmentOff profile={off} />
+          </OutboxProvider>,
+          api.client,
+          queryClient,
+        ).ui,
+      );
+      await settle();
+      await user().press(screen.getByRole("button", { name: "Turn on Self Assessment" }));
+      await settle();
+      expect(phone.saved()).toHaveLength(1);
+      expect(screen.queryByText("We could not turn on Self Assessment. Try again.")).toBeNull();
     });
 
     it("empty: web's empty state and the add menu, no figures", async () => {

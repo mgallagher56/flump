@@ -67,7 +67,12 @@ async function pension(
   );
   const { ui, queryClient } = withApi(
     phone ? (
-      <OutboxProvider device={phone.device} api={null} queryClient={client} offline={offline}>
+      <OutboxProvider
+        device={phone.device}
+        api={offline ? null : api.client}
+        queryClient={client}
+        offline={offline}
+      >
         {page}
       </OutboxProvider>
     ) : (
@@ -496,6 +501,25 @@ describe("Pension", () => {
       });
       expect(patch?.ifMatch).toBeTruthy();
       expect(screen.queryByTestId("pension-details-form")).toBeNull();
+      // Sent, so nothing says it is kept on the phone.
+      expect(screen.queryByTestId("pension-details-kept")).toBeNull();
+    });
+
+    it("online when Flump cannot be reached (device check, 16 December 2026): the details are kept, and it says so", async () => {
+      const h = taperHousehold();
+      const api = fakeApi(routes(h, { "PATCH /user-profile": () => fail("server", 504) }));
+      const phone = memoryOutboxDevice();
+      await pension(api, { phone });
+      await screen.findByTestId("pension-hero");
+      await press("pension-details-facts-toggle");
+      await press("pension-details-edit");
+      await fireEvent.changeText(screen.getByTestId("pension-details-form-employee"), "6");
+      await press("pension-details-form-save");
+      await settle();
+      expect(api.calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+      expect(phone.saved()).toHaveLength(1);
+      expect(screen.queryByTestId("pension-details-form")).toBeNull();
+      expect(screen.getByTestId("pension-details-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
     });
 
     it("offline on a phone that keeps changes: the details form saves here and sends nothing", async () => {
@@ -525,6 +549,7 @@ describe("Pension", () => {
         screen.getByLabelText(new RegExp(`^Total in your pots, .*, ${OFFLINE_EDITS.notSent}$`)),
       ).toBeOnTheScreen();
       expect(screen.queryByTestId("pension-details-form")).toBeNull();
+      expect(screen.getByTestId("pension-details-kept")).toHaveTextContent(OFFLINE_EDITS.kept);
       // The kept change carries the typed 6% and the version it was made against.
       expect(phone.saved()).toEqual([
         expect.objectContaining({

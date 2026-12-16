@@ -776,8 +776,11 @@ function EntrySheet({
 
   const finish = (result: BudgetWriteResult, failed: string, message: string) => {
     setSaving(false);
-    if (result === "saved") {
-      onDone(savesLater ? OFFLINE_EDITS.kept : message);
+    // The toast says what happened to this save, whatever the network: kept here, or done.
+    if (result === "kept") {
+      onDone(OFFLINE_EDITS.kept);
+    } else if (result === "saved") {
+      onDone(message);
     } else {
       setError(result === "conflict" ? EDITOR.conflict : failed);
     }

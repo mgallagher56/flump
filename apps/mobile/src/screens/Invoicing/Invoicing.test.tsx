@@ -2191,6 +2191,85 @@ const sideIn = (testID: string) => {
   return Number(viewStyle(style).paddingHorizontal);
 };
 
+/** Invoicing online, on a phone that keeps changes, with Flump out of reach for writes. */
+async function unreachableWorkLog(overrides: Record<string, FakeRoute>) {
+  const api = fakeApi(routesFor({ overrides }));
+  const phone = memoryOutboxDevice();
+  const queryClient = testQueryClient();
+  // The network is up: the shell is online, and only the save finds Flump out of reach.
+  const shell: Shell = {
+    offline: false,
+    signOut: jest.fn(),
+    retry: jest.fn(),
+    marketingOrigin: "https://m.test.invalid",
+    webAppOrigin: "https://app.test.invalid",
+  };
+  const { ui } = withApi(
+    <OutboxProvider
+      device={phone.device}
+      api={api.client}
+      queryClient={queryClient}
+      offline={false}
+    >
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider value={shell}>
+          <Invoicing
+            onSignOut={shell.signOut}
+            marketingOrigin="https://m.test.invalid"
+            onOpenSelfAssessment={jest.fn()}
+            now={FIXED_NOW}
+          />
+        </ShellContext.Provider>
+      </ThemeProvider>
+    </OutboxProvider>,
+    api.client,
+    queryClient,
+  );
+  await render(ui);
+  await screen.findByTestId("invoicing-strip");
+  return phone;
+}
+
+describe("Invoicing screen: the work log when Flump cannot be reached online (device check, 16 December 2026)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("Log work keeps the entry, and the toast says it is kept, never Work entry added", async () => {
+    jest.spyOn(Crypto, "randomUUID").mockReturnValue("00000000-0000-4000-8000-000000000902");
+    const phone = await unreachableWorkLog({ "POST /work-logs": () => fail("unavailable") });
+    await user().press(screen.getByTestId("invoicing-add-work-log"));
+    await user().type(screen.getByTestId("work-log-entry-form-description"), "Schema audit");
+    await user().clear(screen.getByTestId("work-log-entry-form-hours"));
+    await user().type(screen.getByTestId("work-log-entry-form-hours"), "2");
+    await user().clear(screen.getByTestId("work-log-entry-form-rate"));
+    await user().type(screen.getByTestId("work-log-entry-form-rate"), "75");
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("invoicing-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(screen.queryByText(WORK_LOG_FORM.addedToast)).toBeNull();
+  });
+
+  it("an edit is kept, and the toast says it is kept, never Saved", async () => {
+    const phone = await unreachableWorkLog({
+      [`PATCH /work-logs/${ENTRY_UNBILLED_1.id}`]: () => fail("server", 503),
+    });
+    await user().press(screen.getByTestId(`work-log-list-edit-${ENTRY_UNBILLED_1.id}`));
+    await user().clear(screen.getByTestId("work-log-entry-form-description"));
+    await user().type(screen.getByTestId("work-log-entry-form-description"), "Design review");
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("invoicing-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(screen.queryByText(WORK_LOG_FORM.savedToast)).toBeNull();
+  });
+});
+
 describe("Invoicing screen on a tablet (tablet plan, piece 3)", () => {
   beforeEach(() => {
     jest.useFakeTimers();

@@ -283,7 +283,8 @@ export function SelfAssessmentOff({ profile }: { profile: AppProfile }) {
       ...(Array.isArray(widgets) && { dashboardWidgets: withSelfAssessment(widgets, true) }),
     });
     setSaving(false);
-    if (result !== "saved") {
+    // Kept on the phone (Flump could not be reached) shows the page at once too, and is sent later.
+    if (result !== "saved" && result !== "kept") {
       setError(OFF.failed);
     }
   };

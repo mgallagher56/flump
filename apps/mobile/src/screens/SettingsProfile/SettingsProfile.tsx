@@ -142,7 +142,8 @@ function ProfileForm({
   // Offline on a phone that keeps changes, a save is kept here and sent on reconnect.
   const keepsEdits = useOutboxContext() !== null;
   const savesLater = offline && keepsEdits;
-  const online = useProfileSaves(savesLater ? OFFLINE_EDITS.kept : undefined);
+  // The toast follows what happened to each save (sent, or kept here), not the connection.
+  const online = useProfileSaves();
   // Offline otherwise every save is held back unsent: a name stays as typed.
   const saves: ProfileSaves =
     offline && !savesLater ? { ...online, offline: true, save: async () => false } : online;

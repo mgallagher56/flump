@@ -397,7 +397,7 @@ describe("useSaveProfile with changes kept on the phone (11 December 2026)", () 
     await act(async () => {
       result = await save?.({ checkInDay: 4 });
     });
-    expect(result).toBe("saved");
+    expect(result).toBe("kept");
     expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
     expect(phone.saved().map((edit) => edit.body)).toEqual([
       { annualSalary: 42_000 },
@@ -466,7 +466,7 @@ describe("useSaveProfile when Flump cannot be reached with the network up (devic
     "%s: the save is kept with the version read, and goes once Flump answers a read",
     async (_name, answer) => {
       const { phone, api, queryClient, result } = await online(answer);
-      expect(result).toBe("saved");
+      expect(result).toBe("kept");
       expect(phone.saved()).toEqual([
         expect.objectContaining({
           kind: "profile.update",

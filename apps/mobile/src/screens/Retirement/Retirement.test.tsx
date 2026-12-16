@@ -134,7 +134,7 @@ async function retirement(
     phone ? (
       <OutboxProvider
         device={phone.device}
-        api={null}
+        api={shell.offline ? null : api.client}
         queryClient={queryClient}
         offline={shell.offline}
       >
@@ -974,6 +974,24 @@ describe("Retirement", () => {
           version: h.plan.updatedAt,
         }),
       ]);
+    });
+
+    it("online when Flump cannot be reached (device check, 16 December 2026): Save plan keeps the change, and says so, never Plan saved", async () => {
+      const h = ownerRetirementHousehold();
+      const put = jest.fn(() => fail("unavailable"));
+      const api = fakeApi(planRoutes(h, { "PUT /retirement-plan": put }));
+      const phone = memoryOutboxDevice();
+      // The network is up: the shell is online, and only the save finds Flump out of reach.
+      await retirement(api, { phone });
+      await screen.findByTestId("retirement-plan-form");
+      await fireEvent.changeText(screen.getByLabelText(PLAN_DETAILS.retirementAge), "66");
+      await fireEvent.press(screen.getByText("Save plan"));
+      await act(async () => jest.advanceTimersByTimeAsync(0));
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(phone.saved()).toHaveLength(1);
+      expect(screen.getByTestId("retirement-plan-form-status")).toHaveTextContent(
+        OFFLINE_EDITS.kept,
+      );
     });
 
     it("offline with a left-out account: shows Left out beside Counted", async () => {

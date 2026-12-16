@@ -56,6 +56,8 @@ const DeletedPair = DeleteHomePairResponse.loose();
 export type AccountWriteResult =
   /** `id`: the new account's, after an add. */
   | { status: "saved"; id?: string }
+  /** Kept on the phone and shown, to send when Flump answers (offline, or it could not be reached). */
+  | { status: "kept" }
   | { status: "conflict" }
   | { status: "failed"; kind: BackendErrorKind | "unknown" }
   | { status: "invalid" };
@@ -248,7 +250,7 @@ async function updateLater(
       base: valuesReplaced(fieldValues(current), parsed.data),
       version: updatedAt ?? null,
     });
-    return { status: "saved" };
+    return { status: "kept" };
   } catch {
     return { status: "failed", kind: "unknown" };
   }
@@ -260,35 +262,44 @@ export function useAccountWrites(): AccountWrites {
   const queryClient = useQueryClient();
   const outbox = useOutboxContext();
   const later = outbox?.offline ? outbox.outbox : null;
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const updateAccount: AccountWrites["update"] = async (id, body, updatedAt) => {
+      if (later) {
+        return updateLater(later, queryClient, id, body, updatedAt);
+      }
+      if (outbox?.outbox.waitsFor(id)) {
+        // A change made offline still waits for this account: this one goes in turn behind it.
+        const result = await updateLater(outbox.outbox, queryClient, id, body, updatedAt);
+        void outbox.outbox.flush();
+        return result;
+      }
+      const send = { unreached: false };
+      const result = await settle(async () => {
+        try {
+          await patchAccount(api, id, body, updatedAt);
+        } catch (error) {
+          send.unreached = cannotReach(error);
+          throw error;
+        }
+      }, queryClient);
+      // Flump could not be reached (the network may be up): kept, sent with the same version.
+      return send.unreached && outbox
+        ? updateLater(outbox.outbox, queryClient, id, body, updatedAt)
+        : result;
+    };
+    const update: AccountWrites["update"] = async (id, body, updatedAt) => {
+      const result = await updateAccount(id, body, updatedAt);
+      // Kept and still waiting: the page in front says so once (`useKeptAccountNotice`).
+      if (result.status === "kept" && outbox?.outbox.waitsFor(id)) {
+        outbox.keptNotices.note(id);
+      }
+      return result;
+    };
+    return {
       create: (body, key) => settle(() => postAccount(api, body, key), queryClient),
       createMortgageWithProperty: (body, key) =>
         settle(() => postMortgageWithProperty(api, body, key), queryClient),
-      update: async (id, body, updatedAt) => {
-        if (later) {
-          return updateLater(later, queryClient, id, body, updatedAt);
-        }
-        if (outbox?.outbox.waitsFor(id)) {
-          // A change made offline still waits for this account: this one goes in turn behind it.
-          const result = await updateLater(outbox.outbox, queryClient, id, body, updatedAt);
-          void outbox.outbox.flush();
-          return result;
-        }
-        const send = { unreached: false };
-        const result = await settle(async () => {
-          try {
-            await patchAccount(api, id, body, updatedAt);
-          } catch (error) {
-            send.unreached = cannotReach(error);
-            throw error;
-          }
-        }, queryClient);
-        // Flump could not be reached (the network may be up): kept, sent with the same version.
-        return send.unreached && outbox
-          ? updateLater(outbox.outbox, queryClient, id, body, updatedAt)
-          : result;
-      },
+      update,
       remove: (id) =>
         settle(() => deleteAccountById(api, id), queryClient, {
           awaitRefresh: false,
@@ -308,7 +319,6 @@ export function useAccountWrites(): AccountWrites {
             }
           },
         }),
-    }),
-    [api, later, outbox, queryClient],
-  );
+    };
+  }, [api, later, outbox, queryClient]);
 }
