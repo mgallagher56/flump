@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 78 | Sections: 514 | Excluded routes: 24
+Mapped pages: 80 | Sections: 518 | Excluded routes: 24
 
 ## web
 
@@ -195,7 +195,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### invoicing: Work log and invoicing
 
 - Route: `/app/invoicing` (auth: `required`, file: `apps/web/app/routes/app.invoicing.tsx`)
-- Purpose: Log billable self-employed hours (Log work dialog), narrow the work log by client and dates, build drafts from the Create invoice dialog (pick the work to bill, Select all shown), issue numbered invoices, put an issued or void invoice back to draft, record payments (adding them to Self Assessment in the same save unless unticked), export CSVs, preview and print invoices (Print / Save as PDF opens a preview dialog; only the invoice prints, with pence on every figure, and each entry's extra detail when Show extra detail is ticked), and sync paid totals to Self Assessment. Reached from the Pay menu (and the phone drawer's Pay group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at
+- Purpose: Log billable self-employed hours, build and issue numbered invoices, record payments, export CSVs, print invoices, and sync paid totals to Self Assessment. Reached from the Pay menu (and the phone drawer's Pay group) for anyone whose main work is self-employed or who has Self Assessment on, from the Self Assessment self-employed page, and from Home's Log work, which lands at
 
 | Section          | Component                                                                              | Facts read                                               | Figures                            |
 | ---------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
@@ -205,7 +205,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 | `workspace-tabs` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | -                                                        | -                                  |
 | `work-log-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `work-log-entries`, `invoicing-settings`                 | -                                  |
 | `invoices-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoices`, `work-log-entries`, `invoicing-settings`     | `invoice-totals`                   |
-| `print-sheet`    | `apps/web/app/features/invoicing/components/InvoicePrintDialog/InvoicePrintDialog.tsx` | `invoices`, `work-log-entries`, `invoicing-settings`     | `invoice-totals`                   |
+| `print-sheet`    | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoices`, `invoicing-settings`                         | `invoice-totals`                   |
 | `settings-panel` | `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx` | `invoicing-settings`                                     | -                                  |
 
 ### mortgage: Your mortgage
@@ -282,6 +282,24 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 | `scenario-zone`   | `apps/web/app/features/pension/components/PensionContributionScenario/PensionContributionScenario.tsx` | `salary`, `pension-rates`, `tax-region`, `student-loan-plan`                                           | `pension-going-in`, `take-home` |
 | `tax-trap-note`   | `apps/web/app/containers/pension/PensionContainer.tsx`                                                 | `salary`, `pension-rates`, `tax-region`                                                                | -                               |
 | `pot-dialog`      | `apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.tsx`         | `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`                            | -                               |
+
+### plus: Flump Plus
+
+- Route: `/app/plus` (auth: `required`, file: `apps/web/app/routes/app.plus._index.tsx`)
+- Purpose: What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit) and the three ways to pay (monthly, annual, lifetime). Choosing one shows its signed key terms above the payment button, which stays off until the required tick box is ticked; the button opens Stripe Checkout. Someone who already has Plus is told so. Its action also opens the Stripe customer portal for the plan section in Settings. Belongs to the rollout flag plus.
+
+| Section      | Component                                                     | Facts read         | Figures |
+| ------------ | ------------------------------------------------------------- | ------------------ | ------- |
+| `plus-offer` | `apps/web/app/features/plus/components/PlusPage/PlusPage.tsx` | `plus-entitlement` | -       |
+
+### plus-return: Confirming your payment
+
+- Route: `/app/plus/return` (auth: `required`, file: `apps/web/app/routes/app.plus.return.tsx`)
+- Purpose: Where Stripe Checkout sends people back. Reads the Flump Plus entitlement every 2 seconds for up to 30 seconds, then says they have Flump Plus, or calmly that the payment can take a few minutes and they can check Settings later. Belongs to the rollout flag plus.
+
+| Section      | Component                                                         | Facts read         | Figures |
+| ------------ | ----------------------------------------------------------------- | ------------------ | ------- |
+| `confirming` | `apps/web/app/features/plus/components/PlusReturn/PlusReturn.tsx` | `plus-entitlement` | -       |
 
 ### profile: Profile
 
@@ -385,7 +403,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
-- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites and the feedback inbox (admins only), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 
 | Section                   | Component                                                                                    | Facts read                                                      | Figures                   |
 | ------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------- |
@@ -397,6 +415,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 | `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`          | `check-in-day`                                                  | -                         |
 | `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                  | -                                                               | -                         |
 | `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | `sign-in-email`                                                 | -                         |
+| `security-plan`           | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx`                          | `plus-entitlement`                                              | -                         |
 | `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                                               | -                         |
 | `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`    | -                                                               | -                         |
 | `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                    | -                                                               | -                         |
@@ -559,22 +578,23 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### home: Flump: finance without the fog
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
-- Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, take visitors from the hero's call to action to the four Start in minutes steps, where they try their own ballpark figures and see net worth, left over each month and breathing room (nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ, and open the interactive preview or sign in with an invite link.
+- Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room and what you owe, the figures the app's Home shows), with the See the five areas link gliding to the areas, show the four Start in minutes steps, show the mobile app coming to Android and iOS, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), read the FAQ, and open the interactive preview or sign in with an invite link.
 
-| Section            | Component                                                             | Facts read | Figures |
-| ------------------ | --------------------------------------------------------------------- | ---------- | ------- |
-| `site-header`      | `apps/marketing/src/components/Header/Header.tsx`                     | -          | -       |
-| `hero`             | `apps/marketing/src/components/HomeHero/HomeHero.tsx`                 | -          | -       |
-| `features`         | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`         | -          | -       |
-| `journey`          | `apps/marketing/src/components/HomeJourney/HomeJourney.tsx`           | -          | -       |
-| `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx` | -          | -       |
-| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`       | -          | -       |
-| `security`         | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`         | -          | -       |
-| `more-detail`      | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`     | -          | -       |
-| `faq`              | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                   | -          | -       |
-| `get-started`      | `apps/marketing/src/components/HomeClose/HomeClose.tsx`               | -          | -       |
-| `section-control`  | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx`   | -          | -       |
-| `site-footer`      | `apps/marketing/src/components/Footer/Footer.tsx`                     | -          | -       |
+| Section            | Component                                                               | Facts read | Figures |
+| ------------------ | ----------------------------------------------------------------------- | ---------- | ------- |
+| `site-header`      | `apps/marketing/src/components/Header/Header.tsx`                       | -          | -       |
+| `hero`             | `apps/marketing/src/components/HomeHero/HomeHero.tsx`                   | -          | -       |
+| `features`         | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`           | -          | -       |
+| `journey`          | `apps/marketing/src/components/HomeJourney/HomeJourney.tsx`             | -          | -       |
+| `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx`   | -          | -       |
+| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`         | -          | -       |
+| `where-you-stand`  | `apps/marketing/src/components/HomeWhereYouStand/HomeWhereYouStand.tsx` | -          | -       |
+| `security`         | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`           | -          | -       |
+| `more-detail`      | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`       | -          | -       |
+| `faq`              | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                     | -          | -       |
+| `get-started`      | `apps/marketing/src/components/HomeClose/HomeClose.tsx`                 | -          | -       |
+| `section-control`  | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx`     | -          | -       |
+| `site-footer`      | `apps/marketing/src/components/Footer/Footer.tsx`                       | -          | -       |
 
 ### mobile-app: Flump mobile app for Android and iOS | Flump
 
@@ -812,7 +832,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### mobile-more-page: A More page
 
 - Route: `/page/:key` (auth: `required`, file: `apps/mobile/app/(app)/page/[key].tsx`)
-- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title. Any key currently shown on the bottom tab bar redirects to its tab route so the tab bar remains visible with that tab selected; accounts, budget and takeHome redirect to /accounts, /budget and /pay. Pages not currently on the bar open stacked here with Back. Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page. Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile. Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (offline, saved on the phone and sent on reconnect where the phone keeps changes, otherwise read only; without the sealed plan offline it shows Offline). The work log on Invoicing also keeps adds and changes made offline, read from the sealed cache. Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings. Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates (in a sheet), the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, an Imports link to the website and copies a summary for any AI assistant; it is never kept offline. Calculators (tools, S14) lists web's eight calculators, each opening in the app, and reads nothing. flump://page/settings opens the Settings list (S9). An unknown key shows not found with one way back, to More. A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab. Pages that read figures show the saved figures with their age when restored offline.
+- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title. Any key currently shown on the bottom tab bar redirects to its tab route so the tab bar remains visible with that tab selected; accounts, budget and takeHome redirect to /accounts, /budget and /pay. Pages not currently on the bar open stacked here with Back. Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page. Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile. Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (offline, saved on the phone and sent on reconnect where the phone keeps changes, otherwise read only; without the sealed plan offline it shows Offline). The work log on Invoicing also keeps adds and changes made offline, read from the sealed cache. Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings. Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Connect AI (connectAi, S16) lists, creates (with the same off-by-default choice to let the connection propose changes for review) and revokes AI connection tokens, shows the setup steps, an Imports link to the website and copies a summary for any AI assistant; it is never kept offline. Calculators (tools, S14) lists web's eight calculators, each opening in the app, and reads nothing. flump://page/settings opens the Settings list (S9). An unknown key shows not found with one way back, to More. A key whose area is not open to the person yet (rollout flags) says "<Page> is coming soon" in web's words, with one way back to More (AreaComingSoon); More and the tablet sidebar list such a page marked Coming soon and open it here, never its tab. Pages that read figures show the saved figures with their age when restored offline.
 
 | Section                                   | Component                                                                    | Facts read                                                                                                                                                                   | Figures                                                                                                                                                      |
 | ----------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -851,7 +871,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 | `mortgage-estimates-stamp-duty`           | `apps/mobile/src/components/StampDutyEstimate/StampDutyEstimate.tsx`         | -                                                                                                                                                                            | `property-transaction-tax`, `property-price-after-buying-costs`                                                                                              |
 | `self-assessment-opt-in-gate`             | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`                  | `enabled-pages-and-widgets`                                                                                                                                                  | -                                                                                                                                                            |
 | `self-assessment-headline-or-empty`       | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`                  | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax`                                                                                             | `estimated-tax`, `finance-costs-carried-forward`                                                                                                             |
-| `self-assessment-calculation-sheet`       | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`                     | `tax-records`, `salary`, `rental-share-for-tax`                                                                                                                              | `estimated-tax`, `finance-costs-carried-forward`                                                                                                             |
+| `self-assessment-calculation-drawer`      | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`                     | `tax-records`, `salary`, `rental-share-for-tax`                                                                                                                              | `estimated-tax`, `finance-costs-carried-forward`                                                                                                             |
 | `self-assessment-payment-dates`           | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`                   | `tax-records`                                                                                                                                                                | `estimated-tax`                                                                                                                                              |
 | `self-assessment-sources`                 | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`                  | `tax-records`                                                                                                                                                                | -                                                                                                                                                            |
 | `self-assessment-mtd-notice`              | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`                         | `tax-records`, `employment-type`, `rental-share-for-tax`                                                                                                                     | `mtd-qualifying-income`                                                                                                                                      |
@@ -1108,18 +1128,18 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### mobile-tax: Self Assessment
 
 - Route: `/tax` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/tax.tsx`)
-- Purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, the calculation and payment dates in a sheet, income sources, MTD notice and records.
+- Purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, calculation drawer, payment dates, income sources, MTD notice and records.
 
-| Section             | Component                                                    | Facts read                                                                       | Figures                                          |
-| ------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `opt-in-gate`       | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `enabled-pages-and-widgets`                                                      | -                                                |
-| `headline-or-empty` | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
-| `calculation-sheet` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`     | `tax-records`, `salary`, `rental-share-for-tax`                                  | `estimated-tax`, `finance-costs-carried-forward` |
-| `payment-dates`     | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`   | `tax-records`                                                                    | `estimated-tax`                                  |
-| `sources`           | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`                                                                    | -                                                |
-| `mtd-notice`        | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`         | `tax-records`, `employment-type`, `rental-share-for-tax`                         | `mtd-qualifying-income`                          |
-| `records`           | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx` | `tax-records`                                                                    | -                                                |
-| `record-sheet`      | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records`                                                                    | -                                                |
+| Section              | Component                                                    | Facts read                                                                       | Figures                                          |
+| -------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `opt-in-gate`        | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `enabled-pages-and-widgets`                                                      | -                                                |
+| `headline-or-empty`  | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
+| `calculation-drawer` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`     | `tax-records`, `salary`, `rental-share-for-tax`                                  | `estimated-tax`, `finance-costs-carried-forward` |
+| `payment-dates`      | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`   | `tax-records`                                                                    | `estimated-tax`                                  |
+| `sources`            | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`                                                                    | -                                                |
+| `mtd-notice`         | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`         | `tax-records`, `employment-type`, `rental-share-for-tax`                         | `mtd-qualifying-income`                          |
+| `records`            | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx` | `tax-records`                                                                    | -                                                |
+| `record-sheet`       | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records`                                                                    | -                                                |
 
 ### sign-in: Home
 

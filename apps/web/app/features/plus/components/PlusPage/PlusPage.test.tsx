@@ -33,11 +33,10 @@ describe("<PlusPage />", () => {
     const facts = screen.getByTestId("plus-facts").textContent ?? "";
     expect(facts).toContain("On Flump you can issue 3 a month.");
     expect(facts).toContain("On Flump you can attach 20 each tax year.");
-    // No web or phone screen connects a bank yet (owner-only, E19 D3-B): never the present tense
-    // (COPY-GUIDE 7.4, claim register row PL2).
-    expect(facts).toContain(
-      "Connected banks, when bank connection opens. You cannot connect a bank yet.",
-    );
+    // Owner, 16 Dec 2026: banks stay off the Plus page until bank connection opens to buyers
+    // (no web or phone screen connects a bank yet; E19 D3-B; claim register row PL2).
+    expect(facts).toContain("Connect AI: connect an AI assistant to Flump.");
+    expect(facts.toLowerCase()).not.toContain("bank");
     expect(facts).not.toContain("investment");
     expect(screen.getByRole("radio", { name: /Monthly/ }).closest("label")?.textContent).toContain(
       "£4.99 a month",
