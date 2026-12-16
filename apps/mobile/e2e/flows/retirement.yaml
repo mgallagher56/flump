@@ -22,6 +22,7 @@ appId: app.flump.mobile
       id: "more-row-retirement"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 45000
 - tapOn:
     id: "more-row-retirement"

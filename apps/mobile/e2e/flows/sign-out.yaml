@@ -16,6 +16,7 @@ appId: app.flump.mobile
       id: "more-sign-out"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 10000
 - tapOn:
     id: "more-sign-out"

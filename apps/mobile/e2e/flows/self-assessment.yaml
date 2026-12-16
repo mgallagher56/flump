@@ -56,6 +56,7 @@ appId: app.flump.mobile
       id: "self-assessment-add-self-employed"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "self-assessment-add-self-employed"

@@ -21,6 +21,7 @@ appId: app.flump.mobile
       text: "Sign out"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 10000
 - tapOn: "Sign out"
 - extendedWaitUntil:

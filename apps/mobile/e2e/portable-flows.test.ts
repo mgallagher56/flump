@@ -15,11 +15,18 @@
  *   scroll view shows (Android clips it), so a scroll could stop with the control under the page
  *   header (scrolling up) or the tab bar (scrolling down), counted as on screen, and the tap land on
  *   them: account-edit and calculators opened Budget, pension tapped the header, 10 December 2026.
- *   Centring takes it clear of both. A control that ends its page cannot reach the middle, and
- *   Maestro stops trying only after five swipes (onboarding's Finish ran out of time so), so scrolls
- *   down on screens with no tab bar are exempt, each on `NO_TAB_BAR` with its reason; on a tab
- *   screen such a control is reached with a plain scroll and one `scroll` more, to the page's end
- *   above the bar, which is not a scroll straight before a tap.
+ *   Centring takes it clear of the bar, and clear of the header too only at a slow swipe: Maestro
+ *   (2.12.1, `UiElement.isElementNearScreenCenter`) counts a scroll down as centred once the
+ *   control's middle is above the screen's middle plus a fifth, with no lower limit, and its swipe
+ *   at the default speed 40 moves the page 470 to 510 points with the fling, enough to carry a
+ *   control from just below that line to under the header (Pay's and Budget's what-if fields: the
+ *   tap landed on the header and the figure was typed nowhere, 16 December 2026). So a centred
+ *   scroll down also sets `speed` 10 or less: a drag of about 330 points with no fling, which
+ *   leaves the control between the header and the bar. A control that ends its page cannot reach
+ *   the middle, and Maestro stops trying only after five swipes (onboarding's Finish ran out of
+ *   time so), so scrolls down on screens with no tab bar are exempt, each on `NO_TAB_BAR` with its
+ *   reason; on a tab screen such a control is reached with a plain scroll and one `scroll` more, to
+ *   the page's end above the bar, which is not a scroll straight before a tap.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -117,11 +124,11 @@ interface ScrollThenTap {
 }
 
 /**
- * Controls on the tab screens (Home, Accounts, Budget, Pay and More), which have the tab bar below
- * them. No exemption below may cover one, whatever flow it is in.
+ * Controls on the tab screens (Home, Accounts, Budget, Pay, Savings and More), which have the tab
+ * bar below them. No exemption below may cover one, whatever flow it is in.
  */
 const TAB_SCREEN_TARGET =
-  /^(id:(home-|kpi-strip-|more-row-|more-sign-out|accounts-|budget-categories-|breathing-room-|runway-|pay-(edit|hero|what-if|change-))|text:Sign out$)/;
+  /^(id:(home-|kpi-strip-|more-row-|more-sign-out|accounts-|budget-categories-|breathing-room-|runway-|pay-(edit|hero|what-if|change-)|savings-)|text:Sign out$)/;
 
 /**
  * Scrolls down on screens with no tab bar, which stay uncentred (centring a control that ends its
@@ -151,7 +158,7 @@ const NO_TAB_BAR: ReadonlyArray<{ match: RegExp; reason: string }> = [
   },
   {
     match:
-      /^flows\/(connect-ai|debt|invoicing|mortgage|mortgage-estimates|pension|retirement|savings|self-assessment)\.yaml /,
+      /^flows\/(connect-ai|debt|invoicing|mortgage|mortgage-estimates|pension|retirement|self-assessment)\.yaml /,
     reason: "Connect AI, Invoicing and the More pages off the default bar open at /page/<key>",
   },
   {
@@ -174,6 +181,12 @@ const NO_TAB_BAR: ReadonlyArray<{ match: RegExp; reason: string }> = [
 
 /** A scroll up, whose target arrives from under the page header, which every screen has. */
 const SCROLLS_UP = /^\s+direction:\s*UP\s*$/m;
+
+/**
+ * The fastest a centred scroll down may swipe (Maestro's 0 to 100): at 10 a swipe drags about 330
+ * points with no fling, so it cannot carry the control past the middle and under the header.
+ */
+const MAX_CENTRED_DOWN_SPEED = 10;
 
 /** A YAML scalar without its surrounding quotes. */
 function unquote(value: string): string {
@@ -293,6 +306,17 @@ describe("iOS-portable Maestro flows", () => {
       expect(block).toMatch(/^\s+centerElement:\s*true\s*$/m);
     },
   );
+
+  it.each(
+    mustCentre
+      // A scroll with no direction scrolls down, as Maestro's default.
+      .filter((scroll) => !SCROLLS_UP.test(scroll.block))
+      .map((scroll) => [`${scroll.relPath}:${scroll.line}`, scroll.block]),
+  )("%s scrolls down slowly enough to stop below the header", (_where, block) => {
+    const speed = /^\s+speed:\s*(\d+)\s*$/m.exec(block)?.[1];
+    expect(speed).toBeDefined();
+    expect(Number(speed)).toBeLessThanOrEqual(MAX_CENTRED_DOWN_SPEED);
+  });
 
   it.each(NO_TAB_BAR.map(({ match, reason }) => [reason, match]))(
     "the exemption for %s still covers a scroll",

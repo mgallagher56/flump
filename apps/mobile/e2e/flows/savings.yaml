@@ -1,5 +1,5 @@
 # E12 S12: Savings for the home-owning household of apps/e2e/support/personas.ts (easy access
-# savings and a Cash ISA, each with a rate and a monthly amount), opened from More: the hero and
+# savings and a Cash ISA, each with a rate and a monthly amount), opened from its tab: the hero and
 # the strip by test id, then the hero's "How this is worked out". The what-if opens and takes £500
 # a month; the result shows, the hero is still there and the server has saved nothing. Then one row
 # opens S8's edit form for that account. Jest covers the empty, error, terms, out of step and
@@ -13,16 +13,10 @@ appId: app.flump.mobile
       SCENARIO: '{"data": "owner"}'
 - runFlow: ../subflows/launch-signed-out.yaml
 - runFlow: ../subflows/sign-in-to-home.yaml
-- tapOn:
-    id: "tab-more"
-- scrollUntilVisible:
-    element:
-      id: "more-row-savings"
-    direction: DOWN
-    centerElement: true
-    timeout: 15000
-- tapOn:
-    id: "more-row-savings"
+- runFlow:
+    file: ../subflows/tap-tab.yaml
+    env:
+      TAB: "tab-savings"
 - extendedWaitUntil:
     visible:
       id: "savings-hero"
@@ -62,17 +56,22 @@ appId: app.flump.mobile
     timeout: 15000
 - tapOn:
     id: "savings-hero-working-trigger"
+# Closed, "Estimate a change" ends the page, so it cannot be centred: as Pay's, a plain scroll and
+# one scroll more take the page to its end, where the toggle sits above the tab bar.
 - scrollUntilVisible:
     element:
       id: "savings-what-if-toggle"
     direction: DOWN
     timeout: 15000
+- scroll
 - tapOn:
     id: "savings-what-if-toggle"
 - scrollUntilVisible:
     element:
       id: "savings-tools-grow-monthly"
     direction: DOWN
+    centerElement: true
+    speed: 10
     timeout: 15000
 # The field opens on the saved £300 a month; clear it before typing.
 - tapOn:
@@ -111,6 +110,8 @@ appId: app.flump.mobile
     element:
       text: "Cash ISA.*"
     direction: DOWN
+    centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     text: "Cash ISA.*"

@@ -66,6 +66,7 @@ appId: app.flump.mobile
       id: "pay-change-amount"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "pay-change-amount"

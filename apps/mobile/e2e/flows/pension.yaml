@@ -21,6 +21,7 @@ appId: app.flump.mobile
       id: "more-row-pension"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "more-row-pension"
