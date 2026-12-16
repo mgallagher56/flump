@@ -324,7 +324,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
       if (monthsCovered(changes.values()) > MAX_ACCOUNT_CHANGE_MONTHS) {
         throw new FlumpToolError(
           "LIMIT_EXCEEDED",
-          `These account changes cover more than ${MAX_ACCOUNT_CHANGE_MONTHS.toLocaleString("en-GB")} months of balance history. Split them into smaller change sets.`,
+          `These account type changes and deletes cover more than ${MAX_ACCOUNT_CHANGE_MONTHS.toLocaleString("en-GB")} months of balance history. Split them into smaller change sets.`,
         );
       }
       batch.changes = changes;

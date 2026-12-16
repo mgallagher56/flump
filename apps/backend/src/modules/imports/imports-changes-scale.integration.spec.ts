@@ -1,19 +1,23 @@
 import "reflect-metadata";
 import { etagFor } from "@flump/api-contract";
+import { BadRequestException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { Logger } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import type { StagedChange, UndoEntry } from "../../entities/import-batch.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
+import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { accountMonths, monthScalingAccountIds } from "./changes/account-months";
 import { applyChanges, revertChanges, validateChanges } from "./changes/changes.service-helpers";
 import { lockUser } from "./import-helpers";
-import { MAX_ACCOUNT_CHANGE_MONTHS } from "./imports.types";
+import { ImportsService } from "./imports.service";
+import { ACCOUNT_CHANGE_MONTHS_CAP, MAX_ACCOUNT_CHANGE_MONTHS } from "./imports.types";
 import type { StageChangesInput } from "./imports.types";
 
 // How many queries and how long a change set of account, balance and savings goal changes (and
@@ -750,6 +754,80 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             `commit ${commit.queries} queries ${commit.ms} ms, account held ${commit.heldMs} ms; ` +
             `undo ${undo.queries} queries ${undo.ms} ms, account held ${undo.heldMs} ms; ` +
             `undo entries ${Math.round(undoBytes / 1024)} KiB\n`,
+        );
+      },
+    );
+
+    /**
+     * One `stage_changes` call through the service of `accounts` type changes (Saving to Loan) or
+     * deletes of accounts with `months` month-end balances each: staged at or under the months
+     * bound, refused over it. Every account change is dry-run in a rolled-back savepoint at
+     * staging (`checkFields`), so this is what a call costs before the bound refuses it.
+     */
+    it.runIf(BENCH).each([
+      [100, "type", 120, true],
+      [20, "type", 600, true],
+      [21, "type", 600, false],
+      [100, "type", 600, false],
+      [100, "delete", 600, false],
+    ] as const)(
+      "measures staging %i account %s changes with %i months each (staged: %s)",
+      async (accounts, action, months, staged) => {
+        const userId = `owner-stage-${action}-${accounts}-${months}`;
+        const rows: Array<{ id: string; updatedAt: Date }> = await ds.query(
+          `INSERT INTO accounts (user_id, name, type, balance, currency)
+           SELECT $1, 'Other ' || n, 'Saving', 500, 'GBP' FROM generate_series(1, $2::int) AS n
+           RETURNING id, updated_at AS "updatedAt"`,
+          [userId, accounts],
+        );
+        await ds.query(
+          `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+           SELECT a.id, $1::varchar, 1990 + n / 12, 1 + n % 12, 500,
+                  make_date(1990 + n / 12, 1 + n % 12, 1), 'manual'
+             FROM unnest($2::uuid[]) AS a(id) CROSS JOIN generate_series(0, $3::int - 1) AS n`,
+          [userId, rows.map((r) => r.id), months],
+        );
+        const changes = rows.map((row, i): StagedRow =>
+          action === "type"
+            ? {
+                ref: `acc${i}`,
+                kind: "account",
+                action: "edit",
+                targetId: row.id,
+                version: etagFor(row.updatedAt),
+                fields: { type: "Loan" },
+              }
+            : {
+                ref: `acc${i}`,
+                kind: "account",
+                action: "delete",
+                targetId: row.id,
+                version: etagFor(row.updatedAt),
+              },
+        );
+        const svc = new ImportsService(ds, CHANGE_HANDLERS_FOR_TESTS, ALL_AREAS_ON);
+        counter.count = 0;
+        counter.counting = true;
+        const started = performance.now();
+        let queries: number;
+        let ms: number;
+        try {
+          const call = svc.stageChanges(userId, { idempotencyKey: "stage-bench-key", changes });
+          if (staged) {
+            expect((await call).changeErrors).toEqual([]);
+          } else {
+            expect((await caught(call, BadRequestException)).message).toBe(
+              ACCOUNT_CHANGE_MONTHS_CAP,
+            );
+          }
+        } finally {
+          ms = Math.round(performance.now() - started);
+          queries = counter.count;
+          counter.counting = false;
+        }
+        process.stderr.write(
+          `CHANGE_SET_BENCH staging (${accounts} ${action}, ${months} months, ` +
+            `${staged ? "staged" : "refused"}): ${queries} queries ${ms} ms\n`,
         );
       },
     );

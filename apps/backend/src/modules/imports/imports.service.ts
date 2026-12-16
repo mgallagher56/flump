@@ -40,7 +40,7 @@ import { checkSnapshotMonth, isValidSnapshotValue } from "../snapshots/snapshot-
 import { writeSnapshotRows } from "../snapshots/snapshot-write";
 import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
-import { assertAccountMonthsBound } from "./changes/account-months";
+import { assertAccountCapsBeforeChecks, assertAccountMonthsBound } from "./changes/account-months";
 import {
   applyChanges,
   parseStageChanges,
@@ -347,6 +347,10 @@ export class ImportsService {
       }
 
       const existing = batch?.payload.changes ?? [];
+      // The account caps first, on the rows as sent: the checks below dry-run each account edit,
+      // and a type change's dry run re-signs every month of the account while holding its locks.
+      // The rows the checks accept are some of these, so the caps need no second check after them.
+      await assertAccountCapsBeforeChecks(m, userId, existing, changes);
       const { accepted, errors } = await validateChanges(
         this.handlers,
         m,
@@ -358,11 +362,6 @@ export class ImportsService {
       if (all.length > MAX_IMPORT_ROWS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
       }
-      if (all.filter((c) => c.kind === "account").length > MAX_ACCOUNT_CHANGES) {
-        throw new BadRequestException(ACCOUNT_CHANGES_CAP);
-      }
-      // The months the set's type changes and deletes carry, after the count: one read.
-      await assertAccountMonthsBound(m, userId, all);
 
       const payload: ImportPayload = {
         accounts: [],

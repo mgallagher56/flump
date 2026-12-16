@@ -196,8 +196,9 @@ const ResignUndo = z.strictObject({
       }),
     )
     // Every month of the account at most: a change set's type changes carry no more than
-    // MAX_ACCOUNT_CHANGE_MONTHS together, checked at staging and at commit. A snapshot over the
-    // limit would drop the re-sign and its undo would put no month back exactly.
+    // MAX_ACCOUNT_CHANGE_MONTHS together, checked at staging and at commit. A month recorded
+    // between the commit's check and the edit's lock can take one account over it: editSnapshot
+    // then fails the commit rather than keep an undo that would put no month back exactly.
     .max(MAX_ACCOUNT_CHANGE_MONTHS),
 });
 type ResignUndo = z.infer<typeof ResignUndo>;
@@ -697,8 +698,16 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
     if (plans.success) {
       snapshot.profilePlans = plans.data;
     }
-    const resign = ResignUndo.safeParse(applied?.resign);
-    if (resign.success) {
+    // A type change's re-sign is kept whole or the commit fails: dropped, its undo would re-sign
+    // the other way and lose every month's sign (see ResignUndo). It throws inside the commit's
+    // transaction, so nothing of the commit is saved.
+    if (applied?.resign !== undefined) {
+      const resign = ResignUndo.safeParse(applied.resign);
+      if (!resign.success) {
+        throw new Error(
+          "An account type change's undo does not fit its snapshot; nothing is saved",
+        );
+      }
       snapshot.resign = resign.data;
     }
     return snapshot;
