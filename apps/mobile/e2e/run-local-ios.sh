@@ -2,7 +2,7 @@
 # Runs the Maestro flows on the iPhone simulator, against the e2e fixture server: the iOS twin of
 # run-local.sh. From the repo root:
 #
-#   bun run test:e2e:ios [light|dark|both] [full|smoke|<flow>,<flow>...]
+#   bun run test:e2e:ios [light|dark|both] [full|tablet|smoke|<flow>,<flow>...]
 #
 # Defaults: light, full. Needs a booted iPhone simulator (IOS_UDID chooses one) with the Flump
 # development build already installed (`bunx expo run:ios`, or xcodebuild and `xcrun simctl
@@ -20,7 +20,7 @@
 # the end). The fixture server and Metro are stopped and the claims let go when it exits.
 set -euo pipefail
 
-usage="usage: run-local-ios.sh [light|dark|both] [full|smoke|<flow>,<flow>...]"
+usage="usage: run-local-ios.sh [light|dark|both] [full|tablet|smoke|<flow>,<flow>...]"
 theme_arg="${1:-light}"
 flow_set="${2:-full}"
 case "$theme_arg" in
@@ -31,7 +31,7 @@ esac
 # Flow names joined by commas run just those flows, checked here so a misspelt name stops before
 # the build (run-ios-flows.sh checks again).
 case "$flow_set" in
-  full | smoke) ;;
+  full | tablet | smoke) ;;
   *)
     IFS=, read -ra flow_names <<< "$flow_set"
     flows_dir="$(cd "$(dirname "$0")" && pwd)/flows"

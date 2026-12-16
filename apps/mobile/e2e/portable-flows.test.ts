@@ -38,7 +38,7 @@ interface YamlEntry {
   content: string;
 }
 
-function listYaml(dir: "flows" | "subflows"): Array<YamlEntry> {
+function listYaml(dir: "flows" | "flows-tablet" | "subflows"): Array<YamlEntry> {
   const fullDir = join(e2e, dir);
   return readdirSync(fullDir)
     .filter((f) => f.endsWith(".yaml"))
@@ -49,7 +49,7 @@ function listYaml(dir: "flows" | "subflows"): Array<YamlEntry> {
     }));
 }
 
-const allYaml = [...listYaml("flows"), ...listYaml("subflows")];
+const allYaml = [...listYaml("flows"), ...listYaml("flows-tablet"), ...listYaml("subflows")];
 
 interface ConfirmAlertCall {
   relPath: string;

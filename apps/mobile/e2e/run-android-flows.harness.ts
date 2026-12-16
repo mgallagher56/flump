@@ -109,6 +109,18 @@ export const SHOTS = [
   "send-feedback-form",
   "send-feedback-sent",
 ];
+/** The screenshots the tablet flows (flows-tablet, the "tablet" flow set) take, per theme. */
+export const TABLET_SHOTS = [
+  "tablet-sidebar-home",
+  "tablet-sidebar-accounts",
+  "tablet-sidebar-settings",
+  "tablet-wide-home",
+  "tablet-wide-accounts",
+  "tablet-wide-settings",
+  "tablet-wide-calculators",
+  "tablet-wide-calculator",
+  "tablet-upright-calculator",
+];
 
 export function run(
   opts: {
@@ -167,7 +179,7 @@ for arg in "$@"; do [[ $arg == THEME=* ]] && theme=\${arg#THEME=}; done
 flow=\${@: -1}; flow=\${flow##*/}; flow=\${flow%.yaml}
 echo "maestro $flow $theme" >> "${log}"
 echo "$*" >> "${maestroLog}"
-for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
+for s in ${[...SHOTS, ...TABLET_SHOTS].filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
 ${opts.failFlow ? `[ "$flow" = "${opts.failFlow}" ] && exit 1` : ""}
 exit 0
 `;

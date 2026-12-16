@@ -130,6 +130,10 @@ describe("run-ios-flows.sh", () => {
       `maestro --device ${BOOTED} engine-check light`,
       `maestro --device ${BOOTED} sign-in light`,
     ]);
+    expect(flowCalls(runIos({ flowSet: "tablet" }).calls)).toEqual([
+      `maestro --device ${BOOTED} tablet-sidebar light`,
+      `maestro --device ${BOOTED} tablet-wide-pages light`,
+    ]);
     expect(flowCalls(runIos({ flowSet: "mortgage,budget" }).calls)).toEqual([
       `maestro --device ${BOOTED} mortgage light`,
       `maestro --device ${BOOTED} budget light`,

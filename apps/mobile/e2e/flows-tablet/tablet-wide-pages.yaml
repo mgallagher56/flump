@@ -1,0 +1,92 @@
+# Tablet plan, piece 4: the wide pages on a tablet turned sideways. With the sidebar beside it the
+# page is 840 points or more (an iPad Pro sideways leaves about 1,111), so Accounts puts its groups two
+# across, Settings shows its list beside the picked page, the calculators sit two across and a
+# calculator's inputs sit beside its outcome. Turning back upright stacks them again. Run with the
+# "tablet" flow set on an iPad Pro or a large Android tablet, never on a phone; no retries.
+appId: app.flump.mobile
+---
+- setOrientation: LANDSCAPE_LEFT
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "sidebar"
+    timeout: 15000
+- takeScreenshot: tablet-wide-home-${THEME}
+# Accounts: what you own and what you owe side by side.
+- tapOn:
+    id: "sidebar-row-accounts"
+- extendedWaitUntil:
+    visible:
+      id: "accounts-hero"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "accounts-own"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "accounts-owe"
+    rightOf:
+      id: "accounts-own"
+- takeScreenshot: tablet-wide-accounts-${THEME}
+# Settings: the list beside Profile, then beside Security once that row is picked.
+- tapOn:
+    id: "sidebar-row-settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-list-detail"
+    timeout: 15000
+- assertVisible:
+    id: "settings-pane-profile"
+    rightOf:
+      id: "settings-pages"
+- tapOn:
+    id: "settings-row-security"
+- extendedWaitUntil:
+    visible:
+      id: "settings-pane-security"
+    timeout: 10000
+- takeScreenshot: tablet-wide-settings-${THEME}
+# Calculators two across, and a calculator's inputs beside its outcome.
+- tapOn:
+    id: "sidebar-row-tools"
+- extendedWaitUntil:
+    visible:
+      id: "calculators"
+    timeout: 15000
+- assertVisible:
+    id: "tool-list-0-percent-balance-transfer-payoff-calculator"
+    rightOf:
+      id: "tool-list-uk-debt-snowball-vs-avalanche-calculator"
+- takeScreenshot: tablet-wide-calculators-${THEME}
+- tapOn:
+    id: "tool-list-0-percent-balance-transfer-payoff-calculator"
+- extendedWaitUntil:
+    visible:
+      id: "calculator-tool-results"
+    timeout: 15000
+- assertVisible:
+    id: "calculator-tool-results"
+    rightOf:
+      id: "calculator-tool-controls"
+- takeScreenshot: tablet-wide-calculator-${THEME}
+# Upright again the page is under 840: the calculator stacks, nothing beside its inputs.
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    notVisible:
+      id: "calculator-tool-results"
+      rightOf:
+        id: "calculator-tool-controls"
+    timeout: 10000
+- assertVisible:
+    id: "calculator-tool-results"
+    below:
+      id: "calculator-tool-controls"
+- assertVisible:
+    id: "sidebar"
+- takeScreenshot: tablet-upright-calculator-${THEME}
