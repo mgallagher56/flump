@@ -1,8 +1,11 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** A grid's gap: the density gap (16, the default) or 12, as web's goal list (`gap: 3`). */
-export type PageGridGap = "density.gap" | "3";
+/**
+ * A grid's gap: the density gap (16, the default), 12 as web's goal list (`gap: 3`), or 32 as web's
+ * Accounts groups (`groupsGrid`, 32 from `md`).
+ */
+export type PageGridGap = "density.gap" | "3" | "8";
 
 /**
  * Web's page grids (`widgetGrid`, `ToolsGrid`) on a wide page: rows of equal cells with the density
