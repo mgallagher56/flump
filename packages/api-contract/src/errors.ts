@@ -34,8 +34,18 @@ export const ERROR_CODES = [
   "receipt_too_large",
   "receipt_allowance_full",
   "receipt_upload_moved",
+  "plus_required",
+  "plan_limit_reached",
+  "already_plus",
+  "billing_unavailable",
+  "no_billing_customer",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** Free-plan usage limits enforced when Flump Plus is active for the caller. */
+export const PLAN_LIMIT_KINDS = ["invoices_per_month", "receipts_per_tax_year"] as const;
+export const PlanLimitKind = z.enum(PLAN_LIMIT_KINDS);
+export type PlanLimitKind = z.infer<typeof PlanLimitKind>;
 
 /** One request validation problem: where (dotted path, no values) and why. */
 export const ErrorIssue = z.strictObject({
@@ -70,6 +80,8 @@ export const ErrorResponse = z.strictObject({
    * ref and a change code. Never a value or a title.
    */
   conflicts: z.array(ErrorConflict).optional(),
+  /** Present only for `plan_limit_reached`: which free-plan allowance was reached. */
+  limit: PlanLimitKind.optional(),
   requestId: z.string(),
 });
 export type ErrorResponse = z.infer<typeof ErrorResponse>;

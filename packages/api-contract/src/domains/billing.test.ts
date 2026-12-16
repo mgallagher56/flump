@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vite-plus/test";
+import { findRoute } from "../manifest.js";
+import { checkAgainst } from "../validate.js";
+import {
+  BillingSessionUrlResponse,
+  CreateCheckoutRequest,
+  CreatePortalRequest,
+  EntitlementsResponse,
+  StripeWebhookResponse,
+} from "./billing.js";
+
+describe("billing contract schemas", () => {
+  it("validates GET /me/entitlements responses strictly", () => {
+    expect(checkAgainst(EntitlementsResponse, { plus: false, until: null, source: null }).ok).toBe(
+      true,
+    );
+    expect(
+      checkAgainst(EntitlementsResponse, {
+        plus: true,
+        until: "2027-01-16T00:00:00.000Z",
+        source: "stripe",
+      }).ok,
+    ).toBe(true);
+    expect(
+      checkAgainst(EntitlementsResponse, {
+        plus: true,
+        until: null,
+        source: "manual",
+      }).ok,
+    ).toBe(true);
+    expect(
+      checkAgainst(EntitlementsResponse, {
+        plus: true,
+        until: null,
+        source: "other",
+      }).ok,
+    ).toBe(false);
+    expect(
+      checkAgainst(EntitlementsResponse, {
+        plus: true,
+        until: null,
+        source: null,
+        extra: 1,
+      }).ok,
+    ).toBe(false);
+  });
+
+  it("validates checkout and portal request and response shapes", () => {
+    for (const plan of ["monthly", "annual", "lifetime"] as const) {
+      expect(checkAgainst(CreateCheckoutRequest, { plan }).ok).toBe(true);
+    }
+    expect(checkAgainst(CreateCheckoutRequest, { plan: "manual" }).ok).toBe(false);
+    expect(checkAgainst(CreateCheckoutRequest, { plan: "monthly", extra: true }).ok).toBe(false);
+    expect(checkAgainst(CreatePortalRequest, {}).ok).toBe(true);
+    expect(checkAgainst(CreatePortalRequest, { extra: 1 }).ok).toBe(false);
+    expect(
+      checkAgainst(BillingSessionUrlResponse, { url: "https://checkout.stripe.com/pay/session-1" })
+        .ok,
+    ).toBe(true);
+    expect(checkAgainst(BillingSessionUrlResponse, { url: "not-a-url" }).ok).toBe(false);
+    expect(checkAgainst(StripeWebhookResponse, { received: true }).ok).toBe(true);
+    expect(checkAgainst(StripeWebhookResponse, { received: false }).ok).toBe(false);
+  });
+
+  it("keeps GET /me/entitlements unflagged and gates checkout and portal behind plus", () => {
+    expect(findRoute("GET", "me/entitlements")?.feature).toBeUndefined();
+    expect(findRoute("POST", "billing/checkout")?.feature).toBe("plus");
+    expect(findRoute("POST", "billing/portal")?.feature).toBe("plus");
+    expect(findRoute("POST", "webhooks/stripe")?.auth).toBe("public");
+  });
+});

@@ -179,7 +179,10 @@ describe("the export's feedbackReports section", () => {
     const sections = Object.fromEntries(
       Object.keys(AccountExportDocument.shape)
         .filter((k) => !["schemaVersion", "exportedAt", "userId", "notes"].includes(k))
-        .map((k) => [k, k === "profile" || k === "retirementPlan" ? null : []]),
+        .map((k) => [
+          k,
+          k === "profile" || k === "retirementPlan" || k === "billingCustomer" ? null : [],
+        ]),
     );
     const { feedbackReports: _dropped, ...older } = sections;
     const doc = AccountExportDocument.parse({
