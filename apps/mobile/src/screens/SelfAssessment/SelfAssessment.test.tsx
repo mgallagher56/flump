@@ -124,7 +124,7 @@ async function selfAssessment(
   };
 }
 
-/** "row" where the tax workings' two cards are side by side (a wide page), else stacked. */
+/** "row" where the tax workings' two cards would sit side by side, else stacked. */
 const flow = () => viewStyle(screen.getByTestId("tax-workings").props.style).flexDirection;
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
@@ -185,7 +185,14 @@ describe("SelfAssessment", () => {
           "Bill due, 31 Jan 2028, This year's bill and a first payment on account",
         ),
       ).toBeOnTheScreen();
-      await user().press(screen.getByTestId("self-assessment-workings-toggle"));
+      // Closed until asked for: the page's first view keeps to the bill and its sources.
+      expect(screen.queryByTestId("tax-workings")).toBeNull();
+      await user().press(screen.getByRole("button", { name: "How the estimate is worked out" }));
+      expect(
+        within(screen.getByTestId("self-assessment-workings-sheet")).getByRole("header", {
+          name: "How the estimate is worked out",
+        }),
+      ).toBeOnTheScreen();
       expect(
         screen.getByLabelText(
           "Due 31 January 2028, £4,068, This year's bill plus the first payment towards next year",
@@ -903,46 +910,33 @@ describe("SelfAssessment", () => {
       expect(pageContentSide()).toBe(88);
     });
 
-    it("from 840 Your figures sit beside the workings, as web's two fifths and three; the drawer stays open across 840", async () => {
+    it("the workings sheet keeps one column at any width, as web's dialog, and stays open as the tablet turns", async () => {
       await selfAssessment(fakeApi(routesFor()));
       expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
-      await user().press(screen.getByTestId("self-assessment-workings-toggle"));
-      await layOutScreen("self-assessment", 839);
+      await user().press(screen.getByTestId("self-assessment-workings-open"));
+      await layOutScreen("self-assessment", 1376);
       expect(flow()).toBeUndefined();
-      await layOutScreen("self-assessment", 840);
-      expect(flow()).toBe("row");
-      expect(
-        within(screen.getByTestId("tax-workings-figures")).getByTestId("tax-workings-salary"),
-      ).toBeOnTheScreen();
-      expect(
-        within(screen.getByTestId("tax-workings-lines")).getByRole("header", {
-          name: "Workings for 2026/27",
-        }),
-      ).toBeOnTheScreen();
-      // The payment dates follow, full width, as web's payments on account card.
-      expect(
-        within(screen.getByTestId("tax-workings")).queryByLabelText(
-          "Due 31 July 2028, £1,356, Second payment on account",
-        ),
-      ).toBeNull();
+      // The payment dates follow the workings in the sheet, one under the other.
       expect(
         screen.getByLabelText("Due 31 July 2028, £1,356, Second payment on account"),
       ).toBeOnTheScreen();
-      // Its two dates side by side, as web's deadlines from sm.
-      expect(viewStyle(screen.getByTestId("payment-dates-deadlines").props.style).flexWrap).toBe(
-        "wrap",
-      );
-      expect(viewStyle(screen.getByTestId("payment-dates-july").props.style).width).toBe("50%");
-      await layOutScreen("self-assessment", 839);
-      expect(flow()).toBeUndefined();
       expect(
         viewStyle(screen.getByTestId("payment-dates-deadlines").props.style).flexWrap,
       ).toBeUndefined();
-      expect(
-        screen.getByTestId("self-assessment-workings-toggle").props.accessibilityState,
-      ).toMatchObject({
-        expanded: true,
-      });
+      await layOutScreen("self-assessment", 839);
+      expect(screen.getByTestId("self-assessment-workings-sheet")).toBeOnTheScreen();
+    });
+
+    it("Close shuts the workings sheet, and editing pay closes it before the Pay tab opens", async () => {
+      const { onOpenPay } = await selfAssessment(fakeApi(routesFor()));
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      await user().press(screen.getByTestId("self-assessment-workings-open"));
+      await user().press(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId("self-assessment-workings-sheet")).toBeNull();
+      await user().press(screen.getByTestId("self-assessment-workings-open"));
+      await user().press(screen.getByTestId("tax-workings-edit-salary"));
+      expect(screen.queryByTestId("self-assessment-workings-sheet")).toBeNull();
+      expect(onOpenPay).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -9,7 +9,7 @@ import type { SelfAssessmentSourceRow, TaxSource } from "@flump/finance-engine/s
 import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
@@ -477,21 +477,18 @@ function Ready({
       {/* One quiet notice per surface: a refused year shows only its refusal line. */}
       {refusalNotice ? null : <TaxRatesStatusBanner rates={ratesContextForYear(taxYear, rates)} />}
       {summary}
+      {/* Opens in a sheet, as web's dialog, so the page's first view keeps to the bill and its
+          sources (owner request, 16 Dec 2026). */}
       {hasNonPayeIncome ? (
-        <CollapsibleDrawer
-          label={WORKINGS.drawer}
-          openLabel={WORKINGS.drawer}
+        <WorkingsSheet
+          taxYear={taxYear}
+          workings={page.workings}
+          shareLines={page.shareLines}
+          savedSalary={facts.annualSalary ?? null}
+          payments={page.payments}
+          onEditSalary={onOpenPay}
           testID="self-assessment-workings"
-        >
-          <TaxWorkings
-            taxYear={taxYear}
-            workings={page.workings}
-            shareLines={page.shareLines}
-            savedSalary={facts.annualSalary ?? null}
-            onEditSalary={onOpenPay}
-          />
-          {page.payments ? <PaymentDates payments={page.payments} /> : null}
-        </CollapsibleDrawer>
+        />
       ) : null}
       {page.sources.length > 0 ? (
         <View style={styles.section} testID="self-assessment-sources">
@@ -740,6 +737,76 @@ function AddMenu({
           />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * "How the estimate is worked out" as a button that opens a sheet, as web's dialog: the saved
+ * salary, the workings and the payment dates, one column (a sheet is narrower than a wide page).
+ * Editing pay closes the sheet first, so the Pay tab opens on top of the page, not under a sheet.
+ */
+function WorkingsSheet({
+  taxYear,
+  workings,
+  shareLines,
+  savedSalary,
+  payments,
+  onEditSalary,
+  testID,
+}: {
+  taxYear: string;
+  workings: ComponentProps<typeof TaxWorkings>["workings"];
+  shareLines: ComponentProps<typeof TaxWorkings>["shareLines"];
+  savedSalary: number | null;
+  payments: ComponentProps<typeof PaymentDates>["payments"] | null;
+  onEditSalary: () => void;
+  testID: string;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const reduceMotion = useReduceMotion();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.workingsTrigger}>
+      <Button
+        label={WORKINGS.title}
+        variant="outline"
+        size="sm"
+        testID={`${testID}-open`}
+        onPress={() => setOpen(true)}
+      />
+      <SheetModal
+        visible={open}
+        animationType={reduceMotion ? "none" : "slide"}
+        presentationStyle="pageSheet"
+        onRequestClose={() => setOpen(false)}
+      >
+        <Screen testID={`${testID}-sheet`} sheet>
+          <View style={styles.workingsSheet}>
+            <Text accessibilityRole="header" textStyle="heading.md">
+              {WORKINGS.title}
+            </Text>
+            <TaxWorkings
+              taxYear={taxYear}
+              workings={workings}
+              shareLines={shareLines}
+              savedSalary={savedSalary}
+              onEditSalary={() => {
+                setOpen(false);
+                onEditSalary();
+              }}
+            />
+            {payments ? <PaymentDates payments={payments} /> : null}
+            <Button
+              label={WORKINGS.close}
+              variant="ghost"
+              testID={`${testID}-close`}
+              onPress={() => setOpen(false)}
+            />
+          </View>
+        </Screen>
+      </SheetModal>
     </View>
   );
 }
