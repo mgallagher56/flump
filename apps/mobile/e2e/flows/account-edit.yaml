@@ -19,6 +19,7 @@ appId: app.flump.mobile
       id: "more-row-accounts"
     direction: DOWN
     centerElement: true
+    speed: 10
 - tapOn:
     id: "more-row-accounts"
 - extendedWaitUntil:
@@ -31,6 +32,7 @@ appId: app.flump.mobile
       text: "Current account.*"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     text: "Current account.*"

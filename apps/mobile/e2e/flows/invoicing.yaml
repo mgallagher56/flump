@@ -23,6 +23,7 @@ appId: app.flump.mobile
       id: "more-row-invoicing"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "more-row-invoicing"
@@ -67,6 +68,7 @@ appId: app.flump.mobile
       id: "work-log-list-select-.*"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "work-log-list-select-.*"

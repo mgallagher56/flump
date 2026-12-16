@@ -87,6 +87,7 @@ appId: app.flump.mobile
       id: "mortgage-estimates-stamp-duty-inputs-propertyPriceGbp"
     direction: DOWN
     centerElement: true
+    speed: 10
     timeout: 15000
 - tapOn:
     id: "mortgage-estimates-stamp-duty-inputs-propertyPriceGbp"

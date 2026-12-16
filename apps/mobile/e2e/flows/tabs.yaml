@@ -46,6 +46,7 @@ appId: app.flump.mobile
       id: "more-row-accounts"
     direction: DOWN
     centerElement: true
+    speed: 10
 - tapOn:
     id: "more-row-accounts"
 # Accounts is the app's own list since S6.
@@ -81,7 +82,15 @@ appId: app.flump.mobile
     timeout: 10000
 - takeScreenshot: tab-more-${THEME}
 # Pension is the app's own since S12, and no More page is still "coming soon" for long (Connect AI
-# is being built), so the More page opened is Pension's own screen.
+# is being built), so the More page opened is Pension's own screen. More keeps its place from the
+# Accounts step above, scrolled down past Pension's row, which iOS still counts as on screen under
+# the header: scrolled back to it, centred, so the tap reaches the row (16 December 2026).
+- scrollUntilVisible:
+    element:
+      id: "more-row-pension"
+    direction: UP
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "more-row-pension"
 - extendedWaitUntil:
