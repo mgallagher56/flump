@@ -1,3 +1,4 @@
+import { MAX_ACCOUNT_CHANGE_MONTHS } from "@flump/api-contract";
 import type {
   ChangeAction,
   ChangeConfirmation,
@@ -27,11 +28,32 @@ export const MAX_IMPORT_ROWS = 5000;
  * re-signs every month) committed in 1.7 to 2.0 s and undid in 1.3 to 1.6 s, 100 deletes in 1.2
  * to 1.7 s and 0.9 to 1.2 s, and 150 type changes took up to 2.9 s. Longer histories take longer:
  * at 600 months 100 type changes took up to 4.6 s, near the 5 s lock_timeout, and at the 6,000 a
- * delete's undo keeps (ACCOUNT_UNDO_LIMITS) 23 to 32 s. Production is unmeasured.
+ * delete's undo keeps (ACCOUNT_UNDO_LIMITS) 23 to 32 s, so MAX_ACCOUNT_CHANGE_MONTHS bounds those.
+ * Production is unmeasured.
  */
 export const MAX_ACCOUNT_CHANGES = 100;
 /** The refusal of more account changes, in the "At most N" form the MCP adapter maps to LIMIT_EXCEEDED. */
 export const ACCOUNT_CHANGES_CAP = `At most ${MAX_ACCOUNT_CHANGES} account edits and deletes per import`;
+/**
+ * The months of balance history the account changes of one change set may carry, counted once an
+ * account (owner, 16 Dec 2026). Only the changes whose work grows with the account's months count:
+ * a delete (its undo keeps every month and puts each back) and an edit that changes the type (it
+ * reads every month, re-signs them, and its undo puts each back). Other edits read no month.
+ * Checked at staging and again at commit, before anything is written, like MAX_ACCOUNT_CHANGES.
+ * Set at the level MAX_ACCOUNT_CHANGES was measured at, 100 accounts of 120 months, so the cost no
+ * longer grows with longer histories. Measured on local Postgres 16 only (CHANGE_SET_BENCH=1,
+ * imports-changes-scale.integration.spec.ts, three runs, on a machine where the 100 x 120 case
+ * of MAX_ACCOUNT_CHANGES ran 1.1 to 1.3 s), with the rest of the 5,000 as balance adds: at the
+ * bound, 100 type changes of 120 months committed in 1.2 to 1.4 s, 20 of 600 in 0.8 to 0.9 s and
+ * 2 of 6,000 in 0.7 s; deletes in 1.0 to 1.1 s, 0.6 s and 0.5 s. The undos were quicker. So the
+ * worst case left is the most accounts, which MAX_ACCOUNT_CHANGES bounds. The figure lives in the
+ * api contract, so the account handler (finance) reads the same one.
+ */
+export { MAX_ACCOUNT_CHANGE_MONTHS };
+/** The refusal of account changes over MAX_ACCOUNT_CHANGE_MONTHS; the MCP adapter maps it to LIMIT_EXCEEDED. */
+export const ACCOUNT_CHANGE_MONTHS_CAP =
+  `These account changes cover more than ${MAX_ACCOUNT_CHANGE_MONTHS.toLocaleString("en-GB")} ` +
+  "months of balance history. Split them into smaller change sets";
 export const MAX_IMPORT_ACCOUNTS = 200;
 export const MAX_OPEN_BATCHES = 3;
 export const IMPORT_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;

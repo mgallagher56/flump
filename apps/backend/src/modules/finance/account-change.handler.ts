@@ -6,6 +6,7 @@ import {
   etagFor,
   IsoDate,
   IsoDateTime,
+  MAX_ACCOUNT_CHANGE_MONTHS,
   MORTGAGE_REPAYMENT_TYPES,
   STUDENT_LOAN_PLANS,
   UpdateAccountChangeRequest,
@@ -194,7 +195,10 @@ const ResignUndo = z.strictObject({
         version: z.string().min(1).max(64),
       }),
     )
-    .max(6000),
+    // Every month of the account at most: a change set's type changes carry no more than
+    // MAX_ACCOUNT_CHANGE_MONTHS together, checked at staging and at commit. A snapshot over the
+    // limit would drop the re-sign and its undo would put no month back exactly.
+    .max(MAX_ACCOUNT_CHANGE_MONTHS),
 });
 type ResignUndo = z.infer<typeof ResignUndo>;
 
@@ -257,6 +261,9 @@ interface DetailState {
   updatedAt: Date;
 }
 
+/** No month-end values read: an edit that keeps the type moves none of them. */
+const NO_STATES: ReadonlyMap<number, DetailState> = new Map();
+
 /** An account's month-end values as stored, by id. */
 async function detailStates(
   em: EntityManager,
@@ -285,8 +292,8 @@ async function detailStates(
  * re-signs the account's history (resignHistoryForType), which moves each changed value's version.
  */
 function movedDetails(
-  before: Map<number, DetailState>,
-  after: Map<number, DetailState>,
+  before: ReadonlyMap<number, DetailState>,
+  after: ReadonlyMap<number, DetailState>,
 ): Array<MovedRecord> {
   const moved: Array<MovedRecord> = [];
   for (const [id, from] of before) {
@@ -609,10 +616,13 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
     if (locked && bankOwnedChange(locked, fields)) {
       throw bankOwnedConflict();
     }
-    const statesBefore = await detailStates(em, userId, id);
+    // Only a type change moves the month-end values (resignHistoryForType; the agent's edit sends
+    // no balance): any other edit reads none of them, so its cost does not grow with the history.
+    const retypes = fields.type !== undefined && fields.type !== locked?.type;
+    const statesBefore = retypes ? await detailStates(em, userId, id) : NO_STATES;
     const plansBefore = await storedProfilePlans(em, userId);
     const saved = await updateAccountIn(em, userId, id, fields, expected);
-    const statesAfter = await detailStates(em, userId, id);
+    const statesAfter = retypes ? await detailStates(em, userId, id) : NO_STATES;
     const plansAfter = await storedProfilePlans(em, userId);
     // A Student Loan edit gives the profile its plan when it had none (PP-7): the undo takes it out.
     const wrotePlan =
@@ -708,7 +718,11 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
     if (legacyPromo !== undefined) {
       delete fields.promoZeroPercentUntil;
     }
-    const statesBefore = await detailStates(em, userId, id);
+    // As at the edit: only an undo that writes a type back, or puts re-signed months back, moves
+    // a month-end value, so only that one reads them.
+    const touchesMonths =
+      resign !== undefined || (fields.type !== undefined && fields.type !== locked?.type);
+    const statesBefore = touchesMonths ? await detailStates(em, userId, id) : NO_STATES;
     const saved = await updateAccountIn(em, userId, id, fields, expected);
     if (legacyPromo !== undefined) {
       await em.query(
@@ -773,7 +787,9 @@ export const accountHandler: ChangeHandler<never, Edit, AccountSnapshot> = {
         [userId, profilePlans.before, profilePlans.after],
       );
     }
-    const moved = movedDetails(statesBefore, await detailStates(em, userId, id));
+    const moved = touchesMonths
+      ? movedDetails(statesBefore, await detailStates(em, userId, id))
+      : [];
     return { updatedAt: saved.updatedAt, moved };
   },
 

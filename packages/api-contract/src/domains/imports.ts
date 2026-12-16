@@ -44,9 +44,21 @@ import { SnapshotMonth } from "./snapshots.js";
  * that: with 50 years of months (600), 100 type changes took 3.3 to 4.6 s to commit and 3.4 to
  * 4.4 s to undo; at the most a delete's undo keeps (6,000 months an account, ACCOUNT_UNDO_LIMITS),
  * 100 type changes took 23 to 26 s to commit and 29 to 32 s to undo, and 100 deletes 7 to 8 s
- * and 22 to 30 s, every account locked throughout. Production has not been measured.
+ * and 22 to 30 s, every account locked throughout. So the type changes and deletes of one
+ * change set have a second bound (owner, 16 Dec 2026): together they may cover at most 12,000
+ * months of history, each account counted once (MAX_ACCOUNT_CHANGE_MONTHS below),
+ * refused at staging and again at commit. Other account edits no longer read any month, so they
+ * do not count. At the bound, on a faster machine than the figures above (three runs), 100 type
+ * changes of 120 months committed in 1.2 to 1.4 s, 20 of 600 months in 0.8 to 0.9 s and 2 of
+ * 6,000 in 0.7 s, and the deletes in 1.0 to 1.1 s, 0.6 s and 0.5 s. Production has not been
+ * measured.
  */
 export const MAX_IMPORT_ROWS = 5000;
+/**
+ * The months of balance history the account type changes and deletes of one change set may cover
+ * together, each account counted once (see above; checked in apps/backend imports.service.ts).
+ */
+export const MAX_ACCOUNT_CHANGE_MONTHS = 12_000;
 /** Accounts one import batch may hold across all its chunks. */
 export const MAX_IMPORT_ACCOUNTS = 200;
 

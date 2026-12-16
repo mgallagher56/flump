@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { WRITE_STAGE_SCOPE } from "../auth/scopes.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { FlumpToolError } from "../errors.js";
-import { MAX_ACCOUNT_CHANGES, MAX_IMPORT_ROWS } from "../tools/write/common.js";
+import {
+  MAX_ACCOUNT_CHANGE_MONTHS,
+  MAX_ACCOUNT_CHANGES,
+  MAX_IMPORT_ROWS,
+} from "../tools/write/common.js";
 import type {
   McpImportBatch,
   McpImportProvider,
@@ -44,6 +48,8 @@ export type FakeImports = McpImportProvider & {
   batches: Map<string, FakeBatch>;
   /** Test hook: mark a batch committed, as the web review would. */
   commit(batchId: string): void;
+  /** Test hook: the months of balance history of an account, by the id a change names. */
+  accountMonths: Map<string, number>;
 };
 
 /**
@@ -57,6 +63,25 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
   const calls = new Map<string, Array<number>>();
   const staged: FakeImports["staged"] = [];
   const stagedChanges: FakeImports["stagedChanges"] = [];
+  const accountMonths: FakeImports["accountMonths"] = new Map();
+
+  /**
+   * The months the backend's bound counts: those of each account the set deletes or changes the
+   * type of, once an account. The fake has no stored type, so any type sent counts.
+   */
+  const monthsCovered = (changes: Iterable<McpStagedChange>) => {
+    const ids = new Set<string>();
+    for (const c of changes) {
+      if (
+        c.kind === "account" &&
+        c.id !== undefined &&
+        (c.action === "delete" || (c.action === "edit" && c.fields?.type !== undefined))
+      ) {
+        ids.add(c.id);
+      }
+    }
+    return [...ids].reduce((sum, id) => sum + (accountMonths.get(id) ?? 0), 0);
+  };
 
   const requireScope = (token: VerifiedToken) => {
     if (!token.scopes.includes(WRITE_STAGE_SCOPE)) {
@@ -203,6 +228,7 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
     staged,
     stagedChanges,
     batches,
+    accountMonths,
     commit(batchId) {
       const b = batches.get(batchId);
       if (!b) {
@@ -293,6 +319,12 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
         throw new FlumpToolError(
           "LIMIT_EXCEEDED",
           `At most ${MAX_ACCOUNT_CHANGES} account edits and deletes per import.`,
+        );
+      }
+      if (monthsCovered(changes.values()) > MAX_ACCOUNT_CHANGE_MONTHS) {
+        throw new FlumpToolError(
+          "LIMIT_EXCEEDED",
+          `These account changes cover more than ${MAX_ACCOUNT_CHANGE_MONTHS.toLocaleString("en-GB")} months of balance history. Split them into smaller change sets.`,
         );
       }
       batch.changes = changes;

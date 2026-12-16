@@ -16,7 +16,13 @@ import { must } from "../../testing/must";
 import { accountHandler } from "../finance/account-change.handler";
 import { balanceHandler } from "../snapshots/balance-change.handler";
 import { londonDate, londonYearMonth, monthKey } from "../snapshots/london-date";
-import { ImportsService, MAX_ACCOUNT_CHANGES, MAX_IMPORT_ROWS } from "./imports.service";
+import {
+  ACCOUNT_CHANGE_MONTHS_CAP,
+  ImportsService,
+  MAX_ACCOUNT_CHANGE_MONTHS,
+  MAX_ACCOUNT_CHANGES,
+  MAX_IMPORT_ROWS,
+} from "./imports.service";
 import type { StageChangesInput } from "./imports.types";
 
 // Agent change sets PR G: staging, review, commit and undo of account, month-end balance and
@@ -144,6 +150,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
          FROM account_details WHERE account_id = $1 ORDER BY year, month`,
         [accountId],
       );
+
+    /** How many of an account's month-end values are negative. */
+    const negative = async (accountId: string) =>
+      (await details(accountId)).filter((row) => row.value < 0).length;
 
     /** An account's months as [month, value] pairs, oldest first. */
     const values = async (accountId: string) =>
@@ -1789,6 +1799,104 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(reverted.revert).toEqual({ restored: 100, removed: 1, kept: 0 });
         expect(await after()).toEqual([{ left: 101, edited: 0 }]);
         expect(await details(must(accounts[100], "last account").id)).toEqual([]);
+      },
+    );
+
+    it(
+      "bounds the months of history the set's type changes and deletes carry, at staging and at commit",
+      { timeout: 60_000 },
+      async () => {
+        expect(MAX_ACCOUNT_CHANGE_MONTHS).toBe(12_000);
+        const now = new Date();
+        /** An account of `months` positive month-end values from January 1990 on. */
+        const withMonths = async (name: string, months: number) => {
+          const row = await insertAccount(OWNER_ID, { name });
+          await ds.query(
+            `INSERT INTO account_details (account_id, user_id, year, month, value, as_of_date, source)
+             SELECT $1, $2::varchar, 1990 + n / 12, 1 + n % 12, 500,
+                    make_date(1990 + n / 12, 1 + n % 12, 1), 'manual'
+               FROM generate_series(0, $3::int - 1) AS n`,
+            [row.id, OWNER_ID, months],
+          );
+          return must(await account(row.id), "account");
+        };
+        const a = await withMonths("A", 6000);
+        const b = await withMonths("B", 6000);
+        const c = await withMonths("C", 1);
+        const d = await withMonths("D", 6000);
+        const typeA = edit("ta", a, { type: "Loan" });
+        const typeB = edit("tb", b, { type: "Loan" });
+        // An interest rate edit reads no month, so D's 6,000 do not count.
+        const rateD = edit("rd", d, { interestRate: 3 });
+        const deleteC: StagedRow = {
+          ref: "dc",
+          kind: "account",
+          action: "delete",
+          targetId: c.id,
+          version: etagFor(c.updatedAt),
+        };
+        const batches = async (): Promise<Array<{ status: string; rows: number }>> =>
+          ds.query(
+            `SELECT status, jsonb_array_length(payload->'changes') AS rows
+               FROM import_batches WHERE user_id = $1`,
+            [OWNER_ID],
+          );
+
+        // 6,000 + 6,000 + 1 = 12,001 months in one call: refused whole, nothing created.
+        const over = await caught(
+          stage("months-over", [typeA, typeB, rateD, deleteC], now),
+          BadRequestException,
+        );
+        expect(over.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
+        expect(over.message).toBe(
+          "These account changes cover more than 12,000 months of balance history. Split them into smaller change sets",
+        );
+        expect(await batches()).toEqual([]);
+
+        // 6,000 + 6,000 = 12,000, at the bound, with the cheap edit: staged.
+        const first = await stage("months-first", [typeA, typeB, rateD], now);
+        expect(first.changeErrors).toEqual([]);
+        expect(first.rows).toBe(3);
+
+        // The delete of C's one month in a later chunk passes the bound: refused, and the change
+        // set keeps its three rows.
+        const later = await caught(
+          svc.stageChanges(
+            OWNER_ID,
+            { batchId: first.batchId, idempotencyKey: "months-later", changes: [deleteC] },
+            now,
+          ),
+          BadRequestException,
+        );
+        expect(later.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
+        expect(await batches()).toEqual([{ status: "staged", rows: 3 }]);
+
+        // A month recorded on A since staging puts the set at 12,001: the commit refuses it with
+        // the same message before anything is saved.
+        await insertDetail(OWNER_ID, a.id, 2600, 1, 500);
+        const late = await caught(
+          svc.commit(OWNER_ID, first.batchId, { rows: ["ta", "tb", "rd"] }, now),
+          BadRequestException,
+        );
+        expect(late.message).toBe(ACCOUNT_CHANGE_MONTHS_CAP);
+        expect(await batches()).toEqual([{ status: "staged", rows: 3 }]);
+        expect(must(await account(a.id)).type).toBe("Saving");
+        expect(must(await account(b.id)).type).toBe("Saving");
+        expect(must(await account(d.id)).interestRate).toBeNull();
+        expect(await negative(b.id)).toBe(0);
+
+        // Only the ticked changes count: B's 6,000 and D's cheap edit commit, A untouched.
+        await svc.commit(OWNER_ID, first.batchId, { rows: ["tb", "rd"] }, now);
+        expect(must(await account(b.id)).type).toBe("Loan");
+        expect(await negative(b.id)).toBe(6000);
+        expect(must(await account(d.id)).interestRate).toBe(3);
+        expect(must(await account(a.id)).type).toBe("Saving");
+
+        const reverted = await svc.revert(OWNER_ID, first.batchId, now);
+        expect(reverted.revert).toEqual({ restored: 2, removed: 0, kept: 0 });
+        expect(must(await account(b.id)).type).toBe("Saving");
+        expect(await negative(b.id)).toBe(0);
+        expect(must(await account(d.id)).interestRate).toBeNull();
       },
     );
 

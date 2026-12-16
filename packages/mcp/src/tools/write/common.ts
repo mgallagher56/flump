@@ -11,6 +11,12 @@ import type { McpImportBatch, McpImportProvider, McpServerContext } from "../../
 export const MAX_IMPORT_ROWS = 5000;
 /** Account edits and deletes in one change set: they save one at a time, so they have their own cap. */
 export const MAX_ACCOUNT_CHANGES = 100;
+/**
+ * The months of balance history the account type changes and deletes of one change set may cover
+ * together, each account counted once (the backend's MAX_ACCOUNT_CHANGE_MONTHS): their work grows
+ * with each account's months, so they have a second bound. Other account edits do not count.
+ */
+export const MAX_ACCOUNT_CHANGE_MONTHS = 12_000;
 export const MAX_IMPORT_ACCOUNTS = 200;
 
 /** The caller's own id for an account in the sheet. Never free text, so it is safe to echo. */
