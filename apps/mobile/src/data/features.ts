@@ -54,9 +54,14 @@ export interface FeaturesRead {
 }
 
 /**
- * The flags and whether the first read is still on its way (online, nothing held, no failure yet),
- * so the tab bar can wait for them as it waits for the profile: a closed tab never flashes in. A
- * failed first read stops the wait at once, and null then shows every area.
+ * The flags and whether the first read is still on its way (online, nothing held, no read has
+ * failed yet), so the tab bar can wait for them as it waits for the profile: a closed tab never
+ * flashes in. A failed read stops the wait for good, and null then shows every area.
+ *
+ * "No read has failed yet" is the query's `errorUpdatedAt` (kept across later reads), not its
+ * status: a later read of a query with no data puts it back to "pending" with no error and no
+ * failures, which looks exactly like the first read. Counting that as waiting made a page that
+ * waits on the flags unmount, mount again and read again, in a loop, whenever reads failed.
  */
 export function useFeaturesRead({ enabled = true }: { enabled?: boolean } = {}): FeaturesRead {
   const api = useApi();
@@ -67,6 +72,11 @@ export function useFeaturesRead({ enabled = true }: { enabled?: boolean } = {}):
   });
   return {
     features: query.data?.features ?? null,
-    waiting: enabled && query.data === undefined && !query.isError && query.failureCount === 0,
+    waiting:
+      enabled &&
+      query.data === undefined &&
+      query.errorUpdatedAt === 0 &&
+      !query.isError &&
+      query.failureCount === 0,
   };
 }

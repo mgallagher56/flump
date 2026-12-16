@@ -192,7 +192,7 @@ async function openApp(
       jest.advanceTimersByTime(0);
     });
   }
-  return { app, router };
+  return { app, router, api };
 }
 
 const tab = (name: string) => screen.getByRole("tab", { name });
@@ -536,6 +536,17 @@ describe("the signed-in routes", () => {
     expect(screen.queryByTestId("page-not-found")).toBeNull();
     await act(async () => flags.release());
     expect(await screen.findByTestId("page-not-found")).toBeOnTheScreen();
+  });
+
+  it("flump://page/<key> opens its page when the flags cannot be read, reading them a bounded number of times", async () => {
+    const { api } = await openApp("/page/pension", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => fail("not-found", 404),
+    });
+    expect(await screen.findByTestId("pension")).toBeOnTheScreen();
+    expect(screen.queryByTestId("page-not-found")).toBeNull();
+    // Each screen that reads the flags may ask once as it mounts; a wait that kept unmounting the
+    // page asked again and again (81 reads in 12 seconds on an iPad).
+    expect(api.calls.filter((call) => call.path === "/features").length).toBeLessThanOrEqual(4);
   });
 
   it("flump://page/retirement is the app's own Retirement plan, not a placeholder (S21)", async () => {
