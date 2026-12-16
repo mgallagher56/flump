@@ -4,6 +4,8 @@ import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { stringProp } from "../../testing/hostTree";
+import { styleOf } from "../../testing/pageLayout";
+import { layOutScreen } from "../../testing/pageWidth";
 import { refreshControl } from "../../testing/refresh";
 import { NetWorthHistory } from "./NetWorthHistory";
 import type { NetWorthHistoryWebLinks } from "./NetWorthHistory";
@@ -400,5 +402,25 @@ describe("NetWorthHistory", () => {
     });
     expect(api.request).toHaveBeenCalledTimes(8);
     expect(screen.getByTestId("history-hero")).toBeOnTheScreen();
+  });
+
+  it("on a tablet the page runs wide and the chart grows with its width, up to 200 points high", async () => {
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    expect(await screen.findByTestId("history-chart")).toBeOnTheScreen();
+    await layOutScreen("net-worth-history", 1376);
+    await act(async () => {
+      await fireEvent(screen.getByTestId("history-chart"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 1000, height: 120 } },
+      });
+    });
+    // A quarter of its width, at most 200.
+    expect(styleOf("history-chart").height).toBe(200);
+    await act(async () => {
+      await fireEvent(screen.getByTestId("history-chart"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 358, height: 200 } },
+      });
+    });
+    // A phone's width keeps the phone's 120.
+    expect(styleOf("history-chart").height).toBe(120);
   });
 });

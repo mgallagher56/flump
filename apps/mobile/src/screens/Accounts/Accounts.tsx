@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
+import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
@@ -24,6 +25,7 @@ import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotic
 import { usePageActions } from "../../navigation/pageActions";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useAmountsHidden, useHideAmountsHere } from "../../theme/hideAmounts";
+import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -91,7 +93,7 @@ export function Accounts({
   }
   return (
     <HideAmountsContext.Provider value={amounts}>
-      <Screen edges={TAB_EDGES} testID="accounts" onRefresh={refresh}>
+      <Screen edges={TAB_EDGES} column="wide" testID="accounts" onRefresh={refresh}>
         <Toast message={notice} testID="accounts-notice" />
         {kept ? <Toast key={kept.count} message={kept.message} testID="accounts-kept" /> : null}
         <Body
@@ -150,6 +152,7 @@ function Body({
   // balance's sign away, so it is left out while amounts are hidden.
   const hidden = useAmountsHidden();
   const waiting = useWaitingRows();
+  const { wide } = usePageLayout();
   if (state.status === "error") {
     // Never "No accounts yet", an empty list or £0; out of step never blames the connection.
     return (
@@ -265,56 +268,61 @@ function Body({
           onPress={onOpenCheckIn}
         />
       </View>
-      {own.length > 0 ? (
-        <AccountGroup
-          title={ACCOUNTS.ownTitle}
-          description={ACCOUNTS.ownDescription}
-          tile={GROUP_TILE.own}
-          total={
-            own.length > 1
-              ? {
-                  label: ACCOUNTS.ownTotal,
-                  value: list.totalOwn,
-                  working: list.workings.totalAssets,
-                }
-              : null
-          }
-          testID="accounts-own"
-        >
-          {own.map(row)}
-        </AccountGroup>
-      ) : null}
-      {owe.length > 0 ? (
-        <AccountGroup
-          title={ACCOUNTS.oweTitle}
-          description={ACCOUNTS.oweDescription}
-          tile={GROUP_TILE.owe}
-          total={
-            owe.length > 1
-              ? {
-                  label: ACCOUNTS.oweTotal,
-                  value: list.totalOwe,
-                  working: list.workings.totalLiabilities,
-                }
-              : null
-          }
-          footnote={list.countedStudentLoan ? studentLoanFootnote(true) : null}
-          testID="accounts-owe"
-        >
-          {owe.map(row)}
-        </AccountGroup>
-      ) : null}
-      {list.notCounted.length > 0 ? (
-        <AccountGroup
-          title={ACCOUNTS.notCountedTitle}
-          description={ACCOUNTS.notCountedDescription}
-          tile={GROUP_TILE.notCounted}
-          footnote={list.leftOutStudentLoan ? STUDENT_LOAN_FACTS : null}
-          testID="accounts-not-counted"
-        >
-          {list.notCounted.map(row)}
-        </AccountGroup>
-      ) : null}
+      {/* Web's groupsGrid: what you own and what you owe side by side on a wide page, so a name
+          sits near its figure, 32 apart; a lone last group keeps its column, as web's grid leaves
+          it. On a phone, one column with the page's own gap, as before. */}
+      <PageGrid gap={wide ? "8" : "density.gap"} oddLastSpans={false} testID="accounts-groups">
+        {own.length > 0 ? (
+          <AccountGroup
+            title={ACCOUNTS.ownTitle}
+            description={ACCOUNTS.ownDescription}
+            tile={GROUP_TILE.own}
+            total={
+              own.length > 1
+                ? {
+                    label: ACCOUNTS.ownTotal,
+                    value: list.totalOwn,
+                    working: list.workings.totalAssets,
+                  }
+                : null
+            }
+            testID="accounts-own"
+          >
+            {own.map(row)}
+          </AccountGroup>
+        ) : null}
+        {owe.length > 0 ? (
+          <AccountGroup
+            title={ACCOUNTS.oweTitle}
+            description={ACCOUNTS.oweDescription}
+            tile={GROUP_TILE.owe}
+            total={
+              owe.length > 1
+                ? {
+                    label: ACCOUNTS.oweTotal,
+                    value: list.totalOwe,
+                    working: list.workings.totalLiabilities,
+                  }
+                : null
+            }
+            footnote={list.countedStudentLoan ? studentLoanFootnote(true) : null}
+            testID="accounts-owe"
+          >
+            {owe.map(row)}
+          </AccountGroup>
+        ) : null}
+        {list.notCounted.length > 0 ? (
+          <AccountGroup
+            title={ACCOUNTS.notCountedTitle}
+            description={ACCOUNTS.notCountedDescription}
+            tile={GROUP_TILE.notCounted}
+            footnote={list.leftOutStudentLoan ? STUDENT_LOAN_FACTS : null}
+            testID="accounts-not-counted"
+          >
+            {list.notCounted.map(row)}
+          </AccountGroup>
+        ) : null}
+      </PageGrid>
     </>
   );
 }

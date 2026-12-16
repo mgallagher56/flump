@@ -7,6 +7,7 @@ import { household, NOW, routes } from "../../features/check-in/checkInTestData"
 import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
+import { layOutScreen } from "../../testing/pageWidth";
 import { refreshControl } from "../../testing/refresh";
 import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
 import { Accounts } from "./Accounts";
@@ -632,5 +633,24 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
     expect(screen.queryByRole("link", { name: "Add an estimate" })).toBeNull();
     expect(screen.queryByTestId("accounts-add-account")).toBeNull();
     jest.useRealTimers();
+  });
+
+  describe("on a tablet (tablet plan, piece 3)", () => {
+    it("from 840 what you own and owe sit side by side, as web's groups; not counted keeps one column", async () => {
+      await accounts(fakeApi(routes(personaHousehold(RENTER))));
+      expect(await screen.findByTestId("accounts-not-counted")).toBeOnTheScreen();
+      await layOutScreen("accounts", 839);
+      expect(screen.queryAllByTestId(/^accounts-groups-row-/)).toHaveLength(0);
+      await layOutScreen("accounts", 840);
+      expect(screen.getAllByTestId(/^accounts-groups-row-/)).toHaveLength(2);
+      const first = within(screen.getByTestId("accounts-groups-row-0"));
+      const second = within(screen.getByTestId("accounts-groups-row-1"));
+      expect(first.getByTestId("accounts-own")).toBeOnTheScreen();
+      expect(first.getByTestId("accounts-owe")).toBeOnTheScreen();
+      // A lone last group stays in its column (web's grid leaves it there): its row has one cell
+      // that is not the whole row.
+      expect(second.getByTestId("accounts-not-counted")).toBeOnTheScreen();
+      expect(second.queryByTestId("accounts-own")).toBeNull();
+    });
   });
 });

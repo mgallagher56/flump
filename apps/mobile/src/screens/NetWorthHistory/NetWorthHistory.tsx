@@ -94,7 +94,7 @@ export function NetWorthHistory({
     return <NotSetUp edges={EDGES} />;
   }
   return (
-    <Screen edges={EDGES} testID="net-worth-history" onRefresh={refresh}>
+    <Screen edges={EDGES} column="wide" testID="net-worth-history" onRefresh={refresh}>
       {/* Web's page header: the line under the title, in every state. */}
       <Text color="secondary" testID="history-description">
         {HISTORY.description}
@@ -269,6 +269,8 @@ function Loaded({
           title={HISTORY.chartTitle}
           summary={summary}
           endLabel={lastPoint ? pounds(lastPoint.netWorth) : undefined}
+          // Taller as the page widens (up to 200 on a wide page), as web's chart fills its column.
+          grow
           testID="history-chart"
         />
       ) : null}
