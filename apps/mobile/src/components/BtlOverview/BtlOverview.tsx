@@ -17,6 +17,13 @@ export interface BtlOverviewProps {
   properties: ReadonlyArray<BtlPropertyYield>;
   /** Opens Accounts, where each rental property is kept. */
   onManage: () => void;
+  /**
+   * With no rental property saved, adds it here instead (owner, 12 Dec 2026: an area adds its own
+   * accounts; Accounts is the shared data, not where an area sends people to add). Left out
+   * offline, or when the page cannot tell which property the mortgage is for: then "Edit on
+   * Accounts" stays.
+   */
+  onAddProperty?: () => void;
   /** Defaults to "btl-overview". */
   testID?: string;
 }
@@ -30,11 +37,17 @@ const hasYield = (
  * and web's prompt when any has no linked rent. Facts only: no yield is called good or poor, and
  * the yields come from the engine; this only puts them into words.
  */
-export function BtlOverview({ properties, onManage, testID = "btl-overview" }: BtlOverviewProps) {
+export function BtlOverview({
+  properties,
+  onManage,
+  onAddProperty,
+  testID = "btl-overview",
+}: BtlOverviewProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const count = properties.length;
   const anyWithoutRent = properties.some((property) => !hasYield(property));
+  const adds = count === 0 && onAddProperty !== undefined;
   return (
     <View style={styles.base} testID={testID}>
       <SectionHeader
@@ -43,14 +56,25 @@ export function BtlOverview({ properties, onManage, testID = "btl-overview" }: B
         tile={{ name: "building-2", tone: "teal" }}
         testID={`${testID}-header`}
       />
-      <Button
-        label={BTL_OVERVIEW.manage}
-        variant="outline"
-        size="sm"
-        style={styles.manage}
-        testID={`${testID}-manage`}
-        onPress={onManage}
-      />
+      {adds ? (
+        <Button
+          label={BTL_OVERVIEW.add}
+          variant="outline"
+          size="sm"
+          style={styles.manage}
+          testID={`${testID}-add`}
+          onPress={onAddProperty}
+        />
+      ) : (
+        <Button
+          label={BTL_OVERVIEW.manage}
+          variant="outline"
+          size="sm"
+          style={styles.manage}
+          testID={`${testID}-manage`}
+          onPress={onManage}
+        />
+      )}
       <Card variant="glass">
         <View style={styles.card}>
           <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-count`}>

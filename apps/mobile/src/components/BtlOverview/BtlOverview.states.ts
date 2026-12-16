@@ -22,6 +22,8 @@ export const btlOverviewStates = {
     properties: [{ id: "p2", name: "Buy-to-let property", yieldPct: null }],
     onManage: noop,
   },
-  /** A buy to let mortgage with no rental property saved. */
-  noProperties: { properties: [], onManage: noop },
+  /** A buy to let mortgage with no rental property saved: added here, on the mortgage's form. */
+  noProperties: { properties: [], onManage: noop, onAddProperty: noop },
+  /** The same, offline: no add, so "Edit on Accounts" stays. */
+  noPropertiesNoAdd: { properties: [], onManage: noop },
 } satisfies Record<string, BtlOverviewProps>;

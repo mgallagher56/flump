@@ -9,8 +9,8 @@ import type { WidgetVisibilityPanelProps } from "./WidgetVisibilityPanel";
 const base = (over: Partial<WidgetVisibilityPanelProps> = {}): WidgetVisibilityPanelProps => ({
   open: true,
   onOpenChange: vi.fn(),
-  widgetKeys: ["accounts", "budget", "debt"],
-  visibleKeys: ["accounts", "budget"],
+  widgetKeys: ["tax", "budget", "debt"],
+  visibleKeys: ["tax", "budget"],
   onToggle: vi.fn(),
   error: null,
   ...over,
@@ -36,9 +36,9 @@ describe("<WidgetVisibilityPanel />", () => {
   it("lists each widget as a checkbox reflecting its visibility", () => {
     render(<WidgetVisibilityPanel {...base()} />);
     expect(screen.getByRole("dialog", { name: "Choose what shows here" })).toBeDefined();
-    const accounts = screen.getByRole("checkbox", { name: /^Accounts/ });
+    const tax = screen.getByRole("checkbox", { name: /^Self Assessment/ });
     const debt = screen.getByRole("checkbox", { name: /^Cards and loans/ });
-    expect((accounts as HTMLInputElement).checked).toBe(true);
+    expect((tax as HTMLInputElement).checked).toBe(true);
     expect((debt as HTMLInputElement).checked).toBe(false);
   });
 
@@ -65,14 +65,14 @@ describe("<WidgetVisibilityPanel />", () => {
     render(
       <WidgetVisibilityPanel
         {...base({
-          widgetKeys: ["accounts", "budget", "debt", "savings", "pension", "mortgage"],
-          visibleKeys: ["accounts", "budget", "debt", "savings", "pension", "mortgage"],
+          widgetKeys: ["tax", "budget", "debt", "savings", "pension", "mortgage"],
+          visibleKeys: ["tax", "budget", "debt", "savings", "pension", "mortgage"],
           shownKeys: ["debt", "savings", "pension", "mortgage"],
         })}
       />,
     );
     expect(screen.getByTestId("widget-visibility-debt-status").textContent).toBe("Showing");
-    expect(screen.getByTestId("widget-visibility-accounts-status").textContent).toBe("Not showing");
+    expect(screen.getByTestId("widget-visibility-tax-status").textContent).toBe("Not showing");
     expect(screen.getAllByText("Showing")).toHaveLength(4);
     expect(screen.getAllByText("Not showing")).toHaveLength(2);
   });
@@ -81,8 +81,8 @@ describe("<WidgetVisibilityPanel />", () => {
     render(
       <WidgetVisibilityPanel
         {...base({
-          widgetKeys: ["accounts", "budget", "debt", "savings", "pension"],
-          visibleKeys: ["accounts", "budget", "debt", "savings"],
+          widgetKeys: ["tax", "budget", "debt", "savings", "pension"],
+          visibleKeys: ["tax", "budget", "debt", "savings"],
         })}
       />,
     );
@@ -174,7 +174,7 @@ describe("<WidgetVisibilityPanel /> order", () => {
   it("keeps the end buttons focusable but inert", () => {
     const onMove = vi.fn();
     render(<WidgetVisibilityPanel {...base()} onMove={onMove} onResetOrder={vi.fn()} />);
-    const firstUp = screen.getByRole("button", { name: "Move Accounts up" });
+    const firstUp = screen.getByRole("button", { name: "Move Self Assessment up" });
     const lastDown = screen.getByRole("button", { name: "Move Cards and loans down" });
     expect(firstUp.getAttribute("aria-disabled")).toBe("true");
     expect(lastDown.getAttribute("aria-disabled")).toBe("true");
@@ -185,25 +185,25 @@ describe("<WidgetVisibilityPanel /> order", () => {
   });
 
   it("moves a row, keeps focus on its button and says where it went", async () => {
-    render(<Reorderable initial={["accounts", "budget", "debt"]} />);
-    const down = screen.getByRole("button", { name: "Move Accounts down" });
+    render(<Reorderable initial={["tax", "budget", "debt"]} />);
+    const down = screen.getByRole("button", { name: "Move Self Assessment down" });
     down.focus();
     fireEvent.click(down);
-    expect(rowIds()).toEqual(["budget", "accounts", "debt"]);
+    expect(rowIds()).toEqual(["budget", "tax", "debt"]);
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Move Accounts down" }),
+        screen.getByRole("button", { name: "Move Self Assessment down" }),
       ),
     );
     expect(screen.getByTestId("widget-order-status").textContent).toBe(
-      "Accounts moved to position 2 of 3.",
+      "Self Assessment moved to position 2 of 3.",
     );
     expect(screen.getByTestId("widget-order-status").getAttribute("aria-live")).toBe("polite");
   });
 
   it("drops the moved message when the save fails or the panel closes", () => {
     const props = {
-      ...base({ widgetKeys: ["accounts", "budget", "debt"] as Array<DashboardWidgetKey> }),
+      ...base({ widgetKeys: ["tax", "budget", "debt"] as Array<DashboardWidgetKey> }),
     };
     const { rerender } = render(
       <WidgetVisibilityPanel {...props} onMove={vi.fn()} onResetOrder={vi.fn()} />,
@@ -230,14 +230,14 @@ describe("<WidgetVisibilityPanel /> order", () => {
   });
 
   it("puts the default order back", async () => {
-    render(<Reorderable initial={["accounts", "budget", "debt"]} />);
+    render(<Reorderable initial={["tax", "budget", "debt"]} />);
     const reset = screen.getByRole("button", { name: "Reset to default order" });
     expect(reset.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Move Cards and loans up" }));
-    expect(rowIds()).toEqual(["accounts", "debt", "budget"]);
+    expect(rowIds()).toEqual(["tax", "debt", "budget"]);
     expect(reset.getAttribute("aria-disabled")).toBe("false");
     fireEvent.click(reset);
-    expect(rowIds()).toEqual(["accounts", "budget", "debt"]);
+    expect(rowIds()).toEqual(["tax", "budget", "debt"]);
     expect(screen.getByTestId("widget-order-status").textContent).toBe(
       "Sections are back in the default order.",
     );

@@ -154,7 +154,9 @@ export const BTL_OVERVIEW = {
   title: "Your buy to let properties",
   description: "The properties you let, as saved on Accounts.",
   manage: "Edit on Accounts",
-  none: "No rental property saved on Accounts yet",
+  /** With no rental property saved: adds it on the buy to let mortgage's own form. */
+  add: "Add the property you let",
+  none: "No rental property saved yet",
   listLabel: "Rental properties",
   prompt: "Add rent in Self Assessment, linked to a property, to see that property's yield.",
 } as const;

@@ -9,7 +9,7 @@ import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, PROFILE_VERSION_FIELD } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
-import { DEFAULT_ENABLED_PAGES, stripRetiredKeys } from "~/utils/pageConfig";
+import { DEFAULT_ENABLED_PAGES, isDashboardWidgetKey, stripRetiredKeys } from "~/utils/pageConfig";
 import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
 
 /** Setup is a focused flow: no app navigation (UX N9). The app shell reads this. */
@@ -50,7 +50,7 @@ export const action = async (args: ActionFunctionArgs) => {
     ? stripRetiredKeys<AppPageKey>(JSON.parse(rawEnabledPages as string))
     : DEFAULT_ENABLED_PAGES;
 
-  const dashboardWidgets: Array<DashboardWidgetKey> = [...enabledPages];
+  const dashboardWidgets: Array<DashboardWidgetKey> = enabledPages.filter(isDashboardWidgetKey);
   // No dashboardWidgetOrder: the section order is the user's own, set on the dashboard.
 
   try {

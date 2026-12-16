@@ -708,7 +708,8 @@ describe("OnboardingRoute (4-step flow)", () => {
       pensionPercent: 5,
       isSalarySacrifice: false,
       enabledPages: ["accounts", "budget", "savings", "debt", "pension", "mortgage"],
-      dashboardWidgets: ["accounts", "budget", "savings", "debt", "pension", "mortgage"],
+      // Accounts has no Home section card (owner, 12 Dec 2026).
+      dashboardWidgets: ["budget", "savings", "debt", "pension", "mortgage"],
     });
     expect(mockUpdateProfile).toHaveBeenLastCalledWith(
       { onboardingCompleted: true },

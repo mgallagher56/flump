@@ -51,9 +51,31 @@ describe("BtlOverview", () => {
 
   it("no property saved: web's line, no list and no prompt", async () => {
     await draw(btlOverviewStates.noProperties);
-    expect(screen.getByText("No rental property saved on Accounts yet")).toBeOnTheScreen();
+    expect(screen.getByText("No rental property saved yet")).toBeOnTheScreen();
     expect(screen.queryByLabelText("Rental properties")).toBeNull();
     expect(screen.queryByText(PROMPT)).toBeNull();
+  });
+
+  it("no property saved: adds it here, not on Accounts", async () => {
+    const onAddProperty = jest.fn();
+    const onManage = jest.fn();
+    await draw({ ...btlOverviewStates.noProperties, onAddProperty, onManage });
+    expect(screen.queryByRole("button", { name: "Edit on Accounts" })).toBeNull();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Add the property you let" }));
+    expect(onAddProperty).toHaveBeenCalledTimes(1);
+    expect(onManage).not.toHaveBeenCalled();
+  });
+
+  it("no property saved and no add (offline): Edit on Accounts stays", async () => {
+    await draw(btlOverviewStates.noPropertiesNoAdd);
+    expect(screen.getByRole("button", { name: "Edit on Accounts" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Add the property you let" })).toBeNull();
+  });
+
+  it("with properties: Edit on Accounts, even when an add is given", async () => {
+    await draw({ ...btlOverviewStates.withYield, onAddProperty: jest.fn() });
+    expect(screen.getByRole("button", { name: "Edit on Accounts" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Add the property you let" })).toBeNull();
   });
 
   it("Edit on Accounts calls back", async () => {

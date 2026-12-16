@@ -75,8 +75,30 @@ describe("<BtlOverview />", () => {
 
   it("says when no rental property is saved yet", () => {
     render(<BtlOverview properties={[]} onManage={vi.fn()} />);
-    expect(screen.getByText("No rental property saved on Accounts yet")).toBeDefined();
+    expect(screen.getByText("No rental property saved yet")).toBeDefined();
     expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("adds the first rental property here, not on Accounts", () => {
+    const onAddProperty = vi.fn();
+    const onManage = vi.fn();
+    render(<BtlOverview properties={[]} onAddProperty={onAddProperty} onManage={onManage} />);
+    expect(screen.queryByRole("button", { name: "Edit on Accounts" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add the property you let" }));
+    expect(onAddProperty).toHaveBeenCalledTimes(1);
+    expect(onManage).not.toHaveBeenCalled();
+  });
+
+  it("keeps Edit on Accounts once a property is saved, even with an add", () => {
+    render(
+      <BtlOverview
+        properties={[{ id: "r1", name: "Flat 2" }]}
+        onAddProperty={vi.fn()}
+        onManage={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Edit on Accounts" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Add the property you let" })).toBeNull();
   });
 
   it("puts the header's Edit action under the text below sm (RC-11, P62)", () => {

@@ -32,9 +32,10 @@ import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import type { DebtSummary } from "~/utils/debtSummary";
 import {
-  ALL_PAGE_KEYS,
+  ALL_DASHBOARD_WIDGET_KEYS,
   DEFAULT_DASHBOARD_WIDGETS,
   DEFAULT_ENABLED_PAGES,
+  isDashboardWidgetKey,
   isPageEnabled,
 } from "~/utils/pageConfig";
 import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
@@ -48,7 +49,6 @@ import {
   SECTION_PRIORITY,
   selectSectionCards,
 } from "../../sectionOrder";
-import { AccountsWidget } from "../AccountsWidget/AccountsWidget";
 import { BudgetWidget } from "../BudgetWidget/BudgetWidget";
 import { CheckInRow } from "../CheckInRow/CheckInRow";
 import { DashboardEmptyState } from "../DashboardEmptyState/DashboardEmptyState";
@@ -264,18 +264,21 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const applicableKeys = useMemo<Array<DashboardWidgetKey>>(
     () =>
       orderSections(
-        ALL_PAGE_KEYS.filter((k) => enabledPages.includes(k)),
+        ALL_DASHBOARD_WIDGET_KEYS.filter((k) => enabledPages.includes(k)),
         sectionOrder,
       ),
     [enabledPages, sectionOrder],
   );
 
   // Every section the user has chosen to show, including ones for pages that are switched off, so
-  // a toggle never drops them from the saved list.
+  // a toggle never drops them from the saved list. A saved "accounts" (a card no longer drawn) is
+  // read past, and left out of the next save.
   const savedWidgets = useMemo<Array<DashboardWidgetKey>>(
     () =>
       visibilityOverride ??
-      ((profile.dashboardWidgets as Array<DashboardWidgetKey>) || DEFAULT_DASHBOARD_WIDGETS),
+      (profile.dashboardWidgets
+        ? (profile.dashboardWidgets as Array<string>).filter(isDashboardWidgetKey)
+        : DEFAULT_DASHBOARD_WIDGETS),
     [visibilityOverride, profile.dashboardWidgets],
   );
   // The chosen sections whose page is switched on: the ones shown.
@@ -297,7 +300,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
       shown.add(key);
     }
     // Canonical order; entries for switched-off pages are kept, not dropped.
-    const next = ALL_PAGE_KEYS.filter((k) => shown.has(k));
+    const next = ALL_DASHBOARD_WIDGET_KEYS.filter((k) => shown.has(k));
     const seq = ++saveSeqRef.current;
 
     setVisibilityError(null);
@@ -405,8 +408,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
 
   const hasData = (key: DashboardWidgetKey): boolean => {
     switch (key) {
-      case "accounts":
-        return hasAccounts;
       case "budget":
         return Boolean(checklistProps.hasBudget || budgetKnown);
       case "savings":
@@ -576,7 +577,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         icon={LayoutGrid}
         id="dashboard-sections"
         title="Your sections"
-        // Neutral: the accounts card's damson tile is the page's one accent tile (STYLE-GUIDE C7).
+        // Neutral: the section cards carry their own area colours (STYLE-GUIDE C7).
         tone="neutral"
         action={
           // Beside the cards it changes (owner request, 19 Nov 2026). An icon button below md, so
@@ -607,8 +608,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           <div className={widgetGrid({ odd: cards.length % 2 === 1 })}>
             {cards.map((key) => {
               switch (key) {
-                case "accounts":
-                  return <AccountsWidget data={accountsData} key="accounts" />;
                 case "budget":
                   return <BudgetWidget data={budgetData} key="budget" />;
                 case "debt":

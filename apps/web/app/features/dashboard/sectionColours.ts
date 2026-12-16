@@ -20,7 +20,6 @@ const SECTION_DOMAIN: Record<DashboardWidgetKey, IconTileDomain> = {
   retirement: "pension",
   tax: "tax",
   budget: "budget",
-  accounts: "accounts",
 };
 
 /** The icon tile tone for each colour (damson is the accent tile). */

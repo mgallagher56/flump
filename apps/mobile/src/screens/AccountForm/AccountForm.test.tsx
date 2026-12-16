@@ -319,6 +319,22 @@ describe("AccountForm: add", () => {
     expect(call?.idempotencyKey).toMatch(/:home$/);
   });
 
+  it("buy to let's add starts on a rental, and saves the pair as let", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts/mortgage-with-property": created }));
+    await form(api, { kind: "add", type: "Mortgage", subtype: "rental" });
+    await type("home-form-name", "Flat 2");
+    await type("home-form-value", "230000");
+    await type("home-form-owed", "120000");
+    await save();
+    const [call] = posts(api);
+    expect(call?.path).toBe("/accounts/mortgage-with-property");
+    // The pair's kind rides on the mortgage: a let property's is a buy to let mortgage.
+    expect(call?.body).toMatchObject({
+      mortgage: { accountSubtype: "btl_mortgage" },
+      property: { name: "Flat 2" },
+    });
+  });
+
   it("Home or property with the mortgage switch off adds the property alone", async () => {
     const api = fakeApi(routes(household(), { "POST /accounts": created }));
     await form(api, { kind: "add" });

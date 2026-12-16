@@ -3,8 +3,8 @@ import type { DashboardWidgetKey } from "~/utils/pageConfig";
 /**
  * The default dashboard section order, first to last, used by the cards and by "Choose what shows
  * here" until the user moves a section. Debt, mortgage, savings and pension show figures found
- * nowhere else on the page; budget and accounts mostly repeat the hero and the KPI strip, so they
- * come last.
+ * nowhere else on the page; budget mostly repeats the KPI strip, so it comes last. Accounts has no
+ * card: the hero is its figure and "Your accounts" its link.
  */
 export const SECTION_PRIORITY: ReadonlyArray<DashboardWidgetKey> = [
   "debt",
@@ -13,7 +13,6 @@ export const SECTION_PRIORITY: ReadonlyArray<DashboardWidgetKey> = [
   "pension",
   "tax",
   "budget",
-  "accounts",
 ];
 
 /**

@@ -69,6 +69,8 @@ export interface AccountFormScreenProps extends Omit<
         estimate?: boolean;
         /** "Mortgage" opens the combined home form with its mortgage switched on. */
         type?: (typeof ACCOUNT_FORM_TYPES)[number] | "Mortgage";
+        /** A home or property's starting kind: buy to let's add starts on "rental". */
+        subtype?: "home" | "rental";
       }
     | { kind: "edit"; id: string };
   /** Back to the accounts list, when the account to edit is not there. */
@@ -165,7 +167,7 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
   return (
     <AccountForm
       {...props}
-      mode={{ kind: "add", estimate: open.estimate, type: open.type }}
+      mode={{ kind: "add", estimate: open.estimate, type: open.type, subtype: open.subtype }}
       accounts={list}
       partnerMode={partnerMode}
     />
@@ -243,6 +245,7 @@ function AccountForm(props: AccountFormProps) {
           estimate: mode.estimate,
           withMortgage: addType === "Mortgage",
           name: addName,
+          subtype: mode.subtype,
         }}
         onChooseType={(type, name) => {
           setAddName(name);
