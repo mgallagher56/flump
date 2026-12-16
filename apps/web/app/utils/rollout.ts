@@ -1,4 +1,10 @@
-import type { FeatureKey } from "@flump/api-contract";
+import {
+  SECTION_SWITCH_AREA,
+  SECTION_SWITCH_KEYS,
+  TOUR_AREA_FEATURE,
+  TOUR_AREA_KEYS,
+} from "@flump/api-contract";
+import type { FeatureKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
 import type { AppPageKey } from "~/utils/pageConfig";
 
 /**
@@ -48,4 +54,14 @@ export function shownPages<K extends string>(
     const area = pageFeatureOf(key);
     return area === undefined || isFeatureOn(features, area);
   });
+}
+
+/** The intro's tour screens whose area is open to this person, in journey order. */
+export function openTourAreas(features: RolloutFeatures): Array<TourAreaKey> {
+  return TOUR_AREA_KEYS.filter((key) => isFeatureOn(features, TOUR_AREA_FEATURE[key]));
+}
+
+/** The section switches whose area is open to this person, in the switches' order. */
+export function openSectionSwitches(features: RolloutFeatures): Array<SectionSwitchKey> {
+  return SECTION_SWITCH_KEYS.filter((key) => isFeatureOn(features, SECTION_SWITCH_AREA[key]));
 }

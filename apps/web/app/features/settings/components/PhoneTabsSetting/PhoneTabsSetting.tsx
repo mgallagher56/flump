@@ -43,8 +43,6 @@ export interface PhoneTabsSettingProps {
   phoneTabs: ReadonlyArray<string> | null;
   /** The pages switched on (the profile's `enabledPages`). */
   enabledPages: Array<string>;
-  /** The profile's main work is self-employed (one way Work log and invoicing is offered). */
-  selfEmployed?: boolean;
   /** Saves the change through the profile update. Rejects when the save fails. */
   onSave: (update: PhoneTabsUpdate) => Promise<void>;
 }
@@ -77,7 +75,6 @@ export function placePhoneTab(
 export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
   phoneTabs,
   enabledPages,
-  selfEmployed = false,
   onSave,
 }) => {
   const toast = useOptionalToast()?.toast;
@@ -90,9 +87,9 @@ export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
   const pick = shown?.from === savedKey ? shown.pick : pickOf(phoneTabs);
 
   const features = useRolloutFeatures();
-  const facts = { selfEmployed, features };
+  const facts = { features };
   const isOn = (key: PhoneTabKey) => isPhoneTabEnabled(enabledPages, key, facts);
-  // Work log is offered only to people who work for themselves (or kept if already picked); every
+  // Work log is offered only with the invoicing switch on (or kept if already picked); every
   // other page is offered, marked when switched off. A page whose area is not open yet (rollout
   // flags) is not offered at all.
   const options: ReadonlyArray<SelectOption> = PHONE_TAB_KEYS.filter(

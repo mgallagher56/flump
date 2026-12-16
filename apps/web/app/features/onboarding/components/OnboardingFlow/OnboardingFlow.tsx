@@ -17,7 +17,6 @@ import type { UserProfile } from "~/hooks/useUserProfile";
 import { isFeatureOn } from "~/utils/rollout";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { valuesFromProfile } from "../../draft";
-import { inferModules } from "../../inferModules";
 import {
   isOnboardingFieldShown,
   onboardingSteps,
@@ -26,7 +25,7 @@ import {
 } from "../../types";
 import type { OnboardingArea, OnboardingValues } from "../../types";
 import type { StepId } from "../../types";
-import { useFinishOnboarding } from "../../useFinishOnboarding";
+import { pagesToSaveOnFinish, useFinishOnboarding } from "../../useFinishOnboarding";
 import { stepperStates, useOnboardingForm } from "../../useOnboardingForm";
 import { useSaveAndExit } from "../../useSaveAndExit";
 import { useSeedHydration } from "../../useSeedHydration";
@@ -83,7 +82,8 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   const { step } = form;
   const values = withoutClosedAreaAnswers(form.values, isAreaOn);
   const summary = deriveOnboardingSummary(values);
-  const modules = inferModules(values);
+  // What Finish saves: the inferred sections plus the section switches already chosen.
+  const modules = pagesToSaveOnFinish(values, savedProfile ?? null);
   const { finish, isSubmitting, error, saveState } = useFinishOnboarding(
     values,
     summary,

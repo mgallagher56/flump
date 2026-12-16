@@ -1,3 +1,6 @@
+import { SECTION_SWITCH_KEYS } from "@flump/api-contract";
+import type { SectionSwitchKey } from "@flump/api-contract";
+
 export type AppPageKey =
   | "accounts"
   | "budget"
@@ -124,28 +127,78 @@ export const ALL_DASHBOARD_WIDGET_KEYS: Array<DashboardWidgetKey> =
   ALL_PAGE_KEYS.filter(isDashboardWidgetKey);
 
 /**
- * Opt-in modules are off by default and switched on in Settings (or by onboarding when the user is
- * self-employed). Self Assessment is the only one today (E16 D3-B).
+ * The section switches that are not pages (owner, 16 Dec 2026): `landlord` shows the buy to let
+ * parts of Mortgage and Accounts, `invoicing` shows Work log and invoicing. They are kept in
+ * `enabledPages` beside the page keys, so they have no route, no dashboard section and no entry in
+ * `APP_PAGES`. `tax` and `mortgage` are section switches and pages both.
  */
-export const OPT_IN_PAGE_KEYS: Array<AppPageKey> = ["tax"];
+export type SectionOnlyKey = Exclude<SectionSwitchKey, AppPageKey>;
+
+/** Every key `enabledPages` can hold: the pages and the section switches that are not pages. */
+export type EnabledKey = AppPageKey | SectionOnlyKey;
+
+const isAppPageKey = (key: string): key is AppPageKey =>
+  (ALL_PAGE_KEYS as Array<string>).includes(key) || key in FOLLOWING_PAGE_KEYS;
+
+/** The section switches that are not pages, in the switches' order. */
+export const SECTION_ONLY_KEYS: ReadonlyArray<SectionOnlyKey> = SECTION_SWITCH_KEYS.filter(
+  (key): key is SectionOnlyKey => !isAppPageKey(key),
+);
+
+/**
+ * Opt-in keys are off by default and switched on in Settings, on the intro's last screen or by
+ * onboarding: Self Assessment (E16 D3-B), and the landlord and invoicing switches (owner, 16 Dec
+ * 2026).
+ */
+export const OPT_IN_PAGE_KEYS: Array<EnabledKey> = ["tax", ...SECTION_ONLY_KEYS];
 export const DEFAULT_ENABLED_PAGES: Array<AppPageKey> = ALL_PAGE_KEYS.filter(
   (k) => !OPT_IN_PAGE_KEYS.includes(k),
 );
 export const DEFAULT_DASHBOARD_WIDGETS: Array<DashboardWidgetKey> =
   DEFAULT_ENABLED_PAGES.filter(isDashboardWidgetKey);
 
+/**
+ * Whether a page or section switch is on. Nothing stored (missing, not a list, or empty) is the
+ * default set, which holds no opt-in key.
+ */
 export function isPageEnabled(
-  enabledPages: Array<string> | null | undefined,
-  key: AppPageKey,
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  key: EnabledKey,
 ): boolean {
-  const followed = FOLLOWING_PAGE_KEYS[key];
+  const followed = isAppPageKey(key) ? FOLLOWING_PAGE_KEYS[key] : undefined;
   if (followed) {
     return isPageEnabled(enabledPages, followed);
   }
   if (!enabledPages || !Array.isArray(enabledPages) || enabledPages.length === 0) {
-    return DEFAULT_ENABLED_PAGES.includes(key); // Nothing stored: the default set, without opt-in modules
+    return (DEFAULT_ENABLED_PAGES as Array<string>).includes(key); // Nothing stored: the default set, without opt-in modules
   }
   return enabledPages.includes(key);
+}
+
+/**
+ * The stored list as the explicit keys it stands for: nothing stored (missing, not a list, or
+ * empty) is the default set, so a change to one switch never turns the default pages off.
+ */
+export function explicitEnabledPages(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+): Array<string> {
+  return enabledPages && enabledPages.length > 0 ? [...enabledPages] : [...DEFAULT_ENABLED_PAGES];
+}
+
+/**
+ * The stored list with the given section switches set on or off and every other key kept as it
+ * was (nothing stored first stands for the default set). Switches left out of `choices` keep their
+ * stored value. Switches set on are added at the end, in the switches' order.
+ */
+export function withSectionSwitches(
+  enabledPages: ReadonlyArray<string> | null | undefined,
+  choices: Readonly<Partial<Record<SectionSwitchKey, boolean>>>,
+): Array<string> {
+  const base = explicitEnabledPages(enabledPages).filter(
+    (key) => !(SECTION_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
+  );
+  const added = SECTION_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
+  return [...base, ...added];
 }
 
 /**

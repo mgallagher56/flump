@@ -9,6 +9,7 @@ import {
   MORTGAGE_WITH_PROPERTY_ACTION,
   onboardingProfileUpdate,
   PARTIAL_FINISH_ERROR,
+  pagesToSaveOnFinish,
   useFinishOnboarding,
 } from "./useFinishOnboarding";
 
@@ -390,5 +391,31 @@ describe("onboarding take-home equals the Dashboard's after finishing", () => {
       { firstRun: true },
     );
     expect(none.pensionPercent).toBe(0);
+  });
+});
+
+describe("pagesToSaveOnFinish", () => {
+  const selfEmployed: OnboardingValues = { ...INITIAL_VALUES, employmentType: "self-employed" };
+
+  it("adds invoicing and tax for someone self-employed", () => {
+    const pages = pagesToSaveOnFinish(selfEmployed, { enabledPages: [] });
+    expect(pages).toEqual(expect.arrayContaining(["tax", "invoicing"]));
+    expect(pages).not.toContain("landlord");
+  });
+
+  it("adds landlord when the profile says there is rental income", () => {
+    const pages = pagesToSaveOnFinish(INITIAL_VALUES, { enabledPages: [], hasRentalIncome: true });
+    expect(pages).toContain("landlord");
+  });
+
+  it("keeps a section switch already turned on, once, and nothing turned off", () => {
+    const pages = pagesToSaveOnFinish(selfEmployed, {
+      enabledPages: ["accounts", "landlord", "invoicing"],
+    });
+    expect(pages.filter((key) => key === "invoicing")).toHaveLength(1);
+    expect(pages).toContain("landlord");
+    expect(pagesToSaveOnFinish(INITIAL_VALUES, { enabledPages: ["accounts"] })).not.toContain(
+      "landlord",
+    );
   });
 });

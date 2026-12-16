@@ -22,22 +22,22 @@ describe("phoneTabs", () => {
     );
   });
 
-  it("keeps Work log for people who work for themselves and skips it for others", () => {
+  it("keeps Work log with the invoicing switch on and skips it otherwise", () => {
     const pick = ["invoicing", "debt", "mortgage"];
     expect(
       resolveMobilePhoneTabs({
         phoneTabs: pick,
-        enabledPages: [],
-        employmentType: "self-employed",
+        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
+        employmentType: "employed",
       }),
     ).toEqual(["invoicing", "debt", "mortgage"]);
     expect(
       resolveMobilePhoneTabs({
         phoneTabs: pick,
         enabledPages: ["accounts", "budget", "tax"],
-        employmentType: "employed",
+        employmentType: "self-employed",
       }),
-    ).toEqual(["invoicing", "budget", "takeHome"]);
+    ).toEqual(["budget", "takeHome", "accounts"]);
     expect(
       resolveMobilePhoneTabs({ phoneTabs: pick, enabledPages: [], employmentType: "employed" }),
     ).toEqual(["debt", "mortgage", "budget"]);
@@ -178,12 +178,12 @@ describe("enabledPhoneTabKeys", () => {
     ]);
   });
 
-  it("follows the switched-on pages and self-employed work", () => {
+  it("follows the switched-on pages and the invoicing switch", () => {
     expect(
-      enabledPhoneTabKeys({ enabledPages: ["budget", "tax"], employmentType: "employed" }),
-    ).toEqual(["budget", "takeHome", "tax", "invoicing"]);
+      enabledPhoneTabKeys({ enabledPages: ["budget", "tax"], employmentType: "self-employed" }),
+    ).toEqual(["budget", "takeHome", "tax"]);
     expect(
-      enabledPhoneTabKeys({ enabledPages: ["accounts"], employmentType: "self-employed" }),
+      enabledPhoneTabKeys({ enabledPages: ["accounts", "invoicing"], employmentType: "employed" }),
     ).toEqual(["accounts", "takeHome", "invoicing"]);
   });
 });

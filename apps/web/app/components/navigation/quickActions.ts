@@ -93,8 +93,8 @@ export const isQuickActionAreaOn = (key: QuickActionKey, features: RolloutFeatur
 
 /**
  * Whether a quick action's page is on for this person: off when its page is switched off in
- * Sections you use or its area is off (rollout flags); Log work only for people who work for
- * themselves (`isSelfEmployedWorkVisible`).
+ * Sections you use or its area is off (rollout flags); Log work only with the invoicing switch on
+ * (`isSelfEmployedWorkVisible`).
  */
 export const isQuickActionAvailable = (
   enabledPages: Array<string> | null | undefined,
@@ -108,7 +108,7 @@ export const isQuickActionAvailable = (
   const isChosen = (list: Array<string> | null | undefined, page: AppPageKey) =>
     isPageEnabled(list, page) && isFeatureOn(features, PAGE_FEATURE[page]);
   return key === "logWork"
-    ? isSelfEmployedWorkVisible(enabledPages ?? [], isChosen, facts)
+    ? isSelfEmployedWorkVisible(enabledPages)
     : isChosen(enabledPages, QUICK_ACTION_PAGE[key]);
 };
 
@@ -116,7 +116,6 @@ export const isQuickActionAvailable = (
 export interface QuickActionsProfile {
   quickActions?: ReadonlyArray<string> | null;
   enabledPages?: Array<string> | null;
-  employmentType?: string | null;
 }
 
 /** The person's quick actions, in their order, without ones whose page is not on for them. */
@@ -125,8 +124,5 @@ export const quickActionsFor = (
   features: RolloutFeatures = null,
 ) =>
   resolveQuickActions(profile?.quickActions, (key) =>
-    isQuickActionAvailable(profile?.enabledPages, key, {
-      selfEmployed: profile?.employmentType === "self-employed",
-      features,
-    }),
+    isQuickActionAvailable(profile?.enabledPages, key, { features }),
   );

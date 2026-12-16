@@ -3,6 +3,7 @@ import {
   BudgetEntryListResponse,
   BudgetEntryResponse,
   CreateAccountResponse,
+  SECTION_SWITCH_KEYS,
 } from "@flump/api-contract";
 import { clearOnboardingSeed } from "@flump/finance-engine";
 import { onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
@@ -12,7 +13,7 @@ import { useUserProfile } from "~/hooks/useUserProfile";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
 import { isDashboardWidgetKey } from "~/utils/pageConfig";
-import type { DashboardWidgetKey } from "~/utils/pageConfig";
+import type { DashboardWidgetKey, EnabledKey } from "~/utils/pageConfig";
 import type { OnboardingSummary } from "./deriveOnboardingSummary";
 import { inferModules } from "./inferModules";
 import { useOnboardingNotify } from "./notify";
@@ -47,6 +48,24 @@ const FINISH_PATHS: Record<FinishDestination, string> = {
 export type FinishSaveState = "idle" | "partial" | "unconfirmed";
 
 export { onboardingProfileUpdate };
+
+/**
+ * The pages and switches Finish saves: those the answers point to (`inferModules`), with the
+ * section switches already saved (the intro's last screen, or Settings) kept on, so Finish never
+ * turns off a switch the person chose.
+ */
+export function pagesToSaveOnFinish(
+  values: OnboardingValues,
+  saved: { enabledPages?: ReadonlyArray<string> | null; hasRentalIncome?: boolean | null } | null,
+): Array<EnabledKey> {
+  const inferred: Array<EnabledKey> = inferModules(values, {
+    hasRentalIncome: saved?.hasRentalIncome ?? false,
+  });
+  const savedSwitches = SECTION_SWITCH_KEYS.filter(
+    (key) => (saved?.enabledPages ?? []).includes(key) && !inferred.includes(key),
+  );
+  return [...inferred, ...savedSwitches];
+}
 
 /**
  * The save path: profile, then baseline accounts and budget entries (each remembered so a retry
@@ -94,7 +113,8 @@ export function useFinishOnboarding(
     submittingRef.current = true;
     setIsSubmitting(true);
     setError(null);
-    const pagesToSave = inferModules(values);
+    const pagesToSave = pagesToSaveOnFinish(values, profile);
+    // Dashboard sections are pages only: the landlord and invoicing switches have none.
     const dashboardWidgets: Array<DashboardWidgetKey> = pagesToSave.filter(isDashboardWidgetKey);
     // No dashboardWidgetOrder: the section order is the user's own, set on the dashboard.
     const cash = values.cashSavings ?? 0;

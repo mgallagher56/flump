@@ -40,8 +40,25 @@ const PAGE_KEYS: ReadonlyArray<PageKey> = [
   "tax",
 ];
 
-/** Off until switched on in Profile (web's `OPT_IN_PAGE_KEYS`): Self Assessment. */
-const OPT_IN_PAGE_KEYS: ReadonlySet<PageKey> = new Set<PageKey>(["tax"]);
+/**
+ * The section switches that are not pages (web's `SectionOnlyKey`, owner 16 Dec 2026): `landlord`
+ * shows the buy to let parts of Mortgage and Accounts, `invoicing` shows Work log and invoicing.
+ * Kept in `enabledPages` beside the page keys.
+ */
+type SectionOnlyKey = "landlord" | "invoicing";
+
+/** Every key `enabledPages` can hold (web's `EnabledKey`). */
+export type EnabledKey = PageKey | SectionOnlyKey;
+
+/**
+ * Off until switched on (web's `OPT_IN_PAGE_KEYS`): Self Assessment, and the landlord and
+ * invoicing switches.
+ */
+const OPT_IN_PAGE_KEYS: ReadonlySet<EnabledKey> = new Set<EnabledKey>([
+  "tax",
+  "landlord",
+  "invoicing",
+]);
 
 /** What a person with nothing stored has on (web's `DEFAULT_ENABLED_PAGES`). */
 const DEFAULT_ENABLED_PAGES: ReadonlyArray<PageKey> = PAGE_KEYS.filter(
@@ -52,19 +69,19 @@ const isPageKey = (key: string): key is PageKey =>
   (PAGE_KEYS as ReadonlyArray<string>).includes(key);
 
 /**
- * Web's `isPageEnabled`. Nothing stored (missing, not a list, or empty) is the default set, without
- * the opt-in pages.
+ * Web's `isPageEnabled`: whether a page or section switch is on. Nothing stored (missing, not a
+ * list, or empty) is the default set, without the opt-in keys.
  */
 export function isPageEnabled(
   enabledPages: ReadonlyArray<string> | null | undefined,
-  key: PageKey,
+  key: EnabledKey,
 ): boolean {
-  const followed = FOLLOWING_PAGE_KEYS[key];
+  const followed = isPageKey(key) ? FOLLOWING_PAGE_KEYS[key] : undefined;
   if (followed) {
     return isPageEnabled(enabledPages, followed);
   }
   if (!enabledPages || !Array.isArray(enabledPages) || enabledPages.length === 0) {
-    return DEFAULT_ENABLED_PAGES.includes(key);
+    return (DEFAULT_ENABLED_PAGES as ReadonlyArray<string>).includes(key);
   }
   return enabledPages.includes(key);
 }
@@ -93,7 +110,11 @@ const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(DEFAULT_PHONE_TABS);
 
 /** Profile facts beyond `enabledPages` that gate conditional More items. */
 export interface MoreNavFacts {
-  /** The profile's main work (`employmentType`) is self-employed. */
+  /**
+   * The profile's main work (`employmentType`) is self-employed. No longer decides Work log and
+   * invoicing (owner, 16 Dec 2026: the invoicing switch alone does); kept until the app's screens
+   * stop passing it.
+   */
   readonly selfEmployed?: boolean;
   /**
    * The rollout flags: the areas open to this person (`GET /features`). Null or absent while not
@@ -173,26 +194,19 @@ export function pagesInOpenAreas(
 }
 
 /**
- * Web's `isSelfEmployedWorkVisible`: Work log and invoicing shows for anyone whose main work is
- * self-employed and for anyone with Self Assessment on (a salary plus self-employed work on the
- * side counts too).
+ * Web's `isSelfEmployedWorkVisible`: Work log and invoicing shows when the invoicing section switch
+ * is on (owner, 16 Dec 2026, replacing "self-employed, or Self Assessment on") and its area is open.
  */
 export function isSelfEmployedWorkVisible(
   enabledPages: ReadonlyArray<string> | null | undefined,
   facts: MoreNavFacts,
 ): boolean {
-  return isAreaOpen(facts, "workLog") && isSelfEmployedWorkChosen(enabledPages, facts);
+  return isAreaOpen(facts, "workLog") && isSelfEmployedWorkChosen(enabledPages);
 }
 
-/**
- * Whether Work log and invoicing is the person's, open or not: their main work is self-employed, or
- * Self Assessment is on and open (a Self Assessment still to come does not bring Work log with it).
- */
-function isSelfEmployedWorkChosen(
-  enabledPages: ReadonlyArray<string> | null | undefined,
-  facts: MoreNavFacts,
-): boolean {
-  return Boolean(facts.selfEmployed) || isPageShown(enabledPages, "tax", facts);
+/** Whether Work log and invoicing is the person's, open or not: the invoicing switch is on. */
+function isSelfEmployedWorkChosen(enabledPages: ReadonlyArray<string> | null | undefined): boolean {
+  return isPageEnabled(enabledPages, "invoicing");
 }
 
 /** A More page's area: its own page's, Take-home pay's for the always-on one, Work log's. */
@@ -215,7 +229,7 @@ function chosenMorePages(
   return pages.flatMap((page) => {
     const chosen =
       page.showWhen === "selfEmployedWork"
-        ? isSelfEmployedWorkChosen(enabledPages, facts)
+        ? isSelfEmployedWorkChosen(enabledPages)
         : page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key));
     if (!chosen) {
       return [];

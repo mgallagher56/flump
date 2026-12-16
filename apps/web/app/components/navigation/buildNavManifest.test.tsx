@@ -70,14 +70,19 @@ describe("buildNavManifest", () => {
     expect(items.map((i) => i.key)).not.toContain("budget");
   });
 
-  it("shows Work log and invoicing under Pay when signed in and self-employed or using Self Assessment", () => {
-    const signedOut = buildNavManifest({ ...base, signedIn: false, selfEmployed: true });
+  it("shows Work log and invoicing under Pay when signed in with the invoicing switch on", () => {
+    const invoicingPages = ["accounts", "budget", "invoicing"];
+    const signedOut = buildNavManifest({ ...base, signedIn: false, enabledPages: invoicingPages });
     expect(signedOut.map((i) => i.key)).toEqual(["home"]);
 
-    const employed = buildNavManifest({ ...base, signedIn: true, selfEmployed: false });
-    expect(employed.find((i) => i.key === "taxAndPay")?.children).toBeUndefined();
+    const switchOff = buildNavManifest({ ...base, signedIn: true });
+    expect(switchOff.find((i) => i.key === "taxAndPay")?.children).toBeUndefined();
 
-    const selfEmployed = buildNavManifest({ ...base, signedIn: true, selfEmployed: true });
+    const selfEmployed = buildNavManifest({
+      ...base,
+      signedIn: true,
+      enabledPages: invoicingPages,
+    });
     const pay = selfEmployed.find((i) => i.key === "taxAndPay");
     expect(pay?.children?.map((c) => ({ key: c.key, href: c.href, label: c.label }))).toEqual([
       { key: "takeHome", href: "/app/take-home", label: "Take-home pay" },
@@ -85,15 +90,16 @@ describe("buildNavManifest", () => {
     ]);
     expect(findActiveNavKey(selfEmployed, "/app/invoicing")).toBe("invoicing");
 
-    const employedWithTax = buildNavManifest({
+    // Self Assessment alone no longer brings Work log (owner, 16 Dec 2026).
+    const withTax = buildNavManifest({
       ...base,
       signedIn: true,
       enabledPages: ["accounts", "budget", "tax"],
-      selfEmployed: false,
     });
-    expect(employedWithTax.find((i) => i.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual(
-      ["takeHome", "tax", "invoicing"],
-    );
+    expect(withTax.find((i) => i.key === "taxAndPay")?.children?.map((c) => c.key)).toEqual([
+      "takeHome",
+      "tax",
+    ]);
   });
 });
 
@@ -165,30 +171,28 @@ describe("buildBottomBarItems", () => {
 });
 
 describe("Work log as a phone tab", () => {
-  it("shows for people who work for themselves and marks the invoicing page as its own", () => {
+  it("shows with the invoicing switch on and marks the invoicing page as its own", () => {
     const tabs = bottomBarTabs({
       phoneTabs: ["invoicing", "accounts", "budget"],
-      enabledPages: ["accounts", "budget", "tax"],
-      employmentType: "employed",
+      enabledPages: ["accounts", "budget", "invoicing"],
     });
     expect(buildBottomBarItems(t, tabs).map((i) => [i.label, i.href])[1]).toEqual([
       "Work log",
       "/app/invoicing",
     ]);
     expect(findActiveBottomBarKey("/app/invoicing", tabs)).toBe("invoicing");
-    const selfEmployed = bottomBarTabs({
+    // Self Assessment alone no longer brings it.
+    const taxOnly = bottomBarTabs({
       phoneTabs: ["invoicing", "accounts", "budget"],
-      enabledPages: ["accounts", "budget"],
-      employmentType: "self-employed",
+      enabledPages: ["accounts", "budget", "tax"],
     });
-    expect(selfEmployed.map((tab) => tab.key)).toContain("invoicing");
+    expect(taxOnly.map((tab) => tab.key)).not.toContain("invoicing");
   });
 
   it("is skipped, with the next default filling in, for others", () => {
     const tabs = bottomBarTabs({
       phoneTabs: ["invoicing", "accounts", "budget"],
       enabledPages: ["accounts", "budget"],
-      employmentType: "employed",
     });
     expect(tabs.map((tab) => tab.key)).toEqual(["home", "accounts", "budget", "taxAndPay"]);
     expect(findActiveBottomBarKey("/app/invoicing", tabs)).toBe("taxAndPay");

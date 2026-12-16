@@ -44,10 +44,11 @@ describe("isQuickActionAvailable", () => {
     expect(isQuickActionAvailable(["savings", "debt", "budget"], "addAccount")).toBe(false);
   });
 
-  it("offers Log work only when isSelfEmployedWorkVisible: self-employed, or Self Assessment on", () => {
+  it("offers Log work only when isSelfEmployedWorkVisible: the invoicing switch on", () => {
     expect(isQuickActionAvailable([], "logWork")).toBe(false);
-    expect(isQuickActionAvailable([], "logWork", { selfEmployed: true })).toBe(true);
-    expect(isQuickActionAvailable(["accounts", "tax"], "logWork")).toBe(true);
+    expect(isQuickActionAvailable(["accounts", "invoicing"], "logWork")).toBe(true);
+    // Self Assessment alone no longer brings it (owner, 16 Dec 2026).
+    expect(isQuickActionAvailable(["accounts", "tax"], "logWork")).toBe(false);
   });
 });
 
@@ -69,13 +70,9 @@ describe("quickActionsFor", () => {
     ).toEqual(["addDebt", "addAccount"]);
   });
 
-  it("an employment type of self-employed brings Log work back", () => {
+  it("the invoicing switch brings Log work back", () => {
     expect(
-      quickActionsFor({
-        quickActions: ["logWork"],
-        enabledPages: ["accounts"],
-        employmentType: "self-employed",
-      }),
+      quickActionsFor({ quickActions: ["logWork"], enabledPages: ["accounts", "invoicing"] }),
     ).toEqual(["logWork"]);
   });
 

@@ -11,7 +11,7 @@ import { tabGrid } from "~/features/settings/settings.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
-import { isFeatureOn } from "~/utils/rollout";
+import { isFeatureOn, openSectionSwitches } from "~/utils/rollout";
 import { generalStack } from "./GeneralTab.styles";
 
 export interface GeneralTabProps {
@@ -32,6 +32,7 @@ export interface GeneralTabProps {
 export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) => {
   const { updateProfile } = useUserProfile();
   const features = useRolloutFeatures();
+  const sectionSwitches = openSectionSwitches(features);
   const basis = netWorthBasisFromProfile(profile);
 
   return (
@@ -40,20 +41,22 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) =>
       <PhoneTabsSetting
         enabledPages={profile.enabledPages || []}
         phoneTabs={profile.phoneTabs ?? null}
-        selfEmployed={profile.employmentType === "self-employed"}
         onSave={(update) => updateProfile(update)}
       />
       {/* QUICK ACTIONS: what the phone plus button's menu offers, beside Phone tabs. */}
       <QuickActionsSetting
         enabledPages={profile.enabledPages || []}
         quickActions={profile.quickActions ?? null}
-        selfEmployed={profile.employmentType === "self-employed"}
         onSave={(update) => updateProfile(update)}
       />
       <div className={tabGrid()}>
-        {/* Self Assessment is its only switch: left out while that area is not open (rollout flags). */}
-        {isFeatureOn(features, "selfAssessment") && (
-          <SectionsYouUse profile={profile} onSave={(update) => updateProfile(update)} />
+        {/* Each switch shows while its area is open (rollout flags); none open, no section. */}
+        {sectionSwitches.length > 0 && (
+          <SectionsYouUse
+            profile={profile}
+            switches={sectionSwitches}
+            onSave={(update) => updateProfile(update)}
+          />
         )}
 
         <NetWorthChoices

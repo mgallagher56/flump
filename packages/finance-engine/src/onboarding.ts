@@ -17,7 +17,11 @@ export const HOUSING_STATUSES = [
 ] as const;
 export type HousingStatus = (typeof HOUSING_STATUSES)[number];
 
-/** Page keys onboarding switches on by default, matching `AppPageKey` in web and `PageKey` in mobile. */
+/**
+ * Keys onboarding switches on, matching web's `EnabledKey` and mobile's: the pages (`AppPageKey`,
+ * `PageKey`) and the section switches that are not pages, `landlord` and `invoicing` (owner,
+ * 16 Dec 2026).
+ */
 export type OnboardingPageKey =
   | "accounts"
   | "budget"
@@ -26,7 +30,15 @@ export type OnboardingPageKey =
   | "pension"
   | "retirement"
   | "mortgage"
-  | "tax";
+  | "tax"
+  | "landlord"
+  | "invoicing";
+
+/** Saved profile facts beyond the onboarding answers that switch a section on. */
+export interface InferModulesFacts {
+  /** The profile says the person has rental income (`hasRentalIncome`). */
+  hasRentalIncome?: boolean | null;
+}
 
 /** True for the answers where the person owns the home they live in. */
 export const ownsHome = (status: HousingStatus | null): boolean =>
@@ -423,7 +435,10 @@ export function deriveOnboardingSummary(
  * Which sections start switched on. A layout default only: it never picks action text (advice
  * boundary R4). Self Assessment is opt-in, so only self-employed people get it by default.
  */
-export function inferModules(values: OnboardingValues): Array<OnboardingPageKey> {
+export function inferModules(
+  values: OnboardingValues,
+  facts: InferModulesFacts = {},
+): Array<OnboardingPageKey> {
   const modules = new Set<OnboardingPageKey>(["accounts", "budget", "savings"]);
   if ((values.unsecuredDebt ?? 0) > 0) {
     modules.add("debt");
@@ -439,7 +454,13 @@ export function inferModules(values: OnboardingValues): Array<OnboardingPageKey>
     modules.add("mortgage");
   }
   if (values.employmentType === "self-employed") {
+    // Self Assessment, and Work log and invoicing: the invoicing switch alone shows the second
+    // (owner, 16 Dec 2026).
     modules.add("tax");
+    modules.add("invoicing");
+  }
+  if (facts.hasRentalIncome === true) {
+    modules.add("landlord");
   }
   return Array.from(modules);
 }
@@ -452,6 +473,8 @@ export const MODULE_LABELS: Partial<Record<OnboardingPageKey, string>> = {
   pension: "Pension",
   mortgage: "Mortgage",
   tax: "Tax",
+  invoicing: "Work log and invoicing",
+  landlord: "Landlord and buy to let",
 };
 
 export type OnboardingStudentLoanPlan = "PLAN_1" | "PLAN_2" | "PLAN_4" | "PLAN_5" | "POSTGRAD";

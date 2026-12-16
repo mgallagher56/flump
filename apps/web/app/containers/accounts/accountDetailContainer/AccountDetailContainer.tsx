@@ -34,6 +34,7 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts.$account";
 import { versionField } from "~/services/conflict";
+import { offersBuyToLet } from "~/utils/buyToLetOffers";
 import { notFound, ownerLink } from "./AccountDetailContainer.styles";
 
 const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
@@ -264,6 +265,7 @@ const AccountDetailContainer: FC = () => {
               ...versionField(account, "updatedAt"),
             }}
             accountId={String(account.id ?? "")}
+            offersBuyToLet={offersBuyToLet(profile?.enabledPages)}
             partnerMode={Boolean(profile?.partnerMode)}
             isEditAccount
           />

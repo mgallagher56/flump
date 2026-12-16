@@ -66,6 +66,7 @@ describe("normalizeProfile", () => {
       dashboardWidgetOrder: [],
       phoneTabs: null,
       quickActions: null,
+      introsSeen: [],
       customBudgetCategories: [],
       partnerMode: false,
       hasResetFinancialData: false,

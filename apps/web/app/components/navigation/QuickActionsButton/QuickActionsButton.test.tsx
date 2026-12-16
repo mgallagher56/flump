@@ -214,9 +214,12 @@ describe("<QuickActionsButton />", () => {
     expect(items()).toEqual(["Add an account", "Start monthly check-in", "Choose quick actions"]);
   });
 
-  it("shows Log work only to people who work for themselves", async () => {
+  it("shows Log work only with the invoicing switch on", async () => {
     const { unmount } = renderButton({
-      profile: { quickActions: ["logWork", "addDebt"], enabledPages: [] },
+      profile: {
+        quickActions: ["logWork", "addDebt"],
+        enabledPages: [],
+      },
     });
     fireEvent.keyDown(plus(), { key: "Enter" });
     await screen.findByRole("menu");
@@ -225,8 +228,7 @@ describe("<QuickActionsButton />", () => {
     renderButton({
       profile: {
         quickActions: ["logWork", "addDebt"],
-        enabledPages: [],
-        employmentType: "self-employed",
+        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
       },
     });
     fireEvent.keyDown(plus(), { key: "Enter" });

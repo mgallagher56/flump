@@ -62,17 +62,18 @@ describe("<PhoneTabsSetting />", () => {
     ]);
   });
 
-  test("offers Work log only to people who work for themselves, or when already picked", () => {
-    const { unmount } = setup({ enabledPages: ["accounts", "budget", "tax"] });
+  test("offers Work log only with the invoicing switch on, or when already picked", () => {
+    const { unmount } = setup({ enabledPages: ["accounts", "budget", "invoicing"] });
     expect(labels()).toContain("Work log");
     unmount();
-    const selfEmployed = setup({ selfEmployed: true });
-    expect(labels()).toContain("Work log");
-    selfEmployed.unmount();
+    // Self Assessment alone no longer brings Work log (owner, 16 Dec 2026).
+    const withTax = setup({ enabledPages: ["accounts", "budget", "tax"] });
+    expect(labels()).not.toContain("Work log");
+    withTax.unmount();
     const employed = setup();
     expect(labels()).not.toContain("Work log");
     employed.unmount();
-    // Picked before Self Assessment went off: kept, marked like any switched-off page.
+    // Picked before the invoicing switch went off: kept, marked like any switched-off page.
     setup({ phoneTabs: ["invoicing", "accounts", "budget"] });
     expect(labels()).toContain("Work log (switched off)");
   });

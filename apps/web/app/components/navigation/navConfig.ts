@@ -19,7 +19,7 @@ import {
 import type { IconComponent } from "@flump/icons/web";
 import { isPageEnabled } from "~/utils/pageConfig";
 import type { AppPageKey } from "~/utils/pageConfig";
-import { isFeatureOn, PAGE_FEATURE, pageFeatureOf } from "~/utils/rollout";
+import { isFeatureOn, pageFeatureOf } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 
 export interface NavRouteItem {
@@ -35,8 +35,8 @@ export interface NavRouteItem {
    */
   feature?: FeatureKey;
   /**
-   * Shown to people who work for themselves (`isSelfEmployedWorkVisible`) rather than by a switch
-   * of its own.
+   * Shown by the invoicing section switch (`isSelfEmployedWorkVisible`), which is not a page of
+   * its own.
    */
   showWhen?: "selfEmployedWork";
   /** Translation key for the visible label when it differs from `key` (which stays the module key). */
@@ -180,8 +180,6 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
 ];
 
 export interface NavRouteFacts {
-  /** The profile's main work (`employmentType`) is self-employed. */
-  selfEmployed?: boolean;
   /** The areas on for this person (rollout flags); absent or null shows every area. */
   features?: RolloutFeatures;
 }
@@ -196,17 +194,15 @@ function isNavItemAreaOn(item: NavRouteItem, features: RolloutFeatures = null): 
 }
 
 /**
- * Whether self-employed work pages (Work log and invoicing) show: for anyone whose main work is
- * self-employed, and for anyone with Self Assessment on, which is where self-employed income is
- * recorded. A salary plus self-employed work on the side counts too, so `employmentType` alone is
- * not the test. The mobile app's `moreEntries` applies the same rule (mobileNavParity.test.tsx).
+ * Whether Work log and invoicing is the person's: the invoicing section switch alone decides it
+ * (owner, 16 Dec 2026, replacing "self-employed, or Self Assessment on"). Nothing stored reads as
+ * the default set, which leaves it off. Its area (rollout flag `workLog`) is checked apart. The
+ * mobile app's `isSelfEmployedWorkVisible` applies the same rule (mobileNavParity.test.tsx).
  */
 export function isSelfEmployedWorkVisible(
-  enabled: Array<string>,
-  isEnabled: (enabled: Array<string>, key: AppPageKey) => boolean,
-  facts: NavRouteFacts,
+  enabled: ReadonlyArray<string> | null | undefined,
 ): boolean {
-  return Boolean(facts.selfEmployed) || isEnabled(enabled, "tax");
+  return isPageEnabled(enabled, "invoicing");
 }
 
 /**
@@ -221,13 +217,9 @@ export function filterNavRoutes(
   facts: NavRouteFacts = {},
 ): Array<NavRouteItem> {
   const features = facts.features ?? null;
-  // Self Assessment opens Work log only while its area is open: a Self Assessment still to come
-  // does not bring Work log with it.
-  const isChosenAndOpen = (list: Array<string>, key: AppPageKey) =>
-    isEnabled(list, key) && isFeatureOn(features, PAGE_FEATURE[key]);
   const isChosen = (item: NavRouteItem) =>
     item.showWhen === "selfEmployedWork"
-      ? isSelfEmployedWorkVisible(enabled, isChosenAndOpen, facts)
+      ? isSelfEmployedWorkVisible(enabled)
       : Boolean(item.alwaysOn) || isEnabled(enabled, item.key as AppPageKey);
   const marked = (item: NavRouteItem): Array<NavRouteItem> => {
     if (!isChosen(item)) {
@@ -300,7 +292,7 @@ export const isPhoneTabAreaOn = (key: PhoneTabKey, features: RolloutFeatures): b
 
 /**
  * Whether a phone tab's page is on for this person. Take-home pay is always on; Work log and
- * invoicing follows `isSelfEmployedWorkVisible`, as in the menus. A tab whose area is off (rollout
+ * invoicing follows the invoicing switch (`isSelfEmployedWorkVisible`), as in the menus. A tab whose area is off (rollout
  * flags) is never on.
  */
 export const isPhoneTabEnabled = (
@@ -312,12 +304,10 @@ export const isPhoneTabEnabled = (
   if (!isPhoneTabAreaOn(key, features)) {
     return false;
   }
-  const isChosen = (list: Array<string>, page: AppPageKey) =>
-    isPageEnabled(list, page) && isFeatureOn(features, PAGE_FEATURE[page]);
   return (
     key === "takeHome" ||
     (key === "invoicing"
-      ? isSelfEmployedWorkVisible(enabledPages ?? [], isChosen, facts)
+      ? isSelfEmployedWorkVisible(enabledPages)
       : isPageEnabled(enabledPages, key))
   );
 };
@@ -326,7 +316,6 @@ export const isPhoneTabEnabled = (
 export interface PhoneBarProfile {
   phoneTabs?: ReadonlyArray<string> | null;
   enabledPages?: Array<string> | null;
-  employmentType?: string | null;
 }
 
 /**
@@ -341,10 +330,7 @@ export function bottomBarTabs(
 ): Array<BottomBarTab> {
   const middle = profile
     ? resolvePhoneTabs(profile.phoneTabs, (key) =>
-        isPhoneTabEnabled(profile.enabledPages, key, {
-          selfEmployed: profile.employmentType === "self-employed",
-          features,
-        }),
+        isPhoneTabEnabled(profile.enabledPages, key, { features }),
       )
     : DEFAULT_PHONE_TABS;
   // `resolvePhoneTabs` tops the bar up to three with switched-off pages when too few are on; a page

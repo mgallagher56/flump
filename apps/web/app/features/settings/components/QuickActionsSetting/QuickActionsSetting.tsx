@@ -54,8 +54,6 @@ export interface QuickActionsSettingProps {
   quickActions: ReadonlyArray<string> | null;
   /** The pages switched on (the profile's `enabledPages`). */
   enabledPages: Array<string>;
-  /** The profile's main work is self-employed (one way Log work is offered). */
-  selfEmployed?: boolean;
   /** Saves the change through the profile update. Rejects when the save fails. */
   onSave: (update: QuickActionsUpdate) => Promise<void>;
 }
@@ -73,7 +71,6 @@ const pickOf = (quickActions: ReadonlyArray<string> | null): Array<QuickActionKe
 export const QuickActionsSetting: FC<QuickActionsSettingProps> = ({
   quickActions,
   enabledPages,
-  selfEmployed = false,
   onSave,
 }) => {
   const toast = useOptionalToast()?.toast;
@@ -85,9 +82,9 @@ export const QuickActionsSetting: FC<QuickActionsSettingProps> = ({
   const pick = shown?.from === savedKey ? shown.pick : pickOf(quickActions);
 
   const features = useRolloutFeatures();
-  const facts = { selfEmployed, features };
+  const facts = { features };
   const isOn = (key: QuickActionKey) => isQuickActionAvailable(enabledPages, key, facts);
-  // Log work is offered only to people who work for themselves (or kept if already picked);
+  // Log work is offered only with the invoicing switch on (or kept if already picked);
   // every other action is offered, marked when its page is switched off.
   const options: ReadonlyArray<SelectOption> = [
     { value: "", label: QUICK_ACTION_NONE },

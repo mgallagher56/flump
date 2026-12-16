@@ -81,6 +81,11 @@ export interface UserProfile {
   partnerMode?: boolean;
   hasResetFinancialData?: boolean;
   onboardingCompleted?: boolean;
+  /**
+   * The intros for new users the person has seen (intro keys from @flump/api-contract): `tour`,
+   * and each section's first-visit intro. Saved whole on each change.
+   */
+  introsSeen?: Array<string>;
   createdAt: string;
   updatedAt: string;
 }
@@ -123,6 +128,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   partnerMode: false,
   hasResetFinancialData: false,
   onboardingCompleted: false,
+  introsSeen: [],
   createdAt: "",
   updatedAt: "",
 };
@@ -215,6 +221,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
     : DEFAULT_PROFILE.dashboardWidgetOrder,
   phoneTabs: Array.isArray(p.phoneTabs) ? p.phoneTabs : null,
   quickActions: Array.isArray(p.quickActions) ? p.quickActions : null,
+  introsSeen: Array.isArray(p.introsSeen) ? p.introsSeen : [],
 });
 
 function messageFrom(err: unknown, fallback: string): Error {

@@ -1,3 +1,4 @@
+import { SECTION_SWITCH_KEYS } from "@flump/api-contract";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { SectionsYouUse } from "./SectionsYouUse";
@@ -8,6 +9,7 @@ const meta: Meta<typeof SectionsYouUse> = {
   parameters: { layout: "padded" },
   args: {
     profile: { enabledPages: ["accounts", "budget"], dashboardWidgets: ["accounts"] },
+    switches: SECTION_SWITCH_KEYS,
     onSave: fn(async () => undefined),
   },
 };
@@ -17,7 +19,7 @@ type Story = StoryObj<typeof SectionsYouUse>;
 
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
-    const toggle = within(canvasElement).getByRole("switch", { name: "Self Assessment" });
+    const toggle = within(canvasElement).getAllByRole("switch", { name: "Self Assessment" })[0];
     await userEvent.click(toggle);
     await expect(args.onSave).toHaveBeenCalledWith({
       enabledPages: ["accounts", "budget", "tax"],
@@ -26,8 +28,10 @@ export const Default: Story = {
   },
 };
 
-export const SelfAssessmentOn: Story = {
-  args: { profile: { enabledPages: ["tax"], dashboardWidgets: ["tax"] } },
+export const SomeOn: Story = {
+  args: {
+    profile: { enabledPages: ["tax", "mortgage", "invoicing"], dashboardWidgets: ["tax"] },
+  },
 };
 
 export const Dark: Story = { globals: { theme: "dark" } };
