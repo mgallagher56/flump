@@ -54,6 +54,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { wholePoundsText } from "~/utils/roundEstimate";
@@ -378,7 +379,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
   return (
     <PageBody>
-      <PageHeader title="Your retirement" subtitle={page.subtitle} />
+      <PageHeader
+        title="Your retirement"
+        actions={<PageHelp page="retirement" />}
+        subtitle={page.subtitle}
+      />
 
       <div className={heroGroup()}>
         <HeroFigure

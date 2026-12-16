@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
 import type { Account } from "~/containers/accounts/types";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { AddPensionAccountDialog } from "~/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog";
 import { PensionAccountsList } from "~/features/pension/components/PensionAccountsList/PensionAccountsList";
 import {
@@ -165,7 +166,11 @@ const PensionContainer: FC = () => {
   if (page.isEmpty) {
     return (
       <PageBody>
-        <PageHeader illustration="empty-pension" title="Your pension" />
+        <PageHeader
+          actions={<PageHelp page="pension" />}
+          illustration="empty-pension"
+          title="Your pension"
+        />
         <EmptyState
           action={
             <Button type="button" onClick={openAddPot}>
@@ -185,6 +190,7 @@ const PensionContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
+        actions={<PageHelp page="pension" />}
         pageActions={pageActions}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-pension"

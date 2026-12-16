@@ -43,7 +43,11 @@ vi.mock("react-router", () => ({
 
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/hooks/useUserProfile")>()),
-  useUserProfile: () => ({ updateProfile: vi.fn(async () => {}) }),
+  // The section intro is seen: this file pins the page, not its first visit.
+  useUserProfile: () => ({
+    profile: { enabledPages: ["tax"], introsSeen: ["tax"] },
+    updateProfile: vi.fn(async () => {}),
+  }),
 }));
 
 import TaxContainer from "./TaxContainer";

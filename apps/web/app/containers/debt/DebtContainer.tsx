@@ -34,6 +34,7 @@ import {
   debtTypeToAccountSubtype,
 } from "~/features/debt/utils/debtAccountMapping";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
@@ -297,6 +298,7 @@ export const DebtContainer: FC = () => {
   ];
   const header = (
     <PageHeader
+      actions={<PageHelp page="debt" />}
       // With no debts the empty state holds the one "Add a debt" button.
       pageActions={hasDebts ? pageActions : undefined}
       description={

@@ -27,6 +27,7 @@ import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useLocation, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { AddSavingsAccountDialog } from "~/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog";
 import {
   DepositTimeline,
@@ -238,6 +239,7 @@ const SavingsContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
+        actions={<PageHelp page="savings" />}
         pageActions={hasAccounts ? pageActions : undefined}
         description="Your balances, what you save each month and where it could get to."
         // The page icon, empty or filled in; the empty state below has none, so one is in view.

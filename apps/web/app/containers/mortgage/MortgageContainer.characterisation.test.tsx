@@ -31,7 +31,10 @@ vi.mock("react-router", async () => {
     useLoaderData: vi.fn(() => loaderData),
     useNavigate: () => vi.fn(),
     useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
-    useRouteLoaderData: () => ({ userProfile: loaderData.userProfile }),
+    // The section intros are seen: this file pins the page's figures, not its first visit.
+    useRouteLoaderData: () => ({
+      userProfile: { introsSeen: ["mortgage", "landlord"], ...loaderData.userProfile },
+    }),
     useSearchParams: () => [new URLSearchParams(), vi.fn()],
   };
 });
