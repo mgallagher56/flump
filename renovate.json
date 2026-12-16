@@ -31,8 +31,8 @@
       "automerge": false
     },
     {
-      "description": "The visual regression image (apps/e2e/visual/visual.Dockerfile) must match @playwright/test, and a bump means regenerating its baselines with bun run test:visual:docker:update (apps/e2e/README.md)",
-      "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
+      "description": "The visual regression image (apps/e2e/visual/visual.Dockerfile) must match @playwright/test, and a bump means regenerating its baselines with bun run test:visual:docker:update (apps/e2e/README.md). The root playwright package moves with them: two playwright-core copies make the e2e Page types clash",
+      "matchPackageNames": ["@playwright/test", "playwright", "mcr.microsoft.com/playwright"],
       "groupName": "playwright",
       "minimumReleaseAge": "7 days",
       "automerge": false

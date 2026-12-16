@@ -4,17 +4,18 @@ Engineering for E19 phase A (privacy, legal and regulatory) is merged in small P
 needs an owner action on Railway or WorkOS. This file lists them. It is not legal advice and
 makes no claim of legal review.
 
-## Bank connection is owner-only (D3-B)
+## Bank connection is off in production (owner-only after the launch gate) (D3-B)
 
 Backend env (production):
 
-| Variable                            | Value                                          | Effect                                                                                    |
-| ----------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `BANK_CONNECTIONS_ALLOWED_USER_IDS` | your WorkOS user id (comma-separated for more) | those users may connect, sync and refresh                                                 |
-| `BANK_CONNECTIONS_ENABLED`          | leave unset                                    | unset means off in production, on elsewhere. `true` opens it to every user, do not set it |
+| Variable                            | Value                                          | Effect                                                                                                       |
+| ----------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `BANK_CONNECTIONS_ALLOWED_USER_IDS` | your WorkOS user id (comma-separated for more) | Once the bank launch gate passes, those users may connect and refresh. Before that nobody can in production. |
+| `BANK_CONNECTIONS_ENABLED`          | leave unset                                    | unset means off in production, on elsewhere. `true` opens it to every user, do not set it                    |
 
-- Everyone else gets `404 {"error":"feature_disabled"}` from `POST /bank-connections` and the
-  refresh and sync endpoints. Listing and disconnecting existing connections still work.
+- In production every caller gets `404 {"error":"feature_disabled"}` from `POST /bank-connections`
+  and the refresh endpoint until the bank launch gate passes. After that, everyone not on the list
+  gets it. Listing and disconnecting existing connections still work.
 - The web app asks `GET /bank-connections/capability` and hides every connect entry point when it
   says `enabled: false` (or the call fails).
 - Find your WorkOS user id in the WorkOS dashboard (Users), or decode your access token `sub`.

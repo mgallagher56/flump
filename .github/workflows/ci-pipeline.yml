@@ -26,6 +26,10 @@ concurrency:
 # persist-credentials: false (no job pushes, so the token never needs to sit in .git/config), and
 # every service and container image is pinned by digest. To bump a digest:
 # docker buildx imagetools inspect <image>:<tag> and copy the index digest (Renovate does it too).
+# No image comes straight from Docker Hub: anonymous Hub pulls from shared runner IPs get
+# refused (401 "incorrect username or password", 429) and fail every job at "Initialize
+# containers" (16 Dec 2026). Hub images come through mirror.gcr.io (Google's anonymous Hub
+# cache, same digests); gitleaks comes from its own ghcr.io image.
 #
 # Least privilege by default; each job declares what it needs. actions: write is
 # for the turborepo-gh-artifacts cache server, which every turbo job uses.
@@ -58,7 +62,7 @@ jobs:
 
       # check-types runs the mobile typegen task (Expo CLI, which needs Node 22.13 or later).
       - name: ⚙️ Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -155,7 +159,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        image: mirror.gcr.io/library/postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -224,7 +228,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        image: mirror.gcr.io/library/postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -443,7 +447,7 @@ jobs:
     # The database name must contain the word e2e (apps/e2e refuses any other).
     services:
       postgres:
-        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        image: mirror.gcr.io/library/postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -614,7 +618,7 @@ jobs:
       # Expo CLI runs on Node (it needs 22.13 or later); use the repo's pinned version.
       - name: ⚙️ Setup Node
         if: steps.changed.outputs.run == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -662,7 +666,7 @@ jobs:
     # Throwaway database for the backend boot smoke below (fake credentials, CI only).
     services:
       postgres:
-        image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        image: mirror.gcr.io/library/postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
         env:
           POSTGRES_USER: flump_ci
           POSTGRES_PASSWORD: flump-ci-not-a-secret

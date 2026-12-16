@@ -26,10 +26,10 @@ How to read the references: `path:line` was checked on 2026-11-12. **[V-code]** 
 
 ### Fact 3. Where bank connect is offered [V-code]
 
-- Bank connection is owner-allowlisted. `isBankConnectionAllowed` (`apps/backend/src/config/bank-connections.access.ts`) allows ids in `BANK_CONNECTIONS_ALLOWED_USER_IDS`, or everyone when `BANK_CONNECTIONS_ENABLED=true`, and defaults to off in production. Since 12 Dec 2026 it is the ceiling of the `bankSync` rollout flag (`apps/backend/src/features/env-ceilings.ts`), which answers a 404 `feature_disabled` on connect and refresh (the API manifest), and the capability endpoint reports the same answer (`finance.controller.ts`). Reading and disconnecting existing connections is not gated.
+- Bank connection is off in production. Since 16 December 2026 `isBankConnectionAllowed` (`apps/backend/src/config/bank-connections.access.ts`) refuses everyone in production, the allow-list included, until `BANK_LAUNCH_GATE_PASSED` is true. After that it allows ids in `BANK_CONNECTIONS_ALLOWED_USER_IDS`, or everyone when `BANK_CONNECTIONS_ENABLED=true`. Since 12 Dec 2026 it is the ceiling of the `bankSync` rollout flag (`apps/backend/src/features/env-ceilings.ts`), which answers a 404 `feature_disabled` on connect and refresh (the API manifest), and the capability endpoint reports the same answer (`finance.controller.ts`). Reading and disconnecting existing connections is not gated.
 - **Production environment values are not visible from the repo.** The owner must confirm the Railway values before this brief is sent.
 - Sign-up goes through WorkOS AuthKit (`apps/web/app/routes/signup._index.tsx:23`, `getSignUpUrl`). The route contains no allowlist. Whether sign-up is invite-only is a WorkOS configuration, not evidenced in code [owner to confirm].
-- **Refreshed 2026-12-11 [V-code].** No web or phone screen offers a bank connection: the add account dialog is a manual form only (`apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx:228-229`), and bank sync is deferred until Flump has revenue (DECISIONS, R2). `BANK_CONNECTIONS_ENABLED=true` is refused at boot until `BANK_LAUNCH_GATE_PASSED` is true (`apps/backend/src/config/boot-guards.ts:67-69`, `launch-gate.ts`). An allow-listed id can still connect through the API. The accounts route still has a connect action (`apps/web/app/routes/app.accounts._index.tsx:146`); no screen calls it. The security page says "Flump does not currently connect to your bank" (`apps/marketing/src/pages/SecurityPage/SecurityPage.tsx:45`); it no longer says "coming soon".
+- **Refreshed 2026-12-11 [V-code].** No web or phone screen offers a bank connection: the add account dialog is a manual form only (`apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx:228-229`), and bank sync is deferred until Flump has revenue (DECISIONS, R2). `BANK_CONNECTIONS_ENABLED=true` is refused at boot until `BANK_LAUNCH_GATE_PASSED` is true (`apps/backend/src/config/boot-guards.ts:67-69`, `launch-gate.ts`). Since 16 December 2026 an allow-listed id cannot connect in production either. The accounts route still has a connect action (`apps/web/app/routes/app.accounts._index.tsx:146`); no screen calls it. The security page says "Flump does not currently connect to your bank" (`apps/marketing/src/pages/SecurityPage/SecurityPage.tsx:45`); it no longer says "coming soon".
 
 ### Fact 4. Calculators and user-specific outputs [V-code]
 
@@ -78,20 +78,20 @@ From E19 section 5.2 (read from primary sources by an earlier agent; PERG 15 cou
 
 ## 3. What has been built to reduce risk
 
-| Mitigation                                                            | State                              | Reference                                                                            |
-| --------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
-| Bank connect owner-allowlisted, off by default in production          | In place [V-code]                  | `apps/backend/src/config/bank-connections.access.ts`                                 |
-| Synced transactions not stored                                        | In place [V-code]                  | `DeleteSyncedTransactions1794355500000.ts`                                           |
-| Guidance-not-advice notice on projection pages                        | In place, interim wording [V-code] | `ProjectionNotice.tsx:9-10`                                                          |
-| Written advice boundary rules R1 to R8                                | Drafted, unsigned                  | [advice-boundary-policy.md](../compliance/advice-boundary-policy.md)                 |
-| Advice-language guard with a shrinking allow-list (web and marketing) | **[Planned]**                      | E29-T3                                                                               |
-| MCP output and description policy, checked by tests                   | In place [V-code, 2026-11-14]      | `packages/mcp/src/policy/output-policy.ts` and its tests (E29-T6)                    |
-| Canonical notices, including the beta notice                          | **[Planned]**                      | E29-T7                                                                               |
-| MCP and PAT creation allowlisted                                      | In place [V-code, 2026-11-14]      | `apps/backend/src/auth/mcp-access.ts`, `mcp.controller.ts:58-60,91-92`               |
-| Draft DPIA for MCP                                                    | Drafted v0.10, unsigned            | [dpia-mcp.md](dpia-mcp.md); section 11 covers staged imports and change sets (draft) |
-| MCP advisor prompts and the student-loan and legacy tax tools removed | In place [V-code, 2026-11-14]      | E17 re-plan prune (#637); `packages/mcp/src/auth/scopes.ts`                          |
-| Copy rewrite and neutral engine observations                          | **[Planned]**                      | E29-T4, T5                                                                           |
-| Gate checklist                                                        | Drafted                            | [E29-gate.md](../compliance/E29-gate.md)                                             |
+| Mitigation                                                                    | State                              | Reference                                                                            |
+| ----------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
+| Bank connect off in production for everyone until the bank launch gate passes | In place [V-code]                  | `apps/backend/src/config/bank-connections.access.ts`                                 |
+| Synced transactions not stored                                                | In place [V-code]                  | `DeleteSyncedTransactions1794355500000.ts`                                           |
+| Guidance-not-advice notice on projection pages                                | In place, interim wording [V-code] | `ProjectionNotice.tsx:9-10`                                                          |
+| Written advice boundary rules R1 to R8                                        | Drafted, unsigned                  | [advice-boundary-policy.md](../compliance/advice-boundary-policy.md)                 |
+| Advice-language guard with a shrinking allow-list (web and marketing)         | **[Planned]**                      | E29-T3                                                                               |
+| MCP output and description policy, checked by tests                           | In place [V-code, 2026-11-14]      | `packages/mcp/src/policy/output-policy.ts` and its tests (E29-T6)                    |
+| Canonical notices, including the beta notice                                  | **[Planned]**                      | E29-T7                                                                               |
+| MCP and PAT creation allowlisted                                              | In place [V-code, 2026-11-14]      | `apps/backend/src/auth/mcp-access.ts`, `mcp.controller.ts:58-60,91-92`               |
+| Draft DPIA for MCP                                                            | Drafted v0.10, unsigned            | [dpia-mcp.md](dpia-mcp.md); section 11 covers staged imports and change sets (draft) |
+| MCP advisor prompts and the student-loan and legacy tax tools removed         | In place [V-code, 2026-11-14]      | E17 re-plan prune (#637); `packages/mcp/src/auth/scopes.ts`                          |
+| Copy rewrite and neutral engine observations                                  | **[Planned]**                      | E29-T4, T5                                                                           |
+| Gate checklist                                                                | Drafted                            | [E29-gate.md](../compliance/E29-gate.md)                                             |
 
 ## 4. Scope of the near-term product
 

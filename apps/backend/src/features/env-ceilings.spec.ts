@@ -16,8 +16,19 @@ describe("envAllows", () => {
     }
   });
 
-  it("bank sync follows the bank switch and its allow-list", () => {
+  it("bank sync is closed in production to everyone, the allow-list included, before the gate", () => {
+    // The owner turned the allow-listed route off on 16 Dec 2026 (bank-connections.access.ts).
     const env = { ...PRODUCTION, BANK_CONNECTIONS_ALLOWED_USER_IDS: OWNER };
+    expect(envAllows("bankSync", env, OWNER)).toBe(false);
+    expect(envAllows("bankSync", env, OTHER)).toBe(false);
+    expect(envAllows("bankSync", { ...env, BANK_CONNECTIONS_ENABLED: "true" }, OTHER)).toBe(false);
+  });
+
+  it("bank sync follows the bank switch and its allow-list outside production", () => {
+    const env = {
+      BANK_CONNECTIONS_ENABLED: "false",
+      BANK_CONNECTIONS_ALLOWED_USER_IDS: OWNER,
+    };
     expect(envAllows("bankSync", env, OWNER)).toBe(true);
     expect(envAllows("bankSync", env, OTHER)).toBe(false);
     expect(envAllows("bankSync", { ...env, BANK_CONNECTIONS_ENABLED: "true" }, OTHER)).toBe(true);
@@ -44,10 +55,28 @@ describe("envAllowsEveryone", () => {
     }
   });
 
-  it("bank sync: an allow-list alone is not open to everyone; the switch on is", () => {
+  it("bank sync: an allow-list alone is not open to everyone; the switch on is, outside production", () => {
     const env = { ...PRODUCTION, BANK_CONNECTIONS_ALLOWED_USER_IDS: OWNER };
     expect(envAllowsEveryone("bankSync", env)).toBe(false);
-    expect(envAllowsEveryone("bankSync", { ...env, BANK_CONNECTIONS_ENABLED: "true" })).toBe(true);
+    expect(
+      envAllowsEveryone("bankSync", {
+        BANK_CONNECTIONS_ENABLED: "false",
+        BANK_CONNECTIONS_ALLOWED_USER_IDS: OWNER,
+      }),
+    ).toBe(false);
+    // Closed in production before the bank launch gate, whatever the switch says.
+    expect(
+      envAllowsEveryone("bankSync", {
+        ...env,
+        BANK_CONNECTIONS_ENABLED: "true",
+      }),
+    ).toBe(false);
+    expect(
+      envAllowsEveryone("bankSync", {
+        BANK_CONNECTIONS_ALLOWED_USER_IDS: OWNER,
+        BANK_CONNECTIONS_ENABLED: "true",
+      }),
+    ).toBe(true);
     expect(envAllowsEveryone("bankSync", { BANK_CONNECTIONS_ENABLED: "false" })).toBe(false);
   });
 
@@ -64,7 +93,11 @@ describe("envAllowsEveryone", () => {
   });
 
   it("Connect AI is not open to everyone while the MCP kill switch is off", () => {
-    const open = { ...PRODUCTION, MCP_OPEN_ACCESS: "true", MCP_ENABLED: "false" };
+    const open = {
+      ...PRODUCTION,
+      MCP_OPEN_ACCESS: "true",
+      MCP_ENABLED: "false",
+    };
     expect(envAllowsEveryone("connectAi", open)).toBe(false);
   });
 });

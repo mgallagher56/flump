@@ -110,7 +110,8 @@ describe("FeatureStatesService", () => {
       expect(listed).not.toContain("debt");
       expect(listed).not.toContain("household");
       expect(listed.slice(0, 4)).toEqual(["pay", "budget", "checkIn", "calculators"]);
-      expect(listed).toContain("bankSync");
+      // Closed in production before the bank launch gate, even with its switch on.
+      expect(listed).not.toContain("bankSync");
       expect(listed).toContain("connectAi");
       expect(listed).toContain("imports");
     });
