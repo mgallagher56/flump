@@ -13,6 +13,7 @@ import { CountUpFigure } from "../CountUpFigure/CountUpFigure";
 import { pct, readoutWidth } from "../DrawnLineChart/chartGeometry";
 import { DrawnLineChart } from "../DrawnLineChart/DrawnLineChart";
 import type { DrawnLineChartProps } from "../DrawnLineChart/DrawnLineChart";
+import { readoutBox, readoutText } from "../DrawnLineChart/DrawnLineChart.styles";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { Payslip } from "../Payslip/Payslip";
 import * as s from "./JourneySample.styles";
@@ -98,14 +99,14 @@ const BudgetReadout: FC<{ part: BudgetPart }> = ({ part }) => {
     <svg aria-hidden="true" className={s.readoutLayer} data-budget-readout="" focusable="false">
       <svg aria-hidden="true" overflow="visible" x={pct(x)} y="50%">
         <rect
-          className={s.readoutBox}
+          className={readoutBox}
           height={READOUT_H}
           rx="8"
           width={width}
           x={offset}
           y={-READOUT_H / 2}
         />
-        <text className={s.readoutText} x={offset + 9} y={READOUT_H / 2 - 8}>
+        <text className={readoutText} x={offset + 9} y={READOUT_H / 2 - 8}>
           {label}
         </text>
       </svg>
@@ -157,8 +158,10 @@ const BudgetSample: FC<SampleProps> = () => {
         >
           {SAMPLE_BUDGET.segments.map((seg) => (
             <rect
-              className={s.barSegment({ tone: s.budgetTone(seg.category), dim: dim(seg.id) })}
+              className={`${s.tone} ${s.barSegment}`}
               data-active={active === seg.id ? "" : undefined}
+              data-dim={dim(seg.id) ? "" : undefined}
+              data-tone={seg.category}
               data-bar-segment=""
               height="12"
               key={seg.id}
@@ -169,8 +172,9 @@ const BudgetSample: FC<SampleProps> = () => {
             />
           ))}
           <rect
-            className={s.barLeftOver({ dim: dim(LEFT_OVER_ID) })}
+            className={s.barLeftOver}
             data-active={active === LEFT_OVER_ID ? "" : undefined}
+            data-dim={dim(LEFT_OVER_ID) ? "" : undefined}
             data-bar-left=""
             height="9"
             onPointerEnter={LEFT_OVER ? () => setActive(LEFT_OVER_ID) : undefined}
@@ -187,12 +191,17 @@ const BudgetSample: FC<SampleProps> = () => {
         <ol aria-label="Example outgoings" className={s.rowList}>
           {SAMPLE_BUDGET.segments.map((seg) => (
             <li
-              className={s.row({ active: active === seg.id })}
+              className={s.row}
+              data-active={active === seg.id ? "" : undefined}
               data-budget-row=""
               key={seg.id}
               {...point(seg.id)}
             >
-              <span aria-hidden="true" className={s.swatch({ tone: s.budgetTone(seg.category) })} />
+              <span
+                aria-hidden="true"
+                className={`${s.tone} ${s.swatch}`}
+                data-tone={seg.category}
+              />
               <span>{seg.label}</span>
               <span>{formatGbp(seg.amount)}</span>
             </li>
@@ -202,11 +211,12 @@ const BudgetSample: FC<SampleProps> = () => {
           // The dashed box's key, for sighted readers: the figure below says it once for everyone.
           <div
             aria-hidden="true"
-            className={s.row({ active: active === LEFT_OVER_ID })}
+            className={s.row}
+            data-active={active === LEFT_OVER_ID ? "" : undefined}
             data-budget-left-row=""
             {...point(LEFT_OVER_ID)}
           >
-            <span className={s.swatch({ tone: "leftOver" })} />
+            <span className={s.swatch} data-tone="leftOver" />
             <span>{LEFT_OVER.label}</span>
             <span>{formatGbp(LEFT_OVER.amount)}</span>
           </div>

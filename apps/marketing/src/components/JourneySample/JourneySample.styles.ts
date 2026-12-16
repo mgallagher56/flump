@@ -68,34 +68,6 @@ export const bar = css({
   overflow: "hidden",
 });
 
-/**
- * Each outgoing's colour, by its budget category, from the chart series so neighbours stay apart
- * (the owner found six mint shades hard to tell apart, 16 Dec 2026). Card and loan payments keep
- * the debt colour, apricot, never rose (MK6, MC2); no violet or rose (MC1) and no status colour.
- * Every colour clears 3:1 on the card in both themes. Any other category takes the neutral series.
- */
-const TONES = {
-  housing: "chart.series1",
-  bills: "chart.series7",
-  food: "chart.series2",
-  savings: "chart.series6",
-  debt: "chart.debt",
-  other: "chart.series8",
-} as const;
-
-type BudgetTone = keyof typeof TONES;
-
-const CATEGORY_TONES = new Map<string, BudgetTone>([
-  ["housing", "housing"],
-  ["bills", "bills"],
-  ["food", "food"],
-  ["savings", "savings"],
-  ["debt", "debt"],
-]);
-
-/** A budget category's tone: its own, or the neutral one. */
-export const budgetTone = (category: string): BudgetTone => CATEGORY_TONES.get(category) ?? "other";
-
 /** Hover, focus and tap highlight: the other parts of the bar step back. */
 const highlight = {
   _motionSafe: {
@@ -105,40 +77,49 @@ const highlight = {
   },
 } as const;
 
-export const barSegment = cva({
-  base: { transformBox: "fill-box", transformOrigin: "left center", ...highlight },
-  variants: {
-    tone: {
-      housing: { fill: TONES.housing },
-      bills: { fill: TONES.bills },
-      food: { fill: TONES.food },
-      savings: { fill: TONES.savings },
-      debt: { fill: TONES.debt },
-      other: { fill: TONES.other },
-    },
-    dim: { true: { fillOpacity: "0.3" }, false: {} },
-  },
-  defaultVariants: { dim: false },
+/**
+ * Each outgoing's colour, from its budget category in data-tone, in the chart series so neighbours
+ * stay apart (the owner found six mint shades hard to tell apart, 16 Dec 2026). Card and loan
+ * payments keep the debt colour, apricot, never rose (MK6, MC2); no violet or rose (MC1) and no
+ * status colour. Every colour clears 3:1 on the card in both themes. Any other category keeps the
+ * neutral series. One table: the bar's part (its fill) and its legend swatch (its background)
+ * both paint with it through currentColor. The tone, the dimmed parts and the lit row are data
+ * attributes on static classes, so no colour table rides in the page's script: the area pages
+ * had under 1 KB of their weight budget left (MK12).
+ */
+export const tone = css({
+  color: "chart.series8",
+  '&[data-tone="housing"]': { color: "chart.series1" },
+  '&[data-tone="bills"]': { color: "chart.series7" },
+  '&[data-tone="food"]': { color: "chart.series2" },
+  '&[data-tone="savings"]': { color: "chart.series6" },
+  '&[data-tone="debt"]': { color: "chart.debt" },
+});
+
+/** A part of the bar, painted in its tone and stepped back with data-dim. */
+export const barSegment = css({
+  fill: "currentColor",
+  transformBox: "fill-box",
+  transformOrigin: "left center",
+  ...highlight,
+  "&[data-dim]": { fillOpacity: "0.3" },
 });
 
 /**
  * What is left over: the space that remains, outlined with a neutral dashed line so it never reads
- * as a category's colour (housing takes the mint series).
+ * as a category's colour (housing takes the mint series). Stepped back with data-dim.
  */
-export const barLeftOver = cva({
-  base: {
-    fill: "none",
-    stroke: "border.strong",
-    strokeWidth: "1.5",
-    strokeDasharray: "5 4",
-    // Its inside answers the pointer too, though it is not filled.
-    pointerEvents: "visible",
-    transformBox: "fill-box",
-    transformOrigin: "left center",
-    ...highlight,
-  },
-  variants: { dim: { true: { strokeOpacity: "0.3" }, false: {} } },
-  defaultVariants: { dim: false },
+export const barLeftOver = css({
+  fill: "none",
+  stroke: "border.strong",
+  strokeWidth: "1.5",
+  strokeDasharray: "5 4",
+  // Its inside answers the pointer too, though it is not filled.
+  pointerEvents: "visible",
+  transformBox: "fill-box",
+  transformOrigin: "left center",
+  ...highlight,
+  "&[data-dim]": { strokeOpacity: "0.3" },
 });
 
 /** The readout over the bar (as the line charts' readout): what the part is and its amount. */
@@ -149,19 +130,6 @@ export const readoutLayer = css({
   height: "100%",
   overflow: "visible",
   pointerEvents: "none",
-});
-
-export const readoutBox = css({
-  fill: "surface.card",
-  stroke: "border",
-  strokeWidth: "1",
-});
-
-export const readoutText = css({
-  fill: "text.primary",
-  fontSize: "sm",
-  fontWeight: "semibold",
-  fontVariantNumeric: "tabular-nums",
 });
 
 /** The legend's columns: one, or two once the panel is wide enough. */
@@ -186,41 +154,30 @@ export const rowList = css({
  * A legend row: a plain row that lights, with its part of the bar, while the pointer is on it.
  * Padded into its own margin, so the legend sits where it did.
  */
-export const row = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: "{spacing.3} 1fr auto",
-    alignItems: "center",
-    gap: "2",
-    marginInline: "-1",
-    paddingInline: "1",
-    borderRadius: "sm",
-    fontSize: { base: "sm", md: "md" },
-    "& > :last-child": { fontVariantNumeric: "tabular-nums" },
-  },
-  variants: {
-    active: { true: { backgroundColor: "surface.subtle" }, false: {} },
-  },
-  defaultVariants: { active: false },
+export const row = css({
+  display: "grid",
+  gridTemplateColumns: "{spacing.3} 1fr auto",
+  alignItems: "center",
+  gap: "2",
+  marginInline: "-1",
+  paddingInline: "1",
+  borderRadius: "sm",
+  fontSize: { base: "sm", md: "md" },
+  "& > :last-child": { fontVariantNumeric: "tabular-nums" },
+  "&[data-active]": { backgroundColor: "surface.subtle" },
 });
 
-export const swatch = cva({
-  base: { width: "12px", height: "12px", borderRadius: "3px" },
-  variants: {
-    tone: {
-      housing: { backgroundColor: TONES.housing },
-      bills: { backgroundColor: TONES.bills },
-      food: { backgroundColor: TONES.food },
-      savings: { backgroundColor: TONES.savings },
-      debt: { backgroundColor: TONES.debt },
-      other: { backgroundColor: TONES.other },
-      leftOver: {
-        borderWidth: "1.5px",
-        borderStyle: "dashed",
-        borderColor: "border.strong",
-        backgroundColor: "transparent",
-      },
-    },
+/** A legend swatch, painted in its part's tone; "leftOver" is the dashed key. */
+export const swatch = css({
+  width: "12px",
+  height: "12px",
+  borderRadius: "3px",
+  backgroundColor: "currentColor",
+  '&[data-tone="leftOver"]': {
+    borderWidth: "1.5px",
+    borderStyle: "dashed",
+    borderColor: "border.strong",
+    backgroundColor: "transparent",
   },
 });
 

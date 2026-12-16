@@ -6,7 +6,7 @@ import { chart } from "../DrawnLineChart/DrawnLineChart.styles";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
 import { panel } from "../Payslip/Payslip.styles";
 import { JourneySample } from "./JourneySample";
-import { barLeftOver, barSegment, graphFigure, row, swatch } from "./JourneySample.styles";
+import { barLeftOver, graphFigure, swatch, tone } from "./JourneySample.styles";
 import {
   formatGbp,
   formatGbpHundreds,
@@ -163,55 +163,41 @@ describe("JourneySample", () => {
   describe("the budget bar", () => {
     it("colours each outgoing apart from its neighbours, debt in the debt colour, its swatch the same", () => {
       const { container } = render(<JourneySample stop="budget" />);
-      const fills = Array.from(container.querySelectorAll("[data-bar-segment]")).map(
-        (rect) => rect.getAttribute("class") ?? "",
+      const tones = Array.from(container.querySelectorAll("[data-bar-segment]")).map((rect) =>
+        rect.getAttribute("data-tone"),
       );
-      // Six outgoings, six different colours (the owner could not tell six mint shades apart).
-      expect(new Set(fills).size).toBe(SAMPLE_BUDGET.segments.length);
-      expect(fills.at(-1)).toBe(barSegment({ tone: "debt" }));
-      expect(barSegment({ tone: "debt" })).toContain("chart.debt");
+      // Six outgoings, six different colours (the owner could not tell six mint shades apart): five
+      // named categories, and leisure, which takes the neutral colour every other category takes.
+      expect(tones).toEqual(["housing", "bills", "food", "savings", "leisure", "debt"]);
+      expect(tone).not.toContain("leisure");
+      expect(tone).toContain("chart.series8");
+      expect(tone).toContain("chart.debt");
       // Never violet or rose (MC1), never a status colour (MK6), never the old mint shades.
-      expect(container.innerHTML).not.toMatch(
+      expect(`${tone} ${container.innerHTML}`).not.toMatch(
         /series4|series5|accentPurple|status\.|colors\.primary\}/,
       );
       const swatches = Array.from(
         container.querySelectorAll("[data-budget-row] > span:first-child"),
       );
-      expect(swatches.map((sw) => sw.getAttribute("class"))).toEqual([
-        swatch({ tone: "housing" }),
-        swatch({ tone: "bills" }),
-        swatch({ tone: "food" }),
-        swatch({ tone: "savings" }),
-        swatch({ tone: "other" }),
-        swatch({ tone: "debt" }),
-      ]);
-      expect(fills).toEqual([
-        barSegment({ tone: "housing" }),
-        barSegment({ tone: "bills" }),
-        barSegment({ tone: "food" }),
-        barSegment({ tone: "savings" }),
-        barSegment({ tone: "other" }),
-        barSegment({ tone: "debt" }),
-      ]);
+      expect(swatches.map((sw) => sw.getAttribute("data-tone"))).toEqual(tones);
+      expect(swatches.every((sw) => sw.getAttribute("class") === `${tone} ${swatch}`)).toBe(true);
     });
 
     it("names the dashed box as left over, with a dashed swatch and the sample's figure", () => {
       const { container } = render(<JourneySample stop="budget" />);
       const left = htmlElement(container.querySelector("[data-budget-left-row]"));
       expect(left.textContent).toBe(`Left over${formatGbp(SAMPLE_BUDGET.leftOver)}`);
-      expect(left.firstElementChild?.getAttribute("class")).toBe(swatch({ tone: "leftOver" }));
+      expect(left.firstElementChild?.getAttribute("data-tone")).toBe("leftOver");
       // A neutral outline, never the mint that housing takes.
-      expect(swatch({ tone: "leftOver" })).toContain("border.strong");
-      expect(container.querySelector("[data-bar-left]")?.getAttribute("class")).toBe(
-        barLeftOver({ dim: false }),
-      );
-      expect(barLeftOver({ dim: false })).toContain("border.strong");
+      expect(swatch).toContain("border.strong");
+      expect(container.querySelector("[data-bar-left]")?.getAttribute("class")).toBe(barLeftOver);
+      expect(barLeftOver).toContain("border.strong");
     });
 
     it("renders still on the server: no readout and nothing lit", () => {
       const html = renderToString(<JourneySample stop="budget" />);
       expect(html).not.toContain("data-budget-readout");
-      expect(html).not.toContain("data-active");
+      expect(html).not.toMatch(/data-(active|dim)=/);
     });
 
     it("pointing at a part of the bar shows its readout, lights its legend row and dims the rest", () => {
@@ -220,14 +206,14 @@ describe("JourneySample", () => {
       const index = SAMPLE_BUDGET.segments.indexOf(groceries);
       fireEvent.pointerEnter(htmlOrSvg(rects[index]), { pointerType: "mouse" });
       expect(budgetReadoutText(container)).toBe(`Groceries, ${formatGbp(groceries.amount)}`);
-      expect(legendRow(container, "Groceries").className).toBe(row({ active: true }));
-      expect(legendRow(container, "Going out").className).toBe(row({ active: false }));
-      expect(rects[index]?.getAttribute("class")).toBe(barSegment({ tone: "food", dim: false }));
-      expect(rects[0]?.getAttribute("class")).toBe(barSegment({ tone: "housing", dim: true }));
+      expect(legendRow(container, "Groceries").hasAttribute("data-active")).toBe(true);
+      expect(legendRow(container, "Going out").hasAttribute("data-active")).toBe(false);
+      expect(rects[index]?.hasAttribute("data-dim")).toBe(false);
+      expect(rects[0]?.hasAttribute("data-dim")).toBe(true);
       // A mouse leaving the bar clears it.
       fireEvent.pointerLeave(htmlOrSvg(container.querySelector("svg")), { pointerType: "mouse" });
       expect(budgetReadoutText(container)).toBeNull();
-      expect(rects[0]?.getAttribute("class")).toBe(barSegment({ tone: "housing", dim: false }));
+      expect(rects[0]?.hasAttribute("data-dim")).toBe(false);
     });
 
     it("a tap keeps the readout once the finger lifts", () => {
@@ -236,7 +222,7 @@ describe("JourneySample", () => {
       fireEvent.pointerEnter(left, { pointerType: "touch" });
       fireEvent.pointerLeave(htmlOrSvg(container.querySelector("svg")), { pointerType: "touch" });
       expect(budgetReadoutText(container)).toBe(`Left over, ${formatGbp(SAMPLE_BUDGET.leftOver)}`);
-      expect(legendRow(container, "Left over").className).toBe(row({ active: true }));
+      expect(legendRow(container, "Left over").hasAttribute("data-active")).toBe(true);
     });
 
     it("pointing at a legend row lights its part of the bar; the rows are not controls or tab stops", () => {
