@@ -2,6 +2,7 @@ import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   AddLandlordAndInvoicingSwitches1797500000000,
+  MARK_INTROS_SEEN_SQL,
   TURN_ON_INVOICING_SQL,
   TURN_ON_LANDLORD_SQL,
 } from "./AddLandlordAndInvoicingSwitches1797500000000";
@@ -12,7 +13,11 @@ function runner(recorded: boolean) {
     if (sql.startsWith("SELECT 1 FROM")) {
       return recorded ? [{ "?column?": 1 }] : [];
     }
-    if (sql === TURN_ON_INVOICING_SQL || sql === TURN_ON_LANDLORD_SQL) {
+    if (
+      sql === TURN_ON_INVOICING_SQL ||
+      sql === TURN_ON_LANDLORD_SQL ||
+      sql === MARK_INTROS_SEEN_SQL
+    ) {
       return [{ changed: 2 }];
     }
     return [];
@@ -29,7 +34,7 @@ function runner(recorded: boolean) {
 const sqlOf = (query: ReturnType<typeof vi.fn>) => query.mock.calls.map(([sql]) => String(sql));
 
 describe("AddLandlordAndInvoicingSwitches1797500000000", () => {
-  it("up takes the lock and a lock timeout, then turns on invoicing, then landlord", async () => {
+  it("up takes the lock and a lock timeout, turns on invoicing, then landlord, then marks intros", async () => {
     const { query, qr } = runner(false);
     await new AddLandlordAndInvoicingSwitches1797500000000().up(qr);
     const sql = sqlOf(query);
@@ -39,7 +44,11 @@ describe("AddLandlordAndInvoicingSwitches1797500000000", () => {
       "SELECT pg_advisory_xact_lock($1)",
       "SET LOCAL lock_timeout = '10s'",
     ]);
-    expect(sql.slice(-2)).toEqual([TURN_ON_INVOICING_SQL, TURN_ON_LANDLORD_SQL]);
+    expect(sql.slice(-3)).toEqual([
+      TURN_ON_INVOICING_SQL,
+      TURN_ON_LANDLORD_SQL,
+      MARK_INTROS_SEEN_SQL,
+    ]);
   });
 
   it("invoicing: self-employed or Self Assessment on, and only where it is not there yet", () => {
@@ -69,11 +78,26 @@ describe("AddLandlordAndInvoicingSwitches1797500000000", () => {
       expect(sql).toContain(
         `WHEN "enabled_pages" IS NULL THEN 'accounts,budget,savings,pension,mortgage'`,
       );
-      expect(sql).toContain(
-        `WHEN "enabled_pages" = '' THEN 'accounts,budget,debt,savings,pension,mortgage'`,
-      );
+      expect(sql).toContain(`THEN 'accounts,budget,debt,savings,pension,mortgage'`);
       expect(sql).toContain(`"updated_at" = now()`);
     }
+  });
+
+  it("reads a list of only retired keys, like an empty one, as the apps' defaults", () => {
+    for (const sql of [TURN_ON_INVOICING_SQL, TURN_ON_LANDLORD_SQL, MARK_INTROS_SEEN_SQL]) {
+      expect(sql).toContain(
+        `WHEN array_remove(array_remove(string_to_array("enabled_pages", ','), ''), 'forecast') = '{}' THEN 'accounts,budget,debt,savings,pension,mortgage'`,
+      );
+    }
+  });
+
+  it("marks intros seen only for set-up profiles, for each switch on after the carry-over", () => {
+    expect(MARK_INTROS_SEEN_SQL).toContain(`p."onboarding_completed" = true`);
+    expect(MARK_INTROS_SEEN_SQL).toContain(
+      `unnest(ARRAY['tax', 'mortgage', 'landlord', 'invoicing']) WITH ORDINALITY`,
+    );
+    expect(MARK_INTROS_SEEN_SQL).toContain(`NOT (s."key" = ANY(p."intros_seen"))`);
+    expect(MARK_INTROS_SEEN_SQL).toContain(`"updated_at" = now()`);
   });
 
   it("up changes nothing when another instance has already recorded it", async () => {
@@ -81,6 +105,7 @@ describe("AddLandlordAndInvoicingSwitches1797500000000", () => {
     await new AddLandlordAndInvoicingSwitches1797500000000().up(qr);
     expect(sqlOf(query)).not.toContain(TURN_ON_INVOICING_SQL);
     expect(sqlOf(query)).not.toContain(TURN_ON_LANDLORD_SQL);
+    expect(sqlOf(query)).not.toContain(MARK_INTROS_SEEN_SQL);
   });
 
   it("down removes nothing: an added key cannot be told from one chosen since", async () => {
