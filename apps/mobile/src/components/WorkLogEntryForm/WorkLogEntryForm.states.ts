@@ -39,6 +39,17 @@ export const workLogEntryFormStates = {
     onSaveEdit: noop,
     onCancel: noop,
   },
+  editWithNotes: {
+    mode: "edit",
+    initial: {
+      description: "Frontend accessibility pass",
+      notes: "Checked every form.\nFixed two labels.",
+      hoursText: "10",
+      hourlyRateText: "62.5",
+    },
+    onSaveEdit: noop,
+    onCancel: noop,
+  },
   offlineWithError: {
     mode: "add",
     initial: {

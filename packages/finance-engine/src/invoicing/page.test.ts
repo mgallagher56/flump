@@ -621,6 +621,20 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       });
     });
 
+    it("finds an entry by words in its extra detail", () => {
+      const entries = [
+        {
+          id: "a",
+          invoiceId: null,
+          description: "Review",
+          clientName: null,
+          notes: "Checkout bug",
+        },
+        { id: "b", invoiceId: null, description: "Build", clientName: null, notes: null },
+      ];
+      expect(filterWorkLogEntries(entries, "all", "checkout").map((e) => e.id)).toEqual(["a"]);
+    });
+
     it("carries the optional extra detail on work log adds and edits", () => {
       const add = {
         date: "2026-11-21",

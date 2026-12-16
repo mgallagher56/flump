@@ -578,8 +578,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           {editWorkLogErrors.description}
                         </span>
                       ) : null}
+                      <label className={fieldLabel()} htmlFor={`edit-work-log-notes-${entry.id}`}>
+                        Extra detail (optional)
+                      </label>
                       <textarea
-                        aria-label="Edit extra detail"
+                        id={`edit-work-log-notes-${entry.id}`}
                         aria-invalid={editWorkLogErrors.notes ? true : undefined}
                         aria-describedby={
                           editWorkLogErrors.notes

@@ -235,7 +235,7 @@ export function previewWorkLogAmount(hoursText: string, hourlyRateText: string):
 
 /** Filters work log entries by billed status and case-insensitive search on description or client. */
 export function filterWorkLogEntries<
-  T extends Pick<InvoicingPageWorkLogEntry, "invoiceId" | "description" | "clientName">,
+  T extends Pick<InvoicingPageWorkLogEntry, "invoiceId" | "description" | "clientName" | "notes">,
 >(entries: ReadonlyArray<T>, billedFilter: WorkLogBilledFilter, searchText: string): Array<T> {
   const needle = searchText.trim().toLowerCase();
   return entries.filter((entry) => {
@@ -246,7 +246,9 @@ export function filterWorkLogEntries<
       return false;
     }
     if (needle !== "") {
-      const hay = `${entry.description} ${entry.clientName ?? ""}`.toLowerCase();
+      // The extra detail too: a person searches by the words they wrote.
+      const hay =
+        `${entry.description} ${entry.clientName ?? ""} ${entry.notes ?? ""}`.toLowerCase();
       if (!hay.includes(needle)) {
         return false;
       }
