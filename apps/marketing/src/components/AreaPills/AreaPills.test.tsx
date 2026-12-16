@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import { AreaPills } from "./AreaPills";
 
@@ -20,5 +20,19 @@ describe("AreaPills", () => {
     expect(current.getAttribute("href")).toBe("/features/pay");
     expect(within(current).getByText("You are here")).toBeDefined();
     expect(screen.getAllByText("You are here")).toHaveLength(1);
+  });
+});
+
+describe("AreaPills while some areas are not open to everyone (rollout flags)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("tags each closed area's pill Coming soon, read as part of its link", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+    render(<AreaPills current="pay" tone="card" />);
+    expect(screen.getByRole("link", { name: "Accounts Coming soon" })).toBeDefined();
+    expect(screen.getByRole("link", { name: /^Budget$/ })).toBeDefined();
+    expect(screen.getAllByText("Coming soon")).toHaveLength(3);
   });
 });

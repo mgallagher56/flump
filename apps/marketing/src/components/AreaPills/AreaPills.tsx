@@ -5,6 +5,8 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyAreaKey } from "../../utils/featureAreas";
+import { isComingSoon } from "../../utils/openAreas";
+import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import type { MarketingSectionTone } from "../MarketingSection/MarketingSection";
@@ -41,6 +43,7 @@ export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {
               <a aria-current={here ? "page" : undefined} className={pillLink} href={area.path}>
                 <GlassOrb className={pillOrb} tone={GROUP_TONES[area.key]} />
                 <span>{area.name}</span>
+                {isComingSoon(area.key) && <ComingSoonBadge />}
                 {here && <span className={pillHere}>You are here</span>}
               </a>
             </li>

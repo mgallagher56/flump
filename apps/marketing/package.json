@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "bun server.ts",
     "start": "NODE_ENV=production bun server.ts",
-    "build": "bun run build:client && bun run build:server && bun run build:brand-book && bun run build:static && bun ../../scripts/check-launch-placeholders.ts dist",
+    "build": "bun run build:areas && bun run build:client && bun run build:server && bun run build:brand-book && bun run build:static && bun ../../scripts/check-launch-placeholders.ts dist",
+    "build:areas": "bun server/openAreas.ts",
     "build:client": "vp build --outDir dist/client",
     "build:server": "vp build --ssr src/entry-server.tsx --outDir dist/server",
     "build:brand-book": "bun server/copyBrandBook.ts",
@@ -20,6 +21,7 @@
     "prepare": "panda codegen"
   },
   "dependencies": {
+    "@flump/api-contract": "workspace:*",
     "@flump/business-details": "workspace:*",
     "@flump/finance-engine": "workspace:*",
     "@repo/ui": "workspace:*",

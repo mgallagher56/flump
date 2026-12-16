@@ -18,7 +18,9 @@
         "APP_URL",
         "SECURITY_CONTACT",
         "ANALYTICS_MODE",
-        "ANALYTICS_NOTICE_URL"
+        "ANALYTICS_NOTICE_URL",
+        // The open areas list is read from this backend at build (server/openAreas.ts).
+        "FLUMP_API_URL"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",

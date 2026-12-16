@@ -4,7 +4,7 @@ import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
 import { AiConnectionPage, EXAMPLE_QUESTIONS } from "./AiConnectionPage";
 import { MCP_TOOLS } from "./mcpTools";
@@ -217,5 +217,25 @@ describe("Marketing AI connection page: setup and code stay still (MK15)", () =>
       const band = htmlElement(document.getElementById(id));
       expect(band.querySelectorAll("[data-glass-orb], [data-bubble-field]"), id).toHaveLength(0);
     }
+  });
+});
+
+describe("AiConnectionPage while Connect AI is not open to everyone (rollout flags)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("says Coming soon in place of Preview", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+    renderPage();
+    expect(screen.getByTestId("coming-soon-badge").textContent).toBe("Coming soon");
+    expect(screen.queryByTestId("mcp-preview-badge")).toBeNull();
+  });
+
+  it("keeps Preview once Connect AI is on for everyone", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["connectAi"]);
+    renderPage();
+    expect(screen.queryByTestId("coming-soon-badge")).toBeNull();
+    expect(screen.getByTestId("mcp-preview-badge")).toBeDefined();
   });
 });

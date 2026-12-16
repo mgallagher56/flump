@@ -95,6 +95,9 @@ export const drawerLinkCurrent = cva({
   base: { borderColor: "primary", color: "primary", fontWeight: "semibold" },
 });
 
+/** The "Coming soon" tag after an area's name in the phone menu. */
+export const drawerSoon = cva({ base: { ml: "2", verticalAlign: "middle" } });
+
 /**
  * The name beside the logo (owner, 9 Dec 2026: the name should be seen, not only the bubbles).
  * One size smaller on phones, so it fits beside the controls down to 320px with the 16px gutter.

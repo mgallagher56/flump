@@ -3,6 +3,7 @@ import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { AreaPills } from "../../components/AreaPills/AreaPills";
+import { ComingSoonBadge } from "../../components/ComingSoonBadge/ComingSoonBadge";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
 import type { OrbTone } from "../../components/GlassOrb/GlassOrb";
@@ -19,6 +20,7 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { AI_STAGING_SENTENCE } from "../../utils/aiConnection";
 import { AI_HERO_TONES } from "../../utils/areaOrbTones";
 import { AI_CONNECTION, AI_CONNECTION_ACCESS } from "../../utils/featureAreas";
+import { isComingSoon } from "../../utils/openAreas";
 import {
   body,
   card,
@@ -134,14 +136,19 @@ export const AiConnectionPage: FC = () => (
     <main className={mainContent} data-testid="feature-page-ai-connection" id="main" tabIndex={-1}>
       <PageHero
         badge={
-          <StatusBadge
-            className={heroBadge}
-            data-testid="mcp-preview-badge"
-            size="sm"
-            variant="neutral"
-          >
-            Preview
-          </StatusBadge>
+          // Not open to everyone yet (rollout flags): "Coming soon" in place of "Preview".
+          isComingSoon(AI_CONNECTION.key) ? (
+            <ComingSoonBadge className={heroBadge} data-testid="coming-soon-badge" />
+          ) : (
+            <StatusBadge
+              className={heroBadge}
+              data-testid="mcp-preview-badge"
+              size="sm"
+              variant="neutral"
+            >
+              Preview
+            </StatusBadge>
+          )
         }
         data-testid="feature-hero"
         lead={AI_CONNECTION.lead}

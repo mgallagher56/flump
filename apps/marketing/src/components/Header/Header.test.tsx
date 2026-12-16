@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { Header, MAIN_ID } from "./Header";
 
@@ -396,5 +396,34 @@ describe("Header", () => {
     expect(reduce?.className).not.toMatch(hiddenByWidth);
     expect(reduce?.className).toContain("[html:not([data-theme])_&]:d_none");
     expect(reduce?.parentElement?.className ?? "").not.toMatch(hiddenByWidth);
+  });
+});
+
+describe("Header while some areas are not open to everyone (rollout flags)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("tags each closed area Coming soon in the Features menu and the phone menu", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "budget"]);
+    render(
+      <HelmetProvider>
+        <ThemeProvider>
+          <MemoryRouter>
+            <Header />
+          </MemoryRouter>
+        </ThemeProvider>
+      </HelmetProvider>,
+    );
+    // The desktop Features menu: the tag sits inside each closed area's link.
+    fireEvent.click(screen.getByRole("button", { name: "Features" }));
+    expect(screen.getAllByRole("link", { name: /^Accounts.*Coming soon/ }).length).toBeGreaterThan(
+      0,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
+    const drawer = screen.getByRole("navigation", { name: "Mobile navigation" });
+    expect(within(drawer).getByRole("link", { name: "Accounts Coming soon" })).toBeDefined();
+    expect(within(drawer).getByRole("link", { name: "Budget" })).toBeDefined();
+    expect(within(drawer).getAllByText("Coming soon")).toHaveLength(4);
   });
 });

@@ -71,6 +71,9 @@ export const featurePicture = css({
   "& svg": { height: "full", width: "auto", maxWidth: "full" },
 });
 
+/** The "Coming soon" tag after the name of an area that is not open yet, read as part of its link. */
+export const featureSoon = css({ ml: "2", verticalAlign: "middle" });
+
 export const featureName = css({
   textStyle: "heading.md",
   fontSize: { base: "xl", xl: "2xl" },
