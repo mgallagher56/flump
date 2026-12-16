@@ -1,6 +1,6 @@
 import { createElement, Fragment, useState } from "react";
 import type { ComponentType, ReactElement } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { accountGroupStates } from "../../components/AccountGroup/AccountGroup.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
@@ -498,7 +498,10 @@ function QuickActionsButtonPreview(props: QuickActionsButtonProps) {
   );
 }
 
-/** The sidebar runs the height of a tablet window; here it gets a tall panel of its own. */
+/**
+ * The sidebar runs the height of a tablet window; here it gets a tall panel of its own, scrolling
+ * sideways where the sidebar is wider than the screen (at the 200% text preview it is 528 wide).
+ */
 function SidebarPreview(props: SidebarProps) {
   const theme = useTheme();
   return createElement(
@@ -512,7 +515,11 @@ function SidebarPreview(props: SidebarProps) {
         overflow: "hidden",
       },
     },
-    createElement(Sidebar, props),
+    createElement(
+      ScrollView,
+      { horizontal: true, contentContainerStyle: { flexGrow: 1 } },
+      createElement(Sidebar, props),
+    ),
   );
 }
 

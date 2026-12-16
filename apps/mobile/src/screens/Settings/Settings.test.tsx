@@ -163,6 +163,21 @@ describe("Settings", () => {
       }
     });
 
+    it("on an iPad, the device's page beside the list is headed This iPad", async () => {
+      setDeviceNoun("iPad");
+      try {
+        await drawAt(1024);
+        await userEvent.setup().press(row("This iPad"));
+        expect(
+          within(screen.getByTestId("settings-pane-phone")).getByRole("header", {
+            name: "This iPad",
+          }),
+        ).toBeOnTheScreen();
+      } finally {
+        setDeviceNoun("phone");
+      }
+    });
+
     it("narrowing with a picked page opens that page, so the person stays on it; widening shows it again", async () => {
       const onOpen = await drawAt(1024);
       await userEvent.setup().press(row("Security"));

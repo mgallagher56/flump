@@ -22,8 +22,8 @@ const MORE_ROUTE = "more";
  * send a page off the bar to `/page/<key>` (`useOnBarTab`). Until the profile says which tabs are
  * on the bar (`usePhoneTabs().waiting`) no bar is drawn, so the defaults never flash; a profile
  * that cannot be read draws the defaults. The quick actions plus (`QuickActionsHost`) floats above
- * the bar on every tab, at the bar's measured height. With the tablet sidebar (`useSidebarNav`,
- * from 600 points) there is no bar, no plus and no menu button: the sidebar beside the stack
+ * the bar on every tab, at the bar's measured height. With the tablet sidebar (`useSidebarNav`, see
+ * `useSidebarWidth`) there is no bar, no plus and no menu button: the sidebar beside the stack
  * (`app/(app)/_layout.tsx`) does their work. Switching keeps the same tabs mounted.
  */
 export default function TabsLayout() {
