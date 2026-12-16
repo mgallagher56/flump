@@ -29,6 +29,14 @@ function setUp(routes: Parameters<typeof fakeApi>[0]) {
   return { api, queryClient, wrapper };
 }
 
+const noop = (): void => undefined;
+
+/** Real time passing, for react-query's batched notice to reach a hook. */
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 const featureReads = (api: ReturnType<typeof fakeApi>) =>
   api.calls.filter((call) => call.path === "/features").length;
 
@@ -45,7 +53,7 @@ describe("useFeaturesRead", () => {
 
   it("stops waiting for good once a read has failed, also while a later read is on its way", async () => {
     // The first read fails (404, as against a backend without the flags); the next is held open.
-    let release: () => void = () => undefined;
+    let release = noop;
     let reads = 0;
     const { api, queryClient, wrapper } = setUp({
       "GET /features": () => {
@@ -68,7 +76,7 @@ describe("useFeaturesRead", () => {
       void queryClient.refetchQueries({ queryKey: queryKeys.features() });
       // Long enough for the query's change to reach the hook (react-query batches on a timer);
       // without the fix, the hook reads waiting by then.
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await pause(20);
     });
     expect(featureReads(api)).toBe(2);
     expect(queryClient.getQueryState(queryKeys.features())?.status).toBe("pending");
