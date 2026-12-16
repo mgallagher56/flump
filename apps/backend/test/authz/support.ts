@@ -50,7 +50,7 @@ export const USER_B = "user_B";
  * truncateAll, so the AuthGuard's terms check lets the matrix through; a test about terms
  * acceptance deletes a user's row first.
  */
-export const HARNESS_USERS = [USER_A, USER_B, DEV_USER.id] as const;
+const HARNESS_USERS = [USER_A, USER_B, DEV_USER.id] as const;
 
 /** A well-formed uuid that no row has, for the "real not-found" baseline. */
 export const MISSING_ID = "00000000-0000-4000-8000-000000000000";
