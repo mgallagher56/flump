@@ -11,6 +11,7 @@ export type PageGridGap = "density.gap" | "3" | "8";
  * Web's page grids (`widgetGrid`, `ToolsGrid`) on a wide page: one wrapping row of cells with the
  * gap between them both ways. Each cell starts at `100 / (columns + 1)` percent and grows: `columns`
  * of them fit a line with their gaps and one more never does, and those on a line share it equally.
+ * That needs a gap above 0 (every `PageGridGap` is): with none, `columns + 1` cells would just fit.
  * Each line stretches its cells to the tallest, so a line's cards end on one line. On a phone the
  * grid is one column with the same gap, as the page's own.
  */
