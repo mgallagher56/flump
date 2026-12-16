@@ -1,0 +1,83 @@
+import { SECTION_SWITCH_COPY, TOUR_AREA_COPY } from "@flump/api-contract";
+import type { PageHelpKey, SectionSwitchKey, TourAreaKey } from "@flump/api-contract";
+import { Briefcase, CreditCard, FileText, House, Landmark, TrendingUp } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
+import type { DocumentScene, IconTileDomain } from "@repo/ui";
+
+/** An area's stamp: the glyph and the area whose ink it takes (IconTile). */
+export interface IntroTile {
+  readonly icon: IconComponent;
+  readonly domain: IconTileDomain;
+}
+
+/**
+ * The stamps of the intro design (Marc, 16 Dec 2026): take-home pay, net worth (Budget and
+ * Accounts), debts, pension, tax and mortgage. Landlord uses the mortgage stamp for now.
+ */
+const TILES = {
+  takeHomePay: { icon: Briefcase, domain: "pay" },
+  netWorth: { icon: TrendingUp, domain: "net-worth" },
+  debts: { icon: CreditCard, domain: "debt" },
+  pension: { icon: Landmark, domain: "pension" },
+  tax: { icon: FileText, domain: "tax" },
+  mortgage: { icon: House, domain: "mortgage" },
+} as const satisfies Record<string, IntroTile>;
+
+/** Each tour area's example picture and stamp. */
+export const TOUR_AREA_VISUAL: Readonly<
+  Record<TourAreaKey, { readonly scene: DocumentScene; readonly tile: IntroTile }>
+> = {
+  pay: { scene: "feature-pay", tile: TILES.takeHomePay },
+  budget: { scene: "feature-budget", tile: TILES.netWorth },
+  debt: { scene: "feature-debt", tile: TILES.debts },
+  savings: { scene: "feature-savings-pension", tile: TILES.pension },
+  accounts: { scene: "feature-accounts", tile: TILES.netWorth },
+};
+
+/** Each section switch's stamp, on the switches and on its first-visit intro. */
+export const SECTION_SWITCH_TILE: Readonly<Record<SectionSwitchKey, IntroTile>> = {
+  tax: TILES.tax,
+  mortgage: TILES.mortgage,
+  landlord: TILES.mortgage,
+  invoicing: TILES.takeHomePay,
+};
+
+/**
+ * What a page's "How this page works" shows beside its points: a tour area's example (with its
+ * note) where the page is one of the tour's areas or part of one, else the page's section stamp.
+ * Home has neither: it shows the net worth stamp alone.
+ */
+export type PageHelpVisual =
+  | { readonly kind: "area"; readonly area: TourAreaKey }
+  | { readonly kind: "section"; readonly section: SectionSwitchKey }
+  | { readonly kind: "tile"; readonly tile: IntroTile };
+
+export const PAGE_HELP_VISUAL: Readonly<Record<PageHelpKey, PageHelpVisual>> = {
+  home: { kind: "tile", tile: TILES.netWorth },
+  pay: { kind: "area", area: "pay" },
+  budget: { kind: "area", area: "budget" },
+  debt: { kind: "area", area: "debt" },
+  savings: { kind: "area", area: "savings" },
+  pension: { kind: "area", area: "savings" },
+  retirement: { kind: "area", area: "savings" },
+  accounts: { kind: "area", area: "accounts" },
+  mortgage: { kind: "section", section: "mortgage" },
+  tax: { kind: "section", section: "tax" },
+  invoicing: { kind: "section", section: "invoicing" },
+};
+
+/** The chip above a page help's heading: the area's or section's name and stamp, if it has one. */
+export function pageHelpChip(
+  visual: PageHelpVisual,
+): { readonly label: string; readonly tile: IntroTile } | null {
+  if (visual.kind === "area") {
+    return { label: TOUR_AREA_COPY[visual.area].area, tile: TOUR_AREA_VISUAL[visual.area].tile };
+  }
+  if (visual.kind === "section") {
+    return {
+      label: SECTION_SWITCH_COPY[visual.section].label,
+      tile: SECTION_SWITCH_TILE[visual.section],
+    };
+  }
+  return null;
+}
