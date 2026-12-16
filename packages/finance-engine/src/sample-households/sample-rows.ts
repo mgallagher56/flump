@@ -10,17 +10,17 @@ export type SampleHouseholdFixture = FinancialPictureInput & { taxRecords: Array
 
 /**
  * A monthly budget row for the sample households. Shipped sample data, so it is built here rather
- * than with the engine's test fixture builders.
+ * than with the engine's test fixture builders. A sample has one row per category, so the
+ * category is the row's id too: no id strings in the shipped data.
  */
 export function monthlyBudgetRow(
-  id: string,
   category: string,
   name: string,
   amount: number,
   flags: { isIncome?: boolean; isEssential?: boolean } = {},
 ): BudgetEntryItem {
   return {
-    id,
+    id: category,
     category,
     name,
     amount,
