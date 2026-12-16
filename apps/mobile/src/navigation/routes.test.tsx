@@ -1123,6 +1123,24 @@ describe("the signed-in routes", () => {
       expect(appStack(router)).toEqual(["(tabs)"]);
     });
 
+    it("online, the bar waits for the rollout flags; a closed area's tab gives way to an open one", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const flags = held({ features: ["pay", "budget", "accountsList", "debt", "mortgage"] });
+      await openApp("/", { status: "signedIn" }, h, undefined, { "GET /features": flags.route });
+      await screen.findByTestId("home");
+      expect(screen.queryByRole("tab")).toBeNull();
+      await act(async () => flags.release());
+      await screen.findByTestId("tab-debt");
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-debt",
+        "tab-mortgage",
+        "tab-budget",
+        "tab-more",
+      ]);
+    });
+
     it("online, the bar waits for the profile instead of drawing the defaults first", async () => {
       const h = household();
       h.profile.phoneTabs = ["debt", "pension", "mortgage"];

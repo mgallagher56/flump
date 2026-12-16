@@ -554,7 +554,7 @@ export function cannotReach(error: unknown): boolean {
 function failureOf(
   error: unknown,
   mode: EditKindSpec["mode"],
-): "offline" | "conflict" | "gone" | BackendErrorKind | "invalid" {
+): "offline" | "held" | "conflict" | "gone" | BackendErrorKind | "invalid" {
   if (!(error instanceof BackendError)) {
     // The contract refused the body before anything was sent.
     return "invalid";
@@ -562,10 +562,11 @@ function failureOf(
   if (error.status === 412) {
     return "conflict";
   }
-  // The area is not open to this person (rollout flags): the row is still there, so the change
-  // waits and goes once the area opens, never dropped as gone.
+  // The area is not open to this person (rollout flags): Flump was reached and saved nothing, and
+  // the row is still there. The change is held (never dropped as gone) and goes once the area
+  // opens; the edits behind it in other areas go on.
   if (isAreaClosed(error)) {
-    return "offline";
+    return "held";
   }
   if (error.status === 404) {
     return "gone";
@@ -1050,8 +1051,15 @@ export function createOutbox(deps: {
     ).catch(() => undefined);
   }
 
-  /** One edit: true to go on to the next, false when Flump could not be reached. */
-  async function sendOne(api: ApiClient, edit: QueuedEdit, startedAt: number): Promise<boolean> {
+  /**
+   * One edit: true to go on to the next, false when Flump could not be reached, "held" when its
+   * area is not open yet (rollout flags): kept as it is, and the run goes on without its row.
+   */
+  async function sendOne(
+    api: ApiClient,
+    edit: QueuedEdit,
+    startedAt: number,
+  ): Promise<boolean | "held"> {
     const spec = deps.kinds[edit.kind];
     let current = edit;
     const sentVersion = (edit: QueuedEdit) =>
@@ -1098,6 +1106,13 @@ export function createOutbox(deps: {
         const failure = failureOf(error, spec.mode);
         if (failure === "offline") {
           return false;
+        }
+        if (failure === "held") {
+          // Nothing was saved: an add is not "sent", so a long wait never reads as maybe saved.
+          if (spec.mode === "add" && current.sentAt !== undefined) {
+            await replace(current.id, { ...current, sentAt: undefined });
+          }
+          return "held";
         }
         if (failure === "conflict" && spec.mode === "update" && spec.current) {
           const merged = await merge(api, spec, current);
@@ -1287,13 +1302,18 @@ export function createOutbox(deps: {
           continue;
         }
         inFlight = edit.id;
-        let reached: boolean;
+        let reached: boolean | "held";
         try {
           reached = await sendOne(api, edit, startedAt);
         } finally {
           if (epoch === startedAt) {
             inFlight = null;
           }
+        }
+        if (reached === "held") {
+          // Its area is closed: what follows on its row waits with it; the rest still go.
+          blocked.add(edit.target);
+          continue;
         }
         if (!reached) {
           return;

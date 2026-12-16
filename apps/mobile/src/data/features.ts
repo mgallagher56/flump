@@ -44,11 +44,29 @@ async function fetchFeatures(
  * read is null too, so an outage never hides an area. `enabled: false` (offline) sends nothing.
  */
 export function useFeatures({ enabled = true }: { enabled?: boolean } = {}): RolloutFeatures {
+  return useFeaturesRead({ enabled }).features;
+}
+
+/** The flags as read, and whether the first read is still on its way. */
+export interface FeaturesRead {
+  features: RolloutFeatures;
+  waiting: boolean;
+}
+
+/**
+ * The flags and whether the first read is still on its way (online, nothing held, no failure yet),
+ * so the tab bar can wait for them as it waits for the profile: a closed tab never flashes in. A
+ * failed first read stops the wait at once, and null then shows every area.
+ */
+export function useFeaturesRead({ enabled = true }: { enabled?: boolean } = {}): FeaturesRead {
   const api = useApi();
   const query = useQuery({
     queryKey: queryKeys.features(),
     queryFn: ({ signal }) => fetchFeatures(api, signal),
     enabled,
   });
-  return query.data?.features ?? null;
+  return {
+    features: query.data?.features ?? null,
+    waiting: enabled && query.data === undefined && !query.isError && query.failureCount === 0,
+  };
 }
