@@ -2238,7 +2238,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
            ('e-let', 'employed', false, 'accounts'),
            ('f-none', 'employed', false, 'accounts,budget'),
            ('g-both', 'self-employed', true, 'accounts,invoicing'),
-           ('h-home', 'employed', false, 'accounts')`,
+           ('h-home', 'employed', false, 'accounts'),
+           ('i-retired', 'self-employed', false, 'forecast'),
+           ('j-retired-mixed', 'self-employed', false, 'forecast,accounts')`,
       );
       await addAccountOfKind("d-btl", "btl_mortgage");
       await addAccountOfKind("e-let", "rental");
@@ -2258,6 +2260,43 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         "g-both": "accounts,invoicing,landlord",
         // A home mortgage is not buy to let.
         "h-home": "accounts",
+        // Only retired keys: the apps read it as the defaults (the API drops `forecast`), so the
+        // defaults are written out, without the retired key, before the switch.
+        "i-retired": "accounts,budget,debt,savings,pension,mortgage,invoicing",
+        // A known page beside the retired key: the list is the person's own, kept as it was.
+        "j-retired-mixed": "forecast,accounts,invoicing",
+      });
+    });
+
+    it("marks as seen the intros of the sections each set-up profile already has on", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await ds.query(
+        `INSERT INTO user_profiles
+           (user_id, employment_type, has_rental_income, enabled_pages, onboarding_completed, intros_seen)
+         VALUES
+           ('a-defaults', 'employed', false, NULL, true, '{}'),
+           ('b-empty', 'employed', false, '', true, '{tour}'),
+           ('c-all', 'self-employed', true, 'accounts,tax,mortgage', true, '{tour,tax}'),
+           ('d-none', 'employed', false, 'accounts,budget', true, '{}'),
+           ('e-new', 'self-employed', true, NULL, false, '{tour}'),
+           ('f-retired', 'employed', false, 'forecast', true, '{}')`,
+      );
+      await ds.runMigrations();
+      const found: Array<{ user_id: string; intros_seen: Array<string> }> = await ds.query(
+        "SELECT user_id, intros_seen FROM user_profiles ORDER BY user_id",
+      );
+      expect(Object.fromEntries(found.map((row) => [row.user_id, row.intros_seen]))).toEqual({
+        // The default lists hold mortgage.
+        "a-defaults": ["mortgage"],
+        "b-empty": ["tour", "mortgage"],
+        // Tax was on already; invoicing and landlord came from the carry-over. Each once.
+        "c-all": ["tour", "tax", "mortgage", "landlord", "invoicing"],
+        "d-none": [],
+        // Set-up not finished: the intros are still theirs to see.
+        "e-new": ["tour"],
+        // Only a retired key reads as the defaults, mortgage included.
+        "f-retired": ["mortgage"],
       });
     });
 
