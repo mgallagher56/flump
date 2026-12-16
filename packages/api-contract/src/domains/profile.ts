@@ -10,6 +10,7 @@ import {
 } from "../primitives.js";
 import { EntitlementPlan, EntitlementSource, EntitlementStatus } from "./billing.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
+import { INTRO_KEYS } from "./intro.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
 import {
@@ -65,6 +66,12 @@ const QuickActions = z
   .refine((keys) => new Set(keys).size === keys.length, {
     message: "Each quick action may appear once.",
   });
+
+/** The intros the person has seen: known intros, each once. */
+const IntrosSeen = z
+  .array(z.enum(INTRO_KEYS))
+  .max(INTRO_KEYS.length)
+  .refine((keys) => new Set(keys).size === keys.length, { message: "Each intro may appear once." });
 
 /** Where the person lives. Null (not answered) is never read as renting. */
 export const HousingStatus = z.enum(["renting", "mortgage", "own_outright", "living_with_family"]);
@@ -122,6 +129,8 @@ export const UpdateProfileRequest = z.strictObject({
   phoneTabs: PhoneTabs.nullish(),
   /** Phone quick actions: the picked actions, in order (null = the default ones). */
   quickActions: QuickActions.nullish(),
+  /** The intro for new users: the tour and the section intros the person has seen. */
+  introsSeen: IntrosSeen.optional(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
@@ -201,6 +210,7 @@ const REFUSED_PROFILE_FIELDS = {
   partnerMode: refused,
   phoneTabs: refused,
   quickActions: refused,
+  introsSeen: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;
 
 /**
@@ -334,6 +344,12 @@ export const UserProfileDto = z.strictObject({
    * reader does not reject a key added later; `resolveQuickActions` drops keys it does not know.
    */
   quickActions: z.array(z.string()).nullable().default(null),
+  /**
+   * The intro for new users: the tour (`tour`) and section intros (SECTION_SWITCH_KEYS) the person
+   * has seen. Plain strings so a reader does not reject a key added later. An older backend sends
+   * none, read as nothing seen: at worst an intro shows once more.
+   */
+  introsSeen: z.array(z.string()).default([]),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -527,6 +543,7 @@ export const AccountExportProfile = z.strictObject({
   checkInDay: z.number().int().nullable(),
   phoneTabs: TextList.default(null),
   quickActions: TextList.default(null),
+  introsSeen: z.array(z.string()).default([]),
   studentLoanPlans: TextList,
   housingStatus: NullableText,
   monthlyHousingCost: NullableNumber,

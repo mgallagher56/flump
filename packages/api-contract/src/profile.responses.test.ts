@@ -101,7 +101,7 @@ describe("profile response schemas", () => {
   it("phoneTabs: the server sends the pick or null; an older backend without it reads as null", () => {
     // The fixture predates partnerMode and quickActions, other defaulted keys, so the server checks
     // add them.
-    const sent = { ...profile, partnerMode: false, quickActions: null };
+    const sent = { ...profile, partnerMode: false, quickActions: null, introsSeen: [] };
     const picked = { ...sent, phoneTabs: ["tax", "accounts", "mortgage"] };
     expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
     expect(checkServerResponse(UserProfileResponse, { ...sent, phoneTabs: null })).toEqual({
@@ -125,9 +125,31 @@ describe("profile response schemas", () => {
     expect(checkAgainst(UserProfileResponse, { ...profile, phoneTabs: "tax" }).ok).toBe(false);
   });
 
+  it("introsSeen: the server sends the list; an older backend without it reads as nothing seen", () => {
+    // The fixture predates the other defaulted keys, so the checks add them.
+    const sent = { ...profile, partnerMode: false, phoneTabs: null, quickActions: null };
+    expect(
+      checkServerResponse(UserProfileResponse, { ...sent, introsSeen: ["tour", "tax"] }),
+    ).toEqual({ ok: true });
+    // A key added by a newer backend is still a string, so a reader does not reject the profile.
+    expect(checkAgainst(UserProfileResponse, { ...profile, introsSeen: ["later"] }).ok).toBe(true);
+    expect(UserProfileResponse.parse(profile).introsSeen).toEqual([]);
+    expect(checkServerResponse(UserProfileResponse, sent)).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: "introsSeen",
+          code: "missing_field",
+          message: "Sent without a field the contract gives a reader default",
+        },
+      ],
+    });
+    expect(checkAgainst(UserProfileResponse, { ...profile, introsSeen: null }).ok).toBe(false);
+  });
+
   it("quickActions: the server sends the pick or null; an older backend without it reads as null", () => {
     // The fixture predates partnerMode and phoneTabs, other defaulted keys, so the checks add them.
-    const sent = { ...profile, partnerMode: false, phoneTabs: null };
+    const sent = { ...profile, partnerMode: false, phoneTabs: null, introsSeen: [] };
     const picked = { ...sent, quickActions: ["logWork", "addDebt"] };
     expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
     expect(checkServerResponse(UserProfileResponse, { ...sent, quickActions: [] })).toEqual({

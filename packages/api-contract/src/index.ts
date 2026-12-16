@@ -8,6 +8,7 @@ export * from "./domains/feedback.js";
 export * from "./domains/features.js";
 export * from "./domains/household.js";
 export * from "./domains/imports.js";
+export * from "./domains/intro.js";
 export * from "./domains/invoicing.js";
 export * from "./domains/mcp-tokens.js";
 export * from "./domains/phone-tabs.js";

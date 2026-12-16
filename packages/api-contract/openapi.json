@@ -23971,6 +23971,13 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "introsSeen": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "isSalarySacrifice": {
                       "type": ["boolean", "null"]
                     },
@@ -24173,6 +24180,7 @@
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
+                    "introsSeen",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -24397,6 +24405,14 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "introsSeen": {
+                    "items": {
+                      "enum": ["tour", "tax", "mortgage", "landlord", "invoicing"],
+                      "type": "string"
+                    },
+                    "maxItems": 5,
+                    "type": "array"
                   },
                   "isSalarySacrifice": {
                     "type": ["boolean", "null"]
@@ -24718,6 +24734,13 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "introsSeen": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "isSalarySacrifice": {
                       "type": ["boolean", "null"]
                     },
@@ -24920,6 +24943,7 @@
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
+                    "introsSeen",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -25183,6 +25207,13 @@
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                       "type": "string"
                     },
+                    "introsSeen": {
+                      "default": [],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
                     "isSalarySacrifice": {
                       "type": ["boolean", "null"]
                     },
@@ -25385,6 +25416,7 @@
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
+                    "introsSeen",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -25923,6 +25955,13 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
+                        "introsSeen": {
+                          "default": [],
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "isSalarySacrifice": {
                           "type": ["boolean", "null"]
                         },
@@ -26125,6 +26164,7 @@
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",
+                        "introsSeen",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -28142,6 +28182,13 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                           "type": "string"
                         },
+                        "introsSeen": {
+                          "default": [],
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "isSalarySacrifice": {
                           "type": ["boolean", "null"]
                         },
@@ -28344,6 +28391,7 @@
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",
+                        "introsSeen",
                         "createdAt",
                         "updatedAt"
                       ],

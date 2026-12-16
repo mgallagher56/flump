@@ -1,5 +1,6 @@
 import {
   DASHBOARD_SECTION_KEYS,
+  isIntroKey,
   isPhoneTabKey,
   isQuickActionKey,
   PHONE_TAB_COUNT,
@@ -121,6 +122,17 @@ export function quickActionsOrNull(value: unknown): Array<string> | null {
   );
 }
 
+/**
+ * The intros the person has seen: known intro keys, each once. Anything else is a 400. The list
+ * replaces the saved one (the request is conditional on If-Match like every profile update).
+ */
+export function introsSeenList(value: unknown): Array<string> {
+  if (Array.isArray(value) && value.every(isIntroKey) && new Set(value).size === value.length) {
+    return [...value];
+  }
+  throw new BadRequestException("introsSeen must be different known intro keys");
+}
+
 export function studentLoanPlansOrNull(value: unknown): Array<StudentLoanPlan> | null {
   if (value === null) {
     return null;
@@ -167,6 +179,7 @@ export function formatProfileRow(profile: UserProfile) {
     checkInDay: profile.checkInDay ?? null,
     phoneTabs: Array.isArray(profile.phoneTabs) ? profile.phoneTabs : null,
     quickActions: Array.isArray(profile.quickActions) ? profile.quickActions : null,
+    introsSeen: Array.isArray(profile.introsSeen) ? profile.introsSeen : [],
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,
