@@ -13,7 +13,7 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { hostElements, stringProp } from "../../testing/hostTree";
 import { pageActionsProbe } from "../../testing/pageActions";
-import { gridLines } from "../../testing/pageGrid";
+import { gridLines, wideGridIds } from "../../testing/pageGrid";
 import { layOutScreen } from "../../testing/pageWidth";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -486,9 +486,8 @@ describe("Savings", () => {
       // The accounts list stays full width above the goals, as web's.
       const ids = testIdsInOrder();
       expect(ids.indexOf("savings-goals")).toBeGreaterThan(ids.indexOf("savings-list"));
-      expect(ids.filter((id) => id.startsWith("page-grid") || id.endsWith("-grid"))).toEqual([
-        "savings-goals-grid",
-      ]);
+      // The goals are the page's one grid.
+      expect(wideGridIds()).toEqual(["savings-goals-grid"]);
     });
 
     it("keeps a typed what-if figure as the tablet turns across 840", async () => {

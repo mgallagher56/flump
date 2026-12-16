@@ -7,6 +7,7 @@
  * cells. A grid drawn as one column (a phone, or under 840) has no lines.
  */
 import { screen } from "@testing-library/react-native";
+import { hostElements } from "./hostTree";
 import { isStyle, viewStyle } from "./styles";
 
 /** A drawn view, as the queries return it. */
@@ -46,4 +47,35 @@ export function gridLines(testID = "page-grid"): Array<Array<Node>> {
     lines.push(line);
   }
   return lines;
+}
+
+/** The style a host element draws with. */
+function styleOfNode(node: { props: { style?: unknown } }) {
+  const raw: unknown = node.props.style;
+  return viewStyle(isStyle(raw) ? raw : null);
+}
+
+/**
+ * The test ids of every `PageGrid` on screen drawn as a wrapping row (a wide page): a wrapping row
+ * whose cells start at a share of it (a percentage `flexBasis`) or run its width, as only
+ * `PageGrid`'s do. Other wrapping rows (links, chips) are left out.
+ */
+export function wideGridIds(): Array<string | undefined> {
+  return hostElements()
+    .filter((node) => {
+      if (styleOfNode(node).flexWrap !== "wrap" || node.children.length === 0) {
+        return false;
+      }
+      return node.children.every((child) => {
+        if (typeof child === "string") {
+          return false;
+        }
+        const style = styleOfNode(child);
+        return (
+          style.width === "100%" ||
+          (typeof style.flexBasis === "string" && style.flexBasis.endsWith("%"))
+        );
+      });
+    })
+    .map((node) => (typeof node.props.testID === "string" ? node.props.testID : undefined));
 }
