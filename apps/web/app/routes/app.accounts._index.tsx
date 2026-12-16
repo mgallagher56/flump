@@ -173,6 +173,9 @@ export const action = async (args: ActionFunctionArgs) => {
     return data({ success: true });
   } catch (error) {
     // Connecting or refreshing a bank is part of Flump Plus: a note, not an error.
+    // No web UI submits connectBank or syncConnection yet (bank connection is owner-only, E19
+    // D3-B). Bank UI that posts them reads `plusPromptOf(fetcher.data)` and renders
+    // `<PlusPrompt kind="bankSync" refused />` (features/plus/components/PlusPrompt) on this answer.
     if (isPlusRefusal(error)) {
       return plusPromptResponse("bankSync");
     }

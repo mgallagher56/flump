@@ -1,5 +1,5 @@
 import type { BillingPlan } from "@flump/api-contract";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import type { BillingActionData, BillingIntent, BillingOutcome } from "./billing";
 import { PLUS_PAGE_PATH } from "./plusCopy";
@@ -13,7 +13,10 @@ const goTo = (url: string) => window.location.assign(url);
 export interface BillingSession {
   /** Asks the backend for a Stripe page and, once it answers, sends the browser there. */
   start: (intent: BillingIntent, plan?: BillingPlan) => void;
-  /** True from the click until the browser leaves for Stripe (or the call fails). */
+  /**
+   * True from the click until the browser leaves for Stripe (or the call fails), and false again
+   * when the page is restored from the back/forward cache after leaving.
+   */
   pending: boolean;
   /** Why the last call gave no page, or null. */
   outcome: BillingOutcome | null;
@@ -27,23 +30,37 @@ export interface BillingSession {
 export function useBillingSession(go: (url: string) => void = goTo): BillingSession {
   const fetcher = useFetcher<BillingActionData>();
   const settled = fetcher.state === "idle" ? fetcher.data : undefined;
-  const url = settled && "url" in settled ? settled.url : null;
+  const leaving = settled && "url" in settled ? settled : null;
+  // Set when the browser comes back to this page from the back/forward cache after leaving for
+  // Stripe: the page is restored as it was left, so without this the button stays busy.
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
-    if (url) {
-      go(url);
+    if (leaving) {
+      go(leaving.url);
     }
-  }, [url, go]);
+  }, [leaving, go]);
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setRestored(true);
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   return {
     start: (intent, plan) => {
+      setRestored(false);
       void fetcher.submit(plan ? { intent, plan } : { intent }, {
         method: "post",
         action: BILLING_ACTION_PATH,
       });
     },
     // Still pending once the address is back: the page is about to leave.
-    pending: fetcher.state !== "idle" || url !== null,
+    pending: fetcher.state !== "idle" || (leaving !== null && !restored),
     outcome: settled && "outcome" in settled ? settled.outcome : null,
   };
 }

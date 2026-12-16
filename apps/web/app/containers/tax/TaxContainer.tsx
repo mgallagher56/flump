@@ -466,7 +466,7 @@ const SelfAssessmentPage: FC<{
       ) : null}
 
       {editor.receiptPlusPrompt && !editor.isRecordDialogOpen ? (
-        <PlusPrompt kind="receipts" />
+        <PlusPrompt kind="receipts" refused />
       ) : null}
 
       {editor.receiptNotice && !editor.isRecordDialogOpen ? (

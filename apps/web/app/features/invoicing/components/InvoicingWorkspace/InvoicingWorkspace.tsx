@@ -2256,7 +2256,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           }}
         />
 
-        {plusPrompt ? <PlusPrompt kind={plusPrompt} /> : null}
+                {plusPrompt ? <PlusPrompt kind={plusPrompt} refused /> : null}
 
         <MarkPaidDialog
           open={markPaidOpen}

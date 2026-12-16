@@ -6,6 +6,7 @@ import { backendFetch } from "~/services/backend-client.server";
 import { BackendError, isTermsNotAccepted } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
+import { isStripePage } from "./billing";
 import type { BillingActionData, BillingIntent, BillingOutcome } from "./billing";
 import type { PlusPromptKind } from "./plusCopy";
 
@@ -37,8 +38,8 @@ function outcomeOf(error: BackendError): BillingOutcome {
 /**
  * The Plus page's action, also posted to by the plan section in Settings: `intent=checkout` with a
  * `plan` (POST /billing/checkout), or `intent=portal` (POST /billing/portal). The backend answers
- * with a Stripe page; only an https address is passed on. The backend's rollout gate still refuses
- * these routes while the `plus` area is off.
+ * with a Stripe page; only an https address on Stripe's host for that write (`isStripePage`) is
+ * passed on. The backend's rollout gate still refuses these routes while the `plus` area is off.
  */
 export async function billingAction(args: ActionFunctionArgs) {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
@@ -70,7 +71,7 @@ export async function billingAction(args: ActionFunctionArgs) {
             body: {},
             schema: BillingSessionUrlResponse,
           });
-    if (new URL(session.url).protocol !== "https:") {
+    if (!isStripePage(intent, session.url)) {
       return failed(intent, "failed", 502);
     }
     return data<BillingActionData>({ ok: true, intent, url: session.url });

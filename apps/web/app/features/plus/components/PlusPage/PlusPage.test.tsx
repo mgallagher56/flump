@@ -33,6 +33,12 @@ describe("<PlusPage />", () => {
     const facts = screen.getByTestId("plus-facts").textContent ?? "";
     expect(facts).toContain("On Flump you can issue 3 a month.");
     expect(facts).toContain("On Flump you can attach 20 each tax year.");
+    // No web or phone screen connects a bank yet (owner-only, E19 D3-B): never the present tense
+    // (COPY-GUIDE 7.4, claim register row PL2).
+    expect(facts).toContain(
+      "Connected banks, when bank connection opens. You cannot connect a bank yet.",
+    );
+    expect(facts).not.toContain("investment");
     expect(screen.getByRole("radio", { name: /Monthly/ }).closest("label")?.textContent).toContain(
       "£4.99 a month",
     );
@@ -111,7 +117,12 @@ describe("<PlusPage />", () => {
   it("says Checkout did not open when it failed", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} outcome="failed" onCheckout={vi.fn()} />);
     fireEvent.click(screen.getByRole("radio", { name: /Monthly/ }));
-    expect(screen.getByRole("alert").textContent).toContain(CHECKOUT_FAILED);
+    // A recoverable failure, not data loss or security: the warning tone, read out as status
+    // (COPY-GUIDE 5.7), never the danger style or an alert.
+    const note = screen.getByTestId("plus-checkout-error");
+    expect(note.getAttribute("role")).toBe("status");
+    expect(note.textContent).toBe(`Warning: ${CHECKOUT_FAILED}`);
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByTestId("plus-already")).toBeNull();
   });
 

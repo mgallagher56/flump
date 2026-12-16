@@ -2,6 +2,7 @@ import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { PlusPromptError } from "~/features/plus/plusPrompt";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { HOW_TO_CONNECT_STEPS, HOW_TO_CONNECT_TITLE, McpConnectionCard } from "./McpConnectionCard";
 import type { McpTokenItem } from "./McpConnectionCard";
 
@@ -292,5 +293,19 @@ describe("McpConnectionCard", () => {
     fireEvent.click(screen.getByTestId("confirm-generate-token"));
     await waitFor(() => expect(screen.getByRole("alert")).toBeDefined());
     expect(screen.queryByTestId("plus-prompt")).toBeNull();
+  });
+
+  it("shows the Plus note on a refusal while the cached flags still say Plus is off", async () => {
+    const refused = vi.fn().mockRejectedValueOnce(new PlusPromptError("connectAi"));
+    render(
+      <RolloutFeaturesContext.Provider value={["connectAi"]}>
+        <McpConnectionCard onGenerateToken={refused} />
+      </RolloutFeaturesContext.Provider>,
+    );
+    fireEvent.click(screen.getByTestId("generate-token-trigger"));
+    fireEvent.click(screen.getByTestId("confirm-generate-token"));
+    const note = await screen.findByTestId("plus-prompt");
+    expect(note.textContent).toContain("Connecting an AI assistant is part of Flump Plus.");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
