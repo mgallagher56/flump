@@ -21,6 +21,38 @@ describe("AreaPills", () => {
     expect(within(current).getByText("You are here")).toBeDefined();
     expect(screen.getAllByText("You are here")).toHaveLength(1);
   });
+
+  it("ends each pill to another page with an arrow, and the current page's pill with none", () => {
+    render(<AreaPills current="pay" tone="card" />);
+    const links = within(screen.getByTestId("area-strip")).getAllByRole("link");
+    for (const link of links) {
+      const arrow = link.querySelector(".lucide-arrow-right");
+      if (link.getAttribute("aria-current") === "page") {
+        expect(arrow).toBeNull();
+      } else {
+        expect(arrow?.getAttribute("aria-hidden")).toBe("true");
+      }
+    }
+    expect(links.filter((link) => link.querySelector(".lucide-arrow-right"))).toHaveLength(4);
+    // The arrow is decoration: each name stays the area's name and nothing more.
+    expect(screen.getByRole("link", { name: "Debt and borrowing" }).getAttribute("href")).toBe(
+      "/features/debt-and-borrowing",
+    );
+  });
+
+  it("answers a hover or focus on a pill to another page: firmer edge, sunken fill, name underlined", () => {
+    render(<AreaPills tone="card" />);
+    const link = within(screen.getByTestId("area-strip")).getAllByRole("link")[0];
+    const classes = link?.getAttribute("class") ?? "";
+    expect(classes).toContain("cursor_pointer");
+    const onHover = "[&:not([aria-current=page]):is(:hover,_:focus-visible)]";
+    expect(classes).toContain(`${onHover}:bd-c_border.strong`);
+    expect(classes).toContain(`${onHover}:bg-c_surface.sunken`);
+    expect(classes).toContain(
+      "[&:not([aria-current=page]):is(:hover,_:focus-visible)_[data-pill-name]]:td_underline",
+    );
+    expect(link?.querySelector("[data-pill-name]")?.textContent).toBe(MONEY_AREAS[0]?.name);
+  });
 });
 
 describe("AreaPills while some areas are not open to everyone (rollout flags)", () => {

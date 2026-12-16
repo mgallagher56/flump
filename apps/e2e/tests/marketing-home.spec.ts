@@ -362,7 +362,7 @@ test.describe("marketing home: the close's stack (owner, 28 Nov 2026)", () => {
 });
 
 /**
- * The hero as drawn: whether the six pieces show, the "Made from" rows' and the three figures'
+ * The hero as drawn: whether the six pieces show, the "Accounts" rows' and the three figures'
  * opacities, and the dashboard's transform. Runs in the page.
  */
 function heroDrawn() {
@@ -381,7 +381,7 @@ function heroDrawn() {
   };
 }
 
-/** The finished, still "Made from" picture: every row and figure readable, no piece over it. */
+/** The finished, still "Accounts" picture: every row and figure readable, no piece over it. */
 const FILLED = {
   pieces: false,
   rows: ["1", "1", "1", "1", "1", "1"],

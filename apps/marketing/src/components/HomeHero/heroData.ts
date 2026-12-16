@@ -101,7 +101,7 @@ export interface HeroSource {
   readonly detailEnd?: string;
 }
 
-/** The "Made from" rows, in the order their pieces arrive. */
+/** The "Accounts" rows, in the order their pieces arrive. */
 export const HERO_SOURCES: ReadonlyArray<HeroSource> = [
   {
     key: "card",

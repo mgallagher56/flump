@@ -59,7 +59,7 @@ const header = () => document.querySelector("header")?.offsetHeight ?? 0;
  *
  * From 1024px the hero's two columns pin under the header for a short run of scroll, and the
  * picture follows the scroll with a soft lag: the six pieces float apart, then fly one by one into
- * the dashboard's "Made from" rows and its three figures arrive. As the receipt leaves, its "left
+ * the dashboard's "Accounts" rows and its three figures arrive. As the receipt leaves, its "left
  * over" figure lifts off and lands on the tile's figure (Flip.fit), and once all have landed one
  * sweep of light crosses the dashboard. The page opens with the pieces already apart (the server
  * render draws the start state from `heroStart.ts`; owner, 28 Nov 2026), and the timeline starts

@@ -39,6 +39,22 @@ describe("MotionToggle", () => {
     expect(button.hasAttribute("aria-disabled")).toBe(false);
   });
 
+  it("shows a pause sign while motion plays and a play sign once reduced, never the waves that read as a menu", () => {
+    render(<MotionToggle />);
+    const button = screen.getByRole("button", { name: "Reduce motion" });
+    const pause = button.querySelector('[data-motion-glyph="pause"]');
+    const play = button.querySelector('[data-motion-glyph="play"]');
+    expect(pause?.classList.contains("lucide-circle-pause")).toBe(true);
+    expect(play?.classList.contains("lucide-circle-play")).toBe(true);
+    expect(pause?.getAttribute("aria-hidden")).toBe("true");
+    expect(play?.getAttribute("aria-hidden")).toBe("true");
+    expect(button.querySelector(".lucide-waves")).toBeNull();
+    // The stylesheet picks one by the reduced-motion condition, so the server render is right too.
+    expect(pause?.getAttribute("class")).toContain("motionReduce:d_none");
+    expect(play?.getAttribute("class")).toContain("motionReduce:d_block");
+    expect(play?.getAttribute("class")).toMatch(/(^| )d_none( |$)/);
+  });
+
   it("pressed, sets data-motion=reduce on <html> and remembers it; pressed again, clears both", async () => {
     render(<MotionToggle />);
     const button = screen.getByRole("button", { name: "Reduce motion" });

@@ -1,4 +1,4 @@
-import { optionalSessionStorage } from "@repo/ui";
+import { isReducedMotion, optionalSessionStorage } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { NavigationType, useLocation, useNavigationType } from "react-router-dom";
 import type { Location } from "react-router-dom";
@@ -80,9 +80,25 @@ function isReturnVisit(): boolean {
 }
 
 /**
+ * Moves keyboard and screen-reader focus to a link's anchor, so the next Tab starts there. A
+ * section is not focusable by itself, so it takes `tabindex="-1"` (no ring: `index.css`).
+ * `preventScroll` leaves the scroll to the caller, which may be gliding there.
+ */
+function focusTarget(target: HTMLElement): void {
+  if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) {
+    target.setAttribute("tabindex", "-1");
+  }
+  target.focus({ preventScroll: true });
+}
+
+/**
  * What to do with the scroll position after the router shows `location`. Exported for the tests.
  * - A link to an anchor (or the skip link): scroll its target into view; its `scroll-margin-top`
- *   clears the header. This comes first, so a saved offset never overrides an anchor.
+ *   clears the header. This comes first, so a saved offset never overrides an anchor. A link to
+ *   a section of the page already open (`inPage`) glides there when motion is allowed, so the
+ *   reader sees the page move down rather than jump (owner feedback, 16 Dec 2026); with reduced
+ *   motion (the system or the header's "Reduce motion") it goes at once. Following a link (not
+ *   back or forward) also moves focus to the anchor.
  * - Back or forward to an entry we saw: return to where the reader left it.
  * - Any other new page: the top, with focus on `<main>` for keyboard and screen-reader users.
  */
@@ -90,10 +106,19 @@ export function applyScroll(
   location: Pick<Location, "key" | "pathname" | "search" | "hash">,
   navigationType: NavigationType,
   positions: Positions,
+  inPage = false,
 ): void {
   const target = hashTarget(location.hash);
   if (target) {
-    target.scrollIntoView({ block: "start" });
+    const followed = navigationType !== NavigationType.Pop;
+    target.scrollIntoView(
+      followed && inPage && !isReducedMotion()
+        ? { block: "start", behavior: "smooth" }
+        : { block: "start" },
+    );
+    if (followed) {
+      focusTarget(target);
+    }
     return;
   }
   if (navigationType === NavigationType.Pop) {
@@ -121,6 +146,7 @@ export function ScrollManager(): null {
   const navigationType = useNavigationType();
   const positions = useRef<Positions>({});
   const currentKey = useRef(positionKey(location));
+  const currentPage = useRef(`${location.pathname}${location.search}`);
   const firstRender = useRef(true);
 
   useEffect(() => {
@@ -163,6 +189,9 @@ export function ScrollManager(): null {
   useClientLayoutEffect(() => {
     const current = { key, pathname, search, hash };
     currentKey.current = positionKey(current);
+    // Only the hash moved: a link to a section of the page already open.
+    const inPage = currentPage.current === `${pathname}${search}`;
+    currentPage.current = `${pathname}${search}`;
     if (firstRender.current) {
       firstRender.current = false;
       positions.current = readPositions();
@@ -173,7 +202,7 @@ export function ScrollManager(): null {
       }
       return;
     }
-    applyScroll(current, navigationType, positions.current);
+    applyScroll(current, navigationType, positions.current, inPage);
   }, [key, pathname, search, hash, navigationType]);
 
   return null;

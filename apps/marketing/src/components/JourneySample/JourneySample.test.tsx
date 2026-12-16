@@ -13,6 +13,7 @@ import {
   SAMPLE_BUDGET,
   SAMPLE_DEBT,
   SAMPLE_HOME,
+  SAMPLE_HOME_SUMMARY,
   SAMPLE_SAVINGS,
   sampleFiguresFor,
 } from "./journeySamples";
@@ -123,17 +124,33 @@ describe("JourneySample", () => {
     expect(screen.getAllByText("10 months")).toHaveLength(2);
   });
 
-  it("shows the Home page's three figures, net worth as the lead tile", () => {
+  it("shows the Home page's summary, net worth as the lead tile", () => {
     const { container } = render(<JourneySample stop="picture" />);
     const tiles = Array.from(container.querySelectorAll("[data-tile]"));
     expect(tiles.map((tile) => tile.firstElementChild?.textContent)).toEqual([
       "Net worth",
       "Left over each month",
       "Breathing room",
+      "What you owe",
+      "Savings and pension",
     ]);
+    // Owed and savings and pension, read from the engine's figures, never typed in.
+    expect(tiles[3]?.textContent).toContain(formatGbp(SAMPLE_HOME_SUMMARY.owed ?? Number.NaN));
+    expect(tiles[4]?.textContent).toContain(formatGbp(SAMPLE_HOME_SUMMARY.savingsAndPension));
     expect(screen.getByTestId("journey-figure-picture-net-worth").textContent).toBe(
       formatGbpHundreds(SAMPLE_HOME.netWorth).repeat(2),
     );
+  });
+});
+
+describe("PictureSample info tips", () => {
+  it("explains left over and breathing room in info tips, and only those two", () => {
+    render(<JourneySample stop="picture" />);
+    const tips = screen.getAllByRole("button", { name: /^About / });
+    expect(tips.map((tip) => tip.getAttribute("aria-label"))).toEqual([
+      "About Left over each month",
+      "About Breathing room",
+    ]);
   });
 });
 
@@ -210,6 +227,29 @@ describe("sampleFiguresFor", () => {
     expect(figures.savings.saving).toBe(100);
     // £0 in − £100 out
     expect(figures.home.leftOverMonthly).toBe(-100);
+  });
+
+  it("adds the Home summary's what you owe without the mortgage, and savings to pension pots", () => {
+    const figures = sampleFiguresFor({
+      ...renter,
+      accounts: [
+        { id: "isa", name: "ISA", type: "Saving", balance: 3000 },
+        { id: "fund", name: "Fund", type: "Investment", balance: 2000 },
+        { id: "pot", name: "Workplace pot", type: "Pension", balance: 40_000 },
+        { id: "card", name: "Card", type: "Credit Card", balance: 1000 },
+        { id: "car", name: "Car loan", type: "Loan", balance: 500 },
+        { id: "m", name: "Mortgage", type: "Mortgage", balance: 90_000 },
+      ],
+    });
+    // Owed as the app's Home shows it: card £1,000 + loan £500 = £1,500 (the mortgage apart).
+    expect(figures.homeSummary.owed).toBe(1500);
+    // Savings £3,000 + investments £2,000 + pension pot £40,000 = £45,000.
+    expect(figures.homeSummary.savingsAndPension).toBe(45_000);
+  });
+
+  it("gives no what you owe when nothing is owed, and £0 savings and pension with no accounts", () => {
+    const { homeSummary } = sampleFiguresFor({ ...renter, accounts: [], budget: [] });
+    expect(homeSummary).toEqual({ owed: null, savingsAndPension: 0 });
   });
 
   it("leaves out the Home page figures the engine cannot know", () => {

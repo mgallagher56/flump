@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { MemoryRouter } from "react-router-dom";
 import { expect, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
 import { HomeHero } from "./HomeHero";
@@ -14,7 +15,12 @@ const meta: Meta<typeof HomeHero> = {
         <Story />
       </StillMotionProvider>
     ),
-    (Story) => <Story />,
+    // The scroll cue is a router link, as on the page.
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
   ],
 };
 
@@ -29,7 +35,7 @@ const assertFinished: Story["play"] = async ({ canvasElement }) => {
   ).toBeVisible();
   await expect(canvas.getByRole("link", { name: "Interactive preview" })).toBeVisible();
   await expect(canvas.getByRole("figure", { name: "Monthly picture Example" })).toBeVisible();
-  await expect(canvas.getByRole("heading", { level: 3, name: "Made from" })).toBeVisible();
+  await expect(canvas.getByRole("heading", { level: 3, name: "Accounts" })).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertFinished };

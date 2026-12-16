@@ -54,11 +54,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/accounts",
     menuDescription: "Every account and your net worth",
     h1: "Accounts and net worth",
-    lead: "Every account in one list, added up into your net worth.",
+    lead: "Your financial world in one clear view, added up into your net worth.",
     facts: [
       "Add what you own and what you owe, from current accounts and savings to pensions, cards and loans. Flump adds them up into your net worth.",
-      "Once a month, a short check-in asks for the new balances. The history page shows how your net worth has changed, month by month.",
-      "You type the figures in yourself, so no bank login is needed.",
+      "A short monthly check-in keeps your figures up to date, and the history page shows how they change.",
+      "Share money with a partner? Partner mode marks accounts, debts and bills as joint and counts your share.",
     ],
     depth: [
       "Your share of a joint account",
@@ -80,11 +80,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/budget",
     menuDescription: "What is left over each month",
     h1: "Budget and breathing room",
-    lead: "What comes in, what goes out and what is left over each month.",
+    lead: "What comes in, what goes out, and what is left over each month or how much you are short.",
     facts: [
       "List your income and your regular spending. Rent and mortgage payments are counted the same way.",
-      "Flump shows what is left over each month, or how much you are short.",
-      "It also shows your breathing room: how long your savings would cover the essentials. Ballpark figures are enough to start.",
+      "Breathing room shows how long your savings would cover the essentials.",
+      "Ballpark figures are enough to start. Swap in your actual figures when it suits you.",
     ],
     depth: [
       "Split spending into essential and flexible",
@@ -104,9 +104,9 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     appLabelKey: "taxAndPay",
     name: "Pay",
     path: "/features/pay",
-    menuDescription: "Take-home pay and Self Assessment",
-    h1: "Take-home pay and Self Assessment",
-    lead: "Your take-home pay, and an estimate of what a change would do to it.",
+    menuDescription: "Take-home pay, and Self Assessment if you need it",
+    h1: "Take-home pay",
+    lead: "Your take-home pay and what a change would do to it, with Self Assessment if you need it.",
     facts: [
       "Enter your salary to see your take-home pay after Income Tax, National Insurance, pension and student loan.",
       "Model a pay rise to see how much of it you would keep.",
@@ -137,7 +137,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     facts: [
       "See each savings account with its interest rate (AER) and an estimate of how it could grow.",
       "Add your pension pots and what you and your employer pay in. See how a change to your contributions, including salary sacrifice, would change your take-home pay.",
-      "Every future figure is an estimate, and the assumptions are shown.",
+      "Future figures are estimates, with the assumptions shown and yours to change. The retirement plan shows lower, middle and higher growth side by side.",
     ],
     depth: [
       "How much of this tax year's ISA allowance you have used",
@@ -162,7 +162,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     lead: "What you owe, and an estimate of when it could be paid off.",
     facts: [
       "List your cards, loans and overdrafts with their rates. Flump shows an estimate of when they could be paid off, and when any 0% deal ends.",
-      "Compare paying the highest rate first with paying the smallest balance first.",
+      "Compare payment strategies, such as paying the highest rate first or the smallest balance first.",
       "If you have a mortgage, see your repayment schedule and an estimate of what an overpayment would do.",
     ],
     depth: [

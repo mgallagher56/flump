@@ -30,7 +30,7 @@ import {
  * The six pieces of the household's money, as document cards built from tokens (F3 has no such
  * pictures): a savings card, a payslip, a till receipt, a mortgage statement, a pension statement
  * and a credit card. Each carries a real-text "Example" tag. They are decorative copies of the
- * hero's "Made from" rows, so every caller puts them inside an aria-hidden layer.
+ * hero's "Accounts" rows, so every caller puts them inside an aria-hidden layer.
  */
 
 const CardPiece: FC<{

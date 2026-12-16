@@ -26,7 +26,7 @@ const serverMain = () => {
 
 // The order money moves (feature review, 9 Dec 2026).
 const JOURNEY_STOPS = [
-  "Take-home pay and Self Assessment",
+  "Take-home pay",
   "Budget and breathing room",
   "Debt and borrowing",
   "Savings and pension",
@@ -175,7 +175,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const journey = within(journeyEl);
     // Prototype 11: the journey's heading, then each stop as its own section headed at level 2.
     expect(journey.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "From ballpark figures to one picture",
+      "From ballpark figures to one clear picture",
       ...JOURNEY_STOPS,
     ]);
     expect(journey.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby"))).toEqual(
@@ -231,7 +231,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const order = [
       "All your money. One clear picture.",
       "Flump features",
-      "From ballpark figures to one picture",
+      "From ballpark figures to one clear picture",
       ...JOURNEY_STOPS,
       "Start in minutes",
       "Try it with ballpark figures",

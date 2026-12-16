@@ -3,7 +3,7 @@ app: marketing
 route: /
 title: "Flump: finance without the fog"
 auth: public
-purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture), show the four Start in minutes steps, show the mobile app coming to Android and iOS, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), read the FAQ, and open the interactive preview or sign in with an invite link.
+purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture, the Home summary of net worth, left over each month, breathing room, what you owe, and savings and pension), with the See the five areas link gliding to the areas, show the four Start in minutes steps, show the mobile app coming to Android and iOS, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), read the FAQ, and open the interactive preview or sign in with an invite link.
 route_file: apps/marketing/src/pages/HomePage/HomePage.tsx
 
 sections:

@@ -1,4 +1,5 @@
 import { usePrefersReducedMotion } from "@repo/ui";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { useStillMotion } from "../../context/StillMotionContext";
@@ -15,6 +16,15 @@ import type { StopsMode } from "../JourneyStop/journeyStops";
 import { SceneStage } from "../SceneStage/SceneStage";
 import type { SceneStartContext } from "../SceneStage/SceneStage";
 import * as s from "./HomeJourney.styles";
+
+/** The journey's path in the reader's words, in the stops' order (pay, budget, debt, savings, accounts). */
+const JOURNEY_PATH = [
+  "Your pay",
+  "What goes out each month",
+  "What you owe",
+  "What you put by",
+  "Everything you have",
+] as const;
 
 const SWATCHES = ["canvas", "floor", "ink", "primary"] as const;
 const STILL_ORBS: ReadonlyArray<{ place: 1 | 2 | 3 | 4; tone: OrbTone }> = [
@@ -203,12 +213,21 @@ export const HomeJourney: FC = () => {
       <div className={s.intro} data-journey-intro="">
         <div className={s.head}>
           <h2 className={s.title} id="journey-title">
-            From ballpark figures to one picture
+            From ballpark figures to one clear picture
           </h2>
-          <p className={s.lead}>
-            Five areas, one at a time, in the order money moves: your pay, what goes out each month,
-            what you owe, what you put by and everything you have. Then the picture they make.
-          </p>
+          <p className={s.lead}>Five areas, one at a time, in the order money moves.</p>
+          {/* The path as a list a reader can see and count (owner feedback, 16 Dec 2026): a row from
+              64rem, stacked below. Kept to one short line each so the journey's scene still
+              starts where it did (JOURNEY_REACH, the page's reserve for the journey). */}
+          <ol aria-label="The five areas, in order" className={s.path} data-journey-path="">
+            {JOURNEY_PATH.map((step) => (
+              <li className={s.pathStep} key={step}>
+                <span className={s.pathText}>{step}</span>
+                <ArrowRight aria-hidden="true" className={s.pathArrow} size={16} />
+              </li>
+            ))}
+          </ol>
+          <p className={s.lead}>Then the picture they make.</p>
         </div>
       </div>
       {JOURNEY_STOPS.map((stop, index) => (

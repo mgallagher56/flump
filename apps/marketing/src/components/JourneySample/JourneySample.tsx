@@ -1,4 +1,11 @@
-import { ExampleTag, VisuallyHidden } from "@repo/ui";
+import {
+  BREATHING_ROOM_DESCRIPTION,
+  BREATHING_ROOM_LABEL,
+  ExampleTag,
+  InfoTip,
+  LEFT_OVER_DESCRIPTION,
+  VisuallyHidden,
+} from "@repo/ui";
 import type { FC } from "react";
 import { AccountTiles } from "../AccountTiles/AccountTiles";
 import { CountUpFigure } from "../CountUpFigure/CountUpFigure";
@@ -13,6 +20,7 @@ import {
   SAMPLE_BUDGET,
   SAMPLE_DEBT,
   SAMPLE_HOME,
+  SAMPLE_HOME_SUMMARY,
   SAMPLE_PAYSLIP,
   SAMPLE_SAVINGS,
 } from "./journeySamples";
@@ -193,6 +201,18 @@ const DebtSample: FC<SampleProps> = ({ setPiece = false }) => (
   </figure>
 );
 
+/** A tile's label, with an info tip beside it when the label needs one. */
+const TileLabel: FC<{ label: string; explain?: string }> = ({ label, explain }) => (
+  <span className={s.dashLabelRow}>
+    <span className={s.dashLabel({ lead: false })}>{label}</span>
+    {explain && <InfoTip term={label}>{explain}</InfoTip>}
+  </span>
+);
+
+/**
+ * The finished Home page: net worth, then the rest of its summary (owner feedback, 16 Dec 2026).
+ * Left over and breathing room explain themselves in info tips, in the app's own words.
+ */
 const PictureSample: FC = () => (
   <figure className={`${s.panel} ${s.dash}`} data-sample="picture">
     <figcaption className={s.dashHead}>
@@ -200,7 +220,7 @@ const PictureSample: FC = () => (
       <ExampleTag variant="paper" />
     </figcaption>
     <div className={s.dashTiles}>
-      <p className={s.dashTile({ lead: true })} data-tile="">
+      <div className={s.dashTile({ lead: true })} data-tile="">
         <span className={s.dashLabel({ lead: true })}>Net worth</span>
         <CountUpFigure
           className={s.dashFigure({ lead: true })}
@@ -208,27 +228,45 @@ const PictureSample: FC = () => (
           format="gbp100"
           value={SAMPLE_HOME.netWorth}
         />
-      </p>
+      </div>
       {SAMPLE_HOME.leftOverMonthly !== null && (
-        <p className={s.dashTile({ lead: false })} data-tile="">
-          <span className={s.dashLabel({ lead: false })}>Left over each month</span>
+        <div className={s.dashTile({ lead: false })} data-tile="">
+          <TileLabel explain={LEFT_OVER_DESCRIPTION} label="Left over each month" />
           <CountUpFigure
             className={s.dashFigure({ lead: false })}
             format="gbp"
             value={SAMPLE_HOME.leftOverMonthly}
           />
-        </p>
+        </div>
       )}
       {SAMPLE_HOME.monthsOfCover !== null && (
-        <p className={s.dashTile({ lead: false })} data-tile="">
-          <span className={s.dashLabel({ lead: false })}>Breathing room</span>
+        <div className={s.dashTile({ lead: false })} data-tile="">
+          <TileLabel explain={BREATHING_ROOM_DESCRIPTION} label={BREATHING_ROOM_LABEL} />
           <CountUpFigure
             className={s.dashFigure({ lead: false })}
             format="months"
             value={SAMPLE_HOME.monthsOfCover}
           />
-        </p>
+        </div>
       )}
+      {SAMPLE_HOME_SUMMARY.owed !== null && (
+        <div className={s.dashTile({ lead: false })} data-tile="">
+          <TileLabel label="What you owe" />
+          <CountUpFigure
+            className={s.dashFigure({ lead: false })}
+            format="gbp"
+            value={SAMPLE_HOME_SUMMARY.owed}
+          />
+        </div>
+      )}
+      <div className={s.dashTile({ lead: false })} data-tile="">
+        <TileLabel label="Savings and pension" />
+        <CountUpFigure
+          className={s.dashFigure({ lead: false })}
+          format="gbp"
+          value={SAMPLE_HOME_SUMMARY.savingsAndPension}
+        />
+      </div>
     </div>
   </figure>
 );

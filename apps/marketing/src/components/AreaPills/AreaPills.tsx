@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useRef } from "react";
 import type { FC } from "react";
 import { arriveMoment } from "../../motion/moments/bandMoments";
@@ -10,7 +11,7 @@ import { ComingSoonBadge } from "../ComingSoonBadge/ComingSoonBadge";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import type { MarketingSectionTone } from "../MarketingSection/MarketingSection";
-import { pillHere, pillLink, pillOrb, pills } from "./AreaPills.styles";
+import { pillArrow, pillHere, pillLink, pillOrb, pills } from "./AreaPills.styles";
 
 export interface AreaPillsProps {
   /** The area this page is about, marked "You are here". None on the AI connection page. */
@@ -23,7 +24,8 @@ const pillsArrive = arriveMoment("[data-arrive-item]", 12);
 /**
  * "Part of one picture" (the approved area and AI connection prototypes): the five areas as pills,
  * each with its area's orb, in production's words. The pills arrive in turn when the band comes
- * into view.
+ * into view. Each pill that leads to another page ends in an arrow and answers a hover or focus, so
+ * it reads as a link (owner feedback, 16 Dec 2026); the current page's pill says "You are here".
  */
 export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {
   const ref = useRef<HTMLUListElement>(null);
@@ -42,9 +44,13 @@ export const AreaPills: FC<AreaPillsProps> = ({ current, tone }) => {
             <li data-arrive-item="" key={area.key}>
               <a aria-current={here ? "page" : undefined} className={pillLink} href={area.path}>
                 <GlassOrb className={pillOrb} tone={GROUP_TONES[area.key]} />
-                <span>{area.name}</span>
+                <span data-pill-name="">{area.name}</span>
                 {isComingSoon(area.key) && <ComingSoonBadge />}
-                {here && <span className={pillHere}>You are here</span>}
+                {here ? (
+                  <span className={pillHere}>You are here</span>
+                ) : (
+                  <ArrowRight aria-hidden="true" className={pillArrow} size={16} />
+                )}
               </a>
             </li>
           );

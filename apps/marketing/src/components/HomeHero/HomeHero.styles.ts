@@ -118,16 +118,19 @@ export const heroAside = css({
   lg: { justifyContent: "flex-start" },
 });
 
+/**
+ * The cue to the five areas: a text link with a down arrow (owner feedback, 16 Dec 2026). No pill
+ * and no chevron, which read as a section that opens; the underline says it is a link.
+ */
 export const scrollCue = css({
   display: "inline-flex",
   alignItems: "center",
-  gap: "2",
-  px: "3.5",
+  gap: "1.5",
   py: "2",
-  borderRadius: "full",
   textStyle: "label.md",
   color: "text.secondary",
   textDecoration: "none",
+  cursor: "pointer",
   transitionProperty: "color, opacity",
   transitionDuration: "marketing.hover",
   transitionTimingFunction: "marketing.calm",
@@ -140,6 +143,12 @@ export const scrollCue = css({
     outlineColor: "border.focusRing",
     outlineOffset: "2px",
   },
+});
+
+/** The cue's words, underlined as a link. */
+export const scrollCueText = css({
+  textDecoration: "underline",
+  textUnderlineOffset: "3px",
 });
 
 /** The dashboard's column: stacked, it grows with the screen up to 46rem, centred; beside the copy, 40rem. */
@@ -459,7 +468,7 @@ export const pieceStart: Record<PieceKey, string> = {
   }),
 };
 
-/* ---------- Glyphs: the pieces' small forms in the "Made from" rows ---------- */
+/* ---------- Glyphs: the pieces' small forms in the "Accounts" rows ---------- */
 
 export const glyph = cva({
   base: { display: "block", justifySelf: "center", borderRadius: "xs" },

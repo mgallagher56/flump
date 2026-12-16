@@ -20,7 +20,7 @@ const page = (
 
 // The order money moves (feature review, 9 Dec 2026): pay, budget, debt, savings, accounts.
 const TITLES = [
-  "Take-home pay and Self Assessment",
+  "Take-home pay",
   "Budget and breathing room",
   "Debt and borrowing",
   "Savings and pension",
@@ -72,7 +72,9 @@ describe("HomeJourney", () => {
     const host = serverDom();
     const journey = host.querySelector("#journey");
     expect(journey?.getAttribute("data-live")).toBe("off");
-    expect(journey?.querySelector("h2")?.textContent).toBe("From ballpark figures to one picture");
+    expect(journey?.querySelector("h2")?.textContent).toBe(
+      "From ballpark figures to one clear picture",
+    );
     const stops = Array.from(host.querySelectorAll("section[data-journey-stop]"));
     expect(stops.map((el) => el.getAttribute("data-stop-key"))).toEqual([
       "pay",
@@ -124,6 +126,28 @@ describe("HomeJourney", () => {
     expect(links[0]?.getAttribute("href")).toBe("/preview");
   });
 
+  it("shows the path through the five areas as a numbered list, then the picture they make", () => {
+    const host = serverDom();
+    const path = host.querySelector("[data-journey-path]");
+    expect(path?.tagName).toBe("OL");
+    expect(path?.getAttribute("aria-label")).toBe("The five areas, in order");
+    expect(Array.from(path?.querySelectorAll("li") ?? [], (li) => li.textContent)).toEqual([
+      "Your pay",
+      "What goes out each month",
+      "What you owe",
+      "What you put by",
+      "Everything you have",
+    ]);
+    // Each arrow is decoration; the stylesheet hides the last one and every one below 64rem.
+    expect(path?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(5);
+    const intro = host.querySelector("[data-journey-intro]");
+    expect(Array.from(intro?.querySelectorAll("p") ?? [], (p) => p.textContent)).toEqual([
+      "Five areas, one at a time, in the order money moves.",
+      "Then the picture they make.",
+    ]);
+    expect(path?.nextElementSibling?.textContent).toBe("Then the picture they make.");
+  });
+
   it("puts the scene in an aria-hidden stage, still in the server render, with the pause control in the intro", () => {
     const host = serverDom();
     const stage = host.querySelector('[data-testid="journey-stage"]');
@@ -158,7 +182,7 @@ describe("HomeJourney", () => {
       within(journey)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["From ballpark figures to one picture", ...TITLES]);
+    ).toEqual(["From ballpark figures to one clear picture", ...TITLES]);
   });
 
   it("never asks for GSAP when reduced motion arrives before first paint", async () => {
