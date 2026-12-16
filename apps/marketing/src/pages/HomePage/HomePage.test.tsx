@@ -35,7 +35,7 @@ const JOURNEY_STOPS = [
 ];
 
 describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
-  it("has the decided h1 and lead, both calls to action and the example picture in the hero", () => {
+  it("has the decided h1 and lead, the call to action and the example picture in the hero", () => {
     renderHome();
     const hero = within(screen.getByTestId("home-hero"));
     expect(
@@ -46,27 +46,32 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     ).toBeDefined();
     expect(hero.getByRole("heading", { level: 2, name: "Monthly picture" })).toBeDefined();
     expect(hero.getAllByText("Example").length).toBeGreaterThanOrEqual(1);
-    const preview = hero.getByRole("link", { name: "Interactive preview" });
-    expect(preview.getAttribute("href")).toBe("/preview");
+    // The one call to action goes to "Start in minutes" on this page (owner, 16 Dec 2026).
+    const start = hero.getByRole("link", { name: "Try your ballpark figures" });
+    expect(start.getAttribute("href")).toBe("#start");
+    expect(start.getAttribute("data-variant")).toBe("primary");
+    expect(document.getElementById("start")?.getAttribute("data-home-section-name")).toBe(
+      "Start in minutes",
+    );
+    expect(hero.queryByRole("link", { name: "Interactive preview" })).toBeNull();
     expect(document.querySelector('a[href*="/sandbox"]')).toBeNull();
   });
 
-  it("orders the bands hero, features, journey, rough figures, try it, security, mobile app, the pair, close", () => {
+  it("orders the bands hero, features, journey, start in minutes, mobile app, security, the pair, close", () => {
     renderHome();
     const bands = Array.from(main().children);
     expect(bands.map((el) => el.id || el.getAttribute("data-testid") || el.tagName)).toEqual([
       "home-hero",
       "features",
       "journey",
-      "rough-figures",
+      "start",
       "mobile-app",
-      "where-you-stand",
       "security",
       "DIV",
       "get-started",
     ]);
     // More detail beside the questions: card and canvas stacked, one card band side by side.
-    const pair = Array.from(bands[7]?.children ?? []);
+    const pair = Array.from(bands[6]?.children ?? []);
     expect(pair.map((s) => [s.id, s.getAttribute("data-tone-band")])).toEqual([
       ["more-detail", "card"],
       ["faq", "canvas"],
@@ -80,9 +85,10 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       .slice(1)
       .filter((el) => el.id !== "journey")
       .map((el) => el.getAttribute("data-tone-band") ?? "pair");
-    // Prototype 11's tones, then the owner's move of the mobile app above "Try it" (11 Dec 2026):
-    // from Start in minutes on the bands alternate, More detail and the questions as a card pair.
-    expect(tones).toEqual(["card", "card", "canvas", "card", "canvas", "pair", "canvas"]);
+    // Prototype 11's tones, then the owner's move of the mobile app (11 Dec 2026) and the merge of
+    // "Try it" into Start in minutes (16 Dec 2026): the mobile app and security, both canvas, now
+    // meet (an open question for the owner); More detail and the questions as a card pair.
+    expect(tones).toEqual(["card", "card", "canvas", "canvas", "pair", "canvas"]);
     // The owner's rulings: no solid mint band, no dark closing band, no tinted band.
     expect(main().querySelector('[data-tone-band="hero"], [data-tone-band="contrast"]')).toBeNull();
     expect(main().querySelector('[data-tone-band="teal"]')).toBeNull();
@@ -97,7 +103,6 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "Five areas",
       "Start in minutes",
       "Mobile app",
-      "Try it",
       "Security",
       "More detail",
       "Questions",
@@ -126,22 +131,22 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/fog/i);
   });
 
-  // Invite links are shared by hand (owner, 28 Nov 2026): no invite request anywhere. The hero,
-  // the journey's last stop and the close each offer the interactive preview as the primary
-  // button, and the close adds the sign-in line for people who have an invite link.
-  it("asks no one to request an invite: the preview three times, primary, and the close's sign-in line", () => {
+  // Invite links are shared by hand (owner, 28 Nov 2026): no invite request anywhere. The journey's
+  // last stop and the close each offer the interactive preview as the primary button (the hero's
+  // goes to Start in minutes since 16 Dec 2026), and the close adds the sign-in line for people
+  // who have an invite link.
+  it("asks no one to request an invite: the preview twice, primary, and the close's sign-in line", () => {
     renderHome();
     expect(main().textContent).not.toMatch(/request an invite/i);
     expect(main().querySelector('a[href*="#beta"]')).toBeNull();
     const previews = within(main()).getAllByRole("link", { name: "Interactive preview" });
-    expect(previews.map((a) => a.getAttribute("data-variant"))).toEqual([
-      "primary",
-      "primary",
-      "primary",
-    ]);
+    expect(previews.map((a) => a.getAttribute("data-variant"))).toEqual(["primary", "primary"]);
+    // The preview stays in the header's links.
     expect(
-      within(screen.getByTestId("home-hero")).getByRole("link", { name: "Interactive preview" }),
-    ).toBeDefined();
+      within(screen.getByRole("banner"))
+        .getAllByRole("link")
+        .some((a) => a.getAttribute("href") === "/preview"),
+    ).toBe(true);
     const lastStop = screen.getByRole("region", { name: "Where you stand, on one page" });
     expect(within(lastStop).getByRole("link", { name: "Interactive preview" })).toBeDefined();
     const close = within(screen.getByTestId("home-final-cta"));
@@ -212,9 +217,13 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     );
   });
 
-  it("tries ballpark figures with no tax and no estimate notice, links Budget, and no calculator page", () => {
+  it("tries ballpark figures in Start in minutes with no tax and no estimate notice, links Budget, and no calculator page", () => {
     const { container } = renderHome();
-    const tryIt = within(screen.getByRole("region", { name: "Try it with ballpark figures" }));
+    // One band: "Try it with ballpark figures" merged into Start in minutes (owner, 16 Dec 2026).
+    expect(screen.queryByRole("region", { name: "Try it with ballpark figures" })).toBeNull();
+    expect(container.querySelector("#where-you-stand")).toBeNull();
+    const tryIt = within(screen.getByRole("region", { name: "Start in minutes" }));
+    expect(tryIt.getAllByRole("textbox")).toHaveLength(5);
     expect(tryIt.getByRole("link", { name: "About budget in Flump" }).getAttribute("href")).toBe(
       "/features/budget",
     );
@@ -234,7 +243,12 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "From ballpark figures to one clear picture",
       ...JOURNEY_STOPS,
       "Start in minutes",
-      "Try it with ballpark figures",
+      "Enter ballpark figures",
+      "What you have",
+      "See where you stand",
+      "Net worth",
+      "Check in once a month",
+      "About the Flump app",
       "Security and privacy",
       "More detail when you want it",
       "Frequently asked questions",
@@ -304,7 +318,6 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "feature-savings-pension",
       "feature-debt",
       "feature-ai-connection",
-      "check-in",
       "security",
     ]);
     for (const svg of scenes) {
@@ -314,16 +327,13 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
 });
 
 /**
- * The security band is as tall as its picture, and the rough figures band's picture still sits
- * beside its steps, so their space reserves in HomePage.styles.ts (MK11) were measured with these
- * picture heights (the four steps now set the rough figures band's height, 4 Dec 2026). A picture that changes height
- * makes its band arrive taller or shorter than reserved and the page changes length as it is read:
- * measure the bands again on the production build, update the reserves, then these heights.
+ * The security band is as tall as its picture, so its space reserve in HomePage.styles.ts (MK11)
+ * was measured with this picture height (Start in minutes has had no picture since 16 Dec 2026). A
+ * picture that changes height makes its band arrive taller or shorter than reserved and the page
+ * changes length as it is read: measure the bands again on the production build, update the
+ * reserves, then these heights.
  */
-const RESERVES_MEASURED_WITH = [
-  ["check-in", 228],
-  ["security", 212],
-] as const;
+const RESERVES_MEASURED_WITH = [["security", 212]] as const;
 
 describe("Marketing HomePage band reserves (MK11)", () => {
   it.each(RESERVES_MEASURED_WITH)(

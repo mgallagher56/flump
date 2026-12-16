@@ -125,10 +125,10 @@ async function driftNames(page: Page): Promise<Array<string>> {
   return [...new Set(names)];
 }
 
-/** The rough figures band's steps' opacities. */
+/** The Start in minutes band's steps' opacities. */
 const stepOpacities = (page: Page) =>
   page
-    .locator("#rough-figures [data-step]")
+    .locator("#start [data-step]")
     .evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
 
 /**
@@ -161,7 +161,7 @@ test.describe("marketing home: layout", () => {
         const card = await hero.locator("figure").first().boundingBox();
         const ctas = await hero.locator("[data-lit-ctas]").boundingBox();
         const firstCta = await hero
-          .getByRole("link", { name: "Interactive preview" })
+          .getByRole("link", { name: "Try your ballpark figures" })
           .boundingBox();
         const align = await hero
           .locator("h1")
@@ -680,8 +680,8 @@ test.describe("marketing home: controls", () => {
     await expect(page.getByTestId("journey-stage")).toHaveAttribute("data-scene", "still");
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.locator("[data-enhanced]")).toHaveCount(0);
-    // An entrance still to play shows finished: the rough figures steps are fully opaque.
-    await page.locator("#rough-figures").scrollIntoViewIfNeeded();
+    // An entrance still to play shows finished: the Start in minutes steps are fully opaque.
+    await page.locator("#start").scrollIntoViewIfNeeded();
     expect(await stepOpacities(page)).toEqual(["1", "1", "1", "1"]);
     // The in-page pause controls are gone: the header holds the one control.
     await expect(page.getByRole("button", { name: /^(Pause|Play) animation$/ })).toHaveCount(0);
@@ -833,6 +833,39 @@ test.describe("marketing home: controls", () => {
     expect(fit).toEqual({ clipped: false, inside: true });
     await page.context().close();
   });
+
+  // The hero's call to action goes to Start in minutes (owner, 16 Dec 2026): like the stop
+  // control, it lands the band just under the header and focuses its heading, smooth unless motion
+  // is reduced, and the band's first field is the next Tab.
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the hero's call to action moves to Start in minutes and focuses its heading (${reducedMotion})`, async ({
+      browser,
+    }) => {
+      const page = await openPage(browser, {
+        viewport: { width: 1440, height: 900 },
+        reducedMotion,
+      });
+      if (reducedMotion === "no-preference") {
+        await expect(page.getByTestId("home-hero")).toHaveAttribute("data-hero-live", "true", {
+          timeout: 15_000,
+        });
+      }
+      const cta = page.getByTestId("home-hero").getByRole("link", {
+        name: "Try your ballpark figures",
+      });
+      await expect(cta).toHaveAttribute("href", "#start");
+      await cta.click();
+      const band = page.locator("#start");
+      await expect(page.locator("#start-title")).toBeFocused();
+      await expect
+        .poll(async () => Math.round((await band.boundingBox())?.y ?? -1), { timeout: 10_000 })
+        .toBeLessThan(120);
+      await expect(page.getByTestId("stop-control-label")).toContainText("Start in minutes");
+      await page.keyboard.press("Tab");
+      await expect(page.getByTestId("where-input-cash")).toBeFocused();
+      await page.context().close();
+    });
+  }
 
   test("the stop control steps next and previous and moves focus to each section's heading", async ({
     page,

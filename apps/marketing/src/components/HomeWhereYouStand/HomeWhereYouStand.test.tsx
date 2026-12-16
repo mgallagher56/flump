@@ -5,11 +5,17 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { HomeWhereYouStand } from "./HomeWhereYouStand";
 
-vi.mock("../../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
-
+/** Both parts, in the order "Start in minutes" places them: the fields, then the figures. */
 const demo = (
   <MemoryRouter>
-    <HomeWhereYouStand />
+    <HomeWhereYouStand>
+      {({ fields, figures }) => (
+        <>
+          <div data-testid="part-fields">{fields}</div>
+          <div data-testid="part-figures">{figures}</div>
+        </>
+      )}
+    </HomeWhereYouStand>
   </MemoryRouter>
 );
 
@@ -54,6 +60,11 @@ describe("HomeWhereYouStand", () => {
 
   it("names the five fields in two groups, and the three figures as the app's Home page does", () => {
     render(demo);
+    // Two parts for the steps to place: every field in the first, every figure in the second.
+    expect(screen.getByTestId("part-fields").querySelectorAll("input")).toHaveLength(5);
+    expect(screen.getByTestId("part-fields").querySelector("dl")).toBeNull();
+    expect(screen.getByTestId("part-figures").querySelectorAll("input")).toHaveLength(0);
+    expect(screen.getByTestId("part-figures").querySelectorAll("dt")).toHaveLength(3);
     expect(screen.getByRole("group", { name: "What you have" })).toBeDefined();
     expect(screen.getByRole("group", { name: "Each month" })).toBeDefined();
     for (const label of [

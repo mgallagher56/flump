@@ -1,12 +1,5 @@
 import { css } from "@repo/ui/styled-system/css";
 
-/** The fields across the top, the three figures under them, then the note and the link. */
-export const demoCard = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: { base: "6", md: "8" },
-});
-
 /** The two groups stacked, then from 60rem side by side: three fields beside two. */
 export const demoControls = css({
   display: "grid",
@@ -38,8 +31,6 @@ export const fieldGroupLegend = css({
 });
 
 export const demoOutcome = css({ display: "flex", flexDirection: "column", gap: "4" });
-
-export const outcomeTitle = css({ textStyle: "heading.sm", color: "text.primary", margin: 0 });
 
 /** The three figures: stacked on phones, side by side from 48rem. */
 export const outcomeList = css({

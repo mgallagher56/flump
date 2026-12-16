@@ -52,14 +52,15 @@ describe("HomeHero", () => {
     expect(
       screen.getByText("Accounts, budget, pay, savings, pension and debts in one place."),
     ).toBeDefined();
-    // One primary call to action, lit (prototype 11's pointer light), and no invite request
-    // (owner, 28 Nov 2026: invite links are shared by hand).
+    // One primary call to action, lit (prototype 11's pointer light), to Start in minutes on the
+    // same page (owner, 16 Dec 2026), and no invite request (owner, 28 Nov 2026: invite links are
+    // shared by hand).
     const ctas = Array.from(section.querySelectorAll("[data-lit-ctas] a"));
-    expect(ctas.map((a) => a.textContent)).toEqual(["Interactive preview"]);
-    const preview = screen.getByRole("link", { name: "Interactive preview" });
-    expect(preview.getAttribute("href")).toBe("/preview");
-    expect(preview.getAttribute("data-variant")).toBe("primary");
-    expect(preview.hasAttribute("data-light")).toBe(true);
+    expect(ctas.map((a) => a.textContent)).toEqual(["Try your ballpark figures"]);
+    const start = screen.getByRole("link", { name: "Try your ballpark figures" });
+    expect(start.getAttribute("href")).toBe("#start");
+    expect(start.getAttribute("data-variant")).toBe("primary");
+    expect(start.hasAttribute("data-light")).toBe(true);
     expect(within(section).queryByText(/request an invite/i)).toBeNull();
     expect(screen.getByRole("link", { name: "See the five areas" }).getAttribute("href")).toBe(
       "/#features",
