@@ -32,6 +32,8 @@ interface WorkLogEntryDraft {
   date?: string;
   description: string;
   clientName?: string;
+  /** The saved extra detail, on add and edit. */
+  notes?: string;
   hoursText: string;
   hourlyRateText: string;
 }
@@ -63,7 +65,7 @@ export interface WorkLogEntryFormProps {
  *
  * Add takes date, description, optional client, hours and hourly rate, showing the live line
  * amount and "Income source: Self-employed". Edit takes description, hours and hourly rate only
- * (ruling correction 8). All validation and request payloads come from `@flump/finance-engine/invoicing`.
+ * (ruling correction 8). Both take the optional extra detail (16 December 2026). All validation and request payloads come from `@flump/finance-engine/invoicing`.
  */
 export function WorkLogEntryForm({
   mode,
@@ -86,6 +88,7 @@ export function WorkLogEntryForm({
   const [dateIso, setDateIso] = useState<string | null>(initial.date || null);
   const [description, setDescription] = useState(initial.description);
   const [clientName, setClientName] = useState(initial.clientName ?? "");
+  const [notes, setNotes] = useState(initial.notes ?? "");
   const [hoursText, setHoursText] = useState(initial.hoursText);
   const [rateValue, setRateValue] = useState<number | null>(() =>
     parseMoneyText(initial.hourlyRateText),
@@ -136,6 +139,7 @@ export function WorkLogEntryForm({
         hoursText,
         hourlyRateText: rateText,
         clientName,
+        notes,
       };
       const errors = validateWorkLogFields(form);
       if (nextDateError !== null || hasFieldErrors(errors)) {
@@ -155,7 +159,7 @@ export function WorkLogEntryForm({
       return;
     }
 
-    const form = { description, hoursText, hourlyRateText: rateText };
+    const form = { description, hoursText, hourlyRateText: rateText, notes };
     const errors = validateWorkLogFields(form);
     if (hasFieldErrors(errors)) {
       setFieldErrors(errors);
@@ -277,6 +281,24 @@ export function WorkLogEntryForm({
           }}
           accessibilityLabel={WORK_LOG_FORM.rateLabel}
           testID={`${testID}-rate`}
+        />
+      </FormField>
+
+      <FormField
+        label={WORK_LOG_FORM.notesLabel}
+        hint={WORK_LOG_FORM.notesHint}
+        error={fieldErrors.notes}
+      >
+        <TextField
+          value={notes}
+          onChangeText={(text) => {
+            setNotes(text);
+            clearFieldError("notes");
+          }}
+          accessibilityLabel={WORK_LOG_FORM.notesLabel}
+          autoComplete="off"
+          multiline
+          testID={`${testID}-notes`}
         />
       </FormField>
 

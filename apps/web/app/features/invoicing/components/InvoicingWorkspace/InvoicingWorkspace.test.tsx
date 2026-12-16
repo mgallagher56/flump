@@ -280,8 +280,76 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       hoursWorked: 3.5,
       hourlyRate: 80,
       clientName: null,
+      notes: null,
       incomeSource: "self-employed",
     });
+  });
+
+  it("adds, shows and edits the optional extra detail on a work entry", () => {
+    const onCreateWorkLog = vi.fn();
+    const onUpdateWorkLog = vi.fn();
+    const [first, ...rest] = workLogsFixture;
+    if (!first) {
+      throw new Error("fixture has no entries");
+    }
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={[{ ...first, notes: "Checked every form\nFixed two labels" }, ...rest]}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        onCreateWorkLog={onCreateWorkLog}
+        onUpdateWorkLog={onUpdateWorkLog}
+      />,
+    );
+
+    // The saved detail shows under the description, line breaks kept.
+    const shown = document.querySelector(`[data-testid="work-log-notes-${first.id}"]`);
+    expect(shown?.textContent).toBe("Checked every form\nFixed two labels");
+
+    fireEvent.change(screen.getByLabelText("Work description"), { target: { value: "Review" } });
+    fireEvent.change(screen.getByLabelText("Extra detail (optional)"), {
+      target: { value: "  Went through the checkout  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
+    expect(onCreateWorkLog).toHaveBeenCalledWith(
+      expect.objectContaining({ description: "Review", notes: "Went through the checkout" }),
+    );
+    // The add form empties the detail with the description, ready for the next entry.
+    expect(screen.getByLabelText("Extra detail (optional)")).toHaveProperty("value", "");
+
+    const row = screen.getByTestId(`work-log-row-${first.id}`);
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const detail = within(row).getByLabelText("Edit extra detail");
+    expect(detail).toHaveProperty("value", "Checked every form\nFixed two labels");
+    fireEvent.change(detail, { target: { value: "" } });
+    fireEvent.click(within(row).getByRole("button", { name: "Save entry" }));
+    expect(onUpdateWorkLog).toHaveBeenCalledWith(
+      first.id,
+      expect.objectContaining({ notes: null }),
+      '"2026-11-18T17:00:00.000Z"',
+    );
+  });
+
+  it("refuses extra detail over 2,000 characters with a field line", () => {
+    const onCreateWorkLog = vi.fn();
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        onCreateWorkLog={onCreateWorkLog}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Work description"), { target: { value: "Review" } });
+    const detail = screen.getByLabelText("Extra detail (optional)");
+    fireEvent.change(detail, { target: { value: "x".repeat(2001) } });
+    fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
+    expect(onCreateWorkLog).not.toHaveBeenCalled();
+    expectFieldLine(detail, "Keep the extra detail to 2,000 characters or fewer.");
   });
 
   it("builds a draft invoice from selected unbilled entries with optional user-entered VAT rate", () => {

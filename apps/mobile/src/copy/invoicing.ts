@@ -62,6 +62,8 @@ export const WORK_LOG_FORM = {
   descriptionHint: "Design review or development sprint",
   clientLabel: "Client name (optional)",
   clientHint: "Client company name",
+  notesLabel: "Extra detail (optional)",
+  notesHint: "For your own records. Invoices show the work description only.",
   hoursLabel: "Hours worked",
   rateLabel: "Hourly rate (£)",
   defaultRateNotSet: "Default rate: Not set.",

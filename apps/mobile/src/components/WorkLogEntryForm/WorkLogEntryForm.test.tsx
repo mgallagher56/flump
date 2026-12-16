@@ -41,6 +41,7 @@ describe("WorkLogEntryForm", () => {
       hoursWorked: 3.5,
       hourlyRate: 80,
       clientName: "Britannia Media Ltd",
+      notes: null,
       incomeSource: "self-employed",
     });
   });
@@ -60,7 +61,36 @@ describe("WorkLogEntryForm", () => {
       description: "Frontend accessibility pass",
       hoursWorked: 10,
       hourlyRate: 62.5,
+      notes: null,
     });
+  });
+
+  it("sends the optional extra detail on add, trimmed", async () => {
+    const onSaveAdd = jest.fn();
+    await renderForm({ ...workLogEntryFormStates.addWithDefaultRate, onSaveAdd });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("work-log-entry-form-notes"), "  Went through checkout  ");
+    await user.press(screen.getByTestId("work-log-entry-form-submit"));
+    expect(onSaveAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: "Accessibility review",
+        notes: "Went through checkout",
+      }),
+    );
+  });
+
+  it("keeps the saved extra detail on edit and clears it when emptied", async () => {
+    const user = userEvent.setup();
+    const onSaveEdit = jest.fn();
+    await renderForm({
+      ...workLogEntryFormStates.editEntry,
+      initial: { ...workLogEntryFormStates.editEntry.initial, notes: "Saved detail" },
+      onSaveEdit,
+    });
+    expect(screen.getByTestId("work-log-entry-form-notes").props.value).toBe("Saved detail");
+    await user.clear(screen.getByTestId("work-log-entry-form-notes"));
+    await user.press(screen.getByTestId("work-log-entry-form-submit"));
+    expect(onSaveEdit).toHaveBeenCalledWith(expect.objectContaining({ notes: null }));
   });
 
   it("shows exact engine field lines and sends nothing for empty, unreadable or out-of-bounds values", async () => {
@@ -136,6 +166,7 @@ describe("WorkLogEntryForm", () => {
       description: "Frontend accessibility pass",
       hoursWorked: 10,
       hourlyRate: 62.5,
+      notes: null,
     });
   });
 
