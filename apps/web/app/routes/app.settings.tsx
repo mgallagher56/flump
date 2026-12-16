@@ -17,6 +17,7 @@ import { data, useLoaderData } from "react-router";
 import { apiConfig } from "~/config.server";
 import { isHouseholdIntent } from "~/features/household/household";
 import { householdAction, loadHouseholdSettings } from "~/features/household/household.server";
+import { readEntitlements } from "~/features/plus/plus.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { deleteAccountAction } from "~/features/settings/account.server";
 import { SettingsPage } from "~/features/settings/components/SettingsPage/SettingsPage";
@@ -24,9 +25,11 @@ import { parseSettingsTab } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
+import { loadRootFeatures } from "~/services/root-features.server";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
+import { isFeatureOn } from "~/utils/rollout";
 
 export const meta: MetaFunction = () => [{ title: "Settings | Flump" }];
 
@@ -39,45 +42,54 @@ export const loader = async (args: LoaderFunctionArgs) => {
   try {
     // The accounts only decide which net worth choices are offered. If they cannot be read the
     // page still loads and offers both (null: unknown is not "no").
-    const [userProfile, accountEmail, netWorthChoices, isBetaAdmin, household] = await Promise.all([
-      backendFetch("/user-profile", {
-        accessToken,
-        signal: args.request.signal,
-        schema: UserProfileResponse,
-      }) as Promise<UserProfile>,
-      // Resolves the sign-in email server-side from WorkOS only when the AuthKit session lacks one.
-      // Any failure (including 404 from an older backend) gives null so Settings still renders.
-      hasSessionEmail
-        ? Promise.resolve<string | null>(null)
-        : backendFetch("/user-profile/email", {
-            accessToken,
-            signal: args.request.signal,
-            schema: UserEmailResponse,
-          }).then(
-            (res): string | null => res.email ?? null,
-            (): null => null,
-          ),
-      backendFetchAll("/accounts", {
-        accessToken,
-        signal: args.request.signal,
-        schema: AccountListResponse,
-      }).then(
-        (accounts): NetWorthChoicesAvailable | null => netWorthChoicesAvailable(accounts),
-        (): null => null,
-      ),
-      // Admins (BETA_ADMIN_USER_IDS) get a link to the invites page; anyone else gets a 404.
-      backendFetch("/beta/admin", {
-        accessToken,
-        signal: args.request.signal,
-        schema: BetaAdminStatusResponse,
-      }).then(
-        (): boolean => true,
-        (): boolean => false,
-      ),
-      // Households (E34 C3): the tab exists only when the backend answers. With its switch off it
-      // answers 404, and any failure counts the same: null, no tab (fail closed).
-      loadHouseholdSettings(accessToken, args.request.signal),
-    ]);
+    const [userProfile, accountEmail, netWorthChoices, isBetaAdmin, household, plan] =
+      await Promise.all([
+        backendFetch("/user-profile", {
+          accessToken,
+          signal: args.request.signal,
+          schema: UserProfileResponse,
+        }) as Promise<UserProfile>,
+        // Resolves the sign-in email server-side from WorkOS only when the AuthKit session lacks one.
+        // Any failure (including 404 from an older backend) gives null so Settings still renders.
+        hasSessionEmail
+          ? Promise.resolve<string | null>(null)
+          : backendFetch("/user-profile/email", {
+              accessToken,
+              signal: args.request.signal,
+              schema: UserEmailResponse,
+            }).then(
+              (res): string | null => res.email ?? null,
+              (): null => null,
+            ),
+        backendFetchAll("/accounts", {
+          accessToken,
+          signal: args.request.signal,
+          schema: AccountListResponse,
+        }).then(
+          (accounts): NetWorthChoicesAvailable | null => netWorthChoicesAvailable(accounts),
+          (): null => null,
+        ),
+        // Admins (BETA_ADMIN_USER_IDS) get a link to the invites page; anyone else gets a 404.
+        backendFetch("/beta/admin", {
+          accessToken,
+          signal: args.request.signal,
+          schema: BetaAdminStatusResponse,
+        }).then(
+          (): boolean => true,
+          (): boolean => false,
+        ),
+        // Households (E34 C3): the tab exists only when the backend answers. With its switch off it
+        // answers 404, and any failure counts the same: null, no tab (fail closed).
+        loadHouseholdSettings(accessToken, args.request.signal),
+        // Flump Plus (rollout area `plus`): the plan section's entitlement, read only while the area
+        // is on (the root loader's flags, kept for 30 seconds). Undefined: no section. Null: the
+        // section says the plan could not be loaded.
+        loadRootFeatures(accessToken, args.request.signal).then((features) =>
+          isFeatureOn(features, "plus")
+            ? readEntitlements(accessToken, args.request.signal).catch((): null => null)
+            : undefined,
+        ),
+      ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names and a
     // Household tab that is not there open General.
     const initialTab =
@@ -91,6 +103,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       netWorthChoices,
       isBetaAdmin,
       household,
+      plan,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
@@ -132,6 +145,7 @@ const SettingsRoute = (): ReactElement => {
     isBetaAdmin,
     household,
     initialTab,
+    plan,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -142,6 +156,7 @@ const SettingsRoute = (): ReactElement => {
       mcpServerUrl={mcpServerUrl}
       household={household}
       initialTab={initialTab}
+      plan={plan}
       isBetaAdmin={isBetaAdmin}
       netWorthChoices={netWorthChoices}
       user={user}

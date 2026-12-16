@@ -1,6 +1,6 @@
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createRoutesStub, MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SecurityTab } from "./SecurityTab";
 
@@ -22,6 +22,13 @@ vi.mock("~/hooks/useUserProfile", async () => {
     }),
   };
 });
+
+/** The Security tab with a lifetime Stripe plan, inside a data router. */
+function SecurityTabWithPlan() {
+  return (
+    <SecurityTab email="user@example.com" plan={{ plus: true, until: null, source: "stripe" }} />
+  );
+}
 
 describe("<SecurityTab />", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -102,5 +109,38 @@ describe("<SecurityTab />", () => {
     expect(screen.queryByRole("link", { name: "Open feedback inbox" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Manage rollout" })).toBeNull();
     expect(screen.queryByText("Invites")).toBeNull();
+  });
+
+  it("shows no plan section when the loader gave no plan (the plus area is off)", () => {
+    render(<SecurityTab email="user@example.com" />);
+    expect(screen.queryByRole("heading", { name: "Your plan" })).toBeNull();
+  });
+
+  it("shows the plan section, wired to the portal, when the loader gave a plan", async () => {
+    const received: Array<Record<string, FormDataEntryValue>> = [];
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        Component: SecurityTabWithPlan,
+      },
+      {
+        path: "/app/plus",
+        children: [
+          {
+            index: true,
+            action: async ({ request }) => {
+              received.push(Object.fromEntries(await request.formData()));
+              return { ok: false, intent: "portal", outcome: "failed" };
+            },
+          },
+        ],
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
+    expect(await screen.findByRole("heading", { name: "Your plan" })).toBeDefined();
+    expect(screen.getByTestId("plan-status").textContent).toBe("Lifetime");
+    fireEvent.click(screen.getByRole("button", { name: "Manage subscription" }));
+    await waitFor(() => expect(screen.getByTestId("plan-manage-error")).toBeDefined());
+    expect(received).toEqual([{ intent: "portal" }]);
   });
 });

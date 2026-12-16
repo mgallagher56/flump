@@ -1,3 +1,4 @@
+import type { EntitlementsResponse } from "@flump/api-contract";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import { ButtonLink, PageBody, PageHeader, Tabs } from "@repo/ui";
 import { useState } from "react";
@@ -41,6 +42,11 @@ export interface SettingsPageProps {
    * (the household join flow lands on `?tab=household`). General when absent.
    */
   initialTab?: SettingsTab;
+  /**
+   * The Flump Plus entitlement for the Security tab's plan section: null when it could not be
+   * read, absent while the `plus` area is off (no section then).
+   */
+  plan?: EntitlementsResponse | null;
   /** The signed-in auth user. */
   user?: {
     email?: string;
@@ -67,6 +73,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   isBetaAdmin = false,
   household = null,
   initialTab = "general",
+  plan,
 }) => {
   const householdAvailable = household !== null;
   const { profile } = useUserProfile();
@@ -141,7 +148,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
             />
           </Tabs.Panel>
           <Tabs.Panel value="security">
-            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} />
+            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} plan={plan} />
           </Tabs.Panel>
           <Tabs.Panel value="connect-ai">
             <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
