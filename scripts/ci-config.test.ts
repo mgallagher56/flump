@@ -655,6 +655,11 @@ type HardenedWorkflow = {
   jobs: Record<string, HardenedJob>;
 };
 
+// A reference with no registry host (no dot before the first slash), or one naming docker.io, is a
+// Docker Hub pull.
+const fromHub = (ref: string) =>
+  !/^[^/]+\.[^/]+\//.test(ref) || /^(index\.|registry-1\.)?docker\.io\//.test(ref);
+
 const hardened = workflowFiles.map((file) => ({
   file,
   source: readFileSync(resolve(repoRoot, ".github/workflows", file), "utf8"),
@@ -761,8 +766,6 @@ describe("CI hardening (SEC-E)", () => {
     // Anonymous Docker Hub pulls from shared runner IPs are refused (401, 429) and failed every
     // container job on 16 Dec 2026. A reference with no registry host (no dot before the first
     // slash) is a Docker Hub pull; use mirror.gcr.io/<namespace>/<name> or the image's own registry.
-    const fromHub = (ref: string) =>
-      !/^[^/]+\.[^/]+\//.test(ref) || /^(index\.|registry-1\.)?docker\.io\//.test(ref);
     const hub: Array<string> = [];
     for (const { file, source, workflow } of hardened) {
       for (const [id, job] of Object.entries(workflow.jobs)) {
@@ -774,7 +777,7 @@ describe("CI hardening (SEC-E)", () => {
         }
       }
       for (const m of source.matchAll(/^\s*[A-Z_]+_IMAGE:\s*(\S+)/gm)) {
-        if (fromHub(m[1] as string)) {
+        if (fromHub(m[1] ?? "")) {
           hub.push(`${file}: ${m[1]}`);
         }
       }
@@ -788,7 +791,7 @@ describe("CI hardening (SEC-E)", () => {
     ]) {
       const dockerfile = readFileSync(resolve(repoRoot, file), "utf8");
       for (const m of dockerfile.matchAll(/^FROM\s+(\S+:\S+)/gm)) {
-        if (fromHub(m[1] as string)) {
+        if (fromHub(m[1] ?? "")) {
           hub.push(`${file}: ${m[1]}`);
         }
       }
