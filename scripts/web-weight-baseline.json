@@ -75,8 +75,8 @@
     },
     "routes/app.features": {
       "baseline": {
-        "firstLoadJsGzip": 301811,
-        "cssGzip": 45294
+        "firstLoadJsGzip": 294786,
+        "cssGzip": 41406
       }
     },
     "routes/app.imports._index": {
