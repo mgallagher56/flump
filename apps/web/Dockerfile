@@ -1,6 +1,6 @@
 # Official Bun image, pinned by digest (M17) so a re-pushed tag cannot change the build.
-# To bump: docker buildx imagetools inspect oven/bun:<version>-slim and copy the index digest.
-FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS base
+# To bump: docker buildx imagetools inspect mirror.gcr.io/oven/bun:<version>-slim and copy the index digest.
+FROM mirror.gcr.io/oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS base
 WORKDIR /app
 
 # Stage 1a: workspace manifests only. Every workspace's package.json is needed so
