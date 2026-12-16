@@ -40,6 +40,7 @@ import {
   AddBudgetEntryLinkKind1795440000000,
   LINK_KIND_DOWN_REFUSAL,
 } from "./AddBudgetEntryLinkKind1795440000000";
+import { AddLandlordAndInvoicingSwitches1797500000000 } from "./AddLandlordAndInvoicingSwitches1797500000000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
@@ -2205,6 +2206,80 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await rows()).toEqual([
         { user_id: "u1", dashboard_widget_order: "tax,debt", dashboard_widgets: null },
       ]);
+    });
+  });
+
+  /** Each profile's stored page list, by user. */
+  const enabledPagesByUser = async (): Promise<Record<string, string | null>> => {
+    const found: Array<{ user_id: string; enabled_pages: string | null }> = await ds.query(
+      "SELECT user_id, enabled_pages FROM user_profiles ORDER BY user_id",
+    );
+    return Object.fromEntries(found.map((row) => [row.user_id, row.enabled_pages]));
+  };
+  const addAccountOfKind = (user: string, subtype: string) =>
+    ds.query(
+      `INSERT INTO accounts (user_id, name, type, balance, currency, account_subtype)
+       VALUES ($1, 'Acc', 'Mortgage', -100, 'GBP', $2)`,
+      [user, subtype],
+    );
+
+  describe("AddLandlordAndInvoicingSwitches1797500000000 (section switches, 16 Dec 2026)", () => {
+    const NAME = "AddLandlordAndInvoicingSwitches1797500000000";
+
+    it("turns each switch on for those who used it, writing default lists out first", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await ds.query(
+        `INSERT INTO user_profiles (user_id, employment_type, has_rental_income, enabled_pages) VALUES
+           ('a-self', 'self-employed', false, NULL),
+           ('b-tax', 'employed', false, 'accounts,tax'),
+           ('c-rent', 'employed', true, ''),
+           ('d-btl', 'employed', false, 'accounts,mortgage'),
+           ('e-let', 'employed', false, 'accounts'),
+           ('f-none', 'employed', false, 'accounts,budget'),
+           ('g-both', 'self-employed', true, 'accounts,invoicing'),
+           ('h-home', 'employed', false, 'accounts')`,
+      );
+      await addAccountOfKind("d-btl", "btl_mortgage");
+      await addAccountOfKind("e-let", "rental");
+      await addAccountOfKind("h-home", "residential_mortgage");
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      expect(await enabledPagesByUser()).toEqual({
+        // NULL is the API's default list: written out, then the key.
+        "a-self": "accounts,budget,savings,pension,mortgage,invoicing",
+        "b-tax": "accounts,tax,invoicing",
+        // An empty list is the apps' default list, with debt.
+        "c-rent": "accounts,budget,debt,savings,pension,mortgage,landlord",
+        "d-btl": "accounts,mortgage,landlord",
+        "e-let": "accounts,landlord",
+        "f-none": "accounts,budget",
+        // Invoicing already there: only landlord is added.
+        "g-both": "accounts,invoicing,landlord",
+        // A home mortgage is not buy to let.
+        "h-home": "accounts",
+      });
+    });
+
+    it("a re-run once recorded keeps a switch turned off since", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      await ds.query(
+        `INSERT INTO user_profiles (user_id, employment_type, enabled_pages)
+         VALUES ('u1', 'self-employed', 'accounts')`,
+      );
+      await runUpInTransaction(new AddLandlordAndInvoicingSwitches1797500000000());
+      expect(await enabledPagesByUser()).toEqual({ u1: "accounts" });
+    });
+
+    it("down removes nothing", async () => {
+      await ds.runMigrations();
+      await ds.query(
+        `INSERT INTO user_profiles (user_id, enabled_pages) VALUES ('u1', 'accounts,invoicing,landlord')`,
+      );
+      await undoThrough(NAME);
+      expect(await applied()).not.toContain(NAME);
+      expect(await enabledPagesByUser()).toEqual({ u1: "accounts,invoicing,landlord" });
     });
   });
 
