@@ -21,6 +21,18 @@ describe("isBankConnectionAllowed", () => {
     expect(isBankConnectionAllowed(env, "owner", false)).toBe(false);
   });
 
+  it("treats any Railway environment as production, so a missing NODE_ENV fails closed", () => {
+    const railway = {
+      RAILWAY_ENVIRONMENT: "production",
+      BANK_CONNECTIONS_ALLOWED_USER_IDS: "owner",
+    };
+    expect(isBankConnectionAllowed(railway, "owner")).toBe(false);
+    expect(isBankConnectionAllowed({ RAILWAY_ENVIRONMENT: "staging" }, "u", true)).toBe(false);
+    expect(
+      isBankConnectionAllowed({ NODE_ENV: "development", RAILWAY_ENVIRONMENT: "x" }, "u"),
+    ).toBe(false);
+  });
+
   it("allows only allowlisted user ids in production once the gate passes", () => {
     const env = {
       NODE_ENV: "production",
@@ -57,6 +69,7 @@ describe("isBankConnectionAllowed", () => {
       isBankConnectionAllowed(
         { NODE_ENV: "production", BANK_CONNECTIONS_ALLOWED_USER_IDS: "," },
         "",
+        true,
       ),
     ).toBe(false);
   });
