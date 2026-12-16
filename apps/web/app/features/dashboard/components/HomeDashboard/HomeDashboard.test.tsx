@@ -581,6 +581,21 @@ describe("HomeDashboard", () => {
     expect(screen.queryByTestId("monthly-check-in-card")).toBeNull();
   });
 
+  it("leads nowhere closed from a near-empty dashboard while Accounts is not open", () => {
+    render(
+      <MemoryRouter>
+        <RolloutFeaturesContext.Provider value={["pay", "budget"]}>
+          <HomeDashboard {...nearEmpty} />
+        </RolloutFeaturesContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Your net worth shows here once accounts open in Flump.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Add an account" })).toBeNull();
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).not.toContain(
+      "/app/accounts",
+    );
+  });
+
   it("keeps a near-empty dashboard to one hero prompt, one strip prompt and one empty state", () => {
     const { container } = renderDashboard(nearEmpty);
     expectPageRules(container, { maxFigures: 0, maxNotSet: 1, projectionNotices: 0 });

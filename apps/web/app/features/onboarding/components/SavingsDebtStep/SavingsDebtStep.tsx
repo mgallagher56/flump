@@ -13,6 +13,8 @@ export interface SavingsDebtStepProps {
   onBack: () => void;
   onNext: () => void;
   onSkip: () => void;
+  /** Whether to ask for an answer (its rollout area is open). Every answer by default. */
+  isShown?: (field: keyof OnboardingValues) => boolean;
   focusOnMount?: boolean;
   /** The live take-home figure, passed through to the step frame. */
   summary?: ReactNode;
@@ -24,6 +26,7 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
   onBack,
   onNext,
   onSkip,
+  isShown = () => true,
   focusOnMount,
   summary,
 }) => {
@@ -39,64 +42,71 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
       onSkip={onSkip}
       title="Savings and debt"
     >
-      <FormField id="baseline-savings" label="Cash and ISA savings">
-        {(field) => (
-          <CurrencyInput
-            {...controlProps(field)}
-            min={0}
-            onValueChange={(cashSavings) => update({ cashSavings })}
-            placeholder="For example, 5,000"
-            value={values.cashSavings}
-          />
-        )}
-      </FormField>
-
-      <div className={classes.pair}>
-        <FormField id="baseline-pension-pot" label="Pension pot">
+      {/* Each answer waits while the area it feeds is not open (rollout flags). */}
+      {isShown("cashSavings") ? (
+        <FormField id="baseline-savings" label="Cash and ISA savings">
           {(field) => (
             <CurrencyInput
               {...controlProps(field)}
               min={0}
-              onValueChange={(pensionPot) => update({ pensionPot })}
-              placeholder="For example, 15,000"
-              value={values.pensionPot}
+              onValueChange={(cashSavings) => update({ cashSavings })}
+              placeholder="For example, 5,000"
+              value={values.cashSavings}
             />
           )}
         </FormField>
+      ) : null}
+
+      {isShown("pensionPot") ? (
+        <div className={classes.pair}>
+          <FormField id="baseline-pension-pot" label="Pension pot">
+            {(field) => (
+              <CurrencyInput
+                {...controlProps(field)}
+                min={0}
+                onValueChange={(pensionPot) => update({ pensionPot })}
+                placeholder="For example, 15,000"
+                value={values.pensionPot}
+              />
+            )}
+          </FormField>
+          <FormField
+            hint={PENSION_CONTRIBUTION_HINT}
+            id="baseline-pension-pct"
+            label="Your pension contribution (% of pay before tax)"
+          >
+            {(field) => (
+              <PercentInput
+                {...controlProps(field)}
+                decimals={1}
+                max={50}
+                min={0}
+                onValueChange={(pensionPercent) => update({ pensionPercent })}
+                placeholder="For example, 5"
+                value={values.pensionPercent}
+              />
+            )}
+          </FormField>
+        </div>
+      ) : null}
+
+      {isShown("unsecuredDebt") ? (
         <FormField
-          hint={PENSION_CONTRIBUTION_HINT}
-          id="baseline-pension-pct"
-          label="Your pension contribution (% of pay before tax)"
+          hint="Do not include a mortgage. Enter 0 if you owe nothing on cards or loans."
+          id="baseline-debt"
+          label="Owed on credit cards and loans"
         >
           {(field) => (
-            <PercentInput
+            <CurrencyInput
               {...controlProps(field)}
-              decimals={1}
-              max={50}
               min={0}
-              onValueChange={(pensionPercent) => update({ pensionPercent })}
-              placeholder="For example, 5"
-              value={values.pensionPercent}
+              onValueChange={(unsecuredDebt) => update({ unsecuredDebt })}
+              placeholder="For example, 2,000"
+              value={values.unsecuredDebt}
             />
           )}
         </FormField>
-      </div>
-
-      <FormField
-        hint="Do not include a mortgage. Enter 0 if you owe nothing on cards or loans."
-        id="baseline-debt"
-        label="Owed on credit cards and loans"
-      >
-        {(field) => (
-          <CurrencyInput
-            {...controlProps(field)}
-            min={0}
-            onValueChange={(unsecuredDebt) => update({ unsecuredDebt })}
-            placeholder="For example, 2,000"
-            value={values.unsecuredDebt}
-          />
-        )}
-      </FormField>
+      ) : null}
     </StepFrame>
   );
 };

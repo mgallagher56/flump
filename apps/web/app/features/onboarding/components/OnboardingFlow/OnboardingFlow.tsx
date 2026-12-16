@@ -12,11 +12,19 @@ import {
 import type { DocumentScene } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import type { UserProfile } from "~/hooks/useUserProfile";
+import { isFeatureOn } from "~/utils/rollout";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { valuesFromProfile } from "../../draft";
 import { inferModules } from "../../inferModules";
-import { REVIEW_STEP, STEP_IDS, STEPPER_LABELS } from "../../types";
+import {
+  isOnboardingFieldShown,
+  onboardingSteps,
+  STEPPER_LABELS,
+  withoutClosedAreaAnswers,
+} from "../../types";
+import type { OnboardingArea, OnboardingValues } from "../../types";
 import type { StepId } from "../../types";
 import { useFinishOnboarding } from "../../useFinishOnboarding";
 import { stepperStates, useOnboardingForm } from "../../useOnboardingForm";
@@ -37,9 +45,6 @@ export interface OnboardingFlowProps {
   /** The saved profile, so setup picks up after "Save and exit". */
   savedProfile?: Partial<UserProfile> | null;
 }
-
-// One-word names so no step wraps; phones show only the current step (the Stepper's summary).
-const STEPPER_STEPS = STEP_IDS.map((id) => ({ id, label: STEPPER_LABELS[id] }));
 
 const STEP_TITLES: Record<StepId, string> = {
   income: "Start with your income",
@@ -63,8 +68,20 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   const reducedMotion = usePrefersReducedMotion();
   const stepEnterAttr = reducedMotion ? undefined : "";
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
-  const form = useOnboardingForm(valuesFromProfile(savedProfile));
-  const { values, step } = form;
+  // Steps and answers for areas not open yet (rollout flags) are left out: Finish would only save
+  // rows that no page could show. Unknown flags (null) count as open.
+  const features = useRolloutFeatures();
+  const { steps, isAreaOn } = useMemo(() => {
+    const areaOn = (area: OnboardingArea) => isFeatureOn(features, area);
+    return { steps: onboardingSteps(areaOn), isAreaOn: areaOn };
+  }, [features]);
+  const isShown = (field: keyof OnboardingValues) => isOnboardingFieldShown(field, isAreaOn);
+  const reviewStep = steps.length;
+  // One-word names so no step wraps; phones show only the current step (the Stepper's summary).
+  const stepperSteps = steps.map((id) => ({ id, label: STEPPER_LABELS[id] }));
+  const form = useOnboardingForm(valuesFromProfile(savedProfile), steps);
+  const { step } = form;
+  const values = withoutClosedAreaAnswers(form.values, isAreaOn);
   const summary = deriveOnboardingSummary(values);
   const modules = inferModules(values);
   const { finish, isSubmitting, error, saveState } = useFinishOnboarding(values, summary);
@@ -86,7 +103,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   /** The banner is going away, so focus moves to the step it sat above rather than to the body. */
   const reviewNumbers = () => {
     seed.dismissBanner();
-    const id = STEP_IDS[step - 1];
+    const id = steps[step - 1];
     const headingId = id === "review" ? "onboarding-review-title" : `onboarding-step-${id}-title`;
     document.getElementById(headingId)?.focus();
   };
@@ -95,7 +112,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
     if (!hasMoved) {
       return;
     }
-    if (step === REVIEW_STEP) {
+    if (step === reviewStep) {
       document.getElementById("onboarding-review-title")?.focus({ preventScroll: true });
     }
     // Each step opens at the top, with "Step n of 4" and the step's heading in view; the window
@@ -103,13 +120,13 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
     window.scrollTo(0, 0);
   }, [step]);
 
-  const stepId = STEP_IDS[step - 1];
+  const stepId = steps[step - 1];
   if (!stepId) {
     throw new RangeError(`Unexpected onboarding step: ${step}`);
   }
 
   // On the review the finish error sits beside the Finish button instead, so it is announced once.
-  const alertText = exit.error ?? (step === REVIEW_STEP ? actionError : (error ?? actionError));
+  const alertText = exit.error ?? (step === reviewStep ? actionError : (error ?? actionError));
   // The one live figure sits under each step's fields, above its actions.
   const common = {
     focusOnMount: hasMoved,
@@ -140,7 +157,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
           key={`caption-${step}`}
         >
           <span className={classes.artStepCount}>
-            Step {step} of {STEP_IDS.length}
+            Step {step} of {steps.length}
           </span>
           <span className={classes.artStepTitle}>{STEP_TITLES[stepId]}</span>
         </span>
@@ -166,8 +183,8 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
             current={step}
             label="Setup progress"
             onStepSelect={goTo}
-            states={stepperStates(form.outcomes, step)}
-            steps={STEPPER_STEPS}
+            states={stepperStates(form.outcomes, step, steps)}
+            steps={stepperSteps}
           />
         </Card>
         <TaxRatesStatusBanner {...ratesContext} />
@@ -192,7 +209,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
 
         <Card grain="standard" as="section" className={classes.card} padding="lg" radius="tray">
           <div className={classes.stepStage} data-step-enter={stepEnterAttr} key={step}>
-            {step === 1 ? (
+            {stepId === "income" ? (
               <IncomeStep
                 {...common}
                 onNext={next}
@@ -201,28 +218,30 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
                 values={values}
               />
             ) : null}
-            {step === 2 ? (
+            {stepId === "housing" ? (
               <HousingStep
                 {...common}
+                isShown={isShown}
                 onBack={back}
                 onNext={next}
-                onSkip={() => skip(2)}
+                onSkip={() => skip(step)}
                 setHousingStatus={form.setHousingStatus}
                 update={form.update}
                 values={values}
               />
             ) : null}
-            {step === 3 ? (
+            {stepId === "savings" ? (
               <SavingsDebtStep
                 {...common}
+                isShown={isShown}
                 onBack={back}
                 onNext={next}
-                onSkip={() => skip(3)}
+                onSkip={() => skip(step)}
                 update={form.update}
                 values={values}
               />
             ) : null}
-            {step === REVIEW_STEP ? (
+            {stepId === "review" ? (
               <FinishSummary
                 error={error}
                 isSubmitting={isSubmitting}
@@ -232,7 +251,8 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
                 onFinish={(destination) => void finish(destination)}
                 onFixMissing={goToMissing}
                 saveState={saveState}
-                stepStates={stepperStates(form.outcomes, REVIEW_STEP)}
+                stepStates={stepperStates(form.outcomes, reviewStep, steps)}
+                steps={steps}
                 summary={summary}
                 values={values}
               />

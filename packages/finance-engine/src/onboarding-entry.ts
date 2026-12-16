@@ -21,8 +21,10 @@ export {
   inferModules,
   INITIAL_VALUES,
   isInvalidAge,
+  isOnboardingFieldShown,
   MODULE_LABELS,
   type OnboardingAccountPayload,
+  type OnboardingArea,
   type OnboardingBudgetEntryPayload,
   type OnboardingMortgagePayload,
   type OnboardingMortgageWithHomeJob,
@@ -36,6 +38,7 @@ export {
   type OnboardingSummary,
   type OnboardingTaxRegion,
   onboardingProfileUpdate,
+  onboardingSteps,
   onboardingTakeHomeFacts,
   type OnboardingValues,
   OPTIONAL_STEPS,
@@ -49,6 +52,7 @@ export {
   stepHasEntries,
   stepperStates,
   valuesFromProfile,
+  withoutClosedAreaAnswers,
 } from "./onboarding.js";
 export {
   buildSetupChecklistSteps,

@@ -7,7 +7,7 @@ import type { AppPageKey } from "~/utils/pageConfig";
 import { birthYearFromAge } from "../../age";
 import type { OnboardingSummary } from "../../deriveOnboardingSummary";
 import { MODULE_LABELS } from "../../inferModules";
-import { ownsHome, STEP_LABELS } from "../../types";
+import { ownsHome, STEP_IDS, STEP_LABELS } from "../../types";
 import type { HousingStatus, OnboardingValues, StepId } from "../../types";
 import type { FinishDestination, FinishSaveState } from "../../useFinishOnboarding";
 import type { StepOutcome } from "../../useOnboardingForm";
@@ -38,6 +38,11 @@ export interface FinishSummaryProps {
    * "Skipped" rather than "Nothing added yet".
    */
   stepStates?: Partial<Record<StepId, StepOutcome>>;
+  /**
+   * The steps shown, in order (all of them unless a rollout area is not open yet). A step left out
+   * has no group here, and each Edit goes to its step's number among these.
+   */
+  steps?: ReadonlyArray<StepId>;
 }
 
 const REGIONS: Record<string, string> = {
@@ -105,6 +110,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
   error = null,
   saveState = "idle",
   stepStates = {},
+  steps = STEP_IDS,
 }) => {
   const classes = finishSummaryRecipe();
   const { formatCurrency } = useFormatCurrency();
@@ -117,10 +123,9 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
   const status = values.housingStatus;
   const housingCostLabel = status ? HOUSING_COST_LABEL[status] : undefined;
 
-  const groups: Array<{ id: StepId; step: number; title: string; rows: Array<Row> }> = [
+  const allGroups: Array<{ id: StepId; title: string; rows: Array<Row> }> = [
     {
       id: "income",
-      step: 1,
       title: STEP_LABELS.income,
       rows: entered([
         values.incomeMode === "gross"
@@ -137,7 +142,6 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
     },
     {
       id: "housing",
-      step: 2,
       title: STEP_LABELS.housing,
       rows: entered([
         status ? ["Housing", HOUSING[status]] : null,
@@ -149,7 +153,6 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
     },
     {
       id: "savings",
-      step: 3,
       title: STEP_LABELS.savings,
       rows: entered([
         money("Cash and ISA savings", values.cashSavings),
@@ -161,6 +164,10 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
       ]),
     },
   ];
+  const groups = allGroups.flatMap((group) => {
+    const step = steps.indexOf(group.id) + 1;
+    return step > 0 ? [{ ...group, step }] : [];
+  });
 
   return (
     <div

@@ -2,7 +2,6 @@ import {
   applyHousingStatusChange,
   INITIAL_VALUES,
   OPTIONAL_STEPS,
-  REVIEW_STEP,
   STEP_IDS,
   stepHasEntries,
   stepperStates,
@@ -17,7 +16,15 @@ import { useCallback, useState } from "react";
 
 export { stepperStates, type StepOutcome };
 
-export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
+/**
+ * The onboarding form. `steps` is the steps shown, in order (all of them unless a rollout area is
+ * not open yet); step numbers count from 1 over those steps, and the last is the review.
+ */
+export function useOnboardingForm(
+  initial: OnboardingValues = INITIAL_VALUES,
+  steps: ReadonlyArray<StepId> = STEP_IDS,
+) {
+  const reviewStep = steps.length;
   const [values, setValues] = useState<OnboardingValues>(initial);
   const [step, setStep] = useState<number>(1);
   const [outcomes, setOutcomes] = useState<Partial<Record<StepId, StepOutcome>>>({});
@@ -43,19 +50,25 @@ export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
     setValues((current) => applyHousingStatusChange(current, housingStatus));
   }, []);
 
-  const markAndAdvance = useCallback((stepNumber: number, outcome: StepOutcome) => {
-    const id = STEP_IDS[stepNumber - 1];
-    if (id && id !== "review") {
-      setOutcomes((current) => ({ ...current, [id]: outcome }));
-    }
-    setShowMissing(false);
-    setStep(Math.min(stepNumber + 1, REVIEW_STEP));
-  }, []);
+  const markAndAdvance = useCallback(
+    (stepNumber: number, outcome: StepOutcome) => {
+      const id = steps[stepNumber - 1];
+      if (id && id !== "review") {
+        setOutcomes((current) => ({ ...current, [id]: outcome }));
+      }
+      setShowMissing(false);
+      setStep(Math.min(stepNumber + 1, reviewStep));
+    },
+    [steps, reviewStep],
+  );
 
-  const goTo = useCallback((next: number) => {
-    setShowMissing(false);
-    setStep(Math.min(Math.max(next, 1), REVIEW_STEP));
-  }, []);
+  const goTo = useCallback(
+    (next: number) => {
+      setShowMissing(false);
+      setStep(Math.min(Math.max(next, 1), reviewStep));
+    },
+    [reviewStep],
+  );
 
   /** From the review: back to the first step with the fields Finish needs marked as missing. */
   const goToMissing = useCallback(() => {
@@ -65,10 +78,10 @@ export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
 
   /** Next on an optional step with nothing entered counts as skipped, as the review then says. */
   const next = useCallback(() => {
-    const id = STEP_IDS[step - 1];
+    const id = steps[step - 1];
     const empty = id !== undefined && OPTIONAL_STEPS.has(id) && !stepHasEntries(id, values);
     markAndAdvance(step, empty ? "skipped" : "complete");
-  }, [markAndAdvance, step, values]);
+  }, [markAndAdvance, step, steps, values]);
   const back = useCallback(() => {
     setShowMissing(false);
     setStep((s) => Math.max(s - 1, 1));
@@ -83,9 +96,9 @@ export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
     (stepNumber: number) =>
       markAndAdvance(
         stepNumber,
-        stepHasEntries(STEP_IDS[stepNumber - 1], values) ? "complete" : "skipped",
+        stepHasEntries(steps[stepNumber - 1], values) ? "complete" : "skipped",
       ),
-    [markAndAdvance, values],
+    [markAndAdvance, steps, values],
   );
 
   return {

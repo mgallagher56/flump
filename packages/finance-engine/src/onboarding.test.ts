@@ -10,13 +10,16 @@ import {
   INITIAL_VALUES,
   inferModules,
   isInvalidAge,
+  isOnboardingFieldShown,
   onboardingProfileUpdate,
+  onboardingSteps,
   ownsHome,
   stepHasEntries,
   stepperStates,
   valuesFromProfile,
+  withoutClosedAreaAnswers,
 } from "./onboarding.js";
-import type { OnboardingValues } from "./onboarding.js";
+import type { OnboardingArea, OnboardingValues } from "./onboarding.js";
 import {
   buildSetupChecklistSteps,
   deriveSetupChecklistFlagsFromRows,
@@ -217,5 +220,81 @@ describe("form helpers, inferModules, draft & seed jobs", () => {
       ["pension", false],
     ]);
     expect(buildSetupChecklistSteps({ ...flags, completedSteps: [] })).toHaveLength(6);
+  });
+});
+
+/** An area check with only the named areas open. */
+const openOnly =
+  (...open: Array<OnboardingArea>) =>
+  (area: OnboardingArea) =>
+    open.includes(area);
+
+describe("onboarding and rollout areas", () => {
+  const ALL_AREAS: ReadonlyArray<OnboardingArea> = [
+    "budget",
+    "mortgage",
+    "savings",
+    "pension",
+    "debt",
+  ];
+  const everyArea = openOnly(...ALL_AREAS);
+  const full = v({
+    housingStatus: "mortgage",
+    monthlyHousingCost: 900,
+    monthlyOtherOutgoings: 1100,
+    propertyValue: 300_000,
+    mortgageBalance: 200_000,
+    cashSavings: 5000,
+    pensionPot: 15_000,
+    pensionPercent: 5,
+    isSalarySacrifice: false,
+    unsecuredDebt: 2000,
+    grossSalary: 40_000,
+  });
+
+  it("shows every step while every area is open", () => {
+    expect(onboardingSteps(everyArea)).toEqual(["income", "housing", "savings", "review"]);
+    expect(withoutClosedAreaAnswers(full, everyArea)).toEqual(full);
+  });
+
+  it("drops a step only when none of its answers' areas is open", () => {
+    expect(onboardingSteps(openOnly())).toEqual(["income", "review"]);
+    expect(onboardingSteps(openOnly("budget"))).toEqual(["income", "housing", "review"]);
+    expect(onboardingSteps(openOnly("debt"))).toEqual(["income", "savings", "review"]);
+  });
+
+  it("asks only for the answers whose area is open", () => {
+    const budgetOnly = openOnly("budget");
+    expect(isOnboardingFieldShown("monthlyHousingCost", budgetOnly)).toBe(true);
+    expect(isOnboardingFieldShown("propertyValue", budgetOnly)).toBe(false);
+    expect(isOnboardingFieldShown("grossSalary", openOnly())).toBe(true);
+  });
+
+  it("clears every answer for a closed area, so Finish saves no row for it", () => {
+    const budgetOnly = openOnly("budget");
+    const kept = withoutClosedAreaAnswers(full, budgetOnly);
+    const fields = Object.keys(INITIAL_VALUES).filter(
+      (key): key is keyof OnboardingValues => key in INITIAL_VALUES,
+    );
+    expect(fields.length).toBeGreaterThan(10);
+    for (const field of fields) {
+      expect(kept[field]).toEqual(isOnboardingFieldShown(field, budgetOnly) ? full[field] : null);
+    }
+    const accounts = buildOnboardingSeedJobs({
+      cash: kept.cashSavings ?? 0,
+      pensionPot: kept.pensionPot ?? 0,
+      mortgageBalance: kept.mortgageBalance ?? 0,
+      propertyValue: kept.propertyValue ?? 0,
+      unsecuredDebt: kept.unsecuredDebt ?? 0,
+      monthlyTakeHome: 2500,
+      housingStatus: kept.housingStatus,
+      monthlyHousing: 900,
+      otherOutgoings: 1100,
+    }).filter((job) => job.enabled && job.endpoint !== "/budget-entries");
+    expect(accounts).toEqual([]);
+  });
+
+  it("numbers the stepper over the steps shown", () => {
+    expect(stepperStates({}, 2, ["income", "review"])).toEqual({ income: "skipped" });
   });
 });
