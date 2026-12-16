@@ -403,6 +403,28 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     expect(unknown.data).toEqual({ success: false, error: INVOICING_REFUSAL_MESSAGE });
   });
 
+  it("issuing past the free plan's invoices this month answers the Plus prompt, not an error", async () => {
+    const invoiceId = "33333333-3333-4333-8333-333333333301";
+    const limit = new BackendError("forbidden", `/invoices/${invoiceId}/issue`, 403);
+    limit.code = "plan_limit_reached";
+    backendFetch.mockRejectedValueOnce(limit);
+    const res = await action(
+      actionArgs("issue-invoice", { id: invoiceId, version: "2026-11-06T09:00:00.000Z" }),
+    ).then(settled);
+    expect(res.status).toBe(403);
+    expect(res.data).toEqual({ success: false, plusPrompt: "invoices" });
+    expect(actionErrorFromFetcher("idle", res.data)).toBeNull();
+
+    // Another 403 is still the generic refusal.
+    const other = new BackendError("forbidden", `/invoices/${invoiceId}/issue`, 403);
+    other.code = "forbidden";
+    backendFetch.mockRejectedValueOnce(other);
+    const otherRes = await action(
+      actionArgs("issue-invoice", { id: invoiceId, version: "2026-11-06T09:00:00.000Z" }),
+    ).then(settled);
+    expect(otherRes.data).not.toHaveProperty("plusPrompt");
+  });
+
   it.each([
     [
       "hours above the contract limit",

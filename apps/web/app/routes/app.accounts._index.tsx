@@ -14,6 +14,8 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import AccountsContainer from "~/containers/accounts/accountsContainer/AccountsContainer";
+import { plusPromptResponse } from "~/features/plus/plus.server";
+import { isPlusRefusal } from "~/features/plus/plusPrompt";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
@@ -148,8 +150,9 @@ export const action = async (args: ActionFunctionArgs) => {
           token: bankToken ? String(bankToken) : undefined,
         });
       } catch (error) {
-        // OAuth connections may be completed through the provider redirect even if this call fails.
-        if (!isOAuth || !(error instanceof BackendError)) {
+        // OAuth connections may be completed through the provider redirect even if this call fails,
+        // but a refusal for Flump Plus is final: it gets its note below.
+        if (!isOAuth || !(error instanceof BackendError) || isPlusRefusal(error)) {
           throw error;
         }
       }
@@ -169,6 +172,10 @@ export const action = async (args: ActionFunctionArgs) => {
     }
     return data({ success: true });
   } catch (error) {
+    // Connecting or refreshing a bank is part of Flump Plus: a note, not an error.
+    if (isPlusRefusal(error)) {
+      return plusPromptResponse("bankSync");
+    }
     return actionErrorResponse(error);
   }
 };

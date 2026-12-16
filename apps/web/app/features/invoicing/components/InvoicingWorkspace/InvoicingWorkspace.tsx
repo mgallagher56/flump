@@ -74,6 +74,8 @@ import {
 } from "@repo/ui";
 import { useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
+import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
+import type { PlusPromptKind } from "~/features/plus/plusCopy";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
@@ -148,6 +150,11 @@ export interface InvoicingWorkspaceProps {
   now?: () => Date;
   /** Plain en-GB action error (412 conflict or 409/400 refusal) shown above the tabs. */
   actionError?: string | null;
+  /**
+   * Set when issuing was refused because the month's free invoices are used up (Flump Plus): a
+   * note with a link to the Plus page, never an error. The invoice stays a draft.
+   */
+  plusPrompt?: PlusPromptKind | null;
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
 }
@@ -299,6 +306,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   onUpdateSettings,
   now = () => new Date(),
   actionError,
+  plusPrompt = null,
   notice,
 }) => {
   const savedPage = useMemo(
@@ -2247,6 +2255,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             setDeleteEntryTarget(null);
           }}
         />
+
+        {plusPrompt ? <PlusPrompt kind={plusPrompt} /> : null}
 
         <MarkPaidDialog
           open={markPaidOpen}
