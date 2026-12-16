@@ -8,7 +8,6 @@ export {
   onboardingSteps,
   type OnboardingValues,
   ownsHome,
-  REVIEW_STEP,
   STEP_IDS,
   STEP_LABELS,
   type StepId,
