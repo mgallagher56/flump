@@ -698,6 +698,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   s_onboarding["Onboarding"]
+  s_welcome_tour["Welcome tour"]
   s_dashboard["Dashboard"]
   s_mobile_home["Mobile app Home"]
   s_mobile_onboarding["Mobile app Onboarding"]
@@ -764,6 +765,7 @@ flowchart LR
   f_enabled_pages_and_widgets(["Enabled pages and dashboard widgets"])
   s_settings --> f_enabled_pages_and_widgets
   s_onboarding --> f_enabled_pages_and_widgets
+  s_welcome_tour --> f_enabled_pages_and_widgets
   s_self_assessment --> f_enabled_pages_and_widgets
   s_dashboard --> f_enabled_pages_and_widgets
   s_mobile_onboarding --> f_enabled_pages_and_widgets

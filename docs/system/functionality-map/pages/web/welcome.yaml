@@ -1,0 +1,18 @@
+id: welcome
+app: web
+route: /app/welcome
+title: Welcome to Flump
+auth: required
+purpose: A short tour shown once before set-up to someone who has not seen it. A welcome, one screen for each area open to the person with an example and two points, then switches for the sections not everyone needs (all off at first). Skip the intro saves the tour as seen; Start setting up also saves the switches. Both go on to set-up.
+route_file: apps/web/app/routes/app.welcome.tsx
+
+sections:
+  - id: tour
+    component: apps/web/app/features/intro/components/IntroTour/IntroTour.tsx
+    facts_read:
+      - enabled-pages-and-widgets
+
+  - id: section-switches
+    component: apps/web/app/features/intro/components/SectionSwitchList/SectionSwitchList.tsx
+    facts_read:
+      - enabled-pages-and-widgets
