@@ -297,9 +297,10 @@ export interface EditKindSpec {
   send(api: ApiClient, edit: QueuedEdit): Promise<Sent>;
   /**
    * Shows the waiting edit in its cached reads, keeping `updatedAt` when given (a read that just
-   * landed). Gives the same result applied twice.
+   * landed). Gives the same result applied twice. `at` is now on the outbox's clock: what Flump
+   * would date the edit by were it to land now (a balance update's London month).
    */
-  show(queryClient: QueryClient, edit: QueuedEdit, updatedAt?: number): void;
+  show(queryClient: QueryClient, edit: QueuedEdit, updatedAt: number | undefined, at: number): void;
   /**
    * Takes the edit back out of its cached reads (a dropped add's row removed, a change's fields put
    * back to `base`), so a dropped edit leaves the screens at once, offline too.
@@ -427,6 +428,21 @@ export interface Outbox {
 export const PROFILE_ROW = "profile";
 /** What a change to the person's one retirement plan is to. */
 export const RETIREMENT_PLAN_ROW = "retirement-plan";
+
+/**
+ * What a page is worked out from, for its "Not sent yet" mark: a whole row by its id, or only some
+ * fields of one (the profile, which every page reads a part of).
+ */
+export type WatchedRow = string | { row: string; fields: ReadonlyArray<string> };
+
+/** Whether `edit` changes what `watched` names: its row, or one of the fields named of it. */
+export function changesWatched(edit: QueuedEdit, watched: ReadonlyArray<WatchedRow>): boolean {
+  return watched.some((watch) =>
+    typeof watch === "string"
+      ? edit.target === watch
+      : edit.target === watch.row && Object.keys(edit.body).some((f) => watch.fields.includes(f)),
+  );
+}
 
 /** The id a row added offline shows under until Flump gives it one. */
 export const localRowId = (editId: string) => `local-${editId}`;
@@ -727,7 +743,7 @@ export function createOutbox(deps: {
   }
 
   function showEdit(edit: QueuedEdit) {
-    deps.kinds[edit.kind].show(deps.queryClient, edit);
+    deps.kinds[edit.kind].show(deps.queryClient, edit, undefined, deps.now());
   }
 
   const showsIn = (edit: QueuedEdit, key: QueryKey) =>
@@ -759,7 +775,7 @@ export function createOutbox(deps: {
         held = true;
         continue;
       }
-      deps.kinds[edit.kind].show(deps.queryClient, edit, updatedAt);
+      deps.kinds[edit.kind].show(deps.queryClient, edit, updatedAt, deps.now());
     }
     if (held) {
       void freshRun().then(() => showIn(key));

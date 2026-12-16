@@ -35,7 +35,7 @@ import {
 import type { RetirementHousehold } from "../../features/retirement/retirementTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { keptProfileEdit, memoryOutboxDevice } from "../../testing/outboxDevice";
 import { layOutScreen } from "../../testing/pageWidth";
 import { viewStyle } from "../../testing/styles";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
@@ -1460,5 +1460,35 @@ describe("Retirement", () => {
       focusEvent.mockRestore();
       scrollTo.mockRestore();
     });
+  });
+});
+
+describe("Retirement's 'Not sent yet' follows the plan and the profile fields it reads (device re-check, 16 December 2026)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["the year of birth", { birthYear: 1980 }, true],
+    ["the employer's rate", { pensionEmployerPercent: 4 }, true],
+    // The workplace pension in the estimate is worked out from the salary.
+    ["the salary", { annualSalary: 90_000 }, true],
+    // Read by Pay, never by Retirement.
+    ["the student loan plans", { studentLoanPlans: ["PLAN_2"] }, false],
+    ["the first name", { firstName: "Ann" }, false],
+  ])("a change kept to %s %j (marked: %s)", async (_name, body, marked) => {
+    const h = ownerRetirementHousehold();
+    const phone = memoryOutboxDevice([keptProfileEdit(body)]);
+    await retirement(fakeApi(planRoutes(h)), {
+      shell: shellFor(true, NOW().getTime() - 2 * 3_600_000),
+      sealedPlan: AppRetirementPlan.parse(h.plan),
+      phone,
+    });
+    await screen.findByTestId("retirement-plan-form");
+    await settle();
+    if (marked) {
+      expect(screen.getByTestId("retirement-hero-status")).toHaveTextContent(OFFLINE_EDITS.notSent);
+    } else {
+      expect(screen.queryByTestId("retirement-hero-status")).toBeNull();
+    }
   });
 });

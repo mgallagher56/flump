@@ -45,7 +45,7 @@ import {
 import { useCheckInQueries } from "../../data/checkIn";
 import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
-import { useSaveProfile } from "../../data/profile";
+import { PENSION_PROFILE_FIELDS, useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { usePensionData } from "../../features/pension/usePensionData";
@@ -208,10 +208,10 @@ function Ready({
   const savesLater = offline && keepsEdits;
   const detailsBlocked = offline && !keepsEdits;
   const saveProfile = useSaveProfile();
-  // A change waiting on this phone to the pension details (the profile) or to a pot (an account):
+  // A change waiting on this phone to the profile fields the page reads or to a pot (an account):
   // said under the hero and read with it.
   const notSent = useNotSentNote([
-    PROFILE_ROW,
+    { row: PROFILE_ROW, fields: PENSION_PROFILE_FIELDS },
     ...page.pots.flatMap((pot: PensionPagePot & { id?: string }) => (pot.id ? [pot.id] : [])),
   ]);
   const [editingDetails, setEditingDetails] = useState(false);

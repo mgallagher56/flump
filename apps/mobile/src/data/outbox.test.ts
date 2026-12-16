@@ -15,11 +15,13 @@ import { checkInEdit, landSnapshot, monthVersion } from "./checkInEdit";
 import { fail, fakeApi, testQueryClient } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import {
+  changesWatched,
   createOutbox,
   fieldValues,
   LOST_ADD_AFTER_MS,
   localRowId,
   OUTBOX_FORMAT,
+  PROFILE_ROW,
   readOutboxFile,
   sameValue,
   valuesReplaced,
@@ -117,6 +119,11 @@ function setup(routes: Record<string, FakeRoute> = {}, store = memoryStore()) {
 
 const budget = (queryClient: QueryClient) =>
   queryClient.getQueryData<ReadonlyArray<AppBudgetEntry>>(queryKeys.budgetEntries()) ?? [];
+
+type Months = ReturnType<typeof AppAccountDetailList.parse>;
+/** The cached monthly figures. */
+const months = (queryClient: QueryClient) =>
+  queryClient.getQueryData<Months>(queryKeys.accountDetails()) ?? [];
 
 const savedEdits = (store: { text: string | null }) =>
   store.text === null ? null : readOutboxFile(store.text);
@@ -961,6 +968,157 @@ describe("account changes", () => {
       ifMatch: `"${V1}"`,
     });
     expect(queryClient.getQueryState(queryKeys.accounts())?.isInvalidated).toBe(true);
+  });
+
+  const ACCOUNT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const SEPTEMBER_ROW = {
+    id: 7,
+    accountId: ACCOUNT,
+    year: 2026,
+    month: 9,
+    value: 1200,
+    asOfDate: "2026-09-30",
+    source: "manual",
+  };
+  it("a kept balance is shown as the London month's figure, as Flump records it: 23:30 UTC on 30 September is 1 October", async () => {
+    const { outbox, queryClient, clock } = setup();
+    // 30 September 2026 23:30 UTC is 1 October 00:30 in London (BST): Flump's month is October.
+    clock.now = Date.UTC(2026, 8, 30, 23, 30);
+    queryClient.setQueryData(queryKeys.accounts(), [
+      { id: ACCOUNT, type: "Current", balance: 1200, updatedAt: V1 },
+    ]);
+    queryClient.setQueryData(queryKeys.accountDetails(), [SEPTEMBER_ROW]);
+    await outbox.update({
+      kind: "account.update",
+      target: ACCOUNT,
+      body: { balance: 1500 },
+      base: { balance: 1200 },
+      version: V1,
+    });
+    expect(months(queryClient)).toEqual([
+      SEPTEMBER_ROW,
+      {
+        accountId: ACCOUNT,
+        year: 2026,
+        month: 10,
+        value: 1500,
+        asOfDate: "2026-10-01",
+        source: "manual",
+        importBatchId: null,
+        updatedAt: "2026-09-30T23:30:00.000Z",
+        shownBalance: { edit: "id1", month: "2026-10", saved: null },
+      },
+    ]);
+    // Dropped: the month it added goes, and the balance is back.
+    await outbox.discard("id1");
+    expect(months(queryClient)).toEqual([SEPTEMBER_ROW]);
+    expect(
+      queryClient.getQueryData<Array<{ balance: number }>>(queryKeys.accounts())?.[0]?.balance,
+    ).toBe(1200);
+  });
+
+  it("a kept balance in a month already recorded writes over that month's figure", async () => {
+    const { outbox, queryClient, clock } = setup();
+    // 30 September 2026 12:00 UTC: still September in London.
+    clock.now = Date.UTC(2026, 8, 30, 12, 0);
+    queryClient.setQueryData(queryKeys.accounts(), [
+      { id: ACCOUNT, type: "Current", balance: 1200, updatedAt: V1 },
+    ]);
+    // Saved by an import on 2 September: Flump's write makes it the person's own again.
+    const saved = {
+      ...SEPTEMBER_ROW,
+      asOfDate: "2026-09-02",
+      source: "agent",
+      importBatchId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      updatedAt: "2026-09-02T08:00:00.000Z",
+    };
+    queryClient.setQueryData(queryKeys.accountDetails(), [saved]);
+    await outbox.update({
+      kind: "account.update",
+      target: ACCOUNT,
+      body: { balance: 1500 },
+      base: { balance: 1200 },
+      version: V1,
+    });
+    // As `upsertCurrentMonthHistory` writes it: today's London date, by hand, no import's, now.
+    expect(months(queryClient)).toEqual([
+      {
+        ...SEPTEMBER_ROW,
+        value: 1500,
+        asOfDate: "2026-09-30",
+        source: "manual",
+        importBatchId: null,
+        updatedAt: "2026-09-30T12:00:00.000Z",
+        shownBalance: { edit: "id1", month: "2026-09", saved },
+      },
+    ]);
+    // Dropped offline (the months cannot be read again): the saved row is back as it was.
+    await outbox.discard("id1");
+    expect(months(queryClient)).toEqual([saved]);
+  });
+
+  it("a dropped balance takes out only its own month's row, not another month's at the same figure", async () => {
+    const { outbox, queryClient, clock } = setup();
+    clock.now = Date.UTC(2026, 9, 15, 12, 0);
+    queryClient.setQueryData(queryKeys.accounts(), [
+      { id: ACCOUNT, type: "Current", balance: 1200, updatedAt: V1 },
+    ]);
+    // September's figure not yet given an id (a check-in kept here), at the figure typed now.
+    const september = { accountId: ACCOUNT, year: 2026, month: 9, value: 1500 };
+    queryClient.setQueryData(queryKeys.accountDetails(), [september]);
+    await outbox.update({
+      kind: "account.update",
+      target: ACCOUNT,
+      body: { balance: 1500 },
+      base: { balance: 1200 },
+      version: V1,
+    });
+    expect(months(queryClient).map((row) => row.month)).toEqual([9, 10]);
+    await outbox.discard("id1");
+    expect(months(queryClient)).toEqual([september]);
+  });
+
+  it("a change with no balance (a rename) leaves the months as they are", async () => {
+    const { outbox, queryClient } = setup();
+    queryClient.setQueryData(queryKeys.accounts(), [
+      { id: ACCOUNT, type: "Current", name: "Bank", balance: 1200, updatedAt: V1 },
+    ]);
+    queryClient.setQueryData(queryKeys.accountDetails(), [SEPTEMBER_ROW]);
+    await outbox.update({
+      kind: "account.update",
+      target: ACCOUNT,
+      body: { name: "Main bank" },
+      base: { name: "Bank" },
+      version: V1,
+    });
+    expect(months(queryClient)).toEqual([SEPTEMBER_ROW]);
+  });
+});
+
+/** A waiting change to `target` setting `body`'s fields. */
+const waitingChange = (target: string, body: EditFields): QueuedEdit => ({
+  id: "e1",
+  kind: "profile.update",
+  queuedAt: NOW,
+  target,
+  body,
+});
+
+describe("changesWatched: what a page's 'Not sent yet' mark follows", () => {
+  const edit = waitingChange;
+  it("a whole row: any change to it", () => {
+    expect(changesWatched(edit(PROFILE_ROW, { firstName: "Ann" }), [PROFILE_ROW])).toBe(true);
+    expect(changesWatched(edit("other", { firstName: "Ann" }), [PROFILE_ROW])).toBe(false);
+  });
+
+  it("some fields of a row: only a change to one of them", () => {
+    const watched = [{ row: PROFILE_ROW, fields: ["pensionPercent", "birthYear"] }];
+    expect(changesWatched(edit(PROFILE_ROW, { annualSalary: 60_000 }), watched)).toBe(false);
+    expect(
+      changesWatched(edit(PROFILE_ROW, { annualSalary: 60_000, birthYear: 1980 }), watched),
+    ).toBe(true);
+    // The same field of another row is not this one.
+    expect(changesWatched(edit("other", { pensionPercent: 5 }), watched)).toBe(false);
   });
 });
 

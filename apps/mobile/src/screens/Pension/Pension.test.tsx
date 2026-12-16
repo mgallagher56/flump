@@ -17,7 +17,7 @@ import {
 } from "../../features/pension/pensionTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { keptProfileEdit, memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageActionsProbe } from "../../testing/pageActions";
 import { styleOf } from "../../testing/pageLayout";
 import { pageContentSide } from "../../testing/pageSide";
@@ -693,5 +693,32 @@ describe("Pension", () => {
         expect(salary).toHaveDisplayValue("41000");
       }
     });
+  });
+});
+
+describe("Pension's 'Not sent yet' follows only what the page reads (device re-check, 16 December 2026)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["the employer's rate", { pensionEmployerPercent: 4 }, true],
+    // The contributions and the take-home what-if are worked out from the salary.
+    ["the salary", { annualSalary: 90_000 }, true],
+    // The take-home what-if reads a typed take-home (`takeHomeFacts`).
+    ["the typed take-home", { monthlyTakeHome: 3000 }, true],
+    // Read by Retirement, never by Pension.
+    ["the year of birth", { birthYear: 1980 }, false],
+    ["the housing cost", { monthlyHousingCost: 900 }, false],
+    ["the first name", { firstName: "Ann" }, false],
+  ])("a change kept to %s %j (marked: %s)", async (_name, body, marked) => {
+    const phone = memoryOutboxDevice([keptProfileEdit(body)]);
+    await pension(fakeApi(routes(taperHousehold())), { offline: true, phone });
+    await screen.findByTestId("pension-hero");
+    await settle();
+    if (marked) {
+      expect(screen.getByTestId("pension-hero-status")).toHaveTextContent(OFFLINE_EDITS.notSent);
+    } else {
+      expect(screen.queryByTestId("pension-hero-status")).toBeNull();
+    }
   });
 });

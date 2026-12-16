@@ -22,8 +22,8 @@ import type { ReactNode } from "react";
 import { AppState } from "react-native";
 import { OFFLINE_EDITS } from "../copy/offline";
 import { holdReads } from "./holdReads";
-import { createOutbox, waitsToSend } from "./outbox";
-import type { EditsDevice, Outbox, OutboxState, QueuedEdit } from "./outbox";
+import { changesWatched, createOutbox, waitsToSend } from "./outbox";
+import type { EditsDevice, Outbox, OutboxState, QueuedEdit, WatchedRow } from "./outbox";
 import { OUTBOX_KINDS } from "./outboxKinds";
 import { startSendRetry } from "./sendRetry";
 import type { Foreground } from "./sendRetry";
@@ -213,12 +213,13 @@ export function useOutboxState(): OutboxState {
 }
 
 /**
- * "Not sent yet" while a change to any of `rows` (the profile, the retirement plan, an account)
- * waits on this phone, for a page's state line; null otherwise.
+ * "Not sent yet" while a change to what a page is worked out from (`watched`: the retirement plan,
+ * an account, the profile fields the page reads) waits on this phone, for a page's state line;
+ * null otherwise. A change only to profile fields the page does not read leaves it unmarked.
  */
-export function useNotSentNote(rows: ReadonlyArray<string>): string | null {
-  const waiting = useWaitingRows();
-  return rows.some((row) => waiting.has(row)) ? OFFLINE_EDITS.notSent : null;
+export function useNotSentNote(watched: ReadonlyArray<WatchedRow>): string | null {
+  const { edits } = useOutboxState();
+  return edits.some((edit) => changesWatched(edit, watched)) ? OFFLINE_EDITS.notSent : null;
 }
 
 /** The ids of the rows with an edit waiting to be sent, for the "Not sent yet" marker. */

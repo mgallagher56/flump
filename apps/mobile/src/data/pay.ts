@@ -24,6 +24,9 @@ const PayProfile = UserProfileResponse.pick({
   .loose();
 export type PayProfile = ReturnType<typeof PayProfile.parse>;
 
+/** The profile fields the Pay tab is worked out from: a change to one marks it "Not sent yet". */
+export const PAY_PROFILE_FIELDS: ReadonlyArray<string> = Object.keys(PayProfile.shape);
+
 /** The Pay tab's facts from the cached profile answer, or null when they do not parse. */
 export function parsePayProfile(profile: unknown): PayProfile | null {
   const parsed = PayProfile.safeParse(profile ?? {});

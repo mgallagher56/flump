@@ -3,11 +3,14 @@ import type { AccountGoalDto } from "@flump/api-contract";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { Text } from "../../components/Text/Text";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { QueuedEdit } from "../../data/outbox";
+import { OutboxProvider } from "../../data/OutboxProvider";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
 import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { refreshControl } from "../../testing/refresh";
 import { SectionOpenProvider } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { AccountDetail } from "./AccountDetail";
@@ -644,5 +647,75 @@ describe("AccountDetail", () => {
       expect(screen.queryByTestId("account-goals")).toBeNull();
       expect(screen.queryByText("Your goals")).toBeNull();
     });
+  });
+});
+
+describe("AccountDetail with a balance update kept on this phone (device re-check, 16 December 2026)", () => {
+  // 3 December 2026 in London: the account's newest month is November.
+  const DECEMBER = new Date("2026-12-03T12:00:00Z");
+  const seeds = [
+    { name: "Current account", type: "Current" as const, balance: 1204, oct: 1100, nov: 1204 },
+  ];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    // The outbox reads the phone's clock: fixed here, never the real one.
+    jest.setSystemTime(DECEMBER);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  async function keeping(
+    saved: ReadonlyArray<QueuedEdit>,
+    id: string,
+    api: ReturnType<typeof fakeApi>,
+  ) {
+    const phone = memoryOutboxDevice(saved);
+    const queryClient = testQueryClient();
+    const { ui } = withApi(
+      <OutboxProvider device={phone.device} api={null} queryClient={queryClient} offline>
+        <AccountDetail
+          id={id}
+          onSignOut={jest.fn()}
+          onBackToAccounts={jest.fn()}
+          onEdit={jest.fn()}
+          onOpenOwnerPage={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          header={(title) => <Text testID="header-title">{title}</Text>}
+          now={() => DECEMBER}
+        />
+      </OutboxProvider>,
+      api.client,
+      queryClient,
+    );
+    await render(<SectionOpenProvider store={memorySectionOpenStore()}>{ui}</SectionOpenProvider>);
+  }
+
+  it("with nothing kept, November's figure reads As of November", async () => {
+    const h = household(seeds);
+    await keeping([], h.idOf("Current account"), fakeApi(routes(h)));
+    expect(
+      await screen.findByLabelText("Current balance, £1,204, As of November"),
+    ).toBeOnTheScreen();
+  });
+
+  it("a quick update kept in December is this month's figure, as Flump records it: no As of November", async () => {
+    const h = household(seeds);
+    const id = h.idOf("Current account");
+    const kept: QueuedEdit = {
+      id: "kept-balance",
+      kind: "account.update",
+      queuedAt: DECEMBER.getTime(),
+      target: id,
+      body: { balance: 1500 },
+      base: { balance: 1204 },
+      version: NOW().toISOString(),
+    };
+    await keeping([kept], id, fakeApi(routes(h)));
+    // December is the London month now, so the figure recorded this month has no date line.
+    expect(await screen.findByLabelText("Current balance, £1,500")).toBeOnTheScreen();
+    expect(screen.queryByText(/As of November/)).toBeNull();
+    expect(screen.getByTestId("account-not-sent")).toBeOnTheScreen();
   });
 });

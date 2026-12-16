@@ -606,10 +606,13 @@ async function openKeeping(
     offline,
     saved = [],
     opensOn = "check-in-cards",
+    now = NOW,
   }: {
     offline: boolean;
     saved?: ReadonlyArray<QueuedEdit>;
     opensOn?: string;
+    /** The screen's clock: 20 November 2026 unless a test fixes another. */
+    now?: () => Date;
   },
 ) {
   const phone = memoryOutboxDevice(saved);
@@ -627,7 +630,7 @@ async function openKeeping(
         marketingOrigin="https://m.test.invalid"
         onAddAccount={jest.fn()}
         onClose={jest.fn()}
-        now={NOW}
+        now={now}
         offline={offline}
       />
     </OutboxProvider>,
@@ -644,6 +647,44 @@ const noop = () => undefined;
 function ChangesBox() {
   return <ChangesToCheck items={useChangesToCheck()} />;
 }
+
+describe("CheckIn after a balance update kept on this phone in December (device re-check, 16 December 2026)", () => {
+  // 3 December 2026 in London; both accounts' newest month is November.
+  const DECEMBER = new Date("2026-12-03T12:00:00Z");
+  const seeds = [
+    { name: "Current account", type: "Current" as const, balance: 1204, oct: 1100, nov: 1204 },
+    { name: "Easy access savings", type: "Saving" as const, balance: 8200, oct: 8200, nov: 8200 },
+  ];
+
+  beforeEach(() => {
+    // The outbox reads the phone's clock: fixed here, never the real one.
+    jest.setSystemTime(DECEMBER);
+  });
+
+  it("the account's figure is December's, as Flump records a quick update: its card is done", async () => {
+    const h = household(seeds);
+    const id = h.idOf("Current account");
+    const kept: QueuedEdit = {
+      id: "kept-balance",
+      kind: "account.update",
+      queuedAt: DECEMBER.getTime(),
+      target: id,
+      body: { balance: 1500 },
+      base: { balance: 1204 },
+      version: NOW().toISOString(),
+    };
+    await openKeeping(fakeApi(routes(h)), { offline: true, saved: [kept], now: () => DECEMBER });
+    // The check-in opens on the first card with nothing for December: the savings, not the
+    // current account the quick update already gave December's figure.
+    expect(await screen.findByText("Easy access savings")).toBeOnTheScreen();
+    expect(screen.getByText("Account 2 of 2")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("check-in-back"));
+    expect(screen.getByText("Current balance: £1,500")).toBeOnTheScreen();
+    expect(screen.getByTestId("check-in-done-status")).toBeOnTheScreen();
+    // "Recorded in" names the newest month before December's check-in, as it does online.
+    expect(screen.getByText("Recorded in November 2026")).toBeOnTheScreen();
+  });
+});
 
 describe("CheckIn kept on this phone (11 December 2026)", () => {
   it("offline: each answer is kept here, nothing is sent, and the card says it is not sent yet", async () => {
