@@ -31,7 +31,7 @@ import {
 } from "@repo/ui";
 import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
-import { Link, useLoaderData, useRevalidator, useSearchParams } from "react-router";
+import { Link, useFetcher, useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { AddIncomeMenu } from "~/features/tax/components/AddIncomeMenu/AddIncomeMenu";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
@@ -300,6 +300,16 @@ const SelfAssessmentPage: FC<{
     onSuccess: () => setTaxYearToDelete(null),
   });
 
+  // The salary save has a fetcher of its own, so the workings dialog shows only its own failure,
+  // never a record save's or delete's from the shared editor fetcher.
+  const profileFetcher = useFetcher();
+  const profileSaveOutcome = useFetcherOutcome(profileFetcher);
+  const openWorkings = useCallback(() => {
+    // A failure from an earlier visit is not news on reopening.
+    profileSaveOutcome.dismiss();
+    setWorkingsOpen(true);
+  }, [profileSaveOutcome.dismiss]);
+
   const activeYearData = page.result;
   // The fact to add when the selected year's estimate cannot be worked out.
   const missingFact = addableEstimateFact(page.missing);
@@ -308,8 +318,8 @@ const SelfAssessmentPage: FC<{
 
   const handleSaveProfile = useCallback(() => {
     setIsProfileSaving(true);
-    saveOutcome.begin();
-    void fetcher.submit(
+    profileSaveOutcome.begin();
+    void profileFetcher.submit(
       {
         intent: "update-profile",
         // Empty saves no salary (null); a typed 0 saves 0.
@@ -319,7 +329,7 @@ const SelfAssessmentPage: FC<{
       { method: "POST" },
     );
     setTimeout(() => setIsProfileSaving(false), 800);
-  }, [payeSalary, fetcher, userProfile, saveOutcome.begin]);
+  }, [payeSalary, profileFetcher, userProfile, profileSaveOutcome.begin]);
 
   const recordsInSelectedTaxYear = useMemo(
     () => initialRecords.filter((r) => getTaxYearForRecordDate(r.date) === selectedTaxYear),
@@ -486,13 +496,7 @@ const SelfAssessmentPage: FC<{
           typed in there. */}
       {hasNonPayeIncome && (activeYearData || missingFact) ? (
         <div className={workingsTrigger()}>
-          <Button
-            aria-haspopup="dialog"
-            id="tax-workings-trigger"
-            size="sm"
-            variant="outline"
-            onClick={() => setWorkingsOpen(true)}
-          >
+          <Button aria-haspopup="dialog" size="sm" variant="outline" onClick={openWorkings}>
             {WORKINGS_TITLE}
           </Button>
           <Dialog
@@ -510,7 +514,7 @@ const SelfAssessmentPage: FC<{
               onPayeSalaryChange={setPayeSalary}
               rentalShares={shareLines}
               onSave={handleSaveProfile}
-              saveError={saveOutcome.error}
+              saveError={profileSaveOutcome.error}
               saving={isProfileSaving}
             />
           </Dialog>
