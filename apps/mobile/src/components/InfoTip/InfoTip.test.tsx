@@ -249,6 +249,42 @@ describe("InfoTip", () => {
     },
   );
 
+  it.each([
+    [1, false, "row"],
+    [1.4, false, "row"],
+    [1.5, false, "column"],
+    [3.1, false, "column"],
+    [3.1, true, "row"],
+  ] as const)(
+    'at %sx text with reachBack %s, the words and the "i" sit in a %s',
+    async (textScale, reachBack, direction) => {
+      // Device check at the largest iOS text size (16 Dec 2026): Budget's hero caption, a
+      // sentence beside the full 48 point target, broke one word per line. From 150% a full-width
+      // row puts the "i" under its words, as every other side-by-side row stacks at large text.
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 402, height: 874, scale: 3, fontScale: textScale });
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip term="Safe" body="Worked out." stamp reachBack={reachBack} testID="tip">
+            <Text>Safe to spend before flexible spending: £1,200 a month.</Text>
+          </InfoTip>
+        </ThemeProvider>,
+      );
+      const row = viewStyle(screen.getByTestId("tip-row").props.style);
+      expect(row.flexDirection ?? "column").toBe(direction);
+      if (direction === "column") {
+        const slot = StyleSheet.flatten(
+          asElement(screen.getByTestId("tip-row").children[0])?.props.style,
+        );
+        expect(slot?.alignSelf).toBe("stretch");
+        // The target reaches up across the gap to the words, never over them.
+        const trigger = viewStyle(screen.getByRole("button", { name: "About Safe" }).props.style);
+        expect(trigger.marginTop).toBeGreaterThanOrEqual(-Number(row.gap));
+      }
+    },
+  );
+
   it("the label slot shrinks to its words rather than filling the row", async () => {
     await render(
       <ThemeProvider scheme="light">

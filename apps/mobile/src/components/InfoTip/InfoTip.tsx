@@ -2,12 +2,17 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { useTextScale } from "../../theme/useTextScale";
+import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
 import { Icon } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
-import { createStyles, rowTriggerBeside, rowTriggerOverlap } from "./InfoTip.styles";
+import {
+  createStyles,
+  rowTriggerBeside,
+  rowTriggerOverlap,
+  stackedTrigger,
+} from "./InfoTip.styles";
 
 export interface InfoTipProps {
   /** What the tip explains, used for the default trigger label `About {term}`. */
@@ -71,6 +76,12 @@ export function InfoTip({
     setOpen(false);
   }
   const textScale = useTextScale();
+  // A full-width row (`reachBack` off: the hero's label and caption) keeps the whole 48 point
+  // target beside its words. At large text that column is too narrow for a sentence, and the
+  // hero's caption broke one word per line (device check at the largest iOS size, 16 Dec 2026).
+  // From 150%, as every other side-by-side row does (`useLargeText`), the words take the whole
+  // width and the "i" goes under them.
+  const stacked = Boolean(children) && !reachBack && textScale >= LARGE_TEXT_SCALE;
 
   const spoken = [title, spokenBody ?? body].filter(Boolean).join(". ");
   const toggle = () => {
@@ -92,7 +103,9 @@ export function InfoTip({
         children
           ? reachBack
             ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, stamp)]
-            : rowTriggerBeside(theme, textScale, stamp)
+            : stacked
+              ? stackedTrigger(theme, textScale, stamp)
+              : rowTriggerBeside(theme, textScale, stamp)
           : null,
         pressedStyle(pressed, Platform.OS),
       ]}
@@ -106,8 +119,19 @@ export function InfoTip({
   return (
     <View style={styles.base} testID={testID}>
       {children ? (
-        <View style={styles.row} testID={testID ? `${testID}-row` : undefined}>
-          <View style={[styles.labelSlot, fill ? styles.fill : null]}>{children}</View>
+        <View
+          style={stacked ? styles.rowStacked : styles.row}
+          testID={testID ? `${testID}-row` : undefined}
+        >
+          <View
+            style={[
+              styles.labelSlot,
+              fill ? styles.fill : null,
+              stacked ? styles.slotStacked : null,
+            ]}
+          >
+            {children}
+          </View>
           {offered ? trigger : null}
         </View>
       ) : offered ? (
