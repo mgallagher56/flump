@@ -117,6 +117,7 @@ export interface BillingStripeClient {
   retrieveCharge(chargeId: string): Promise<BillingCharge>;
   listPaymentIntentCharges(paymentIntentId: string): Promise<Array<BillingCharge>>;
   retrieveDispute(disputeId: string): Promise<BillingDispute>;
+  findPaymentIntentInvoiceId(paymentIntentId: string): Promise<string | null>;
   listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>>;
   retrieveEarlyFraudWarning(warningId: string): Promise<BillingEarlyFraudWarning>;
   listCustomerSubscriptions(customerId: string): Promise<Array<{ id: string; status: string }>>;
@@ -240,6 +241,18 @@ export class StripeSdkClient implements BillingStripeClient {
     return this.sdk.disputes.retrieve(disputeId);
   }
 
+  async findPaymentIntentInvoiceId(paymentIntentId: string): Promise<string | null> {
+    const list = await this.sdk.invoicePayments.list({
+      payment: { type: "payment_intent", payment_intent: paymentIntentId },
+      limit: 1,
+    });
+    const invoice = list.data[0]?.invoice;
+    if (!invoice) {
+      return null;
+    }
+    return typeof invoice === "string" ? invoice : (invoice.id ?? null);
+  }
+
   async listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>> {
     const list = await this.sdk.disputes.list({
       charge: chargeId,
@@ -272,7 +285,7 @@ export class StripeSdkClient implements BillingStripeClient {
 
   async cancelSubscription(subscriptionId: string): Promise<void> {
     try {
-      await this.sdk.subscriptions.cancel(subscriptionId);
+      await this.sdk.subscriptions.cancel(subscriptionId, { invoice_now: false, prorate: false });
     } catch (error) {
       if (!isStripeMissingError(error)) {
         throw error;

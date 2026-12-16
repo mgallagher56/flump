@@ -55,6 +55,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
   let subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
   let paymentStatus: "paid" | "unpaid" = "paid";
   let chargeRefunded = false;
+  let disputeStatus = "needs_response";
   let verifyShouldFail = false;
   const canceledSubscriptions: Array<string> = [];
   const deletedCustomers: Array<string> = [];
@@ -124,8 +125,9 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     retrieveDispute: async (disputeId) => ({
       id: disputeId,
       charge: nextChargeId,
-      status: "needs_response",
+      status: disputeStatus,
     }),
+    findPaymentIntentInvoiceId: async () => (nextSubId ? tok("in") : null),
     listChargeDisputes: async () => [],
     retrieveEarlyFraudWarning: async (warningId) => ({
       id: warningId,
@@ -219,6 +221,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
     subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
     paymentStatus = "paid";
     chargeRefunded = false;
+    disputeStatus = "needs_response";
     verifyShouldFail = false;
     canceledSubscriptions.length = 0;
     deletedCustomers.length = 0;
@@ -419,6 +422,64 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
       expect(Number(grantsAfterDelete[0]?.count)).toBe(0);
 
       exercised.add("POST /webhooks/stripe");
+    });
+
+    it("ends a subscription grant on a lost chargeback, cancels it, and a later subscription.updated never revives it", async () => {
+      nextPiId = tok("pi");
+      await h.dataSource.query(
+        `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id") VALUES ($1, $2)`,
+        [USER_A, nextCusId],
+      );
+      await sendWebhook({
+        id: tok("evt"),
+        type: "customer.subscription.created",
+        data: { object: { id: nextSubId } },
+      });
+      const grantRow = () =>
+        h.dataSource.query<Array<{ status: string; ended_reason: string | null }>>(
+          `SELECT "status", "ended_reason" FROM "entitlement_grants" WHERE "provider_ref" = $1`,
+          [nextSubId],
+        );
+      expect(await grantRow()).toEqual([{ status: "active", ended_reason: null }]);
+
+      // Won: nothing changes.
+      disputeStatus = "won";
+      await sendWebhook({
+        id: tok("evt"),
+        type: "charge.dispute.closed",
+        data: { object: { id: tok("dp") } },
+      });
+      expect(await grantRow()).toEqual([{ status: "active", ended_reason: null }]);
+      expect(canceledSubscriptions).toEqual([]);
+
+      disputeStatus = "lost";
+      const lost = await sendWebhook({
+        id: tok("evt"),
+        type: "charge.dispute.closed",
+        data: { object: { id: tok("dp") } },
+      });
+      expect(lost.status).toBe(200);
+      expect(await grantRow()).toEqual([{ status: "ended", ended_reason: "dispute_lost" }]);
+      expect(canceledSubscriptions).toEqual([nextSubId]);
+
+      // Stripe still reports active (fake): the SQL guard keeps the grant ended.
+      await sendWebhook({
+        id: tok("evt"),
+        type: "customer.subscription.updated",
+        data: { object: { id: nextSubId } },
+      });
+      expect(await grantRow()).toEqual([{ status: "ended", ended_reason: "dispute_lost" }]);
+      expect(
+        parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body)
+          .plus,
+      ).toBe(false);
+
+      const audits = await h.dataSource.query<Array<{ status: string }>>(
+        `SELECT "metadata"->>'status' AS "status" FROM "audit_events"
+         WHERE "action" = 'billing.dispute_closed' AND "user_id" = $1 ORDER BY "created_at"`,
+        [USER_A],
+      );
+      expect(audits.map((a) => a.status).sort()).toEqual(["lost", "won"]);
     });
   });
 

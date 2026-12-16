@@ -31,6 +31,22 @@ interface RecordedAudit {
   userId?: string;
   action?: string;
   actorType?: string;
+  metadata?: {
+    providerEventId?: unknown;
+    providerRef?: unknown;
+    status?: unknown;
+    reason?: unknown;
+  };
+}
+
+/** Mirrors the upsert guard: a grant ended by a refund or a lost chargeback is never reactivated. */
+function blockedByReactivationGuard(sql: string, existing: FakeGrant): boolean {
+  return (
+    sql.includes(
+      `COALESCE("entitlement_grants"."ended_reason", '') NOT IN ('refunded', 'dispute_lost')`,
+    ) &&
+    (existing.endedReason === "refunded" || existing.endedReason === "dispute_lost")
+  );
 }
 
 function makeFakeDb(
@@ -118,6 +134,11 @@ function makeFakeDb(
         const userId = String(params[0]);
         const plan = String(params[1]);
         const providerRef = String(params[2]);
+        const existingGrant =
+          stagedGrants.get(`stripe:${providerRef}`) ?? grants.get(`stripe:${providerRef}`);
+        if (existingGrant && blockedByReactivationGuard(sql, existingGrant)) {
+          return [];
+        }
         const status = String(params[3]);
         const currentPeriodEnd = params[4] instanceof Date ? params[4] : null;
         const endedReason = typeof params[5] === "string" ? params[5] : null;
@@ -144,10 +165,7 @@ function makeFakeDb(
           if (existingGrant.userId !== userId) {
             return [];
           }
-          if (
-            sql.includes("\"ended_reason\" IS DISTINCT FROM 'refunded'") &&
-            existingGrant.endedReason === "refunded"
-          ) {
+          if (blockedByReactivationGuard(sql, existingGrant)) {
             return [];
           }
         }
@@ -166,7 +184,17 @@ function makeFakeDb(
         grantUpdates.push(params);
         const userId = String(params[0]);
         const providerRef = String(params[1]);
-        const g = grants.get(`stripe:${providerRef}`) ?? stagedGrants.get(`stripe:${providerRef}`);
+        const g = stagedGrants.get(`stripe:${providerRef}`) ?? grants.get(`stripe:${providerRef}`);
+        if (sql.includes("'dispute_lost'")) {
+          if (g?.userId === userId) {
+            stagedGrants.set(`stripe:${providerRef}`, {
+              ...g,
+              status: "ended",
+              endedReason: "dispute_lost",
+            });
+          }
+          return [];
+        }
         if (g?.userId === userId && g.plan === "lifetime") {
           stagedGrants.set(`stripe:${providerRef}`, {
             ...g,
@@ -273,6 +301,7 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     retrieveCharge: vi.fn(),
     listPaymentIntentCharges: vi.fn(async () => []),
     retrieveDispute: vi.fn(),
+    findPaymentIntentInvoiceId: vi.fn(async () => null),
     listChargeDisputes: vi.fn(async () => []),
     retrieveEarlyFraudWarning: vi.fn(),
     listCustomerSubscriptions: vi.fn(),
@@ -281,6 +310,75 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     ...overrides,
   };
 }
+
+const setUpDisputeClosed = (opts: {
+  invoiceId: string | null;
+  subId: string | null;
+  subStatus?: string;
+}) => {
+  const custId = idOf("cus");
+  const piId = idOf("pi");
+  const chId = idOf("ch");
+  const dpId = idOf("dp");
+  const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
+  const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+  let disputeStatus = "lost";
+  let subStatus = opts.subStatus ?? "active";
+  let nextEvent!: BillingStripeEvent;
+  const stripe = makeStripeStub({
+    verifyWebhookEvent: vi.fn(() => nextEvent),
+    retrieveDispute: vi.fn(async (id: string) => {
+      return { id, charge: chId, status: disputeStatus, metadata: {} };
+    }),
+    retrieveCharge: vi.fn(async (id: string) => ({
+      id,
+      customer: custId,
+      payment_intent: piId,
+      refunded: false,
+      disputed: true,
+      metadata: {},
+    })),
+    findPaymentIntentInvoiceId: vi.fn(async () => opts.invoiceId),
+    retrieveInvoice: vi.fn(async (id: string) => ({
+      id,
+      customer: custId,
+      metadata: {},
+      parent: { subscription_details: { subscription: opts.subId } },
+    })),
+    retrieveSubscription: vi.fn(async (id: string) => ({
+      id,
+      customer: custId,
+      status: subStatus,
+      metadata: {},
+      items: {
+        data: [{ current_period_end: 1_900_000_000, price: { lookup_key: "flump_plus_monthly" } }],
+      },
+    })),
+    cancelSubscription: vi.fn(async () => {
+      subStatus = "canceled";
+    }),
+  });
+  const service = new StripeWebhookService(db.dataSource, stripe);
+  const send = async (type: string, objectId: string, eventId = idOf("evt")) => {
+    nextEvent = { id: eventId, type, data: { object: { id: objectId } } };
+    await service.handleWebhook(Buffer.from("{}"), "sig");
+    return eventId;
+  };
+  return {
+    custId,
+    piId,
+    dpId,
+    db,
+    stripe,
+    service,
+    send,
+    warnSpy,
+    setDisputeStatus: (s: string) => {
+      disputeStatus = s;
+    },
+    seedGrant: (grant: FakeGrant) => db.grants.set(`stripe:${grant.providerRef}`, grant),
+  };
+};
 
 describe("StripeWebhookService", () => {
   beforeEach(() => {
@@ -1939,5 +2037,267 @@ describe("StripeWebhookService", () => {
     expect(warnSpy).toHaveBeenCalledTimes(2);
     expect(db.grantUpdates).toEqual([]);
     expect(db.grants.get(`stripe:${piId}`)?.status).toBe("active");
+  });
+
+  describe("charge.dispute.closed", () => {
+    it("ends a lifetime grant on a lost dispute without touching subscriptions, and audits ids and status only", async () => {
+      const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+      t.seedGrant({
+        userId: "user_1",
+        source: "stripe",
+        plan: "lifetime",
+        providerRef: t.piId,
+        status: "active",
+        currentPeriodEnd: null,
+        endedReason: null,
+      });
+
+      const eventId = await t.send("charge.dispute.closed", t.dpId);
+
+      expect(t.db.grants.get(`stripe:${t.piId}`)).toMatchObject({
+        status: "ended",
+        endedReason: "dispute_lost",
+      });
+      expect(t.db.grantUpdates).toEqual([["user_1", t.piId]]);
+      expect(t.db.locksAcquired).toContain(`stripe_grant:${t.piId}`);
+      expect(t.stripe.cancelSubscription).not.toHaveBeenCalled();
+      expect(t.stripe.retrieveSubscription).not.toHaveBeenCalled();
+      expect(t.stripe.findPaymentIntentInvoiceId).toHaveBeenCalledWith(t.piId);
+      expect(t.stripe.retrieveInvoice).not.toHaveBeenCalled();
+      // Discovery fetches the dispute once, then it is re-fetched inside the lock.
+      expect(t.stripe.retrieveDispute).toHaveBeenCalledTimes(2);
+      expect(t.db.audits).toEqual([
+        expect.objectContaining({
+          userId: "user_1",
+          action: "billing.dispute_closed",
+          actorType: "system",
+          metadata: {
+            providerEventId: eventId,
+            providerRef: t.dpId,
+            status: "lost",
+            reason: "dispute_lost",
+          },
+        }),
+      ]);
+      expect(t.warnSpy).toHaveBeenCalledWith(
+        JSON.stringify({
+          event: "stripe_webhook_dispute_closed",
+          eventId,
+          type: "charge.dispute.closed",
+          providerRef: t.dpId,
+          grantRef: t.piId,
+          status: "lost",
+        }),
+      );
+    });
+
+    it("ends a subscription grant on a lost dispute and cancels the subscription once; a later subscription.updated(active) does not revive it", async () => {
+      const subId = idOf("sub");
+      const invoiceId = idOf("in");
+      const t = setUpDisputeClosed({ invoiceId, subId });
+      t.seedGrant({
+        userId: "user_1",
+        source: "stripe",
+        plan: "monthly",
+        providerRef: subId,
+        status: "active",
+        currentPeriodEnd: new Date(1_900_000_000_000),
+        endedReason: null,
+      });
+
+      await t.send("charge.dispute.closed", t.dpId);
+
+      expect(t.stripe.retrieveInvoice).toHaveBeenCalledWith(invoiceId);
+      expect(t.db.locksAcquired).toContain(`stripe_grant:${subId}`);
+      expect(t.db.locksAcquired).not.toContain(`stripe_grant:${t.piId}`);
+      expect(t.db.grants.get(`stripe:${subId}`)).toMatchObject({
+        plan: "monthly",
+        status: "ended",
+        endedReason: "dispute_lost",
+      });
+      expect(t.stripe.cancelSubscription).toHaveBeenCalledTimes(1);
+      expect(t.stripe.cancelSubscription).toHaveBeenCalledWith(subId);
+
+      // Stripe later reports the subscription active again (or replays an old update): stays ended.
+      vi.mocked(t.stripe.retrieveSubscription).mockResolvedValueOnce({
+        id: subId,
+        customer: t.custId,
+        status: "active",
+        metadata: {},
+        items: {
+          data: [
+            { current_period_end: 1_950_000_000, price: { lookup_key: "flump_plus_monthly" } },
+          ],
+        },
+      });
+      await t.send("customer.subscription.updated", subId);
+      expect(t.db.grants.get(`stripe:${subId}`)).toMatchObject({
+        status: "ended",
+        endedReason: "dispute_lost",
+        currentPeriodEnd: new Date(1_900_000_000_000),
+      });
+
+      // A second lost dispute on an already cancelled subscription does not cancel again.
+      await t.send("charge.dispute.closed", t.dpId);
+      expect(t.stripe.cancelSubscription).toHaveBeenCalledTimes(1);
+    });
+
+    it("changes nothing on a won dispute or any other closed status, and only logs and audits", async () => {
+      const subId = idOf("sub");
+      const t = setUpDisputeClosed({ invoiceId: idOf("in"), subId });
+      t.seedGrant({
+        userId: "user_1",
+        source: "stripe",
+        plan: "annual",
+        providerRef: subId,
+        status: "active",
+        currentPeriodEnd: new Date(1_900_000_000_000),
+        endedReason: null,
+      });
+
+      for (const status of ["won", "warning_closed"]) {
+        t.setDisputeStatus(status);
+        await t.send("charge.dispute.closed", t.dpId);
+      }
+
+      expect(t.db.grants.get(`stripe:${subId}`)).toMatchObject({
+        status: "active",
+        endedReason: null,
+      });
+      expect(t.db.grantUpdates).toEqual([]);
+      expect(t.stripe.cancelSubscription).not.toHaveBeenCalled();
+      expect(t.stripe.retrieveSubscription).not.toHaveBeenCalled();
+      expect(t.db.audits.map((a) => [a.action, a.metadata?.status, a.metadata?.reason])).toEqual([
+        ["billing.dispute_closed", "won", undefined],
+        ["billing.dispute_closed", "warning_closed", undefined],
+      ]);
+      expect(t.warnSpy).toHaveBeenCalledWith(expect.stringContaining('"grantRef":null'));
+    });
+
+    it("decides on the dispute re-fetched inside the lock, not the status seen at discovery", async () => {
+      const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+      t.seedGrant({
+        userId: "user_1",
+        source: "stripe",
+        plan: "lifetime",
+        providerRef: t.piId,
+        status: "active",
+        currentPeriodEnd: null,
+        endedReason: null,
+      });
+      vi.mocked(t.stripe.retrieveDispute)
+        .mockResolvedValueOnce({ id: t.dpId, charge: idOf("ch"), status: "lost", metadata: {} })
+        .mockResolvedValueOnce({ id: t.dpId, charge: idOf("ch"), status: "won", metadata: {} });
+
+      await t.send("charge.dispute.closed", t.dpId);
+
+      expect(t.db.grants.get(`stripe:${t.piId}`)?.status).toBe("active");
+      expect(t.db.audits.at(-1)?.metadata).toMatchObject({ status: "won" });
+    });
+
+    it("treats a duplicate event as a no-op and never reactivates a grant ended by a lost dispute on a replayed checkout", async () => {
+      const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+      t.seedGrant({
+        userId: "user_1",
+        source: "stripe",
+        plan: "lifetime",
+        providerRef: t.piId,
+        status: "active",
+        currentPeriodEnd: null,
+        endedReason: null,
+      });
+
+      const eventId = await t.send("charge.dispute.closed", t.dpId);
+      await t.send("charge.dispute.closed", t.dpId, eventId);
+
+      expect(t.stripe.retrieveDispute).toHaveBeenCalledTimes(2);
+      expect(t.db.audits).toHaveLength(1);
+      expect(t.db.grantUpdates).toHaveLength(1);
+
+      // Replayed lifetime checkout whose charge list hides the dispute: SQL guard keeps it ended.
+      vi.mocked(t.stripe.retrieveCheckoutSession).mockResolvedValue({
+        id: "cs_replay",
+        mode: "payment",
+        payment_status: "paid",
+        customer: t.custId,
+        subscription: null,
+        payment_intent: t.piId,
+        client_reference_id: "user_1",
+        metadata: { user_id: "user_1", plan: "lifetime" },
+        line_items: { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
+      });
+      await t.send("checkout.session.completed", "cs_replay");
+      expect(t.db.grants.get(`stripe:${t.piId}`)).toMatchObject({
+        status: "ended",
+        endedReason: "dispute_lost",
+      });
+    });
+
+    it("falls back to the dispute's then the charge's metadata user when the customer is unknown", async () => {
+      const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+      const unknownCustomer = idOf("cus_unknown");
+      const chargeWithUser = (userId: string) => ({
+        id: idOf("ch"),
+        customer: unknownCustomer,
+        payment_intent: null,
+        refunded: false,
+        disputed: true,
+        metadata: { user_id: userId },
+      });
+
+      // Dispute metadata empty: the charge's user is used.
+      vi.mocked(t.stripe.retrieveCharge).mockResolvedValueOnce(chargeWithUser("user_2"));
+      await t.send("charge.dispute.closed", t.dpId);
+
+      // Dispute metadata set: it wins over the charge's.
+      vi.mocked(t.stripe.retrieveDispute).mockResolvedValueOnce({
+        id: t.dpId,
+        charge: idOf("ch"),
+        status: "won",
+        metadata: { user_id: "user_3" },
+      });
+      vi.mocked(t.stripe.retrieveCharge).mockResolvedValueOnce(chargeWithUser("user_2"));
+      await t.send("charge.dispute.closed", t.dpId);
+
+      expect(t.db.audits.map((a) => a.userId)).toEqual(["user_2", "user_3"]);
+    });
+
+    it("audits only, with no lock or grant change, when the disputed charge has no payment intent or the user is unmatched", async () => {
+      const t = setUpDisputeClosed({ invoiceId: null, subId: null });
+      vi.mocked(t.stripe.retrieveCharge).mockResolvedValueOnce({
+        id: idOf("ch"),
+        customer: t.custId,
+        payment_intent: null,
+        refunded: false,
+        disputed: true,
+        metadata: {},
+      });
+
+      await t.send("charge.dispute.closed", t.dpId);
+
+      expect(t.stripe.findPaymentIntentInvoiceId).not.toHaveBeenCalled();
+      expect(t.db.locksAcquired).toEqual([]);
+      expect(t.db.grantUpdates).toEqual([]);
+      expect(t.db.audits).toEqual([
+        expect.objectContaining({
+          action: "billing.dispute_closed",
+          metadata: expect.objectContaining({ status: "lost" }),
+        }),
+      ]);
+      expect(t.db.audits[0]?.metadata).not.toHaveProperty("reason");
+
+      // Unmatched customer: nothing written, nothing cancelled.
+      vi.mocked(t.stripe.retrieveCharge).mockResolvedValueOnce({
+        id: idOf("ch"),
+        customer: idOf("cus_unknown"),
+        payment_intent: t.piId,
+        refunded: false,
+        disputed: true,
+        metadata: {},
+      });
+      await t.send("charge.dispute.closed", t.dpId);
+      expect(t.db.audits).toHaveLength(1);
+      expect(t.db.grantUpdates).toEqual([]);
+    });
   });
 });
