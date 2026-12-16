@@ -555,6 +555,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setLogWorkError(null);
     if (!next) {
       setAddWorkLogErrors({});
+      // A closed dialog stops waiting: a save still running must not close or clear a later one.
+      setLogWorkSend("idle");
     }
   };
 
@@ -1515,6 +1517,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               id="log-work-btn"
               data-testid="log-work-btn"
               className={primaryButton()}
+              disabled={isSubmitting}
               onClick={() => handleLogWorkOpenChange(true)}
             >
               <Icon icon={Plus} size="sm" />
@@ -2361,6 +2364,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           scope="single"
           tone="danger"
           open={deleteEntryTarget !== null}
+          pending={isSubmitting}
           title={`Delete ${deleteEntryTarget?.description.trim() || "this work entry"}?`}
           description="It will be removed from your work log. This cannot be undone."
           confirmLabel="Delete work entry"

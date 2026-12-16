@@ -410,6 +410,41 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(screen.queryByTestId("log-work-error")).toBeNull();
   });
 
+  it("stops waiting on a save once Log work is closed, so a later action leaves a reopened form alone", () => {
+    const onCreateWorkLog = vi.fn();
+    const ui = (extra: Partial<InvoicingWorkspaceProps> = {}) => (
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        onCreateWorkLog={onCreateWorkLog}
+        {...extra}
+      />
+    );
+    const { rerender } = render(ui());
+    openLogWork();
+    fireEvent.change(screen.getByLabelText("Work description"), { target: { value: "Audit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
+    rerender(ui({ isSubmitting: true }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Log billable work" })).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
+    // Log work cannot be reopened while the save runs.
+    expect(screen.getByTestId("log-work-btn")).toHaveProperty("disabled", true);
+    rerender(ui({ isSubmitting: false }));
+    openLogWork();
+    fireEvent.change(screen.getByLabelText("Work description"), { target: { value: "Review" } });
+    // Another action runs and settles: the reopened form keeps its words and stays open.
+    rerender(ui({ isSubmitting: true }));
+    rerender(ui({ isSubmitting: false }));
+    const dialog = screen.getByRole("dialog", { name: "Log billable work" });
+    expect(within(dialog).getByLabelText("Work description")).toHaveProperty("value", "Review");
+  });
+
   it("adds, shows and edits the optional extra detail on a work entry", () => {
     const onCreateWorkLog = vi.fn();
     const onUpdateWorkLog = vi.fn();
