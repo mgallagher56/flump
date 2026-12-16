@@ -109,6 +109,14 @@ describe("sample household figures (owner, 16 December 2026: same net worth, typ
     expect(owner.status === "known" && owner.value.months).toBe(3.2);
   });
 
+  it("has one budget row per category, so each row's id (its category) is unique", () => {
+    for (const household of Object.values(SAMPLE_HOUSEHOLDS)) {
+      const ids = household.fixture.budget.map((entry) => entry.id);
+      expect(new Set(ids).size).toBe(household.fixture.budget.length);
+      expect(household.fixture.budget.every((entry) => entry.id === entry.category)).toBe(true);
+    }
+  });
+
   it("uses only budget categories the marketing budget sample colours, plus one going out row", () => {
     const coloured = new Set(["income", "housing", "bills", "food", "savings", "debt", "leisure"]);
     for (const household of Object.values(SAMPLE_HOUSEHOLDS)) {

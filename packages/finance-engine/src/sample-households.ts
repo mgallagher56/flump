@@ -4,6 +4,14 @@ import type { SampleHouseholdFixture } from "./sample-households/sample-rows.js"
 
 export type SampleHouseholdKey = "renter" | "homeowner";
 
+/**
+ * The month the sample households are "now": 15 November 2026, UTC. Every date-based estimate a
+ * sample shows (when the debts are paid off, a savings history) is measured from it, so the
+ * marketing site's samples agree with one another, the server render and the browser agree, and
+ * screenshots do not move with the clock.
+ */
+export const SAMPLE_AS_OF = new Date(Date.UTC(2026, 10, 15));
+
 export interface SampleHousehold {
   key: SampleHouseholdKey;
   label: string;

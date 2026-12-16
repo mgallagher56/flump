@@ -1,4 +1,9 @@
-import { buildFinancialPicture, PortfolioSnapshot, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import {
+  buildFinancialPicture,
+  PortfolioSnapshot,
+  SAMPLE_AS_OF,
+  SAMPLE_HOUSEHOLDS,
+} from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { CreditCard, House } from "@flump/icons/web";
 import type { FC } from "react";
@@ -27,7 +32,7 @@ export interface DebtBorrowingPreviewProps {
   id?: string;
   household?: SampleHouseholdKey;
   className?: string;
-  /** The date date-based estimates are measured from. Defaults to today. */
+  /** The date date-based estimates are measured from. Defaults to the samples' month. */
   asOf?: Date;
 }
 
@@ -79,15 +84,16 @@ const monthYear = (isoDate: string): string =>
 /**
  * A sample household's debts and borrowing: cards and loans with their rates and an estimated
  * debt-free date on minimum payments and, where the household has a mortgage, its balance, rate
- * and when its fixed rate ends. A household with no mortgage simply has no mortgage section. Every figure comes from `@flump/finance-engine` over the
- * `SAMPLE_HOUSEHOLDS` fixture; an unknown figure reads "Not set". Rates are shown as facts, with
+ * and when its fixed rate ends. A household with no mortgage simply has no mortgage section.
+ * Every figure comes from `@flump/finance-engine` over the `SAMPLE_HOUSEHOLDS` fixture, measured
+ * from `SAMPLE_AS_OF` unless a date is given; an unknown figure reads "Not set". Rates are shown as facts, with
  * no label or colour that judges them.
  */
 export const DebtBorrowingPreview: FC<DebtBorrowingPreviewProps> = ({
   id = "debt-borrowing-preview",
   household = "renter",
   className,
-  asOf,
+  asOf = SAMPLE_AS_OF,
 }) => {
   const { fixture } = SAMPLE_HOUSEHOLDS[household];
   const snapshot = new PortfolioSnapshot(fixture.accounts, fixture.details);
