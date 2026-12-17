@@ -36,6 +36,8 @@ One third-party index puts Neon ahead of Carbon and Hydrogen for coding agents (
 
 ## 4. Which model for which work
 
+**Owner decision, 17 December 2026:** Claude plans and orchestrates; Antigravity executes plans on `Gemini 4 Neon`, and `Orchestrator (Neon)` stays for large multi-slice tasks. Claude does the review.
+
 | Work                                                                                 | Model                                                            | Why                                                                                    |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Default for coding tasks                                                             | `Orchestrator (Neon)`                                            | Google's recommended default; the planner checks the executor's work before it reports |
