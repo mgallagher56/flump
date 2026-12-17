@@ -18,7 +18,7 @@ import { apiConfig } from "~/config.server";
 import { isHouseholdIntent } from "~/features/household/household";
 import { householdAction, loadHouseholdSettings } from "~/features/household/household.server";
 import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
-import { adminPlusAction } from "~/features/plus/adminPlus.server";
+import { adminPlusAction, readAdminPlusEnabled } from "~/features/plus/adminPlus.server";
 import { readEntitlements } from "~/features/plus/plus.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { deleteAccountAction } from "~/features/settings/account.server";
@@ -42,9 +42,22 @@ export const loader = async (args: LoaderFunctionArgs) => {
   }
   const hasSessionEmail = typeof user?.email === "string" && user.email.trim().length > 0;
   try {
+    // Admins (BETA_ADMIN_USER_IDS) get a link to the invites page; anyone else gets a 404.
+    const isBetaAdminRead = backendFetch("/beta/admin", {
+      accessToken,
+      signal: args.request.signal,
+      schema: BetaAdminStatusResponse,
+    }).then(
+      (): boolean => true,
+      (): boolean => false,
+    );
+    // The root loader's flags, kept for 30 seconds.
+    const plusOnRead = loadRootFeatures(accessToken, args.request.signal).then((features) =>
+      isFeatureOn(features, "plus"),
+    );
     // The accounts only decide which net worth choices are offered. If they cannot be read the
     // page still loads and offers both (null: unknown is not "no").
-    const [userProfile, accountEmail, netWorthChoices, isBetaAdmin, household, plan] =
+    const [userProfile, accountEmail, netWorthChoices, isBetaAdmin, household, plan, adminPlus] =
       await Promise.all([
         backendFetch("/user-profile", {
           accessToken,
@@ -71,25 +84,21 @@ export const loader = async (args: LoaderFunctionArgs) => {
           (accounts): NetWorthChoicesAvailable | null => netWorthChoicesAvailable(accounts),
           (): null => null,
         ),
-        // Admins (BETA_ADMIN_USER_IDS) get a link to the invites page; anyone else gets a 404.
-        backendFetch("/beta/admin", {
-          accessToken,
-          signal: args.request.signal,
-          schema: BetaAdminStatusResponse,
-        }).then(
-          (): boolean => true,
-          (): boolean => false,
-        ),
+        isBetaAdminRead,
         // Households (E34 C3): the tab exists only when the backend answers. With its switch off it
         // answers 404, and any failure counts the same: null, no tab (fail closed).
         loadHouseholdSettings(accessToken, args.request.signal),
         // Flump Plus (rollout area `plus`): the plan section's entitlement, read only while the area
-        // is on (the root loader's flags, kept for 30 seconds). Undefined: no section. Null: the
-        // section says the plan could not be loaded.
-        loadRootFeatures(accessToken, args.request.signal).then((features) =>
-          isFeatureOn(features, "plus")
+        // is on. Undefined: no section. Null: the section says the plan could not be loaded.
+        plusOnRead.then((plusOn) =>
+          plusOn
             ? readEntitlements(accessToken, args.request.signal).catch((): null => null)
             : undefined,
+        ),
+        // The admin Plus switch state (whether the caller's own manual grant exists), read only for
+        // an admin while the area is on. Null: no switch.
+        Promise.all([isBetaAdminRead, plusOnRead]).then(([admin, plusOn]) =>
+          admin && plusOn ? readAdminPlusEnabled(accessToken, args.request.signal) : null,
         ),
       ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names and a
@@ -106,6 +115,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       isBetaAdmin,
       household,
       plan,
+      adminPlus,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
@@ -155,6 +165,7 @@ const SettingsRoute = (): ReactElement => {
     household,
     initialTab,
     plan,
+    adminPlus,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -166,6 +177,7 @@ const SettingsRoute = (): ReactElement => {
       household={household}
       initialTab={initialTab}
       plan={plan}
+      adminPlusEnabled={adminPlus}
       isBetaAdmin={isBetaAdmin}
       netWorthChoices={netWorthChoices}
       user={user}

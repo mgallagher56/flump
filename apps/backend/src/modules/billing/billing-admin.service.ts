@@ -1,18 +1,20 @@
-import type { EntitlementsResponse } from "@flump/api-contract";
+import type { AdminPlusResponse } from "@flump/api-contract";
 import { Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { manualAdminGrantProviderRef } from "../../billing/manual-admin-grant";
 import { PlanService } from "../../billing/plan.service";
 import { parseRows } from "../../common/parse-rows";
 
 const GrantIdRow = z.object({ id: z.string() });
 
-/** Fixed provider_ref per user so `(source, provider_ref)` uniqueness makes manual grants idempotent. */
-export const manualAdminGrantProviderRef = (userId: string): string => `admin:${userId}`;
-
 /**
  * Admin-only manual Flump Plus toggle for the caller's own account.
+ *
+ * `enabled` in each answer is whether the caller's own manual admin grant exists, read apart from
+ * the entitlement: `computeEntitlement` may name another unbounded grant (a lifetime purchase) as
+ * the source while the manual grant is still there.
  *
  * Audit policy: an audit row (`entitlement.manual_granted` or `entitlement.manual_removed`) is
  * written in the same transaction only when the manual grant row is actually inserted or deleted.
@@ -26,7 +28,24 @@ export class BillingAdminService {
     @Inject(PlanService) private readonly planService: Pick<PlanService, "getEntitlement">,
   ) {}
 
-  async setManualPlus(userId: string, enabled: boolean): Promise<EntitlementsResponse> {
+  async getManualPlus(userId: string): Promise<AdminPlusResponse> {
+    const found = parseRows(
+      "billing.admin-manual-grant-read",
+      GrantIdRow,
+      await this.dataSource.query(
+        `SELECT "id" FROM "entitlement_grants"
+         WHERE "user_id" = $1 AND "source" = 'manual' AND "provider_ref" = $2
+         LIMIT 1`,
+        [userId, manualAdminGrantProviderRef(userId)],
+      ),
+    );
+    return {
+      enabled: found.length > 0,
+      entitlements: await this.planService.getEntitlement(userId),
+    };
+  }
+
+  async setManualPlus(userId: string, enabled: boolean): Promise<AdminPlusResponse> {
     const providerRef = manualAdminGrantProviderRef(userId);
     return this.dataSource.transaction(async (manager) => {
       if (enabled) {
@@ -70,7 +89,12 @@ export class BillingAdminService {
           });
         }
       }
-      return this.planService.getEntitlement(userId, new Date(), manager);
+      // The provider ref carries the user id, so after this write the caller's grant exists
+      // exactly when `enabled` is true (inserted now, or already there).
+      return {
+        enabled,
+        entitlements: await this.planService.getEntitlement(userId, new Date(), manager),
+      };
     });
   }
 }

@@ -10,8 +10,8 @@ import {
 import { checkAgainst } from "./validate.js";
 
 describe("route manifest", () => {
-  it("has 116 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, and the admin manual Plus switch; the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
-    expect(allRoutes).toHaveLength(116);
+  it("has 117 routes (64 before the 16 invoicing (restore to draft added 17 Dec 2026), 5 account-goal routes (3 until several goals per account on 10 Dec 2026), the terms status route, 8 household routes, the session sign-out, the profile email route, the export summary, the 2 home pair routes, the workspace read and the receipt upload (11 Dec 2026), the 4 feedback routes, the rollout flags read (12 Dec 2026), the public flags list and the 4 rollout admin routes (16 Dec 2026), the 4 Flump Plus billing routes, and the admin manual Plus switch and its read (17 Dec 2026); the 2 wellbeing-question routes were removed on 28 Nov 2026) with unique ids and unique method+path pairs", () => {
+    expect(allRoutes).toHaveLength(117);
     expect(new Set(allRoutes.map((r) => r.id)).size).toBe(allRoutes.length);
     expect(new Set(allRoutes.map((r) => `${r.method} ${r.path}`)).size).toBe(allRoutes.length);
   });

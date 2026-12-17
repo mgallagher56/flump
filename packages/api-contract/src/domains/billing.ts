@@ -59,3 +59,13 @@ export const SetAdminPlusRequest = z.strictObject({
   enabled: z.boolean(),
 });
 export type SetAdminPlusRequest = z.infer<typeof SetAdminPlusRequest>;
+
+/**
+ * GET and POST /v1/beta/admin/plus response: `enabled` says whether the caller's own manual admin
+ * grant exists (the switch state), apart from which grant `entitlements` reports as the source.
+ */
+export const AdminPlusResponse = z.strictObject({
+  enabled: z.boolean(),
+  entitlements: EntitlementsResponse,
+});
+export type AdminPlusResponse = z.infer<typeof AdminPlusResponse>;

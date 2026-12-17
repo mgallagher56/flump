@@ -27,6 +27,7 @@ export {
   SyncBankConnectionResponse,
 } from "./domains/bank-connections.js";
 export {
+  AdminPlusResponse,
   BillingSessionUrlResponse,
   EntitlementsResponse,
   StripeWebhookResponse,

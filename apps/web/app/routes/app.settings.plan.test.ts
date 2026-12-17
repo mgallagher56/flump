@@ -1,5 +1,5 @@
 // @vitest-environment node
-import type { EntitlementsResponse } from "@flump/api-contract";
+import type { AdminPlusResponse, EntitlementsResponse } from "@flump/api-contract";
 import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -24,9 +24,25 @@ const STRIPE_PLUS: EntitlementsResponse = {
   source: "stripe",
 };
 
-/** The backend for the settings loader, with the rollout flags and the entitlement given. */
-function backend(features: Array<string> | Error, entitlements: EntitlementsResponse | Error) {
+/**
+ * The backend for the settings loader, with the rollout flags and the entitlement given. With
+ * `adminPlus`, the caller is an admin and GET /beta/admin/plus answers it.
+ */
+function backend(
+  features: Array<string> | Error,
+  entitlements: EntitlementsResponse | Error,
+  adminPlus?: AdminPlusResponse | Error,
+) {
   backendFetch.mockImplementation(async (endpoint: string) => {
+    if (endpoint === "/beta/admin" && adminPlus !== undefined) {
+      return { admin: true };
+    }
+    if (endpoint === "/beta/admin/plus" && adminPlus !== undefined) {
+      if (adminPlus instanceof Error) {
+        throw adminPlus;
+      }
+      return adminPlus;
+    }
     if (endpoint === "/user-profile") {
       return { id: "u1", email: null };
     }
@@ -87,13 +103,54 @@ describe("settings loader: the plan (Flump Plus)", () => {
   });
 });
 
+const adminPlusReads = () =>
+  backendFetch.mock.calls.filter(([endpoint]) => endpoint === "/beta/admin/plus").length;
+
+describe("settings loader: the admin Plus switch state", () => {
+  beforeEach(() => {
+    backendFetch.mockReset();
+    forgetRootFeatures();
+  });
+
+  it("reads enabled from GET /beta/admin/plus for an admin while the plus area is on, apart from the plan source", async () => {
+    backend(["plus"], STRIPE_PLUS, { enabled: true, entitlements: STRIPE_PLUS });
+    const loaded = await runLoader();
+    expect(loaded.isBetaAdmin).toBe(true);
+    expect(loaded.adminPlus).toBe(true);
+    expect(adminPlusReads()).toBe(1);
+  });
+
+  it("does not read the switch for a non-admin", async () => {
+    backend(["plus"], STRIPE_PLUS);
+    const loaded = await runLoader();
+    expect(loaded.isBetaAdmin).toBe(false);
+    expect(loaded.adminPlus).toBeNull();
+    expect(adminPlusReads()).toBe(0);
+  });
+
+  it("does not read the switch for an admin while the plus area is off", async () => {
+    backend(["budget"], STRIPE_PLUS, { enabled: true, entitlements: STRIPE_PLUS });
+    const loaded = await runLoader();
+    expect(loaded.isBetaAdmin).toBe(true);
+    expect(loaded.adminPlus).toBeNull();
+    expect(adminPlusReads()).toBe(0);
+  });
+
+  it("gives null (no switch) when the read fails, and the page still loads", async () => {
+    backend(["plus"], STRIPE_PLUS, new BackendError("server", "/beta/admin/plus", 500));
+    const loaded = await runLoader();
+    expect(loaded.adminPlus).toBeNull();
+    expect(loaded.plan).toEqual(STRIPE_PLUS);
+  });
+});
+
 describe("settings action: admin manual Plus switch", () => {
   beforeEach(() => {
     backendFetch.mockReset();
   });
 
   it("forwards intent=admin-plus to POST /beta/admin/plus", async () => {
-    const expected = { plus: true, until: null, source: "manual" };
+    const expected = { enabled: true, entitlements: { plus: true, until: null, source: "manual" } };
     backendFetch.mockResolvedValueOnce(expected);
     const body = new URLSearchParams({ intent: "admin-plus", enabled: "true" });
     const request = new Request("https://app.example/app/settings", { method: "POST", body });
@@ -110,7 +167,7 @@ describe("settings action: admin manual Plus switch", () => {
     expect(result.data).toEqual({
       intent: "admin-plus",
       ok: true,
-      entitlements: expected,
+      adminPlus: expected,
     });
     expect(backendFetch).toHaveBeenCalledWith(
       "/beta/admin/plus",

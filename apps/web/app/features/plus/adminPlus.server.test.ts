@@ -17,7 +17,7 @@ vi.mock("~/services/backend-client.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { ADMIN_PLUS_INTENT } from "./adminPlus";
-import { adminPlusAction } from "./adminPlus.server";
+import { adminPlusAction, readAdminPlusEnabled } from "./adminPlus.server";
 
 function settled(res: unknown) {
   if (typeof res !== "object" || res === null || !("init" in res) || !("data" in res)) {
@@ -45,12 +45,12 @@ describe("adminPlusAction", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it.each([
-    ["true", true, { plus: true, until: null, source: "manual" }],
-    ["false", false, { plus: false, until: null, source: null }],
+    ["true", true, { enabled: true, entitlements: { plus: true, until: null, source: "manual" } }],
+    ["false", false, { enabled: false, entitlements: { plus: false, until: null, source: null } }],
   ] as const)(
     "posts enabled=%s to POST /beta/admin/plus with the caller access token",
-    async (rawEnabled, expectedBool, entitlement) => {
-      backendFetch.mockResolvedValueOnce(entitlement);
+    async (rawEnabled, expectedBool, adminPlus) => {
+      backendFetch.mockResolvedValueOnce(adminPlus);
       const res = settled(
         await adminPlusAction(
           accessToken,
@@ -61,7 +61,7 @@ describe("adminPlusAction", () => {
       expect(res.data).toEqual({
         intent: ADMIN_PLUS_INTENT,
         ok: true,
-        entitlements: entitlement,
+        adminPlus,
       });
       expect(backendFetch).toHaveBeenCalledTimes(1);
       expect(backendFetch.mock.calls[0]?.[0]).toBe("/beta/admin/plus");
@@ -113,5 +113,30 @@ describe("adminPlusAction", () => {
     await expect(
       adminPlusAction(accessToken, formWith({ intent: ADMIN_PLUS_INTENT, enabled: "true" })),
     ).rejects.toThrow();
+  });
+});
+
+describe("readAdminPlusEnabled", () => {
+  const accessToken = `tok_${randomBytes(6).toString("hex")}`;
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([true, false])(
+    "gives enabled=%s from GET /beta/admin/plus, whatever the entitlement source",
+    async (enabled) => {
+      backendFetch.mockResolvedValueOnce({
+        enabled,
+        entitlements: { plus: true, until: null, source: "stripe" },
+      });
+      expect(await readAdminPlusEnabled(accessToken)).toBe(enabled);
+      expect(backendFetch.mock.calls[0]?.[0]).toBe("/beta/admin/plus");
+      expect(backendFetch.mock.calls[0]?.[1]).toMatchObject({ accessToken });
+      expect(backendFetch.mock.calls[0]?.[1]?.method).toBeUndefined();
+    },
+  );
+
+  it("gives null when the read fails", async () => {
+    backendFetch.mockRejectedValueOnce(new BackendError("not-found", "/beta/admin/plus", 404));
+    expect(await readAdminPlusEnabled(accessToken)).toBeNull();
   });
 });

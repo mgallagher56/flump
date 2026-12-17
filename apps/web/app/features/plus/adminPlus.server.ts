@@ -1,10 +1,24 @@
-import { EntitlementsResponse } from "@flump/api-contract";
+import { AdminPlusResponse } from "@flump/api-contract";
 import { data } from "react-router";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError, isTermsNotAccepted } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { ADMIN_PLUS_INTENT } from "./adminPlus";
 import type { AdminPlusActionData } from "./adminPlus";
+
+/**
+ * GET /beta/admin/plus: whether the caller's own manual admin Plus grant exists (the switch
+ * state). Any failure gives null, so the switch is hidden rather than shown in a wrong state.
+ */
+export function readAdminPlusEnabled(
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<boolean | null> {
+  return backendFetch("/beta/admin/plus", { accessToken, signal, schema: AdminPlusResponse }).then(
+    (res): boolean => res.enabled,
+    (): null => null,
+  );
+}
 
 /**
  * Settings action handler for `intent=admin-plus`: toggles the caller's own manual Plus grant
@@ -16,14 +30,14 @@ export async function adminPlusAction(accessToken: string, form: FormData) {
     return data<AdminPlusActionData>({ intent: ADMIN_PLUS_INTENT, ok: false }, { status: 400 });
   }
   try {
-    const entitlements = await backendFetch("/beta/admin/plus", {
+    const adminPlus = await backendFetch("/beta/admin/plus", {
       accessToken,
       method: "POST",
       body: { enabled: raw === "true" },
       idempotencyKey: false,
-      schema: EntitlementsResponse,
+      schema: AdminPlusResponse,
     });
-    return data<AdminPlusActionData>({ intent: ADMIN_PLUS_INTENT, ok: true, entitlements });
+    return data<AdminPlusActionData>({ intent: ADMIN_PLUS_INTENT, ok: true, adminPlus });
   } catch (error) {
     if (!(error instanceof BackendError) || isTermsNotAccepted(error)) {
       throwRouteError(error);

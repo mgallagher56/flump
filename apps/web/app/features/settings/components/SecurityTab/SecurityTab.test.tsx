@@ -39,6 +39,7 @@ function SecurityTabWithPlan() {
 function NonAdminSecurityTabWithPlan() {
   return (
     <SecurityTab
+      adminPlusEnabled
       email="user@example.com"
       isBetaAdmin={false}
       plan={{ plus: false, until: null, source: null }}
@@ -46,15 +47,38 @@ function NonAdminSecurityTabWithPlan() {
   );
 }
 
-interface AdminToggleHarnessState {
+/** An admin Security tab whose switch state could not be read. */
+function AdminSecurityTabUnreadSwitch() {
+  return (
+    <SecurityTab
+      adminPlusEnabled={null}
+      email="admin@example.com"
+      isBetaAdmin
+      plan={{ plus: false, until: null, source: null }}
+    />
+  );
+}
+
+interface AdminLoaderData {
   plan: EntitlementsResponse;
+  adminPlusEnabled: boolean;
+}
+
+interface AdminToggleHarnessState extends AdminLoaderData {
   shouldFail: boolean;
 }
 
-/** An admin Security tab reading its plan from the route loader. */
+/** An admin Security tab reading its plan and switch state from the route loader. */
 function AdminSecurityTabFromLoader() {
-  const plan = useLoaderData<EntitlementsResponse>();
-  return <SecurityTab email="admin@example.com" isBetaAdmin plan={plan} />;
+  const { plan, adminPlusEnabled } = useLoaderData<AdminLoaderData>();
+  return (
+    <SecurityTab
+      adminPlusEnabled={adminPlusEnabled}
+      email="admin@example.com"
+      isBetaAdmin
+      plan={plan}
+    />
+  );
 }
 
 describe("<SecurityTab />", () => {
@@ -171,38 +195,74 @@ describe("<SecurityTab />", () => {
     expect(received).toEqual([{ intent: "portal" }]);
   });
 
-  it("hides the admin Plus switch for non-admins and when the plus area is off", async () => {
-    const StubNonAdmin = createRoutesStub([
-      {
-        path: "/",
-        Component: NonAdminSecurityTabWithPlan,
-      },
-    ]);
-    const { unmount } = render(<StubNonAdmin initialEntries={["/"]} />);
+  it("hides the admin Plus switch for non-admins, when its state was not read, and when the plus area is off", async () => {
+    const StubNonAdmin = createRoutesStub([{ path: "/", Component: NonAdminSecurityTabWithPlan }]);
+    const first = render(<StubNonAdmin initialEntries={["/"]} />);
     expect(await screen.findByRole("heading", { name: "Your plan" })).toBeDefined();
     expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
-    unmount();
+    first.unmount();
+
+    const StubUnread = createRoutesStub([{ path: "/", Component: AdminSecurityTabUnreadSwitch }]);
+    const second = render(<StubUnread initialEntries={["/"]} />);
+    expect(await screen.findByRole("heading", { name: "Your plan" })).toBeDefined();
+    expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
+    second.unmount();
 
     render(
       <MemoryRouter>
-        <SecurityTab email="admin@example.com" isBetaAdmin />
+        <SecurityTab adminPlusEnabled email="admin@example.com" isBetaAdmin />
       </MemoryRouter>,
     );
     expect(screen.queryByRole("heading", { name: "Your plan" })).toBeNull();
     expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
   });
 
+  it("shows the switch on from the manual grant even when a lifetime grant is the plan's source, and can turn it off", async () => {
+    const submitted: Array<Record<string, FormDataEntryValue>> = [];
+    const state: AdminToggleHarnessState = {
+      plan: { plus: true, until: null, source: "stripe" },
+      adminPlusEnabled: true,
+      shouldFail: false,
+    };
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        loader: () => ({ plan: state.plan, adminPlusEnabled: state.adminPlusEnabled }),
+        Component: AdminSecurityTabFromLoader,
+        action: async ({ request }) => {
+          const fields = Object.fromEntries(await request.formData());
+          submitted.push(fields);
+          state.adminPlusEnabled = fields.enabled === "true";
+          return {
+            intent: "admin-plus",
+            ok: true,
+            adminPlus: { enabled: state.adminPlusEnabled, entitlements: state.plan },
+          };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
+    const toggle = await screen.findByRole("switch", { name: ADMIN_PLUS_LABEL });
+    expect(toggle).toHaveProperty("checked", true);
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({ intent: "admin-plus", enabled: "false" });
+    await waitFor(() => expect(toggle).toHaveProperty("checked", false));
+  });
+
   it("lets a beta admin toggle manual Plus through the settings action, revalidates, and reports errors", async () => {
     const submitted: Array<Record<string, FormDataEntryValue>> = [];
     const state: AdminToggleHarnessState = {
       plan: { plus: false, until: null, source: null },
+      adminPlusEnabled: false,
       shouldFail: false,
     };
 
     const Stub = createRoutesStub([
       {
         path: "/",
-        loader: () => state.plan,
+        loader: () => ({ plan: state.plan, adminPlusEnabled: state.adminPlusEnabled }),
         Component: AdminSecurityTabFromLoader,
         action: async ({ request }) => {
           const fields = Object.fromEntries(await request.formData());
@@ -210,11 +270,15 @@ describe("<SecurityTab />", () => {
           if (state.shouldFail) {
             return { intent: "admin-plus", ok: false };
           }
-          const enabled = fields.enabled === "true";
-          state.plan = enabled
+          state.adminPlusEnabled = fields.enabled === "true";
+          state.plan = state.adminPlusEnabled
             ? { plus: true, until: null, source: "manual" }
             : { plus: false, until: null, source: null };
-          return { intent: "admin-plus", ok: true, entitlements: state.plan };
+          return {
+            intent: "admin-plus",
+            ok: true,
+            adminPlus: { enabled: state.adminPlusEnabled, entitlements: state.plan },
+          };
         },
       },
     ]);

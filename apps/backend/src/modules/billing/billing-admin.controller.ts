@@ -1,5 +1,5 @@
-import type { EntitlementsResponse, SetAdminPlusRequest } from "@flump/api-contract";
-import { Body, Controller, HttpCode, Inject, Post, Req, UseGuards } from "@nestjs/common";
+import type { AdminPlusResponse, SetAdminPlusRequest } from "@flump/api-contract";
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { BetaAdminGuard } from "../../beta/beta-admin.guard";
@@ -16,15 +16,21 @@ import { BillingAdminService } from "./billing-admin.service";
 export class BillingAdminController {
   constructor(
     @Inject(BillingAdminService)
-    private readonly billingAdmin: Pick<BillingAdminService, "setManualPlus">,
+    private readonly billingAdmin: Pick<BillingAdminService, "getManualPlus" | "setManualPlus">,
   ) {}
+
+  @Get()
+  @HttpCode(200)
+  getAdminPlus(@Req() req: Pick<AuthenticatedRequest, "user">): Promise<AdminPlusResponse> {
+    return this.billingAdmin.getManualPlus(req.user.id);
+  }
 
   @Post()
   @HttpCode(200)
   setAdminPlus(
     @Req() req: Pick<AuthenticatedRequest, "user">,
     @Body() body: SetAdminPlusRequest,
-  ): Promise<EntitlementsResponse> {
+  ): Promise<AdminPlusResponse> {
     return this.billingAdmin.setManualPlus(req.user.id, body.enabled);
   }
 }

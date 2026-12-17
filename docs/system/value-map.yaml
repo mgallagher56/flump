@@ -2878,7 +2878,7 @@ facts:
           note: "POST /v1/beta/admin/plus toggles a manual grant (source 'manual', plan 'manual', provider_ref 'admin:<userId>') for the beta-admin caller's own account, called from Settings route action (apps/web/app/routes/app.settings.tsx).",
         }
     verdict: holds
-    note: "Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows."
+    note: "Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS."
 
 figures:
   - id: net-worth

@@ -16,18 +16,43 @@ describe("BillingAdminController", () => {
     expect(
       Reflect.getMetadata(HTTP_CODE_METADATA, BillingAdminController.prototype.setAdminPlus),
     ).toBe(200);
+    expect(
+      Reflect.getMetadata(HTTP_CODE_METADATA, BillingAdminController.prototype.getAdminPlus),
+    ).toBe(200);
   });
 
   it("passes only the authenticated caller id and body.enabled to BillingAdminService", async () => {
     const callerId = `user_${randomBytes(6).toString("hex")}`;
-    const expected = { plus: true, until: null, source: "manual" as const };
+    const expected = {
+      enabled: true,
+      entitlements: { plus: true, until: null, source: "manual" as const },
+    };
     const setManualPlus = vi.fn(async () => expected);
-    const controller = new BillingAdminController({ setManualPlus });
+    const getManualPlus = vi.fn(async () => expected);
+    const controller = new BillingAdminController({ getManualPlus, setManualPlus });
 
     const result = await controller.setAdminPlus({ user: { id: callerId } }, { enabled: true });
 
     expect(setManualPlus).toHaveBeenCalledTimes(1);
     expect(setManualPlus).toHaveBeenCalledWith(callerId, true);
+    expect(getManualPlus).not.toHaveBeenCalled();
+    expect(result).toEqual(expected);
+  });
+
+  it("reads the switch for the authenticated caller only on GET", async () => {
+    const callerId = `user_${randomBytes(6).toString("hex")}`;
+    const expected = {
+      enabled: true,
+      entitlements: { plus: true, until: null, source: "stripe" as const },
+    };
+    const getManualPlus = vi.fn(async () => expected);
+    const setManualPlus = vi.fn(async () => expected);
+    const controller = new BillingAdminController({ getManualPlus, setManualPlus });
+
+    const result = await controller.getAdminPlus({ user: { id: callerId } });
+
+    expect(getManualPlus).toHaveBeenCalledWith(callerId);
+    expect(setManualPlus).not.toHaveBeenCalled();
     expect(result).toEqual(expected);
   });
 });
