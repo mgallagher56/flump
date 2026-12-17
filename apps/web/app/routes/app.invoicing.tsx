@@ -374,7 +374,9 @@ export default function InvoicingRoute(): ReactElement {
         onVoidInvoice={(id, ifMatch) => submitAction("void-invoice", { id, ifMatch })}
         onRestoreInvoice={(id, ifMatch) => submitAction("restore-invoice", { id, ifMatch })}
         onSyncInvoiceToTax={(id, ifMatch) => submitAction("sync-invoice-to-tax", { id, ifMatch })}
-        onUpdateSettings={(payload, ifMatch) => submitAction("update-settings", { payload, ifMatch })}
+        onUpdateSettings={(payload, ifMatch) =>
+          submitAction("update-settings", { payload, ifMatch })
+        }
       />
     </>
   );
