@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { fetchOpenAreas, writeOpenAreas } from "./openAreas";
+import type { Retry } from "./openAreas";
 
 /** A fetch that records the URL it was asked for and answers `body` with `status`. */
 function answering(body: unknown, status = 200) {
@@ -18,6 +19,20 @@ function answering(body: unknown, status = 200) {
 const unreachable = async (): Promise<Response> => {
   throw new TypeError("fetch failed");
 };
+
+/** Retries without waiting, and records the waits. */
+function retrying(attempts: number) {
+  const waits: Array<number> = [];
+  const retry: Retry = {
+    attempts,
+    intervalMs: 10,
+    sleep: async (ms) => {
+      waits.push(ms);
+    },
+  };
+  return { waits, retry };
+}
+const once = retrying(1).retry;
 
 const tempFile = () =>
   path.join(fs.mkdtempSync(path.join(os.tmpdir(), "open-areas-")), "dist", "open-areas.json");
@@ -44,8 +59,53 @@ describe("fetchOpenAreas", () => {
 
   it("fails the build when the list cannot be read, rather than guessing", async () => {
     const env = { FLUMP_API_URL: "https://api.flump.test" };
-    await expect(fetchOpenAreas(env, answering({}, 503).fetchImpl)).rejects.toThrow("HTTP 503");
-    await expect(fetchOpenAreas(env, unreachable)).rejects.toThrow("fetch failed");
+    await expect(fetchOpenAreas(env, answering({}, 503).fetchImpl, once)).rejects.toThrow(
+      "HTTP 503",
+    );
+    await expect(fetchOpenAreas(env, unreachable, once)).rejects.toThrow("fetch failed");
+  });
+
+  it("waits for a backend that is not serving the route yet, then reads the list", async () => {
+    const env = { FLUMP_API_URL: "https://api.flump.test" };
+    const answers = [
+      () => Response.json({}, { status: 404 }),
+      () => Response.json({}, { status: 502 }),
+      () => {
+        throw new TypeError("fetch failed");
+      },
+      () => Response.json({ features: ["pay"] }),
+    ];
+    const fetchImpl = async () => {
+      const next = answers.shift();
+      if (!next) {
+        throw new Error("asked more times than answered");
+      }
+      return next();
+    };
+    const { waits, retry } = retrying(5);
+    await expect(fetchOpenAreas(env, fetchImpl, retry)).resolves.toEqual(["pay"]);
+    expect(waits).toEqual([10, 10, 10]);
+  });
+
+  it("still fails loudly with the last answer when the route never appears", async () => {
+    const env = { FLUMP_API_URL: "https://api.flump.test" };
+    const { waits, retry } = retrying(3);
+    await expect(fetchOpenAreas(env, answering({}, 404).fetchImpl, retry)).rejects.toThrow(
+      "HTTP 404",
+    );
+    expect(waits).toHaveLength(2);
+  });
+
+  it("does not retry an answer a wait cannot fix", async () => {
+    const env = { FLUMP_API_URL: "https://api.flump.test" };
+    const { waits, retry } = retrying(5);
+    await expect(fetchOpenAreas(env, answering({}, 401).fetchImpl, retry)).rejects.toThrow(
+      "HTTP 401",
+    );
+    await expect(fetchOpenAreas(env, answering(null).fetchImpl, retry)).rejects.toThrow(
+      "not a list of area keys",
+    );
+    expect(waits).toEqual([]);
   });
 
   it("leaves out a key this build does not know, and keeps the rest", async () => {
@@ -78,7 +138,7 @@ describe("writeOpenAreas", () => {
   it("leaves no file when the read fails", async () => {
     const file = tempFile();
     await expect(
-      writeOpenAreas({ FLUMP_API_URL: "https://api.flump.test" }, unreachable, file),
+      writeOpenAreas({ FLUMP_API_URL: "https://api.flump.test" }, unreachable, file, once),
     ).rejects.toThrow();
     expect(fs.existsSync(file)).toBe(false);
   });
