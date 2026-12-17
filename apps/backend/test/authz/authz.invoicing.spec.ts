@@ -149,6 +149,12 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
         body: () => ({}),
       },
       {
+        key: "POST /invoices/:id/restore-draft",
+        method: "post",
+        path: () => `/invoices/${invoiceId}/restore-draft`,
+        body: () => ({}),
+      },
+      {
         key: "POST /invoices/:id/sync-to-tax",
         method: "post",
         path: () => `/invoices/${invoiceId}/sync-to-tax`,
@@ -226,7 +232,7 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
     ran("DELETE /work-logs/:id");
   });
 
-  it("invoices CRUD and transitions: B cannot read, link A's work logs, edit, delete, issue, mark-paid or void A's invoice", async () => {
+  it("invoices CRUD and transitions: B cannot read, link A's work logs, edit, delete, issue, mark-paid, void or restore A's invoice", async () => {
     const listB = await h.call("get", "/invoices", h.tokens.b);
     expect(listB.status).toBe(200);
     expect(listB.body.invoices).toEqual([]);
@@ -253,6 +259,7 @@ describe.skipIf(dbMode === "skip")("authz: invoicing controller (real Postgres)"
       ["POST /invoices/:id/issue", "post", "/issue", {}],
       ["POST /invoices/:id/mark-paid", "post", "/mark-paid", { paidDate: "2026-11-20" }],
       ["POST /invoices/:id/void", "post", "/void", {}],
+      ["POST /invoices/:id/restore-draft", "post", "/restore-draft", {}],
       ["POST /invoices/:id/sync-to-tax", "post", "/sync-to-tax", {}],
     ] as const) {
       const asB = await h.call(method, `/invoices/${invoiceId}${sub}`, h.tokens.b, body);
