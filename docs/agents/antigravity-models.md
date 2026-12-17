@@ -38,15 +38,16 @@ One third-party index puts Neon ahead of Carbon and Hydrogen for coding agents (
 
 **Owner decision, 17 December 2026:** Claude plans and orchestrates; Antigravity executes plans on `Gemini 4 Neon`, and `Orchestrator (Neon)` stays for large multi-slice tasks. Reviews are done in Claude, never in Antigravity.
 
-| Work                                                                                 | Model                                                            | Why                                                                                    |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Default for coding tasks                                                             | `Orchestrator (Neon)`                                            | Google's recommended default; the planner checks the executor's work before it reports |
-| Small mechanical tasks: renames, boilerplate, tests for well-defined functions, docs | `Gemini 4 Hydrogen (Medium)`                                     | Cheapest on quota; no planning step needed                                             |
-| A task that failed once on the default, or needs depth at every step                 | `Gemini 4 Neon (High)`                                           | One strong model throughout                                                            |
-| A task still stuck after that                                                        | `Gemini 4 Carbon (High)`, once, then it returns to a Claude lane | Google's stated escalation; no third attempt                                           |
-| Never                                                                                | Argon, 3.8 Flash, GPT-OSS 120B                                   | Removed from 30 November 2026                                                          |
-| Never                                                                                | Claude models inside `agy`                                       | See below                                                                              |
-| Never by default                                                                     | Any `XHigh` level                                                | Quota cost with no evidence yet that it pays                                           |
+| Work                                                                                 | Model                                                            | Why                                                              |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Default for coding tasks (owner, 17 December 2026)                                   | `Gemini 4 Neon`                                                  | Executes plans Claude makes; Claude reviews the result           |
+| Large multi-slice tasks in one brief                                                 | `Orchestrator (Neon)`                                            | Plans, splits and checks its own slices (section 4, large tasks) |
+| Small mechanical tasks: renames, boilerplate, tests for well-defined functions, docs | `Gemini 4 Hydrogen (Medium)`                                     | Cheapest on quota; no planning step needed                       |
+| A task that failed once on the default, or needs depth at every step                 | `Gemini 4 Neon (High)`                                           | One strong model throughout                                      |
+| A task still stuck after that                                                        | `Gemini 4 Carbon (High)`, once, then it returns to a Claude lane | Google's stated escalation; no third attempt                     |
+| Never                                                                                | Argon, 3.8 Flash, GPT-OSS 120B                                   | Removed from 30 November 2026                                    |
+| Never                                                                                | Claude models inside `agy`                                       | See below                                                        |
+| Never by default                                                                     | Any `XHigh` level                                                | Quota cost with no evidence yet that it pays                     |
 
 **Why not the Claude models inside Antigravity.** The point of adding Antigravity is a second model family. Our reviewers are Claude models. Code written by Gemini and reviewed by Claude gets a genuinely independent second look; code written by Claude inside `agy` does not, and Claude already runs here under our own guardrails.
 

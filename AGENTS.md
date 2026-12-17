@@ -60,7 +60,7 @@ When spawning any subagent (Agent/Task tool, workflows, parallel agents, `start_
 
 Never use `opus` or `fable` for anything outside the jobs above. When in doubt between two tiers, use the cheaper one, with two exceptions: `haiku` vs `sonnet` (use `sonnet`), and the work named above as staying on `opus` (all code review; money and tax maths, auth and security, privacy and data handling, migrations), which is never downgraded.
 
-A per-spawn `model` always overrides an agent file's pinned default, and every workflow `agent()` call passes `model`. `.claude/hooks/require-model.sh` refuses an Agent, Task or `start_session` call with no model (forks and calls where model does not apply pass). The agent files, their pinned defaults, the three spawns that differ from them and the workflow rules are in [`docs/agents/subagent-models.md`](./docs/agents/subagent-models.md). Work given to opencode follows the same tiers and the same laws; how to run it is in [`docs/agents/opencode.md`](./docs/agents/opencode.md).
+A per-spawn `model` always overrides an agent file's pinned default, and every workflow `agent()` call passes `model`. `.claude/hooks/require-model.sh` refuses an Agent, Task or `start_session` call with no model (forks and calls where model does not apply pass). The agent files, their pinned defaults, the three spawns that differ from them and the workflow rules are in [`docs/agents/subagent-models.md`](./docs/agents/subagent-models.md). Owner exception, 17 December 2026: opencode's default coding model is `sonnet`, and Antigravity's is `Gemini 4 Neon`, executing plans that Claude makes and orchestrates; the lanes this section keeps on `opus` (money and tax, auth and security, privacy, migrations) and all review still apply. How to run opencode is in [`docs/agents/opencode.md`](./docs/agents/opencode.md).
 
 ## 7. RTK TOKEN-SAVING LAW (RUST TOKEN KILLER)
 
@@ -104,7 +104,7 @@ Detail: [`docs/agents/laws-detail.md`](./docs/agents/laws-detail.md).
 
 ## 12. INDEPENDENT REVIEW LAW
 
-No pull request merges without a review by a different agent from the one that wrote it: a separate session or a fresh review subagent that wrote none of the change. This applies to every agent working in the repo, including non-Claude agents. The PR description names who reviewed it and what they could not verify. Release PRs (`chore(main): release`) are merged by the owner and are exempt.
+No pull request merges without a review by a different agent from the one that wrote it: a separate session or a fresh review subagent that wrote none of the change. Owner, 17 December 2026: the reviewer is always a Claude agent, never opencode or Antigravity. This applies to every agent working in the repo, including non-Claude agents. The PR description names who reviewed it and what they could not verify. Release PRs (`chore(main): release`) are merged by the owner and are exempt.
 
 ## 13. OPEN DECISIONS LAW
 
