@@ -85,7 +85,7 @@ export function listPaddingTop(spacing: Theme["spacing"]): number {
 }
 
 /** The scroll list's top fade (`ListEndFade`, top edge): solid at its top, clear at its foot. */
-export function listTopFadeHeight(spacing: Theme["spacing"]): number {
+function listTopFadeHeight(spacing: Theme["spacing"]): number {
   return spacing["6"];
 }
 
