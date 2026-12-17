@@ -123,11 +123,7 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
   }
   // Read loosely, as S6 reads the home estimate: the profile pick keeps fields it does not name,
   // and an older backend without partner mode leaves it off, web's default.
-  const landlordOn = offersBuyToLet(
-    typeof profile.data === "object" && profile.data !== null && "enabledPages" in profile.data
-      ? (profile.data.enabledPages as ReadonlyArray<string> | null | undefined)
-      : undefined,
-  );
+  const landlordOn = offersBuyToLet(profile.data?.enabledPages);
   const partnerMode =
     typeof profile.data === "object" &&
     profile.data !== null &&

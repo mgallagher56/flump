@@ -15,6 +15,15 @@ import type { AccountFormScreenProps } from "./AccountForm";
 
 type Open = AccountFormScreenProps["open"];
 
+/** A backend whose profile has these pages switched on. */
+function withPages(enabledPages: Array<string>) {
+  return fakeApi(
+    routes(household(), {
+      "GET /user-profile": () => ({ ...household().profile, enabledPages }),
+    }),
+  );
+}
+
 async function form(api: ReturnType<typeof fakeApi>, open: Open, offline = false) {
   const props = {
     onSaved: jest.fn(),
@@ -334,13 +343,6 @@ describe("AccountForm: add", () => {
       property: { name: "Flat 2" },
     });
   });
-
-  const withPages = (enabledPages: Array<string>) =>
-    fakeApi(
-      routes(household(), {
-        "GET /user-profile": (): object => ({ ...household().profile, enabledPages }),
-      }),
-    );
 
   it("offers no rental kind for a new property while the landlord switch is off", async () => {
     await form(withPages(["accounts", "mortgage"]), { kind: "add", type: "Property" });
