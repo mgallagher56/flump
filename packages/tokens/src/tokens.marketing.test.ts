@@ -146,12 +146,18 @@ function hue([r, g, b]: Rgb): number {
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return (h * 60 + 360) % 360;
 }
+const DOCUMENT_ONLY = new Set([
+  "{colors.paper.white}",
+  "{colors.slate.900}",
+  "{colors.slate.600}",
+  "{colors.slate.200}",
+]);
 const RESOLVED: Record<string, string> = {
   "{colors.mint.950}": "#f8fcfa",
   "{colors.mint.250}": "#c8dcd5",
   "{colors.dark.surface}": "#1d2128",
   "{colors.dark.border}": "#303740",
-  // The printed document's paper and slate ink and rules (material.document.*).
+  // The printed document's paper and slate ink and rules: allowed in material.document.* only.
   "{colors.paper.white}": "#ffffff",
   "{colors.slate.900}": "#0f172a",
   "{colors.slate.600}": "#475569",
@@ -187,12 +193,15 @@ describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () =
     );
   });
 
-  it("references only neutral mint and Midnight tokens, never an orb, tint, chart or accent", () => {
+  it("references only neutral mint and Midnight tokens (and, for the printed document only, paper white and slate), never an orb, tint, chart or accent", () => {
     for (const [key, v] of material) {
       for (const raw of [v.base, v._dark]) {
         expect(raw, key).not.toMatch(/orb|tint|chart|accent|purple|pink|series/);
         if (raw.startsWith("{")) {
           expect(Object.keys(RESOLVED), key).toContain(raw);
+          if (DOCUMENT_ONLY.has(raw)) {
+            expect(key.startsWith("material.document."), `${key} uses ${raw}`).toBe(true);
+          }
         }
       }
     }
