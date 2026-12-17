@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { isFeatureKey } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 
@@ -25,7 +26,7 @@ export type Retry = {
 const DEFAULT_RETRY: Retry = {
   attempts: 30,
   intervalMs: 10_000,
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep,
 };
 
 /** The backend is not serving the route yet: worth another try. A 4xx other than 404 is not. */
