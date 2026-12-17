@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { backendCall } from "../../support/backend";
 import { linkSpecHeaders } from "../../support/client-address";
+import { waitForHydration } from "../../support/page";
 import {
   applyPersona,
   existingUserSwitches,
@@ -292,6 +293,7 @@ test("L21 a buy-to-let mortgage's estimated interest is added as a record linked
     await backendCall(`/accounts/${mortgage.id}`, "PATCH", { accountSubtype: "btl_mortgage" });
 
     await page.goto("/app/self-assessment");
+    await waitForHydration(page);
     const card = page.getByTestId(`calculated-figure-${mortgage.id}`);
     await expect(card).toContainText(
       /Estimated mortgage interest for \d{4}\/\d{2}: £[\d,]+\.\d{2}/,
