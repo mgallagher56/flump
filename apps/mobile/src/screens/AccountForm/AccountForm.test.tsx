@@ -335,6 +335,26 @@ describe("AccountForm: add", () => {
     });
   });
 
+  const withPages = (enabledPages: Array<string>) =>
+    fakeApi(
+      routes(household(), {
+        "GET /user-profile": (): object => ({ ...household().profile, enabledPages }),
+      }),
+    );
+
+  it("offers no rental kind for a new property while the landlord switch is off", async () => {
+    await form(withPages(["accounts", "mortgage"]), { kind: "add", type: "Property" });
+    await press("home-form-kind");
+    expect(shown("home-form-kind-option-home")).toBe(true);
+    expect(shown("home-form-kind-option-rental")).toBe(false);
+  });
+
+  it("offers the rental kind for a new property while the landlord switch is on", async () => {
+    await form(withPages(["accounts", "mortgage", "landlord"]), { kind: "add", type: "Property" });
+    await press("home-form-kind");
+    expect(shown("home-form-kind-option-rental")).toBe(true);
+  });
+
   it("Home or property with the mortgage switch off adds the property alone", async () => {
     const api = fakeApi(routes(household(), { "POST /accounts": created }));
     await form(api, { kind: "add" });

@@ -55,6 +55,7 @@ import { useAccountForm } from "../../features/accounts/useAccountForm";
 import type { AccountForm as Form } from "../../features/accounts/useAccountForm";
 import { useHomeForm } from "../../features/accounts/useHomeForm";
 import type { HomeForm, HomeFormMode } from "../../features/accounts/useHomeForm";
+import { kindOptionsFor, offersBuyToLet } from "../../navigation/buyToLetOffers";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./AccountForm.styles";
 
@@ -122,6 +123,11 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
   }
   // Read loosely, as S6 reads the home estimate: the profile pick keeps fields it does not name,
   // and an older backend without partner mode leaves it off, web's default.
+  const landlordOn = offersBuyToLet(
+    typeof profile.data === "object" && profile.data !== null && "enabledPages" in profile.data
+      ? (profile.data.enabledPages as ReadonlyArray<string> | null | undefined)
+      : undefined,
+  );
   const partnerMode =
     typeof profile.data === "object" &&
     profile.data !== null &&
@@ -161,6 +167,7 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
         mode={{ kind: "edit", account }}
         accounts={list}
         partnerMode={partnerMode}
+        offersBuyToLet={landlordOn}
       />
     );
   }
@@ -170,6 +177,7 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
       mode={{ kind: "add", estimate: open.estimate, type: open.type, subtype: open.subtype }}
       accounts={list}
       partnerMode={partnerMode}
+      offersBuyToLet={landlordOn}
     />
   );
 }
@@ -201,6 +209,8 @@ interface AccountFormProps {
   mode: AccountFormMode;
   accounts: ReadonlyArray<FormAccount>;
   partnerMode: boolean;
+  /** The landlord switch is on: new rows are offered buy to let kinds (a saved row keeps its own). */
+  offersBuyToLet?: boolean;
   onSaved: (notice?: string) => void;
   onDeleted: () => void;
   onCancel: () => void;
@@ -277,6 +287,7 @@ function TypedAccountForm({
   mode,
   accounts,
   partnerMode,
+  offersBuyToLet: landlordOn = false,
   onSaved,
   onDeleted,
   onCancel,
@@ -311,7 +322,7 @@ function TypedAccountForm({
           // useAccountForm reads it out on both platforms.
           <InlineAlert message={form.alert} announce={false} testID="account-form-alert" />
         ) : null}
-        <Fields form={form} onChooseHome={onChooseHome} />
+        <Fields form={form} landlordOn={landlordOn} onChooseHome={onChooseHome} />
         <Button
           label={form.editing ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}
           pending={form.busy === "saving"}
@@ -369,13 +380,24 @@ function Note({ children, testID }: { children: string; testID?: string }) {
   );
 }
 
-function Fields({ form, onChooseHome }: { form: Form; onChooseHome?: (name: string) => void }) {
+function Fields({
+  form,
+  landlordOn,
+  onChooseHome,
+}: {
+  form: Form;
+  landlordOn: boolean;
+  onChooseHome?: (name: string) => void;
+}) {
   const { form: values, fieldSet, errors, links } = form;
   const editable = form.busy === null;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const kindOptions = fieldSet.kind
-    ? [{ value: "", label: ACCOUNT_FORM.notSet }, ...fieldSet.kind.options]
+    ? [
+        { value: "", label: ACCOUNT_FORM.notSet },
+        ...kindOptionsFor(fieldSet.kind.options, landlordOn, values.accountSubtype),
+      ]
     : [];
   const balanceLabel = form.owed ? ACCOUNT_FORM.owed : ACCOUNT_FORM.balance;
   // Web's titled sections, from the engine so both read the same; an empty one is not listed.
@@ -718,6 +740,7 @@ function HomeAccountForm({
   homeMode,
   accounts,
   partnerMode,
+  offersBuyToLet: landlordOn = false,
   onSaved,
   onDeleted,
   onCancel,
@@ -763,6 +786,7 @@ function HomeAccountForm({
         ) : null}
         <HomeFields
           form={form}
+          landlordOn={landlordOn}
           onChooseType={form.editing ? undefined : onChooseType}
           onDeleteMortgage={
             form.editing && form.savedMortgage ? () => setConfirming("mortgage") : undefined
@@ -821,10 +845,12 @@ const numberOrNull = (text: string): number | null => (text === "" ? null : Numb
 
 function HomeFields({
   form,
+  landlordOn,
   onChooseType,
   onDeleteMortgage,
 }: {
   form: HomeForm;
+  landlordOn: boolean;
   onChooseType?: (type: string, name: string) => void;
   onDeleteMortgage?: () => void;
 }) {
@@ -938,8 +964,11 @@ function HomeFields({
             label={C.kind}
             options={
               values.kind === ""
-                ? [{ value: "", label: ACCOUNT_FORM.notSet }, ...KIND_OPTIONS]
-                : KIND_OPTIONS
+                ? [
+                    { value: "", label: ACCOUNT_FORM.notSet },
+                    ...kindOptionsFor(KIND_OPTIONS, landlordOn, values.kind),
+                  ]
+                : kindOptionsFor(KIND_OPTIONS, landlordOn, values.kind)
             }
             value={values.kind}
             onChange={(v) => form.patch({ kind: v })}
