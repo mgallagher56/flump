@@ -3,6 +3,7 @@ import { AUTH_STATE } from "../../support/auth";
 import { backendCall } from "../../support/backend";
 import { linkSpecHeaders } from "../../support/client-address";
 import { accountsPageRow, listAccounts, monthLabel, pageApi } from "../../support/links-api";
+import { waitForHydration } from "../../support/page";
 import { applyPersona, monthKey, seedNow } from "../../support/personas";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
@@ -39,6 +40,7 @@ test("L68 correcting the latest recorded month also corrects today's balance", a
 
     // History shows the corrected figure for last month, in the change by account table.
     await page.goto("/app/accounts/history");
+    await waitForHydration(page);
     await page.getByRole("button", { name: "Show changes by account" }).click();
     const changes = page.getByTestId("snapshot-change-accounts");
     await expect(changes.locator("caption")).toContainText(

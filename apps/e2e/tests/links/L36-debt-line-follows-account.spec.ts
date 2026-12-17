@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
+import { waitForHydration } from "../../support/page";
 import { applyPersona } from "../../support/personas";
 import { accountNamed, api, entryNamed, kpiCard } from "./budget-links.helpers";
 
@@ -20,6 +21,7 @@ test("L36 a linked debt line follows the loan's monthly payment", async ({ page 
   try {
     // "Car loan payment" £265 in Bills matches the loan's £265: one tap links it and moves it to Debt.
     await page.goto("/app/budget");
+    await waitForHydration(page);
     const note = page.getByRole("note", { name: "About Car loan payment" });
     await expect(note).toContainText("£265 a month on Car loan");
     await note.getByRole("button", { name: "Link to Car loan" }).click();

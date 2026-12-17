@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
+import { waitForHydration } from "../../support/page";
 import { applyPersona } from "../../support/personas";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
@@ -64,6 +65,7 @@ test("L67 a rate-only edit of a joint savings account keeps its balance", async 
     await api(page, `/accounts/${easy.id}`, "PATCH", { ownership: "joint", sharePercent: 40 });
 
     await page.goto("/app/savings");
+    await waitForHydration(page);
     const row = page.locator("[data-list-row]").filter({ hasText: "Easy access savings" });
     await expect(row).toContainText(share);
 

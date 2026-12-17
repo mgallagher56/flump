@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
+import { waitForHydration } from "../../support/page";
 import { applyPersona } from "../../support/personas";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
@@ -13,6 +14,7 @@ test("L58 Retirement lists the saved budget lines under From budget lines", asyn
   await applyPersona(page, "homeowner");
 
   await page.goto("/app/retirement");
+  await waitForHydration(page);
   const details = page.locator("#retirement-plan-details");
   await details.getByRole("button", { name: "From budget lines" }).click();
   await expect(details.getByText("No spending lines other than housing saved yet.")).toHaveCount(0);
