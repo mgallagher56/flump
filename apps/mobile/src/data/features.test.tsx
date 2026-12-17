@@ -44,11 +44,23 @@ describe("useFeaturesRead", () => {
   beforeEach(() => jest.useRealTimers());
 
   it("waits for the first read, then follows the list", async () => {
-    const { wrapper } = setUp({ "GET /features": () => ({ features: ["pay"] }) });
+    // The read is held open so the waiting state can be seen: an answer that resolves at once can
+    // land inside the awaited render, as it did on CI.
+    let release = noop;
+    const { api, wrapper } = setUp({
+      "GET /features": () =>
+        new Promise((resolve) => {
+          release = () => resolve({ features: ["pay"] });
+        }),
+    });
     const { result } = await renderHook(() => useFeaturesRead(), { wrapper });
+    await waitFor(() => expect(featureReads(api)).toBe(1));
     expect(result.current.waiting).toBe(true);
+    expect(result.current.features).toBeNull();
+    await act(async () => release());
     await waitFor(() => expect(result.current.waiting).toBe(false));
     expect(result.current.features).toEqual(["pay"]);
+    expect(featureReads(api)).toBe(1);
   });
 
   it("stops waiting for good once a read has failed, also while a later read is on its way", async () => {
