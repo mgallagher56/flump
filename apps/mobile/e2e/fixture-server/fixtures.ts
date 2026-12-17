@@ -11,6 +11,7 @@ import {
   ClientPolicyResponse,
   RetirementPlanResponse,
   SnapshotCheckInsResponse,
+  StoredAccountType,
   UpsertSnapshotResponse,
   UserProfileResponse as UserProfileSchema,
 } from "@flump/api-contract";
@@ -26,6 +27,7 @@ import {
   buildCheckInSteps,
   compareCheckInMonths,
   getUkCalendarDate,
+  SAMPLE_HOUSEHOLDS,
 } from "@flump/finance-engine";
 import type { CheckInStep } from "@flump/finance-engine";
 
@@ -191,6 +193,8 @@ export interface PersonaAccount {
   sharePercent?: number;
   /** Months from now to the end of the fixed rate; the date is that month's last day. */
   fixedRateEndsInMonths?: number;
+  /** The fixed rate's end as a date, for a household whose date does not move with the clock. */
+  fixedRateEndDate?: string;
 }
 
 /** personas.ts `HISTORY_MONTHS`: months of history written before the current month. */
@@ -547,6 +551,98 @@ export const HOMEOWNER_FACTS = {
   isSalarySacrifice: false,
 } as const satisfies Partial<UserProfileResponse>;
 
+/*
+ * The marketing site's "Paying a mortgage" sample household (`SAMPLE_HOUSEHOLDS.homeowner` in
+ * finance-engine, owner, 16 December 2026): GBP 35,000 a year, GBP 40,000 net worth. Read from the
+ * package, never copied, so the app's store screenshots and the site show the same household.
+ * The sample is one month; the six months of history before it (as the personas have) move each
+ * account by what a month does to it: savings by the budget's saving, the pension by the
+ * contributions, a debt by its payment less a month's interest, the home not at all.
+ */
+const SAMPLE_HOMEOWNER = SAMPLE_HOUSEHOLDS.homeowner;
+/** Rounded to pence (`round2` below is declared after these module-level values are built). */
+const toPence = (n: number) => Math.round(n * 100) / 100;
+const sampleBudgetRow = (category: string) =>
+  SAMPLE_HOMEOWNER.fixture.budget.find((row) => row.category === category)?.amount ?? 0;
+
+/** What a month does to one of the sample's accounts (see above). */
+function sampleMonthlyChange(account: {
+  type: string;
+  balance: number;
+  interestRate?: number | null;
+  monthlyContribution?: number | null;
+}): number {
+  const { profile } = SAMPLE_HOMEOWNER.fixture;
+  const repaid = (payment: number) =>
+    toPence(payment - (account.balance * (account.interestRate ?? 0)) / 100 / 12);
+  switch (account.type) {
+    case "Saving":
+      return sampleBudgetRow("savings");
+    case "Pension":
+      return toPence(
+        ((profile.annualSalary ?? 0) *
+          ((profile.pensionPercent ?? 0) + (SAMPLE_HOMEOWNER.pensionEmployerPercent ?? 0))) /
+          100 /
+          12,
+      );
+    case "Mortgage":
+      return -repaid(profile.monthlyHousingCost ?? 0);
+    case "Credit Card":
+    case "Loan":
+      return -repaid(account.monthlyContribution ?? 0);
+    default:
+      return 0;
+  }
+}
+
+/** The sample homeowner's accounts, as a persona's (a debt's balance given positive). */
+const SAMPLE_HOMEOWNER_ACCOUNTS: ReadonlyArray<PersonaAccount> =
+  SAMPLE_HOMEOWNER.fixture.accounts.map((account) => {
+    const { name, type } = account;
+    if (!name || !type) {
+      throw new Error("A sample account has no name or type");
+    }
+    const balance = Math.abs(Number(account.balance));
+    const interestRate = account.interestRate == null ? undefined : Number(account.interestRate);
+    const monthlyContribution =
+      account.monthlyContribution == null ? undefined : Number(account.monthlyContribution);
+    return {
+      name,
+      type: StoredAccountType.parse(type),
+      balance,
+      monthlyChange: sampleMonthlyChange({ type, balance, interestRate, monthlyContribution }),
+      interestRate,
+      monthlyContribution,
+      fixedRateEndDate: account.fixedRateEndDate ?? undefined,
+    };
+  });
+
+/** The sample homeowner's budget rows. */
+export const SAMPLE_HOMEOWNER_BUDGET: ReadonlyArray<PersonaBudgetRow> =
+  SAMPLE_HOMEOWNER.fixture.budget.map((row) => ({
+    name: row.name,
+    category: row.category,
+    amount: row.amount,
+    isIncome: row.isIncome,
+    isEssential: row.isEssential,
+  }));
+
+/** The sample homeowner's profile answers, as `RENTER_FACTS`. */
+export const SAMPLE_HOMEOWNER_FACTS = {
+  employmentType: SAMPLE_HOMEOWNER.fixture.profile.employmentType,
+  annualSalary: SAMPLE_HOMEOWNER.fixture.profile.annualSalary,
+  monthlyTakeHome: sampleBudgetRow("income"),
+  taxRegion: SAMPLE_HOMEOWNER.fixture.profile.taxRegion,
+  studentLoanPlans: UserProfileSchema.shape.studentLoanPlans.parse(
+    SAMPLE_HOMEOWNER.fixture.profile.studentLoanPlans,
+  ),
+  housingStatus: SAMPLE_HOMEOWNER.fixture.profile.housingStatus,
+  monthlyHousingCost: SAMPLE_HOMEOWNER.fixture.profile.monthlyHousingCost,
+  pensionPercent: SAMPLE_HOMEOWNER.fixture.profile.pensionPercent,
+  pensionEmployerPercent: SAMPLE_HOMEOWNER.pensionEmployerPercent,
+  isSalarySacrifice: SAMPLE_HOMEOWNER.fixture.profile.isSalarySacrifice,
+} satisfies Partial<UserProfileResponse>;
+
 /** personas.ts `EVERYTHING.profile`'s answers, as `RENTER_FACTS`. */
 export const EVERYTHING_FACTS = {
   employmentType: "employed",
@@ -632,9 +728,11 @@ function buildPersonaStore(
       creditLimit: null,
       promoZeroPercentUntil: null,
       termMonths: seed.termMonths ?? null,
-      fixedRateEndDate: seed.fixedRateEndsInMonths
-        ? lastDayOfMonth(addCheckInMonths(current, seed.fixedRateEndsInMonths))
-        : null,
+      fixedRateEndDate:
+        seed.fixedRateEndDate ??
+        (seed.fixedRateEndsInMonths
+          ? lastDayOfMonth(addCheckInMonths(current, seed.fixedRateEndsInMonths))
+          : null),
       isCurrent: true,
       currency: "GBP",
       studentLoanPlan: seed.studentLoanPlan ?? null,
@@ -684,6 +782,7 @@ export type CheckInStoreKind =
   | "ok"
   | "empty"
   | "owner"
+  | "sample-homeowner"
   | "everything"
   | "renter"
   | "pension-only"
@@ -861,6 +960,9 @@ export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreK
   }
   if (kind === "owner") {
     return buildPersonaStore(userId, now, HOMEOWNER_ACCOUNTS);
+  }
+  if (kind === "sample-homeowner") {
+    return buildPersonaStore(userId, now, SAMPLE_HOMEOWNER_ACCOUNTS);
   }
   if (kind === "everything") {
     return buildPersonaStore(userId, now, EVERYTHING_ACCOUNTS);

@@ -84,6 +84,10 @@
  *                                           everything: personas.ts's EVERYTHING household;
  *                                           malformed: the ok data with one account's balance
  *                                           missing from GET /accounts (out of step)
+ *            | sample-homeowner            the marketing site's "Paying a mortgage" sample
+ *                                           (finance-engine SAMPLE_HOUSEHOLDS.homeowner: £35,000
+ *                                           salary, £40,000 net worth) with six recorded months,
+ *                                           for store screenshots and the site's phone capture
  *            | self-employed               self-employed in England with Self Assessment off and
  *                                           two records, £24,000 in 2026/27 (S13); invoicing
  *                                           settings saved with a £60 default rate, and no work
@@ -166,6 +170,8 @@ import {
   HOMEOWNER_BIRTH_YEAR,
   HOMEOWNER_BUDGET,
   HOMEOWNER_FACTS,
+  SAMPLE_HOMEOWNER_BUDGET,
+  SAMPLE_HOMEOWNER_FACTS,
   londonMonth,
   malformedAccounts,
   OWNER_RETIREMENT_PLAN,
@@ -248,6 +254,7 @@ const DATA_SCENARIOS = [
   "unavailable",
   "empty",
   "owner",
+  "sample-homeowner",
   "everything",
   "renter",
   "malformed",
@@ -328,6 +335,11 @@ const HOUSEHOLDS: Record<
     budget: HOMEOWNER_BUDGET,
     facts: { ...HOMEOWNER_FACTS, birthYear: HOMEOWNER_BIRTH_YEAR },
     retirementPlan: OWNER_RETIREMENT_PLAN,
+  },
+  "sample-homeowner": {
+    store: "sample-homeowner",
+    budget: SAMPLE_HOMEOWNER_BUDGET,
+    facts: SAMPLE_HOMEOWNER_FACTS,
   },
   everything: { store: "everything", budget: EVERYTHING_BUDGET, facts: EVERYTHING_FACTS },
   renter: {
@@ -587,6 +599,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     ok: buildCheckInStore(userId, new Date(now()), "ok"),
     empty: buildCheckInStore(userId, new Date(now()), "empty"),
     owner: buildCheckInStore(userId, new Date(now()), "owner"),
+    "sample-homeowner": buildCheckInStore(userId, new Date(now()), "sample-homeowner"),
     everything: buildCheckInStore(userId, new Date(now()), "everything"),
     renter: buildCheckInStore(userId, new Date(now()), "renter"),
     "pension-only": buildCheckInStore(userId, new Date(now()), "pension-only"),

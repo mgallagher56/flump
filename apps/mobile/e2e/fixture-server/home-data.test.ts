@@ -18,6 +18,7 @@ import {
   SnapshotCheckInsResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
+import { SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import {
   selectAccountBalance,
   selectAccountGroups,
@@ -107,7 +108,7 @@ async function signedIn() {
     fetch(`${server.origin}${path}`, { headers: { authorization: `Bearer ${access_token}` } });
 }
 
-async function heroFor(data: "owner" | "renter" | "everything") {
+async function heroFor(data: "owner" | "renter" | "everything" | "sample-homeowner") {
   server.setScenario({ data });
   const api = await signedIn();
   const accounts = AccountListResponse.parse(await (await api("/v1/accounts")).json());
@@ -196,6 +197,18 @@ describe("Home's households", () => {
     ]);
   });
 
+  it("the marketing site's sample homeowner: £40,000 net worth, the package's own accounts", async () => {
+    const { accounts, totals, trend } = await heroFor("sample-homeowner");
+    // finance-engine SAMPLE_HOUSEHOLDS.homeowner: 5,000 + 21,000 + 175,000 - 155,000 - 1,200 - 4,800.
+    expect(totals.netWorth).toBe(40_000);
+    expect(accounts.map((a) => a.name)).toEqual(
+      SAMPLE_HOUSEHOLDS.homeowner.fixture.accounts.map((a) => a.name),
+    );
+    expect(trend?.recordedCount).toBe(6);
+    // The fixed rate ends on the sample's own date, whatever the server's clock says.
+    expect(accounts.find((a) => a.type === "Mortgage")?.fixedRateEndDate).toBe("2028-09-30");
+  });
+
   it("the home owner: the home and mortgage counted, a change since October", async () => {
     const { accounts, totals, change, trend } = await heroFor("owner");
     expect(accounts.find((a) => a.name === "Residential mortgage")?.balance).toBe(-186_000);
@@ -260,6 +273,7 @@ const MAY_2027 = new Date(Date.UTC(2027, 4, 10, 12, 0, 0));
 
 type HomeData =
   | "owner"
+  | "sample-homeowner"
   | "renter"
   | "renter-linked"
   | "scottish-refused"
@@ -362,6 +376,16 @@ describe("Home's strip in each household (S5b)", () => {
     expect(figuresOf(strip)).toEqual({
       first: { kind: "leftOver", figure: 125, leavesOut: null },
       second: { kind: "owed", figure: 1800 },
+      collapsed: false,
+      ratesNotice: null,
+    });
+  });
+
+  it("the sample homeowner: £307 left over and £6,000 owed, as the marketing site shows", async () => {
+    // Take-home 2,277 less 800 + 280 + 300 + 150 + 250 + 190 = 1,970. Owed: card 1,200 + loan 4,800.
+    expect(figuresOf(await stripFor("sample-homeowner"))).toEqual({
+      first: { kind: "leftOver", figure: 307, leavesOut: null },
+      second: { kind: "owed", figure: 6000 },
       collapsed: false,
       ratesNotice: null,
     });
