@@ -56,37 +56,39 @@ describe("previewGate", () => {
   });
 });
 
-describe("previewGateMiddleware", () => {
-  const run = (env: Record<string, string | undefined>, authorization?: string) => {
-    const sent: {
-      status?: number;
-      headers?: Record<string, string>;
-      body?: string;
-    } = {};
-    let passed = false;
-    const res = {
-      status(code: number) {
-        sent.status = code;
-        return res;
-      },
-      set(headers: Record<string, string>) {
-        sent.headers = headers;
-        return res;
-      },
-      send(body: string) {
-        sent.body = body;
-      },
-    };
-    const req = {
-      path: "/",
-      get: (name: string) => (name === "authorization" ? authorization : undefined),
-    };
-    previewGateMiddleware(env)(req, res, () => {
-      passed = true;
-    });
-    return { passed, sent };
-  };
+interface SentResponse {
+  status?: number;
+  headers?: Record<string, string>;
+  body?: string;
+}
 
+const run = (env: Record<string, string | undefined>, authorization?: string) => {
+  const sent: SentResponse = {};
+  let passed = false;
+  const res = {
+    status(code: number) {
+      sent.status = code;
+      return res;
+    },
+    set(headers: Record<string, string>) {
+      sent.headers = headers;
+      return res;
+    },
+    send(body: string) {
+      sent.body = body;
+    },
+  };
+  const req = {
+    path: "/",
+    get: (name: string) => (name === "authorization" ? authorization : undefined),
+  };
+  previewGateMiddleware(env)(req, res, () => {
+    passed = true;
+  });
+  return { passed, sent };
+};
+
+describe("previewGateMiddleware", () => {
   it("sends the 401 and stops when the password is missing", () => {
     const { passed, sent } = run(ON);
     expect(passed).toBe(false);

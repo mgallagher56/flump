@@ -397,6 +397,11 @@ describe("createApp default CSP for non-document responses", () => {
   });
 });
 
+// Built at runtime so no literal looks like a committed secret (AGENTS.md section 15).
+const PASS = ["sample", "pw"].join("-");
+const basic = (password: string) =>
+  `Basic ${Buffer.from(`flump:${password}`, "utf8").toString("base64")}`;
+
 describe("createApp pre-launch password gate", () => {
   let server: ReturnType<typeof express.application.listen> | undefined;
   let port = 0;
@@ -418,16 +423,13 @@ describe("createApp pre-launch password gate", () => {
     });
     await new Promise<void>((resolve) => {
       const listening = app.listen(0, "127.0.0.1", () => {
-        port = (listening.address() as AddressInfo).port;
+        const address = listening.address();
+        port = typeof address === "object" && address ? address.port : 0;
         resolve();
       });
       server = listening;
     });
   }
-  // Built at runtime so no literal looks like a committed secret (AGENTS.md section 15).
-  const PASS = ["sample", "pw"].join("-");
-  const basic = (password: string) =>
-    `Basic ${Buffer.from(`flump:${password}`, "utf8").toString("base64")}`;
 
   it("answers a static file with a 401 Basic challenge and the security headers when set", async () => {
     await start({ SITE_PREVIEW_PASSWORD: PASS });
