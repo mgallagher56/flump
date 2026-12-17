@@ -699,6 +699,7 @@ describe("CI hardening (SEC-E)", () => {
       "ci-pipeline.yml",
       "interaction-cost.yml",
       "load-smoke.yml",
+      "migration-clash.yml",
       "mobile-device-apk.yml",
       "pr-description.yml",
       "release-please.yml",

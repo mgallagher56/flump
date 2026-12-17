@@ -1,0 +1,42 @@
+name: 🗂️ Migration clash
+
+# A PR's own CI sees only its branch and main, so two open PRs that add a database migration with
+# the same timestamp both pass migration-files.spec.ts, then break main once both merge (17
+# December 2026, twice). This looks across the open PRs: whichever PR is pushed or opened second
+# fails and renames its file. scripts/lib/migration-clash.ts holds the rule. Locally:
+#   GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=owner/repo bun scripts/check-migration-clash.ts --pr <n>
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, reopened, synchronize]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  migration-clash:
+    name: 🗂️ Migration clash
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: 🗂️ Check open PRs for a shared migration timestamp
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun scripts/check-migration-clash.ts --event "$GITHUB_EVENT_PATH"
