@@ -23,6 +23,8 @@ import { FinancialPictureService } from "./agent/financial-picture.service";
 import { McpController } from "./agent/mcp.controller";
 import { BankingModule } from "./banking/banking.module";
 import { BankProviderRegistry } from "./banking/providers/provider.registry";
+import { BillingAdminController } from "./billing/billing-admin.controller";
+import { BillingAdminService } from "./billing/billing-admin.service";
 import { BillingController } from "./billing/billing.controller";
 import { BillingModule } from "./billing/billing.module";
 import { BillingService } from "./billing/billing.service";
@@ -188,7 +190,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
     [
       "billing",
       BillingModule,
-      [BillingController, StripeWebhookController, BillingService, StripeWebhookService],
+      [
+        BillingController,
+        BillingAdminController,
+        StripeWebhookController,
+        BillingService,
+        BillingAdminService,
+        StripeWebhookService,
+      ],
     ],
     ["workspace", WorkspaceModule, [WorkspaceController, WorkspaceService]],
   ];
