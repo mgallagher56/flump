@@ -117,31 +117,33 @@ describe("More", () => {
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
   });
 
-  it("with Self Assessment switched on, Pay holds it and Work log and invoicing whatever the main work", async () => {
-    const { onOpenPage } = await more(
-      ["savings", "pension", "debt", "mortgage", "tax"],
-      undefined,
-      undefined,
-      "employed",
-    );
-    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Pay",
-      "Savings and retirement",
-      "Debt and borrowing",
-      "Accounts, settings and tools",
-    ]);
-    expect(screen.getByRole("link", { name: "Work log and invoicing" })).toBeTruthy();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Self Assessment" }));
-    expect(onOpenPage.mock.calls).toEqual([["tax"]]);
-  });
-
-  it("shows Work log and invoicing for the self-employed, and not for others with Self Assessment off", async () => {
-    // With Self Assessment on, Pay holds both rows under its heading.
+  it("with only Self Assessment switched on, it stands alone; Work log and invoicing follow their own switch", async () => {
     const { onOpenPage } = await more(
       ["savings", "pension", "debt", "mortgage", "tax"],
       undefined,
       undefined,
       "self-employed",
+    );
+    // Self Assessment is Pay's only row, so it stands alone with no Pay heading.
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
+      "Savings and retirement",
+      "Debt and borrowing",
+      "Accounts, settings and tools",
+    ]);
+    // Owner ruling 16 Dec 2026: the invoicing switch alone decides, not the main work or Self
+    // Assessment.
+    expect(screen.queryByRole("link", { name: "Work log and invoicing" })).toBeNull();
+    await userEvent.setup().press(screen.getByRole("link", { name: "Self Assessment" }));
+    expect(onOpenPage.mock.calls).toEqual([["tax"]]);
+  });
+
+  it("shows Work log and invoicing when its switch is on, whatever the main work", async () => {
+    // With Self Assessment on too, Pay holds both rows under its heading.
+    const { onOpenPage } = await more(
+      ["savings", "pension", "debt", "mortgage", "tax", "invoicing"],
+      undefined,
+      undefined,
+      "employed",
     );
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Pay",
@@ -154,15 +156,16 @@ describe("More", () => {
 
     // With Self Assessment off, it is the only row in Pay, so it stands alone with no heading.
     await screen.unmount();
-    await more(undefined, undefined, undefined, "self-employed");
+    await more(
+      ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
+      undefined,
+      undefined,
+      "employed",
+    );
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).not.toContain(
       "Pay",
     );
     expect(screen.getByRole("link", { name: "Work log and invoicing" })).toBeTruthy();
-
-    await screen.unmount();
-    await more(undefined, undefined, undefined, "employed");
-    expect(screen.queryByRole("link", { name: "Work log and invoicing" })).toBeNull();
   });
 
   it("drops switched-off pages, and a group left with one page becomes its row", async () => {
