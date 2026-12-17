@@ -12,11 +12,11 @@ Each field is `{ value, isPlaceholder }`. For each real value: replace `value` a
 | `tradingName`      | Name customers see                                    | `Flump` (already real)                              |
 | `companyNumber`    | Companies House number                                | `00000000`                                          |
 | `registeredOffice` | Registered office address                             | `Registered office address to be confirmed`         |
-| `supportEmail`     | Support mailbox (footer, feedback links)              | `support@example.invalid`                           |
-| `securityContact`  | Vulnerability reports (security page, `security.txt`) | `security@example.invalid`                          |
+| `supportEmail`     | Support mailbox (footer, feedback links)              | `support@flump.io` (real since 17 Dec 2026)         |
+| `securityContact`  | Vulnerability reports (security page, `security.txt`) | `security@flump.io` (real since 17 Dec 2026)        |
 | `price`            | `monthly` (pounds), `annual` (pounds) and `label`     | £4.99, £49, `Example figure only. No price is set.` |
 
-Emails use the RFC 2606 `.invalid` domain, which can never resolve, so nothing is ever sent to an address we do not own.
+Placeholder emails use the RFC 2606 `.invalid` domain, which can never resolve, so nothing is ever sent to an address we do not own. The real ones are on flump.io, forwarded by Cloudflare Email Routing. The public addresses (`SITE_ORIGINS`: flump.io, app.flump.io, api.flump.io) live in the same package.
 
 ## The launch guard
 

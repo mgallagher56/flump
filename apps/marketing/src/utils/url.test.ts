@@ -40,14 +40,11 @@ describe("getAppUrl", () => {
     expect(getAppUrl()).toBe("http://localhost:5173");
   });
 
-  it("returns Railway web URL when on railway.app in the browser", () => {
-    fakeWindow.location.hostname = "marketing-production-d21f.up.railway.app";
-    expect(getAppUrl()).toBe("https://web-production-845e6c.up.railway.app");
-  });
-
-  it("returns the Railway web URL for other browser domains", () => {
-    fakeWindow.location.hostname = "marketing.example.test";
-    expect(getAppUrl()).toBe("https://web-production-845e6c.up.railway.app");
+  it("returns app.flump.io on any other browser host, Railway's included", () => {
+    fakeWindow.location.hostname = "flump.io";
+    expect(getAppUrl()).toBe("https://app.flump.io");
+    fakeWindow.location.hostname = "flump-production.up.railway.app";
+    expect(getAppUrl()).toBe("https://app.flump.io");
   });
 
   it("respects window.__FLUMP_APP_URL__ if injected", () => {
@@ -70,24 +67,12 @@ describe("getAppUrl", () => {
     setProcess({ env: { RAILWAY_SERVICE_WEB_URL: "railway.internal" } });
     expect(getAppUrl()).toBe("https://railway.internal");
 
-    // RAILWAY_PUBLIC_DOMAIN
-    setProcess({ env: { RAILWAY_PUBLIC_DOMAIN: "something.railway.app" } });
-    expect(getAppUrl()).toBe("https://web-production-845e6c.up.railway.app");
-
     // NODE_ENV production
     setProcess({ env: { NODE_ENV: "production" } });
-    expect(getAppUrl()).toBe("https://web-production-845e6c.up.railway.app");
+    expect(getAppUrl()).toBe("https://app.flump.io");
 
     // Fallback development
     setProcess({ env: {} });
     expect(getAppUrl()).toBe("http://localhost:5173");
-  });
-});
-
-describe("isRailwayHost", () => {
-  it("does not treat a lookalike railway suffix as Railway", async () => {
-    const { isRailwayHost } = await import("./url");
-    expect(isRailwayHost("web.up.railway.app")).toBe(true);
-    expect(isRailwayHost("evilrailway.app")).toBe(false);
   });
 });

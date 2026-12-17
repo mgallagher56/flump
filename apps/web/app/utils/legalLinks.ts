@@ -1,4 +1,4 @@
-import { LEGAL_PAGES, legalPage } from "@flump/business-details";
+import { LEGAL_PAGES, SITE_ORIGINS, legalPage } from "@flump/business-details";
 import type { LegalPageKey } from "@flump/business-details";
 import type { SiteFooterLink } from "@repo/ui";
 import { useRouteLoaderData } from "react-router";
@@ -7,7 +7,7 @@ import { useRouteLoaderData } from "react-router";
  * Where the legal links point when the root loader's data is missing (the root loader itself
  * failed). The same last resort as `getMarketingUrl`.
  */
-export const FALLBACK_MARKETING_ORIGIN = "https://marketing-production-d21f.up.railway.app";
+export const FALLBACK_MARKETING_ORIGIN = SITE_ORIGINS.marketing;
 
 /** Absolute address of a legal page on the marketing site, the one home of the legal pages. */
 export const legalHref = (key: LegalPageKey, origin: string): string =>
