@@ -89,7 +89,7 @@ interface GateRequest {
 interface GateResponse {
   status(code: number): GateResponse;
   set(headers: Record<string, string>): GateResponse;
-  send(body: string): unknown;
+  send(body: string): void;
 }
 
 /** `previewGate` as Express middleware, shared by the marketing site and the web app. */
