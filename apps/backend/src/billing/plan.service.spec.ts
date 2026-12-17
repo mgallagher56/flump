@@ -1,17 +1,23 @@
 import { ForbiddenException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { caught } from "../testing/caught";
 import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR, PlanService } from "./plan.service";
 
 function makeService(options: {
   plusFlagOn: boolean;
-  grants?: Array<{ source: string; plan: string; status: string; current_period_end: Date | null }>;
+  grants?: Array<{
+    source: string;
+    plan: string;
+    status: string;
+    current_period_end: Date | null;
+    provider_ref?: string;
+  }>;
   count?: number;
   existingReceiptOnRecord?: boolean;
 }) {
   const query = vi.fn(async (sql: string) => {
     if (sql.includes("entitlement_grants")) {
-      return options.grants ?? [];
+      return (options.grants ?? []).map((g) => ({ provider_ref: "ref_1", ...g }));
     }
     if (sql.includes('SELECT 1 AS "found"')) {
       return options.existingReceiptOnRecord ? [{ found: 1 }] : [];
@@ -39,6 +45,96 @@ describe("PlanService", () => {
       source: "stripe",
     });
     expect(query).toHaveBeenCalledWith(expect.stringContaining("entitlement_grants"), ["user_1"]);
+  });
+
+  describe("a beta admin's own manual grant counts only while they are an admin", () => {
+    const adminId = "user_admin";
+    const otherAdminId = "user_other_admin";
+    const adminGrant = {
+      source: "manual",
+      plan: "manual",
+      status: "active",
+      current_period_end: null,
+      provider_ref: `admin:${adminId}`,
+    };
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("keeps Plus for a user still in BETA_ADMIN_USER_IDS", async () => {
+      vi.stubEnv("BETA_ADMIN_USER_IDS", `${otherAdminId}, ${adminId}`);
+      const { service } = makeService({ plusFlagOn: true, grants: [adminGrant] });
+      expect(await service.getEntitlement(adminId, now)).toEqual({
+        plus: true,
+        until: null,
+        source: "manual",
+      });
+    });
+
+    it("gives no Plus once the user is removed from BETA_ADMIN_USER_IDS", async () => {
+      vi.stubEnv("BETA_ADMIN_USER_IDS", otherAdminId);
+      const { service } = makeService({ plusFlagOn: true, grants: [adminGrant] });
+      expect(await service.getEntitlement(adminId, now)).toEqual({
+        plus: false,
+        until: null,
+        source: null,
+      });
+    });
+
+    it("still counts the user's other grants when the admin grant is ignored", async () => {
+      vi.stubEnv("BETA_ADMIN_USER_IDS", "");
+      const end = new Date("2026-08-01T00:00:00.000Z");
+      const { service } = makeService({
+        plusFlagOn: true,
+        grants: [
+          adminGrant,
+          { source: "stripe", plan: "annual", status: "active", current_period_end: end },
+        ],
+      });
+      expect(await service.getEntitlement(adminId, now)).toEqual({
+        plus: true,
+        until: end.toISOString(),
+        source: "stripe",
+      });
+    });
+
+    it("keeps another manual grant (not the admin ref) for a non-admin", async () => {
+      vi.stubEnv("BETA_ADMIN_USER_IDS", otherAdminId);
+      const { service } = makeService({
+        plusFlagOn: true,
+        grants: [{ ...adminGrant, provider_ref: "owner:gift-2026" }],
+      });
+      expect(await service.getEntitlement(adminId, now)).toEqual({
+        plus: true,
+        until: null,
+        source: "manual",
+      });
+    });
+
+    it("keeps a non-manual grant whose ref happens to equal the admin ref", async () => {
+      vi.stubEnv("BETA_ADMIN_USER_IDS", otherAdminId);
+      const { service } = makeService({
+        plusFlagOn: true,
+        grants: [{ ...adminGrant, source: "stripe", plan: "lifetime" }],
+      });
+      expect(await service.getEntitlement(adminId, now)).toEqual({
+        plus: true,
+        until: null,
+        source: "stripe",
+      });
+    });
+
+    it("keeps a manual grant carrying another user's admin ref", async () => {
+      vi.stubEnv("BETA_ADMIN_USER_IDS", otherAdminId);
+      const { service } = makeService({
+        plusFlagOn: true,
+        grants: [{ ...adminGrant, provider_ref: `admin:${otherAdminId}` }],
+      });
+      expect(await service.getEntitlement(adminId, now)).toEqual({
+        plus: true,
+        until: null,
+        source: "manual",
+      });
+    });
   });
 
   it("denies Plus when an active non-lifetime grant has null current_period_end", async () => {
