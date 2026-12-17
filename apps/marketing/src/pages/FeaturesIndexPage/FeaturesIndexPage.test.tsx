@@ -45,7 +45,7 @@ describe("FeaturesIndexPage", () => {
       ["Accounts", "/features/accounts"],
       ["Budget", "/features/budget"],
       ["Pay", "/features/pay"],
-      ["Savings and pension", "/features/savings-and-pension"],
+      ["Savings and retirement", "/features/savings-and-pension"],
       ["Debt and borrowing", "/features/debt-and-borrowing"],
       ["Connect AI", "/features/ai-connection"],
       ["Settings and your data", null],

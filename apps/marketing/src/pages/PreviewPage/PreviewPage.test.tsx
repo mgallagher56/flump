@@ -58,7 +58,7 @@ describe("PreviewPage", () => {
     }
     // The area pages link to these headings (utils/featureAreas.ts previewHref).
     expect(document.getElementById("preview-section-savings-pension-title")?.textContent).toBe(
-      "Savings and pension",
+      "Savings and retirement",
     );
     expect(document.getElementById("preview-section-debt-borrowing-title")?.textContent).toBe(
       "Debt and borrowing",
@@ -90,7 +90,7 @@ describe("PreviewPage", () => {
       ["preview-moment-dashboard", "Dashboard picture"],
       ["preview-moment-checkin", "Monthly check-in"],
       ["preview-moment-breathing-room", "What a change would do"],
-      ["preview-moment-savings-pension", "Savings and pension"],
+      ["preview-moment-savings-pension", "Savings and retirement"],
       ["preview-moment-debt-borrowing", "Debt and borrowing"],
     ] as const;
     for (const [testId, heading] of sections) {

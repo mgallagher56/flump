@@ -6,8 +6,10 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
  * The sidebar's width, its left safe area aside (the approved mock-up, 11 December 2026): room for
- * "Savings and pension" beside its stamp and chevron, and on an iPad mini in portrait (744) still
- * leaves the page more than the 320 points a small phone has.
+ * the group names beside their stamps and chevrons, and on an iPad mini in portrait (744) still
+ * leaves the page more than the 320 points a small phone has. "Savings and retirement" (owner,
+ * 16 December 2026) is close to its row's label room and may run to two lines at the default text
+ * size; it wraps between words and the row grows.
  */
 export const SIDEBAR_WIDTH = 264;
 

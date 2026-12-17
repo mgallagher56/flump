@@ -18,7 +18,7 @@ const drawerHide = {
   navCollapsed: { _navCollapsed: { display: "none" } },
 } as const;
 
-/** A labelled group of drawer rows ("Savings and pension"), a quiet heading over its pages. */
+/** A labelled group of drawer rows ("Savings and retirement"), a quiet heading over its pages. */
 export const mobileSection = cva({
   base: { display: "flex", flexDirection: "column", gap: "1.5" },
   variants: { hide: drawerHide },

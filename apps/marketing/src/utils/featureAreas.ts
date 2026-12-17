@@ -129,11 +129,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
   {
     key: "savings-and-pension",
     appLabelKey: "savingsAndPension",
-    name: "Savings and pension",
+    name: "Savings and retirement",
     path: "/features/savings-and-pension",
-    menuDescription: "Savings, pension pots and contributions",
-    h1: "Savings and pension",
-    lead: "Your savings and pension, beside the rest of your figures.",
+    menuDescription: "Savings, pension pots and retirement plan",
+    h1: "Savings and retirement",
+    lead: "Your savings, pension and retirement plan, beside the rest of your figures.",
     facts: [
       "See each savings account with its interest rate (AER) and an estimate of how it could grow.",
       "Add your pension pots and what you and your employer pay in. See how a change to your contributions, including salary sacrifice, would change your take-home pay.",
@@ -147,7 +147,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     sample: "savings-pension",
     previewHref: "/preview#preview-section-savings-pension-title",
     meta: {
-      title: "Savings and pension | Flump",
+      title: "Savings and retirement | Flump",
       description:
         "Savings accounts with their rates and an estimate of growth, and your pension pots. See a retirement estimate against a target you set.",
     },
@@ -227,13 +227,13 @@ export const FEATURES_INDEX = {
   meta: {
     title: "Flump features | Flump",
     description:
-      "Every Flump feature in one list, grouped by area: accounts, budget, pay, savings and pension, debt and borrowing, and Connect AI.",
+      "Every Flump feature in one list, grouped by area: accounts, budget, pay, savings and retirement, debt and borrowing, and Connect AI.",
   },
 } as const;
 
 /**
- * The Retirement plan section on the Savings and pension page (E42 S6c). Retirement is open to
- * every tester and sits under Savings and pension in the app. Flump sets no target and suggests no
+ * The Retirement plan section on the Savings and retirement page (E42 S6c). Retirement is open to
+ * every tester and sits under Savings and retirement in the app. Flump sets no target and suggests no
  * contribution (copy guide 2.3, advice boundary R1 to R8).
  */
 export const RETIREMENT_SECTION = {

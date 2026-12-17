@@ -261,7 +261,7 @@ export const MORE_GROUPS = [
   },
   {
     key: "savingsAndPension",
-    label: "Savings and pension",
+    label: "Savings and retirement",
     icon: "piggy-bank",
     pages: [
       { key: "savings", label: "Savings", icon: "piggy-bank", webRoute: "/app/savings" },

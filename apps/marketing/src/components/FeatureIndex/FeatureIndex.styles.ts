@@ -22,11 +22,15 @@ export const groupOrb = css({ "--orb-size": "34px" });
 /** heading.lg, clearly above the 16px semibold line names (the prototype's type scale). */
 export const groupTitle = css({ textStyle: "heading.lg", margin: 0, color: "text.primary" });
 
+/**
+ * The group's name as a link, its arrow inline after the last word: an inline-flex link made the
+ * name one flex item, so a name that wraps ("Savings and retirement" at 375px) took the whole
+ * width and left the arrow apart at the far edge.
+ */
 export const groupLink = css({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "0.4rem",
+  display: "inline",
   color: "inherit",
+  "& > svg": { display: "inline-block", verticalAlign: "-0.15em", marginInlineStart: "0.4rem" },
   textDecoration: "none",
   _hover: { textDecoration: "underline", textUnderlineOffset: "3px" },
   _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },

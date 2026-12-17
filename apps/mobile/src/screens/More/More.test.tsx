@@ -60,7 +60,7 @@ describe("More", () => {
   it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {
     await more();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Savings and pension",
+      "Savings and retirement",
       "Debt and borrowing",
       // Every group has a heading, the last one too (device check).
       "Accounts, settings and tools",
@@ -126,7 +126,7 @@ describe("More", () => {
     );
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Pay",
-      "Savings and pension",
+      "Savings and retirement",
       "Debt and borrowing",
       "Accounts, settings and tools",
     ]);
@@ -145,7 +145,7 @@ describe("More", () => {
     );
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Pay",
-      "Savings and pension",
+      "Savings and retirement",
       "Debt and borrowing",
       "Accounts, settings and tools",
     ]);

@@ -60,7 +60,7 @@ const next = (tone: MarketingSectionTone): MarketingSectionTone =>
 const SAMPLES = {
   dashboard: { title: "Home", Preview: DashboardPreview },
   "breathing-room": { title: "Breathing room", Preview: BreathingRoomPreview },
-  "savings-pension": { title: "Savings and pension", Preview: SavingsPensionPreview },
+  "savings-pension": { title: "Savings and retirement", Preview: SavingsPensionPreview },
   "debt-borrowing": { title: "Debt and borrowing", Preview: DebtBorrowingPreview },
 } as const;
 
@@ -166,10 +166,10 @@ const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ fe
  * and borrowing prototypes at `prototypes/others`), rendered from `utils/featureAreas.ts` so the
  * pages cannot drift apart: the hero with the live orbs (scene level S1); "What you see" as cards
  * beside the area's set piece from the home journey, played once on arrival; the working sample
- * where the area has one, kept still; Savings and pension's Retirement plan; "More detail when you
+ * where the area has one, kept still; Savings and retirement's Retirement plan; "More detail when you
  * want it" dealt in; "Part of one picture" as five pills; the kept calculators on Pay and Debt and
  * borrowing (D9), still; and the close with the getting started ticket. Bands alternate after the
- * canvas hero. Savings and pension and Debt and borrowing carry the app's fixed MoneyHelper and
+ * canvas hero. Savings and retirement and Debt and borrowing carry the app's fixed MoneyHelper and
  * debt help lines word for word (D10). The server render is the finished, still page.
  */
 export const AreaPage: FC<AreaPageProps> = ({ feature }) => {

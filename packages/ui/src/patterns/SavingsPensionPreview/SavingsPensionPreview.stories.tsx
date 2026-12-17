@@ -14,7 +14,7 @@ const SwitchingPreview = ({ id, household: initial = "renter" }: SavingsPensionP
       household={household}
       id={`frame-${id}`}
       onHouseholdChange={setHousehold}
-      title="Savings and pension"
+      title="Savings and retirement"
     >
       <SavingsPensionPreview household={household} id={id} />
     </PreviewFrame>
