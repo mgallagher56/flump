@@ -2871,8 +2871,14 @@ facts:
         path: apps/backend/src/entities/entitlement-grant.entity.ts,
       }
     other_stores: []
+    writers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/billing/billing-admin.controller.ts,
+          note: "POST /v1/beta/admin/plus toggles a manual grant (source 'manual', plan 'manual', provider_ref 'admin:<userId>') for the beta-admin caller's own account, called from Settings route action (apps/web/app/routes/app.settings.tsx).",
+        }
     verdict: holds
-    note: "Added by Flump Plus PR A. One grant row per provider subscription or payment; computeEntitlement computes active Plus status, end time, and source from these rows."
+    note: "Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows."
 
 figures:
   - id: net-worth

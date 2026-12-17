@@ -783,6 +783,7 @@ flowchart LR
   f_sign_in_email(["Sign-in email address"])
   f_billing_customer(["Billing Stripe customer id"])
   f_plus_entitlement(["Flump Plus entitlement grants"])
+  s_settings --> f_plus_entitlement
 ```
 
 ## budget
