@@ -2,6 +2,7 @@ import {
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
   MarkInvoicePaidRequest,
+  SECTION_INTRO_COPY,
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
   UpdateWorkLogEntryRequest,
@@ -41,7 +42,8 @@ import { SELF_EMPLOYED, taxRecord } from "../../features/tax/selfAssessmentTestD
 import { InvoicingReading } from "../../navigation/sectionPages";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import { hostElements } from "../../testing/hostTree";
+import { savedFrom } from "../../testing/bodies";
+import { hostElements, propHandler } from "../../testing/hostTree";
 import { memoryCsvShare } from "../../testing/memoryCsvShare";
 import { memoryPdfShare } from "../../testing/memoryPdfShare";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
@@ -523,6 +525,33 @@ describe("Invoicing screen (S23 PR B2)", () => {
     await renderInvoicing(fakeApi(routesFor()), { logRequest: "1" });
     expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
     expect(screen.getByTestId("work-log-entry-form-description")).toBeOnTheScreen();
+  });
+
+  it("first visit with the invoicing switch on: the intro shows once, and Log work opens the add sheet", async () => {
+    const unseen = { ...SELF_EMPLOYED, enabledPages: ["invoicing"], introsSeen: ["tour"] };
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /user-profile": () => unseen,
+          "PATCH /user-profile": (body) => savedFrom(unseen, body),
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    expect(
+      await screen.findByRole("header", { name: SECTION_INTRO_COPY.invoicing.title }),
+    ).toBeOnTheScreen();
+    // What iOS calls once the intro's sheet has finished closing.
+    const finishedClosing = propHandler(
+      screen.getByTestId("section-intro-sheet", { includeHiddenElements: true }),
+      "onDismiss",
+    );
+    await user().press(screen.getByRole("button", { name: SECTION_INTRO_COPY.invoicing.action }));
+    await act(async () => finishedClosing());
+    expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
+    expect(api.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([
+      { introsSeen: ["tour", "invoicing"] },
+    ]);
   });
 
   it("opened from Log work while offline, shows Offline rather than a sheet that cannot save", async () => {

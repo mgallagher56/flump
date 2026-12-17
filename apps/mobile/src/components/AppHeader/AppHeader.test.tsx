@@ -319,6 +319,44 @@ describe("AppHeader", () => {
       expect(pause()?.props.accessibilityState).toMatchObject({ checked: true });
     });
 
+    it("How this page works sits after Pause motion and before the menu, and opens the page's help", async () => {
+      jest.useRealTimers();
+      await render(
+        <ThemeProvider scheme="light">
+          <MotionProvider store={memoryMotionPreferenceStore()}>
+            <AppHeader {...appHeaderStates.withHelp} />
+          </MotionProvider>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      const controls = within(screen.getByTestId("header-bar"))
+        .getAllByRole(/button|togglebutton/)
+        .map((control) => stringProp(control, "testID"));
+      expect(controls).toEqual(["header-pause-motion", "page-help-button", "header-menu"]);
+      await userEvent.setup().press(screen.getByRole("button", { name: "How this page works" }));
+      expect(screen.getByTestId("page-help-budget")).toBeOnTheScreen();
+    });
+
+    it("draws the bar for How this page works alone, and none without help", async () => {
+      jest.useRealTimers();
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader {...appHeaderStates.helpOnly} />
+        </ThemeProvider>,
+      );
+      expect(
+        within(screen.getByTestId("header-bar")).getByRole("button", {
+          name: "How this page works",
+        }),
+      ).toBeOnTheScreen();
+      await render(
+        <ThemeProvider scheme="light">
+          <AppHeader title="Home" />
+        </ThemeProvider>,
+      );
+      expect(screen.queryByTestId("header-bar")).toBeNull();
+    });
+
     it("is absent while the phone already asks for reduced motion", async () => {
       systemReduced = true;
       await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });

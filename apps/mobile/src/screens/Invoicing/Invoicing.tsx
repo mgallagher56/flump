@@ -46,6 +46,7 @@ import { OptionList } from "../../components/OptionList/OptionList";
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
+import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
@@ -92,6 +93,7 @@ import {
 import type { CsvShareDeps, PdfShareDeps } from "../../data/invoicingExport";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
 import { ShellContext } from "../../navigation/shell";
@@ -143,6 +145,9 @@ interface ToastState {
   message: string;
   count: number;
 }
+
+/** The first-visit intro Work log and invoicing shows. */
+const INVOICING_INTRO = ["invoicing"] as const;
 
 export interface InvoicingProps {
   onSignOut: () => void;
@@ -330,6 +335,7 @@ export function Invoicing({
     }
   }
   const skeleton = useDelayedLoading(data.status === "loading");
+  const intro = useSectionIntroProfile();
   const screenRef = useRef<ScreenHandle>(null);
   const scrollTop = useCallback(() => screenRef.current?.scrollToTop(), []);
 
@@ -369,6 +375,18 @@ export function Invoicing({
       onRefresh={data.status === "ready" ? data.refreshAll : undefined}
     >
       <Text color="secondary">{INVOICING_PAGE.description}</Text>
+      {/* The section's first-visit intro (web's); "Log work" opens the add sheet, as Home's does. */}
+      {intro.ready && (data.status === "ready" || data.status === "workLogOnly") ? (
+        <SectionIntro
+          sections={INVOICING_INTRO}
+          enabledPages={intro.enabledPages}
+          introsSeen={intro.introsSeen}
+          onSeen={intro.onSeen}
+          onAction={() =>
+            setSheet((open) => open ?? { mode: "add", requestKey: Crypto.randomUUID() })
+          }
+        />
+      ) : null}
       {data.status === "error" ? (
         <ErrorState
           heading={INVOICING_PAGE.loadErrorHeading}

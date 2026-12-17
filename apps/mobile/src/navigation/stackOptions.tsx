@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { AppHeader } from "../components/AppHeader/AppHeader";
 import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
 import { orbAreaFor } from "./orbArea";
+import { pageHelpFor } from "./pageHelp";
 
 /** The stack header and page colours from the theme, for the root stack and the signed-in one. */
 export function useStackScreenOptions() {
@@ -53,6 +54,7 @@ export function useSignedInStackOptions() {
           title={typeof options.title === "string" ? options.title : ""}
           onBack={back ? () => navigation.goBack() : undefined}
           orbArea={orbAreaFor(route.name, pageKey(route.params))}
+          help={pageHelpFor(route.name, pageKey(route.params))}
           routeKey={route.key}
           titleAlwaysScrolls={TITLE_ALWAYS_SCROLLS.has(pageKey(route.params) ?? "")}
         />

@@ -33,6 +33,7 @@ import type { MortgageTool } from "../../components/MortgageWhatIf/MortgageWhatI
 import { OptionList } from "../../components/OptionList/OptionList";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
+import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
@@ -62,6 +63,7 @@ import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useMortgageData } from "../../features/mortgage/useMortgageData";
 import type { MortgageChoice, MortgageDataState } from "../../features/mortgage/useMortgageData";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
@@ -85,6 +87,9 @@ export interface MortgageWebLinks {
    */
   btlProperties: WebLink;
 }
+
+/** The first-visit intros the Mortgage page shows, in order. */
+const MORTGAGE_PAGE_INTROS = ["mortgage", "landlord"] as const;
 
 export interface MortgageProps {
   onSignOut: () => void;
@@ -168,6 +173,7 @@ export function Mortgage({
   const skeleton = useDelayedLoading(data.status === "loading");
   // An edit made from here and kept on this phone is said once back here.
   const kept = useKeptAccountNotice();
+  const intro = useSectionIntroProfile();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
@@ -189,6 +195,28 @@ export function Mortgage({
       {/* The title is the header's page title. With no mortgage the empty state explains, as web's. */}
       {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
       {kept ? <Toast key={kept.count} message={kept.message} testID="mortgage-kept" /> : null}
+      {/* The sections' first-visit intros (web's): Property and mortgage, then Landlord and buy to
+          let while that switch is on. The landlord one adds a buy to let mortgage, on the Buy to
+          let tab when the page already holds one. */}
+      {page && intro.ready ? (
+        <SectionIntro
+          sections={MORTGAGE_PAGE_INTROS}
+          enabledPages={intro.enabledPages}
+          introsSeen={intro.introsSeen}
+          onSeen={intro.onSeen}
+          onAction={(section) => {
+            if (section !== "landlord") {
+              onAddMortgage("home");
+              return;
+            }
+            const btl = page.btlMortgageAccounts[0];
+            if (btl) {
+              setChoice({ category: "btl", accountId: btl.id ?? null });
+            }
+            onAddMortgage("rental");
+          }}
+        />
+      ) : null}
       {/* Web's header action on a phone: outlined, at its own width. */}
       <Button
         label={MORTGAGE.estimates}

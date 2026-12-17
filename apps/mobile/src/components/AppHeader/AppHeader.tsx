@@ -1,3 +1,4 @@
+import type { PageHelpKey } from "@flump/api-contract";
 import { useEffect, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
@@ -14,6 +15,7 @@ import { Icon } from "../Icon/Icon";
 import { OrbGroup } from "../OrbGroup/OrbGroup";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
+import { PageHelp } from "../PageHelp/PageHelp";
 import { PauseMotionButton } from "../PauseMotionButton/PauseMotionButton";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -39,6 +41,11 @@ export interface AppHeaderProps {
    * Mortgage estimates the pinned two-line title took about 22% of the screen).
    */
   titleAlwaysScrolls?: boolean;
+  /**
+   * The page's "How this page works" (web's `PageHelp` in its page header's actions): a button in
+   * the bar's actions that opens the page's help. Only on a page with help copy.
+   */
+  help?: PageHelpKey;
 }
 
 /**
@@ -63,6 +70,7 @@ export function AppHeader({
   orbArea,
   routeKey,
   titleAlwaysScrolls = false,
+  help,
 }: AppHeaderProps) {
   const theme = useTheme();
   const motion = useMotionPreference();
@@ -118,7 +126,8 @@ export function AppHeader({
   const showPause = orbs !== undefined && !motion.system && !plainSurfaces;
   // The row is drawn only for a button: an empty row was the strip above the title on More and
   // beside the tablet sidebar, once the theme button that filled it moved to the menu.
-  const hasButtons = onBack !== undefined || onOpenMenu !== undefined || showPause;
+  const hasButtons =
+    onBack !== undefined || onOpenMenu !== undefined || showPause || help !== undefined;
   return (
     <SafeAreaView
       edges={["top", "right", "left"]}
@@ -145,6 +154,9 @@ export function AppHeader({
           {showPause ? (
             <PauseMotionButton paused={motion.chosen} onChange={motion.setChosen} />
           ) : null}
+          {/* The page's own help, after Pause motion (the bar's first action, as web's) and before
+              the menu, which opens somewhere else. */}
+          {help ? <PageHelp page={help} /> : null}
           {onOpenMenu ? (
             <Pressable
               accessibilityRole="button"

@@ -82,17 +82,28 @@ function isCallable(value: unknown): value is (...args: ReadonlyArray<unknown>) 
   return typeof value === "function";
 }
 
+/**
+ * The node's `name` prop, to call later as the native side would: for a node that is gone by then,
+ * such as a sheet's `onDismiss`, which iOS calls once the closed sheet has left the tree.
+ */
+export function propHandler(
+  node: HasProps | undefined,
+  name: string,
+): (...args: ReadonlyArray<unknown>) => void {
+  const handler: unknown = node?.props[name];
+  if (!isCallable(handler)) {
+    throw new Error(`expected a ${name} prop to call`);
+  }
+  return handler;
+}
+
 /** Calls the node's `name` prop as the native side would. */
 export function callProp(
   node: HasProps | undefined,
   name: string,
   ...args: ReadonlyArray<unknown>
 ): void {
-  const handler: unknown = node?.props[name];
-  if (!isCallable(handler)) {
-    throw new Error(`expected a ${name} prop to call`);
-  }
-  handler(...args);
+  propHandler(node, name)(...args);
 }
 
 /** A node a query found (`getByTestId` and the like). */
