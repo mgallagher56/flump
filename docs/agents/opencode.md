@@ -16,7 +16,7 @@ Change a rule in `AGENTS.md` or `working_rules.md`, never in a copy.
 ~/.opencode/bin/opencode run -m anthropic/claude-opus-5-5 "<short brief>"
 ```
 
-- Default for coding: `anthropic/claude-sonnet-5-5`, set in `opencode.json` (owner, 17 December 2026). Claude plans and orchestrates; opencode executes the plan. Reviews are not coding: they stay on `claude-opus-5-5`. For work `AGENTS.md` section 6 keeps on opus however small, ask the coordinator before using the default.
+- Default for coding: `anthropic/claude-sonnet-5-5`, set in `opencode.json` (owner, 17 December 2026). Claude plans and orchestrates; opencode executes the plan. Reviews are not coding: they are done in Claude (a Claude subagent on opus), never in opencode (owner, 17 December 2026). For work `AGENTS.md` section 6 keeps on opus however small, ask the coordinator before using the default.
 - Otherwise pick the model by `AGENTS.md` section 6, which has the full tiers and the work that stays on opus however small (money and tax, auth and security, privacy, migrations). In short: `claude-opus-5-5` for code, tests, docs and all review, `claude-sonnet-5-5` for mechanical work with an exact spec. Effort stays at medium or below.
 - Run it from a worktree on a fresh branch from `origin/main`. Do not use `--auto`; approve what it asks for.
 - Briefs are short and name files and line ranges, not contents (section 8).
@@ -32,4 +32,4 @@ Change a rule in `AGENTS.md` or `working_rules.md`, never in a copy.
 
 ## 5. Review
 
-Code written by opencode is reviewed by a different agent before merge (section 12), like any other change.
+Code written by opencode is reviewed in Claude, by a Claude subagent on opus that wrote none of the change (section 12). opencode does not review its own or another agent's work.

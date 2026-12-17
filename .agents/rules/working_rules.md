@@ -29,7 +29,7 @@ These rules are the one shared source for Antigravity (it loads this folder) and
 
 ## 4. Independent review before every merge (section 12)
 
-- No PR merges without a review by a different agent that wrote none of the change: a fresh conversation or agent, on the strongest model, given the diff and the plan, and asked to find faults in correctness, security, the laws, the copy rules and the tests.
+- No PR merges without a review by a different agent that wrote none of the change: a fresh Claude subagent on opus (never opencode or Antigravity: owner, 17 December 2026), given the diff and the plan, and asked to find faults in correctness, security, the laws, the copy rules and the tests.
 - Fix what it finds, or record why not. The PR description names the reviewer and what it could not verify.
 - Read every migration line by line before merge: `up()` and `down()`, no data loss, batches for large tables, and the value map updated (section 16).
 - This rule exists because a batch of PRs was once merged here without review and several had to be reworked (#768, #778). Self-review does not count.
