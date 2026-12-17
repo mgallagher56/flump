@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 78 | Sections: 514 | Excluded routes: 24
+Mapped pages: 80 | Sections: 517 | Excluded routes: 24
 
 ## web
 
@@ -283,6 +283,24 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 | `tax-trap-note`   | `apps/web/app/containers/pension/PensionContainer.tsx`                                                 | `salary`, `pension-rates`, `tax-region`                                                                | -                               |
 | `pot-dialog`      | `apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.tsx`         | `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`                            | -                               |
 
+### plus: Flump Plus
+
+- Route: `/app/plus` (auth: `required`, file: `apps/web/app/routes/app.plus._index.tsx`)
+- Purpose: What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit) and the three ways to pay (monthly, annual, lifetime). Choosing one shows its signed key terms above the payment button, which stays off until the required tick box is ticked; the button opens Stripe Checkout. Someone who already has Plus is told so. Its action also opens the Stripe customer portal for the plan section in Settings. Belongs to the rollout flag plus.
+
+| Section      | Component                                                     | Facts read         | Figures |
+| ------------ | ------------------------------------------------------------- | ------------------ | ------- |
+| `plus-offer` | `apps/web/app/features/plus/components/PlusPage/PlusPage.tsx` | `plus-entitlement` | -       |
+
+### plus-return: Confirming your payment
+
+- Route: `/app/plus/return` (auth: `required`, file: `apps/web/app/routes/app.plus.return.tsx`)
+- Purpose: Where Stripe Checkout sends people back. Reads the Flump Plus entitlement every 2 seconds for up to 30 seconds, then says they have Flump Plus, or calmly that the payment can take a few minutes and they can check Settings later. Belongs to the rollout flag plus.
+
+| Section      | Component                                                         | Facts read         | Figures |
+| ------------ | ----------------------------------------------------------------- | ------------------ | ------- |
+| `confirming` | `apps/web/app/features/plus/components/PlusReturn/PlusReturn.tsx` | `plus-entitlement` | -       |
+
 ### profile: Profile
 
 - Route: `/app/profile` (auth: `required`, file: `apps/web/app/routes/app.profile.tsx`)
@@ -385,7 +403,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 ### settings: Settings
 
 - Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
-- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites and the feedback inbox (admins only), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves) and up to four quick actions for the phone plus button, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, the plan (Flump or Flump Plus, with Manage subscription for a Stripe plan, only while the plus rollout flag is on), beta invites and the feedback inbox (admins only), Connect AI tokens (each read only unless the person turns on "Let this connection propose changes for you to review", the write:stage scope) and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 
 | Section                   | Component                                                                                    | Facts read                                                      | Figures                   |
 | ------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------- |
@@ -397,6 +415,7 @@ Mapped pages: 78 | Sections: 514 | Excluded routes: 24
 | `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`          | `check-in-day`                                                  | -                         |
 | `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                  | -                                                               | -                         |
 | `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | `sign-in-email`                                                 | -                         |
+| `security-plan`           | `apps/web/app/features/plus/components/PlanSection/PlanSection.tsx`                          | `plus-entitlement`                                              | -                         |
 | `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                                               | -                         |
 | `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`    | -                                                               | -                         |
 | `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                    | -                                                               | -                         |

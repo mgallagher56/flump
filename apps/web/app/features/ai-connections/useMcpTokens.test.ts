@@ -6,6 +6,7 @@ import {
 } from "@flump/api-contract";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { PlusPromptError } from "~/features/plus/plusPrompt";
 import { BackendError } from "~/services/backend-error";
 
 const apiFetch = vi.fn();
@@ -67,6 +68,25 @@ describe("useMcpTokens", () => {
     await expect(result.current.create("a", true, 90, false)).rejects.toThrow(CREATE_FAILED);
     apiFetch.mockRejectedValueOnce(new BackendError("server", "/mcp-tokens/x", 500));
     await expect(result.current.revoke("x")).rejects.toThrow(REVOKE_FAILED);
+  });
+
+  it("a create refused for Flump Plus throws the Connect AI prompt and reads nothing again", async () => {
+    apiFetch.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useMcpTokens());
+    await waitFor(() => expect(result.current.tokens).toEqual([]));
+    const refusal = new BackendError("forbidden", "/mcp-tokens", 403);
+    refusal.code = "plus_required";
+    apiFetch.mockRejectedValueOnce(refusal);
+    const thrown = await result.current
+      .create("a", true, 90, false)
+      .catch((error: unknown) => error);
+    if (!(thrown instanceof PlusPromptError)) {
+      throw new Error("expected the Plus prompt");
+    }
+    expect(thrown.prompt).toBe("connectAi");
+    expect(thrown.cause).toBe(refusal);
+    // A 4xx made nothing, so the list is not read again.
+    expect(listCalls()).toBe(1);
   });
 
   it("keeps the API failure as the cause of the safe message", async () => {

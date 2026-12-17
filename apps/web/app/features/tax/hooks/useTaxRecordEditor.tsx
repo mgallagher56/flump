@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
+import { plusPromptOf } from "~/features/plus/plusPrompt";
 import { versionField } from "~/services/conflict";
 import { TaxReceiptDialog } from "../components/TaxReceiptDialog/TaxReceiptDialog";
 import { TaxRecordDialog } from "../components/TaxRecordDialog/TaxRecordDialog";
@@ -119,6 +120,8 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
 
   // The record saved but its receipt did not: said on the page, with the dialog closed.
   const [receiptNotice, setReceiptNotice] = useState<string | null>(null);
+  // The record saved but its receipt was over the free plan's receipts this tax year (Flump Plus).
+  const [receiptPlusPrompt, setReceiptPlusPrompt] = useState(false);
 
   const deleteOutcome = useFetcherOutcome(fetcher, { onSuccess: () => setRecordToDelete(null) });
   // A failed add or edit is said on the page, never dropped silently. The dialog closes only once
@@ -130,6 +133,11 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
     onSuccess: () => {
       const saved = another.current;
       another.current = null;
+      if (plusPromptOf(fetcher.data) === "receipts") {
+        setReceiptPlusPrompt(true);
+        setIsRecordDialogOpen(false);
+        return;
+      }
       const receiptError = receiptErrorOf(fetcher.data);
       if (receiptError) {
         setReceiptNotice(receiptError);
@@ -170,6 +178,7 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
 
   const submit = (values: TaxRecordDraft, editing: TaxRecord | null) => {
     setReceiptNotice(null);
+    setReceiptPlusPrompt(false);
     const payload = {
       intent: editing ? "update-transaction" : "create-transaction",
       id: editing?.id || "",
@@ -297,6 +306,8 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
     /** Why a saved record's receipt did not save, for the page to show; null otherwise. */
     receiptNotice,
     dismissReceiptNotice: () => setReceiptNotice(null),
+    /** True when a record saved without its receipt because of the free plan's limit. */
+    receiptPlusPrompt,
     /** True while a save (an added "Calculated" figure included) is on its way. */
     saving: saveOutcome.pending,
     dialogs,

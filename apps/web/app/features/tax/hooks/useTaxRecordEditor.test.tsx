@@ -34,6 +34,7 @@ const Page: FC = () => {
         Open
       </button>
       {editor.receiptNotice ? <p role="alert">{editor.receiptNotice}</p> : null}
+      {editor.receiptPlusPrompt ? <p data-testid="receipt-plus" id="receipt-plus" /> : null}
       {editor.dialogs}
     </>
   );
@@ -133,6 +134,27 @@ describe("useTaxRecordEditor: add and start another (E38 S2)", () => {
       expect(screen.getByRole("alert").textContent).toBe(receiptError);
     },
   );
+
+  it("a record that saved over the free plan's receipts closes the dialog and flags the Plus note, not an error", async () => {
+    const { rerender } = render(<Page />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const dialog = screen.getByRole("dialog", { name: "Add a record" });
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), "Design work");
+    await userEvent.type(within(dialog).getByLabelText(/^Amount/), "800");
+    const pdf = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
+    await userEvent.upload(within(dialog).getByLabelText("Upload a file"), pdf);
+    await within(dialog).findByText("invoice.pdf");
+    expect(screen.queryByTestId("receipt-plus")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
+
+    fetcherState.state = "idle";
+    fetcherState.data = { success: true, savedId: "rec-1", plusPrompt: "receipts" };
+    rerender(<Page />);
+
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("receipt-plus")).toBeDefined();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 
   it("closes the dialog after Add record, as before", async () => {
     const { rerender } = render(<Page />);

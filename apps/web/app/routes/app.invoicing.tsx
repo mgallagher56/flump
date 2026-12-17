@@ -24,6 +24,8 @@ import type {
   ShouldRevalidateFunction,
 } from "react-router";
 import { InvoicingWorkspace } from "~/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace";
+import { plusPromptResponse } from "~/features/plus/plus.server";
+import { isPlusRefusal, plusPromptOf } from "~/features/plus/plusPrompt";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
@@ -272,6 +274,11 @@ export const action = async (args: ActionFunctionArgs) => {
     if (error instanceof PayloadRefusedError) {
       return data({ success: false as const, error: INVOICING_REFUSAL_MESSAGE }, { status: 400 });
     }
+    // The free plan's invoices a month are used up (Flump Plus): a note, not an error. The
+    // invoice stays as it was, a draft that can still be edited.
+    if (isPlusRefusal(error)) {
+      return plusPromptResponse("invoices");
+    }
     if (error instanceof BackendError && (error.status === 409 || error.status === 400)) {
       return data(
         {
@@ -289,6 +296,7 @@ export default function InvoicingRoute(): ReactElement {
   const loaderData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const actionError = actionErrorFromFetcher(fetcher.state, fetcher.data);
+  const plusPrompt = fetcher.state === "idle" ? plusPromptOf(fetcher.data) : null;
   // Home's "Log work" lands here with #log-work: open at the add form, ready to type. The hash is
   // then dropped from the address, so a later remount (a new settings etag) or Back and Forward
   // never moves focus again.
@@ -332,6 +340,7 @@ export default function InvoicingRoute(): ReactElement {
       todayIso={loaderData.today}
       startLogging={startLogging}
       actionError={actionError}
+      plusPrompt={plusPrompt}
       notice={<MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} />}
       isSubmitting={fetcher.state !== "idle"}
       onCreateWorkLog={(payload) => submitAction("create-work-log", { payload })}

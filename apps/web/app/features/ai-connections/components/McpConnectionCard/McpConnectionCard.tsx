@@ -21,6 +21,9 @@ import { cx } from "@repo/ui/styled-system/css";
 import { Check } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { FC } from "react";
+import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
+import type { PlusPromptKind } from "~/features/plus/plusCopy";
+import { PlusPromptError } from "~/features/plus/plusPrompt";
 import { sectionCard, statusText, tabStack } from "~/features/settings/settings.styles";
 import {
   actionRow,
@@ -165,6 +168,8 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   const [exportedSuccess, setExportedSuccess] = useState<boolean>(false);
   /** A safe, user-facing message from the last failed create or export. */
   const [actionError, setActionError] = useState<string | null>(null);
+  /** Set when the last create was refused because Connect AI is part of Flump Plus. */
+  const [plusPrompt, setPlusPrompt] = useState<PlusPromptKind | null>(null);
   /** The token waiting on the disconnect confirmation. */
   const [revokeTarget, setRevokeTarget] = useState<McpTokenItem | null>(null);
   const [revoking, setRevoking] = useState<boolean>(false);
@@ -188,6 +193,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
     }
     setGenerating(true);
     setActionError(null);
+    setPlusPrompt(null);
     try {
       // The API only issues expiring tokens (E17 D5-A, E20-N16): 7, 30, 90 or 365 days.
       const expiryDays = TOKEN_EXPIRY_DAYS.find((d) => String(d) === expirySelection) ?? 90;
@@ -225,6 +231,10 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
       setShowGenerateForm(false);
       setAllowStaging(false);
     } catch (error) {
+      if (error instanceof PlusPromptError) {
+        setPlusPrompt(error.prompt);
+        return;
+      }
       setActionError(errorText(error, CREATE_FAILED));
     } finally {
       setGenerating(false);
@@ -381,6 +391,8 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               {actionError}
             </p>
           ) : null}
+
+          {plusPrompt ? <PlusPrompt kind={plusPrompt} refused /> : null}
 
           {newlyCreatedToken ? (
             <InlineAlert

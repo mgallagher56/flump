@@ -23,6 +23,7 @@ import { useMemo } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import { AllowanceComparison } from "~/features/tax/components/AllowanceComparison/AllowanceComparison";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures/CalculatedFigures";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable/TaxRecordsTable";
@@ -167,6 +168,10 @@ const TaxSourceContainer: FC = () => {
         <p className={errorText()} role="alert">
           {editor.saveOutcome.error}
         </p>
+      ) : null}
+
+      {editor.receiptPlusPrompt && !editor.isRecordDialogOpen ? (
+        <PlusPrompt kind="receipts" refused />
       ) : null}
 
       {editor.receiptNotice && !editor.isRecordDialogOpen ? (

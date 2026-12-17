@@ -660,6 +660,9 @@
 | `phone-tabs`                      | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
 | `phone-tabs`                      | `mobile.mobile-settings-preferences.phone-tabs`                   | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `phone-tabs`                      | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
+| `plus-entitlement`                | `web.plus-return.confirming`                                      | web/plus-return                      | `/app/plus/return`             |
+| `plus-entitlement`                | `web.plus.plus-offer`                                             | web/plus                             | `/app/plus`                    |
+| `plus-entitlement`                | `web.settings.security-plan`                                      | web/settings                         | `/app/settings`                |
 | `property-kind`                   | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `property-kind`                   | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `quick-actions`                   | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |

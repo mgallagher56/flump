@@ -1248,6 +1248,37 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(alert.textContent).toContain(msg);
   });
 
+  it("shows the Plus note, not an error, when the month's free invoices are used up", () => {
+    const { rerender } = render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+      />,
+    );
+    expect(screen.queryByTestId("plus-prompt")).toBeNull();
+    rerender(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        plusPrompt="invoices"
+      />,
+    );
+    const note = screen.getByTestId("plus-prompt");
+    expect(note.getAttribute("role")).toBe("status");
+    expect(note.textContent).toContain(
+      "You have issued 3 invoices this month, the most on Flump. Flump Plus has no limit.",
+    );
+    expect(screen.queryByTestId("invoicing-action-error")).toBeNull();
+    // What is already saved stays on the page.
+    expect(screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`)).toBeDefined();
+  });
+
   describe("field lines: an empty or unreadable value shows a line and sends nothing", () => {
     it("adding work: empty description, unreadable hours and the empty rate", () => {
       const { onCreateWorkLog } = renderForValidation();

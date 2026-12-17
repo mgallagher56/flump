@@ -9,6 +9,7 @@ import {
 import type { ErrorCode } from "@flump/api-contract";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
+import { isPlusRefusal } from "~/features/plus/plusPrompt";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, PROFILE_VERSION_FIELD, versionEtag } from "~/services/conflict";
@@ -103,6 +104,11 @@ const uploadReceipt = async (
     });
     return null;
   } catch (error) {
+    // The free plan's receipts this tax year are used up (Flump Plus): the record is saved and
+    // the page shows a note, not an error.
+    if (isPlusRefusal(error)) {
+      return data({ success: true as const, savedId: saved.id, plusPrompt: "receipts" as const });
+    }
     return data({
       success: true as const,
       savedId: saved.id,

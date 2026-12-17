@@ -1,8 +1,11 @@
+import type { EntitlementsResponse } from "@flump/api-contract";
 import { KeyRound, Mail, UserPlus } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { PlanSection } from "~/features/plus/components/PlanSection/PlanSection";
+import { useBillingSession } from "~/features/plus/useBillingSession";
 import {
   sectionCard,
   sectionLead,
@@ -23,10 +26,18 @@ export interface SecurityTabProps {
   email?: string | null;
   /** True for a beta admin: a section links to the invites, feedback and rollout pages. */
   isBetaAdmin?: boolean;
+  /**
+   * The Flump Plus entitlement for the plan section: null when it could not be read, absent while
+   * the `plus` area is off (no section then).
+   */
+  plan?: EntitlementsResponse | null;
 }
 
-/** How you sign in (password reset by email) and, for a beta admin, the invites page. */
-export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }) => {
+/**
+ * How you sign in (password reset by email), your plan (Flump or Flump Plus, while the `plus` area
+ * is on) and, for a beta admin, the invites page.
+ */
+export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, plan }) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.
   const toast = useOptionalToast()?.toast;
@@ -117,6 +128,8 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
         </Card>
       </PageSection>
 
+      {plan === undefined ? null : <PlanSettings plan={plan} />}
+
       {isBetaAdmin ? (
         <PageSection
           description="Create invite links, choose who can use Flump during the private test, read feedback and switch areas on in stages."
@@ -139,5 +152,18 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
         </PageSection>
       ) : null}
     </div>
+  );
+};
+
+/** The plan section, wired to the billing action that opens Stripe's customer portal. */
+const PlanSettings: FC<{ plan: EntitlementsResponse | null }> = ({ plan }) => {
+  const billing = useBillingSession();
+  return (
+    <PlanSection
+      entitlements={plan}
+      manageOutcome={billing.outcome}
+      managing={billing.pending}
+      onManage={() => billing.start("portal")}
+    />
   );
 };

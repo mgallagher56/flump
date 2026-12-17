@@ -380,6 +380,12 @@ export function contractBody(method: string, path: string) {
   if (p === "/bank-connections/capability") {
     return { enabled: false };
   }
+  if (p === "/me/entitlements") {
+    return { plus: false, until: null, source: null };
+  }
+  if (p === "/billing/checkout" || p === "/billing/portal") {
+    return { url: "https://checkout.stripe.test/session" };
+  }
   if (/^\/bank-connections\/[^/]+\/(refresh|sync)$/.test(p)) {
     return { success: true, connection: bankConnectionFixture, message: "Synced" };
   }

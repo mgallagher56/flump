@@ -1,0 +1,180 @@
+import type { BillingPlan, EntitlementsResponse } from "@flump/api-contract";
+import {
+  Button,
+  Card,
+  Checkbox,
+  InlineAlert,
+  PageBody,
+  PageHeader,
+  RadioCardGroup,
+} from "@repo/ui";
+import { useState } from "react";
+import type { FC } from "react";
+import type { BillingOutcome } from "~/features/plus/billing";
+import {
+  PLAN_SETTINGS_PATH,
+  PLUS_KEY_TERMS,
+  PLUS_TICK_LABEL,
+  planStatusLine,
+} from "~/features/plus/plusCopy";
+import {
+  FREE_INVOICES_PER_MONTH,
+  FREE_RECEIPTS_PER_TAX_YEAR,
+  isBillingPlan,
+  PLUS_PLAN_OPTIONS,
+  plusPriceLine,
+} from "~/features/plus/plusPlans";
+import { usePlusOn } from "~/features/plus/usePlusOn";
+import {
+  factList,
+  keyTerms,
+  keyTermsHeading,
+  keyTermsText,
+  plusCard,
+  plusNote,
+  price,
+  sectionHeading,
+} from "./PlusPage.styles";
+
+/** Said when Checkout did not open. */
+export const CHECKOUT_FAILED =
+  "We could not open the payment page. You have not paid anything. Try again.";
+
+export interface PlusPageProps {
+  /** The caller's entitlement: with Plus, the page says so instead of offering it. */
+  entitlements: EntitlementsResponse;
+  /** Opens Stripe Checkout for the chosen plan. */
+  onCheckout: (plan: BillingPlan) => void;
+  /** True from the click until the browser leaves for Stripe. */
+  pending?: boolean;
+  /** Why Checkout did not open, or null. */
+  outcome?: BillingOutcome | null;
+}
+
+/**
+ * The Plus page: what Flump Plus adds, the three ways to pay, and for the chosen one its signed
+ * key terms right above the button, which stays off until the tick box is ticked. Someone who
+ * already has Plus is told so. Nothing while the `plus` area is off.
+ */
+export const PlusPage: FC<PlusPageProps> = ({
+  entitlements,
+  onCheckout,
+  pending = false,
+  outcome = null,
+}) => {
+  const plusOn = usePlusOn();
+  const [plan, setPlan] = useState<BillingPlan | null>(null);
+  const [ticked, setTicked] = useState(false);
+  if (!plusOn) {
+    return null;
+  }
+
+  const choose = (value: string) => {
+    if (isBillingPlan(value) && value !== plan) {
+      setPlan(value);
+      // The tick agrees to one plan's terms: a new plan needs a new tick.
+      setTicked(false);
+    }
+  };
+
+  return (
+    <PageBody>
+      <PageHeader
+        description="What Flump Plus adds, and the ways to pay for it."
+        title="Flump Plus"
+      />
+
+      <Card grain="standard" className={plusCard()}>
+        <h2 className={sectionHeading()}>What Plus adds</h2>
+        <ul className={factList()} data-testid="plus-facts" id="plus-facts">
+          <li>Connect AI: connect an AI assistant to Flump.</li>
+          <li>
+            No monthly limit on issuing invoices. On Flump you can issue {FREE_INVOICES_PER_MONTH} a
+            month.
+          </li>
+          <li>
+            No yearly limit on tax receipts. On Flump you can attach {FREE_RECEIPTS_PER_TAX_YEAR}{" "}
+            each tax year.
+          </li>
+        </ul>
+        <p className={plusNote()}>
+          Everything else in Flump stays free. Exporting and deleting your data is always free.
+        </p>
+      </Card>
+
+      {entitlements.plus ? (
+        <Card grain="standard" className={plusCard()} data-testid="plus-current" id="plus-current">
+          <h2 className={sectionHeading()}>You have Flump Plus</h2>
+          <p className={plusNote()} data-testid="plus-current-status" id="plus-current-status">
+            {planStatusLine(entitlements)}
+          </p>
+          <div>
+            <Button asChild size="sm" variant="outline">
+              <a href={PLAN_SETTINGS_PATH}>Your plan in Settings</a>
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <Card grain="standard" className={plusCard()}>
+          <RadioCardGroup
+            legend="How you pay"
+            name="plus-plan"
+            options={PLUS_PLAN_OPTIONS.map((option) => ({
+              value: option.plan,
+              label: option.label,
+              description: <span className={price()}>{plusPriceLine(option.plan)}</span>,
+            }))}
+            value={plan ?? ""}
+            onValueChange={choose}
+          />
+          {plan ? (
+            <>
+              <section aria-labelledby="plus-key-terms-heading" className={keyTerms()}>
+                <h3 className={keyTermsHeading()} id="plus-key-terms-heading">
+                  Key terms
+                </h3>
+                <p className={keyTermsText()} data-testid="plus-key-terms" id="plus-key-terms">
+                  {PLUS_KEY_TERMS[plan]}
+                </p>
+              </section>
+              <Checkbox
+                checked={ticked}
+                data-testid="plus-tick"
+                id="plus-tick"
+                label={PLUS_TICK_LABEL}
+                required
+                onChange={(event) => setTicked(event.currentTarget.checked)}
+              />
+              {outcome === "already_plus" ? (
+                <InlineAlert data-testid="plus-already" id="plus-already" tone="neutral">
+                  You already have Flump Plus. <a href={PLAN_SETTINGS_PATH}>See it in Settings</a>
+                </InlineAlert>
+              ) : null}
+              {outcome !== null && outcome !== "already_plus" ? (
+                <InlineAlert
+                  data-testid="plus-checkout-error"
+                  id="plus-checkout-error"
+                  tone="warning"
+                >
+                  {CHECKOUT_FAILED}
+                </InlineAlert>
+              ) : null}
+              <div>
+                <Button
+                  data-testid="plus-checkout"
+                  id="plus-checkout"
+                  disabled={!ticked}
+                  pending={pending}
+                  type="button"
+                  onClick={() => onCheckout(plan)}
+                >
+                  Continue to payment
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </Card>
+      )}
+    </PageBody>
+  );
+};
