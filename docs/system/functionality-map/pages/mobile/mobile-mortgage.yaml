@@ -76,3 +76,8 @@ sections:
       - account-rate
       - mortgage-term-and-fix-end
       - repayment-type
+
+  - id: section-intro
+    component: apps/mobile/src/components/SectionIntro/SectionIntro.tsx
+    facts_read:
+      - enabled-pages-and-widgets

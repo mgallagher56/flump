@@ -428,12 +428,17 @@
 | `employment-type`                 | `web.settings.phone-tabs`                                         | web/settings                         | `/app/settings`                |
 | `employment-type`                 | `web.settings.quick-actions`                                      | web/settings                         | `/app/settings`                |
 | `employment-type`                 | `web.take-home.hero-and-kpis`                                     | web/take-home                        | `/app/take-home`               |
+| `enabled-pages-and-widgets`       | `mobile.mobile-invoicing.section-intro`                           | mobile/mobile-invoicing              | `/invoicing`                   |
 | `enabled-pages-and-widgets`       | `mobile.mobile-more-page.self-assessment-opt-in-gate`             | mobile/mobile-more-page              | `/page/:key`                   |
 | `enabled-pages-and-widgets`       | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
+| `enabled-pages-and-widgets`       | `mobile.mobile-mortgage.section-intro`                            | mobile/mobile-mortgage               | `/mortgage`                    |
+| `enabled-pages-and-widgets`       | `mobile.mobile-onboarding.section-switches`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `enabled-pages-and-widgets`       | `mobile.mobile-onboarding.step-review`                            | mobile/mobile-onboarding             | `/onboarding`                  |
+| `enabled-pages-and-widgets`       | `mobile.mobile-onboarding.tour`                                   | mobile/mobile-onboarding             | `/onboarding`                  |
 | `enabled-pages-and-widgets`       | `mobile.mobile-settings-preferences.phone-tabs`                   | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `enabled-pages-and-widgets`       | `mobile.mobile-settings-preferences.sections`                     | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `enabled-pages-and-widgets`       | `mobile.mobile-tax.opt-in-gate`                                   | mobile/mobile-tax                    | `/tax`                         |
+| `enabled-pages-and-widgets`       | `mobile.mobile-tax.section-intro`                                 | mobile/mobile-tax                    | `/tax`                         |
 | `enabled-pages-and-widgets`       | `mobile.sign-in.setup-checklist`                                  | mobile/sign-in                       | `/`                            |
 | `enabled-pages-and-widgets`       | `mobile.sign-in.work-log-row`                                     | mobile/sign-in                       | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.housekeeping`                                      | web/dashboard                        | `/`                            |

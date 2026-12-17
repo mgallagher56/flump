@@ -2721,12 +2721,17 @@ facts:
       - {
           surface: mobile-onboarding,
           path: apps/mobile/src/data/onboarding.ts,
-          note: "the pages chosen, as enabled pages and widgets",
+          note: "the pages chosen, as enabled pages and widgets, keeping the tour's switches",
+        }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/features/intro/useFinishTour.ts,
+          note: "the section switches on the tour's last screen, before set-up",
         }
       - {
           surface: mobile-settings,
-          path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
-          note: "the Self Assessment switch",
+          path: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx,
+          note: "the four section switches under Sections you use",
         }
       - {
           surface: mobile-self-assessment,

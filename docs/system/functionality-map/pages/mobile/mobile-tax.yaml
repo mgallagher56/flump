@@ -64,3 +64,8 @@ sections:
     component: apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx
     facts_read:
       - tax-records
+
+  - id: section-intro
+    component: apps/mobile/src/components/SectionIntro/SectionIntro.tsx
+    facts_read:
+      - enabled-pages-and-widgets

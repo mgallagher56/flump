@@ -15,3 +15,8 @@ sections:
     figures_shown:
       - invoicing-kpis
       - invoice-totals
+
+  - id: section-intro
+    component: apps/mobile/src/components/SectionIntro/SectionIntro.tsx
+    facts_read:
+      - enabled-pages-and-widgets
