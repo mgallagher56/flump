@@ -21,8 +21,8 @@ set -euo pipefail
 target="${1:-}"
 case "$target" in
   production)
-    BACKEND_URL="${BACKEND_URL:-https://backend-production-184b.up.railway.app}"
-    WEB_URL="${WEB_URL:-https://web-production-845e6c.up.railway.app}"
+    BACKEND_URL="${BACKEND_URL:-https://api.flump.io}"
+    WEB_URL="${WEB_URL:-https://app.flump.io}"
     ;;
   local)
     BACKEND_URL="${BACKEND_URL:-http://localhost:4000}"

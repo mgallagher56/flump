@@ -149,7 +149,7 @@ describe("logout action", () => {
   it("falls back to the deployed marketing site elsewhere, not the request origin", async () => {
     await action(makeArgs("https://web.example.test/logout", "POST"));
     expect(mocks.signOut.mock.calls[0][1]).toEqual({
-      returnTo: "https://marketing-production-d21f.up.railway.app",
+      returnTo: "https://flump.io",
     });
   });
 
@@ -235,7 +235,7 @@ describe("logout action", () => {
 });
 
 describe("logout action without a usable session", () => {
-  const MARKETING = "https://marketing-production-d21f.up.railway.app";
+  const MARKETING = "https://flump.io";
   const PROD_SESSION_CLEAR =
     "__Host-wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax";
   const LEGACY_CLEAR = "wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax";

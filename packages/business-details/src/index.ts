@@ -45,13 +45,27 @@ export const BUSINESS_DETAILS: BusinessDetails = {
   tradingName: { value: "Flump", isPlaceholder: false },
   companyNumber: { value: "00000000", isPlaceholder: true },
   registeredOffice: { value: "Registered office address to be confirmed", isPlaceholder: true },
-  supportEmail: { value: "support@example.invalid", isPlaceholder: true },
-  securityContact: { value: "security@example.invalid", isPlaceholder: true },
+  supportEmail: { value: "support@flump.io", isPlaceholder: false },
+  securityContact: { value: "security@flump.io", isPlaceholder: false },
   price: {
     value: { monthly: 4.99, annual: 49, label: "Example figure only. No price is set." },
     isPlaceholder: true,
   },
 };
+
+/**
+ * Flump's public addresses on its own domain, flump.io (bought 17 December 2026). Each app reads
+ * its deployed address from the environment first; these are the fallbacks when it is unset, so a
+ * production build never points people at a Railway-generated host.
+ */
+export const SITE_ORIGINS = {
+  /** The marketing site, which is also the home of the legal pages. */
+  marketing: "https://flump.io",
+  /** The signed-in web app. */
+  app: "https://app.flump.io",
+  /** The backend API (no `/v1`). */
+  api: "https://api.flump.io",
+} as const;
 
 export type LegalPageKey = "privacy" | "terms" | "cookies" | "accessibility";
 

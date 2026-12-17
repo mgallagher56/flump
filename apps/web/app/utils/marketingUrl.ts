@@ -1,3 +1,5 @@
+import { SITE_ORIGINS } from "@flump/business-details";
+
 /**
  * Origin of the public marketing site. Signed-out visitors to the app root and signed-out users
  * are sent here. VITE_MARKETING_URL wins; otherwise localhost maps to the local marketing dev
@@ -9,6 +11,6 @@ export const getMarketingUrl = (requestUrl: string): string => {
     process.env.VITE_MARKETING_URL ||
     (url.hostname === "localhost" || url.hostname === "127.0.0.1"
       ? "http://localhost:3001"
-      : "https://marketing-production-d21f.up.railway.app")
+      : SITE_ORIGINS.marketing)
   );
 };

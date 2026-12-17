@@ -1,6 +1,6 @@
-type Env = Record<string, string | undefined>;
+import { SITE_ORIGINS } from "@flump/business-details";
 
-const RAILWAY_WEB_URL = "https://web-production-845e6c.up.railway.app";
+type Env = Record<string, string | undefined>;
 
 /**
  * Resolves the app URL once at boot. The Host header is never consulted: it is request
@@ -16,10 +16,7 @@ export function resolveAppUrl(env: Env = process.env): string {
   if (env.NODE_ENV !== "production") {
     return "http://localhost:5173";
   }
-  if (env.RAILWAY_PUBLIC_DOMAIN) {
-    return RAILWAY_WEB_URL;
-  }
-  return "https://web-production-845e6c.up.railway.app";
+  return SITE_ORIGINS.app;
 }
 
 interface CspOptions {

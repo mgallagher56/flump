@@ -1,14 +1,11 @@
+import { SITE_ORIGINS } from "@flump/business-details";
+
 declare global {
   interface Window {
     /** The app's address, when the page that loaded this script set one. */
     __FLUMP_APP_URL__?: string;
   }
 }
-
-const matchesDomain = (hostname: string, domain: string): boolean =>
-  hostname === domain || hostname.endsWith(`.${domain}`);
-
-export const isRailwayHost = (hostname: string): boolean => matchesDomain(hostname, "railway.app");
 
 export const getAppUrl = (): string => {
   // 1. Injected global override (e.g. from SSR HTML template)
@@ -32,10 +29,7 @@ export const getAppUrl = (): string => {
     if (hostname === "localhost" || hostname === "127.0.0.1") {
       return "http://localhost:5173";
     }
-    if (isRailwayHost(hostname)) {
-      return "https://web-production-845e6c.up.railway.app";
-    }
-    return "https://web-production-845e6c.up.railway.app";
+    return SITE_ORIGINS.app;
   }
 
   // 4. Server-side development & environment checks (Bun / Node / Vite SSR)
@@ -44,11 +38,8 @@ export const getAppUrl = (): string => {
       ? env.RAILWAY_SERVICE_WEB_URL
       : `https://${env.RAILWAY_SERVICE_WEB_URL}`;
   }
-  if (env?.RAILWAY_PUBLIC_DOMAIN) {
-    return "https://web-production-845e6c.up.railway.app";
-  }
   if (env?.NODE_ENV === "production" || (import.meta !== undefined && import.meta.env?.PROD)) {
-    return "https://web-production-845e6c.up.railway.app";
+    return SITE_ORIGINS.app;
   }
 
   return "http://localhost:5173";

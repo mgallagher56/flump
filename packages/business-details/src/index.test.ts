@@ -40,9 +40,10 @@ describe("BUSINESS_DETAILS", () => {
     });
   });
 
-  it("keeps emails on the RFC 2606 .invalid domain while they are placeholders", () => {
-    expect(BUSINESS_DETAILS.supportEmail.value.endsWith(".invalid")).toBe(true);
-    expect(BUSINESS_DETAILS.securityContact.value.endsWith(".invalid")).toBe(true);
+  it("keeps an email on the RFC 2606 .invalid domain while it is a placeholder, on flump.io once real", () => {
+    for (const field of [BUSINESS_DETAILS.supportEmail, BUSINESS_DETAILS.securityContact]) {
+      expect(field.value.endsWith(field.isPlaceholder ? ".invalid" : "@flump.io")).toBe(true);
+    }
   });
 });
 

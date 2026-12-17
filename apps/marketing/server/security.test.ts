@@ -90,13 +90,11 @@ describe("resolveAppUrl", () => {
     expect(resolveAppUrl({})).toBe("http://localhost:5173");
   });
 
-  it("uses the Railway web URL on Railway, and the same Railway web URL otherwise in production", () => {
+  it("falls back to app.flump.io in production, on Railway or not", () => {
     expect(
       resolveAppUrl({ NODE_ENV: "production", RAILWAY_PUBLIC_DOMAIN: "x.up.railway.app" }),
-    ).toBe("https://web-production-845e6c.up.railway.app");
-    expect(resolveAppUrl({ NODE_ENV: "production" })).toBe(
-      "https://web-production-845e6c.up.railway.app",
-    );
+    ).toBe("https://app.flump.io");
+    expect(resolveAppUrl({ NODE_ENV: "production" })).toBe("https://app.flump.io");
   });
 });
 

@@ -93,15 +93,13 @@ describe("buildSecurityTxt", () => {
 });
 
 describe("GET /.well-known/security.txt", () => {
-  it("falls through to the static security.txt when SECURITY_CONTACT is unset", async () => {
+  it("serves the business-details security contact when SECURITY_CONTACT is unset", async () => {
     const base = await start({});
     const res = await fetch(`${base}/.well-known/security.txt`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
     const body = await res.text();
-    expect(body).toMatch(
-      /^Contact: https:\/\/github\.com\/mgallagher56\/flump\/security\/advisories\/new$/m,
-    );
+    expect(body).toMatch(/^Contact: mailto:security@flump\.io$/m);
     expect(body).not.toContain("<html>spa</html>");
   });
 
