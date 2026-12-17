@@ -740,7 +740,7 @@ export interface InvoiceWrites {
   syncToTax(id: string, updatedAt?: string | null): Promise<InvoicingWriteResult>;
 }
 
-export interface InvoiceRestoreResult {
+interface InvoiceRestoreResult {
   result: InvoicingWriteResult;
   /** One of `INVOICE_RESTORE_REFUSALS`, when the backend refused for that reason; else null. */
   refusal: string | null;
