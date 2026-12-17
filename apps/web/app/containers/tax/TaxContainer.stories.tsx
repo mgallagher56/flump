@@ -156,6 +156,9 @@ const loaderData = {
     country: "GB",
     enabledPages: ["accounts", "budget", "tax"],
     dashboardWidgets: ["accounts", "budget", "tax"],
+    // The section's first-visit intro is already seen: these stories are about the page, and the
+    // intro has its own stories (SectionIntro).
+    introsSeen: ["tour", "tax"],
   },
   accounts: [],
 };
