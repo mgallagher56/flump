@@ -16,13 +16,13 @@ Change a rule in `AGENTS.md` or `working_rules.md`, never in a copy.
 ~/.opencode/bin/opencode run -m anthropic/claude-opus-5-5 "<short brief>"
 ```
 
-- Models follow `AGENTS.md` section 6: `claude-opus-5-5` for code, tests, docs and review; `claude-sonnet-5-5` for mechanical work with an exact spec; never `fable`. Effort stays at medium or below.
+- Pick the model by `AGENTS.md` section 6, which has the full tiers and the work that stays on opus however small (money and tax, auth and security, privacy, migrations). In short: `claude-opus-5-5` for code, tests, docs and all review, `claude-sonnet-5-5` for mechanical work with an exact spec. Effort stays at medium or below.
 - Run it from a worktree on a fresh branch from `origin/main`. Do not use `--auto`; approve what it asks for.
 - Briefs are short and name files and line ranges, not contents (section 8).
 
 ## 3. What Claude hooks do not cover here
 
-`.claude/hooks` (`require-model`, `token-guard`, `protect-files`, `biome-format`) only run in Claude Code. In opencode the agent must follow the same laws by hand: run the pre-flight checks (section 5) before every push, leave the owner-only files and settings alone (`working_rules.md` section 6), format with Biome, and use the `rtk` prefix (section 7).
+`.claude/hooks` (`require-model`, `token-guard`, `protect-files`, `biome-format`, `component-siblings`) only run in Claude Code. In opencode the agent must follow the same laws by hand: run the pre-flight checks (section 5) before every push, leave the owner-only files and settings alone (`working_rules.md` section 6), format with `bun scripts/lint-fix.ts <files>` (section 5), and use the `rtk` prefix (section 7).
 
 ## 4. Spend and secrets
 
