@@ -329,9 +329,17 @@ export const FLOWS: Array<Flow> = [
     id: "7-onboarding",
     title: "7. New-user setup to the first dashboard figure",
     start: "/app/onboarding",
-    // A brand-new user: the suite has one, so this clears it (one reset) and runs last.
+    // A brand-new user: the suite has one, so this clears it (one reset) and runs last. A new user
+    // sees the intro tour before setup (features/intro); this flow counts setup itself, so the tour
+    // is skipped here, outside the count, as the new-user journey e2e skips it.
     async prepare(page) {
       await clearToNewUser(page);
+      await page.goto("/app/onboarding");
+      await waitForHydration(page);
+      if (new URL(page.url()).pathname === "/app/welcome") {
+        await page.getByRole("button", { name: "Skip the intro" }).click();
+        await expect(page).toHaveURL(/\/app\/onboarding/);
+      }
     },
     async run(actor) {
       const { page } = actor;
