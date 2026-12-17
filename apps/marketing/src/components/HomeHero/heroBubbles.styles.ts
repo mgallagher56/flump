@@ -104,9 +104,11 @@ const LIGHT: ReadonlyArray<BubbleSpot> = [
   {
     set: "skyTeal",
     show: "phone",
+    // Low on the left, beside the scroll cue: the call to action's longer words ("Try your
+    // ballpark figures", owner, 16 Dec 2026) take the room it had beside the button.
     place: css({
-      "--spot-x": "calc(50cqw - 9.75rem)",
-      "--spot-y": "17.625rem",
+      "--spot-x": "calc(50cqw - 7.5rem)",
+      "--spot-y": "22rem",
       "--spot-size": "36px",
     }),
   },
