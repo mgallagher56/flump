@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { findRoute } from "../manifest.js";
 import { checkAgainst } from "../validate.js";
 import {
+  AdminPlusResponse,
   BillingSessionUrlResponse,
   CreateCheckoutRequest,
   CreatePortalRequest,
@@ -84,5 +85,24 @@ describe("billing contract schemas", () => {
       status: 200,
     });
     expect(route?.feature).toBeUndefined();
+    expect(route?.response).toBe(AdminPlusResponse);
+  });
+
+  it("reads the admin Plus switch on GET /beta/admin/plus with enabled apart from the source", () => {
+    const lifetime = { plus: true, until: null, source: "stripe" };
+    expect(checkAgainst(AdminPlusResponse, { enabled: true, entitlements: lifetime }).ok).toBe(
+      true,
+    );
+    expect(checkAgainst(AdminPlusResponse, { entitlements: lifetime }).ok).toBe(false);
+    expect(checkAgainst(AdminPlusResponse, { enabled: "true", entitlements: lifetime }).ok).toBe(
+      false,
+    );
+    expect(
+      checkAgainst(AdminPlusResponse, { enabled: true, entitlements: lifetime, extra: 1 }).ok,
+    ).toBe(false);
+    const route = findRoute("GET", "beta/admin/plus");
+    expect(route).toMatchObject({ id: "billing.getAdminPlus", auth: "user", ownership: "user" });
+    expect(route?.feature).toBeUndefined();
+    expect(route?.response).toBe(AdminPlusResponse);
   });
 });

@@ -47,6 +47,11 @@ export interface SettingsPageProps {
    * read, absent while the `plus` area is off (no section then).
    */
   plan?: EntitlementsResponse | null;
+  /**
+   * Whether the admin's own manual Plus grant exists (GET /beta/admin/plus): null or absent when
+   * not read (not an admin, `plus` off, or the read failed), and then there is no switch.
+   */
+  adminPlusEnabled?: boolean | null;
   /** The signed-in auth user. */
   user?: {
     email?: string;
@@ -74,6 +79,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   household = null,
   initialTab = "general",
   plan,
+  adminPlusEnabled = null,
 }) => {
   const householdAvailable = household !== null;
   const { profile } = useUserProfile();
@@ -148,7 +154,12 @@ export const SettingsPage: FC<SettingsPageProps> = ({
             />
           </Tabs.Panel>
           <Tabs.Panel value="security">
-            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} plan={plan} />
+            <SecurityTab
+              adminPlusEnabled={adminPlusEnabled}
+              email={email}
+              isBetaAdmin={isBetaAdmin}
+              plan={plan}
+            />
           </Tabs.Panel>
           <Tabs.Panel value="connect-ai">
             <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />

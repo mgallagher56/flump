@@ -7637,6 +7637,108 @@
       }
     },
     "/v1/beta/admin/plus": {
+      "get": {
+        "operationId": "billing.getAdminPlus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "entitlements": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "plus": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "anyOf": [
+                            {
+                              "enum": ["stripe", "app_store", "play", "manual"],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "until": {
+                          "type": ["string", "null"]
+                        }
+                      },
+                      "required": ["plus", "until", "source"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["enabled", "entitlements"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden` or `not_invited`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["billing"]
+      },
       "post": {
         "operationId": "billing.setAdminPlus",
         "requestBody": {
@@ -7663,25 +7765,35 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "plus": {
+                    "enabled": {
                       "type": "boolean"
                     },
-                    "source": {
-                      "anyOf": [
-                        {
-                          "enum": ["stripe", "app_store", "play", "manual"],
-                          "type": "string"
+                    "entitlements": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "plus": {
+                          "type": "boolean"
                         },
-                        {
-                          "type": "null"
+                        "source": {
+                          "anyOf": [
+                            {
+                              "enum": ["stripe", "app_store", "play", "manual"],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "until": {
+                          "type": ["string", "null"]
                         }
-                      ]
-                    },
-                    "until": {
-                      "type": ["string", "null"]
+                      },
+                      "required": ["plus", "until", "source"],
+                      "type": "object"
                     }
                   },
-                  "required": ["plus", "until", "source"],
+                  "required": ["enabled", "entitlements"],
                   "type": "object"
                 }
               }

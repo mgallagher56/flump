@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import {
   AccountExportDocument,
+  AdminPlusResponse,
   BetaInviteListResponse,
   CreateBetaInviteResponse,
   EntitlementsResponse,
@@ -98,6 +99,7 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
         method: "delete",
         path: `/beta/admin/members/${USER_B}`,
       },
+      { key: "GET /beta/admin/plus", method: "get", path: "/beta/admin/plus" },
       {
         key: "POST /beta/admin/plus",
         method: "post",
@@ -267,6 +269,7 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
         method: "delete",
         path: `/beta/admin/members/${USER_B}`,
       },
+      { key: "GET /beta/admin/plus", method: "get", path: "/beta/admin/plus" },
       {
         key: "POST /beta/admin/plus",
         method: "post",
@@ -352,13 +355,20 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
     );
     expect(initialGrants).toBe(0);
 
+    // GET before any grant: the switch is off.
+    const before = await h.call("get", "/beta/admin/plus", h.tokens.a);
+    expect(before.status).toBe(200);
+    expect(parseBody(AdminPlusResponse, before.body)).toEqual({
+      enabled: false,
+      entitlements: { plus: false, until: null, source: null },
+    });
+
     // Enable manual Plus for admin caller (USER_A).
     const on = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: true });
     expect(on.status).toBe(200);
-    expect(parseBody(EntitlementsResponse, on.body)).toEqual({
-      plus: true,
-      until: null,
-      source: "manual",
+    expect(parseBody(AdminPlusResponse, on.body)).toEqual({
+      enabled: true,
+      entitlements: { plus: true, until: null, source: "manual" },
     });
 
     // GET /me/entitlements agrees for caller and stays false for USER_B.
@@ -388,10 +398,9 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
     // Repeat ON is idempotent and writes no second audit row.
     const repeatOn = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: true });
     expect(repeatOn.status).toBe(200);
-    expect(parseBody(EntitlementsResponse, repeatOn.body)).toEqual({
-      plus: true,
-      until: null,
-      source: "manual",
+    expect(parseBody(AdminPlusResponse, repeatOn.body)).toEqual({
+      enabled: true,
+      entitlements: { plus: true, until: null, source: "manual" },
     });
     const grantedAudits = await h.dataSource.query(
       `SELECT action, metadata FROM audit_events WHERE user_id = $1 AND action = 'entitlement.manual_granted'`,
@@ -413,6 +422,42 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
       }),
     ]);
 
+    // With a lifetime purchase made before the manual grant, the entitlement may name either as
+    // its source; the switch state comes from the manual grant alone, so it reads on and can be
+    // turned off.
+    expect((await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: false })).status).toBe(
+      200,
+    );
+    await h.dataSource.query(
+      `INSERT INTO entitlement_grants (user_id, source, plan, provider_ref, status, current_period_end)
+       VALUES ($1, 'stripe', 'lifetime', $2, 'active', NULL)`,
+      [USER_A, `pi_${USER_A}`],
+    );
+    const onWithLifetime = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: true });
+    expect(parseBody(AdminPlusResponse, onWithLifetime.body)).toMatchObject({
+      enabled: true,
+      entitlements: { plus: true, until: null },
+    });
+    const withLifetime = await h.call("get", "/beta/admin/plus", h.tokens.a);
+    expect(parseBody(AdminPlusResponse, withLifetime.body)).toMatchObject({
+      enabled: true,
+      entitlements: { plus: true, until: null },
+    });
+    const offWithLifetime = await h.call("post", "/beta/admin/plus", h.tokens.a, {
+      enabled: false,
+    });
+    expect(parseBody(AdminPlusResponse, offWithLifetime.body)).toEqual({
+      enabled: false,
+      entitlements: { plus: true, until: null, source: "stripe" },
+    });
+    await h.dataSource.query(
+      `DELETE FROM entitlement_grants WHERE user_id = $1 AND source = 'stripe'`,
+      [USER_A],
+    );
+    expect((await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: true })).status).toBe(
+      200,
+    );
+
     // Insert a separate Stripe grant for USER_A; turning manual Plus off deletes only the manual grant.
     const futureEnd = new Date("2028-06-01T00:00:00.000Z");
     await h.dataSource.query(
@@ -422,10 +467,9 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
     );
     const offWithStripe = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: false });
     expect(offWithStripe.status).toBe(200);
-    expect(parseBody(EntitlementsResponse, offWithStripe.body)).toEqual({
-      plus: true,
-      until: futureEnd.toISOString(),
-      source: "stripe",
+    expect(parseBody(AdminPlusResponse, offWithStripe.body)).toEqual({
+      enabled: false,
+      entitlements: { plus: true, until: futureEnd.toISOString(), source: "stripe" },
     });
 
     // Without the Stripe grant, toggling off returns free plan and GET /me/entitlements agrees.
@@ -438,23 +482,23 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
     );
     const off = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: false });
     expect(off.status).toBe(200);
-    expect(parseBody(EntitlementsResponse, off.body)).toEqual({
-      plus: false,
-      until: null,
-      source: null,
+    expect(parseBody(AdminPlusResponse, off.body)).toEqual({
+      enabled: false,
+      entitlements: { plus: false, until: null, source: null },
     });
     expect(
       parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body),
     ).toEqual({ plus: false, until: null, source: null });
 
-    // Repeat OFF writes no extra audit row (total 2 removed audits from the two actual deletions).
+    // Repeat OFF writes no extra audit row (4 removed audits from the four actual deletions).
     const repeatOff = await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: false });
     expect(repeatOff.status).toBe(200);
     const removedAudits = await h.dataSource.query(
       `SELECT action FROM audit_events WHERE user_id = $1 AND action = 'entitlement.manual_removed'`,
       [USER_A],
     );
-    expect(removedAudits).toHaveLength(2);
+    expect(removedAudits).toHaveLength(4);
+    ran("GET /beta/admin/plus");
     ran("POST /beta/admin/plus");
   });
 });

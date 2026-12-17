@@ -1885,7 +1885,7 @@ Read by:
 - Id: `plus-entitlement` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
 - Source of truth: `entitlement_grants (source, plan, provider_ref, status, current_period_end, ended_reason)` in `apps/backend/src/entities/entitlement-grant.entity.ts`
-- Note: Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows.
+- Note: Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS.
 
 Other stores:
 

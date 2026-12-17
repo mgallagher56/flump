@@ -115,6 +115,7 @@ import {
   AccountListResponse,
   AccountResponse,
   AddBudgetCategoryResponse,
+  AdminPlusResponse,
   BankConnectionCapabilityResponse,
   BankConnectionListResponse,
   BetaModeResponse,
@@ -1583,6 +1584,20 @@ export const routes = {
       response: StripeWebhookResponse,
     }),
     /**
+     * Admin-only read of the manual Flump Plus switch for the caller's own account
+     * (`BETA_ADMIN_USER_IDS` only; 404 of an unknown route for everyone else). `enabled` is whether
+     * the caller's manual admin grant exists, whichever grant `entitlements` names as the source.
+     */
+    getAdminPlus: defineRoute({
+      id: "billing.getAdminPlus",
+      method: "GET",
+      path: "beta/admin/plus",
+      auth: "user",
+      ownership: "user",
+      group: "billing",
+      response: AdminPlusResponse,
+    }),
+    /**
      * Admin-only manual Flump Plus switch for the caller's own account (`BETA_ADMIN_USER_IDS`
      * only; 404 of an unknown route for everyone else). A single switch with no ETag, so POST
      * returning 200 (as POST /household/sharing), never PUT without If-Match.
@@ -1596,7 +1611,7 @@ export const routes = {
       status: 200,
       group: "billing",
       body: SetAdminPlusRequest,
-      response: EntitlementsResponse,
+      response: AdminPlusResponse,
     }),
   },
   app: {

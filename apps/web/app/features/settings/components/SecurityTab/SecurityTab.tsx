@@ -33,13 +33,23 @@ export interface SecurityTabProps {
    * the `plus` area is off (no section then).
    */
   plan?: EntitlementsResponse | null;
+  /**
+   * For a beta admin, whether their own manual Plus grant exists (GET /beta/admin/plus): the
+   * switch's state. Null or absent: no switch.
+   */
+  adminPlusEnabled?: boolean | null;
 }
 
 /**
  * How you sign in (password reset by email), your plan (Flump or Flump Plus, while the `plus` area
  * is on) and, for a beta admin, the invites page.
  */
-export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, plan }) => {
+export const SecurityTab: FC<SecurityTabProps> = ({
+  email,
+  isBetaAdmin = false,
+  plan,
+  adminPlusEnabled = null,
+}) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.
   const toast = useOptionalToast()?.toast;
@@ -130,7 +140,9 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, 
         </Card>
       </PageSection>
 
-      {plan === undefined ? null : <PlanSettings isBetaAdmin={isBetaAdmin} plan={plan} />}
+      {plan === undefined ? null : (
+        <PlanSettings adminPlusEnabled={isBetaAdmin ? adminPlusEnabled : null} plan={plan} />
+      )}
 
       {isBetaAdmin ? (
         <PageSection
@@ -158,19 +170,19 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, 
 };
 
 /** The plan section, wired to the billing action that opens Stripe's customer portal. */
-const PlanSettings: FC<{ plan: EntitlementsResponse | null; isBetaAdmin: boolean }> = ({
+const PlanSettings: FC<{ plan: EntitlementsResponse | null; adminPlusEnabled: boolean | null }> = ({
   plan,
-  isBetaAdmin,
+  adminPlusEnabled,
 }) => {
   const billing = useBillingSession();
   const adminPlusFetcher = useFetcher<AdminPlusActionData>();
   const pendingEnabled = adminPlusFetcher.formData?.get("enabled");
   const adminChecked =
-    typeof pendingEnabled === "string" ? pendingEnabled === "true" : plan?.source === "manual";
+    typeof pendingEnabled === "string" ? pendingEnabled === "true" : adminPlusEnabled === true;
   return (
     <PlanSection
       adminPlus={
-        isBetaAdmin
+        adminPlusEnabled !== null
           ? {
               checked: adminChecked,
               pending: adminPlusFetcher.state !== "idle",

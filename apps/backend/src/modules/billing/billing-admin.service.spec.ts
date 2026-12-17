@@ -1,8 +1,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { manualAdminGrantProviderRef } from "../../billing/manual-admin-grant";
 import { AuditEvent } from "../../entities/audit-event.entity";
-import { BillingAdminService, manualAdminGrantProviderRef } from "./billing-admin.service";
+import { BillingAdminService } from "./billing-admin.service";
 
 const randId = (prefix: string) => `${prefix}_${randomBytes(6).toString("hex")}`;
 
@@ -29,10 +30,12 @@ function makeHarness(options: {
   const dataSource = new DataSource({ type: "postgres" });
   const manager = dataSource.manager;
 
-  vi.spyOn(manager, "query").mockImplementation(async (sql: string, params?: unknown) => {
+  const recordQuery = async (sql: string, params?: unknown) => {
     queries.push({ sql, params });
     return options.queryResults?.[queryIndex++] ?? [];
-  });
+  };
+  vi.spyOn(manager, "query").mockImplementation(recordQuery);
+  vi.spyOn(dataSource, "query").mockImplementation(recordQuery);
 
   const auditInsert = vi.fn(async (row: CapturedAuditRow) => {
     if (options.auditInsertImpl) {
@@ -80,7 +83,10 @@ describe("BillingAdminService", () => {
 
     const result = await service.setManualPlus(userId, true);
 
-    expect(result).toEqual({ plus: true, until: null, source: "manual" });
+    expect(result).toEqual({
+      enabled: true,
+      entitlements: { plus: true, until: null, source: "manual" },
+    });
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toContain(`INSERT INTO "entitlement_grants"`);
     expect(queries[0]?.sql).toContain(`VALUES ($1, 'manual', 'manual', $2, 'active', NULL, NULL)`);
@@ -99,16 +105,19 @@ describe("BillingAdminService", () => {
     expect(planService.getEntitlement).toHaveBeenCalledWith(userId, expect.any(Date), manager);
   });
 
-  it("writes no audit event when enabling while the manual grant already exists", async () => {
+  it("writes no audit event when enabling while the manual grant already exists, and says enabled even when a lifetime grant is the source", async () => {
     const userId = randId("user");
     const { service, auditInserts, planService } = makeHarness({
       queryResults: [[]],
-      entitlement: { plus: true, until: null, source: "manual" },
+      entitlement: { plus: true, until: null, source: "stripe" },
     });
 
     const result = await service.setManualPlus(userId, true);
 
-    expect(result).toEqual({ plus: true, until: null, source: "manual" });
+    expect(result).toEqual({
+      enabled: true,
+      entitlements: { plus: true, until: null, source: "stripe" },
+    });
     expect(auditInserts).toEqual([]);
     expect(planService.getEntitlement).toHaveBeenCalledTimes(1);
   });
@@ -124,7 +133,10 @@ describe("BillingAdminService", () => {
 
     const result = await service.setManualPlus(userId, false);
 
-    expect(result).toEqual({ plus: false, until: null, source: null });
+    expect(result).toEqual({
+      enabled: false,
+      entitlements: { plus: false, until: null, source: null },
+    });
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toContain(`DELETE FROM "entitlement_grants"`);
     expect(queries[0]?.sql).toContain(
@@ -153,10 +165,40 @@ describe("BillingAdminService", () => {
 
     const result = await service.setManualPlus(userId, false);
 
-    expect(result).toEqual({ plus: false, until: null, source: null });
+    expect(result).toEqual({
+      enabled: false,
+      entitlements: { plus: false, until: null, source: null },
+    });
     expect(auditInserts).toEqual([]);
     expect(planService.getEntitlement).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["exists", [{ id: "grant_1" }], true],
+    ["is absent", [], false],
+  ] as const)(
+    "GET reads enabled from the caller's own manual admin grant (grant %s), apart from the entitlement source",
+    async (_label, rows, enabled) => {
+      const userId = randId("user");
+      const { service, queries, planService } = makeHarness({
+        queryResults: [rows.map((r) => ({ ...r }))],
+        entitlement: { plus: true, until: null, source: "stripe" },
+      });
+
+      const result = await service.getManualPlus(userId);
+
+      expect(result).toEqual({
+        enabled,
+        entitlements: { plus: true, until: null, source: "stripe" },
+      });
+      expect(queries).toHaveLength(1);
+      expect(queries[0]?.sql).toContain(
+        `WHERE "user_id" = $1 AND "source" = 'manual' AND "provider_ref" = $2`,
+      );
+      expect(queries[0]?.params).toEqual([userId, `admin:${userId}`]);
+      expect(planService.getEntitlement).toHaveBeenCalledWith(userId);
+    },
+  );
 
   it("propagates audit insert failure so the transaction rolls back", async () => {
     const userId = randId("user");
