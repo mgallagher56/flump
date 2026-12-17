@@ -9,8 +9,28 @@ type Fetch = (url: string, init: { signal: AbortSignal }) => Promise<Response>;
 /** Where the build writes the list; `vite.config.ts` reads it into both bundles. */
 export const OPEN_AREAS_FILE = path.resolve(import.meta.dirname, "../dist/open-areas.json");
 
-/** A build that cannot reach the backend gives up rather than hanging. */
+/** One read that cannot reach the backend gives up rather than hanging. */
 const TIMEOUT_MS = 15_000;
+
+/**
+ * A release starts the backend and the site builds from one merge, so the site can ask before the
+ * new backend is serving the route (404 from the old release, or a 5xx or no answer while it
+ * swaps). Those answers are retried for about five minutes; anything else fails at once.
+ */
+export type Retry = {
+  readonly attempts: number;
+  readonly intervalMs: number;
+  readonly sleep: (ms: number) => Promise<void>;
+};
+const DEFAULT_RETRY: Retry = {
+  attempts: 30,
+  intervalMs: 10_000,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+/** The backend is not serving the route yet: worth another try. A 4xx other than 404 is not. */
+class NotReadyError extends Error {}
+const notReady = (status: number) => status === 404 || status >= 500;
 
 /**
  * The rollout areas on for everyone (plan "Flump feature flags and gradual rollout"), read once at
@@ -18,21 +38,20 @@ const TIMEOUT_MS = 15_000;
  * `FLUMP_API_URL` is the backend's origin. Unset (local builds, tests, a deploy not set up yet), the
  * answer is null and every area shows as it does today. Set, the list must be read: a failed or
  * malformed answer fails the build, so the site never claims an area is open on a guess, and the
- * host keeps serving the last good build.
+ * host keeps serving the last good build. A backend that is not serving the route yet is retried
+ * (see `Retry`), and if it never does, the build still fails loudly with the last answer.
  */
 export async function fetchOpenAreas(
   env: Env = process.env,
   fetchImpl: Fetch = fetch,
+  retry: Retry = DEFAULT_RETRY,
 ): Promise<ReadonlyArray<FeatureKey> | null> {
   const origin = env.FLUMP_API_URL?.trim();
   if (!origin) {
     return null;
   }
   const url = `${origin.replace(/\/+$/, "")}/v1/features/public`;
-  const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) {
-    throw new Error(`Could not read the open areas from ${url}: HTTP ${response.status}`);
-  }
+  const response = await readWithRetry(url, fetchImpl, retry);
   const body: unknown = await response.json();
   const features =
     typeof body === "object" && body !== null && "features" in body ? body.features : undefined;
@@ -44,13 +63,37 @@ export async function fetchOpenAreas(
   return features.filter(isFeatureKey);
 }
 
+async function readWithRetry(url: string, fetchImpl: Fetch, retry: Retry): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (response.ok) {
+        return response;
+      }
+      const message = `Could not read the open areas from ${url}: HTTP ${response.status}`;
+      throw notReady(response.status) ? new NotReadyError(message) : new Error(message);
+    } catch (error) {
+      // A thrown fetch (refused, reset, timed out) is a TypeError or abort: also not ready yet.
+      const retryable =
+        error instanceof NotReadyError ||
+        error instanceof TypeError ||
+        error instanceof DOMException;
+      if (!retryable || attempt >= retry.attempts) {
+        throw error;
+      }
+      await retry.sleep(retry.intervalMs);
+    }
+  }
+}
+
 /** Writes the list (or null) for the bundles to read, replacing any left from an earlier build. */
 export async function writeOpenAreas(
   env: Env = process.env,
   fetchImpl: Fetch = fetch,
   file: string = OPEN_AREAS_FILE,
+  retry: Retry = DEFAULT_RETRY,
 ): Promise<ReadonlyArray<FeatureKey> | null> {
-  const areas = await fetchOpenAreas(env, fetchImpl);
+  const areas = await fetchOpenAreas(env, fetchImpl, retry);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(areas)}\n`);
   return areas;
