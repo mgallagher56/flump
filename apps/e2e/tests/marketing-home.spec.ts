@@ -846,9 +846,11 @@ test.describe("marketing home: controls", () => {
         reducedMotion,
       });
       if (reducedMotion === "no-preference") {
-        await expect(page.getByTestId("home-hero")).toHaveAttribute("data-hero-live", "true", {
-          timeout: 15_000,
-        });
+        // The smooth move scrolls through the journey, whose scene draws in software on CI and
+        // can hold the page still for seconds (a 6.9 s freeze on PR 1304), so this test has the
+        // scene-scroll budget and starts once the journey is live, as the others that pass it do.
+        test.setTimeout(SCENE_SCROLL_BUDGET);
+        await liveBeforeScroll(page);
       }
       const cta = page.getByTestId("home-hero").getByRole("link", {
         name: "Try your ballpark figures",
@@ -858,7 +860,7 @@ test.describe("marketing home: controls", () => {
       const band = page.locator("#start");
       await expect(page.locator("#start-title")).toBeFocused();
       await expect
-        .poll(async () => Math.round((await band.boundingBox())?.y ?? -1), { timeout: 10_000 })
+        .poll(async () => Math.round((await band.boundingBox())?.y ?? -1), { timeout: 30_000 })
         .toBeLessThan(120);
       await expect(page.getByTestId("stop-control-label")).toContainText("Start in minutes");
       await page.keyboard.press("Tab");
