@@ -4540,9 +4540,9 @@ Fix round re-run at HEAD (16 December 2026): `node ../../node_modules/@stryker-m
 
 | Line | Fault                                                    | Class             | Reason                                                              |
 | ---- | -------------------------------------------------------- | ----------------- | ------------------------------------------------------------------- |
-| L70  | StringLiteral `""` (`"billing.entitlements"`)            | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
-| L134 | StringLiteral `""` (`"billing.invoices-month-count"`)    | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
-| L173 | StringLiteral `""` (`"billing.receipts-tax-year-count"`) | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+| L77  | StringLiteral `""` (`"billing.entitlements"`)            | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+| L146 | StringLiteral `""` (`"billing.invoices-month-count"`)    | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+| L185 | StringLiteral `""` (`"billing.receipts-tax-year-count"`) | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
 
 #### `src/billing/stripe-cleanup.ts`
 

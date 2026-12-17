@@ -4,9 +4,11 @@ import { ForbiddenException, Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { isBetaAdmin } from "../auth/beta-access";
 import { parseRows } from "../common/parse-rows";
 import { FeatureStatesService } from "../features/feature-states.service";
 import { computeEntitlement } from "./entitlements";
+import { manualAdminGrantProviderRef } from "./manual-admin-grant";
 import { londonMonthWindow, ukTaxYearDateWindow } from "./plan-windows";
 import type { BillingQueryDb } from "./stripe.client";
 
@@ -15,6 +17,7 @@ export const FREE_RECEIPTS_PER_TAX_YEAR = 20;
 
 const GrantRow = z.object({
   source: z.enum(ENTITLEMENT_SOURCES),
+  provider_ref: z.string(),
   plan: z.enum(ENTITLEMENT_PLANS),
   status: z.enum(ENTITLEMENT_STATUSES),
   current_period_end: z.date().nullable(),
@@ -59,7 +62,11 @@ export class PlanService {
     private readonly features: Pick<FeatureStatesService, "isEnabled">,
   ) {}
 
-  /** Truthful Plus entitlement status for `userId`, independent of the `plus` rollout flag. */
+  /**
+   * Truthful Plus entitlement status for `userId`, independent of the `plus` rollout flag. A
+   * beta admin's own manual grant (`manualAdminGrantProviderRef`) counts only while `userId` is
+   * still in `BETA_ADMIN_USER_IDS`: once removed they cannot reach the switch to turn it off.
+   */
   async getEntitlement(
     userId: string,
     now: Date = new Date(),
@@ -70,14 +77,19 @@ export class PlanService {
       "billing.entitlements",
       GrantRow,
       await db.query(
-        `SELECT "source", "plan", "status", "current_period_end"
+        `SELECT "source", "provider_ref", "plan", "status", "current_period_end"
          FROM "entitlement_grants"
          WHERE "user_id" = $1 AND "status" = 'active'`,
         [userId],
       ),
     );
+    const adminRef = manualAdminGrantProviderRef(userId);
+    const counted = rows.filter(
+      (r) =>
+        !(r.source === "manual" && r.provider_ref === adminRef) || isBetaAdmin(process.env, userId),
+    );
     return computeEntitlement(
-      rows.map((r) => ({
+      counted.map((r) => ({
         source: r.source,
         plan: r.plan,
         status: r.status,
