@@ -638,6 +638,7 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "import-review": "Part of 'Imports to review': the page that opens one import.",
   invoicing: "Reached only by its address today; no page in the app links to it.",
   "terms-acceptance": "Agreeing to the terms, not a feature.",
+  welcome: "The intro tour shown once before setup: it walks through the areas listed here.",
   "household-join": "Households are behind an off switch (owner, 26 November 2026: not listed).",
   profile: "Your details and the facts the figures use; each line names the page that uses them.",
   plus: "Choosing and paying for Flump Plus, the paid plan: what it adds is on the pricing page.",
