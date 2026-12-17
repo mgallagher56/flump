@@ -1,0 +1,712 @@
+import { randomBytes } from "node:crypto";
+import {
+  BillingSessionUrlResponse,
+  CreateMcpTokenResponse,
+  EntitlementsResponse,
+  StripeWebhookResponse,
+} from "@flump/api-contract";
+import { getUkCalendarDate } from "@flump/finance-engine";
+import request from "supertest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
+import { StripeCleanup } from "../../src/billing/stripe-cleanup";
+import { BILLING_STRIPE_CLIENT } from "../../src/billing/stripe.client";
+import type { BillingStripeClient, BillingStripeEvent } from "../../src/billing/stripe.client";
+import { BankConnection } from "../../src/entities/bank-connection.entity";
+import { EntitlementGrant } from "../../src/entities/entitlement-grant.entity";
+import { FeatureStatesService } from "../../src/features/feature-states.service";
+import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
+import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { parseBody } from "../support/parse-body";
+import { ROUTE_MATRIX } from "./matrix";
+import { bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
+import type { AuthzHarness } from "./support";
+
+vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
+  (await import("./support.js")).withMigrations(await importOriginal()),
+);
+
+const dbMode = resolveDbTestMode(process.env);
+const randHex = () => randomBytes(6).toString("hex");
+const tok = (prefix: string) => [prefix, randHex()].join("_");
+
+const WebhookEventBody = z.object({
+  id: z.string(),
+  type: z.string(),
+  data: z
+    .object({
+      object: z.object({ id: z.unknown().optional() }).optional(),
+    })
+    .optional(),
+});
+
+describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real Postgres)", () => {
+  let h: AuthzHarness;
+  const exercised = new Set<string>();
+
+  const testSecretKey = ["rk", "test", randHex()].join("_");
+  const testWebhookSecret = ["whsec", randHex()].join("_");
+  const testPortalConfig = ["bpc", randHex()].join("_");
+
+  let nextCusId = "";
+  let nextSubId = "";
+  let nextPiId = "";
+  let nextChargeId = "";
+  let subStatus = "active";
+  let subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
+  let paymentStatus: "paid" | "unpaid" = "paid";
+  let chargeRefunded = false;
+  let disputeStatus = "needs_response";
+  let verifyShouldFail = false;
+  const canceledSubscriptions: Array<string> = [];
+  const deletedCustomers: Array<string> = [];
+
+  const fakeStripe: BillingStripeClient = {
+    createCustomer: async () => ({ id: nextCusId || tok("cus") }),
+    findPriceByLookupKey: async (lookupKey) => ({ id: tok(`price_${lookupKey}`) }),
+    createCheckoutSession: async (input) => ({
+      id: tok("cs_test"),
+      url: `https://checkout.stripe.test/pay/${input.plan}`,
+    }),
+    createPortalSession: async () => ({ url: "https://billing.stripe.test/portal" }),
+    verifyWebhookEvent: (rawBody, signature) => {
+      if (verifyShouldFail || !signature.startsWith("t=1,v1=")) {
+        throw new Error("Invalid signature");
+      }
+      return WebhookEventBody.parse(JSON.parse(rawBody.toString("utf8")));
+    },
+    retrieveCheckoutSession: async (sessionId) => ({
+      id: sessionId,
+      mode: nextSubId ? "subscription" : "payment",
+      payment_status: paymentStatus,
+      customer: nextCusId,
+      subscription: nextSubId || null,
+      payment_intent: nextPiId || null,
+      client_reference_id: USER_A,
+      metadata: { user_id: USER_A, plan: nextSubId ? "monthly" : "lifetime" },
+      line_items: nextSubId
+        ? undefined
+        : { data: [{ price: { lookup_key: "flump_plus_lifetime" } }] },
+    }),
+    retrieveSubscription: async (subscriptionId) => ({
+      id: subscriptionId,
+      customer: nextCusId,
+      status: subStatus,
+      metadata: { user_id: USER_A, plan: "monthly" },
+      items: {
+        data: [
+          { current_period_end: subPeriodEndSec, price: { lookup_key: "flump_plus_monthly" } },
+        ],
+      },
+    }),
+    retrieveInvoice: async (invoiceId) => ({
+      id: invoiceId,
+      customer: nextCusId,
+      parent: { subscription_details: { subscription: nextSubId } },
+    }),
+    retrieveCharge: async (chargeId) => ({
+      id: chargeId,
+      customer: nextCusId,
+      payment_intent: nextPiId,
+      refunded: chargeRefunded,
+      disputed: false,
+    }),
+    listPaymentIntentCharges: async (paymentIntentId) =>
+      nextChargeId
+        ? [
+            {
+              id: nextChargeId,
+              customer: nextCusId,
+              payment_intent: paymentIntentId,
+              refunded: chargeRefunded,
+              disputed: false,
+            },
+          ]
+        : [],
+    retrieveDispute: async (disputeId) => ({
+      id: disputeId,
+      charge: nextChargeId,
+      status: disputeStatus,
+    }),
+    findPaymentIntentInvoiceId: async () => (nextSubId ? tok("in") : null),
+    listChargeDisputes: async () => [],
+    retrieveEarlyFraudWarning: async (warningId) => ({
+      id: warningId,
+      charge: nextChargeId,
+      fraud_type: "unauthorized_use_of_card",
+    }),
+    listCustomerSubscriptions: async () => (nextSubId ? [{ id: nextSubId, status: "active" }] : []),
+    cancelSubscription: async (id) => {
+      canceledSubscriptions.push(id);
+    },
+    deleteCustomer: async (id) => {
+      deletedCustomers.push(id);
+    },
+  };
+
+  const setFeature = async (key: string, state: "off" | "testers" | "on") => {
+    await h.dataSource.query(
+      `INSERT INTO "feature_states" ("key", "state") VALUES ($1, $2)
+       ON CONFLICT ("key") DO UPDATE SET "state" = EXCLUDED."state"`,
+      [key, state],
+    );
+    h.app.get(FeatureStatesService).forget();
+  };
+
+  const grantPlusRow = async (
+    userId: string,
+    opts: {
+      source?: "stripe" | "app_store" | "play" | "manual";
+      plan?: "monthly" | "annual" | "lifetime" | "manual";
+      currentPeriodEnd?: Date | null;
+      status?: "active" | "ended";
+    } = {},
+  ) => {
+    await h.dataSource.getRepository(EntitlementGrant).insert({
+      userId,
+      source: opts.source ?? "manual",
+      plan: opts.plan ?? "lifetime",
+      providerRef: tok("grant"),
+      status: opts.status ?? "active",
+      currentPeriodEnd: opts.currentPeriodEnd === undefined ? null : opts.currentPeriodEnd,
+      endedReason: null,
+    });
+  };
+
+  // null sends no Stripe-Signature header at all (undefined would take the default signature).
+  const sendWebhook = (
+    event: BillingStripeEvent,
+    signature: string | null = `t=1,v1=${randHex()}`,
+  ) => {
+    let req = request(h.app.getHttpServer())
+      .post("/webhooks/stripe")
+      .set("Content-Type", "application/json");
+    if (signature !== null) {
+      req = req.set("stripe-signature", signature);
+    }
+    return req.send(JSON.stringify(event));
+  };
+
+  beforeAll(async () => {
+    h = await bootAuthzHarness({
+      env: {
+        STRIPE_SECRET_KEY: testSecretKey,
+        STRIPE_WEBHOOK_SECRET: testWebhookSecret,
+        STRIPE_PORTAL_CONFIG_ID: testPortalConfig,
+        WEB_ORIGIN: "https://app.flump.uk",
+      },
+      overrides: (builder) => builder.overrideProvider(BILLING_STRIPE_CLIENT).useValue(fakeStripe),
+    });
+  }, 60_000);
+
+  afterAll(async () => {
+    const matrixBilling = Object.entries(ROUTE_MATRIX)
+      .filter(([, row]) => row.spec === "billing")
+      .map(([key]) => key)
+      .sort();
+    expect([...exercised].sort()).toEqual(matrixBilling);
+    await h?.close();
+  });
+
+  beforeEach(async () => {
+    await truncateAll(h.dataSource);
+    // Tombstones were truncated: drop the guard's cached "erased" answers with them.
+    h.app.get(AccountDeletionService).clearErasedCache();
+    await h.resetRateLimits();
+    h.app.get(FeatureStatesService).forget();
+    process.env.STRIPE_SECRET_KEY = testSecretKey;
+    process.env.STRIPE_WEBHOOK_SECRET = testWebhookSecret;
+    process.env.STRIPE_PORTAL_CONFIG_ID = testPortalConfig;
+    nextCusId = tok("cus");
+    nextSubId = tok("sub");
+    nextPiId = "";
+    nextChargeId = tok("ch");
+    subStatus = "active";
+    subPeriodEndSec = Math.floor(Date.now() / 1000) + 30 * 86_400;
+    paymentStatus = "paid";
+    chargeRefunded = false;
+    disputeStatus = "needs_response";
+    verifyShouldFail = false;
+    canceledSubscriptions.length = 0;
+    deletedCustomers.length = 0;
+  });
+
+  describe("billing endpoints", () => {
+    it("GET /me/entitlements enforces auth and always reports truthfully even when plus flag is off", async () => {
+      expect((await h.call("get", "/me/entitlements")).status).toBe(401);
+      expect(
+        parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body),
+      ).toEqual({ plus: false, until: null, source: null });
+
+      const futureEnd = new Date("2028-06-01T00:00:00.000Z");
+      await grantPlusRow(USER_A, {
+        source: "stripe",
+        plan: "annual",
+        currentPeriodEnd: futureEnd,
+      });
+
+      const res = await h.call("get", "/me/entitlements", h.tokens.a);
+      expect(res.status).toBe(200);
+      expect(parseBody(EntitlementsResponse, res.body)).toEqual({
+        plus: true,
+        until: futureEnd.toISOString(),
+        source: "stripe",
+      });
+      exercised.add("GET /me/entitlements");
+    });
+
+    it("POST /billing/checkout & POST /billing/portal respect plus gate, unconfigured 503, 409, 404 and happy paths", async () => {
+      expect(
+        (await h.call("post", "/billing/checkout", undefined, { plan: "monthly" })).status,
+      ).toBe(401);
+      expect((await h.call("post", "/billing/portal")).status).toBe(401);
+
+      // With plus flag off (default), checkout & portal return 404 feature_disabled.
+      const offCheckout = await h.call("post", "/billing/checkout", h.tokens.a, {
+        plan: "monthly",
+      });
+      expect(offCheckout.status).toBe(404);
+      expect(offCheckout.body).toMatchObject({ code: "feature_disabled" });
+      const offPortal = await h.call("post", "/billing/portal", h.tokens.a);
+      expect(offPortal.status).toBe(404);
+      expect(offPortal.body).toMatchObject({ code: "feature_disabled" });
+
+      await setFeature("plus", "on");
+
+      // Missing Stripe config -> 503 billing_unavailable
+      delete process.env.STRIPE_SECRET_KEY;
+      const unconfCheckout = await h.call("post", "/billing/checkout", h.tokens.a, {
+        plan: "monthly",
+      });
+      expect(unconfCheckout.status).toBe(503);
+      expect(unconfCheckout.body).toMatchObject({ code: "billing_unavailable" });
+      const unconfPortal = await h.call("post", "/billing/portal", h.tokens.a);
+      expect(unconfPortal.status).toBe(503);
+      expect(unconfPortal.body).toMatchObject({ code: "billing_unavailable" });
+      process.env.STRIPE_SECRET_KEY = testSecretKey;
+
+      // No Stripe customer yet -> portal 404 no_billing_customer
+      const noCustomer = await h.call("post", "/billing/portal", h.tokens.a);
+      expect(noCustomer.status).toBe(404);
+      expect(noCustomer.body).toMatchObject({ code: "no_billing_customer" });
+
+      // Checkout creates session + billing_customers row
+      const okCheckout = await h.call("post", "/billing/checkout", h.tokens.a, { plan: "annual" });
+      expect(okCheckout.status).toBe(200);
+      expect(parseBody(BillingSessionUrlResponse, okCheckout.body)).toEqual({
+        url: "https://checkout.stripe.test/pay/annual",
+      });
+
+      // Portal works now that billing_customers row exists
+      const okPortal = await h.call("post", "/billing/portal", h.tokens.a);
+      expect(okPortal.status).toBe(200);
+      expect(parseBody(BillingSessionUrlResponse, okPortal.body)).toEqual({
+        url: "https://billing.stripe.test/portal",
+      });
+
+      // Active Plus -> 409 already_plus on checkout
+      await grantPlusRow(USER_A, {
+        source: "stripe",
+        plan: "annual",
+        currentPeriodEnd: new Date("2028-06-01T00:00:00.000Z"),
+      });
+      // DB check constraint rejects non-lifetime grants with null current_period_end
+      await expect(
+        grantPlusRow(USER_B, { source: "stripe", plan: "monthly", currentPeriodEnd: null }),
+      ).rejects.toThrow("CHK_entitlement_grants_period_end");
+      const dupCheckout = await h.call("post", "/billing/checkout", h.tokens.a, {
+        plan: "monthly",
+      });
+      expect(dupCheckout.status).toBe(409);
+      expect(dupCheckout.body).toMatchObject({ code: "already_plus" });
+
+      exercised.add("POST /billing/checkout");
+      exercised.add("POST /billing/portal");
+    });
+  });
+
+  describe("Stripe webhook & erasure fence", () => {
+    it("verifies signature, processes checkout/refund/unknown idempotently, and blocks erased users", async () => {
+      // Missing signature -> 400, nothing written
+      const missingSig = await sendWebhook(
+        { id: tok("evt"), type: "invoice.paid", data: {} },
+        null,
+      );
+      expect(missingSig.status).toBe(400);
+
+      // Bad signature -> 400
+      verifyShouldFail = true;
+      const badSig = await sendWebhook({
+        id: tok("evt"),
+        type: "invoice.paid",
+        data: { object: { id: "in_1" } },
+      });
+      expect(badSig.status).toBe(400);
+      verifyShouldFail = false;
+
+      // The Stripe customer POST /billing/checkout links to USER_A: refunds and erasure find the
+      // user through it (the fake charge carries no metadata).
+      await h.dataSource.query(
+        `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id") VALUES ($1, $2)`,
+        [USER_A, nextCusId],
+      );
+
+      // Subscription grant via checkout.session.completed (re-fetches session & subscription)
+      const evt1 = {
+        id: tok("evt"),
+        type: "checkout.session.completed",
+        data: { object: { id: tok("cs") } },
+      };
+      const ok1 = await sendWebhook(evt1);
+      expect(ok1.status).toBe(200);
+      expect(parseBody(StripeWebhookResponse, ok1.body)).toEqual({ received: true });
+      expect(
+        parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body)
+          .plus,
+      ).toBe(true);
+
+      // Duplicate event id -> 200 and no duplicate side effects
+      subStatus = "canceled";
+      const dup = await sendWebhook(evt1);
+      expect(dup.status).toBe(200);
+      expect(
+        parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body)
+          .plus,
+      ).toBe(true);
+
+      // Unknown event type -> 200 recorded & ignored
+      const unk = await sendWebhook({
+        id: tok("evt"),
+        type: "customer.updated",
+        data: { object: { id: nextCusId } },
+      });
+      expect(unk.status).toBe(200);
+      expect(parseBody(StripeWebhookResponse, unk.body)).toEqual({ received: true });
+
+      // Lifetime grant followed by full charge.refunded ends grant
+      nextSubId = "";
+      nextPiId = tok("pi");
+      await sendWebhook({
+        id: tok("evt"),
+        type: "checkout.session.async_payment_succeeded",
+        data: { object: { id: tok("cs") } },
+      });
+      chargeRefunded = true;
+      await sendWebhook({
+        id: tok("evt"),
+        type: "charge.refunded",
+        data: { object: { id: nextChargeId } },
+      });
+
+      // Subscription ended via invoice.payment_failed re-sync (subStatus is canceled above)
+      const subRows = await h.dataSource.query<Array<{ provider_ref: string }>>(
+        `SELECT provider_ref FROM entitlement_grants WHERE plan = 'monthly' LIMIT 1`,
+      );
+      nextSubId = subRows[0]?.provider_ref ?? "";
+      expect(nextSubId).not.toBe("");
+      await sendWebhook({
+        id: tok("evt"),
+        type: "invoice.payment_failed",
+        data: { object: { id: tok("in") } },
+      });
+      expect(
+        parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body)
+          .plus,
+      ).toBe(false);
+
+      // Erasure queues Stripe cleanup and blocks future webhook resurrection
+      const delRes = await h.call("delete", "/user-profile", h.tokens.a, {
+        confirmation: "DELETE",
+      });
+      expect(delRes.status).toBe(200);
+      await h.app.get(StripeCleanup).run();
+      expect(deletedCustomers).toContain(nextCusId);
+
+      subStatus = "active";
+      await sendWebhook({
+        id: tok("evt"),
+        type: "customer.subscription.updated",
+        data: { object: { id: nextSubId } },
+      });
+      const grantsAfterDelete = await h.dataSource.query<Array<{ count: string }>>(
+        `SELECT count(*)::text AS count FROM entitlement_grants WHERE user_id = $1`,
+        [USER_A],
+      );
+      expect(Number(grantsAfterDelete[0]?.count)).toBe(0);
+
+      exercised.add("POST /webhooks/stripe");
+    });
+
+    it("ends a subscription grant on a lost chargeback, cancels it, and a later subscription.updated never revives it", async () => {
+      nextPiId = tok("pi");
+      await h.dataSource.query(
+        `INSERT INTO "billing_customers" ("user_id", "stripe_customer_id") VALUES ($1, $2)`,
+        [USER_A, nextCusId],
+      );
+      await sendWebhook({
+        id: tok("evt"),
+        type: "customer.subscription.created",
+        data: { object: { id: nextSubId } },
+      });
+      const grantRow = () =>
+        h.dataSource.query<Array<{ status: string; ended_reason: string | null }>>(
+          `SELECT "status", "ended_reason" FROM "entitlement_grants" WHERE "provider_ref" = $1`,
+          [nextSubId],
+        );
+      expect(await grantRow()).toEqual([{ status: "active", ended_reason: null }]);
+
+      // Won: nothing changes.
+      disputeStatus = "won";
+      await sendWebhook({
+        id: tok("evt"),
+        type: "charge.dispute.closed",
+        data: { object: { id: tok("dp") } },
+      });
+      expect(await grantRow()).toEqual([{ status: "active", ended_reason: null }]);
+      expect(canceledSubscriptions).toEqual([]);
+
+      disputeStatus = "lost";
+      const lost = await sendWebhook({
+        id: tok("evt"),
+        type: "charge.dispute.closed",
+        data: { object: { id: tok("dp") } },
+      });
+      expect(lost.status).toBe(200);
+      expect(await grantRow()).toEqual([{ status: "ended", ended_reason: "dispute_lost" }]);
+      expect(canceledSubscriptions).toEqual([nextSubId]);
+
+      // Stripe still reports active (fake): the SQL guard keeps the grant ended.
+      await sendWebhook({
+        id: tok("evt"),
+        type: "customer.subscription.updated",
+        data: { object: { id: nextSubId } },
+      });
+      expect(await grantRow()).toEqual([{ status: "ended", ended_reason: "dispute_lost" }]);
+      expect(
+        parseBody(EntitlementsResponse, (await h.call("get", "/me/entitlements", h.tokens.a)).body)
+          .plus,
+      ).toBe(false);
+
+      const audits = await h.dataSource.query<Array<{ status: string }>>(
+        `SELECT "metadata"->>'status' AS "status" FROM "audit_events"
+         WHERE "action" = 'billing.dispute_closed' AND "user_id" = $1 ORDER BY "created_at"`,
+        [USER_A],
+      );
+      expect(audits.map((a) => a.status).sort()).toEqual(["lost", "won"]);
+    });
+  });
+
+  describe("paywalls, rollout check order & free limits", () => {
+    it("checks area rollout flag (404) before Plus paywall (403) on bankSync & connectAi routes", async () => {
+      await setFeature("plus", "on");
+      await setFeature("bankSync", "off");
+      await setFeature("connectAi", "off");
+
+      const bankOff = await h.call("post", "/bank-connections", h.tokens.a, {
+        institutionId: "monzo",
+      });
+      expect(bankOff.status).toBe(404);
+      expect(bankOff.body).toMatchObject({ code: "feature_disabled" });
+
+      const mcpOff = await h.call("post", "/mcp-tokens", h.tokens.a, { name: "Claude" });
+      expect(mcpOff.status).toBe(404);
+      expect(mcpOff.body).toMatchObject({ code: "feature_disabled" });
+    });
+
+    it("enforces plus_required on bank connect/refresh, MCP token creation, /mcp, and /mcp/input", async () => {
+      // With plus off (default), user B can mint a PAT
+      const mintFree = await h.call("post", "/mcp-tokens", h.tokens.b, {
+        name: "Claude",
+        expiryDays: 30,
+      });
+      expect(mintFree.status).toBe(201);
+      const { rawToken } = parseBody(CreateMcpTokenResponse, mintFree.body);
+
+      // Seed a bank connection row directly for B
+      const connRepo = h.dataSource.getRepository(BankConnection);
+      const conn = await connRepo.save(
+        connRepo.create({
+          userId: USER_B,
+          institutionId: "monzo",
+          status: "connected",
+        }),
+      );
+
+      await setFeature("plus", "on");
+
+      // Free user blocked with 403 plus_required on connect, refresh, and create PAT
+      const connectFree = await h.call("post", "/bank-connections", h.tokens.b, {
+        institutionId: "monzo",
+      });
+      expect(connectFree.status).toBe(403);
+      expect(connectFree.body).toMatchObject({ code: "plus_required" });
+
+      const refreshFree = await h.call("post", `/bank-connections/${conn.id}/refresh`, h.tokens.b);
+      expect(refreshFree.status).toBe(403);
+      expect(refreshFree.body).toMatchObject({ code: "plus_required" });
+
+      const patCreateFree = await h.call("post", "/mcp-tokens", h.tokens.b, {
+        name: "Cursor",
+        expiryDays: 30,
+      });
+      expect(patCreateFree.status).toBe(403);
+      expect(patCreateFree.body).toMatchObject({ code: "plus_required" });
+
+      // Existing PAT blocked with 403 plus_required on /mcp and /mcp/input
+      const mcpInputFree = await request(h.app.getHttpServer())
+        .get("/mcp/input")
+        .set("Authorization", `Bearer ${rawToken}`);
+      expect(mcpInputFree.status).toBe(403);
+      expect(mcpInputFree.body).toMatchObject({ code: "plus_required" });
+
+      const mcpRpcFree = await request(h.app.getHttpServer())
+        .post("/mcp")
+        .set("Accept", "application/json, text/event-stream")
+        .set("Content-Type", "application/json")
+        .set("Authorization", `Bearer ${rawToken}`)
+        .send({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-03-26",
+            capabilities: {},
+            clientInfo: { name: "t", version: "1" },
+          },
+        });
+      expect(mcpRpcFree.status).toBe(403);
+      expect(mcpRpcFree.body).toMatchObject({ code: "plus_required" });
+
+      // Grant active Plus -> /mcp/input and mint PAT succeed
+      await grantPlusRow(USER_B, { source: "manual", plan: "manual" });
+      const mcpInputPlus = await request(h.app.getHttpServer())
+        .get("/mcp/input")
+        .set("Authorization", `Bearer ${rawToken}`);
+      expect(mcpInputPlus.status).toBe(200);
+
+      const patCreatePlus = await h.call("post", "/mcp-tokens", h.tokens.b, {
+        name: "Cursor 2",
+        expiryDays: 30,
+      });
+      expect(patCreatePlus.status).toBe(201);
+    });
+
+    it("enforces 3 issued invoices per London month and 20 tax receipts per UK tax year (replacing allowed)", async () => {
+      await setFeature("plus", "on");
+
+      // 3 invoices allowed, 4th returns 403 plan_limit_reached (invoices_per_month)
+      for (let i = 0; i < 4; i++) {
+        const wl = await h.call("post", "/work-logs", h.tokens.a, {
+          date: "2026-06-10",
+          description: `Work ${i + 1}`,
+          hoursWorked: 2,
+          hourlyRate: 100,
+        });
+        expect(wl.status).toBe(201);
+        const inv = await h.call("post", "/invoices", h.tokens.a, {
+          workLogEntryIds: [wl.body.entry.id],
+          clientName: "Acme Ltd",
+          issueDate: "2026-06-10",
+        });
+        expect(inv.status).toBe(201);
+        const issue = await h.call("post", `/invoices/${inv.body.invoice.id}/issue`, h.tokens.a);
+        if (i < 3) {
+          expect(issue.status).toBe(200);
+        } else {
+          expect(issue.status).toBe(403);
+          expect(issue.body).toMatchObject({
+            code: "plan_limit_reached",
+            limit: "invoices_per_month",
+          });
+        }
+      }
+
+      // 20 receipts allowed per UK tax year by attachment time, replacing record #1 allowed, 21st returns 403
+      const todayIso = getUkCalendarDate(new Date());
+      const pdfBytes = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
+      let firstRecordId = "";
+      for (let i = 0; i < 21; i++) {
+        const rec = await h.call("post", "/tax-records", h.tokens.b, {
+          type: "expense",
+          source: "self-employed",
+          category: "office_costs",
+          name: `Tool ${i + 1}`,
+          amount: 10 + i,
+          frequency: "one-off",
+          date: todayIso,
+        });
+        expect(rec.status).toBe(201);
+        const recordId = String(rec.body.id);
+        if (i === 0) {
+          firstRecordId = recordId;
+        }
+        const up = await h.upload(
+          `/tax-records/${recordId}/receipt`,
+          h.tokens.b,
+          pdfBytes,
+          "application/pdf",
+          `receipt-${i + 1}.pdf`,
+        );
+        if (i < 20) {
+          expect(up.status).toBe(200);
+        } else {
+          expect(up.status).toBe(403);
+          expect(up.body).toMatchObject({
+            code: "plan_limit_reached",
+            limit: "receipts_per_tax_year",
+          });
+        }
+      }
+
+      // Replacing existing receipt on record #1 still succeeds at 20/20
+      const replaceExisting = await h.upload(
+        `/tax-records/${firstRecordId}/receipt`,
+        h.tokens.b,
+        pdfBytes,
+        "application/pdf",
+        "replacement.pdf",
+      );
+      expect(replaceExisting.status).toBe(200);
+
+      // A record dated in a different tax year (2023/24) still counts against the current tax year
+      // when attached now, so attaching #21 is refused with 403 plan_limit_reached.
+      const pastYearRec = await h.call("post", "/tax-records", h.tokens.b, {
+        type: "expense",
+        source: "self-employed",
+        category: "office_costs",
+        name: "Past year tool",
+        amount: 42,
+        frequency: "one-off",
+        date: "2023-06-15",
+      });
+      expect(pastYearRec.status).toBe(201);
+      const pastYearUp = await h.upload(
+        `/tax-records/${String(pastYearRec.body.id)}/receipt`,
+        h.tokens.b,
+        pdfBytes,
+        "application/pdf",
+        "past-year.pdf",
+      );
+      expect(pastYearUp.status).toBe(403);
+      expect(pastYearUp.body).toMatchObject({
+        code: "plan_limit_reached",
+        limit: "receipts_per_tax_year",
+      });
+
+      // If one of the 20 receipts was attached in a previous tax year, a new attachment now succeeds
+      // even on a record dated in that earlier tax year.
+      await h.dataSource.query(
+        `UPDATE "tax_records" SET "receipt_attached_at" = '2024-01-15T12:00:00Z' WHERE "id" = $1`,
+        [firstRecordId],
+      );
+      const freedSlotUp = await h.upload(
+        `/tax-records/${String(pastYearRec.body.id)}/receipt`,
+        h.tokens.b,
+        pdfBytes,
+        "application/pdf",
+        "past-year-allowed.pdf",
+      );
+      expect(freedSlotUp.status).toBe(200);
+    });
+  });
+});

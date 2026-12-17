@@ -109,6 +109,47 @@ export const textInputStyle = cva({
   },
 });
 
+/** The extra detail box: a text input that grows downwards for a few lines. */
+export const textAreaStyle = cva({
+  base: {
+    width: "full",
+    minHeight: "20",
+    resize: "vertical",
+    px: "3",
+    py: "2",
+    borderRadius: "md",
+    bg: "surface.canvas",
+    color: "text.primary",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "border.input",
+    fontSize: "sm",
+    _focusVisible: {
+      outline: "2px solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "1px",
+    },
+  },
+});
+
+/** A field that spans every column of `formGrid`. */
+export const fullRowField = cva({
+  base: {
+    gridColumn: "1 / -1",
+  },
+});
+
+/** The saved extra detail under an entry's description, keeping the person's line breaks. */
+export const entryNotesText = cva({
+  base: {
+    display: "block",
+    mt: "1",
+    fontSize: "xs",
+    color: "text.secondary",
+    whiteSpace: "pre-line",
+  },
+});
+
 export const actionRow = cva({
   base: {
     display: "flex",

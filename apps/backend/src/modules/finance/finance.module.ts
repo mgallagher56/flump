@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { BillingCoreModule } from "../../billing/billing-core.module";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
@@ -25,6 +26,7 @@ import { FinanceService } from "./finance.service";
       UserProfile,
     ]),
     BankingModule,
+    BillingCoreModule,
     FeaturesModule,
   ],
   controllers: [FinanceController],

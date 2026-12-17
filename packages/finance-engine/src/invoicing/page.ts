@@ -48,6 +48,8 @@ export interface InvoicingPageWorkLogEntry {
   hourlyRate: number;
   amount: number;
   clientName?: string | null;
+  /** The optional extra detail: kept for the person's own records, never printed on an invoice. */
+  notes?: string | null;
   invoiceId?: string | null;
   updatedAt?: string;
 }
@@ -233,7 +235,7 @@ export function previewWorkLogAmount(hoursText: string, hourlyRateText: string):
 
 /** Filters work log entries by billed status and case-insensitive search on description or client. */
 export function filterWorkLogEntries<
-  T extends Pick<InvoicingPageWorkLogEntry, "invoiceId" | "description" | "clientName">,
+  T extends Pick<InvoicingPageWorkLogEntry, "invoiceId" | "description" | "clientName" | "notes">,
 >(entries: ReadonlyArray<T>, billedFilter: WorkLogBilledFilter, searchText: string): Array<T> {
   const needle = searchText.trim().toLowerCase();
   return entries.filter((entry) => {
@@ -244,7 +246,9 @@ export function filterWorkLogEntries<
       return false;
     }
     if (needle !== "") {
-      const hay = `${entry.description} ${entry.clientName ?? ""}`.toLowerCase();
+      // The extra detail too: a person searches by the words they wrote.
+      const hay =
+        `${entry.description} ${entry.clientName ?? ""} ${entry.notes ?? ""}`.toLowerCase();
       if (!hay.includes(needle)) {
         return false;
       }
@@ -511,6 +515,7 @@ export const INVOICING_FIELD_MESSAGES = {
   clientAddressTooLong: "Keep the client address to 500 characters or fewer.",
   vatRate: "Enter a VAT rate between 0 and 100 with up to two decimal places, or leave it empty.",
   notesTooLong: "Keep the payment notes to 2,000 characters or fewer.",
+  workNotesTooLong: "Keep the extra detail to 2,000 characters or fewer.",
   defaultHourlyRate:
     "Enter a default hourly rate of 0 or more, below £10 billion, with up to two decimal places, or leave it empty.",
   businessNameTooLong: "Keep the business name to 200 characters or fewer.",
@@ -619,6 +624,7 @@ export interface WorkLogFieldErrors {
   hours?: string;
   rate?: string;
   clientName?: string;
+  notes?: string;
 }
 
 export interface WorkLogFieldsInput {
@@ -627,6 +633,8 @@ export interface WorkLogFieldsInput {
   hourlyRateText: string;
   /** Only the add form has a client name. */
   clientName?: string;
+  /** The optional extra detail, on both the add and edit forms. */
+  notes?: string;
 }
 
 /** One line per work log field the contract would refuse; empty when the form can be sent. */
@@ -646,6 +654,9 @@ export function validateWorkLogFields(input: WorkLogFieldsInput): WorkLogFieldEr
   }
   if (isTooLong(input.clientName, MAX_CLIENT_NAME_LENGTH)) {
     errors.clientName = INVOICING_FIELD_MESSAGES.clientNameTooLong;
+  }
+  if (isTooLong(input.notes, MAX_NOTES_LENGTH)) {
+    errors.notes = INVOICING_FIELD_MESSAGES.workNotesTooLong;
   }
   return errors;
 }
@@ -697,6 +708,8 @@ export interface CreateWorkLogFormInput {
   hoursText: string;
   hourlyRateText: string;
   clientName: string;
+  /** The optional extra detail; empty or left out saves none. */
+  notes?: string;
 }
 
 export interface CreateWorkLogPayload {
@@ -705,6 +718,7 @@ export interface CreateWorkLogPayload {
   hoursWorked: number;
   hourlyRate: number;
   clientName: string | null;
+  notes?: string | null;
   incomeSource: "self-employed";
 }
 
@@ -723,6 +737,7 @@ export function buildCreateWorkLogRequest(
     hoursWorked: hours,
     hourlyRate: rate,
     clientName: input.clientName.trim() || null,
+    notes: input.notes?.trim() || null,
     incomeSource: "self-employed",
   };
 }
@@ -731,12 +746,15 @@ export interface UpdateWorkLogFormInput {
   description: string;
   hoursText: string;
   hourlyRateText: string;
+  /** The optional extra detail; empty clears it, left out leaves the saved detail as it is. */
+  notes?: string;
 }
 
 export interface UpdateWorkLogPayload {
   description: string;
   hoursWorked: number;
   hourlyRate: number;
+  notes?: string | null;
 }
 
 /** Builds the update work log request body, or null when any field breaks a contract bound. */
@@ -752,6 +770,7 @@ export function buildUpdateWorkLogRequest(
     description: input.description.trim(),
     hoursWorked: hours,
     hourlyRate: rate,
+    ...(input.notes !== undefined && { notes: input.notes.trim() || null }),
   };
 }
 

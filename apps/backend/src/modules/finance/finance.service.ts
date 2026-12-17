@@ -3,6 +3,7 @@ import { BankSyncOrchestrator, isBankProviderError } from "@flump/banking/server
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -13,6 +14,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import type { EntityManager, Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsentOnce, withdrawConsent } from "../../audit/consents";
+import { PlanService } from "../../billing/plan.service";
 import { safeErrorSummary } from "../../common/log-safe";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, PageRequest } from "../../contract/pagination";
@@ -63,6 +65,7 @@ export class FinanceService {
     private readonly providerRegistry: BankProviderRegistry,
     private readonly configService: ConfigService,
     private readonly accountIntakeService: AccountIntakeService,
+    @Inject(PlanService) private readonly planService: Pick<PlanService, "requirePlus">,
     private readonly accountGoalService?: AccountGoalService,
   ) {}
 
@@ -171,6 +174,7 @@ export class FinanceService {
   }
 
   async connectBank(userId: string, body: { institutionId: string; token?: string }) {
+    await this.planService.requirePlus(userId);
     const { institutionId, token } = body;
     const provider = this.providerRegistry?.getProvider(institutionId) ?? null;
     if (!provider) {
@@ -258,6 +262,7 @@ export class FinanceService {
   }
 
   async syncBankConnection(userId: string, id: string) {
+    await this.planService.requirePlus(userId);
     const connection = await this.bankConnectionRepository.findOne({ where: { id, userId } });
     if (!connection) {
       throw new NotFoundException("Bank connection not found");

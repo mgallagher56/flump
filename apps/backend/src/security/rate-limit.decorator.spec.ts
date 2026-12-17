@@ -2,9 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
   FAIL_CLOSED_RATE_LIMIT_CLASSES,
+  IP_OVERRIDE_RATE_LIMIT_CLASSES,
   isExemptPath,
+  RATE_LIMIT_CLASS,
   RATE_LIMIT_POLICIES,
+  RATE_LIMIT_SKIP,
+  RateLimit,
   SHARED_RATE_LIMIT_CLASSES,
+  SkipRateLimit,
 } from "./rate-limit.decorator";
 import { RateLimitStore } from "./rate-limit.store";
 
@@ -71,5 +76,49 @@ describe("accountEmail class", () => {
     expect(SHARED_RATE_LIMIT_CLASSES.has("accountEmail")).toBe(false);
     expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("accountEmail")).toBe(false);
     expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("accountEmail")).toBe(false);
+  });
+});
+
+describe("dataExportSummary class", () => {
+  it("allows 120 an hour, shared across replicas like the export, failing open", () => {
+    expect(RATE_LIMIT_POLICIES.dataExportSummary).toEqual([{ limit: 120, windowMs: 3_600_000 }]);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("dataExportSummary")).toBe(true);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("dataExport")).toBe(true);
+    expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("dataExportSummary")).toBe(false);
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("dataExportSummary")).toBe(false);
+  });
+});
+
+describe("billing class", () => {
+  it("allows 10 requests per hour in shared store, failing open and without IP override", () => {
+    expect(RATE_LIMIT_POLICIES.billing).toEqual([{ limit: 10, windowMs: 3_600_000 }]);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("billing")).toBe(true);
+    expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("billing")).toBe(false);
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("billing")).toBe(false);
+    expect(IP_OVERRIDE_RATE_LIMIT_CLASSES.has("billing")).toBe(false);
+  });
+});
+
+describe("stripeWebhook class", () => {
+  it("overrides the per-IP ceiling with 3000 requests per minute in process memory", () => {
+    expect(RATE_LIMIT_POLICIES.stripeWebhook).toEqual([{ limit: 3000, windowMs: 60_000 }]);
+    expect(IP_OVERRIDE_RATE_LIMIT_CLASSES.has("stripeWebhook")).toBe(true);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("stripeWebhook")).toBe(false);
+    expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("stripeWebhook")).toBe(false);
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("stripeWebhook")).toBe(false);
+  });
+});
+
+describe("RateLimit and SkipRateLimit decorators", () => {
+  it("attach RATE_LIMIT_CLASS and RATE_LIMIT_SKIP metadata", () => {
+    class Dummy {
+      @RateLimit("billing")
+      limited() {}
+
+      @SkipRateLimit()
+      skipped() {}
+    }
+    expect(Reflect.getMetadata(RATE_LIMIT_CLASS, Dummy.prototype.limited)).toBe("billing");
+    expect(Reflect.getMetadata(RATE_LIMIT_SKIP, Dummy.prototype.skipped)).toBe(true);
   });
 });

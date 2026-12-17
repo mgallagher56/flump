@@ -1,15 +1,17 @@
 import { WRITE_STAGE_SCOPE as ContractWriteStageScope } from "@flump/api-contract";
 import { WRITE_STAGE_SCOPE } from "@flump/mcp";
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { PlanService } from "../../billing/plan.service";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { Consent } from "../../entities/consent.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { McpTokenService } from "./mcp-token.service";
 
-function buildTokenService() {
+function buildTokenService(planService: PlanService = allowAllPlanService()) {
   const repo = {
     create: (v: Record<string, unknown>) => ({ ...v }),
     save: vi.fn(async (v: Record<string, unknown>) => ({
@@ -38,7 +40,7 @@ function buildTokenService() {
     },
   };
   repo.manager = { transaction: async (fn: (m: unknown) => unknown) => fn(m) };
-  const service = new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON);
+  const service = new McpTokenService(repo as never, fakeAuthGate(), ALL_AREAS_ON, planService);
   return { service, repo, auditInsert, consentInsert, consentUpdate, tokenUpdate };
 }
 
@@ -243,5 +245,18 @@ describe("McpTokenService write:stage opt-in (E17 re-plan PR D)", () => {
       service.createPatToken("u1", "Stager", { allowStaging: v as never }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("McpTokenService Flump Plus paywall", () => {
+  it("refuses createPatToken before validating or writing when requirePlus throws", async () => {
+    const requirePlus = vi
+      .fn()
+      .mockRejectedValue(new ForbiddenException({ code: "plus_required", message: "Plus" }));
+    const { service, repo, auditInsert } = buildTokenService(allowAllPlanService({ requirePlus }));
+    await expect(service.createPatToken("u1", "Cursor")).rejects.toThrow(ForbiddenException);
+    expect(requirePlus).toHaveBeenCalledWith("u1");
+    expect(repo.save).not.toHaveBeenCalled();
+    expect(auditInsert).not.toHaveBeenCalled();
   });
 });

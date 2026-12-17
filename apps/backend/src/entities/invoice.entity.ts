@@ -13,6 +13,7 @@ import { numericTransformer } from "./numeric.transformer";
 @Entity("invoices")
 @Index("UQ_invoices_user_number", ["userId", "invoiceNumber"], { unique: true })
 @Index("IDX_invoices_user_issue_date", ["userId", "issueDate"])
+@Index("IDX_invoices_user_issued_at", ["userId", "issuedAt"])
 @Index("idx_invoices_tax_record_id", ["taxRecordId"])
 // The (id, user_id) key work_log_entries.invoice_id references, so an entry can only name its own
 // user's invoice (InvoiceOwnerKeys1795635000000).
@@ -97,6 +98,10 @@ export class Invoice {
    */
   @Column({ name: "tax_record_id", type: "uuid", nullable: true })
   taxRecordId: string | null;
+
+  /** UTC instant the invoice moved from draft to issued; used for monthly free-plan limit counts. */
+  @Column({ name: "issued_at", type: "timestamptz", nullable: true })
+  issuedAt: Date | null;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

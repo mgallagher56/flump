@@ -22,6 +22,7 @@ import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
@@ -172,7 +173,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         identity,
         ds,
         revoker,
-        new AccountDeletionService(ds, identity, revoker, countingReceiptCleanup()),
+        new AccountDeletionService(
+          ds,
+          identity,
+          revoker,
+          countingReceiptCleanup(),
+          countingStripeCleanup(),
+        ),
       );
     };
 

@@ -41,6 +41,7 @@ import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
+import { countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
 import { emptyEntityTables } from "../../testing/emptyTables";
@@ -119,6 +120,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       identity,
       new LoggingBankConsentRevoker(),
       receiptCleanup,
+      countingStripeCleanup(),
     );
     exporter = new AccountExportService(ds, receiptStore);
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
@@ -357,6 +359,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
        VALUES ($1, 'idea', $2, 'app.budget', '1.4.0', 'web')`,
       [userId, `${label} feedback note`],
     );
+    // Flump Plus: a manual lifetime grant and the link to their Stripe customer.
+    await m.query(
+      `INSERT INTO entitlement_grants (user_id, source, plan, provider_ref, status)
+       VALUES ($1, 'manual', 'lifetime', $2, 'active')`,
+      [userId, `grant_${label}_${randomBytes(6).toString("hex")}`],
+    );
+    await m.query(`INSERT INTO billing_customers (user_id, stripe_customer_id) VALUES ($1, $2)`, [
+      userId,
+      `cus_${randomBytes(6).toString("hex")}`,
+    ]);
     await m.save(
       m.create(UserProfile, {
         userId,
@@ -1060,12 +1072,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.profile?.firstName).toBe("AFirst");
     expect(doc.retirementPlan?.retirementAge).toBe(67);
     for (const t of USER_DATA_REGISTRY) {
-      if (t.key === "profile" || t.key === "retirementPlan") {
+      if (t.key === "profile" || t.key === "retirementPlan" || t.key === "billingCustomer") {
         continue;
       }
       // auditEvents also holds the user.exported row written just before this export.
       expect((doc[t.key] as Array<unknown>).length, t.key).toBe(t.key === "auditEvents" ? 2 : 1);
     }
+    const [customerA] = await ds.query(
+      `SELECT stripe_customer_id FROM billing_customers WHERE user_id = $1`,
+      [USER_A],
+    );
+    expect(doc.billingCustomer?.stripeCustomerId).toBe(customerA.stripe_customer_id);
+    expect(doc.entitlementGrants[0]).toMatchObject({ source: "manual", plan: "lifetime" });
     expect(doc.accounts[0]).toMatchObject({ name: "A saver", balance: 1234.5 });
     expect(doc.snapshotCheckins).toEqual([{ month: "2026-11", completedAt: null }]);
     // The wellbeing questions and their table were removed on 28 Nov 2026.
@@ -1283,7 +1301,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       bank_oauth_states: 0,
       // Beta access is not financial data: a reset keeps it.
       beta_members: 1,
+      // Nor is a Flump Plus plan or its Stripe customer link: a reset must not end a paid plan.
+      billing_customers: 1,
       budget_entries: 0,
+      entitlement_grants: 1,
       // Nor is a household: a reset leaves the person in it.
       household_members: 1,
       idempotency_keys: 0,

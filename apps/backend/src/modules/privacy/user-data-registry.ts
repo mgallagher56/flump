@@ -9,8 +9,10 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
 import { BetaInvite } from "../../entities/beta-invite.entity";
 import { BetaMember } from "../../entities/beta-member.entity";
+import { BillingCustomer } from "../../entities/billing-customer.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { Consent } from "../../entities/consent.entity";
+import { EntitlementGrant } from "../../entities/entitlement-grant.entity";
 import { FeedbackReport } from "../../entities/feedback-report.entity";
 import { HouseholdInvitation } from "../../entities/household-invitation.entity";
 import { HouseholdMember } from "../../entities/household-member.entity";
@@ -589,7 +591,11 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: {
+        userId: USER_ID_IN_ENVELOPE,
+        issuedAt:
+          "internal timestamp of when the invoice moved from draft to issued; issueDate is exported",
+      },
       orderBy: ["id"],
       batchSize: 500,
     },
@@ -611,7 +617,13 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         notes: "invoices",
         taxRecordId: "invoices",
       },
-      notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+      notFacts: {
+        id: ROW_ID,
+        userId: OWNER,
+        issuedAt: "when the invoice was issued, for the monthly plan limit",
+        createdAt: WRITTEN_AT,
+        updatedAt: WRITTEN_AT,
+      },
     },
   }),
   table({
@@ -685,6 +697,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
           "the receipt's opaque key in object storage, meaningless outside Flump; the file itself is exported as receiptData",
         receiptSize:
           "the receipt file's size, kept for the receipt allowance; the file itself is exported as receiptData",
+        receiptAttachedAt:
+          "internal timestamp of when the receipt was attached, for the per-tax-year plan limit",
       },
       orderBy: ["id"],
       // Each row's receipt file (up to 4 MB) is read from object storage into receiptData.
@@ -715,6 +729,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         receiptKey:
           "where the receipt file is kept in object storage, an opaque key; the file is the tax-records fact",
         receiptSize: "the receipt file's size, for the receipt allowance; not a fact about money",
+        receiptAttachedAt: "when the receipt was attached, for the per-tax-year plan limit",
       },
     },
   }),
@@ -1021,6 +1036,73 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     },
   }),
   table({
+    entity: EntitlementGrant,
+    key: "entitlementGrants",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: [
+        "id",
+        "source",
+        "plan",
+        "providerRef",
+        "status",
+        "currentPeriodEnd",
+        "endedReason",
+        "createdAt",
+        "updatedAt",
+      ],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "keep",
+      reason: "Flump Plus entitlements are not financial data; a reset must not end a paid plan",
+    },
+    valueMap: {
+      facts: {
+        source: "plus-entitlement",
+        plan: "plus-entitlement",
+        providerRef: "plus-entitlement",
+        status: "plus-entitlement",
+        currentPeriodEnd: "plus-entitlement",
+        endedReason: "plus-entitlement",
+      },
+      notFacts: {
+        id: ROW_ID,
+        userId: OWNER,
+        createdAt: WRITTEN_AT,
+        updatedAt: WRITTEN_AT,
+      },
+    },
+  }),
+  table({
+    entity: BillingCustomer,
+    key: "billingCustomer",
+    deleteOnErasure: true,
+    export: {
+      shape: "object",
+      columns: ["stripeCustomerId", "createdAt"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["createdAt"],
+      batchSize: 100,
+    },
+    reset: {
+      kind: "keep",
+      reason: "billing customer record is not financial data; a reset must not unlink a paid plan",
+    },
+    valueMap: {
+      facts: {
+        stripeCustomerId: "billing-customer",
+      },
+      notFacts: {
+        userId: OWNER,
+        createdAt: WRITTEN_AT,
+      },
+    },
+  }),
+  table({
     entity: UserProfile,
     key: "profile",
     deleteOnErasure: true,
@@ -1061,6 +1143,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "checkInDay",
         "phoneTabs",
         "quickActions",
+        "introsSeen",
         "studentLoanPlans",
         "housingStatus",
         "monthlyHousingCost",
@@ -1128,6 +1211,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         hasResetFinancialData:
           "app state: the person has used reset; profile-view.ts then shows unset pension rates as 0",
         onboardingCompleted: "app state: onboarding has finished, used to route the first visit",
+        introsSeen: "app state: which intros for new users have been shown, so each shows once",
         lastActiveAt: "when the person last used the app, for the inactive-account policy",
         createdAt: WRITTEN_AT,
         updatedAt: WRITTEN_AT,
@@ -1270,6 +1354,10 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "a review step the owner recorded for an area of Flump: the area, the step, a name as typed, a date, a link and a note; no user id and nothing about any member's money",
   ReceiptObjectDeletion:
     "the queue of receipt objects to delete from storage: an opaque object key and when, no user id; erasure queues the person's objects here so they are deleted after the rows",
+  BillingEvent:
+    "Stripe webhook event idempotency log: provider event id, type and timestamp, no user id and no personal data",
+  StripeCustomerDeletion:
+    "the queue of Stripe customers to cancel and delete after account erasure: a Stripe customer id and retry schedule, no user id",
 };
 
 /**

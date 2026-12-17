@@ -1,6 +1,8 @@
+import type { PlanService } from "../billing/plan.service";
 import { ReceiptCleanup } from "../receipts/receipt-cleanup";
 import type { DrainReport } from "../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore } from "../receipts/receipt-object-store";
+import { allowAllPlanService } from "./billingDeps";
 
 /** A database that fails any use: the counting clean-up below never runs SQL. */
 const NO_DATABASE = {
@@ -36,7 +38,8 @@ export class CountingReceiptCleanup extends ReceiptCleanup {
 export const receiptStoreDeps = (
   store: InMemoryReceiptObjectStore = new InMemoryReceiptObjectStore(),
   cleanup: CountingReceiptCleanup = new CountingReceiptCleanup(),
-): [InMemoryReceiptObjectStore, ReceiptCleanup] => [store, cleanup];
+  planService: PlanService = allowAllPlanService(),
+): [InMemoryReceiptObjectStore, ReceiptCleanup, PlanService] => [store, cleanup, planService];
 
 /** A counting clean-up, for services that take a ReceiptCleanup. */
 export const countingReceiptCleanup = (

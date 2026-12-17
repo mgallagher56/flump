@@ -552,6 +552,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       hoursWorked: 2.5,
       hourlyRate: 90,
       clientName: "Acme Ltd",
+      notes: null,
       incomeSource: "self-employed",
     });
 
@@ -566,7 +567,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     fireEvent.click(within(row).getByRole("button", { name: "Save entry" }));
     expect(onUpdateWorkLog).toHaveBeenCalledWith(
       editableWorkLog.id,
-      { description: "Updated description", hoursWorked: 4, hourlyRate: 75 },
+      { description: "Updated description", hoursWorked: 4, hourlyRate: 75, notes: null },
       '"2026-11-18T17:00:00.000Z"',
     );
 

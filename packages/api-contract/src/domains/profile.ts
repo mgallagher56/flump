@@ -8,7 +8,9 @@ import {
   ResponseMoney,
   Uuid,
 } from "../primitives.js";
+import { EntitlementPlan, EntitlementSource, EntitlementStatus } from "./billing.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
+import { INTRO_KEYS } from "./intro.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
 import {
@@ -64,6 +66,12 @@ const QuickActions = z
   .refine((keys) => new Set(keys).size === keys.length, {
     message: "Each quick action may appear once.",
   });
+
+/** The intros the person has seen: known intros, each once. */
+const IntrosSeen = z
+  .array(z.enum(INTRO_KEYS))
+  .max(INTRO_KEYS.length)
+  .refine((keys) => new Set(keys).size === keys.length, { message: "Each intro may appear once." });
 
 /** Where the person lives. Null (not answered) is never read as renting. */
 export const HousingStatus = z.enum(["renting", "mortgage", "own_outright", "living_with_family"]);
@@ -121,6 +129,8 @@ export const UpdateProfileRequest = z.strictObject({
   phoneTabs: PhoneTabs.nullish(),
   /** Phone quick actions: the picked actions, in order (null = the default ones). */
   quickActions: QuickActions.nullish(),
+  /** The intro for new users: the tour and the section intros the person has seen. */
+  introsSeen: IntrosSeen.optional(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
@@ -200,6 +210,7 @@ const REFUSED_PROFILE_FIELDS = {
   partnerMode: refused,
   phoneTabs: refused,
   quickActions: refused,
+  introsSeen: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;
 
 /**
@@ -333,6 +344,12 @@ export const UserProfileDto = z.strictObject({
    * reader does not reject a key added later; `resolveQuickActions` drops keys it does not know.
    */
   quickActions: z.array(z.string()).nullable().default(null),
+  /**
+   * The intro for new users: the tour (`tour`) and section intros (SECTION_SWITCH_KEYS) the person
+   * has seen. Plain strings so a reader does not reject a key added later. An older backend sends
+   * none, read as nothing seen: at worst an intro shows once more.
+   */
+  introsSeen: z.array(z.string()).default([]),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -526,6 +543,7 @@ export const AccountExportProfile = z.strictObject({
   checkInDay: z.number().int().nullable(),
   phoneTabs: TextList.default(null),
   quickActions: TextList.default(null),
+  introsSeen: z.array(z.string()).default([]),
   studentLoanPlans: TextList,
   housingStatus: NullableText,
   monthlyHousingCost: NullableNumber,
@@ -861,6 +879,27 @@ export const AccountExportFeedbackReport = z.strictObject({
 });
 export type AccountExportFeedbackReport = z.infer<typeof AccountExportFeedbackReport>;
 
+/** `billingCustomer`: Stripe customer link for Flump Plus billing (if one exists). */
+export const AccountExportBillingCustomer = z.strictObject({
+  stripeCustomerId: z.string(),
+  createdAt: ExportTimestamp,
+});
+export type AccountExportBillingCustomer = z.infer<typeof AccountExportBillingCustomer>;
+
+/** `entitlementGrants`: Flump Plus entitlement grants for the account. */
+export const AccountExportEntitlementGrant = z.strictObject({
+  id: Uuid,
+  source: EntitlementSource,
+  plan: EntitlementPlan,
+  providerRef: z.string(),
+  status: EntitlementStatus,
+  currentPeriodEnd: NullableExportTimestamp,
+  endedReason: NullableText,
+  createdAt: ExportTimestamp,
+  updatedAt: ExportTimestamp,
+});
+export type AccountExportEntitlementGrant = z.infer<typeof AccountExportEntitlementGrant>;
+
 export const AccountExportDocument = z.strictObject({
   schemaVersion: z.literal(ACCOUNT_EXPORT_SCHEMA_VERSION),
   exportedAt: IsoDateTime,
@@ -891,6 +930,10 @@ export const AccountExportDocument = z.strictObject({
   invoices: z.array(AccountExportInvoice),
   /** Added 11 Dec 2026; empty against an older backend. */
   feedbackReports: z.array(AccountExportFeedbackReport).default([]),
+  /** Added 16 Dec 2026 for Flump Plus billing; null against an older backend. */
+  billingCustomer: AccountExportBillingCustomer.nullable().default(null),
+  /** Added 16 Dec 2026 for Flump Plus billing; empty against an older backend. */
+  entitlementGrants: z.array(AccountExportEntitlementGrant).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -937,4 +980,6 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   workLogEntries: AccountExportWorkLogEntry,
   invoices: AccountExportInvoice,
   feedbackReports: AccountExportFeedbackReport,
+  billingCustomer: AccountExportBillingCustomer,
+  entitlementGrants: AccountExportEntitlementGrant,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

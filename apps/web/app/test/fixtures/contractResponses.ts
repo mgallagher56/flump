@@ -75,6 +75,7 @@ export const profileFixture = {
   dashboardWidgetOrder: [],
   phoneTabs: null,
   quickActions: null,
+  introsSeen: [],
   hasResetFinancialData: false,
   onboardingCompleted: true,
   taxRegion: "SCOTLAND",

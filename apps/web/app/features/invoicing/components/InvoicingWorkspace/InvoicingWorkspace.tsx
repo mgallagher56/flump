@@ -73,12 +73,14 @@ import {
   dataTable,
   dataTableWrapper,
   emptyBox,
+  entryNotesText,
   fieldError,
   fieldGroup,
   fieldHelper,
   fieldLabel,
   filterBar,
   formGrid,
+  fullRowField,
   invoiceCard,
   invoiceCardList,
   numericValue,
@@ -96,6 +98,7 @@ import {
   statusPill,
   tableCell,
   tableHeaderCell,
+  textAreaStyle,
   textInputStyle,
   totalsGrid,
   workspaceStack,
@@ -211,6 +214,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [entryHours, setEntryHours] = useState<string>(initialWorkLogDefaults.hoursText);
   const [entryRate, setEntryRate] = useState<string>(initialWorkLogDefaults.hourlyRateText);
   const [entryClientName, setEntryClientName] = useState<string>("");
+  const [entryNotes, setEntryNotes] = useState<string>("");
   const [addWorkLogErrors, setAddWorkLogErrors] = useState<WorkLogFieldErrors>({});
 
   // Work log edit state
@@ -218,6 +222,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [editDescription, setEditDescription] = useState<string>("");
   const [editHours, setEditHours] = useState<string>("");
   const [editRate, setEditRate] = useState<string>("");
+  const [editNotes, setEditNotes] = useState<string>("");
   const [editWorkLogErrors, setEditWorkLogErrors] = useState<WorkLogFieldErrors>({});
 
   // Work log filters & multi-select
@@ -345,6 +350,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       hoursText: entryHours,
       hourlyRateText: entryRate,
       clientName: entryClientName,
+      notes: entryNotes,
     };
     const errors = validateWorkLogFields(form);
     if (hasFieldErrors(errors)) {
@@ -358,6 +364,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setAddWorkLogErrors({});
     onCreateWorkLog?.(payload);
     setEntryDescription("");
+    setEntryNotes("");
   };
 
   const handleStartEditWorkLog = (entry: WorkLogEntryDto) => {
@@ -365,11 +372,17 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setEditDescription(entry.description);
     setEditHours(String(entry.hoursWorked));
     setEditRate(String(entry.hourlyRate));
+    setEditNotes(entry.notes ?? "");
     setEditWorkLogErrors({});
   };
 
   const handleSaveEditWorkLog = (entry: WorkLogEntryDto) => {
-    const form = { description: editDescription, hoursText: editHours, hourlyRateText: editRate };
+    const form = {
+      description: editDescription,
+      hoursText: editHours,
+      hourlyRateText: editRate,
+      notes: editNotes,
+    };
     const errors = validateWorkLogFields(form);
     if (hasFieldErrors(errors)) {
       setEditWorkLogErrors(errors);
@@ -565,9 +578,49 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           {editWorkLogErrors.description}
                         </span>
                       ) : null}
+                      <label className={fieldLabel()} htmlFor={`edit-work-log-notes-${entry.id}`}>
+                        Extra detail (optional)
+                      </label>
+                      <textarea
+                        id={`edit-work-log-notes-${entry.id}`}
+                        aria-invalid={editWorkLogErrors.notes ? true : undefined}
+                        aria-describedby={
+                          editWorkLogErrors.notes
+                            ? `edit-work-log-notes-error-${entry.id}`
+                            : undefined
+                        }
+                        className={textAreaStyle()}
+                        rows={3}
+                        value={editNotes}
+                        onChange={(e) => {
+                          setEditNotes(e.target.value);
+                          if (editWorkLogErrors.notes) {
+                            setEditWorkLogErrors((prev) => ({ ...prev, notes: undefined }));
+                          }
+                        }}
+                      />
+                      {editWorkLogErrors.notes ? (
+                        <span
+                          id={`edit-work-log-notes-error-${entry.id}`}
+                          role="alert"
+                          className={fieldError()}
+                        >
+                          {editWorkLogErrors.notes}
+                        </span>
+                      ) : null}
                     </div>
                   ) : (
-                    entry.description
+                    <>
+                      {entry.description}
+                      {entry.notes ? (
+                        <span
+                          className={entryNotesText()}
+                          data-testid={`work-log-notes-${entry.id}`}
+                        >
+                          {entry.notes}
+                        </span>
+                      ) : null}
+                    </>
                   )}
                 </td>
                 <td className={tableCell()}>{entry.clientName ?? "Not set"}</td>
@@ -845,6 +898,32 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   }
                 }}
                 required={field.required}
+              />
+            )}
+          </FormField>
+
+          <FormField
+            id="work-log-notes"
+            label="Extra detail (optional)"
+            hint="For your own records. Invoices show the work description only."
+            error={addWorkLogErrors.notes}
+            className={fullRowField()}
+          >
+            {(field) => (
+              <textarea
+                id={field.id}
+                data-testid="work-log-notes"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textAreaStyle()}
+                rows={3}
+                value={entryNotes}
+                onChange={(e) => {
+                  setEntryNotes(e.target.value);
+                  if (addWorkLogErrors.notes) {
+                    setAddWorkLogErrors((prev) => ({ ...prev, notes: undefined }));
+                  }
+                }}
               />
             )}
           </FormField>

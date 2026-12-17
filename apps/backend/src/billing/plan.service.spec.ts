@@ -1,0 +1,183 @@
+import { ForbiddenException } from "@nestjs/common";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { caught } from "../testing/caught";
+import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR, PlanService } from "./plan.service";
+
+function makeService(options: {
+  plusFlagOn: boolean;
+  grants?: Array<{ source: string; plan: string; status: string; current_period_end: Date | null }>;
+  count?: number;
+  existingReceiptOnRecord?: boolean;
+}) {
+  const query = vi.fn(async (sql: string) => {
+    if (sql.includes("entitlement_grants")) {
+      return options.grants ?? [];
+    }
+    if (sql.includes('SELECT 1 AS "found"')) {
+      return options.existingReceiptOnRecord ? [{ found: 1 }] : [];
+    }
+    return [{ n: options.count ?? 0 }];
+  });
+  const features = {
+    isEnabled: vi.fn(async () => options.plusFlagOn),
+  };
+  return { service: new PlanService({ query }, features), query, features };
+}
+
+describe("PlanService", () => {
+  const now = new Date("2026-07-10T10:00:00.000Z");
+
+  it("reports entitlements truthfully even when the plus rollout flag is off", async () => {
+    const end = new Date("2026-08-01T00:00:00.000Z");
+    const { service, query } = makeService({
+      plusFlagOn: false,
+      grants: [{ source: "stripe", plan: "annual", status: "active", current_period_end: end }],
+    });
+    expect(await service.getEntitlement("user_1", now)).toEqual({
+      plus: true,
+      until: end.toISOString(),
+      source: "stripe",
+    });
+    expect(query).toHaveBeenCalledWith(expect.stringContaining("entitlement_grants"), ["user_1"]);
+  });
+
+  it("denies Plus when an active non-lifetime grant has null current_period_end", async () => {
+    const { service } = makeService({
+      plusFlagOn: true,
+      grants: [{ source: "stripe", plan: "monthly", status: "active", current_period_end: null }],
+    });
+    expect(await service.getEntitlement("user_1", now)).toEqual({
+      plus: false,
+      until: null,
+      source: null,
+    });
+  });
+
+  it("requirePlus allows when plus flag is off, allows Plus users, and blocks non-Plus users with 403 plus_required", async () => {
+    const off = makeService({ plusFlagOn: false });
+    await expect(off.service.requirePlus("user_1", now)).resolves.toBeUndefined();
+    expect(off.features.isEnabled).toHaveBeenCalledWith("plus", "user_1");
+    expect(off.query).not.toHaveBeenCalled();
+
+    const paid = makeService({
+      plusFlagOn: true,
+      grants: [{ source: "manual", plan: "manual", status: "active", current_period_end: null }],
+    });
+    await expect(paid.service.requirePlus("user_1", now)).resolves.toBeUndefined();
+
+    const free = makeService({ plusFlagOn: true, grants: [] });
+    const err = await caught(free.service.requirePlus("user_1", now), ForbiddenException);
+    expect(err.getResponse()).toEqual({
+      code: "plus_required",
+      message: "Flump Plus is needed for this feature.",
+    });
+  });
+
+  it("enforces 3 invoices per London month at the exact boundary", async () => {
+    // 2 issued -> allowed (below 3)
+    const below = makeService({ plusFlagOn: true, count: FREE_INVOICES_PER_MONTH - 1 });
+    await expect(
+      below.service.assertWithinLimit("user_1", "invoices_per_month", { now }),
+    ).resolves.toBeUndefined();
+    expect(below.query).toHaveBeenCalledWith(expect.stringContaining('FROM "invoices"'), [
+      "user_1",
+      new Date("2026-06-30T23:00:00.000Z"),
+      new Date("2026-07-31T23:00:00.000Z"),
+      "2026-07-01",
+      "2026-07-31",
+    ]);
+
+    // 3 issued -> blocked
+    const atLimit = makeService({ plusFlagOn: true, count: FREE_INVOICES_PER_MONTH });
+    const err = await caught(
+      atLimit.service.assertWithinLimit("user_1", "invoices_per_month", { now }),
+      ForbiddenException,
+    );
+    expect(err.getResponse()).toEqual({
+      code: "plan_limit_reached",
+      limit: "invoices_per_month",
+      message: "Free plan limit reached: you can issue up to 3 invoices each month.",
+    });
+
+    // Plus flag off -> allowed even at 3+
+    const flagOff = makeService({ plusFlagOn: false, count: 10 });
+    await expect(
+      flagOff.service.assertWithinLimit("user_1", "invoices_per_month", { now }),
+    ).resolves.toBeUndefined();
+
+    // Paid user -> allowed even at 10
+    const paid = makeService({
+      plusFlagOn: true,
+      grants: [{ source: "stripe", plan: "lifetime", status: "active", current_period_end: null }],
+      count: 10,
+    });
+    await expect(
+      paid.service.assertWithinLimit("user_1", "invoices_per_month", { now }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("enforces 20 receipts per UK tax year by attachment time and allows replacing an existing receipt", async () => {
+    const below = makeService({ plusFlagOn: true, count: FREE_RECEIPTS_PER_TAX_YEAR - 1 });
+    await expect(
+      below.service.assertWithinLimit("user_1", "receipts_per_tax_year", {
+        now,
+        taxRecordId: "rec-1",
+      }),
+    ).resolves.toBeUndefined();
+    expect(below.query).toHaveBeenCalledWith(expect.stringContaining('"receipt_attached_at"'), [
+      "user_1",
+      new Date("2026-04-05T23:00:00.000Z"),
+      new Date("2027-04-05T23:00:00.000Z"),
+    ]);
+
+    const atLimit = makeService({ plusFlagOn: true, count: FREE_RECEIPTS_PER_TAX_YEAR });
+    const err = await caught(
+      atLimit.service.assertWithinLimit("user_1", "receipts_per_tax_year", {
+        now,
+        taxRecordId: "rec-1",
+      }),
+      ForbiddenException,
+    );
+    expect(err.getResponse()).toEqual({
+      code: "plan_limit_reached",
+      limit: "receipts_per_tax_year",
+      message: "Free plan limit reached: you can attach up to 20 receipts in a tax year.",
+    });
+
+    // Replacing a receipt on a record that already has one is always allowed
+    const replacing = makeService({
+      plusFlagOn: true,
+      count: FREE_RECEIPTS_PER_TAX_YEAR,
+      existingReceiptOnRecord: true,
+    });
+    await expect(
+      replacing.service.assertWithinLimit("user_1", "receipts_per_tax_year", {
+        now,
+        taxRecordId: "rec-1",
+      }),
+    ).resolves.toBeUndefined();
+    expect(replacing.query).toHaveBeenCalledWith(expect.stringContaining('SELECT 1 AS "found"'), [
+      "rec-1",
+      "user_1",
+    ]);
+  });
+
+  it("skips existing-receipt check when taxRecordId is omitted and treats empty count rows as zero", async () => {
+    const query = vi.fn(async (_sql: string) => []);
+    const features = {
+      isEnabled: vi.fn(async () => true),
+    };
+    const service = new PlanService({ query }, features);
+
+    await expect(
+      service.assertWithinLimit("user_1", "receipts_per_tax_year", { now }),
+    ).resolves.toBeUndefined();
+    expect(query.mock.calls.some(([sql]) => String(sql).includes('SELECT 1 AS "found"'))).toBe(
+      false,
+    );
+
+    await expect(
+      service.assertWithinLimit("user_1", "invoices_per_month", { now }),
+    ).resolves.toBeUndefined();
+  });
+});

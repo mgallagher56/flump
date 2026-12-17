@@ -109,6 +109,7 @@ export const pickTaxRecordFields = (body: Partial<TaxRecord> | undefined): Parti
       receiptData: null,
       receiptKey: null,
       receiptSize: null,
+      receiptAttachedAt: null,
       receiptMimeType: null,
       receiptFilename: null,
     });
@@ -456,6 +457,7 @@ export async function saveTaxRecordReceiptIn(
   id: string,
   receipt: StoredReceiptRef,
   expected: Date | undefined,
+  beforeSave?: (em: EntityManager) => Promise<void>,
 ): Promise<{ record: TaxRecord; replaced: boolean }> {
   // Lock order: the user's upload lock first, then the record row (the If-Match claim or the
   // row lock below), on both paths, so two uploads never hold one each and wait on the other.
@@ -466,23 +468,25 @@ export async function saveTaxRecordReceiptIn(
   const repo = em.getRepository(TaxRecord);
   const before = await repo.findOne({
     where: { id, userId },
-    select: { id: true, receiptKey: true },
+    select: { id: true, receiptKey: true, receiptData: true, receiptAttachedAt: true },
     lock: { mode: "pessimistic_write" },
   });
   if (!before) {
     throw taxRecordNotFound();
   }
   await assertReceiptAllowance(em, userId, id, receipt.size);
-  await repo.update(
-    { id, userId },
-    {
-      receiptKey: receipt.key,
-      receiptSize: receipt.size,
-      receiptMimeType: receipt.mimeType,
-      receiptFilename: receipt.filename,
-      receiptData: null,
-    },
-  );
+  if (beforeSave) {
+    await beforeSave(em);
+  }
+  const hadReceipt = Boolean(before.receiptKey || before.receiptData);
+  const base = {
+    receiptKey: receipt.key,
+    receiptSize: receipt.size,
+    receiptMimeType: receipt.mimeType,
+    receiptFilename: receipt.filename,
+    receiptData: null,
+  };
+  await repo.update({ id, userId }, hadReceipt ? base : { ...base, receiptAttachedAt: new Date() });
   const record = await repo.findOne({ where: { id, userId } });
   if (!record) {
     throw taxRecordNotFound();

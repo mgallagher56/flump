@@ -1,11 +1,13 @@
 import type { ConfigService } from "@nestjs/config";
 import type { Repository } from "typeorm";
+import type { PlanService } from "../billing/plan.service";
 import type { AccountDetail } from "../entities/account-detail.entity";
 import type { Account } from "../entities/account.entity";
 import type { BankConnection } from "../entities/bank-connection.entity";
 import type { BankProviderRegistry } from "../modules/banking/providers/provider.registry";
 import { AccountIntakeService } from "../modules/finance/account-intake.service";
 import { FinanceService } from "../modules/finance/finance.service";
+import { allowAllPlanService } from "./billingDeps";
 
 /**
  * Test wiring (BE-13): FinanceService takes its AccountIntakeService by injection. Specs that
@@ -18,6 +20,7 @@ export function financeServiceWithIntake(
   _profiles: unknown,
   registry: unknown,
   config: unknown,
+  planService: PlanService = allowAllPlanService(),
 ): FinanceService {
   const intake = new AccountIntakeService(
     accounts as Repository<Account>,
@@ -29,5 +32,6 @@ export function financeServiceWithIntake(
     registry as BankProviderRegistry,
     config as ConfigService,
     intake,
+    planService,
   );
 }

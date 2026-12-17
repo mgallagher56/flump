@@ -99,8 +99,9 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
   });
 
   it("GET /features: with nothing set every area is on for everyone, up to its older switch", async () => {
-    // HOUSEHOLD_ENABLED is unset here, so household stays off under its ceiling (env-ceilings.ts).
-    const open = FEATURE_KEYS.filter((key) => key !== "household");
+    // HOUSEHOLD_ENABLED is unset here, so household stays off under its ceiling (env-ceilings.ts);
+    // plus ships dark (default "off") until enabled by the owner.
+    const open = FEATURE_KEYS.filter((key) => key !== "household" && key !== "plus");
     expect(await featuresOf(h.tokens.a)).toEqual(open);
     expect(await featuresOf(h.tokens.b)).toEqual(open);
     ran("GET /features");
@@ -343,9 +344,10 @@ describe.skipIf(dbMode === "skip")("authz: rollout flags (real Postgres)", () =>
     expect(res.headers["cache-control"]).toBe("public, max-age=60");
     const { features } = parseBody(PublicFeatureListResponse, res.body);
     // Tests run outside production, so the bank and MCP switches are open to all; HOUSEHOLD_ENABLED
-    // is unset, so household stays out.
+    // is unset, so household stays out. Plus has no row and starts off (FEATURE_DEFAULTS), so it
+    // stays out too.
     expect(features).toEqual(
-      FEATURE_KEYS.filter((key) => !["savings", "debt", "household"].includes(key)),
+      FEATURE_KEYS.filter((key) => !["savings", "debt", "household", "plus"].includes(key)),
     );
   });
 });

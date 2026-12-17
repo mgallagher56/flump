@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { IP_OVERRIDE_RATE_LIMIT_CLASSES } from "../../src/security/rate-limit.decorator";
 import { ROUTE_MATRIX, UNGUARDED_ALLOWLIST } from "./matrix";
 import { registeredRoutes } from "./routes";
 import type { RegisteredRoute } from "./routes";
@@ -48,10 +49,43 @@ describe("authz route coverage", () => {
 
   it("detects an unguarded route (self-test of the detector)", () => {
     const fake: Array<RegisteredRoute> = [
-      { key: "GET /secret", guarded: false, allowUninvited: false, allowWithoutTerms: null },
+      {
+        key: "GET /secret",
+        guarded: false,
+        allowUninvited: false,
+        allowWithoutTerms: null,
+        publicWebhook: null,
+        rateLimitClass: null,
+      },
     ];
     const offenders = fake.filter((r) => !r.guarded && !UNGUARDED_ALLOWLIST.includes(r.key));
     expect(offenders).toHaveLength(1);
+  });
+
+  it("allows @PublicWebhook only on the listed webhook route, each with a reason", () => {
+    const webhooks = routes.filter((r) => r.publicWebhook !== null);
+    expect(webhooks.map((r) => r.key).sort()).toEqual(["POST /webhooks/stripe"]);
+    for (const route of webhooks) {
+      expect(route.guarded, route.key).toBe(false);
+      expect(route.publicWebhook?.trim().length ?? 0, route.key).toBeGreaterThan(20);
+    }
+  });
+
+  it("lifts the per-IP ceiling only on the Stripe webhook", () => {
+    // A class in IP_OVERRIDE_RATE_LIMIT_CLASSES replaces the 300/min per-IP ceiling in
+    // IpRateLimitGuard with its own (3,000/min for stripeWebhook). Only the signed Stripe webhook
+    // may carry one; on any other route it would raise that route's per-IP ceiling tenfold.
+    const overrides = new Set<string>(IP_OVERRIDE_RATE_LIMIT_CLASSES);
+    const lifted = routes
+      .filter((r) => r.rateLimitClass !== null && overrides.has(r.rateLimitClass))
+      .map((r) => `${r.key} (${r.rateLimitClass})`);
+    expect(lifted).toEqual(["POST /webhooks/stripe (stripeWebhook)"]);
+  });
+
+  it("reads a route's rate-limit class (self-test: the enumeration sees @RateLimit)", () => {
+    const byKey = new Map(routes.map((r) => [r.key, r.rateLimitClass]));
+    expect(byKey.get("DELETE /user-profile")).toBe("destructive");
+    expect(byKey.get("GET /user-profile/export")).toBe("dataExport");
   });
 
   it("lets an uninvited caller through only to join, to sign out and to their own data rights", () => {

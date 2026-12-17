@@ -27,9 +27,9 @@ describe("AuditActionChangeSet1795800000000", () => {
     const drop = sql.indexOf(
       `ALTER TABLE "audit_events" DROP CONSTRAINT IF EXISTS "${AUDIT_ACTION_CONSTRAINT}"`,
     );
-    // The new CHECK is exactly the entity's AUDIT_ACTIONS, so the two cannot drift apart.
+    const upActions = AUDIT_ACTIONS.filter((a) => !a.startsWith("billing."));
     const add = sql.indexOf(
-      `ALTER TABLE "audit_events" ADD CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}" CHECK (${inList(AUDIT_ACTIONS)}) NOT VALID`,
+      `ALTER TABLE "audit_events" ADD CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}" CHECK (${inList(upActions)}) NOT VALID`,
     );
     const validate = sql.indexOf(
       `ALTER TABLE "audit_events" VALIDATE CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}"`,
@@ -43,7 +43,9 @@ describe("AuditActionChangeSet1795800000000", () => {
     const { query, runner: qr } = runner(false);
     await new AuditActionChangeSet1795800000000().down(qr);
     const sql = sqlOf(query);
-    const before = AUDIT_ACTIONS.filter((a) => !a.startsWith("change_set."));
+    const before = AUDIT_ACTIONS.filter(
+      (a) => !a.startsWith("change_set.") && !a.startsWith("billing."),
+    );
     expect(sql).toContain(
       `ALTER TABLE "audit_events" ADD CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}" CHECK (${inList(before)}) NOT VALID`,
     );

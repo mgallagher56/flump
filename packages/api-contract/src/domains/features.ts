@@ -33,6 +33,7 @@ export const FEATURE_KEYS = [
   "bankSync",
   "connectAi",
   "household",
+  "plus",
 ] as const;
 
 export const FeatureKey = z.enum(FEATURE_KEYS);
@@ -62,6 +63,7 @@ export const FEATURE_NAME: Readonly<Record<FeatureKey, string>> = {
   bankSync: "Connected banks",
   connectAi: "Connect AI",
   household: "Household",
+  plus: "Flump Plus",
 };
 
 /**
@@ -76,9 +78,14 @@ export function isFeatureKey(value: unknown): value is FeatureKey {
   return typeof value === "string" && (FEATURE_KEYS as ReadonlyArray<string>).includes(value);
 }
 
+const KnownFeatureKeyList = z
+  .array(z.string())
+  .transform((keys) => keys.filter(isFeatureKey))
+  .pipe(z.array(FeatureKey));
+
 /** GET /features: the areas switched on for the caller, in `FEATURE_KEYS` order. */
 export const FeatureListResponse = z.strictObject({
-  features: z.array(FeatureKey),
+  features: KnownFeatureKeyList,
 });
 export type FeatureListResponse = z.infer<typeof FeatureListResponse>;
 
@@ -88,7 +95,7 @@ export type FeatureListResponse = z.infer<typeof FeatureListResponse>;
  * its older switch, if it has one, is open to everyone. Never a user id or a tester-only area.
  */
 export const PublicFeatureListResponse = z.strictObject({
-  features: z.array(FeatureKey),
+  features: KnownFeatureKeyList,
 });
 export type PublicFeatureListResponse = z.infer<typeof PublicFeatureListResponse>;
 
@@ -156,9 +163,21 @@ export const AdminFeatureDto = z.strictObject({
 });
 export type AdminFeatureDto = z.infer<typeof AdminFeatureDto>;
 
+const RawAdminFeatureDto = z.strictObject({
+  key: z.string(),
+  state: FeatureState,
+  defaultState: FeatureState,
+  saved: z.boolean(),
+  updatedAt: IsoDateTime.nullable(),
+  reviews: z.array(FeatureReviewDto),
+});
+
 /** GET /features/admin: every area, in `FEATURE_KEYS` order. Admins only. */
 export const AdminFeatureListResponse = z.strictObject({
-  features: z.array(AdminFeatureDto),
+  features: z
+    .array(RawAdminFeatureDto)
+    .transform((items) => items.filter((item): item is AdminFeatureDto => isFeatureKey(item.key)))
+    .pipe(z.array(AdminFeatureDto)),
 });
 export type AdminFeatureListResponse = z.infer<typeof AdminFeatureListResponse>;
 

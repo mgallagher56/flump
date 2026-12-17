@@ -781,6 +781,8 @@ flowchart LR
   f_currency_and_country(["Currency and country"])
   f_sign_in_identity(["Who is signed in"])
   f_sign_in_email(["Sign-in email address"])
+  f_billing_customer(["Billing Stripe customer id"])
+  f_plus_entitlement(["Flump Plus entitlement grants"])
 ```
 
 ## budget

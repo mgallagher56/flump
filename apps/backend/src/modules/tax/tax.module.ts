@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { BillingCoreModule } from "../../billing/billing-core.module";
 import { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { ReceiptsModule } from "../../receipts/receipts.module";
@@ -11,7 +12,7 @@ import { TaxService } from "./tax.service";
  * check that a record's linked account is the caller's own and fits its source (slice 7).
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([TaxRecord, Account]), ReceiptsModule],
+  imports: [BillingCoreModule, TypeOrmModule.forFeature([TaxRecord, Account]), ReceiptsModule],
   controllers: [TaxController],
   providers: [TaxService],
   // Read by the workspace read (modules/workspace), inside its transaction.

@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import {
   assertBootGuards,
   BankLaunchGateError,
+  BillingConfigIncompleteError,
   ContractModeNotEnforcedError,
   HouseholdGateError,
   OpenBetaNotConfirmedError,
@@ -262,5 +264,57 @@ describe("validateBootEnv", () => {
     expect(() => validateBootEnv({ ...PROD, CONTRACT_MODE: "off" })).toThrow(
       ContractModeNotEnforcedError,
     );
+  });
+});
+
+describe("billing partial config guard", () => {
+  const rk = ["rk", "test", randomBytes(12).toString("hex")].join("_");
+  const wh = ["whsec", randomBytes(12).toString("hex")].join("_");
+  const bpc = ["bpc", randomBytes(8).toString("hex")].join("_");
+
+  it("allows none set or all three set in production and Railway", () => {
+    expect(() => assertBootGuards(PROD)).not.toThrow();
+    const full = {
+      ...PROD,
+      STRIPE_SECRET_KEY: rk,
+      STRIPE_WEBHOOK_SECRET: wh,
+      STRIPE_PORTAL_CONFIG_ID: bpc,
+    };
+    expect(() => assertBootGuards(full)).not.toThrow();
+    expect(() =>
+      assertBootGuards({ ...full, NODE_ENV: "development", RAILWAY_ENVIRONMENT: "staging" }),
+    ).not.toThrow();
+  });
+
+  it("refuses a partial set in production and Railway, naming missing vars only", () => {
+    expect(() => assertBootGuards({ ...PROD, STRIPE_SECRET_KEY: rk })).toThrow(
+      BillingConfigIncompleteError,
+    );
+    expect(() => assertBootGuards({ ...PROD, STRIPE_SECRET_KEY: rk })).toThrow(
+      /STRIPE_WEBHOOK_SECRET, STRIPE_PORTAL_CONFIG_ID/,
+    );
+    try {
+      assertBootGuards({
+        ...PROD,
+        NODE_ENV: "development",
+        RAILWAY_ENVIRONMENT: "staging",
+        STRIPE_SECRET_KEY: rk,
+        STRIPE_WEBHOOK_SECRET: wh,
+      });
+      throw new Error("expected throw");
+    } catch (error) {
+      expect(error).toBeInstanceOf(BillingConfigIncompleteError);
+      if (error instanceof Error) {
+        expect(error.message).toContain("STRIPE_PORTAL_CONFIG_ID");
+        expect(error.message).not.toContain(rk);
+        expect(error.message).not.toContain(wh);
+      }
+    }
+  });
+
+  it("allows a partial set outside production and Railway", () => {
+    expect(() =>
+      assertBootGuards({ NODE_ENV: "development", STRIPE_SECRET_KEY: rk }),
+    ).not.toThrow();
   });
 });

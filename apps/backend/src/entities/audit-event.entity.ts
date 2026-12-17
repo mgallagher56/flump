@@ -17,6 +17,9 @@ export const AUDIT_ACTIONS = [
   "session.signed_out",
   "change_set.committed",
   "change_set.reverted",
+  "billing.dispute_created",
+  "billing.dispute_closed",
+  "billing.early_fraud_warning_created",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

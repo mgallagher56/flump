@@ -3,6 +3,7 @@ import type { BuildContextPackInput } from "@flump/finance-engine";
 import type { HttpTransportOptions } from "@flump/mcp";
 import { Logger } from "@nestjs/common";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
 
 const handlerOptions: Array<HttpTransportOptions> = [];
@@ -501,7 +502,7 @@ describe("McpService.getContextPack for a brand-new user", () => {
       retirementPlans as never,
     );
     const service = new McpService(
-      new McpTokenService(mcpTokens as never, fakeAuthGate(), ALL_AREAS_ON),
+      new McpTokenService(mcpTokens as never, fakeAuthGate(), ALL_AREAS_ON, allowAllPlanService()),
       dataService,
       config as never,
       "workos",

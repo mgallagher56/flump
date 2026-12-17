@@ -3,6 +3,7 @@ import { RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
 import { Logger } from "@nestjs/common";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import type { TestingModuleBuilder } from "@nestjs/testing";
 import request from "supertest";
 import { DataSource } from "typeorm";
 import { vi } from "vite-plus/test";
@@ -118,6 +119,7 @@ export const probeBody = (victimRowId: string) => ({ id: victimRowId, userId: US
 interface HarnessOptions {
   env?: Record<string, string | undefined>;
   likeMain?: boolean;
+  overrides?: (builder: TestingModuleBuilder) => TestingModuleBuilder;
 }
 
 export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<AuthzHarness> {
@@ -182,12 +184,14 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
   const verifier = new WorkOsJwtVerifier({ jwks: jwt.jwks, issuer: jwt.issuer });
   // Receipt files go to memory: the bucket client needs the Bun runtime, and vitest runs on Node.
   const receiptStore = new InMemoryReceiptObjectStore();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  const baseBuilder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(TOKEN_VERIFIER)
     .useValue(verifier)
     .overrideProvider(RECEIPT_OBJECT_STORE)
-    .useValue(receiptStore)
-    .compile();
+    .useValue(receiptStore);
+  const moduleRef = await (
+    options.overrides ? options.overrides(baseBuilder) : baseBuilder
+  ).compile();
   // As main.ts: bodyParser off, then the real security setup (which mounts the /v1 alias).
   const app = moduleRef.createNestApplication({ bodyParser: false });
   if (options.likeMain) {

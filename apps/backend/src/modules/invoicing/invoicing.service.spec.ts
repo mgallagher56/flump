@@ -2,14 +2,17 @@ import { calculateUKTax } from "@flump/finance-engine";
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   PreconditionFailedException,
 } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import type { PlanService } from "../../billing/plan.service";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { InvoicingController } from "./invoicing.controller";
 import { InvoicingService } from "./invoicing.service";
 
@@ -51,7 +54,7 @@ const matchesWhere = <T extends Record<string, unknown>>(
     return row[key] === expected;
   });
 
-function createInMemoryHarness() {
+function createInMemoryHarness(planService: PlanService = allowAllPlanService()) {
   const settingsRows: Array<InvoicingSettings> = [];
   const workLogRows: Array<WorkLogEntry> = [];
   const invoiceRows: Array<Invoice> = [];
@@ -259,6 +262,7 @@ function createInMemoryHarness() {
     settingsRepo as never,
     wrapForList(workLogRepo) as never,
     wrapForList(invoiceRepo) as never,
+    planService,
   );
   const controller = new InvoicingController(service);
 
@@ -774,6 +778,57 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
       const h = await issuedOn("2026-06-30");
       const paid = await h.service.markInvoicePaid(OWNER_A, h.id, { paidDate: "2026-07-01" });
       expect(paid.invoice.paidDate).toBe("2026-07-01");
+    });
+  });
+
+  describe("Flump Plus monthly issue limit", () => {
+    it("sets issuedAt and checks invoices_per_month on issueInvoice", async () => {
+      const assertWithinLimit = vi.fn().mockResolvedValue(undefined);
+      const h = createInMemoryHarness(allowAllPlanService({ assertWithinLimit }));
+      const { entry } = await h.service.createWorkLog(OWNER_A, {
+        date: "2026-11-10",
+        description: "Work",
+        hoursWorked: 1,
+        hourlyRate: 100,
+      });
+      const { invoice } = await h.service.createInvoice(OWNER_A, {
+        workLogEntryIds: [entry.id],
+        clientName: "Acme Ltd",
+        issueDate: "2026-11-10",
+        vatRatePct: null,
+      });
+      await h.service.issueInvoice(OWNER_A, invoice.id);
+      expect(assertWithinLimit).toHaveBeenCalledWith(
+        OWNER_A,
+        "invoices_per_month",
+        expect.objectContaining({ manager: expect.anything() }),
+      );
+      expect(h.invoiceRows[0]?.status).toBe("issued");
+      expect(h.invoiceRows[0]?.issuedAt).toBeInstanceOf(Date);
+    });
+
+    it("leaves the invoice as draft when assertWithinLimit throws 403", async () => {
+      const assertWithinLimit = vi
+        .fn()
+        .mockRejectedValue(
+          new ForbiddenException({ code: "plan_limit_reached", limit: "invoices_per_month" }),
+        );
+      const h = createInMemoryHarness(allowAllPlanService({ assertWithinLimit }));
+      const { entry } = await h.service.createWorkLog(OWNER_A, {
+        date: "2026-11-10",
+        description: "Work",
+        hoursWorked: 1,
+        hourlyRate: 100,
+      });
+      const { invoice } = await h.service.createInvoice(OWNER_A, {
+        workLogEntryIds: [entry.id],
+        clientName: "Acme Ltd",
+        issueDate: "2026-11-10",
+        vatRatePct: null,
+      });
+      await expect(h.service.issueInvoice(OWNER_A, invoice.id)).rejects.toThrow(ForbiddenException);
+      expect(h.invoiceRows[0]?.status).toBe("draft");
+      expect(h.invoiceRows[0]?.issuedAt ?? null).toBeNull();
     });
   });
 });

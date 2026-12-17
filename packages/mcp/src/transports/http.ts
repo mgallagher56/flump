@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
 import type { LimitStore } from "../auth/limit-store.js";
 import { McpRateLimiter } from "../auth/rate-limiter.js";
-import { AuthenticationError, TokenVerifier } from "../auth/token-verifier.js";
+import { AuthenticationError, AuthorizationError, TokenVerifier } from "../auth/token-verifier.js";
 import type { TokenVerifierOptions, VerifiedToken } from "../auth/token-verifier.js";
 import { errorName, stderrLogger } from "../logger.js";
 import type { McpLogger } from "../logger.js";
@@ -296,6 +296,16 @@ export class HttpMcpHandler {
       await this.recordUsage(verified, usageBody);
       return { ok: true, token: verified };
     } catch (error) {
+      if (error instanceof AuthorizationError) {
+        if (!verifiedOk) {
+          await this.failedAuthLimiter.forgive(ip);
+        }
+        return {
+          ok: false,
+          status: 403,
+          body: { code: error.code, error: error.code, message: error.message },
+        };
+      }
       if (error instanceof AuthenticationError) {
         // Already counted by attempt(): a failed guess keeps its count.
         return {
@@ -427,6 +437,18 @@ export class HttpMcpHandler {
 
       return await transport.handleRequest(request);
     } catch (error) {
+      if (error instanceof AuthorizationError) {
+        if (!verifiedOk) {
+          await this.failedAuthLimiter.forgive(ip);
+        }
+        return new Response(
+          JSON.stringify({ code: error.code, error: error.code, message: error.message }),
+          {
+            status: 403,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
       if (error instanceof AuthenticationError) {
         // Already counted by attempt(): a failed guess keeps its count.
         return new Response(JSON.stringify({ error: "mcp_auth_error", message: error.message }), {

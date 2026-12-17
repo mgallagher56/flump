@@ -1,0 +1,305 @@
+import type { BillingPlan } from "@flump/api-contract";
+import Stripe from "stripe";
+
+export const BILLING_STRIPE_CLIENT = Symbol("BILLING_STRIPE_CLIENT");
+const STRIPE_API_VERSION = "2026-11-18.endive" as const;
+
+type BillingQueryResult = ReadonlyArray<object> | [ReadonlyArray<object>, number];
+
+export interface BillingQueryDb {
+  query(sql: string, parameters?: Array<unknown>): Promise<BillingQueryResult>;
+}
+
+export interface BillingTxDb extends BillingQueryDb {
+  transaction<T>(work: (manager: BillingQueryDb) => Promise<T>): Promise<T>;
+}
+
+export interface BillingStripeEvent {
+  id: string;
+  type: string;
+  data?: { object?: { id?: unknown } | object };
+}
+
+interface BillingCheckoutSession {
+  id: string;
+  mode: string | null;
+  payment_status: string;
+  customer: string | { id: string } | null;
+  subscription: string | { id: string } | null;
+  payment_intent: string | { id: string } | null;
+  client_reference_id: string | null;
+  metadata?: Partial<Record<string, string>> | null;
+  line_items?: {
+    data?: Array<{
+      price?: {
+        lookup_key?: string | null;
+      } | null;
+    }>;
+  } | null;
+}
+
+export interface BillingSubscription {
+  id: string;
+  customer: string | { id: string };
+  status: string;
+  metadata?: Partial<Record<string, string>> | null;
+  items?: {
+    data?: Array<{
+      current_period_end?: number;
+      price?: {
+        lookup_key?: string | null;
+        recurring?: { interval?: string } | null;
+      } | null;
+    }>;
+  };
+}
+
+interface BillingInvoice {
+  id: string;
+  customer: string | { id: string } | null;
+  metadata?: Partial<Record<string, string>> | null;
+  parent?: {
+    subscription_details?: {
+      subscription?: string | { id: string } | null;
+    } | null;
+  } | null;
+}
+
+export interface BillingCharge {
+  id: string;
+  customer: string | { id: string } | null;
+  payment_intent: string | { id: string } | null;
+  refunded: boolean;
+  disputed: boolean;
+  metadata?: Partial<Record<string, string>> | null;
+}
+
+interface BillingDispute {
+  id: string;
+  charge: string | BillingCharge;
+  status: string;
+  metadata?: Partial<Record<string, string>> | null;
+}
+
+interface BillingEarlyFraudWarning {
+  id: string;
+  charge: string | BillingCharge;
+  fraud_type: string;
+}
+
+export interface BillingCheckoutSessionInput {
+  mode: "subscription" | "payment";
+  customerId: string;
+  priceId: string;
+  userId: string;
+  plan: BillingPlan;
+  successUrl: string;
+  cancelUrl: string;
+}
+
+export interface BillingPortalSessionInput {
+  customerId: string;
+  configurationId: string;
+  returnUrl: string;
+}
+
+export interface BillingStripeClient {
+  createCustomer(userId: string): Promise<{ id: string }>;
+  findPriceByLookupKey(lookupKey: string): Promise<{ id: string } | null>;
+  createCheckoutSession(
+    input: BillingCheckoutSessionInput,
+  ): Promise<{ id: string; url: string | null }>;
+  createPortalSession(input: BillingPortalSessionInput): Promise<{ url: string }>;
+  verifyWebhookEvent(rawBody: Buffer, signature: string, webhookSecret: string): BillingStripeEvent;
+  retrieveCheckoutSession(sessionId: string): Promise<BillingCheckoutSession>;
+  retrieveSubscription(subscriptionId: string): Promise<BillingSubscription>;
+  retrieveInvoice(invoiceId: string): Promise<BillingInvoice>;
+  retrieveCharge(chargeId: string): Promise<BillingCharge>;
+  listPaymentIntentCharges(paymentIntentId: string): Promise<Array<BillingCharge>>;
+  retrieveDispute(disputeId: string): Promise<BillingDispute>;
+  findPaymentIntentInvoiceId(paymentIntentId: string): Promise<string | null>;
+  listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>>;
+  retrieveEarlyFraudWarning(warningId: string): Promise<BillingEarlyFraudWarning>;
+  listCustomerSubscriptions(customerId: string): Promise<Array<{ id: string; status: string }>>;
+  cancelSubscription(subscriptionId: string): Promise<void>;
+  deleteCustomer(customerId: string): Promise<void>;
+}
+
+const isStripeMissingError = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  (("statusCode" in error && error.statusCode === 404) ||
+    ("code" in error && error.code === "resource_missing"));
+
+/** Extracts the latest `current_period_end` across items on a Stripe 23.x Subscription. */
+export function subscriptionPeriodEnd(sub: BillingSubscription): Date | null {
+  const ends = sub.items?.data
+    ?.map((item) => item.current_period_end)
+    .filter((n): n is number => typeof n === "number" && Number.isFinite(n));
+  if (!ends || ends.length === 0) {
+    return null;
+  }
+  return new Date(Math.max(...ends) * 1000);
+}
+
+/** Extracts the subscription id from a Stripe 23.x Invoice (`parent.subscription_details`). */
+export function invoiceSubscriptionId(invoice: BillingInvoice): string | null {
+  const sub = invoice.parent?.subscription_details?.subscription;
+  if (!sub) {
+    return null;
+  }
+  return typeof sub === "string" ? sub : sub.id;
+}
+
+/** Live Stripe SDK wrapper constructed once when all three billing env variables are set. */
+export class StripeSdkClient implements BillingStripeClient {
+  private readonly sdk: Stripe;
+
+  constructor(secretKey: string) {
+    this.sdk = new Stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
+  }
+
+  async createCustomer(userId: string): Promise<{ id: string }> {
+    const customer = await this.sdk.customers.create({
+      metadata: { user_id: userId },
+    });
+    return { id: customer.id };
+  }
+
+  async findPriceByLookupKey(lookupKey: string): Promise<{ id: string } | null> {
+    const prices = await this.sdk.prices.list({
+      lookup_keys: [lookupKey],
+      active: true,
+      limit: 1,
+    });
+    const price = prices.data[0];
+    return price ? { id: price.id } : null;
+  }
+
+  async createCheckoutSession(
+    input: BillingCheckoutSessionInput,
+  ): Promise<{ id: string; url: string | null }> {
+    const metadata = { user_id: input.userId, plan: input.plan };
+    const session = await this.sdk.checkout.sessions.create({
+      mode: input.mode,
+      customer: input.customerId,
+      client_reference_id: input.userId,
+      line_items: [{ price: input.priceId, quantity: 1 }],
+      metadata,
+      ...(input.mode === "subscription"
+        ? { subscription_data: { metadata } }
+        : { payment_intent_data: { metadata } }),
+      success_url: input.successUrl,
+      cancel_url: input.cancelUrl,
+      automatic_tax: { enabled: false },
+    });
+    return { id: session.id, url: session.url };
+  }
+
+  async createPortalSession(input: BillingPortalSessionInput): Promise<{ url: string }> {
+    const session = await this.sdk.billingPortal.sessions.create({
+      customer: input.customerId,
+      configuration: input.configurationId,
+      return_url: input.returnUrl,
+    });
+    return { url: session.url };
+  }
+
+  verifyWebhookEvent(rawBody: Buffer, signature: string, webhookSecret: string): Stripe.Event {
+    return this.sdk.webhooks.constructEvent(rawBody, signature, webhookSecret);
+  }
+
+  async retrieveCheckoutSession(sessionId: string): Promise<Stripe.Checkout.Session> {
+    return this.sdk.checkout.sessions.retrieve(sessionId, {
+      expand: ["line_items.data.price"],
+    });
+  }
+
+  async retrieveSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
+    return this.sdk.subscriptions.retrieve(subscriptionId, {
+      expand: ["items.data.price"],
+    });
+  }
+
+  async retrieveInvoice(invoiceId: string): Promise<Stripe.Invoice> {
+    return this.sdk.invoices.retrieve(invoiceId);
+  }
+
+  async retrieveCharge(chargeId: string): Promise<Stripe.Charge> {
+    return this.sdk.charges.retrieve(chargeId);
+  }
+
+  async listPaymentIntentCharges(paymentIntentId: string): Promise<Array<BillingCharge>> {
+    const list = await this.sdk.charges.list({
+      payment_intent: paymentIntentId,
+      limit: 10,
+    });
+    return list.data;
+  }
+
+  async retrieveDispute(disputeId: string): Promise<Stripe.Dispute> {
+    return this.sdk.disputes.retrieve(disputeId);
+  }
+
+  async findPaymentIntentInvoiceId(paymentIntentId: string): Promise<string | null> {
+    const list = await this.sdk.invoicePayments.list({
+      payment: { type: "payment_intent", payment_intent: paymentIntentId },
+      limit: 1,
+    });
+    const invoice = list.data[0]?.invoice;
+    if (!invoice) {
+      return null;
+    }
+    return typeof invoice === "string" ? invoice : (invoice.id ?? null);
+  }
+
+  async listChargeDisputes(chargeId: string): Promise<Array<{ id: string; status: string }>> {
+    const list = await this.sdk.disputes.list({
+      charge: chargeId,
+      limit: 10,
+    });
+    return list.data.map((d) => ({ id: d.id, status: d.status }));
+  }
+
+  async retrieveEarlyFraudWarning(warningId: string): Promise<Stripe.Radar.EarlyFraudWarning> {
+    return this.sdk.radar.earlyFraudWarnings.retrieve(warningId);
+  }
+
+  async listCustomerSubscriptions(
+    customerId: string,
+  ): Promise<Array<{ id: string; status: string }>> {
+    try {
+      const list = await this.sdk.subscriptions.list({
+        customer: customerId,
+        status: "all",
+        limit: 100,
+      });
+      return list.data.map((s) => ({ id: s.id, status: s.status }));
+    } catch (error) {
+      if (isStripeMissingError(error)) {
+        return [];
+      }
+      throw error;
+    }
+  }
+
+  async cancelSubscription(subscriptionId: string): Promise<void> {
+    try {
+      await this.sdk.subscriptions.cancel(subscriptionId, { invoice_now: false, prorate: false });
+    } catch (error) {
+      if (!isStripeMissingError(error)) {
+        throw error;
+      }
+    }
+  }
+
+  async deleteCustomer(customerId: string): Promise<void> {
+    try {
+      await this.sdk.customers.del(customerId);
+    } catch (error) {
+      if (!isStripeMissingError(error)) {
+        throw error;
+      }
+    }
+  }
+}

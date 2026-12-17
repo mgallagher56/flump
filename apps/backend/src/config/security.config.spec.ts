@@ -5,6 +5,7 @@ import {
   parseTrustProxyHops,
   RECEIPT_RAW_LIMIT,
   resolveTrustProxyHops,
+  STRIPE_WEBHOOK_RAW_LIMIT,
 } from "./security.config";
 
 describe("parseTrustProxyHops", () => {
@@ -66,8 +67,9 @@ describe("applySecurity", () => {
       }),
     );
     expect(app.set).toHaveBeenCalledWith("trust proxy", 1);
-    // v1 alias + helmet + receipt bytes on the tax routes + default json
-    expect(app.use).toHaveBeenCalledTimes(4);
+    // v1 alias + helmet + receipt bytes on tax routes + stripe webhook raw bytes + default json
+    expect(app.use).toHaveBeenCalledTimes(5);
+    expect(app.use).toHaveBeenNthCalledWith(4, "/webhooks/stripe", expect.any(Function));
   });
 
   it("does not set trust proxy when unset", () => {
@@ -112,5 +114,6 @@ describe("applySecurity", () => {
     expect(DEFAULT_JSON_LIMIT).toBe("1mb");
     // The largest receipt, a PDF: 4 x 1,024 x 1,024 bytes. No route takes a larger JSON body.
     expect(RECEIPT_RAW_LIMIT).toBe(4_194_304);
+    expect(STRIPE_WEBHOOK_RAW_LIMIT).toBe(262_144);
   });
 });

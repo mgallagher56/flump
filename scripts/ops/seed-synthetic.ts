@@ -108,6 +108,11 @@ export const USER_DATA_TABLES = [
   // BE-07 shared rate-limit counters (keys built from user ids and client IPs, short windows):
   // cleared so a reseed starts every persona with fresh limits.
   "rate_limit_buckets",
+  // Flump Plus entitlements and the user's Stripe customer link: cleared so a reseed starts every
+  // persona on the free plan. Deleting a billing_customers row queues its Stripe customer in
+  // stripe_customer_deletions (an operational table, kept below) through the delete trigger.
+  "entitlement_grants",
+  "billing_customers",
 ] as const;
 
 /**
@@ -118,7 +123,9 @@ export const USER_DATA_TABLES = [
  * removes those files from the bucket. Clearing it would leave them behind. The rollout flag states
  * (area keys and off, testers or on, no user id) are kept too: a reseed must not switch areas on or
  * off. So are the rollout review records (area, step, a typed name, no user id), which the owner
- * keeps by hand.
+ * keeps by hand. The Stripe webhook idempotency log (event ids and types, no user id) and the Stripe
+ * customer deletion queue (Stripe customer ids, no user id) are kept for the same reason as the
+ * receipt queue: clearing the queue would leave the deleted customers behind in Stripe.
  */
 const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "migrations",
@@ -126,6 +133,8 @@ const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "receipt_object_deletions",
   "feature_states",
   "feature_reviews",
+  "billing_events",
+  "stripe_customer_deletions",
 ]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;

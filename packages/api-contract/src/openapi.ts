@@ -116,7 +116,7 @@ const errorResponsesFor = (route: RouteDefinition) => {
   if (route.body) {
     out["413"] = errorResponse("`payload_too_large`: the request body is over the size limit.");
   }
-  if (route.rawBody) {
+  if (route.id === "tax.uploadReceipt" && route.rawBody) {
     out["409"] = errorResponse(
       "`receipt_allowance_full`: the file would take the person past their receipt space.",
     );
@@ -126,6 +126,16 @@ const errorResponsesFor = (route: RouteDefinition) => {
     out["415"] = errorResponse(
       "`unsupported_media_type`: the Content-Type is not one this route takes, or the bytes are not that type.",
     );
+  }
+  if (route.id === "billing.stripeWebhook") {
+    out["413"] = errorResponse("`payload_too_large`: the webhook payload is over the size limit.");
+    out["503"] = errorResponse("`billing_unavailable`: Stripe billing is not configured.");
+  }
+  if (route.id === "billing.checkout") {
+    out["409"] = errorResponse("`already_plus`: the caller already has an active Flump Plus plan.");
+  }
+  if (route.id === "billing.portal") {
+    out["404"] = errorResponse("`no_billing_customer`: the caller has no Stripe customer yet.");
   }
   if (route.body) {
     out["422"] = errorResponse(
@@ -149,9 +159,11 @@ const errorResponsesFor = (route: RouteDefinition) => {
         ? errorResponse(
             "`account_deletion_unavailable`: account deletion is not set up on this server. Nothing was deleted. No Retry-After header is sent.",
           )
-        : errorResponse(
-            "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header.",
-          );
+        : route.id === "billing.checkout" || route.id === "billing.portal"
+          ? errorResponse("`billing_unavailable`: Stripe billing is not configured.")
+          : errorResponse(
+              "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header.",
+            );
   }
   return out;
 };

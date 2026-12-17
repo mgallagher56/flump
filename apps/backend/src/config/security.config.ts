@@ -4,6 +4,7 @@ import {
   NEXT_CURSOR_HEADER,
   RECEIPT_MAX_PDF_BYTES,
   RECEIPT_MIME_TYPES,
+  STRIPE_WEBHOOK_MAX_BYTES,
 } from "@flump/api-contract";
 import type { INestApplication } from "@nestjs/common";
 import { json, raw } from "express";
@@ -19,7 +20,9 @@ export const DEFAULT_JSON_LIMIT = "1mb";
  * routes' included, has the default limit.
  */
 export const RECEIPT_RAW_LIMIT = RECEIPT_MAX_PDF_BYTES;
+export const STRIPE_WEBHOOK_RAW_LIMIT = STRIPE_WEBHOOK_MAX_BYTES;
 const TAX_ROUTE_PREFIX = "/tax-records";
+const STRIPE_WEBHOOK_PATH = "/webhooks/stripe";
 
 export function parseTrustProxyHops(raw: string | undefined): number | undefined {
   const value = raw?.trim();
@@ -108,5 +111,7 @@ export function applySecurity(
     }),
   );
   app.use(TAX_ROUTE_PREFIX, raw({ type: [...RECEIPT_MIME_TYPES], limit: RECEIPT_RAW_LIMIT }));
+  // Stripe signature verification requires the exact raw bytes on this path only.
+  app.use(STRIPE_WEBHOOK_PATH, raw({ type: "application/json", limit: STRIPE_WEBHOOK_RAW_LIMIT }));
   app.use(json({ limit: DEFAULT_JSON_LIMIT }));
 }

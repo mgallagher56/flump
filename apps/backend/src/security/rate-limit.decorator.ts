@@ -59,6 +59,14 @@ export const RATE_LIMIT_POLICIES = {
    * Fails open to the in-memory counters: a note is not a credential or an irreversible action.
    */
   feedbackSubmit: [{ limit: 5, windowMs: HOUR }],
+  /** Billing checkout and portal session creation call Stripe: ten an hour per user. */
+  billing: [{ limit: 10, windowMs: HOUR }],
+  /**
+   * Stripe webhook deliveries come in bursts from a small pool of Stripe egress IPs and are
+   * authenticated per request via `Stripe-Signature`: raise the per-IP ceiling to 3,000/min so
+   * webhook bursts do not hit the 300/min general IP ceiling.
+   */
+  stripeWebhook: [{ limit: 3000, windowMs: MINUTE }],
 } as const satisfies Record<string, ReadonlyArray<RateLimitWindow>>;
 
 /**
@@ -90,6 +98,7 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "householdInviteCreate",
   "sessionSignOut",
   "feedbackSubmit",
+  "billing",
 ]);
 
 /**
@@ -112,6 +121,14 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
  */
 export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
   new Set<RateLimitClass>(["inviteRedeem", "householdInviteAccept"]);
+
+/**
+ * Classes whose `@RateLimit(cls)` policy replaces the default `IP_RATE_LIMIT` ceiling in
+ * `IpRateLimitGuard` under their own per-IP bucket (`ip:<addr>:<cls>`).
+ */
+export const IP_OVERRIDE_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<RateLimitClass>([
+  "stripeWebhook",
+]);
 
 export const RATE_LIMIT_CLASS = "flump:rate-limit-class";
 export const RATE_LIMIT_SKIP = "flump:rate-limit-skip";

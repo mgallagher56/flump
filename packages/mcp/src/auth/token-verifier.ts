@@ -45,6 +45,16 @@ export class AuthenticationError extends Error {
   }
 }
 
+export class AuthorizationError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "AuthorizationError";
+  }
+}
+
 export function hashPatToken(token: string): string {
   return createHash("sha256").update(token.trim()).digest("hex");
 }

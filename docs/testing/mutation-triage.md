@@ -4523,3 +4523,72 @@ Measured with `bunx stryker run --mutate "src/features/env-ceilings.ts,src/featu
 | ---- | ------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
 | L15  | StringLiteral `"Stryker was here!"` (the `?? ""`) | Equivalent | With the list unset, any one junk entry still matches no real user id, so nobody is allowed through the list either way. |
 | L15  | MethodExpression (`.filter(Boolean)` dropped)     | Equivalent | An empty entry can only match an empty user id, and `userId &&` already refuses that before the list is read.            |
+
+## Flump Plus billing (16 December 2026)
+
+Measured with `node ../../node_modules/@stryker-mutator/core/bin/stryker.js run --force --mutate "src/modules/billing/stripe-webhook.service.ts,src/modules/billing/billing.service.ts,src/billing/stripe-cleanup.ts,src/security/ip-rate-limit.guard.ts,src/security/rate-limit.decorator.ts,src/billing/plan.service.ts,src/billing/entitlements.ts"` in `apps/backend` (845 mutants across those 7 files: 801 killed/timeout, 43 survived, 1 no-coverage, 94.79%, with `stripe-webhook.service.ts` re-verified after the `stringId` assertion; `entitlements.ts` 100.00%, `ip-rate-limit.guard.ts` 97.83%, `stripe-cleanup.ts` 96.67%, `billing.service.ts` 96.43%, `plan.service.ts` 96.15%, `stripe-webhook.service.ts` 93.22%, `rate-limit.decorator.ts` 89.80%; `plan-windows.ts` unchanged at 97.06% from the prior run).
+
+Fix round re-run at HEAD (16 December 2026): `node ../../node_modules/@stryker-mutator/core/bin/stryker.js run --force --mutate "src/modules/billing/stripe-webhook.service.ts,src/security/rate-limit.decorator.ts"` gave 503 mutants: `stripe-webhook.service.ts` 98.46% (454 mutants: 447 killed, 7 survived) and `rate-limit.decorator.ts` 91.84% (49 mutants: 44 killed, 1 timeout, 3 survived, 1 no coverage). The two sections for those files below are from this run; the other five files' figures and rows are from the run above.
+
+#### `src/billing/plan-windows.ts`
+
+| Line | Fault                                                | Class      | Reason                                                                                                 |
+| ---- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| L48  | StringLiteral `""` (`padStart(2, "0")` on `lastDay`) | Equivalent | Calendar month lengths (`lastDay`) are always 28 to 31 (already two digits), so `padStart` is a no-op. |
+
+#### `src/billing/plan.service.ts`
+
+| Line | Fault                                                    | Class             | Reason                                                              |
+| ---- | -------------------------------------------------------- | ----------------- | ------------------------------------------------------------------- |
+| L70  | StringLiteral `""` (`"billing.entitlements"`)            | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+| L134 | StringLiteral `""` (`"billing.invoices-month-count"`)    | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+| L173 | StringLiteral `""` (`"billing.receipts-tax-year-count"`) | Not worth killing | `parseRows` telemetry span name only; SQL, params and outputs hold. |
+
+#### `src/billing/stripe-cleanup.ts`
+
+| Line | Fault                                                 | Class             | Reason                                                                                      |
+| ---- | ----------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| L36  | StringLiteral `""` (`new Logger("StripeCleanup")`)    | Not worth killing | Nest logger context label only; log messages and behaviour are unchanged.                   |
+| L70  | OptionalChaining `this.timer.unref()`                 | Equivalent        | Node `Timeout` instances always implement `.unref()`; the `?.` only guards non-Node timers. |
+| L128 | StringLiteral `""` (`"billing.stripe-cleanup-lease"`) | Not worth killing | `parseRows` telemetry span name only; returned rows and SQL parameters are asserted.        |
+
+#### `src/modules/billing/billing.service.ts`
+
+| Line | Fault                                                       | Class             | Reason                                                                                                                            |
+| ---- | ----------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| L102 | OptionalChaining `process.env.STRIPE_PORTAL_CONFIG_ID.trim` | Equivalent        | `requireStripe()` on L101 runs `isBillingConfigured(process.env)` first, which guarantees `STRIPE_PORTAL_CONFIG_ID` is non-empty. |
+| L133 | StringLiteral `""` (`"billing.customer-read"`)              | Not worth killing | `parseRows` telemetry span name only; customer lookup SQL and parameters hold.                                                    |
+| L160 | StringLiteral `""` (`"billing.customer-confirm"`)           | Not worth killing | `parseRows` telemetry span name only; concurrent-insert confirmation query and parameters hold.                                   |
+| L167 | OptionalChaining `rows[0].stripe_customer_id`               | Equivalent        | Immediately preceded by `INSERT ... ON CONFLICT DO NOTHING` for `user_id`, so `rows` always has one row in Postgres.              |
+
+#### `src/modules/billing/stripe-webhook.service.ts`
+
+Re-run at HEAD in the fix round (16 December 2026); line numbers are those of that run. Exact log-line assertions now kill every log fault the first run listed, and a test of a subscription whose `customer` is `""` kills both `stringId` length faults. No fault survives in `applyDisputeClosed`, `grantForPaymentIntent` or `chargeFromRef`.
+
+| Line | Fault                                                                        | Class             | Reason                                                                                                                                                                    |
+| ---- | ---------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L93  | ConditionalExpression `true` (`typeof value.id === "string"` in `stringId`)  | Equivalent        | Every caller passes a Stripe expandable field (`string \| object with a string id \| null`); an object that has `id` always has a string one, so the check never decides. |
+| L110 | ArrayDeclaration `["Stryker was here"]` (`sub.items?.data ?? []`)            | Equivalent        | `"Stryker was here".price` is `undefined`, so `planFromSubscription` still returns `null`.                                                                                |
+| L125 | ArrayDeclaration `["Stryker was here"]` (`items?.data ?? []`)                | Equivalent        | `"Stryker was here".price` is `undefined`, so `.some(...)` still returns `false`.                                                                                         |
+| L215 | OptionalChaining `event.data.object` (`event.data?.object`)                  | Equivalent        | `Stripe.Event.data` is a required field, so `event.data` is never nullish; the spec's `data: {}` case still reads `object` as `undefined` either way.                     |
+| L217 | ConditionalExpression `true` (`typeof obj === "object"`)                     | Equivalent        | `Stripe.Event.data.object` is typed as an object; once `obj &&` has removed null and undefined, nothing else can reach the check.                                         |
+| L381 | StringLiteral `""` (`"billing.webhook-customer-lookup"`)                     | Not worth killing | `parseRows` telemetry span name only; the lookup SQL, its parameter and the resolved user are asserted.                                                                   |
+| L666 | ConditionalExpression `true` (`target.kind === "audit_early_fraud_warning"`) | Equivalent        | `WebhookTarget` is a discriminated union and `applyTarget` has returned for the other five kinds above, so only `audit_early_fraud_warning` reaches the check.            |
+
+#### `src/security/ip-rate-limit.guard.ts`
+
+| Line | Fault                                          | Class             | Reason                                                                 |
+| ---- | ---------------------------------------------- | ----------------- | ---------------------------------------------------------------------- |
+| L47  | StringLiteral `""` (`new Logger("RateLimit")`) | Not worth killing | Nest logger context label only; warning text and guard decisions hold. |
+
+#### `src/security/rate-limit.decorator.ts`
+
+Re-run at HEAD in the fix round (16 December 2026). The `"dataExportSummary"` fault in `SHARED_RATE_LIMIT_CLASSES` (L95) is now killed by the `dataExportSummary class` test in `rate-limit.decorator.spec.ts`, so its row is gone. `test/authz/route-coverage.spec.ts` now also fails if any route other than `POST /webhooks/stripe` carries a class in `IP_OVERRIDE_RATE_LIMIT_CLASSES`.
+
+| Line | Fault                                                                     | Class      | Reason                                                                                                                                                |
+| ---- | ------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L100 | StringLiteral `""` (`"feedbackSubmit"` in `SHARED_RATE_LIMIT_CLASSES`)    | Timeout    | Reported as a timeout; `src/feedback/feedback.controller.spec.ts` ("sends in the strict feedbackSubmit class") fails on it when run by hand.          |
+| L133 | StringLiteral `""` (`RATE_LIMIT_CLASS = "flump:rate-limit-class"`)        | Equivalent | Metadata key constant: `@RateLimit`, the guards and the tests all read the exported name, and `""` stays distinct from `RATE_LIMIT_SKIP`.             |
+| L134 | StringLiteral `""` (`RATE_LIMIT_SKIP = "flump:rate-limit-skip"`)          | Equivalent | Metadata key constant: `@SkipRateLimit`, the guard and the tests all read the exported name, and `""` stays distinct from `RATE_LIMIT_CLASS`.         |
+| L144 | StringLiteral `"Stryker was here!"` (`path ?? ""`; survived)              | Equivalent | A missing path becomes `"Stryker was here!"` instead of `""`; neither is `/mcp` nor starts with `/mcp/`, so `isExemptPath` returns `false` both ways. |
+| L144 | StringLiteral `"Stryker was here!"` (`.split("?")[0] ?? ""`; no coverage) | Equivalent | `String.prototype.split` always returns at least one element, so `[0]` is never `undefined` and the fallback never runs.                              |

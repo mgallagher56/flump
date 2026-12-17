@@ -60,6 +60,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Currency and country](#currency-and-country)                                                                                            | fact   | preferences | Not checked                               |
 | [Who is signed in](#sign-in-identity)                                                                                                    | fact   | preferences | Not checked                               |
 | [Sign-in email address](#sign-in-email)                                                                                                  | fact   | preferences | Not checked                               |
+| [Billing Stripe customer id](#billing-customer)                                                                                          | fact   | preferences | Holds                                     |
+| [Flump Plus entitlement grants](#plus-entitlement)                                                                                       | fact   | preferences | Holds                                     |
 | [Net worth today](#net-worth)                                                                                                            | figure | accounts    | Holds                                     |
 | [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Holds                                     |
 | [Where your money is held each month, by group and share](#holdings-over-time)                                                           | figure | accounts    | Holds                                     |
@@ -1855,6 +1857,48 @@ Read by:
 
 - none
 
+### Billing Stripe customer id
+
+<a id="billing-customer"></a>
+
+- Id: `billing-customer` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `billing_customers.stripe_customer_id` in `apps/backend/src/entities/billing-customer.entity.ts`
+- Note: Added by Flump Plus PR A. Maps one user id to its Stripe customer id; removed on account deletion and queued in stripe_customer_deletions for outbox Stripe deletion.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- none
+
+Read by:
+
+- none
+
+### Flump Plus entitlement grants
+
+<a id="plus-entitlement"></a>
+
+- Id: `plus-entitlement` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `entitlement_grants (source, plan, provider_ref, status, current_period_end, ended_reason)` in `apps/backend/src/entities/entitlement-grant.entity.ts`
+- Note: Added by Flump Plus PR A. One grant row per provider subscription or payment; computeEntitlement computes active Plus status, end time, and source from these rows.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- none
+
+Read by:
+
+- none
+
 ## Area: budget
 
 ### Budget categories the user added
@@ -2111,7 +2155,7 @@ Shown on:
 - Id: `tax-records` (stored fact)
 - Verdict: Holds. Findings: SA-4, SA-6, SA-7, SA-9, DB-16. Links: L47, L48, L49, L50.
 - Source of truth: `tax_records` in `apps/backend/src/entities/tax-record.entity.ts`
-- Note: A record can point at the account it describes (tax_records.account_id, slice 7): a rental Property or its mortgage for a rental record, a savings or investment account for a savings record. The Self Assessment page offers a calculated mortgage interest and savings interest figure from the linked account for the user to add as a record (decision 5), so the figure is not typed twice. Only listed categories can be written (PR 815). A receipt file is stored encrypted in the receipt bucket under an opaque key (tax_records.receipt_key, with its size, type and filename); tax_records.receipt_data holds only receipts saved before the bucket, until the move job clears it.
+- Note: A record can point at the account it describes (tax_records.account_id, slice 7): a rental Property or its mortgage for a rental record, a savings or investment account for a savings record. The Self Assessment page offers a calculated mortgage interest and savings interest figure from the linked account for the user to add as a record (decision 5), so the figure is not typed twice. Only listed categories can be written (PR 815). A receipt file is stored encrypted in the receipt bucket under an opaque key (tax_records.receipt_key, with its size, type, filename and receipt_attached_at); tax_records.receipt_data holds only receipts saved before the bucket, until the move job clears it.
 
 Other stores:
 

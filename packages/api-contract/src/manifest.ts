@@ -21,6 +21,11 @@ import {
   RedeemBetaInviteResponse,
 } from "./domains/beta.js";
 import {
+  CreateCheckoutRequest,
+  CreatePortalRequest,
+  STRIPE_WEBHOOK_MAX_BYTES,
+} from "./domains/billing.js";
+import {
   AddBudgetCategoryRequest,
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
@@ -111,6 +116,7 @@ import {
   BankConnectionCapabilityResponse,
   BankConnectionListResponse,
   BetaModeResponse,
+  BillingSessionUrlResponse,
   BudgetEntryListResponse,
   BudgetEntryResponse,
   ClientPolicyResponse,
@@ -128,6 +134,7 @@ import {
   DeleteTaxRecordResponse,
   DeleteUserResponse,
   DeleteWorkLogEntryResponse,
+  EntitlementsResponse,
   HealthResponse,
   ImportBatchListResponse,
   ImportBatchResponse,
@@ -145,6 +152,7 @@ import {
   SaveHomePairResponse,
   SendPasswordResetResponse,
   SnapshotCheckInsResponse,
+  StripeWebhookResponse,
   SyncBankConnectionResponse,
   TaxRecordListResponse,
   TaxRecordResponse,
@@ -273,6 +281,7 @@ export const CONTRACT_GROUPS = [
   "beta",
   "household",
   "feedback",
+  "billing",
   "app",
 ] as const;
 export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
@@ -1508,6 +1517,56 @@ export const routes = {
       params: FeatureReviewParams,
       group: "profile",
       response: DeleteFeatureReviewResponse,
+    }),
+  },
+  billing: {
+    /** Truthful Plus entitlement status for the signed-in caller; not behind the `plus` rollout flag. */
+    entitlements: defineRoute({
+      id: "billing.entitlements",
+      method: "GET",
+      path: "me/entitlements",
+      auth: "user",
+      ownership: "user",
+      group: "billing",
+      response: EntitlementsResponse,
+    }),
+    /** Creates a Stripe Checkout session for Flump Plus; gated by the `plus` rollout flag. */
+    checkout: defineRoute({
+      id: "billing.checkout",
+      method: "POST",
+      path: "billing/checkout",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "plus",
+      group: "billing",
+      body: CreateCheckoutRequest,
+      response: BillingSessionUrlResponse,
+    }),
+    /** Creates a Stripe Billing Portal session; gated by the `plus` rollout flag. */
+    portal: defineRoute({
+      id: "billing.portal",
+      method: "POST",
+      path: "billing/portal",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "plus",
+      group: "billing",
+      body: CreatePortalRequest,
+      response: BillingSessionUrlResponse,
+    }),
+    /** Stripe webhook endpoint: verified by Stripe-Signature on the raw request body. */
+    stripeWebhook: defineRoute({
+      id: "billing.stripeWebhook",
+      method: "POST",
+      path: "webhooks/stripe",
+      auth: "public",
+      ownership: "none",
+      status: 200,
+      group: "billing",
+      rawBody: { contentTypes: ["application/json"], maxBytes: STRIPE_WEBHOOK_MAX_BYTES },
+      response: StripeWebhookResponse,
     }),
   },
   app: {

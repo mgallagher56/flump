@@ -5,14 +5,17 @@ import {
 } from "@flump/banking/server";
 import {
   BadRequestException,
+  ForbiddenException,
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { PlanService } from "../../billing/plan.service";
 import type { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { accountRow } from "../../testing/account-row";
+import { allowAllPlanService } from "../../testing/billingDeps";
 import { fakeRepository } from "../../testing/fake-repository";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { CountingReceiptCleanup, receiptStoreDeps } from "../../testing/receiptStoreDeps";
@@ -280,7 +283,13 @@ describe("TaxService.uploadReceipt", () => {
 
   /** A manager whose SQL is answered by hand: the allowance sum and the queue writes. */
   const harness = (
-    options: { exists?: boolean; used?: number; saveFails?: boolean; claimLost?: boolean } = {},
+    options: {
+      exists?: boolean;
+      used?: number;
+      saveFails?: boolean;
+      claimLost?: boolean;
+      planService?: PlanService;
+    } = {},
   ) => {
     const store = new InMemoryReceiptObjectStore();
     const cleanup = new CountingReceiptCleanup();
@@ -336,7 +345,7 @@ describe("TaxService.uploadReceipt", () => {
     const service = new TaxService(
       repo as never,
       noAccounts(),
-      ...receiptStoreDeps(store, cleanup),
+      ...receiptStoreDeps(store, cleanup, options.planService),
     );
     const reservation = () =>
       sql.find((q) => q.text.includes('INSERT INTO "receipt_object_deletions"'))?.params ?? [];
@@ -355,13 +364,14 @@ describe("TaxService.uploadReceipt", () => {
     const key = h.reservedKey();
     expect(key).toMatch(/^receipts\/[0-9a-f]{32}$/);
     expect(key).not.toContain("u1");
-    // What the save wrote on the row.
+    // What the save wrote on the row, including first-attachment timestamp.
     expect(h.row).toMatchObject({
       receiptKey: key,
       receiptSize: PDF.length,
       receiptMimeType: "application/pdf",
       receiptFilename: "Rent, May (1).pdf",
       receiptData: null,
+      receiptAttachedAt: expect.any(Date),
     });
     const sealed = h.store.objects.get(key);
     expect(sealed?.length).toBe(PDF.length + 31);
@@ -484,11 +494,55 @@ describe("TaxService.uploadReceipt", () => {
     expect(h.cleanup.kicks).toBe(1);
   });
 
-  it("kicks the clean-up when the upload replaced a receipt object", async () => {
+  it("kicks the clean-up when the upload replaced a receipt object and preserves receiptAttachedAt", async () => {
     const h = harness();
+    const originalAttachedAt = new Date("2026-05-10T09:00:00.000Z");
     h.row.receiptKey = `receipts/${"cd".repeat(16)}`;
+    h.row.receiptAttachedAt = originalAttachedAt;
     await h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
     expect(h.cleanup.kicks).toBe(1);
+    expect(h.row.receiptAttachedAt).toEqual(originalAttachedAt);
+  });
+
+  it("preserves receiptAttachedAt when replacing a legacy receiptData attachment", async () => {
+    const h = harness();
+    const originalAttachedAt = new Date("2026-05-11T09:00:00.000Z");
+    h.row.receiptData = "v1:iv:tag:ct";
+    h.row.receiptAttachedAt = originalAttachedAt;
+    await h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
+    expect(h.row.receiptAttachedAt).toEqual(originalAttachedAt);
+  });
+
+  it("refuses uploadReceipt before storing an object when receipts_per_tax_year limit is hit", async () => {
+    const assertWithinLimit = vi
+      .fn()
+      .mockRejectedValue(
+        new ForbiddenException({ code: "plan_limit_reached", limit: "receipts_per_tax_year" }),
+      );
+    const h = harness({ planService: allowAllPlanService({ assertWithinLimit }) });
+    await expect(
+      h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf")),
+    ).rejects.toThrow(ForbiddenException);
+    expect(assertWithinLimit).toHaveBeenCalledWith(
+      "u1",
+      "receipts_per_tax_year",
+      expect.objectContaining({ manager: h.manager, taxRecordId: RECORD_ID }),
+    );
+    expect(h.store.objects.size).toBe(0);
+    expect(h.reservation()).toEqual([]);
+  });
+
+  it("re-checks receipts_per_tax_year inside the save transaction", async () => {
+    const assertWithinLimit = vi.fn().mockResolvedValue(undefined);
+    const h = harness({ planService: allowAllPlanService({ assertWithinLimit }) });
+    await h.service.uploadReceipt("u1", RECORD_ID, upload(PDF, "application/pdf"));
+    expect(assertWithinLimit).toHaveBeenCalledTimes(2);
+    expect(assertWithinLimit).toHaveBeenNthCalledWith(
+      2,
+      "u1",
+      "receipts_per_tax_year",
+      expect.objectContaining({ taxRecordId: RECORD_ID, manager: expect.anything() }),
+    );
   });
 });
 

@@ -33,6 +33,7 @@ describe("response shapes", () => {
         "hasResetFinancialData",
         "housingStatus",
         "id",
+        "introsSeen",
         "isSalarySacrifice",
         "isSalarySacrificeEmployerNi",
         "lastName",
