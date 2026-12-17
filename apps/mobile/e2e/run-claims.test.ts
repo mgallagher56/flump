@@ -173,6 +173,30 @@ release_claims
     expect(result.stdout.trim().split("\n")[1]).toMatch(/^\d+$/);
   });
 
+  it("never removes a claim another run won while this run was taking over a let-go one", () => {
+    const claims = mkdtempSync(join(tmpdir(), "claims-"));
+    holdLive(claims, "ios-AAAA");
+    const winner = readFileSync(join(claims, "ios-AAAA", "owner"), "utf8");
+    // In this order: this run's create fails (a live run holds it), the holder lets go just as
+    // this run takes the takeover lock, and a fresh claim (which takes no takeover lock) wins the
+    // owner file just after this run saw it missing.
+    const result = bash(
+      claims,
+      `eval "orig_$(declare -f claims_create)"
+claims_create() {
+  case "$1" in *.takeover) rm -f "$claims_root/ios-AAAA/owner" ;; esac
+  orig_claims_create "$@"
+}
+claims_trace() {
+  case "$*" in *"takeover holder=''"*) printf '%s' "$WINNER" > "$claims_root/ios-AAAA/owner" ;; esac
+}
+claim_device ios AAAA AAAA`,
+      { WINNER: winner },
+    );
+    expect(result.status).toBe(1);
+    expect(readFileSync(join(claims, "ios-AAAA", "owner"), "utf8")).toBe(winner);
+  });
+
   it("keeps a live run's device and ports when mkdir says it made a folder that was there", () => {
     const claims = mkdtempSync(join(tmpdir(), "claims-"));
     const PATH = lenientMkdirPath(mkdtempSync(join(tmpdir(), "claims-bin-")));

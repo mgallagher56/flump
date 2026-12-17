@@ -109,22 +109,26 @@ claims_take() {
     claims_trace "$1 takeover lock busy"
     return 1
   fi
-  local holder taken=1
+  # stale=0: the owner file names a run that has gone, so this run removes it before its create.
+  local holder taken=1 stale=1
   holder="$(cat "$dir/owner" 2> /dev/null || true)"
   if [ ! -e "$dir/owner" ]; then
-    # Let go of (or its folder removed) since this run looked: free, and still won only by the
-    # create below.
+    # Let go of (or its folder removed) since this run looked: free, but a fresh claim (which takes
+    # no takeover lock) may win the owner file at any moment, so nothing is removed: only the
+    # create below decides.
     taken=0
   elif [ -z "$holder" ]; then
     # The owner file is created before its contents are written: an empty owner is a claim being
     # made now, unless it is over a minute old (its run was killed between the two).
-    claims_old "$dir/owner" && taken=0
+    claims_old "$dir/owner" && taken=0 && stale=0
   elif ! claims_alive "$holder"; then
     taken=0
+    stale=0
   fi
   claims_trace "$1 takeover holder='$holder' take=$([ "$taken" = 0 ] && echo yes || echo no)"
   if [ "$taken" = 0 ]; then
-    rm -f "$dir/owner"
+    # A stale owner file stays until removed here, so no fresh claim can have replaced it.
+    if [ "$stale" = 0 ]; then rm -f "$dir/owner"; fi
     mkdir -p "$dir" 2> /dev/null || true
     if claims_create "$dir/owner" "$(claims_identity "$claims_owner")"; then
       claims_trace "$1 took over owner='$(cat "$dir/owner" 2> /dev/null || true)'"
