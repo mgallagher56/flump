@@ -9,7 +9,7 @@ These rules are the one shared source for Antigravity (it loads this folder) and
 3. The guides the laws point to: `docs/agents/component-guidelines.md`, `docs/ux/`, `docs/copy/COPY-GUIDE.md`, `docs/compliance/advice-boundary-policy.md`, `docs/system/README.md`, `docs/testing/writing-tests.md`.
 4. `project_rules.md`. Where it disagrees with anything above, the item above wins; correct `project_rules.md` in the same PR.
 
-`AGENTS.md` section 6 names Claude models. Here, the models for each kind of work, and how an Antigravity run is set up and checked, are in [`docs/agents/antigravity-models.md`](../../docs/agents/antigravity-models.md).
+`AGENTS.md` section 6 names Claude models. Here, the models for each kind of work, and how an Antigravity run is set up and checked, are in [`docs/agents/antigravity-models.md`](../../docs/agents/antigravity-models.md). For opencode, see [`docs/agents/opencode.md`](../../docs/agents/opencode.md).
 
 ## 2. Before writing code
 
