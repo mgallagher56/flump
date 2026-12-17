@@ -640,6 +640,9 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "terms-acceptance": "Agreeing to the terms, not a feature.",
   "household-join": "Households are behind an off switch (owner, 26 November 2026: not listed).",
   profile: "Your details and the facts the figures use; each line names the page that uses them.",
+  plus: "Choosing and paying for Flump Plus, the paid plan: what it adds is on the pricing page.",
+  "plus-return":
+    "Part of 'plus': where Stripe Checkout returns people while the payment is confirmed.",
 };
 
 /** "Start here": a few goals in plain words, each pointing at the lines it involves. */

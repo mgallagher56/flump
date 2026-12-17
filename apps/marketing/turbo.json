@@ -1,7 +1,9 @@
 {
   // AiConnectionPage.test.tsx reads the registered tool names from packages/mcp source (E16 PR 12), and
   // marketing does not depend on @flump/mcp, so declare that source as a test input. Otherwise a
-  // new MCP tool would leave a cached, stale pass for the drift test.
+  // new MCP tool would leave a cached, stale pass for the drift test. featureIndex.test.ts reads the
+  // web pages of the functionality map and docs/pages_and_features.md the same way: without them a
+  // new app page (the Plus pages) left a cached pass on main and failed the next PR to run it.
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
@@ -30,10 +32,20 @@
       ]
     },
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/mcp/src/tools/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/mcp/src/tools/**",
+        "$TURBO_ROOT$/docs/system/functionality-map/pages/web/**",
+        "$TURBO_ROOT$/docs/pages_and_features.md"
+      ]
     },
     "test:coverage": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/mcp/src/tools/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/mcp/src/tools/**",
+        "$TURBO_ROOT$/docs/system/functionality-map/pages/web/**",
+        "$TURBO_ROOT$/docs/pages_and_features.md"
+      ]
     }
   }
 }
