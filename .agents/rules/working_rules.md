@@ -1,6 +1,6 @@
-# Working rules for agents in the Antigravity editor
+# Working rules for agents outside Claude Code
 
-These rules say how work is done in this repository. They apply to every task, always. [`project_rules.md`](./project_rules.md) describes the codebase; this file says how to change it safely.
+These rules are the one shared source for Antigravity (it loads this folder) and opencode (it loads this file through `opencode.json`). They say how work is done in this repository. They apply to every task, always. [`project_rules.md`](./project_rules.md) describes the codebase; this file says how to change it safely.
 
 ## 1. What outranks what
 

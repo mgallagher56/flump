@@ -1,0 +1,34 @@
+# opencode: how to use it for coding work
+
+opencode is the second tool, beside Antigravity, that can take coding tasks in this repository. It follows the same rules as every other agent, from one shared source and no copies.
+
+## 1. What it reads
+
+- [`AGENTS.md`](../../AGENTS.md): opencode loads it by itself. It holds the laws.
+- [`.agents/rules/working_rules.md`](../../.agents/rules/working_rules.md): loaded through [`opencode.json`](../../opencode.json). Antigravity reads the same file, so a rule changes in one place.
+- [`.agents/rules/project_rules.md`](../../.agents/rules/project_rules.md) is not loaded (30 KB paid on every turn). Read the part you need.
+
+Change a rule in `AGENTS.md` or `working_rules.md`, never in a copy.
+
+## 2. Running it
+
+```bash
+~/.opencode/bin/opencode run -m anthropic/claude-opus-5-5 "<short brief>"
+```
+
+- Models follow `AGENTS.md` section 6: `claude-opus-5-5` for code, tests, docs and review; `claude-sonnet-5-5` for mechanical work with an exact spec; never `fable`. Effort stays at medium or below.
+- Run it from a worktree on a fresh branch from `origin/main`. Do not use `--auto`; approve what it asks for.
+- Briefs are short and name files and line ranges, not contents (section 8).
+
+## 3. What Claude hooks do not cover here
+
+`.claude/hooks` (`require-model`, `token-guard`, `protect-files`, `biome-format`) only run in Claude Code. In opencode the agent must follow the same laws by hand: run the pre-flight checks (section 5) before every push, leave the owner-only files and settings alone (`working_rules.md` section 6), format with Biome, and use the `rtk` prefix (section 7).
+
+## 4. Spend and secrets
+
+- Check spend with `opencode stats --days 0 --cost`, and per model with `--models`. Report a task that uses far more than similar tasks, and find out why before the next one.
+- Never read or print opencode's auth files or any API key. The owner manages keys.
+
+## 5. Review
+
+Code written by opencode is reviewed by a different agent before merge (section 12), like any other change.
