@@ -20,8 +20,9 @@ describe("previewGate", () => {
     expect(res?.headers["Cache-Control"]).toBe("no-store");
   });
 
-  it("accepts the default user name and the right password", () => {
+  it("accepts any user name with the right password when SITE_PREVIEW_USER is unset", () => {
     expect(previewGate(ON, "/", basic("flump", PASS))).toBeNull();
+    expect(previewGate(ON, "/", basic("", PASS))).toBeNull();
   });
 
   it("refuses a password that only shares a prefix or is longer", () => {
@@ -29,9 +30,8 @@ describe("previewGate", () => {
     expect(previewGate(ON, "/", basic("flump", ""))?.status).toBe(401);
   });
 
-  it("refuses a wrong password, a wrong user name and a malformed header", () => {
+  it("refuses a wrong password and a malformed header", () => {
     expect(previewGate(ON, "/", basic("flump", PASS.slice(0, -1)))?.status).toBe(401);
-    expect(previewGate(ON, "/", basic("flumpx", PASS))?.status).toBe(401);
     expect(previewGate(ON, "/", "Bearer abc")?.status).toBe(401);
     expect(previewGate(ON, "/", `Basic ${btoa("no-colon")}`)?.status).toBe(401);
   });
@@ -40,6 +40,7 @@ describe("previewGate", () => {
     const env = { ...ON, SITE_PREVIEW_USER: "marc" };
     expect(previewGate(env, "/", basic("marc", PASS))).toBeNull();
     expect(previewGate(env, "/", basic("flump", PASS))?.status).toBe(401);
+    expect(previewGate(env, "/", basic("marcx", PASS))?.status).toBe(401);
   });
 
   it("keeps a password that contains a colon whole", () => {
