@@ -29,6 +29,7 @@ import {
   createMenuAreaPadding,
   createStyles,
   ROW_STAMP_SIZE,
+  hasMoreAbove,
   hasMoreBelow,
   listFadeSolidFrom,
   shouldPinFooter,
@@ -101,20 +102,37 @@ function focus(view: ComponentRef<typeof View> | null) {
 }
 
 /**
- * The cue at the foot of the scroll list, over its last points above the pinned rows, while more
- * of the list is below: the rows fade into the sidebar's face, so a row cut at the list's edge
- * reads as the list going on, not as a stray strip over the pinned rows' hairline (as the tab
- * bar's edge fades). Decoration only: it takes no touches and is hidden from screen readers.
+ * The cue at an edge of the scroll list while more of the list is past it. At the `bottom` it
+ * covers the last points above the pinned rows: the rows fade into the sidebar's face, so a row
+ * cut at the list's edge reads as the list going on, not as a stray strip over the pinned rows'
+ * hairline (as the tab bar's edge fades). At the `top`, shown once the list is scrolled down, it
+ * is solid at the viewport's top edge (clear of the status bar) and clears downward, so rows leave under it without a
+ * hard cut. Decoration only: it takes no touches and is hidden from screen readers.
  */
 function ListEndFade({
+  edge,
   color,
-  solidFrom,
+  solidFrom = 0,
   style,
 }: {
+  edge: "top" | "bottom";
   color: string;
-  solidFrom: number;
+  /** The bottom fade's solid start; the top fade is solid at its edge. */
+  solidFrom?: number;
   style: object;
 }) {
+  // Svg's Defs hands props to its children, so the stops are direct children, not fragments.
+  const stops =
+    edge === "top"
+      ? [
+          { offset: "0", opacity: "1" },
+          { offset: "1", opacity: "0" },
+        ]
+      : [
+          { offset: "0", opacity: "0" },
+          { offset: String(solidFrom), opacity: "1" },
+          { offset: "1", opacity: "1" },
+        ];
   const id = `sidebar-fade-${useId().replaceAll(/[^A-Za-z0-9_-]/g, "")}`;
   return (
     <View
@@ -122,14 +140,19 @@ function ListEndFade({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={style}
-      testID="sidebar-list-fade"
+      testID={edge === "top" ? "sidebar-list-top-fade" : "sidebar-list-fade"}
     >
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity="0" />
-            <Stop offset={solidFrom} stopColor={color} stopOpacity="1" />
-            <Stop offset="1" stopColor={color} stopOpacity="1" />
+            {stops.map((stop) => (
+              <Stop
+                key={stop.offset}
+                offset={stop.offset}
+                stopColor={color}
+                stopOpacity={stop.opacity}
+              />
+            ))}
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
@@ -221,7 +244,9 @@ function Row({
  * list); if that pinned block would take more than 40% of the sidebar column height (for example
  * at large text), it drops to the end of the scroll list, after the page rows and theme switch, so
  * the whole sidebar scrolls together. While pinned, the list's foot fades over its last 48 points (the
- * last 16 solid) while more of it is below (`ListEndFade`). The menu opens beside the sidebar over a scrim, at
+ * last 16 solid) while more of it is below, and its top fades over 24 points (solid at the top edge)
+ * while it is scrolled down (`ListEndFade`); the scroll viewport has its own clearance below the status
+ * bar, so scrolled rows stop short of it. The menu opens beside the sidebar over a scrim, at
  * once with no animation, with a screen reader's focus on its title; it closes with Close, a tap on the
  * scrim, Android's back button or the iOS escape gesture, and focus then goes back to Add.
  */
@@ -338,10 +363,14 @@ export function Sidebar({
   // Whether the scroll list runs on below its visible part: then its foot fades (`ListEndFade`).
   const listSize = useRef({ viewport: 0, content: 0, offset: 0 });
   const [moreBelow, setMoreBelow] = useState(false);
+  // Whether it is scrolled down: then its top fades too.
+  const [moreAbove, setMoreAbove] = useState(false);
   const syncMoreBelow = useCallback(() => {
     const { viewport, content, offset } = listSize.current;
     const next = hasMoreBelow(viewport, content, offset);
     setMoreBelow((prev) => (prev === next ? prev : next));
+    const above = hasMoreAbove(offset);
+    setMoreAbove((prev) => (prev === above ? prev : above));
   }, []);
   const onListLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -426,7 +455,7 @@ export function Sidebar({
               onLayout={onColumnLayout}
               testID="sidebar-column"
             >
-              <View style={styles.scroll}>
+              <View style={styles.scrollViewport}>
                 <ScrollView
                   style={styles.scroll}
                   contentContainerStyle={styles.list}
@@ -523,8 +552,16 @@ export function Sidebar({
                     {pinAccount ? null : accountRows}
                   </View>
                 </ScrollView>
+                {moreAbove ? (
+                  <ListEndFade
+                    edge="top"
+                    color={theme.colors["surface.card"]}
+                    style={styles.listTopFade}
+                  />
+                ) : null}
                 {pinAccount && moreBelow ? (
                   <ListEndFade
+                    edge="bottom"
                     color={theme.colors["surface.card"]}
                     solidFrom={listFadeSolidFrom(theme.spacing)}
                     style={styles.listFade}
