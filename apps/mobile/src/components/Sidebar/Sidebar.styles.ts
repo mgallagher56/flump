@@ -61,6 +61,35 @@ export function hasMoreBelow(viewport: number, content: number, offset: number):
 }
 
 /**
+ * Whether a scroll list scrolled to `offset` has more above its visible part (a point's slack for
+ * rounding): then its top fades (`ListEndFade`, top edge).
+ */
+export function hasMoreAbove(offset: number): boolean {
+  return offset > 1;
+}
+
+/**
+ * The scroll viewport's own clearance below the safe area's top edge, as a spacing token. Rows
+ * scrolled up stop here, a gap clear of the status bar, instead of running flush against it.
+ */
+export function listTopClearance(spacing: Theme["spacing"]): number {
+  return spacing["3"];
+}
+
+/**
+ * The list's top padding (scroll content): the clearance now sits outside the scroll viewport, so
+ * it comes off the padding and the at-rest layout is unchanged (5 minus 3, then the clearance).
+ */
+export function listPaddingTop(spacing: Theme["spacing"]): number {
+  return spacing["5"] - listTopClearance(spacing);
+}
+
+/** The scroll list's top fade (`ListEndFade`, top edge): solid at its top, clear at its foot. */
+export function listTopFadeHeight(spacing: Theme["spacing"]): number {
+  return spacing["6"];
+}
+
+/**
  * The scroll list's foot fade (`ListEndFade`): 48 points, the last 16 of them solid. A row cut at
  * the list's edge can show a strip a few points high; a fade that only reaches full strength at
  * its very edge leaves that strip faintly in view (the theme switch's top edge, 17 December 2026),
@@ -87,10 +116,13 @@ export const createStyles = (theme: Theme) =>
     },
     column: { flex: 1 },
     scroll: { flex: 1 },
+    // The scroll viewport's own clearance at the top (see `listTopClearance`).
+    scrollViewport: { flex: 1, marginTop: listTopClearance(theme.spacing) },
     list: {
       flexGrow: 1,
       gap: theme.spacing["1"],
-      paddingVertical: theme.spacing["5"],
+      paddingTop: listPaddingTop(theme.spacing),
+      paddingBottom: theme.spacing["5"],
       paddingHorizontal: theme.spacing["3"],
     },
     brand: {
@@ -140,6 +172,14 @@ export const createStyles = (theme: Theme) =>
       right: 0,
       bottom: 0,
       height: listFadeHeight(theme.spacing),
+    },
+    // The scroll list's top over its first rows while it is scrolled down (`ListEndFade`).
+    listTopFade: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      top: 0,
+      height: listTopFadeHeight(theme.spacing),
     },
     // The colour theme switch at the foot, its words in line with the rows' stamps.
     theme: {

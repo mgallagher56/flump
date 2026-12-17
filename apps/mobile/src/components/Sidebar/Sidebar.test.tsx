@@ -8,7 +8,15 @@ import { Text } from "../Text/Text";
 import { Sidebar } from "./Sidebar";
 import type { SidebarProps } from "./Sidebar";
 import { sidebarStates } from "./Sidebar.states";
-import { hasMoreBelow, listFadeHeight, listFadeSolidFrom, shouldPinFooter } from "./Sidebar.styles";
+import {
+  hasMoreAbove,
+  hasMoreBelow,
+  listFadeHeight,
+  listFadeSolidFrom,
+  listPaddingTop,
+  listTopClearance,
+  shouldPinFooter,
+} from "./Sidebar.styles";
 
 async function sidebar(props: SidebarProps) {
   const handlers = {
@@ -49,6 +57,10 @@ const layoutEvent = (height: number) => ({
 
 /** The scroll list's foot fade, or null. */
 const fade = () => screen.queryByTestId("sidebar-list-fade", { includeHiddenElements: true });
+
+/** The scroll list's top fade, or null. */
+const topFade = () =>
+  screen.queryByTestId("sidebar-list-top-fade", { includeHiddenElements: true });
 
 /** The row with this testID inside the scroll list, or null when it sits elsewhere. */
 const inList = (id: string) => within(screen.getByTestId("sidebar-list")).queryByTestId(id);
@@ -528,6 +540,55 @@ describe("Sidebar", () => {
       expect(hasMoreBelow(viewport, content, offset)).toBe(expected);
     },
   );
+
+  it("fades the top of the scroll list only while it is scrolled down", async () => {
+    await sidebar(sidebarStates.everyPage);
+    const list = screen.getByTestId("sidebar-list");
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(list, {
+        nativeEvent: {
+          contentOffset: { x: 0, y },
+          contentSize: { width: 264, height: 900 },
+          layoutMeasurement: { width: 264, height: 600 },
+        },
+      });
+    await fireEvent(list, "layout", layoutEvent(600));
+    await fireEvent(list, "contentSizeChange", 264, 900);
+
+    // At rest: nothing above, no top fade.
+    expect(topFade()).toBeNull();
+
+    // Scrolled down: it fades, a cue taking no touches, over the list rather than in it.
+    await scrollTo(100);
+    expect(topFade()).not.toBeNull();
+    expect(topFade()?.props.pointerEvents).toBe("none");
+    expect(topFade()?.props.accessibilityElementsHidden).toBe(true);
+    expect(
+      within(list).queryByTestId("sidebar-list-top-fade", { includeHiddenElements: true }),
+    ).toBeNull();
+    expect(topFade()).toHaveStyle({ position: "absolute", top: 0, height: spacing["6"] });
+    // The foot fade is unchanged beside it.
+    expect(fade()).not.toBeNull();
+
+    // Scrolled back to the top: gone.
+    await scrollTo(0);
+    expect(topFade()).toBeNull();
+  });
+
+  it.each([
+    [0, false],
+    [1, false],
+    [2, true],
+    [300, true],
+    [-20, false],
+  ])("hasMoreAbove(%i) is %s", (offset: number, expected: boolean) => {
+    expect(hasMoreAbove(offset)).toBe(expected);
+  });
+
+  it("gives the scroll viewport its own top clearance, the list's padding making up the rest", () => {
+    expect(listTopClearance(spacing)).toBe(spacing["3"]);
+    expect(listPaddingTop(spacing) + listTopClearance(spacing)).toBe(spacing["5"]);
+  });
 
   it("fades over 48 points, solid over the last 16, so a row cut at the edge never shows as a strip", () => {
     expect(listFadeHeight(spacing)).toBe(48);
