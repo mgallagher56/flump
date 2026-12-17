@@ -40,7 +40,7 @@ import {
   AddBudgetEntryLinkKind1795440000000,
   LINK_KIND_DOWN_REFUSAL,
 } from "./AddBudgetEntryLinkKind1795440000000";
-import { AddLandlordAndInvoicingSwitches1797500000000 } from "./AddLandlordAndInvoicingSwitches1797500000000";
+import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
 import { AddLivingWithFamilyHousingStatus1794700000000 } from "./AddLivingWithFamilyHousingStatus1794700000000";
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
@@ -2223,8 +2223,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       [user, subtype],
     );
 
-  describe("AddLandlordAndInvoicingSwitches1797500000000 (section switches, 16 Dec 2026)", () => {
-    const NAME = "AddLandlordAndInvoicingSwitches1797500000000";
+  describe("AddLandlordAndInvoicingSwitches1797500100000 (section switches, 16 Dec 2026)", () => {
+    const NAME = "AddLandlordAndInvoicingSwitches1797500100000";
 
     it("turns each switch on for those who used it, writing default lists out first", async () => {
       await ds.runMigrations();
@@ -2307,7 +2307,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         `INSERT INTO user_profiles (user_id, employment_type, enabled_pages)
          VALUES ('u1', 'self-employed', 'accounts')`,
       );
-      await runUpInTransaction(new AddLandlordAndInvoicingSwitches1797500000000());
+      await runUpInTransaction(new AddLandlordAndInvoicingSwitches1797500100000());
       expect(await enabledPagesByUser()).toEqual({ u1: "accounts" });
     });
 
