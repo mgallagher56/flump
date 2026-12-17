@@ -97,9 +97,12 @@ for (let page = 1; ; page++) {
     break;
   }
 }
-const openNumbers = openPrs
-  .map((pr) => pr.number)
-  .filter((n): n is number => typeof n === "number" && n !== own);
+const openNumbers: Array<number> = [];
+for (const pr of openPrs) {
+  if (typeof pr.number === "number" && pr.number !== own) {
+    openNumbers.push(pr.number);
+  }
+}
 const others = await Promise.all(
   openNumbers.map(async (number) => ({ number, paths: await addedMigrationPaths(number) })),
 );
