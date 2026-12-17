@@ -3,7 +3,15 @@ import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { RolloutFeatures } from "~/utils/rollout";
-import { PlanSection, PLAN_UNAVAILABLE, PORTAL_FAILED, PORTAL_NO_CUSTOMER } from "./PlanSection";
+import {
+  ADMIN_PLUS_FAILED,
+  ADMIN_PLUS_HINT,
+  ADMIN_PLUS_LABEL,
+  PlanSection,
+  PLAN_UNAVAILABLE,
+  PORTAL_FAILED,
+  PORTAL_NO_CUSTOMER,
+} from "./PlanSection";
 
 /** Renders with the rollout flags given, as the app shell provides them. */
 const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
@@ -87,8 +95,63 @@ describe("<PlanSection />", () => {
   it("renders nothing while the plus area is off", () => {
     const { container } = withFeatures(
       [],
-      <PlanSection entitlements={STRIPE_PLUS} onManage={vi.fn()} />,
+      <PlanSection
+        adminPlus={{ checked: false, pending: false, failed: false, onToggle: vi.fn() }}
+        entitlements={STRIPE_PLUS}
+        onManage={vi.fn()}
+      />,
     );
     expect(container.innerHTML).toBe("");
+    expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
+  });
+
+  it("hides the admin Plus switch for non-admins", () => {
+    withFeatures(["plus"], <PlanSection entitlements={FREE} onManage={vi.fn()} />);
+    expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
+  });
+
+  it("toggles the admin Plus switch on and off, disables while pending, and shows a plain warning on error", () => {
+    const onToggle = vi.fn();
+    const { rerender } = withFeatures(
+      ["plus"],
+      <PlanSection
+        adminPlus={{ checked: false, pending: false, failed: false, onToggle }}
+        entitlements={FREE}
+        onManage={vi.fn()}
+      />,
+    );
+    const toggleOff = screen.getByRole("switch", { name: ADMIN_PLUS_LABEL });
+    expect(toggleOff).toHaveProperty("checked", false);
+    expect(screen.getByText(ADMIN_PLUS_HINT)).toBeDefined();
+    fireEvent.click(toggleOff);
+    expect(onToggle).toHaveBeenCalledWith(true);
+
+    rerender(
+      <RolloutFeaturesContext.Provider value={["plus"]}>
+        <PlanSection
+          adminPlus={{ checked: true, pending: false, failed: false, onToggle }}
+          entitlements={{ plus: true, until: null, source: "manual" }}
+          onManage={vi.fn()}
+        />
+      </RolloutFeaturesContext.Provider>,
+    );
+    const toggleOn = screen.getByRole("switch", { name: ADMIN_PLUS_LABEL });
+    expect(toggleOn).toHaveProperty("checked", true);
+    fireEvent.click(toggleOn);
+    expect(onToggle).toHaveBeenCalledWith(false);
+
+    rerender(
+      <RolloutFeaturesContext.Provider value={["plus"]}>
+        <PlanSection
+          adminPlus={{ checked: false, pending: true, failed: true, onToggle }}
+          entitlements={FREE}
+          onManage={vi.fn()}
+        />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(screen.getByRole("switch", { name: ADMIN_PLUS_LABEL })).toHaveProperty("disabled", true);
+    const err = screen.getByTestId("plan-admin-plus-error");
+    expect(err.getAttribute("role")).toBe("status");
+    expect(err.textContent).toBe(`Warning: ${ADMIN_PLUS_FAILED}`);
   });
 });

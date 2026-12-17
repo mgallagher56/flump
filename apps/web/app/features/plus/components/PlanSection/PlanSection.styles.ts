@@ -32,3 +32,15 @@ export const planStatus = cva({
 export const planHint = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
 });
+
+export const adminPlusDivider = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "3",
+    borderTopWidth: "1px",
+    borderTopStyle: "solid",
+    borderTopColor: "border.subtle",
+    paddingTop: "4",
+  },
+});

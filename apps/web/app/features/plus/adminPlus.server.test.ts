@@ -1,0 +1,117 @@
+// @vitest-environment node
+import { randomBytes } from "node:crypto";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+type FetchOptions = {
+  accessToken?: string;
+  method?: string;
+  body?: unknown;
+  idempotencyKey?: unknown;
+};
+const backendFetch = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<object>>();
+vi.mock("~/services/backend-client.server", () => ({
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
+}));
+
+import { BackendError } from "~/services/backend-error";
+import { ADMIN_PLUS_INTENT } from "./adminPlus";
+import { adminPlusAction } from "./adminPlus.server";
+
+function settled(res: unknown) {
+  if (typeof res !== "object" || res === null || !("init" in res) || !("data" in res)) {
+    throw new Error("expected a data() answer");
+  }
+  const init = res.init;
+  const status =
+    typeof init === "object" && init !== null && "status" in init && typeof init.status === "number"
+      ? init.status
+      : undefined;
+  return { status, data: res.data };
+}
+
+const formWith = (fields: Record<string, string>) => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) {
+    form.set(k, v);
+  }
+  return form;
+};
+
+describe("adminPlusAction", () => {
+  const accessToken = `tok_${randomBytes(6).toString("hex")}`;
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    ["true", true, { plus: true, until: null, source: "manual" }],
+    ["false", false, { plus: false, until: null, source: null }],
+  ] as const)(
+    "posts enabled=%s to POST /beta/admin/plus with the caller access token",
+    async (rawEnabled, expectedBool, entitlement) => {
+      backendFetch.mockResolvedValueOnce(entitlement);
+      const res = settled(
+        await adminPlusAction(
+          accessToken,
+          formWith({ intent: ADMIN_PLUS_INTENT, enabled: rawEnabled }),
+        ),
+      );
+      expect(res.status).toBeUndefined();
+      expect(res.data).toEqual({
+        intent: ADMIN_PLUS_INTENT,
+        ok: true,
+        entitlements: entitlement,
+      });
+      expect(backendFetch).toHaveBeenCalledTimes(1);
+      expect(backendFetch.mock.calls[0]?.[0]).toBe("/beta/admin/plus");
+      expect(backendFetch.mock.calls[0]?.[1]).toMatchObject({
+        accessToken,
+        method: "POST",
+        body: { enabled: expectedBool },
+        idempotencyKey: false,
+      });
+    },
+  );
+
+  it.each([{}, { enabled: "yes" }, { enabled: "" }])(
+    "refuses invalid enabled payload %j without calling the backend",
+    async (fields) => {
+      const res = settled(await adminPlusAction(accessToken, formWith(fields)));
+      expect(res.status).toBe(400);
+      expect(res.data).toEqual({ intent: ADMIN_PLUS_INTENT, ok: false });
+      expect(backendFetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([404, 500])(
+    "returns ok: false with the backend status (%i) and never leaks a server message",
+    async (status) => {
+      const error = new BackendError(
+        status === 404 ? "not-found" : "server",
+        "/beta/admin/plus",
+        status,
+      );
+      error.message = "sensitive detail";
+      backendFetch.mockRejectedValueOnce(error);
+      const res = settled(
+        await adminPlusAction(
+          accessToken,
+          formWith({ intent: ADMIN_PLUS_INTENT, enabled: "true" }),
+        ),
+      );
+      expect(res.status).toBe(status);
+      expect(res.data).toEqual({ intent: ADMIN_PLUS_INTENT, ok: false });
+      expect(JSON.stringify(res.data)).not.toContain("sensitive detail");
+    },
+  );
+
+  it("rethrows terms_not_accepted through throwRouteError", async () => {
+    const error = new BackendError("forbidden", "/beta/admin/plus", 403);
+    error.code = "terms_not_accepted";
+    backendFetch.mockRejectedValueOnce(error);
+    await expect(
+      adminPlusAction(accessToken, formWith({ intent: ADMIN_PLUS_INTENT, enabled: "true" })),
+    ).rejects.toThrow();
+  });
+});

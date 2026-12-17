@@ -1,7 +1,12 @@
+import type { EntitlementsResponse } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createRoutesStub, MemoryRouter } from "react-router";
+import { createRoutesStub, MemoryRouter, useLoaderData } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  ADMIN_PLUS_FAILED,
+  ADMIN_PLUS_LABEL,
+} from "~/features/plus/components/PlanSection/PlanSection";
 import { SecurityTab } from "./SecurityTab";
 
 // The admin section renders a router link; the global setup stubs parts of react-router.
@@ -28,6 +33,28 @@ function SecurityTabWithPlan() {
   return (
     <SecurityTab email="user@example.com" plan={{ plus: true, until: null, source: "stripe" }} />
   );
+}
+
+/** A non-admin Security tab with a free plan, inside a data router. */
+function NonAdminSecurityTabWithPlan() {
+  return (
+    <SecurityTab
+      email="user@example.com"
+      isBetaAdmin={false}
+      plan={{ plus: false, until: null, source: null }}
+    />
+  );
+}
+
+interface AdminToggleHarnessState {
+  plan: EntitlementsResponse;
+  shouldFail: boolean;
+}
+
+/** An admin Security tab reading its plan from the route loader. */
+function AdminSecurityTabFromLoader() {
+  const plan = useLoaderData<EntitlementsResponse>();
+  return <SecurityTab email="admin@example.com" isBetaAdmin plan={plan} />;
 }
 
 describe("<SecurityTab />", () => {
@@ -142,5 +169,71 @@ describe("<SecurityTab />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage subscription" }));
     await waitFor(() => expect(screen.getByTestId("plan-manage-error")).toBeDefined());
     expect(received).toEqual([{ intent: "portal" }]);
+  });
+
+  it("hides the admin Plus switch for non-admins and when the plus area is off", async () => {
+    const StubNonAdmin = createRoutesStub([
+      {
+        path: "/",
+        Component: NonAdminSecurityTabWithPlan,
+      },
+    ]);
+    const { unmount } = render(<StubNonAdmin initialEntries={["/"]} />);
+    expect(await screen.findByRole("heading", { name: "Your plan" })).toBeDefined();
+    expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <SecurityTab email="admin@example.com" isBetaAdmin />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("heading", { name: "Your plan" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: ADMIN_PLUS_LABEL })).toBeNull();
+  });
+
+  it("lets a beta admin toggle manual Plus through the settings action, revalidates, and reports errors", async () => {
+    const submitted: Array<Record<string, FormDataEntryValue>> = [];
+    const state: AdminToggleHarnessState = {
+      plan: { plus: false, until: null, source: null },
+      shouldFail: false,
+    };
+
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        loader: () => state.plan,
+        Component: AdminSecurityTabFromLoader,
+        action: async ({ request }) => {
+          const fields = Object.fromEntries(await request.formData());
+          submitted.push(fields);
+          if (state.shouldFail) {
+            return { intent: "admin-plus", ok: false };
+          }
+          const enabled = fields.enabled === "true";
+          state.plan = enabled
+            ? { plus: true, until: null, source: "manual" }
+            : { plus: false, until: null, source: null };
+          return { intent: "admin-plus", ok: true, entitlements: state.plan };
+        },
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
+    const toggle = await screen.findByRole("switch", { name: ADMIN_PLUS_LABEL });
+    expect(toggle).toHaveProperty("checked", false);
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(submitted[0]).toEqual({ intent: "admin-plus", enabled: "true" });
+    await waitFor(() => expect(toggle).toHaveProperty("checked", true));
+
+    state.shouldFail = true;
+    fireEvent.click(toggle);
+    await waitFor(() => expect(submitted).toHaveLength(2));
+    expect(submitted[1]).toEqual({ intent: "admin-plus", enabled: "false" });
+    expect((await screen.findByTestId("plan-admin-plus-error")).textContent).toBe(
+      `Warning: ${ADMIN_PLUS_FAILED}`,
+    );
+    expect(toggle).toHaveProperty("checked", true);
   });
 });

@@ -16,7 +16,7 @@ vi.mock("~/utils/auth.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { forgetRootFeatures } from "~/services/root-features.server";
-import { loader } from "./app.settings";
+import { action, loader } from "./app.settings";
 
 const STRIPE_PLUS: EntitlementsResponse = {
   plus: true,
@@ -84,5 +84,59 @@ describe("settings loader: the plan (Flump Plus)", () => {
     const loaded = await runLoader();
     expect(loaded.plan).toBeNull();
     expect(loaded.userProfile).toEqual({ id: "u1", email: null });
+  });
+});
+
+describe("settings action: admin manual Plus switch", () => {
+  beforeEach(() => {
+    backendFetch.mockReset();
+  });
+
+  it("forwards intent=admin-plus to POST /beta/admin/plus", async () => {
+    const expected = { plus: true, until: null, source: "manual" };
+    backendFetch.mockResolvedValueOnce(expected);
+    const body = new URLSearchParams({ intent: "admin-plus", enabled: "true" });
+    const request = new Request("https://app.example/app/settings", { method: "POST", body });
+    const result = await action({
+      request,
+      url: new URL(request.url),
+      pattern: "/app/settings",
+      params: {},
+      context: new RouterContextProvider(),
+    });
+    if (result instanceof Response) {
+      throw new Error("expected data() response");
+    }
+    expect(result.data).toEqual({
+      intent: "admin-plus",
+      ok: true,
+      entitlements: expected,
+    });
+    expect(backendFetch).toHaveBeenCalledWith(
+      "/beta/admin/plus",
+      expect.objectContaining({
+        accessToken: "tok",
+        method: "POST",
+        body: { enabled: true },
+      }),
+    );
+  });
+
+  it("returns ok: false when POST /beta/admin/plus fails", async () => {
+    backendFetch.mockRejectedValueOnce(new BackendError("not-found", "/beta/admin/plus", 404));
+    const body = new URLSearchParams({ intent: "admin-plus", enabled: "false" });
+    const request = new Request("https://app.example/app/settings", { method: "POST", body });
+    const result = await action({
+      request,
+      url: new URL(request.url),
+      pattern: "/app/settings",
+      params: {},
+      context: new RouterContextProvider(),
+    });
+    if (result instanceof Response) {
+      throw new Error("expected data() response");
+    }
+    expect(result.init?.status).toBe(404);
+    expect(result.data).toEqual({ intent: "admin-plus", ok: false });
   });
 });

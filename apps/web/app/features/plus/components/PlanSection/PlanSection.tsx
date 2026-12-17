@@ -1,6 +1,6 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { WalletCards } from "@flump/icons/web";
-import { Button, Card, InlineAlert, PageSection } from "@repo/ui";
+import { Button, Card, InlineAlert, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
 import type { BillingOutcome } from "~/features/plus/billing";
 import {
@@ -10,7 +10,14 @@ import {
   planStatusLine,
 } from "~/features/plus/plusCopy";
 import { usePlusOn } from "~/features/plus/usePlusOn";
-import { planCard, planHint, planName, planRow, planStatus } from "./PlanSection.styles";
+import {
+  adminPlusDivider,
+  planCard,
+  planHint,
+  planName,
+  planRow,
+  planStatus,
+} from "./PlanSection.styles";
 
 /** Said when the plan could not be read. */
 export const PLAN_UNAVAILABLE = "We could not load your plan. Reload the page to try again.";
@@ -20,6 +27,12 @@ export const PORTAL_FAILED =
 /** Said when there is no Stripe record to open (a plan Flump has to look at). */
 export const PORTAL_NO_CUSTOMER =
   "We could not find your subscription with Stripe. Use Send feedback in the menu and we will look into it.";
+/** Admin-only manual Plus switch label. */
+export const ADMIN_PLUS_LABEL = "Give this account Plus";
+/** Admin-only manual Plus switch helper copy. */
+export const ADMIN_PLUS_HINT = "Admin only. Adds a free Plus grant to your own account.";
+/** Said when the admin-only manual Plus switch fails to save. */
+export const ADMIN_PLUS_FAILED = "We could not update your plan. Nothing has changed. Try again.";
 
 export interface PlanSectionProps {
   /** The caller's entitlement, or null when it could not be read. */
@@ -30,6 +43,13 @@ export interface PlanSectionProps {
   managing?: boolean;
   /** Why the portal did not open, or null. */
   manageOutcome?: BillingOutcome | null;
+  /** Beta-admin manual Plus toggle state, passed only for beta admins. */
+  adminPlus?: {
+    checked: boolean;
+    pending: boolean;
+    failed: boolean;
+    onToggle: (enabled: boolean) => void;
+  };
 }
 
 /**
@@ -42,6 +62,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
   onManage,
   managing = false,
   manageOutcome = null,
+  adminPlus,
 }) => {
   const plusOn = usePlusOn();
   if (!plusOn) {
@@ -105,6 +126,27 @@ export const PlanSection: FC<PlanSectionProps> = ({
           <InlineAlert data-testid="plan-manage-error" id="plan-manage-error" tone="warning">
             {manageOutcome === "no_customer" ? PORTAL_NO_CUSTOMER : PORTAL_FAILED}
           </InlineAlert>
+        ) : null}
+        {adminPlus && entitlements !== null ? (
+          <div className={adminPlusDivider()} data-testid="plan-admin-plus">
+            <Switch
+              checked={adminPlus.checked}
+              disabled={adminPlus.pending}
+              hint={ADMIN_PLUS_HINT}
+              id="admin-plus-switch"
+              label={ADMIN_PLUS_LABEL}
+              onChange={(event) => adminPlus.onToggle(event.currentTarget.checked)}
+            />
+            {adminPlus.failed ? (
+              <InlineAlert
+                data-testid="plan-admin-plus-error"
+                id="plan-admin-plus-error"
+                tone="warning"
+              >
+                {ADMIN_PLUS_FAILED}
+              </InlineAlert>
+            ) : null}
+          </div>
         ) : null}
       </Card>
     </PageSection>
