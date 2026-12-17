@@ -32,6 +32,26 @@ const SIDEBAR_MENU_WIDTH = 360;
 /** Each row's stamp: More's 24 point stamp, as web's drawer rows. */
 export const ROW_STAMP_SIZE = 24 as const;
 
+/**
+ * Maximum share of the sidebar column's height a pinned footer may take before it drops into the
+ * scroll list: 70% leaves the scroll list at least 30% of the column, keeping the footer pinned at
+ * default text on every iPad (including landscape) while falling back to one scroll list at large
+ * text.
+ */
+const PINNED_FOOTER_MAX_RATIO = 0.7;
+
+/**
+ * Whether the footer stays pinned below the scroll list. Starts pinned until both column and
+ * footer have measured positive heights; falls back into the scroll list when the footer takes
+ * more than 70% of the column height.
+ */
+export function shouldPinFooter(columnHeight: number, footerHeight: number): boolean {
+  if (columnHeight <= 0 || footerHeight <= 0) {
+    return true;
+  }
+  return footerHeight <= columnHeight * PINNED_FOOTER_MAX_RATIO;
+}
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     frame: { flex: 1 },
@@ -43,11 +63,16 @@ export const createStyles = (theme: Theme) =>
       borderRightColor: theme.colors.border,
     },
     column: { flex: 1 },
+    scroll: { flex: 1 },
     list: {
-      flexGrow: 1,
       gap: theme.spacing["1"],
-      paddingVertical: theme.spacing["5"],
+      paddingTop: theme.spacing["5"],
+      paddingBottom: theme.spacing["4"],
       paddingHorizontal: theme.spacing["3"],
+    },
+    listWithFooter: {
+      flexGrow: 1,
+      paddingBottom: 0,
     },
     brand: {
       flexDirection: "row",
@@ -77,8 +102,12 @@ export const createStyles = (theme: Theme) =>
     footer: {
       gap: theme.spacing["1"],
       paddingTop: theme.spacing["2"],
+      paddingBottom: theme.spacing["5"],
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
+    },
+    footerPinned: {
+      paddingHorizontal: theme.spacing["3"],
     },
     // The colour theme switch at the foot, its words in line with the rows' stamps.
     theme: {
