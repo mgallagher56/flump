@@ -3,7 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 /**
  * The pre-launch password gate (owner, 17 December 2026: the site must not be public before
  * launch). When `SITE_PREVIEW_PASSWORD` is set, the marketing site and the web app answer every
- * request except their health check with HTTP Basic authentication. Unset (local, CI, launch), the
+ * request except their health check with HTTP Basic authentication. The password is the secret:
+ * any user name is accepted unless `SITE_PREVIEW_USER` names one. Unset (local, CI, launch), the
  * gate is off. Server-only: a separate entry point so the phone app never bundles `node:crypto`.
  */
 type Env = Record<string, string | undefined>;
@@ -13,9 +14,6 @@ export interface PreviewGateResponse {
   headers: Record<string, string>;
   body: string;
 }
-
-/** The user name when `SITE_PREVIEW_USER` is unset. */
-export const DEFAULT_PREVIEW_USER = "flump";
 
 /** Paths Railway's health check reaches without a password. */
 const OPEN_PATHS = new Set(["/healthz"]);
@@ -63,10 +61,10 @@ export function previewGate(
   if (!password || OPEN_PATHS.has(path)) {
     return null;
   }
-  const user = env.SITE_PREVIEW_USER || DEFAULT_PREVIEW_USER;
+  const expectedUser = env.SITE_PREVIEW_USER;
   const given = credentialsFrom(authorization);
   // Both comparisons always run, so a wrong user name takes as long as a wrong password.
-  const userOk = sameText(given?.user ?? "", user);
+  const userOk = sameText(given?.user ?? "", expectedUser || (given?.user ?? ""));
   const passwordOk = sameText(given?.password ?? "", password);
   if (given && userOk && passwordOk) {
     return null;
