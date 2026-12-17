@@ -172,6 +172,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "DELETE /beta/admin/invites/:id": beta,
   "GET /beta/admin/members": beta,
   "DELETE /beta/admin/members/:userId": beta,
+  "POST /beta/admin/plus": beta,
   // Send feedback: any signed-in member sends; the inbox is admin only (BetaAdminGuard).
   "POST /feedback": feedback,
   "GET /beta/admin/feedback": feedback,

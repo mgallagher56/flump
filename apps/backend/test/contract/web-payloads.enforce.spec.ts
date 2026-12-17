@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { randomBytes } from "node:crypto";
 import { BadRequestException, Logger } from "@nestjs/common";
 import { of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -118,5 +119,14 @@ describe("web payloads in enforce mode", () => {
 
   it("rejects a malformed id on an enforced route", () => {
     expect(() => passes("PATCH", "/accounts/:id", { balance: 1 }, { id: "nope" })).toThrow();
+  });
+
+  it("accepts POST /beta/admin/plus with boolean enabled and rejects an unknown userId key", () => {
+    expect(passes("POST", "/beta/admin/plus", { enabled: true })).toBe(true);
+    expect(passes("POST", "/beta/admin/plus", { enabled: false })).toBe(true);
+    const otherUserId = `user_${randomBytes(6).toString("hex")}`;
+    expect(() =>
+      passes("POST", "/beta/admin/plus", { enabled: true, userId: otherUserId }),
+    ).toThrow(BadRequestException);
   });
 });

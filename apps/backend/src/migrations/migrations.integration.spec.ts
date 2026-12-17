@@ -48,6 +48,10 @@ import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets179463201
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
 import { AuditActionChangeSet1795800000000 } from "./AuditActionChangeSet1795800000000";
+import {
+  AuditActionManualEntitlement1797500000000,
+  MANUAL_ENTITLEMENT_DOWN_REFUSAL,
+} from "./AuditActionManualEntitlement1797500000000";
 import { AuditActionSessionSignedOut1795750000000 } from "./AuditActionSessionSignedOut1795750000000";
 import { AuditActionUserExported1795000000000 } from "./AuditActionUserExported1795000000000";
 import { AuditEventsDeleteAndTruncateGuards1795100000000 } from "./AuditEventsDeleteAndTruncateGuards1795100000000";
@@ -5261,6 +5265,55 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         undefined,
       );
       await insertAction("change_set.committed");
+    });
+  });
+
+  describe("AuditActionManualEntitlement1797500000000 (admin manual Plus switch)", () => {
+    const NAME = "AuditActionManualEntitlement1797500000000";
+    /** Undoes any migrations after this one, so this one is the last applied. */
+    const undoLaterMigrations = async (): Promise<void> => {
+      while ((await applied()).at(-1) !== NAME) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("up allows both manual entitlement actions, keeps billing.dispute_created, and rejects others", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      await insertAction("entitlement.manual_granted");
+      await insertAction("entitlement.manual_removed");
+      await insertAction("billing.dispute_created");
+      await expect(insertAction("entitlement.made_up")).rejects.toThrow(/CHK_audit_events_action/);
+    });
+
+    it("down with no manual entitlement rows restores the previous check", async () => {
+      await ds.runMigrations();
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      expect(await applied()).not.toContain(NAME);
+      expect(await actionCheck()).not.toContain("entitlement.manual_");
+      expect(await actionCheck()).toContain("billing.dispute_created");
+      await expect(insertAction("entitlement.manual_granted")).rejects.toThrow(
+        /CHK_audit_events_action/,
+      );
+      await ds.runMigrations();
+    });
+
+    it("down is refused while a manual entitlement row exists, and changes nothing", async () => {
+      await ds.runMigrations();
+      await insertAction("entitlement.manual_removed");
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(MANUAL_ENTITLEMENT_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+      expect(await actionCheck()).toContain("entitlement.manual_removed");
+    });
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(
+        runUpInTransaction(new AuditActionManualEntitlement1797500000000()),
+      ).resolves.toBe(undefined);
+      await insertAction("entitlement.manual_granted");
     });
   });
 });

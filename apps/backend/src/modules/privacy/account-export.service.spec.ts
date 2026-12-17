@@ -1,4 +1,9 @@
-import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "@flump/api-contract";
+import { randomBytes, randomUUID } from "node:crypto";
+import {
+  ACCOUNT_EXPORT_SECTIONS,
+  AccountExportDocument,
+  AccountExportEntitlementGrant,
+} from "@flump/api-contract";
 import { encryptReceiptBytes, encryptReceiptData } from "@flump/banking/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
@@ -604,5 +609,47 @@ describe("AccountExportService bank connections (E36 D2)", () => {
     );
     const [header, first] = csv.join("").split(/\r?\n/);
     expect(cells(first)[cells(header).indexOf("institutionName")]).toBe("Monzo Bank");
+  });
+
+  it("exports an admin manual entitlement grant cleanly against the export contract", async () => {
+    const userId = `user_${randomBytes(6).toString("hex")}`;
+    const grantId = randomUUID();
+    const writtenAt = new Date("2026-12-17T10:00:00.000Z");
+    const { dataSource } = createMockDataSource({
+      rowsByEntity: {
+        EntitlementGrant: [
+          {
+            id: grantId,
+            userId,
+            source: "manual",
+            plan: "manual",
+            providerRef: `admin:${userId}`,
+            status: "active",
+            currentPeriodEnd: null,
+            endedReason: null,
+            createdAt: writtenAt,
+            updatedAt: writtenAt,
+          },
+        ],
+      },
+    });
+    const service = exportService(dataSource);
+    const json: Array<string> = [];
+    await service.writeExport(userId, async (chunk) => {
+      json.push(chunk);
+    });
+    const grants = arrayField(JSON.parse(json.join("")), "entitlementGrants");
+    expect(grants).toHaveLength(1);
+    expect(AccountExportEntitlementGrant.parse(grants[0])).toEqual({
+      id: grantId,
+      source: "manual",
+      plan: "manual",
+      providerRef: `admin:${userId}`,
+      status: "active",
+      currentPeriodEnd: null,
+      endedReason: null,
+      createdAt: "2026-12-17T10:00:00.000Z",
+      updatedAt: "2026-12-17T10:00:00.000Z",
+    });
   });
 });
