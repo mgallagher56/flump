@@ -53,3 +53,9 @@ export const StripeWebhookResponse = z.strictObject({
   received: z.literal(true),
 });
 export type StripeWebhookResponse = z.infer<typeof StripeWebhookResponse>;
+
+/** POST /v1/beta/admin/plus request body (strict: only `enabled`; user id comes from auth). */
+export const SetAdminPlusRequest = z.strictObject({
+  enabled: z.boolean(),
+});
+export type SetAdminPlusRequest = z.infer<typeof SetAdminPlusRequest>;

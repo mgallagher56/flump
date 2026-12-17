@@ -23,6 +23,7 @@ import {
 import {
   CreateCheckoutRequest,
   CreatePortalRequest,
+  SetAdminPlusRequest,
   STRIPE_WEBHOOK_MAX_BYTES,
 } from "./domains/billing.js";
 import {
@@ -1580,6 +1581,22 @@ export const routes = {
       group: "billing",
       rawBody: { contentTypes: ["application/json"], maxBytes: STRIPE_WEBHOOK_MAX_BYTES },
       response: StripeWebhookResponse,
+    }),
+    /**
+     * Admin-only manual Flump Plus switch for the caller's own account (`BETA_ADMIN_USER_IDS`
+     * only; 404 of an unknown route for everyone else). A single switch with no ETag, so POST
+     * returning 200 (as POST /household/sharing), never PUT without If-Match.
+     */
+    setAdminPlus: defineRoute({
+      id: "billing.setAdminPlus",
+      method: "POST",
+      path: "beta/admin/plus",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      group: "billing",
+      body: SetAdminPlusRequest,
+      response: EntitlementsResponse,
     }),
   },
   app: {
