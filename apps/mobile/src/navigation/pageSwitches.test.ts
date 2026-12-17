@@ -4,7 +4,8 @@ import {
   isPageEnabled,
   moreEntries,
   moreFooterEntries,
-  withSelfAssessment,
+  sectionSwitchUpdate,
+  withSectionSwitches,
 } from "./pageSwitches";
 
 // Web's own drawer is compared over every combination by apps/web's mobileNavParity.test.tsx; these
@@ -24,7 +25,7 @@ describe("pageSwitches", () => {
   });
 
   it("with Self Assessment and the invoicing switch on, Pay's group holds both", () => {
-    const list = [...withSelfAssessment([], true), "invoicing"];
+    const list = withSectionSwitches([], { tax: true, invoicing: true });
     const pay = moreEntries(list)[0];
     expect(pay).toEqual({
       kind: "group",
@@ -74,10 +75,17 @@ describe("pageSwitches", () => {
   });
 
   it("switching Self Assessment on keeps the stored pages, and an empty list keeps the defaults", () => {
-    expect(withSelfAssessment(["budget", "savings"], true)).toEqual(["budget", "savings", "tax"]);
-    expect(withSelfAssessment(["budget", "tax", "savings"], false)).toEqual(["budget", "savings"]);
+    expect(withSectionSwitches(["budget", "savings"], { tax: true })).toEqual([
+      "budget",
+      "savings",
+      "tax",
+    ]);
+    expect(withSectionSwitches(["budget", "tax", "savings"], { tax: false })).toEqual([
+      "budget",
+      "savings",
+    ]);
     // Empty means the default set; switching on must not switch Savings and the rest off.
-    expect(withSelfAssessment([], true)).toEqual([
+    expect(withSectionSwitches([], { tax: true })).toEqual([
       "accounts",
       "budget",
       "debt",
@@ -86,7 +94,7 @@ describe("pageSwitches", () => {
       "mortgage",
       "tax",
     ]);
-    expect(withSelfAssessment(undefined, false)).toEqual([
+    expect(withSectionSwitches(undefined, { tax: false })).toEqual([
       "accounts",
       "budget",
       "debt",
@@ -94,6 +102,37 @@ describe("pageSwitches", () => {
       "pension",
       "mortgage",
     ]);
+  });
+
+  it("sets several switches at once, keeps those left out, and adds new ones in switch order", () => {
+    // The tour's save: every switch given, the default mortgage turned off, two turned on.
+    expect(
+      withSectionSwitches([], { tax: false, mortgage: false, landlord: true, invoicing: true }),
+    ).toEqual(["accounts", "budget", "debt", "savings", "pension", "landlord", "invoicing"]);
+    // Left out of the choices: the stored landlord stays on.
+    expect(withSectionSwitches(["budget", "landlord"], { invoicing: true })).toEqual([
+      "budget",
+      "landlord",
+      "invoicing",
+    ]);
+    // Already on and chosen on again: listed once.
+    expect(withSectionSwitches(["tax", "budget"], { tax: true })).toEqual(["budget", "tax"]);
+  });
+
+  it("writes Home's sections only for the switches that are pages, and only when the profile has them", () => {
+    const profile = { enabledPages: ["budget"], dashboardWidgets: ["budget"] };
+    expect(sectionSwitchUpdate(profile, { mortgage: true })).toEqual({
+      enabledPages: ["budget", "mortgage"],
+      dashboardWidgets: ["budget", "mortgage"],
+    });
+    // Landlord and invoicing have no Home section: the section list is left alone.
+    expect(sectionSwitchUpdate(profile, { landlord: true, invoicing: true })).toEqual({
+      enabledPages: ["budget", "landlord", "invoicing"],
+    });
+    // An older backend with no section list: none is invented.
+    expect(sectionSwitchUpdate({ enabledPages: ["budget"] }, { tax: true })).toEqual({
+      enabledPages: ["budget", "tax"],
+    });
   });
 
   it("drops the pages currently on the tab bar and shows replaced defaults in More", () => {

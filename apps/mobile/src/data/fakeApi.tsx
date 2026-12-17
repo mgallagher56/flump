@@ -33,7 +33,7 @@ import {
 } from "@flump/api-contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
-import type { ReactElement } from "react";
+import type { ReactNode } from "react";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { ApiProvider } from "./ApiProvider";
 import { createQueryClient } from "./queryClient";
@@ -234,7 +234,7 @@ export function testQueryClient(): QueryClient {
 
 /** Wraps a screen in the theme and the data door, with a fresh cache for each test. */
 export function withApi(
-  ui: ReactElement,
+  ui: ReactNode,
   client: ApiClient | null,
   queryClient: ReturnType<typeof testQueryClient> = testQueryClient(),
 ) {

@@ -50,6 +50,8 @@ export const AppProfile = UserProfileResponse.pick({
     phoneTabs: UserProfileResponse.shape.phoneTabs.unwrap().optional(),
     // The same for the quick actions the plus menu shows: null is the defaults, absent stays absent.
     quickActions: UserProfileResponse.shape.quickActions.unwrap().optional(),
+    // The intros seen (web and phone share them): an older backend that leaves it out reads as none.
+    introsSeen: UserProfileResponse.shape.introsSeen.unwrap().optional(),
   })
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;
@@ -101,6 +103,8 @@ const OnboardingProfile = AppProfile.extend(
     housingStatus: true,
     monthlyHousingCost: true,
     monthlyOtherOutgoings: true,
+    // Finish switches the landlord section on for rental income (web's `pagesToSaveOnFinish`).
+    hasRentalIncome: true,
   })
     .partial()
     .loose().shape,

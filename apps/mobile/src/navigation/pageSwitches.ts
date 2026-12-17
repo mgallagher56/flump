@@ -5,8 +5,8 @@
  * data and functions, so web's `mobileNavParity.test.tsx` runs both over every combination of
  * switchable pages and fails when they drift.
  */
-import { DEFAULT_PHONE_TABS } from "@flump/api-contract";
-import type { FeatureKey } from "@flump/api-contract";
+import { DEFAULT_PHONE_TABS, SECTION_SWITCH_KEYS } from "@flump/api-contract";
+import type { FeatureKey, SectionSwitchKey } from "@flump/api-contract";
 import { MORE_FOOTER, MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
 
@@ -332,14 +332,52 @@ export function moreFooterEntries(
 }
 
 /**
- * A stored page list with Self Assessment switched on or off, as web's Profile writes it. Unlike
- * web, an empty or missing list starts from the default set, so switching Self Assessment on never
- * switches the default pages off (an empty list means "the defaults", not "none").
+ * Web's `withSectionSwitches`: a stored page list with the given section switches set on or off and
+ * every other key kept as it was. Nothing stored (missing or empty) first stands for the default
+ * set, so switching one never turns the default pages off (an empty list means "the defaults", not
+ * "none"). Switches left out of `choices` keep their stored value; those set on go at the end, in
+ * the switches' order.
  */
-export function withSelfAssessment(
+export function withSectionSwitches(
   list: ReadonlyArray<string> | null | undefined,
-  on: boolean,
+  choices: Readonly<Partial<Record<SectionSwitchKey, boolean>>>,
 ): Array<string> {
-  const base = (list && list.length > 0 ? list : DEFAULT_ENABLED_PAGES).filter((k) => k !== "tax");
-  return on ? [...base, "tax"] : [...base];
+  const base = (list && list.length > 0 ? list : DEFAULT_ENABLED_PAGES).filter(
+    (key) => !(SECTION_SWITCH_KEYS as ReadonlyArray<string>).includes(key) || !(key in choices),
+  );
+  const added = SECTION_SWITCH_KEYS.filter((key) => choices[key] === true && !base.includes(key));
+  return [...base, ...added];
+}
+
+/** The section switches that are pages with a Home section of their own (web's dashboard keys). */
+const DASHBOARD_SWITCHES: ReadonlySet<SectionSwitchKey> = new Set<SectionSwitchKey>([
+  "tax",
+  "mortgage",
+]);
+
+/**
+ * The profile change for section switches, as web's Sections you use writes it: the page list, and
+ * the Home section list for the switches that are pages, written only when the profile carries
+ * that list, so an older backend's is not invented. Landlord and invoicing have no Home section.
+ */
+export function sectionSwitchUpdate(
+  profile: {
+    readonly enabledPages?: ReadonlyArray<string> | null;
+    readonly dashboardWidgets?: ReadonlyArray<string> | null;
+  },
+  choices: Readonly<Partial<Record<SectionSwitchKey, boolean>>>,
+) {
+  const sections = Object.fromEntries(
+    SECTION_SWITCH_KEYS.filter((key) => DASHBOARD_SWITCHES.has(key) && key in choices).map(
+      (key) => [key, choices[key]],
+    ),
+  );
+  const widgets = profile.dashboardWidgets;
+  return {
+    enabledPages: withSectionSwitches(profile.enabledPages, choices),
+    ...(Array.isArray(widgets) &&
+      Object.keys(sections).length > 0 && {
+        dashboardWidgets: withSectionSwitches(widgets, sections),
+      }),
+  };
 }

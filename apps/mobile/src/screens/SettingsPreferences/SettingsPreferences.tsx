@@ -1,3 +1,4 @@
+import type { SectionSwitchKey } from "@flump/api-contract";
 import { CHECK_IN_DAYS } from "@flump/finance-engine/check-in";
 import {
   netWorthBasisFromProfile,
@@ -17,6 +18,7 @@ import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
 import { QuickActionsSetting } from "../../components/QuickActionsSetting/QuickActionsSetting";
 import { Screen } from "../../components/Screen/Screen";
+import { SectionSwitchList } from "../../components/SectionSwitchList/SectionSwitchList";
 import { SelectField } from "../../components/SelectField/SelectField";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Switch } from "../../components/Switch/Switch";
@@ -40,10 +42,11 @@ import { profileEmploymentType, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
+import { openSectionSwitches } from "../../features/intro/introProfile";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
-import { isPageEnabled, withSelfAssessment } from "../../navigation/pageSwitches";
+import { isPageEnabled, sectionSwitchUpdate } from "../../navigation/pageSwitches";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -171,6 +174,7 @@ function PreferencesForm({
   const online = useProfileSaves();
   // The rollout flags: settings for an area not open yet are left out, as on web.
   const features = useFeatures({ enabled: !offline });
+  const sectionSwitches = openSectionSwitches(features);
   const saves: ProfileSaves = offline
     ? { ...online, offline: true, save: async () => false }
     : online;
@@ -223,8 +227,8 @@ function PreferencesForm({
       {isFeatureOn(features, "checkIn") ? (
         <CheckInDay profile={profile} saves={saves} reminder={reminder} />
       ) : null}
-      {isFeatureOn(features, "selfAssessment") ? (
-        <Sections profile={profile} saves={saves} />
+      {sectionSwitches.length > 0 ? (
+        <Sections profile={profile} saves={saves} switches={sectionSwitches} />
       ) : null}
     </Screen>
   );
@@ -497,20 +501,35 @@ function CheckInDay({
   );
 }
 
-/** Web's "Sections you use": the Self Assessment switch, which also decides More's Pay group. */
-function Sections({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
+/**
+ * Web's "Sections you use" (owner, 16 Dec 2026): the sections not everyone needs, the same switches
+ * as the tour's last screen, each whose area is open: Self Assessment, Property and mortgage,
+ * Landlord and buy to let, and Self-employed and business invoicing. Each saves straight away;
+ * switching one never turns the default pages off (`sectionSwitchUpdate`). The Self Assessment and
+ * invoicing switches also decide More's Pay group.
+ */
+function Sections({
+  profile,
+  saves,
+  switches,
+}: {
+  profile: AppProfile;
+  saves: ProfileSaves;
+  switches: ReadonlyArray<SectionSwitchKey>;
+}) {
+  const [saving, setSaving] = useState<SectionSwitchKey | null>(null);
+  const busy = saves.busy.has("sections");
   const pages = saves.pending.enabledPages ?? profile.enabledPages;
-  const on = isPageEnabled(pages, "tax");
-  const toggle = (next: boolean) => {
-    const widgets = profile.dashboardWidgets;
+  const toggle = (key: SectionSwitchKey, next: boolean) => {
+    // One switch at a time, as web's list waits while a change saves.
+    if (busy) {
+      return;
+    }
+    setSaving(key);
     void saves.save(
       "sections",
-      {
-        enabledPages: withSelfAssessment(profile.enabledPages, next),
-        // Written only when the profile carries the list, so an older backend's is not invented.
-        ...(Array.isArray(widgets) && { dashboardWidgets: withSelfAssessment(widgets, next) }),
-      },
-      SAVE.selfAssessmentFailed,
+      sectionSwitchUpdate(profile, { [key]: next }),
+      SAVE.sectionFailed[key],
     );
   };
   return (
@@ -520,14 +539,13 @@ function Sections({ profile, saves }: { profile: AppProfile; saves: ProfileSaves
       error={saves.errors.sections}
       testID="settings-sections"
     >
-      <Switch
-        label={PROFILE.selfAssessment}
-        hint={PROFILE.selfAssessmentHint}
-        value={on}
-        busy={saves.busy.has("sections")}
+      <SectionSwitchList
+        switches={switches}
+        isOn={(key) => isPageEnabled(pages, key)}
+        onChange={toggle}
+        busyKey={busy ? saving : null}
         disabled={saves.offline}
-        testID="settings-self-assessment"
-        onValueChange={toggle}
+        testID="settings-section"
       />
     </Group>
   );
