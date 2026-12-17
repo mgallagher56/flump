@@ -1885,7 +1885,7 @@ Read by:
 - Id: `plus-entitlement` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
 - Source of truth: `entitlement_grants (source, plan, provider_ref, status, current_period_end, ended_reason)` in `apps/backend/src/entities/entitlement-grant.entity.ts`
-- Note: Added by Flump Plus PR A. One grant row per provider subscription or payment; computeEntitlement computes active Plus status, end time, and source from these rows.
+- Note: Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows.
 
 Other stores:
 
@@ -1893,7 +1893,7 @@ Other stores:
 
 Entered or changed by:
 
-- none
+- Settings: `apps/backend/src/modules/billing/billing-admin.controller.ts` (POST /v1/beta/admin/plus toggles a manual grant (source 'manual', plan 'manual', provider_ref 'admin:<userId>') for the beta-admin caller's own account, called from Settings route action (apps/web/app/routes/app.settings.tsx).)
 
 Read by:
 
