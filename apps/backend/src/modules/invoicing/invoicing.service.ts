@@ -472,14 +472,10 @@ export class InvoicingService {
         invoice.vatRatePct === null ? null : Number(invoice.vatRatePct),
       );
 
-      // An invoice counts toward the monthly limit once, at its first issue: one restored to draft
-      // keeps that issue time, so issuing it again uses no new place and is not refused at the limit.
-      if (!invoice.issuedAt) {
-        await this.planService.assertWithinLimit(userId, "invoices_per_month", { manager: em });
-        invoice.issuedAt = new Date();
-      }
+      await this.planService.assertWithinLimit(userId, "invoices_per_month", { manager: em });
 
       invoice.status = "issued";
+      invoice.issuedAt = new Date();
       invoice.subtotal = totals.subtotal;
       invoice.vatRatePct = totals.vatRatePct;
       invoice.vatAmount = totals.vatAmount;
@@ -631,6 +627,9 @@ export class InvoicingService {
 
       if (invoice.status === "issued") {
         invoice.status = "draft";
+        // Back in draft it is no longer issued: it leaves the monthly count, and issuing it again
+        // checks the limit and counts in the month it is issued.
+        invoice.issuedAt = null;
         const saved = await invoiceRepo.save(invoice);
         const entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
         return { invoice: toInvoiceDto(saved, entries), updatedAt: saved.updatedAt };
@@ -670,6 +669,7 @@ export class InvoicingService {
       invoice.total = totals.total;
       invoice.voidedEntryIds = [];
       invoice.status = "draft";
+      invoice.issuedAt = null;
       const saved = await invoiceRepo.save(invoice);
       return { invoice: toInvoiceDto(saved, entries), updatedAt: saved.updatedAt };
     });
