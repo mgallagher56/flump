@@ -47,6 +47,9 @@ const layoutEvent = (height: number) => ({
   nativeEvent: { layout: { x: 0, y: 0, width: 264, height } },
 });
 
+/** The row with this testID inside the scroll list, or null when it sits elsewhere. */
+const inList = (id: string) => within(screen.getByTestId("sidebar-list")).queryByTestId(id);
+
 describe("Sidebar", () => {
   beforeEach(() => jest.useRealTimers());
   afterEach(() => jest.restoreAllMocks());
@@ -357,53 +360,105 @@ describe("Sidebar", () => {
     expect(screen.queryByTestId("sidebar-row-takeHome-badge")).toBeNull();
   });
 
-  it("pins the footer below the scroll list by default, keeping its top hairline border", async () => {
+  it("keeps the footer page rows and the theme switch in the scroll list, behind a hairline", async () => {
     await sidebar(sidebarStates.everyPage);
     const list = screen.getByTestId("sidebar-list");
-    const column = screen.getByTestId("sidebar-column");
-    expect(within(list).queryByTestId("sidebar-sign-out")).toBeNull();
-    expect(within(list).queryByTestId("sidebar-footer")).toBeNull();
-    expect(within(column).getByTestId("sidebar-sign-out")).toBeOnTheScreen();
-    expect(screen.getByTestId("sidebar-footer")).toHaveStyle({
+    for (const id of [
+      "sidebar-row-accounts",
+      "sidebar-row-settings",
+      "sidebar-row-connectAi",
+      "sidebar-row-tools",
+      "sidebar-theme",
+    ]) {
+      expect(within(list).getByTestId(id)).toBeOnTheScreen();
+    }
+    expect(within(list).getByTestId("sidebar-footer")).toHaveStyle({
       borderTopWidth: StyleSheet.hairlineWidth,
     });
   });
 
-  it("moves the footer into the scroll list when it would take more than 70% of the column height, and pins it back when room returns", async () => {
+  it("pins Profile, Send feedback and Sign out below the scroll list by default, inset with a hairline", async () => {
+    await sidebar(sidebarStates.everyPage);
+    const list = screen.getByTestId("sidebar-list");
+    const column = screen.getByTestId("sidebar-column");
+    for (const id of ["sidebar-row-profile", "sidebar-send-feedback", "sidebar-sign-out"]) {
+      expect(within(list).queryByTestId(id)).toBeNull();
+      expect(within(screen.getByTestId("sidebar-pinned")).getByTestId(id)).toBeOnTheScreen();
+    }
+    expect(within(column).getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-pinned")).toHaveStyle({
+      borderTopWidth: StyleSheet.hairlineWidth,
+      marginHorizontal: spacing["3"],
+    });
+  });
+
+  it("while the menu is open, the pinned Sign out is still in the frame hidden from screen readers", async () => {
+    await sidebar(sidebarStates.everyPage);
+    await userEvent.setup().press(screen.getByTestId("sidebar-add"));
+    const signOut = within(frame()).getByTestId("sidebar-sign-out", {
+      includeHiddenElements: true,
+    });
+    expect(signOut).toBeOnTheScreen();
+    expect(frame()).toHaveProp("accessibilityElementsHidden", true);
+    expect(frame()).toHaveProp("importantForAccessibility", "no-hide-descendants");
+    const list = screen.getByTestId("sidebar-list", { includeHiddenElements: true });
+    expect(
+      within(list).queryByTestId("sidebar-sign-out", { includeHiddenElements: true }),
+    ).toBeNull();
+  });
+
+  it("moves the account rows to the end of the scroll list when they would take more than 40% of the column height, and pins them back when room returns", async () => {
     await sidebar(sidebarStates.everyPage);
 
-    // Exactly 70% (700 of 1000): stays pinned below the scroll list.
+    // Exactly 40% (400 of 1000): stays pinned below the scroll list.
     await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(1000));
-    await fireEvent(screen.getByTestId("sidebar-footer"), "layout", layoutEvent(700));
-    expect(within(screen.getByTestId("sidebar-list")).queryByTestId("sidebar-sign-out")).toBeNull();
-    expect(screen.getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(400));
+    expect(inList("sidebar-sign-out")).toBeNull();
+    expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
 
-    // Over 70% (561 of 800): drops to the end of the scroll list.
+    // Over 40% (321 of 800): they drop to the end of the scroll list, after the page rows and
+    // the theme switch.
+    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(321));
+    expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
     await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));
-    await fireEvent(screen.getByTestId("sidebar-footer"), "layout", layoutEvent(561));
+    expect(screen.queryByTestId("sidebar-pinned")).toBeNull();
+    for (const id of ["sidebar-row-profile", "sidebar-send-feedback", "sidebar-sign-out"]) {
+      expect(inList(id)).toBeOnTheScreen();
+    }
     expect(
-      within(screen.getByTestId("sidebar-list")).getByTestId("sidebar-sign-out"),
-    ).toBeOnTheScreen();
+      within(screen.getByTestId("sidebar-list"))
+        .getAllByTestId(/^sidebar-(row-tools|theme|row-profile|send-feedback|sign-out)$/)
+        .map((node) => stringProp(node, "testID")),
+    ).toEqual([
+      "sidebar-row-tools",
+      "sidebar-theme",
+      "sidebar-row-profile",
+      "sidebar-send-feedback",
+      "sidebar-sign-out",
+    ]);
 
-    // Re-measuring the same height inside the list stays stable (no layout loop).
-    await fireEvent(screen.getByTestId("sidebar-footer"), "layout", layoutEvent(561));
-    expect(
-      within(screen.getByTestId("sidebar-list")).getByTestId("sidebar-sign-out"),
-    ).toBeOnTheScreen();
-
-    // More vertical room (561 of 1000): pins back below the scroll list.
+    // More vertical room (321 of 1000): pins back below the scroll list.
     await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(1000));
-    expect(within(screen.getByTestId("sidebar-list")).queryByTestId("sidebar-sign-out")).toBeNull();
+    expect(inList("sidebar-sign-out")).toBeNull();
     expect(screen.getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+
+    // Unpinned again (321 of 800), the rows in the list re-measure smaller (text got smaller):
+    // 300 of 800 is under 40%, so they pin back.
+    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));
+    expect(screen.queryByTestId("sidebar-pinned")).toBeNull();
+    expect(inList("sidebar-account-rows")).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(300));
+    expect(screen.getByTestId("sidebar-pinned")).toBeOnTheScreen();
+    expect(inList("sidebar-sign-out")).toBeNull();
   });
 
   it.each([
     [0, 0, true],
     [1000, 0, true],
     [0, 500, true],
-    [1000, 699, true],
-    [1000, 700, true],
-    [1000, 701, false],
+    [1000, 399, true],
+    [1000, 400, true],
+    [1000, 401, false],
   ])(
     "shouldPinFooter(%i, %i) is %s",
     (columnHeight: number, footerHeight: number, expected: boolean) => {

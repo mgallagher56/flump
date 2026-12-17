@@ -170,16 +170,18 @@ function Row({
  * the tab bar from 600 points wide: the Flump logo and name; Add, which opens the plus's menu for
  * the page in view; Home; every page the person has switched on in web's groups and names (a group
  * left with one page is one row, as in More); then Settings, Connect AI and Calculators, the
- * colour theme switch (as on a phone's More), the person's Profile row, Send feedback and Sign out. Groups open and close; the one holding the
- * current page starts open, and opens again when the current page moves into it. The current row
- * is announced as selected and drawn in the primary subtle fill and primary ink; closed, the group
- * holding it is drawn and announced so in its place. A tap on the current row does nothing on its
- * own page and goes back to it from a page under it. The footer stays pinned below the scrollable
- * rows so Sign out stays in view when groups open; if the footer would take more than 70% of the
- * sidebar column height (for example at large text), it drops to the end of the scroll list so the
- * whole sidebar scrolls together. The menu opens beside the sidebar over a scrim, at once with no
- * animation, with a screen reader's focus on its title; it closes with Close, a tap on the scrim,
- * Android's back button or the iOS escape gesture, and focus then goes back to Add.
+ * colour theme switch (as on a phone's More), the person's Profile row, Send feedback and Sign out.
+ * Groups open and close; the one holding the current page starts open, and opens again when the
+ * current page moves into it. The current row is announced as selected and drawn in the primary
+ * subtle fill and primary ink; closed, the group holding it is drawn and announced so in its
+ * place. A tap on the current row does nothing on its own page and goes back to it from a page
+ * under it. Profile, Send feedback and Sign out stay pinned below the scrolling list, so Sign out
+ * stays in view when groups open (the page rows and the theme switch scroll at the end of the
+ * list); if that pinned block would take more than 40% of the sidebar column height (for example
+ * at large text), it drops to the end of the scroll list, after the page rows and theme switch, so
+ * the whole sidebar scrolls together. The menu opens beside the sidebar over a scrim, at once with
+ * no animation, with a screen reader's focus on its title; it closes with Close, a tap on the
+ * scrim, Android's back button or the iOS escape gesture, and focus then goes back to Add.
  */
 export function Sidebar({
   shown,
@@ -280,16 +282,16 @@ export function Sidebar({
   };
 
   const [columnHeight, setColumnHeight] = useState(0);
-  const [footerHeight, setFooterHeight] = useState(0);
+  const [accountHeight, setAccountHeight] = useState(0);
   const onColumnLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height);
     setColumnHeight((prev) => (prev === next ? prev : next));
   }, []);
-  const onFooterLayout = useCallback((event: LayoutChangeEvent) => {
+  const onAccountLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height);
-    setFooterHeight((prev) => (prev === next ? prev : next));
+    setAccountHeight((prev) => (prev === next ? prev : next));
   }, []);
-  const pinFooter = shouldPinFooter(columnHeight, footerHeight);
+  const pinAccount = shouldPinFooter(columnHeight, accountHeight);
 
   const pageRow = (
     page: Pick<MorePage, "key" | "label" | "icon" | "comingSoon">,
@@ -307,17 +309,10 @@ export function Sidebar({
     />
   );
 
-  const footer = (
-    <View
-      style={pinFooter ? [styles.footer, styles.footerPinned] : styles.footer}
-      onLayout={onFooterLayout}
-      testID="sidebar-footer"
-    >
-      {footerPages.map((page) => pageRow(page, false))}
-      {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
-      <View style={styles.theme}>
-        <ThemeSwitch testID="sidebar-theme" />
-      </View>
+  // Profile, Send feedback and Sign out: pinned below the scroll list, or at the end of it. One
+  // block measured wherever it is, so the pin decision follows its height in both places.
+  const accountRows = (
+    <View style={styles.accountRows} onLayout={onAccountLayout} testID="sidebar-account-rows">
       <Row
         label={trimmedName || SETTINGS.profile}
         // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
@@ -361,9 +356,7 @@ export function Sidebar({
             >
               <ScrollView
                 style={styles.scroll}
-                contentContainerStyle={
-                  pinFooter ? styles.list : [styles.list, styles.listWithFooter]
-                }
+                contentContainerStyle={styles.list}
                 testID="sidebar-list"
               >
                 <View style={styles.brand}>
@@ -440,14 +433,21 @@ export function Sidebar({
                     </View>
                   );
                 })}
-                {pinFooter ? null : (
-                  <>
-                    <View style={styles.spacer} />
-                    {footer}
-                  </>
-                )}
+                <View style={styles.spacer} />
+                <View style={styles.footer} testID="sidebar-footer">
+                  {footerPages.map((page) => pageRow(page, false))}
+                  {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
+                  <View style={styles.theme}>
+                    <ThemeSwitch testID="sidebar-theme" />
+                  </View>
+                  {pinAccount ? null : accountRows}
+                </View>
               </ScrollView>
-              {pinFooter ? footer : null}
+              {pinAccount ? (
+                <View style={[styles.footer, styles.footerPinned]} testID="sidebar-pinned">
+                  {accountRows}
+                </View>
+              ) : null}
             </View>
           </SafeAreaView>
         ) : null}

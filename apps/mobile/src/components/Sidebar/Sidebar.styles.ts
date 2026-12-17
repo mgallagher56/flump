@@ -33,17 +33,17 @@ const SIDEBAR_MENU_WIDTH = 360;
 export const ROW_STAMP_SIZE = 24 as const;
 
 /**
- * Maximum share of the sidebar column's height a pinned footer may take before it drops into the
- * scroll list: 70% leaves the scroll list at least 30% of the column, keeping the footer pinned at
- * default text on every iPad (including landscape) while falling back to one scroll list at large
- * text.
+ * Maximum share of the sidebar column's height the pinned account rows (Profile, Send feedback and
+ * Sign out) may take before they drop into the scroll list: 40% leaves the scroll list at least
+ * 60% of the column, keeping them pinned at default text on every iPad (including landscape) while
+ * falling back to one scroll list at large text.
  */
-const PINNED_FOOTER_MAX_RATIO = 0.7;
+const PINNED_FOOTER_MAX_RATIO = 0.4;
 
 /**
- * Whether the footer stays pinned below the scroll list. Starts pinned until both column and
- * footer have measured positive heights; falls back into the scroll list when the footer takes
- * more than 70% of the column height.
+ * Whether the account rows stay pinned below the scroll list. Starts pinned until both column and
+ * pinned block have measured positive heights; falls back into the scroll list when the pinned
+ * block takes more than 40% of the column height.
  */
 export function shouldPinFooter(columnHeight: number, footerHeight: number): boolean {
   if (columnHeight <= 0 || footerHeight <= 0) {
@@ -65,14 +65,10 @@ export const createStyles = (theme: Theme) =>
     column: { flex: 1 },
     scroll: { flex: 1 },
     list: {
-      gap: theme.spacing["1"],
-      paddingTop: theme.spacing["5"],
-      paddingBottom: theme.spacing["4"],
-      paddingHorizontal: theme.spacing["3"],
-    },
-    listWithFooter: {
       flexGrow: 1,
-      paddingBottom: 0,
+      gap: theme.spacing["1"],
+      paddingVertical: theme.spacing["5"],
+      paddingHorizontal: theme.spacing["3"],
     },
     brand: {
       flexDirection: "row",
@@ -102,12 +98,17 @@ export const createStyles = (theme: Theme) =>
     footer: {
       gap: theme.spacing["1"],
       paddingTop: theme.spacing["2"],
-      paddingBottom: theme.spacing["5"],
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
     },
+    // Profile, Send feedback and Sign out as one block, measured for the pin threshold.
+    accountRows: {
+      gap: theme.spacing["1"],
+    },
+    // The account rows pinned below the list: inset like the list, so the hairline is too.
     footerPinned: {
-      paddingHorizontal: theme.spacing["3"],
+      marginHorizontal: theme.spacing["3"],
+      paddingBottom: theme.spacing["5"],
     },
     // The colour theme switch at the foot, its words in line with the rows' stamps.
     theme: {
