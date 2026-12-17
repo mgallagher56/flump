@@ -65,7 +65,9 @@ const build = {
           return Response.json({ ok: true }, { headers: appCsp });
         }
         if (variant === "html-no-csp") {
-          return new Response("<!doctype html><p>hi", { headers: { "Content-Type": "text/html" } });
+          return new Response("<!doctype html><p>hi", {
+            headers: { "Content-Type": "text/html" },
+          });
         }
         return new Response("rendered", { status: 200 });
       },
@@ -81,7 +83,12 @@ const build = {
       module: { default: () => null, action: () => ({ ok: true }) },
     },
   },
-  assets: { version: "test", entry: { module: "", imports: [] }, routes: {}, url: "" },
+  assets: {
+    version: "test",
+    entry: { module: "", imports: [] },
+    routes: {},
+    url: "",
+  },
   publicPath: "/",
   assetsBuildDirectory: "",
   future: {},
@@ -200,8 +207,17 @@ const NON_DOCUMENT = "default-src 'none'; frame-ancestors 'none'; base-uri 'none
 
 function fetchRaw(
   port: number,
-  init: { path: string; method?: string; headers?: Record<string, string>; body?: string },
-): Promise<{ status: number; headers: IncomingHttpHeaders; rawHeaders: Array<string> }> {
+  init: {
+    path: string;
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+  },
+): Promise<{
+  status: number;
+  headers: IncomingHttpHeaders;
+  rawHeaders: Array<string>;
+}> {
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -310,7 +326,10 @@ describe("createApp default CSP for non-document responses", () => {
     await start();
     const first = await fetchRaw(port, { path: "/data.json" });
     const etag = first.headers.etag;
-    const res = await fetchRaw(port, { path: "/data.json", headers: { "If-None-Match": etag } });
+    const res = await fetchRaw(port, {
+      path: "/data.json",
+      headers: { "If-None-Match": etag },
+    });
     expect(res.status).toBe(304);
     expect(res.headers["content-security-policy"]).toBe(FRAME_ONLY);
   });
@@ -334,7 +353,10 @@ describe("createApp default CSP for non-document responses", () => {
     const res = await fetchRaw(port, {
       path: "/logout",
       method: "POST",
-      headers: formPost({ Origin: `http://127.0.0.1:${port}`, "x-test-variant": "html-own-csp" }),
+      headers: formPost({
+        Origin: `http://127.0.0.1:${port}`,
+        "x-test-variant": "html-own-csp",
+      }),
       body: "a=b",
     });
     expect(res.headers["content-type"]).toMatch(/^text\/html/);
@@ -349,7 +371,10 @@ describe("createApp default CSP for non-document responses", () => {
     const res = await fetchRaw(port, {
       path: "/logout",
       method: "POST",
-      headers: formPost({ Origin: `http://127.0.0.1:${port}`, "x-test-variant": "html-no-csp" }),
+      headers: formPost({
+        Origin: `http://127.0.0.1:${port}`,
+        "x-test-variant": "html-no-csp",
+      }),
       body: "a=b",
     });
     expect(res.headers["content-security-policy"]).toBe(FRAME_ONLY);
@@ -360,11 +385,78 @@ describe("createApp default CSP for non-document responses", () => {
     const res = await fetchRaw(port, {
       path: "/logout",
       method: "POST",
-      headers: formPost({ Origin: `http://127.0.0.1:${port}`, "x-test-variant": "json-own-csp" }),
+      headers: formPost({
+        Origin: `http://127.0.0.1:${port}`,
+        "x-test-variant": "json-own-csp",
+      }),
       body: "a=b",
     });
     expect(res.headers["content-type"]).toMatch(/^application\/json/);
     expect(res.headers["content-security-policy"]).toBe(FRAME_ONLY);
     expect(countHeader(res.rawHeaders, "content-security-policy")).toBe(1);
+  });
+});
+
+describe("createApp pre-launch password gate", () => {
+  let server: ReturnType<typeof express.application.listen> | undefined;
+  let port = 0;
+  afterEach(() => {
+    server?.close();
+    server = undefined;
+  });
+
+  async function start(env: Record<string, string | undefined>) {
+    const publicDir = makeTmpDir();
+    writeFileSync(path.join(publicDir, "note.txt"), "hello");
+    const app = createApp({
+      build,
+      mode: "production",
+      assetsBuildDirectory: makeTmpDir(),
+      publicDir,
+      logWrite: () => {},
+      env,
+    });
+    await new Promise<void>((resolve) => {
+      const listening = app.listen(0, "127.0.0.1", () => {
+        port = (listening.address() as AddressInfo).port;
+        resolve();
+      });
+      server = listening;
+    });
+  }
+  const basic = (password: string) =>
+    `Basic ${Buffer.from(`flump:${password}`, "utf8").toString("base64")}`;
+
+  it("answers a static file with a 401 Basic challenge and the security headers when set", async () => {
+    await start({ SITE_PREVIEW_PASSWORD: "pw" });
+    const res = await fetchRaw(port, { path: "/note.txt" });
+    expect(res.status).toBe(401);
+    expect(res.headers["www-authenticate"]).toBe('Basic realm="Flump preview", charset="UTF-8"');
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+  });
+
+  it("serves the file with the right password, and refuses a wrong one", async () => {
+    await start({ SITE_PREVIEW_PASSWORD: "pw" });
+    expect(
+      (
+        await fetchRaw(port, {
+          path: "/note.txt",
+          headers: { Authorization: basic("pw") },
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await fetchRaw(port, {
+          path: "/note.txt",
+          headers: { Authorization: basic("px") },
+        })
+      ).status,
+    ).toBe(401);
+  });
+
+  it("is off when SITE_PREVIEW_PASSWORD is unset", async () => {
+    await start({});
+    expect((await fetchRaw(port, { path: "/note.txt" })).status).toBe(200);
   });
 });

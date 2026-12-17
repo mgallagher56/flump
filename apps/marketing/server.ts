@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { assertLaunchReady } from "@flump/business-details";
+import { previewGateMiddleware } from "@flump/business-details/preview-gate";
 import express from "express";
 import rateLimit from "express-rate-limit";
 // Type only: vite is a devDependency, loaded lazily in development so the production image
@@ -56,6 +57,10 @@ async function createServer() {
     next();
   });
 
+  // Pre-launch password (SITE_PREVIEW_PASSWORD). After the security headers so the 401 carries
+  // them, before everything else so no page, asset or redirect is served without it.
+  app.use(previewGateMiddleware(process.env));
+
   // Ops routes (/healthz, /robots.txt) and the noindex header come after the security headers
   // (so they get HSTS, nosniff etc.) but MUST stay before vite middlewares, sirv and the SPA
   // catch-all, or the catch-all serves HTML for them.
@@ -86,14 +91,22 @@ async function createServer() {
     });
     // The unlisted brand book (server/brandBook.ts), read straight from docs/brand in development.
     app.use(
-      brandBookRouter({ dir: path.resolve(__dirname, "../../docs/brand"), cacheHtml: false }),
+      brandBookRouter({
+        dir: path.resolve(__dirname, "../../docs/brand"),
+        cacheHtml: false,
+      }),
     );
     app.use(vite.middlewares as any);
   } else {
     app.use((await import("compression")).default() as any);
     // The unlisted brand book, copied next to the client build (server/copyBrandBook.ts). Before
     // sirv and the SSR catch-all so it keeps its own noindex header and is never rendered as a page.
-    app.use(brandBookRouter({ dir: path.resolve(__dirname, "dist/brand-book"), cacheHtml: true }));
+    app.use(
+      brandBookRouter({
+        dir: path.resolve(__dirname, "dist/brand-book"),
+        cacheHtml: true,
+      }),
+    );
     app.use(
       (await import("sirv")).default("dist/client", {
         extensions: [],

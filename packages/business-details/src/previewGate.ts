@@ -1,0 +1,93 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
+/**
+ * The pre-launch password gate (owner, 17 December 2026: the site must not be public before
+ * launch). When `SITE_PREVIEW_PASSWORD` is set, the marketing site and the web app answer every
+ * request except their health check with HTTP Basic authentication. Unset (local, CI, launch), the
+ * gate is off. Server-only: a separate entry point so the phone app never bundles `node:crypto`.
+ */
+type Env = Record<string, string | undefined>;
+
+export interface PreviewGateResponse {
+  status: number;
+  headers: Record<string, string>;
+  body: string;
+}
+
+/** The user name when `SITE_PREVIEW_USER` is unset. */
+export const DEFAULT_PREVIEW_USER = "flump";
+
+/** Paths Railway's health check reaches without a password. */
+const OPEN_PATHS = new Set(["/healthz"]);
+
+const digest = (value: string): Buffer => createHash("sha256").update(value, "utf8").digest();
+
+/** Equal-time comparison: hashing first gives both sides the same length. */
+const sameText = (a: string, b: string): boolean => timingSafeEqual(digest(a), digest(b));
+
+function credentialsFrom(header: string | undefined): { user: string; password: string } | null {
+  const match = /^Basic\s+([A-Za-z0-9+/=]+)\s*$/i.exec(header ?? "");
+  if (!match?.[1]) {
+    return null;
+  }
+  const decoded = Buffer.from(match[1], "base64").toString("utf8");
+  const colon = decoded.indexOf(":");
+  if (colon < 0) {
+    return null;
+  }
+  return { user: decoded.slice(0, colon), password: decoded.slice(colon + 1) };
+}
+
+/**
+ * Null when the request may go on, otherwise the 401 to send. `path` is the request path without
+ * its query; `authorization` is the request's Authorization header.
+ */
+export function previewGate(
+  env: Env,
+  path: string,
+  authorization: string | undefined,
+): PreviewGateResponse | null {
+  const password = env.SITE_PREVIEW_PASSWORD;
+  if (!password || OPEN_PATHS.has(path)) {
+    return null;
+  }
+  const user = env.SITE_PREVIEW_USER || DEFAULT_PREVIEW_USER;
+  const given = credentialsFrom(authorization);
+  // Both comparisons always run, so a wrong user name takes as long as a wrong password.
+  const userOk = sameText(given?.user ?? "", user);
+  const passwordOk = sameText(given?.password ?? "", password);
+  if (given && userOk && passwordOk) {
+    return null;
+  }
+  return {
+    status: 401,
+    headers: {
+      "WWW-Authenticate": 'Basic realm="Flump preview", charset="UTF-8"',
+      "Cache-Control": "no-store",
+      "Content-Type": "text/plain; charset=utf-8",
+    },
+    body: "Flump is not open yet.",
+  };
+}
+
+interface GateRequest {
+  path: string;
+  get(name: string): string | undefined;
+}
+interface GateResponse {
+  status(code: number): GateResponse;
+  set(headers: Record<string, string>): GateResponse;
+  send(body: string): unknown;
+}
+
+/** `previewGate` as Express middleware, shared by the marketing site and the web app. */
+export function previewGateMiddleware(env: Env = process.env) {
+  return (req: GateRequest, res: GateResponse, next: () => void): void => {
+    const refusal = previewGate(env, req.path, req.get("authorization"));
+    if (!refusal) {
+      next();
+      return;
+    }
+    res.status(refusal.status).set(refusal.headers).send(refusal.body);
+  };
+}
