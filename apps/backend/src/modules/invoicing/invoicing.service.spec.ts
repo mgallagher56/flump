@@ -1018,6 +1018,36 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
       expect(h.invoiceRows[0]?.status).toBe("draft");
       expect(h.invoiceRows[0]?.issuedAt ?? null).toBeNull();
     });
+
+    it("counts an invoice once: issuing it again after a restore to draft keeps its first issue time and takes no new place", async () => {
+      const assertWithinLimit = vi.fn().mockResolvedValue(undefined);
+      const h = createInMemoryHarness(allowAllPlanService({ assertWithinLimit }));
+      const { entry } = await h.service.createWorkLog(OWNER_A, {
+        date: "2026-11-10",
+        description: "Work",
+        hoursWorked: 1,
+        hourlyRate: 100,
+      });
+      const { invoice } = await h.service.createInvoice(OWNER_A, {
+        workLogEntryIds: [entry.id],
+        clientName: "Acme Ltd",
+        issueDate: "2026-11-10",
+        vatRatePct: null,
+      });
+      await h.service.issueInvoice(OWNER_A, invoice.id);
+      const firstIssuedAt = h.invoiceRows[0]?.issuedAt;
+      expect(firstIssuedAt).toBeInstanceOf(Date);
+      await h.service.restoreInvoiceToDraft(OWNER_A, invoice.id);
+      expect(h.invoiceRows[0]?.issuedAt).toBe(firstIssuedAt);
+      // At the limit now: a second check would refuse, so the re-issue must not ask again.
+      assertWithinLimit.mockRejectedValue(
+        new ForbiddenException({ code: "plan_limit_reached", limit: "invoices_per_month" }),
+      );
+      await h.service.issueInvoice(OWNER_A, invoice.id);
+      expect(assertWithinLimit).toHaveBeenCalledTimes(1);
+      expect(h.invoiceRows[0]?.status).toBe("issued");
+      expect(h.invoiceRows[0]?.issuedAt).toBe(firstIssuedAt);
+    });
   });
 });
 
