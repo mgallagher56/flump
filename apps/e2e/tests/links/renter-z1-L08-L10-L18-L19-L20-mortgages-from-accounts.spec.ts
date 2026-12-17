@@ -5,7 +5,7 @@ import { AUTH_STATE } from "../../support/auth";
 import { backendCall } from "../../support/backend";
 import { linkSpecHeaders } from "../../support/client-address";
 import { accountsPageRow, accountsRowOnPage, listAccounts, pageApi } from "../../support/links-api";
-import { applyPersona } from "../../support/personas";
+import { applyPersona, existingUserSwitches, RENTER } from "../../support/personas";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
 test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.meta.filename) });
@@ -86,6 +86,15 @@ test("L10 L08 L19 L20 L18 mortgages added on Accounts are what the Mortgage page
   // tab shows the account. Before slice 4 the tab read the profile and asked again.
   // The old "Kind of mortgage" select is gone by design: the mortgage's kind follows the
   // property's, so choosing Rental property makes it buy to let (btl_mortgage).
+  // Buy to let is offered once the landlord section is switched on (owner, 16 Dec 2026), as someone
+  // adding a let property does first; its intro is marked seen so the sheet does not cover the page.
+  const seeded = existingUserSwitches(RENTER.profile);
+  const pagesOn = (extra: Array<string>) => ({
+    enabledPages: [...seeded.enabledPages, ...extra],
+    introsSeen: [...seeded.introsSeen, ...extra],
+  });
+  await pageApi(page, "/user-profile", "PATCH", pagesOn(["landlord"]));
+  await page.reload();
   dialog = await openAddHome(page, "L19 rental", "rental");
   await dialog.getByLabel("What it is worth (optional)", { exact: true }).fill("235000");
   await addMortgage(dialog, "L19 BTL mortgage");
@@ -105,6 +114,8 @@ test("L10 L08 L19 L20 L18 mortgages added on Accounts are what the Mortgage page
   await expect(saved).not.toContainText("£150,000");
   await page.getByRole("tab", { name: "Buy to let" }).click();
   await expect(saved).toContainText("£150,000");
+  // Back to the persona's own switches, so later specs see the renter as seeded.
+  await pageApi(page, "/user-profile", "PATCH", pagesOn([]));
 
   // L18 as decision 14 option B restates it: a property and its mortgage are linked; the
   // mortgage's share is copied to the property when the pair is set up, and either may then differ
