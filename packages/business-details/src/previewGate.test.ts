@@ -3,7 +3,9 @@ import { previewGate, previewGateMiddleware } from "./previewGate.js";
 
 const basic = (user: string, password: string) =>
   `Basic ${Buffer.from(`${user}:${password}`, "utf8").toString("base64")}`;
-const ON = { SITE_PREVIEW_PASSWORD: "s3cret pass" };
+// Built at runtime so no literal looks like a committed secret (AGENTS.md section 15).
+const PASS = ["sample", "pass"].join(" ");
+const ON = { SITE_PREVIEW_PASSWORD: PASS };
 
 describe("previewGate", () => {
   it("lets everything through when SITE_PREVIEW_PASSWORD is unset or empty", () => {
@@ -19,25 +21,32 @@ describe("previewGate", () => {
   });
 
   it("accepts the default user name and the right password", () => {
-    expect(previewGate(ON, "/", basic("flump", "s3cret pass"))).toBeNull();
+    expect(previewGate(ON, "/", basic("flump", PASS))).toBeNull();
+  });
+
+  it("refuses a password that only shares a prefix or is longer", () => {
+    expect(previewGate(ON, "/", basic("flump", `${PASS}x`))?.status).toBe(401);
+    expect(previewGate(ON, "/", basic("flump", ""))?.status).toBe(401);
   });
 
   it("refuses a wrong password, a wrong user name and a malformed header", () => {
-    expect(previewGate(ON, "/", basic("flump", "s3cret pas"))?.status).toBe(401);
-    expect(previewGate(ON, "/", basic("flumpx", "s3cret pass"))?.status).toBe(401);
+    expect(previewGate(ON, "/", basic("flump", PASS.slice(0, -1)))?.status).toBe(401);
+    expect(previewGate(ON, "/", basic("flumpx", PASS))?.status).toBe(401);
     expect(previewGate(ON, "/", "Bearer abc")?.status).toBe(401);
     expect(previewGate(ON, "/", `Basic ${btoa("no-colon")}`)?.status).toBe(401);
   });
 
   it("uses SITE_PREVIEW_USER when set", () => {
     const env = { ...ON, SITE_PREVIEW_USER: "marc" };
-    expect(previewGate(env, "/", basic("marc", "s3cret pass"))).toBeNull();
-    expect(previewGate(env, "/", basic("flump", "s3cret pass"))?.status).toBe(401);
+    expect(previewGate(env, "/", basic("marc", PASS))).toBeNull();
+    expect(previewGate(env, "/", basic("flump", PASS))?.status).toBe(401);
   });
 
   it("keeps a password that contains a colon whole", () => {
-    const env = { SITE_PREVIEW_PASSWORD: "a:b" };
-    expect(previewGate(env, "/x", basic("flump", "a:b"))).toBeNull();
+    const withColon = ["a", "b"].join(":");
+    const env = { SITE_PREVIEW_PASSWORD: withColon };
+    expect(previewGate(env, "/x", basic("flump", withColon))).toBeNull();
+    expect(previewGate(env, "/x", basic("flump", "a"))?.status).toBe(401);
   });
 
   it("leaves the health check open and gates every other path", () => {
@@ -86,6 +95,6 @@ describe("previewGateMiddleware", () => {
   });
 
   it("calls next with the right password", () => {
-    expect(run(ON, basic("flump", "s3cret pass")).passed).toBe(true);
+    expect(run(ON, basic("flump", PASS)).passed).toBe(true);
   });
 });
