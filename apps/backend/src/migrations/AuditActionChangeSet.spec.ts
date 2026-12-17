@@ -1,6 +1,5 @@
 import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { AUDIT_ACTIONS } from "../entities/audit-event.entity";
 import {
   AUDIT_ACTION_CONSTRAINT,
   AuditActionChangeSet1795800000000,
@@ -14,12 +13,26 @@ function runner(found = false) {
   return { query, runner: qr };
 }
 
+// Pinned: this migration's lists are fixed history, so they must not follow AUDIT_ACTIONS as it grows.
+const BEFORE = [
+  "mcp_token.minted",
+  "mcp_token.revoked",
+  "bank_connection.connected",
+  "bank_connection.disconnected",
+  "account.deleted",
+  "financial_data.reset",
+  "user.deleted",
+  "user.exported",
+  "session.signed_out",
+];
+const AFTER = [...BEFORE, "change_set.committed", "change_set.reverted"];
+
 const sqlOf = (query: ReturnType<typeof vi.fn>) => query.mock.calls.map(([sql]) => String(sql));
 const inList = (actions: ReadonlyArray<string>) =>
   `"action" IN (${actions.map((a) => `'${a}'`).join(", ")})`;
 
 describe("AuditActionChangeSet1795800000000", () => {
-  it("up replaces the action CHECK with the entity's list, dropped, added NOT VALID, then validated", async () => {
+  it("up replaces the action CHECK with the change_set list, dropped, added NOT VALID, then validated", async () => {
     const { query, runner: qr } = runner();
     await new AuditActionChangeSet1795800000000().up(qr);
     const sql = sqlOf(query);
@@ -27,9 +40,8 @@ describe("AuditActionChangeSet1795800000000", () => {
     const drop = sql.indexOf(
       `ALTER TABLE "audit_events" DROP CONSTRAINT IF EXISTS "${AUDIT_ACTION_CONSTRAINT}"`,
     );
-    const upActions = AUDIT_ACTIONS.filter((a) => !a.startsWith("billing."));
     const add = sql.indexOf(
-      `ALTER TABLE "audit_events" ADD CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}" CHECK (${inList(upActions)}) NOT VALID`,
+      `ALTER TABLE "audit_events" ADD CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}" CHECK (${inList(AFTER)}) NOT VALID`,
     );
     const validate = sql.indexOf(
       `ALTER TABLE "audit_events" VALIDATE CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}"`,
@@ -43,11 +55,8 @@ describe("AuditActionChangeSet1795800000000", () => {
     const { query, runner: qr } = runner(false);
     await new AuditActionChangeSet1795800000000().down(qr);
     const sql = sqlOf(query);
-    const before = AUDIT_ACTIONS.filter(
-      (a) => !a.startsWith("change_set.") && !a.startsWith("billing."),
-    );
     expect(sql).toContain(
-      `ALTER TABLE "audit_events" ADD CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}" CHECK (${inList(before)}) NOT VALID`,
+      `ALTER TABLE "audit_events" ADD CONSTRAINT "${AUDIT_ACTION_CONSTRAINT}" CHECK (${inList(BEFORE)}) NOT VALID`,
     );
     expect(sql.some((s) => s.includes("change_set.committed') NOT VALID"))).toBe(false);
   });
