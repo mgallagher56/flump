@@ -22,8 +22,8 @@ export interface AccountTilesProps {
 
 /** The two small headings the tiles sit under, what you have first (owner, 16 December 2026). */
 const GROUPS = [
-  { key: "have", heading: "What you have", owed: false },
-  { key: "owe", heading: "What you owe", owed: true },
+  { heading: "What you have", owed: false },
+  { heading: "What you owe", owed: true },
 ] as const;
 
 /**
@@ -41,18 +41,18 @@ export const AccountTiles: FC<AccountTilesProps> = ({ tiles, netWorth }) => {
       <BubbleField fit="sample" layout="a" />
       <div className={s.body}>
         <div className={s.deck} data-deck="">
-          {GROUPS.map((group) => {
+          {GROUPS.map((group, index) => {
             const groupTiles = tiles.filter((tile) => tile.owed === group.owed);
             if (groupTiles.length === 0) {
               return null;
             }
-            const headingId = `${id}-${group.key}`;
+            const headingId = `${id}${index}`;
             return (
-              <div className={s.group} key={group.key}>
+              <div className={s.group} key={group.heading}>
                 <p className={s.groupHeading} id={headingId}>
                   {group.heading}
                 </p>
-                <ul aria-labelledby={headingId} className={s.groupList} data-group={group.key}>
+                <ul aria-labelledby={headingId} className={s.groupList}>
                   {groupTiles.map((tile) => (
                     <li
                       className={s.deal}

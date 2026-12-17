@@ -83,19 +83,13 @@ export const sampleHomeowner: SampleHouseholdFixture = {
   ],
   details: [],
   budget: [
-    monthlyBudgetRow("income", "Salary (net)", 2277, { isIncome: true }),
-    monthlyBudgetRow("housing", "Mortgage payment", 800, {
-      isEssential: true,
-    }),
-    monthlyBudgetRow("bills", "Council tax and energy", 280, {
-      isEssential: true,
-    }),
-    monthlyBudgetRow("food", "Groceries", 300, { isEssential: true }),
+    monthlyBudgetRow("income", "Salary (net)", 2277),
+    monthlyBudgetRow("housing", "Mortgage payment", 800),
+    monthlyBudgetRow("bills", "Council tax and energy", 280),
+    monthlyBudgetRow("food", "Groceries", 300),
     monthlyBudgetRow("savings", "Cash saving", 150),
     monthlyBudgetRow("leisure", "Going out", 250),
-    monthlyBudgetRow("debt", "Card and loan payments", 190, {
-      isEssential: true,
-    }),
+    monthlyBudgetRow("debt", "Card and loan payments", 190),
   ],
   taxRecords: [],
 };

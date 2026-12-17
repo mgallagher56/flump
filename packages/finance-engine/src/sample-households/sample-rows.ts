@@ -8,24 +8,23 @@ import type { TaxRecord } from "../tax-calculator.js";
  */
 export type SampleHouseholdFixture = FinancialPictureInput & { taxRecords: Array<TaxRecord> };
 
+/** The essentials in a sample budget: housing, bills, food and debt payments (as the app models them). */
+const ESSENTIAL_CATEGORIES: ReadonlySet<string> = new Set(["housing", "bills", "food", "debt"]);
+
 /**
  * A monthly budget row for the sample households. Shipped sample data, so it is built here rather
- * than with the engine's test fixture builders. A sample has one row per category, so the
- * category is the row's id too: no id strings in the shipped data.
+ * than with the engine's test fixture builders, and kept small (the marketing area pages load it
+ * first): a sample has one row per category, so the category is the row's id too; the "income"
+ * row is the income, and housing, bills, food and debt payments are the essentials.
  */
-export function monthlyBudgetRow(
-  category: string,
-  name: string,
-  amount: number,
-  flags: { isIncome?: boolean; isEssential?: boolean } = {},
-): BudgetEntryItem {
+export function monthlyBudgetRow(category: string, name: string, amount: number): BudgetEntryItem {
   return {
     id: category,
     category,
     name,
     amount,
     frequency: "monthly",
-    isIncome: flags.isIncome ?? false,
-    isEssential: flags.isEssential ?? false,
+    isIncome: category === "income",
+    isEssential: ESSENTIAL_CATEGORIES.has(category),
   };
 }
