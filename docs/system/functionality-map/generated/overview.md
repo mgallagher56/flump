@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 81 | Sections: 519 | Excluded routes: 24
+Mapped pages: 81 | Sections: 524 | Excluded routes: 24
 
 ## web
 
@@ -825,9 +825,10 @@ Mapped pages: 81 | Sections: 519 | Excluded routes: 24
 - Route: `/invoicing` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/invoicing.tsx`)
 - Purpose: Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing. Home's Log work lands here with its add sheet open when Work log is a tab. Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
 
-| Section     | Component                                         | Facts read                     | Figures                            |
-| ----------- | ------------------------------------------------- | ------------------------------ | ---------------------------------- |
-| `workspace` | `apps/mobile/src/screens/Invoicing/Invoicing.tsx` | `work-log-entries`, `invoices` | `invoicing-kpis`, `invoice-totals` |
+| Section         | Component                                                  | Facts read                     | Figures                            |
+| --------------- | ---------------------------------------------------------- | ------------------------------ | ---------------------------------- |
+| `workspace`     | `apps/mobile/src/screens/Invoicing/Invoicing.tsx`          | `work-log-entries`, `invoices` | `invoicing-kpis`, `invoice-totals` |
+| `section-intro` | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx` | `enabled-pages-and-widgets`    | -                                  |
 
 ### mobile-more: More
 
@@ -907,6 +908,7 @@ Mapped pages: 81 | Sections: 519 | Excluded routes: 24
 | `details`                | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share`                                                     | `home-equity`                                  |
 | `scenario-zone`          | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`   | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | `mortgage-payment`, `mortgage-rate-comparison` |
 | `cost-details`           | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | -                                              |
+| `section-intro`          | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx`       | `enabled-pages-and-widgets`                                                                                                                                           | -                                              |
 
 ### mobile-net-worth-history: Net worth history
 
@@ -932,10 +934,12 @@ Mapped pages: 81 | Sections: 519 | Excluded routes: 24
 ### mobile-onboarding: Set up Flump
 
 - Route: `/onboarding` (auth: `required`, file: `apps/mobile/app/(app)/onboarding.tsx`)
-- Purpose: Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data. The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step. Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard. Save and exit returns to Home. Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits. A finished setup goes to Home. Answers for an area not open yet (rollout flags) are not asked or saved, a step with none left is skipped, and setup waits for the flags before it draws.
+- Purpose: Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data. Someone who has not seen the intro gets web's welcome tour here first (welcome, one screen per open area, then the four section switches, all off at first); Skip the intro saves the tour as seen, Start setting up also saves the switches, and both go on to set-up, whose Finish keeps those switches. The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step. Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard. Save and exit returns to Home. Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits. A finished setup goes to Home. Answers for an area not open yet (rollout flags) are not asked or saved, a step with none left is skipped, and setup waits for the flags before it draws.
 
 | Section             | Component                                                                    | Facts read                                                                                                                                                                                                                          | Figures       |
 | ------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `tour`              | `apps/mobile/src/components/IntroTour/IntroTour.tsx`                         | `enabled-pages-and-widgets`                                                                                                                                                                                                         | -             |
+| `section-switches`  | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx`         | `enabled-pages-and-widgets`                                                                                                                                                                                                         | -             |
 | `header`            | `apps/mobile/src/components/OnboardingStepper/OnboardingStepper.tsx`         | -                                                                                                                                                                                                                                   | -             |
 | `step-income`       | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`                          | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan`                                                                                                                                     | -             |
 | `step-housing`      | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`                          | `housing-status`, `housing-cost`, `home-value`, `account-balance`, `other-outgoings`                                                                                                                                                | `home-equity` |
@@ -1073,14 +1077,14 @@ Mapped pages: 81 | Sections: 519 | Excluded routes: 24
 ### mobile-settings-preferences: Preferences
 
 - Route: `/settings/preferences` (auth: `required`, file: `apps/mobile/app/(app)/settings/preferences.tsx`)
-- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
+- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and the four section switches under Sections you use (Self Assessment, Property and mortgage, Landlord and buy to let, Self-employed and business invoicing; those in an area not open yet are left out). Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
 | Section             | Component                                                             | Facts read                                                   | Figures |
 | ------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | ------- |
 | `phone-tabs`        | `apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx`    | `phone-tabs`, `enabled-pages-and-widgets`, `employment-type` | -       |
 | `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type`                          | -       |
 | `check-in-day`      | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day`                                               | -       |
-| `sections`          | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `enabled-pages-and-widgets`                                  | -       |
+| `sections`          | `apps/mobile/src/components/SectionSwitchList/SectionSwitchList.tsx`  | `enabled-pages-and-widgets`                                  | -       |
 
 ### mobile-settings-profile: Profile
 
@@ -1149,6 +1153,7 @@ Mapped pages: 81 | Sections: 519 | Excluded routes: 24
 | `mtd-notice`        | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`         | `tax-records`, `employment-type`, `rental-share-for-tax`                         | `mtd-qualifying-income`                          |
 | `records`           | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx` | `tax-records`                                                                    | -                                                |
 | `record-sheet`      | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records`                                                                    | -                                                |
+| `section-intro`     | `apps/mobile/src/components/SectionIntro/SectionIntro.tsx`   | `enabled-pages-and-widgets`                                                      | -                                                |
 
 ### sign-in: Home
 

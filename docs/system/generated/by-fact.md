@@ -1761,8 +1761,9 @@ Entered or changed by:
 - Welcome tour: `apps/web/app/features/intro/useFinishTour.ts` (the section switches on the tour's last screen)
 - Self Assessment: `apps/web/app/containers/tax/TaxContainer.tsx`
 - Dashboard: `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`
-- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (the pages chosen, as enabled pages and widgets)
-- Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` (the Self Assessment switch)
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (the pages chosen, as enabled pages and widgets, keeping the tour's switches)
+- Mobile app Onboarding: `apps/mobile/src/features/intro/useFinishTour.ts` (the section switches on the tour's last screen, before set-up)
+- Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` (the four section switches under Sections you use)
 - Mobile app Self Assessment: `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` (Turn on Self Assessment)
 
 Read by:
