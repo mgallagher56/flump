@@ -60,6 +60,21 @@ export function hasMoreBelow(viewport: number, content: number, offset: number):
   return viewport > 0 && content - (offset + viewport) > 1;
 }
 
+/**
+ * The scroll list's foot fade (`ListEndFade`): 48 points, the last 16 of them solid. A row cut at
+ * the list's edge can show a strip a few points high; a fade that only reaches full strength at
+ * its very edge leaves that strip faintly in view (the theme switch's top edge, 17 December 2026),
+ * so the strip's height is covered outright and the rows above fade out into it.
+ */
+export function listFadeHeight(spacing: Theme["spacing"]): number {
+  return spacing["12"];
+}
+
+/** Where the fade turns solid, from its top (0) to its foot (1). */
+export function listFadeSolidFrom(spacing: Theme["spacing"]): number {
+  return 1 - spacing["4"] / listFadeHeight(spacing);
+}
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     frame: { flex: 1 },
@@ -124,7 +139,7 @@ export const createStyles = (theme: Theme) =>
       left: 0,
       right: 0,
       bottom: 0,
-      height: theme.spacing["8"],
+      height: listFadeHeight(theme.spacing),
     },
     // The colour theme switch at the foot, its words in line with the rows' stamps.
     theme: {
