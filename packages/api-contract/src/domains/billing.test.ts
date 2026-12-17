@@ -6,6 +6,7 @@ import {
   CreateCheckoutRequest,
   CreatePortalRequest,
   EntitlementsResponse,
+  SetAdminPlusRequest,
   StripeWebhookResponse,
 } from "./billing.js";
 
@@ -67,5 +68,21 @@ describe("billing contract schemas", () => {
     expect(findRoute("POST", "billing/checkout")?.feature).toBe("plus");
     expect(findRoute("POST", "billing/portal")?.feature).toBe("plus");
     expect(findRoute("POST", "webhooks/stripe")?.auth).toBe("public");
+  });
+
+  it("validates POST /beta/admin/plus strictly and keeps it unflagged", () => {
+    expect(checkAgainst(SetAdminPlusRequest, { enabled: true }).ok).toBe(true);
+    expect(checkAgainst(SetAdminPlusRequest, { enabled: false }).ok).toBe(true);
+    expect(checkAgainst(SetAdminPlusRequest, { enabled: true, userId: "other" }).ok).toBe(false);
+    expect(checkAgainst(SetAdminPlusRequest, {}).ok).toBe(false);
+    expect(checkAgainst(SetAdminPlusRequest, { enabled: "true" }).ok).toBe(false);
+    const route = findRoute("POST", "beta/admin/plus");
+    expect(route).toMatchObject({
+      id: "billing.setAdminPlus",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+    });
+    expect(route?.feature).toBeUndefined();
   });
 });
