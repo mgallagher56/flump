@@ -528,7 +528,8 @@ function Sections({
     setSaving(key);
     void saves.save(
       "sections",
-      sectionSwitchUpdate(profile, { [key]: next }),
+      // From the pages as shown, a pending change included, so a quick second switch keeps the first.
+      sectionSwitchUpdate({ ...profile, enabledPages: pages }, { [key]: next }),
       SAVE.sectionFailed[key],
     );
   };

@@ -76,7 +76,7 @@ import { parseOnboardingProfile, useProfile } from "../../data/profile";
 import type { OnboardingProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import {
-  hasSeenIntro,
+  tourDue,
   openSectionSwitches,
   openTourAreas,
   pagesToSaveOnFinish,
@@ -178,7 +178,7 @@ export function Onboarding({
   const saved = parseOnboardingProfile(profile.data);
   // The tour comes first, once (web's `setupRouteFor`): every way into set-up arrives here, so
   // this is the one gate. Its save writes the profile query, and set-up then shows in its place.
-  if (!hasSeenIntro(saved, "tour")) {
+  if (tourDue(profile.data)) {
     return <Tour profile={saved} features={flags.features} />;
   }
   // Answers saved with "Save and exit" come back, as web's `valuesFromProfile`.

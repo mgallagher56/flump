@@ -373,6 +373,12 @@ describe("Onboarding", () => {
       expect(screen.queryByTestId("intro-tour")).toBeNull();
     });
 
+    it("is left out when the backend sends no introsSeen, since it could not be saved as seen", async () => {
+      await open(backend(states.noIntrosField));
+      expect(screen.queryByTestId("intro-tour")).toBeNull();
+      expect(screen.getByLabelText(/Setup progress/)).toBeOnTheScreen();
+    });
+
     it("Skip saves the tour as seen with every switch off in one save, then shows set-up", async () => {
       const api = backend(states.beforeTour);
       await open(api);

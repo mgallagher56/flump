@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SAVE } from "../../copy/settings";
 import { useSaveProfile } from "../../data/profile";
 import { tourProfileUpdate } from "./introProfile";
@@ -13,15 +13,19 @@ import type { IntroProfile, SwitchChoices } from "./introProfile";
 export function useFinishTour(profile: IntroProfile | null | undefined) {
   const save = useSaveProfile();
   const [saving, setSaving] = useState(false);
+  // A ref, not the state: two taps in one frame both see the state's old value.
+  const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const finish = async (choices: SwitchChoices | null) => {
-    if (saving) {
+    if (inFlight.current) {
       return;
     }
+    inFlight.current = true;
     setSaving(true);
     setError(null);
     const result = await save(tourProfileUpdate(profile, choices));
+    inFlight.current = false;
     setSaving(false);
     if (result === "conflict") {
       setError(SAVE.conflict);
