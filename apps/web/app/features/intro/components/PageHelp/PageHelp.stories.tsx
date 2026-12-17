@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { PageHelp } from "./PageHelp";
 
 const meta: Meta<typeof PageHelp> = {
@@ -18,7 +18,9 @@ export const Open: Story = {
     await userEvent.click(
       within(canvasElement).getAllByRole("button", { name: "How this page works" })[0],
     );
-    await expect(await screen.findByRole("dialog", { name: "How Budget works" })).toBeVisible();
+    // The dialog fades in (slideUp from opacity 0), so wait for it to be seen.
+    const dialog = await screen.findByRole("dialog", { name: "How Budget works" });
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 };
 
@@ -30,8 +32,7 @@ export const SectionPage: Story = {
     await userEvent.click(
       within(canvasElement).getAllByRole("button", { name: "How this page works" })[0],
     );
-    await expect(
-      await screen.findByRole("dialog", { name: "How Self Assessment works" }),
-    ).toBeVisible();
+    const dialog = await screen.findByRole("dialog", { name: "How Self Assessment works" });
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 };

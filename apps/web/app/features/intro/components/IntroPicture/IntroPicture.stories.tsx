@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { SECTION_SWITCH_TILE } from "../../introVisuals";
 import { IntroPicture } from "./IntroPicture";
 
@@ -14,9 +14,10 @@ type Story = StoryObj<typeof IntroPicture>;
 export const ArrowNote: Story = {
   args: { area: "pay" },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getAllByText("After tax, NI, pension and student loan")[0],
-    ).toBeVisible();
+    // The note pops in after the scene delay (scaleIn from opacity 0, durations.scene), so wait
+    // past it for the note to be seen.
+    const note = within(canvasElement).getAllByText("After tax, NI, pension and student loan")[0];
+    await waitFor(() => expect(note).toBeVisible(), { timeout: 3000 });
   },
 };
 
