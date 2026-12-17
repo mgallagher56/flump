@@ -346,10 +346,18 @@ describe.skipIf(dbMode === "skip")("authz: beta invite links (real Postgres)", (
   });
 
   it("admin manual Plus switch grants only to the caller, rejects userId, audits changes, exports, and never deletes other grants", async () => {
+    // USER_B joins the beta so their own entitlements read is allowed.
+    expect((await redeemAsB((await createInvite()).token)).status).toBe(200);
     // Rejects unknown userId key in strict body and writes nothing for anyone.
-    expectProbeRejected(
-      await h.call("post", "/beta/admin/plus", h.tokens.a, { enabled: true, userId: USER_B }),
-    );
+    const probe = await h.call("post", "/beta/admin/plus", h.tokens.a, {
+      enabled: true,
+      userId: USER_B,
+    });
+    expect(probe.status).toBe(400);
+    expect(probe.body.code).toBe("validation_failed");
+    expect(probe.body.issues).toEqual([
+      expect.objectContaining({ path: "body.userId", code: "unrecognized_keys" }),
+    ]);
     const [{ n: initialGrants }] = await h.dataSource.query(
       `SELECT count(*)::int AS n FROM entitlement_grants`,
     );
