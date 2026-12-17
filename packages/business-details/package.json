@@ -11,6 +11,12 @@
       "bun": "./src/index.ts",
       "import": "./dist/index.js",
       "default": "./src/index.ts"
+    },
+    "./preview-gate": {
+      "types": "./dist/previewGate.d.ts",
+      "bun": "./src/previewGate.ts",
+      "import": "./dist/previewGate.js",
+      "default": "./src/previewGate.ts"
     }
   },
   "scripts": {

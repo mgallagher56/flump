@@ -34,3 +34,7 @@ Without those flags, development, CI and noindex staging are unaffected. Run the
 3. Update the tests that quote values if you changed their shape (`packages/business-details/src/index.test.ts`).
 4. Run `bun run lint`, `bun run check-types` and `bun run test`, then `FLUMP_LAUNCH=true bun run build`.
 5. Then follow `docs/runbooks/launch-day.md`.
+
+## Pre-launch password
+
+Until launch, the marketing site and the web app sit behind HTTP Basic authentication (owner, 17 December 2026). Set `SITE_PREVIEW_PASSWORD` (and optionally `SITE_PREVIEW_USER`, default `flump`) on both Railway services. Every path except `/healthz` then asks for it. Remove the variable at launch to open the site. The backend API is not gated: it has its own sign-in, and the phone apps call it directly. Code: `packages/business-details/src/previewGate.ts`.

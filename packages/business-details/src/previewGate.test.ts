@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vite-plus/test";
+import { previewGate, previewGateMiddleware } from "./previewGate.js";
+
+const basic = (user: string, password: string) =>
+  `Basic ${Buffer.from(`${user}:${password}`, "utf8").toString("base64")}`;
+const ON = { SITE_PREVIEW_PASSWORD: "s3cret pass" };
+
+describe("previewGate", () => {
+  it("lets everything through when SITE_PREVIEW_PASSWORD is unset or empty", () => {
+    expect(previewGate({}, "/", undefined)).toBeNull();
+    expect(previewGate({ SITE_PREVIEW_PASSWORD: "" }, "/", undefined)).toBeNull();
+  });
+
+  it("asks for a password with a Basic challenge when none is given", () => {
+    const res = previewGate(ON, "/", undefined);
+    expect(res?.status).toBe(401);
+    expect(res?.headers["WWW-Authenticate"]).toBe('Basic realm="Flump preview", charset="UTF-8"');
+    expect(res?.headers["Cache-Control"]).toBe("no-store");
+  });
+
+  it("accepts the default user name and the right password", () => {
+    expect(previewGate(ON, "/", basic("flump", "s3cret pass"))).toBeNull();
+  });
+
+  it("refuses a wrong password, a wrong user name and a malformed header", () => {
+    expect(previewGate(ON, "/", basic("flump", "s3cret pas"))?.status).toBe(401);
+    expect(previewGate(ON, "/", basic("flumpx", "s3cret pass"))?.status).toBe(401);
+    expect(previewGate(ON, "/", "Bearer abc")?.status).toBe(401);
+    expect(previewGate(ON, "/", `Basic ${btoa("no-colon")}`)?.status).toBe(401);
+  });
+
+  it("uses SITE_PREVIEW_USER when set", () => {
+    const env = { ...ON, SITE_PREVIEW_USER: "marc" };
+    expect(previewGate(env, "/", basic("marc", "s3cret pass"))).toBeNull();
+    expect(previewGate(env, "/", basic("flump", "s3cret pass"))?.status).toBe(401);
+  });
+
+  it("keeps a password that contains a colon whole", () => {
+    const env = { SITE_PREVIEW_PASSWORD: "a:b" };
+    expect(previewGate(env, "/x", basic("flump", "a:b"))).toBeNull();
+  });
+
+  it("leaves the health check open and gates every other path", () => {
+    expect(previewGate(ON, "/healthz", undefined)).toBeNull();
+    expect(previewGate(ON, "/healthz/x", undefined)?.status).toBe(401);
+    expect(previewGate(ON, "/robots.txt", undefined)?.status).toBe(401);
+  });
+});
+
+describe("previewGateMiddleware", () => {
+  const run = (env: Record<string, string | undefined>, authorization?: string) => {
+    const sent: {
+      status?: number;
+      headers?: Record<string, string>;
+      body?: string;
+    } = {};
+    let passed = false;
+    const res = {
+      status(code: number) {
+        sent.status = code;
+        return res;
+      },
+      set(headers: Record<string, string>) {
+        sent.headers = headers;
+        return res;
+      },
+      send(body: string) {
+        sent.body = body;
+      },
+    };
+    const req = {
+      path: "/",
+      get: (name: string) => (name === "authorization" ? authorization : undefined),
+    };
+    previewGateMiddleware(env)(req, res, () => {
+      passed = true;
+    });
+    return { passed, sent };
+  };
+
+  it("sends the 401 and stops when the password is missing", () => {
+    const { passed, sent } = run(ON);
+    expect(passed).toBe(false);
+    expect(sent.status).toBe(401);
+    expect(sent.body).toBe("Flump is not open yet.");
+  });
+
+  it("calls next with the right password", () => {
+    expect(run(ON, basic("flump", "s3cret pass")).passed).toBe(true);
+  });
+});

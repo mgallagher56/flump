@@ -1,4 +1,5 @@
 import path from "node:path";
+import { previewGateMiddleware } from "@flump/business-details/preview-gate";
 import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
 import express from "express";
@@ -19,10 +20,12 @@ export interface CreateAppOptions {
   publicDir?: string;
   json?: boolean;
   logWrite?: (line: string) => void;
+  /** Read for SITE_PREVIEW_PASSWORD. Defaults to process.env. */
+  env?: Record<string, string | undefined>;
 }
 
 /**
- * A near-verbatim port of `react-router-serve` (7.18.5) with four additions: the security headers
+ * A near-verbatim port of `react-router-serve` (7.18.5) with five additions: the pre-launch password gate, the security headers
  * on every response (including static files and responses React Router builds outside any hook),
  * a query-free access log (with the request id context) in place of morgan("tiny"), a 404 for
  * every `*.map` path, and `trust proxy` for the Railway hop.
@@ -34,6 +37,7 @@ export function createApp({
   publicDir = "public",
   json = mode === "production",
   logWrite,
+  env = process.env,
 }: CreateAppOptions): Express {
   const app = express();
   // Railway terminates TLS one hop in front.
@@ -42,6 +46,9 @@ export function createApp({
 
   app.use(securityHeaders());
   app.use(accessLog({ json, write: logWrite }));
+  // Pre-launch password (SITE_PREVIEW_PASSWORD): logged, with the security headers, before any
+  // file or page is served.
+  app.use(previewGateMiddleware(env));
   app.use(connectionCloseWhenDraining());
   app.use(compression());
   app.use(noSourceMaps());
@@ -50,7 +57,10 @@ export function createApp({
   // Same caching as react-router-serve: hashed assets immutable for a year, everything else 1h.
   app.use(
     path.posix.join(publicPath, "assets"),
-    express.static(path.join(assetsBuildDirectory, "assets"), { immutable: true, maxAge: "1y" }),
+    express.static(path.join(assetsBuildDirectory, "assets"), {
+      immutable: true,
+      maxAge: "1y",
+    }),
   );
   app.use(publicPath, express.static(assetsBuildDirectory, { dotfiles: "allow" }));
   app.use(express.static(publicDir, { maxAge: "1h", dotfiles: "allow" }));
