@@ -8,7 +8,7 @@ import { Text } from "../Text/Text";
 import { Sidebar } from "./Sidebar";
 import type { SidebarProps } from "./Sidebar";
 import { sidebarStates } from "./Sidebar.states";
-import { shouldPinFooter } from "./Sidebar.styles";
+import { hasMoreBelow, shouldPinFooter } from "./Sidebar.styles";
 
 async function sidebar(props: SidebarProps) {
   const handlers = {
@@ -46,6 +46,9 @@ const frame = () => screen.getByTestId("sidebar-frame", { includeHiddenElements:
 const layoutEvent = (height: number) => ({
   nativeEvent: { layout: { x: 0, y: 0, width: 264, height } },
 });
+
+/** The scroll list's foot fade, or null. */
+const fade = () => screen.queryByTestId("sidebar-list-fade", { includeHiddenElements: true });
 
 /** The row with this testID inside the scroll list, or null when it sits elsewhere. */
 const inList = (id: string) => within(screen.getByTestId("sidebar-list")).queryByTestId(id);
@@ -463,6 +466,66 @@ describe("Sidebar", () => {
     "shouldPinFooter(%i, %i) is %s",
     (columnHeight: number, footerHeight: number, expected: boolean) => {
       expect(shouldPinFooter(columnHeight, footerHeight)).toBe(expected);
+    },
+  );
+
+  it("fades the foot of the scroll list over the pinned rows only while more of it is below", async () => {
+    await sidebar(sidebarStates.everyPage);
+    const list = screen.getByTestId("sidebar-list");
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(list, {
+        nativeEvent: {
+          contentOffset: { x: 0, y },
+          contentSize: { width: 264, height: 900 },
+          layoutMeasurement: { width: 264, height: 600 },
+        },
+      });
+
+    // The whole list in view: no fade.
+    await fireEvent(list, "layout", layoutEvent(600));
+    await fireEvent(list, "contentSizeChange", 264, 600);
+    expect(fade()).toBeNull();
+
+    // A group opened, the list runs on below: its foot fades, a cue taking no touches.
+    await fireEvent(list, "contentSizeChange", 264, 900);
+    expect(fade()).not.toBeNull();
+    expect(fade()?.props.pointerEvents).toBe("none");
+    // Over the list, not in it, so it stays at the foot as the list scrolls.
+    expect(
+      within(list).queryByTestId("sidebar-list-fade", { includeHiddenElements: true }),
+    ).toBeNull();
+    expect(fade()).toHaveStyle({
+      position: "absolute",
+      bottom: 0,
+      height: spacing["8"],
+    });
+
+    // Scrolled to the end: the last row shows whole, unfaded.
+    await scrollTo(300);
+    expect(fade()).toBeNull();
+    await scrollTo(100);
+    expect(fade()).not.toBeNull();
+
+    // The account rows dropped into the list (large text): the list's end is the sidebar's own,
+    // with nothing pinned to fade over.
+    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));
+    await fireEvent(screen.getByTestId("sidebar-account-rows"), "layout", layoutEvent(400));
+    expect(screen.queryByTestId("sidebar-pinned")).toBeNull();
+    expect(fade()).toBeNull();
+  });
+
+  it.each([
+    [0, 900, 0, false],
+    [600, 600, 0, false],
+    [600, 601, 0, false],
+    [600, 602, 0, true],
+    [600, 900, 298, true],
+    [600, 900, 299, false],
+    [600, 900, 300, false],
+  ])(
+    "hasMoreBelow(%i, %i, %i) is %s",
+    (viewport: number, content: number, offset: number, expected: boolean) => {
+      expect(hasMoreBelow(viewport, content, offset)).toBe(expected);
     },
   );
 });
