@@ -9,6 +9,7 @@ import {
   AccountListResponse,
   BudgetEntryListResponse,
   FEATURE_KEYS,
+  INTRO_KEYS,
   SnapshotCheckInsResponse,
   UpsertSnapshotRequest,
   UserProfileResponse,
@@ -189,6 +190,9 @@ export function household(
     netWorthCountsProperty: true,
     netWorthCountsStudentLoan: false,
     partnerMode: false,
+    // A set-up person who has seen the tour and every section's first-visit intro, as the
+    // carry-over marks them for sections already in use; an intro's own tests say otherwise.
+    introsSeen: [...INTRO_KEYS],
     createdAt: iso,
     updatedAt: iso,
   });

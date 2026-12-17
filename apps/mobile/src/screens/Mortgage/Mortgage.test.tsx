@@ -1,3 +1,4 @@
+import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/api-contract";
 import type { AccountListResponse } from "@flump/api-contract";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
@@ -13,6 +14,8 @@ import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { FocusedScreen } from "../../navigation/screenFocus";
 import { ShellContext } from "../../navigation/shell";
+import { savedFrom } from "../../testing/bodies";
+import { propHandler } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { styleOf } from "../../testing/pageLayout";
 import { pageContentSide } from "../../testing/pageSide";
@@ -198,6 +201,22 @@ async function openBtl() {
   await settle();
 }
 
+const introSheet = () =>
+  screen.queryByTestId("section-intro-sheet", { includeHiddenElements: true });
+
+/** The landlord, with both switches on and only the tour seen. */
+const unseen = () => {
+  const h = landlord();
+  return {
+    ...h,
+    profile: {
+      ...h.profile,
+      enabledPages: ["accounts", "budget", "mortgage", "landlord"],
+      introsSeen: ["tour"],
+    },
+  };
+};
+
 describe("Mortgage", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -206,6 +225,58 @@ describe("Mortgage", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  describe("first-visit intros", () => {
+    it("Property and mortgage first, then Landlord and buy to let, each saved as seen", async () => {
+      const h = unseen();
+      const api = fakeApi(
+        routes(h, { "PATCH /user-profile": (body) => savedFrom(h.profile, body) }),
+      );
+      await mortgage(api);
+      expect(
+        await screen.findByRole("header", { name: SECTION_INTRO_COPY.mortgage.title }),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: SECTION_INTRO_CLOSE }));
+      await settle();
+      expect(
+        screen.getByRole("header", { name: SECTION_INTRO_COPY.landlord.title }),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: SECTION_INTRO_CLOSE }));
+      await settle();
+      expect(api.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([
+        { introsSeen: ["tour", "mortgage"] },
+        { introsSeen: ["tour", "mortgage", "landlord"] },
+      ]);
+      expect(introSheet()).toBeNull();
+    });
+
+    it("the landlord intro's action opens the Buy to let tab and adds a buy to let mortgage", async () => {
+      const base = unseen();
+      const h = { ...base, profile: { ...base.profile, introsSeen: ["tour", "mortgage"] } };
+      const api = fakeApi(
+        routes(h, { "PATCH /user-profile": (body) => savedFrom(h.profile, body) }),
+      );
+      const props = await mortgage(api);
+      await screen.findByRole("header", { name: SECTION_INTRO_COPY.landlord.title });
+      // What iOS calls once the intro's sheet has finished closing.
+      const finishedClosing = propHandler(introSheet() ?? undefined, "onDismiss");
+      await user().press(screen.getByRole("button", { name: SECTION_INTRO_COPY.landlord.action }));
+      await act(async () => finishedClosing());
+      expect(props.onAddMortgage.mock.calls).toEqual([["rental"]]);
+      expect(await screen.findByLabelText("Monthly payment, £500, Estimate")).toBeOnTheScreen();
+    });
+
+    it("shows no landlord intro while that switch is off", async () => {
+      const base = unseen();
+      const h = {
+        ...base,
+        profile: { ...base.profile, enabledPages: ["mortgage"], introsSeen: ["tour", "mortgage"] },
+      };
+      await mortgage(fakeApi(routes(h)));
+      await screen.findByLabelText(OWNER_HERO);
+      expect(introSheet()).toBeNull();
+    });
   });
 
   describe("phone equals web", () => {

@@ -1,3 +1,4 @@
+import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/api-contract";
 import { CreateTaxRecordRequest, UpdateTaxRecordRequest } from "@flump/api-contract";
 import type { TaxRecordDto } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
@@ -20,6 +21,8 @@ import {
   TRADING,
 } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
+import { savedFrom } from "../../testing/bodies";
+import { propHandler } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { pageContentSide } from "../../testing/pageSide";
 import { layOutScreen } from "../../testing/pageWidth";
@@ -158,6 +161,9 @@ beforeAll(async () => {
   await screen.unmount();
 }, 30_000);
 
+const introSheet = () =>
+  screen.queryByTestId("section-intro-sheet", { includeHiddenElements: true });
+
 describe("SelfAssessment", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -166,6 +172,55 @@ describe("SelfAssessment", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  describe("first-visit intro", () => {
+    const UNSEEN = profileWith({ ...SELF_EMPLOYED, introsSeen: ["tour"] });
+
+    it("shows once while the switch is on; Close saves it as seen", async () => {
+      const api = fakeApi(
+        routesFor({
+          profile: UNSEEN,
+          overrides: { "PATCH /user-profile": (body) => savedFrom(UNSEEN, body) },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-hero");
+      expect(
+        await screen.findByRole("header", { name: SECTION_INTRO_COPY.tax.title }),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: SECTION_INTRO_CLOSE }));
+      await settle();
+      expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([
+        expect.objectContaining({ body: { introsSeen: ["tour", "tax"] } }),
+      ]);
+      expect(introSheet()).toBeNull();
+    });
+
+    it("its action opens adding a first record once the sheet has gone", async () => {
+      const api = fakeApi(
+        routesFor({
+          profile: UNSEEN,
+          overrides: { "PATCH /user-profile": (body) => savedFrom(UNSEEN, body) },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByRole("header", { name: SECTION_INTRO_COPY.tax.title });
+      // What iOS calls once the intro's sheet has finished closing.
+      const finishedClosing = propHandler(introSheet() ?? undefined, "onDismiss");
+      await user().press(screen.getByRole("button", { name: SECTION_INTRO_COPY.tax.action }));
+      await act(async () => finishedClosing());
+      expect(await screen.findByTestId("tax-record-sheet")).toBeOnTheScreen();
+    });
+
+    it("never shows once seen", async () => {
+      const api = fakeApi(
+        routesFor({ profile: profileWith({ ...SELF_EMPLOYED, introsSeen: ["tour", "tax"] }) }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-hero");
+      expect(introSheet()).toBeNull();
+    });
   });
 
   describe("phone equals web", () => {

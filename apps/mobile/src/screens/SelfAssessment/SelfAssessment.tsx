@@ -30,6 +30,7 @@ import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNo
 import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
+import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { TaxRecordForm } from "../../components/TaxRecordForm/TaxRecordForm";
@@ -69,9 +70,10 @@ import type { AppProfile } from "../../data/profile";
 import { useTaxRecordWrites } from "../../data/taxRecords";
 import type { AppTaxRecord, TaxRecordValues, TaxRecordWriteResult } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useSelfAssessmentData } from "../../features/tax/useSelfAssessmentData";
 import type { SelfAssessmentDataState } from "../../features/tax/useSelfAssessmentData";
-import { withSelfAssessment } from "../../navigation/pageSwitches";
+import { sectionSwitchUpdate } from "../../navigation/pageSwitches";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -267,7 +269,7 @@ function Body({
 
 /**
  * Web's `SelfAssessmentOff`: one empty state and one button, no figures. Turning it on is the same
- * profile change as the Settings switch (`withSelfAssessment`), so the page shows at once.
+ * profile change as the Settings switch (`sectionSwitchUpdate`), so the page shows at once.
  */
 export function SelfAssessmentOff({ profile }: { profile: AppProfile }) {
   const save = useSaveProfile();
@@ -276,12 +278,7 @@ export function SelfAssessmentOff({ profile }: { profile: AppProfile }) {
   const turnOn = async () => {
     setSaving(true);
     setError(null);
-    const widgets = profile.dashboardWidgets;
-    const result = await save({
-      enabledPages: withSelfAssessment(profile.enabledPages, true),
-      // Written only when the profile carries the list, so an older backend's is not invented.
-      ...(Array.isArray(widgets) && { dashboardWidgets: withSelfAssessment(widgets, true) }),
-    });
+    const result = await save(sectionSwitchUpdate(profile, { tax: true }));
     setSaving(false);
     // Kept on the phone (Flump could not be reached) shows the page at once too, and is sent later.
     if (result !== "saved" && result !== "kept") {
@@ -308,6 +305,9 @@ export function SelfAssessmentOff({ profile }: { profile: AppProfile }) {
 }
 
 type ReadyData = Extract<SelfAssessmentDataState, { status: "ready" }>;
+
+/** The first-visit intro Self Assessment shows. */
+const TAX_INTRO = ["tax"] as const;
 
 /** The record sheet: adding (with its one idempotency key) or editing a record by id. */
 export type RecordSheetState =
@@ -367,6 +367,7 @@ function Ready({
   }, [toast, onMessage]);
   const openAdd = (source: TaxSource, type: "income" | "expense") =>
     setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
+  const intro = useSectionIntroProfile();
   const yearRoute = links.yearRoute(taxYearToParam(taxYear));
   const yearLink = links.website(yearRoute);
 
@@ -463,6 +464,16 @@ function Ready({
 
   return (
     <>
+      {/* The section's first-visit intro (web's); its action adds a first record. */}
+      {intro.ready ? (
+        <SectionIntro
+          sections={TAX_INTRO}
+          enabledPages={intro.enabledPages}
+          introsSeen={intro.introsSeen}
+          onSeen={intro.onSeen}
+          onAction={() => openAdd("self-employed", "income")}
+        />
+      ) : null}
       {toast ? (
         <Toast key={toast.count} message={toast.message} testID="self-assessment-toast" />
       ) : null}

@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { AppHeader } from "../../../src/components/AppHeader/AppHeader";
 import { TabBar } from "../../../src/components/TabBar/TabBar";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
+import { pageHelpFor } from "../../../src/navigation/pageHelp";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { ALL_TAB_ROUTES, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
@@ -44,6 +45,7 @@ export default function TabsLayout() {
             <AppHeader
               title={options.title ?? ""}
               orbArea={orbAreaFor(route.name)}
+              help={pageHelpFor(route.name)}
               routeKey={route.key}
               onOpenMenu={
                 sidebar || route.name === MORE_ROUTE

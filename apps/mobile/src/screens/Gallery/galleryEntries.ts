@@ -92,6 +92,12 @@ import { InfoTip } from "../../components/InfoTip/InfoTip";
 import { infoTipStates } from "../../components/InfoTip/InfoTip.states";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { inlineAlertStates } from "../../components/InlineAlert/InlineAlert.states";
+import { IntroPicture } from "../../components/IntroPicture/IntroPicture";
+import { introPictureStates } from "../../components/IntroPicture/IntroPicture.states";
+import { IntroPoints } from "../../components/IntroPoints/IntroPoints";
+import { introPointsStates } from "../../components/IntroPoints/IntroPoints.states";
+import { IntroTour } from "../../components/IntroTour/IntroTour";
+import { introTourStates } from "../../components/IntroTour/IntroTour.states";
 import { InvoiceCard } from "../../components/InvoiceCard/InvoiceCard";
 import type { InvoiceCardProps } from "../../components/InvoiceCard/InvoiceCard";
 import { invoiceCardStates } from "../../components/InvoiceCard/InvoiceCard.states";
@@ -148,6 +154,8 @@ import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
 import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { pageGridStates } from "../../components/PageGrid/PageGrid.states";
+import { PageHelp } from "../../components/PageHelp/PageHelp";
+import { pageHelpStates } from "../../components/PageHelp/PageHelp.states";
 import { PauseMotionButton } from "../../components/PauseMotionButton/PauseMotionButton";
 import { pauseMotionButtonStates } from "../../components/PauseMotionButton/PauseMotionButton.states";
 import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
@@ -219,6 +227,10 @@ import { Screen } from "../../components/Screen/Screen";
 import { screenStates } from "../../components/Screen/Screen.states";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { sectionHeaderStates } from "../../components/SectionHeader/SectionHeader.states";
+import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
+import { sectionIntroStates } from "../../components/SectionIntro/SectionIntro.states";
+import { SectionSwitchList } from "../../components/SectionSwitchList/SectionSwitchList";
+import { sectionSwitchListStates } from "../../components/SectionSwitchList/SectionSwitchList.states";
 import { SelectField } from "../../components/SelectField/SelectField";
 import type { SelectFieldProps } from "../../components/SelectField/SelectField";
 import { selectFieldStates } from "../../components/SelectField/SelectField.states";
@@ -564,6 +576,12 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("EmptyState", EmptyState, emptyStateStates),
   entry("DocumentPicture", DocumentPicture, documentPictureStates),
   entry("PictureScene", PictureScene, pictureSceneStates),
+  entry("IntroPicture", IntroPicture, introPictureStates),
+  entry("IntroPoints", IntroPoints, introPointsStates),
+  entry("SectionSwitchList", SectionSwitchList, sectionSwitchListStates),
+  entry("IntroTour", IntroTour, introTourStates),
+  entry("SectionIntro", SectionIntro, sectionIntroStates),
+  entry("PageHelp", PageHelp, pageHelpStates),
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),
   entry("SectionHeader", SectionHeader, sectionHeaderStates),

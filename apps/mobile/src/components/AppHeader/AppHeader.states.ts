@@ -7,6 +7,10 @@ export const appHeaderStates = {
   withMenu: { title: "Accounts", onOpenMenu: noop },
   withOrbs: { title: "Accounts", onOpenMenu: noop, orbArea: "accounts" },
   budgetOrbs: { title: "Budget", onOpenMenu: noop, orbArea: "budget" },
+  /** A page with "How this page works" in its bar. */
+  withHelp: { title: "Budget", onOpenMenu: noop, orbArea: "budget", help: "budget" },
+  /** Help alone, beside the tablet sidebar: the bar is drawn for it. */
+  helpOnly: { title: "Home", help: "home" },
   settingsNoOrbs: { title: "Settings", onBack: noop, orbArea: "settings" },
   more: { title: "More" },
   longTitle: { title: "Savings and retirement", onOpenMenu: noop },
