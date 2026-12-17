@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 80 | Sections: 517 | Excluded routes: 24
+Mapped pages: 81 | Sections: 519 | Excluded routes: 24
 
 ## web
 
@@ -477,6 +477,16 @@ Mapped pages: 80 | Sections: 517 | Excluded routes: 24
 | `header`            | `apps/web/app/routes/tools._index.tsx`                                            | -          | -       |
 | `tools-grid`        | `apps/web/app/features/signed-out/components/ToolsGrid/ToolsGrid.tsx`             | -          | -       |
 | `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
+
+### welcome: Welcome to Flump
+
+- Route: `/app/welcome` (auth: `required`, file: `apps/web/app/routes/app.welcome.tsx`)
+- Purpose: A short tour shown once before set-up to someone who has not seen it. A welcome, one screen for each area open to the person with an example and two points, then switches for the sections not everyone needs (all off at first). Skip the intro saves the tour as seen; Start setting up also saves the switches. Both go on to set-up.
+
+| Section            | Component                                                                        | Facts read                  | Figures |
+| ------------------ | -------------------------------------------------------------------------------- | --------------------------- | ------- |
+| `tour`             | `apps/web/app/features/intro/components/IntroTour/IntroTour.tsx`                 | `enabled-pages-and-widgets` | -       |
+| `section-switches` | `apps/web/app/features/intro/components/SectionSwitchList/SectionSwitchList.tsx` | `enabled-pages-and-widgets` | -       |
 
 ## marketing
 
