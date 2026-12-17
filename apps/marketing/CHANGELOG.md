@@ -1,5 +1,63 @@
 # Changelog
 
+## [1.51.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.50.1...flump/marketing-v1.51.0) (2026-12-17)
+
+
+### Features ✨
+
+* **marketing:** apply owner feedback on home copy and controls ([62e52f3](https://github.com/mgallagher56/flump/commit/62e52f3b4a72797a6d14b5a4e8ef9e326e688027))
+* **marketing:** areas not open to everyone yet say Coming soon ([0794c18](https://github.com/mgallagher56/flump/commit/0794c1823a6eaf60213afa2811b7f2bc2b2a2dc9))
+* **marketing:** budget sample colours, hover readout and left over label ([3f5b437](https://github.com/mgallagher56/flump/commit/3f5b43701513d4c148c8b9b2de86ffd38748835a))
+* **marketing:** group the account tiles under what you have and what you owe ([1f0d6a1](https://github.com/mgallagher56/flump/commit/1f0d6a1b41306a826803e146f6503d5ee7cce221))
+* **marketing:** merge Try it into Start in minutes and send the hero there ([d7a6d50](https://github.com/mgallagher56/flump/commit/d7a6d507615b81a8c9e0556a24aa6420e80f97b1))
+* **marketing:** typical sample households with the same net worth ([226b04a](https://github.com/mgallagher56/flump/commit/226b04a6dfcd3c25e3454e820fd0400a6806c65a))
+* **nav:** rename the Savings and pension area to Savings and retirement ([2a63a20](https://github.com/mgallagher56/flump/commit/2a63a202d4476393b99383133b25d60cb6c16eff))
+
+
+### Bug Fixes 🪲
+
+* **ci:** pull Docker Hub images through mirror.gcr.io, gitleaks from ghcr.io ([dfc8089](https://github.com/mgallagher56/flump/commit/dfc8089784cd865680dcc78a87981d473acb3fcc))
+* **deps:** update non-major dependencies and Playwright together ([4349564](https://github.com/mgallagher56/flump/commit/43495643cda1437afe0c808b26fdcbee9bf5d553))
+* **marketing:** budget legend rows are plain list items, left over said once ([d662af7](https://github.com/mgallagher56/flump/commit/d662af721dd3cbe825640892c85099480ce45e48))
+* **marketing:** budget readout sits on the bar, not over the card's title ([65179d9](https://github.com/mgallagher56/flump/commit/65179d95149535dbbc65b7b87815df55807ad089))
+* **marketing:** feature index accounts for the Plus pages; its test re-runs when the map changes ([eadbfb9](https://github.com/mgallagher56/flump/commit/eadbfb94f39466a8dfb98bdd46de2a4176055e0c))
+* **marketing:** feature index says why the welcome tour has no line ([9ba413b](https://github.com/mgallagher56/flump/commit/9ba413b3d4aa960bc58300624716ccdec32e02ee))
+* **marketing:** hero story, phone bubble and Start in minutes reserves after the rebase ([3e938ea](https://github.com/mgallagher56/flump/commit/3e938ea20b9b37e2c6c8984f8af9e11d6985d1de))
+* **marketing:** Home sample shows only the app's Home figures; review fixes ([755a634](https://github.com/mgallagher56/flump/commit/755a634502c6562cb6f2d4fabe95942c10fdba91))
+* **marketing:** old anchors land on Start in minutes, alternate band tones, keep fields still ([9d773cb](https://github.com/mgallagher56/flump/commit/9d773cbae0351f6b7ad6371713c7b942f010fede))
+* **marketing:** phone alt text and notes for the sample homeowner capture ([5a0b50b](https://github.com/mgallagher56/flump/commit/5a0b50b23b303fb1f47f5aada5953560b7a5a11d))
+* **marketing:** phone alt text says net worth includes the home estimate, as the card does ([6eca960](https://github.com/mgallagher56/flump/commit/6eca96056661a2537846300998eb4ae93d9e5455))
+* **marketing:** pin owed figure, label overpayment estimate, document picture says About 3 months ([9a7fe06](https://github.com/mgallagher56/flump/commit/9a7fe0607d8ca9b183ac77d9be4aa435a2f5c349))
+* **marketing:** renting sample has no student loan; sample data no longer imports test fixtures ([be0ff80](https://github.com/mgallagher56/flump/commit/be0ff80e3d3af7a9167c8f5549445869f452b004))
+* **marketing:** samples measure dates from one fixed month; restore no-debt and id tests ([c96a36e](https://github.com/mgallagher56/flump/commit/c96a36eb35eb1b138168f5642ae33675f7bfb766))
+
+
+### Documentation 📙
+
+* **marketing:** moveToSection's note names the hook that uses it ([bcd9b5a](https://github.com/mgallagher56/flump/commit/bcd9b5a96c6a0be5793993c3cb776b25b147d18e))
+
+
+### Performance ⚡️
+
+* **marketing:** budget chart colours by data attribute so the area pages fit their weight budget ([0ad568b](https://github.com/mgallagher56/flump/commit/0ad568b0f54ac1c9aa8bea92d2a4f7f445a43ac3))
+* **marketing:** sample rows and grouped tiles carry less, so the area pages stay in budget ([7a2ebe2](https://github.com/mgallagher56/flump/commit/7a2ebe2dd1b6e66c3a1bac11c9a479039a971f7f))
+* **marketing:** the hero's move to Start in minutes lives in a home-only hook ([7889863](https://github.com/mgallagher56/flump/commit/78898633d461c578e3f3c8b79bf0f06cf435005a))
+
+
+### Refactor 🔥
+
+* **marketing:** move to a home section from outside the stop control ([98a4593](https://github.com/mgallagher56/flump/commit/98a459385daf39ec2c1a6692d0570e3e6bd5a7a8))
+
+
+### Tests 🧪
+
+* **marketing:** tie each budget category to its colour and each flag to its style ([e7eae18](https://github.com/mgallagher56/flump/commit/e7eae18968623ef00b0dd17b68383c6ba2f02a76))
+
+
+### Miscellaneous 🙃
+
+* **marketing:** retake AppPhone captures with the £40k sample homeowner ([641ce15](https://github.com/mgallagher56/flump/commit/641ce15ecfcee67d1493f7a99c4564e136aa2c24))
+
 ## [1.50.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.50.0...flump/marketing-v1.50.1) (2026-12-12)
 
 
