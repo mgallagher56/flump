@@ -31,6 +31,10 @@ export const group = css({
   display: "grid",
   gap: "6px",
   minWidth: "0",
+  // What you owe, the last group, is dealt after what you have, so its cards lie above.
+  "&:last-child > ul > li:nth-child(1)": { zIndex: "4" },
+  "&:last-child > ul > li:nth-child(2)": { zIndex: "5" },
+  "&:last-child > ul > li:nth-child(3)": { zIndex: "6" },
 });
 
 export const groupHeading = css({
@@ -51,13 +55,10 @@ export const groupList = css({
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
     gap: "14px",
   },
-  // A card dealt later lies on top while in flight: what you owe is dealt after what you have.
+  // A card dealt later lies on top while in flight (the last group's cards: `group`).
   "& > li:nth-child(1)": { zIndex: "1" },
   "& > li:nth-child(2)": { zIndex: "2" },
   "& > li:nth-child(3)": { zIndex: "3" },
-  "&[data-group=owe] > li:nth-child(1)": { zIndex: "4" },
-  "&[data-group=owe] > li:nth-child(2)": { zIndex: "5" },
-  "&[data-group=owe] > li:nth-child(3)": { zIndex: "6" },
 });
 
 export const deal = css({

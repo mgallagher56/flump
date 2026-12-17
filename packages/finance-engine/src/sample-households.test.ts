@@ -109,6 +109,20 @@ describe("sample household figures (owner, 16 December 2026: same net worth, typ
     expect(owner.status === "known" && owner.value.months).toBe(3.2);
   });
 
+  it("marks the income row as income and housing, bills, food and debt payments as essential", () => {
+    for (const household of Object.values(SAMPLE_HOUSEHOLDS)) {
+      const income = household.fixture.budget.filter((entry) => entry.isIncome);
+      const essential = household.fixture.budget.filter((entry) => entry.isEssential);
+      expect(income.map((entry) => entry.category)).toEqual(["income"]);
+      expect(essential.map((entry) => entry.category)).toEqual([
+        "housing",
+        "bills",
+        "food",
+        "debt",
+      ]);
+    }
+  });
+
   it("has one budget row per category, so each row's id (its category) is unique", () => {
     for (const household of Object.values(SAMPLE_HOUSEHOLDS)) {
       const ids = household.fixture.budget.map((entry) => entry.id);
