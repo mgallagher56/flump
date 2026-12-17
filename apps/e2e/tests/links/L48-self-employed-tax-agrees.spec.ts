@@ -3,7 +3,12 @@ import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { backendCall } from "../../support/backend";
 import { linkSpecHeaders } from "../../support/client-address";
-import { applyPersona, HOMEOWNER, taxYearStart } from "../../support/personas";
+import {
+  applyPersona,
+  existingUserSwitches,
+  HOMEOWNER,
+  taxYearStart,
+} from "../../support/personas";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
 test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.meta.filename) });
@@ -32,6 +37,14 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
     { path, method, body },
   );
 
+/** The homeowner's seen intros as seeded (personas.ts), the one to put back afterwards. */
+const SEEN: Array<string> = existingUserSwitches(HOMEOWNER.profile).introsSeen;
+/**
+ * The person here already uses Self Assessment, so its first-visit intro is seen, as the carry-over
+ * migration marks it for existing users; without this the "New to you" sheet covers the page.
+ */
+const SEEN_WITH_TAX = [...SEEN.filter((k) => k !== "tax"), "tax"];
+
 const withTax = (list: Array<string> | null | undefined) => [
   ...(list ?? []).filter((k) => k !== "tax"),
   "tax",
@@ -58,6 +71,7 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
       employmentType: "self-employed",
       enabledPages: withTax(before.enabledPages),
       dashboardWidgets: withTax(before.dashboardWidgets),
+      introsSeen: SEEN_WITH_TAX,
     });
     const created = await backendCall<TaxRecordRow>("/tax-records", "POST", {
       type: "income",
@@ -94,6 +108,7 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
       employmentType: before.employmentType ?? "employed",
       enabledPages: before.enabledPages ?? null,
       dashboardWidgets: before.dashboardWidgets ?? null,
+      introsSeen: SEEN,
     });
   }
 });
@@ -117,6 +132,7 @@ test("L48 a self-employed estimate with no self-employed record is not set on bo
       employmentType: "self-employed",
       enabledPages: withTax(before.enabledPages),
       dashboardWidgets: withTax(before.dashboardWidgets),
+      introsSeen: SEEN_WITH_TAX,
     });
     const created = await backendCall<TaxRecordRow>("/tax-records", "POST", {
       type: "income",
@@ -150,6 +166,7 @@ test("L48 a self-employed estimate with no self-employed record is not set on bo
       employmentType: before.employmentType ?? "employed",
       enabledPages: before.enabledPages ?? null,
       dashboardWidgets: before.dashboardWidgets ?? null,
+      introsSeen: SEEN,
     });
   }
 });
@@ -202,6 +219,7 @@ test("L29 a Scottish tax region gives the same Scottish estimate on Self Assessm
       taxRegion: "SCOTLAND",
       enabledPages: withTax(before.enabledPages),
       dashboardWidgets: withTax(before.dashboardWidgets),
+      introsSeen: SEEN_WITH_TAX,
     });
     const created = await backendCall<TaxRecordRow>("/tax-records", "POST", {
       type: "income",
@@ -237,6 +255,7 @@ test("L29 a Scottish tax region gives the same Scottish estimate on Self Assessm
       taxRegion: before.taxRegion ?? "ENGLAND",
       enabledPages: before.enabledPages ?? null,
       dashboardWidgets: before.dashboardWidgets ?? null,
+      introsSeen: SEEN,
     });
   }
 });
@@ -267,6 +286,7 @@ test("L21 a buy-to-let mortgage's estimated interest is added as a record linked
     await api(page, "/user-profile", "PATCH", {
       enabledPages: withTax(before.enabledPages),
       dashboardWidgets: withTax(before.dashboardWidgets),
+      introsSeen: SEEN_WITH_TAX,
     });
     await backendCall(`/accounts/${home.id}`, "PATCH", { accountSubtype: "rental" });
     await backendCall(`/accounts/${mortgage.id}`, "PATCH", { accountSubtype: "btl_mortgage" });
@@ -312,6 +332,7 @@ test("L21 a buy-to-let mortgage's estimated interest is added as a record linked
           await api(page, "/user-profile", "PATCH", {
             enabledPages: before.enabledPages ?? null,
             dashboardWidgets: before.dashboardWidgets ?? null,
+            introsSeen: SEEN,
           });
         }
       }

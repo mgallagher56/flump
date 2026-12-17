@@ -821,6 +821,46 @@ interface SeedPlan {
   history: Array<{ month: string; values: Array<number> }>;
 }
 
+/** The section switches with a first-visit intro, in the switches' order (`SECTION_SWITCH_KEYS`). */
+const SECTION_SWITCHES = ["tax", "mortgage", "landlord", "invoicing"] as const;
+
+/** The profile facts the carry-over reads. */
+interface SwitchFacts {
+  enabledPages?: unknown;
+  employmentType?: unknown;
+  hasRentalIncome?: unknown;
+}
+
+/** A persona's section switches and seen intros as an existing user's. */
+export interface ExistingUserSwitches {
+  enabledPages: Array<string>;
+  introsSeen: Array<(typeof SECTION_SWITCHES)[number]>;
+}
+
+/**
+ * The persona's switches as an existing user's after the landlord and invoicing carry-over
+ * (backend migration AddLandlordAndInvoicingSwitches1797500000000), since every persona stands for
+ * someone who already uses Flump: `invoicing` on when the main work is self-employed or Self
+ * Assessment is on, `landlord` on when the profile has rental income, and the first-visit intros of
+ * the sections on marked seen, so no "New to you" sheet covers a page the persona already uses.
+ */
+export function existingUserSwitches(profile: SwitchFacts): ExistingUserSwitches {
+  const pages = Array.isArray(profile.enabledPages)
+    ? profile.enabledPages.filter((key): key is string => typeof key === "string")
+    : [];
+  const on = new Set(pages);
+  if (profile.employmentType === "self-employed" || on.has("tax")) {
+    on.add("invoicing");
+  }
+  if (profile.hasRentalIncome === true) {
+    on.add("landlord");
+  }
+  return {
+    enabledPages: [...pages, ...SECTION_SWITCHES.filter((k) => on.has(k) && !pages.includes(k))],
+    introsSeen: SECTION_SWITCHES.filter((key) => on.has(key)),
+  };
+}
+
 function planFor(persona: Persona, now: Date): SeedPlan {
   const accounts = persona.accounts.map(
     ({ monthlyChange: _change, fixedRateEndsInMonths, ...account }) => ({
@@ -845,7 +885,7 @@ function planFor(persona: Persona, now: Date): SeedPlan {
   });
   return {
     persona: persona.name,
-    profile: persona.profile,
+    profile: { ...persona.profile, ...existingUserSwitches(persona.profile) },
     accounts,
     budget: persona.budget,
     history,

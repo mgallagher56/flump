@@ -59,8 +59,12 @@ test("a new user sets up, adds an account and a budget entry, and the dashboard 
 
   let takeHome = 0;
 
-  await test.step("a user who has not finished setup lands on it", async () => {
+  await test.step("a user who has not finished setup sees the intro tour, then lands on setup", async () => {
+    // A new user sees the tour once before setup (features/intro): skipping it saves it as seen.
     await open(page, "/");
+    await expect(page).toHaveURL(/\/app\/welcome$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Welcome to Flump" })).toBeVisible();
+    await page.getByRole("button", { name: "Skip the intro" }).click();
     await expect(page).toHaveURL(/\/app\/onboarding$/);
     await expect(page.getByRole("heading", { level: 1, name: "Set up Flump" })).toBeVisible();
     // Setup is a focused flow: no app navigation.

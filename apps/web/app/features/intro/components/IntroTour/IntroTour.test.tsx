@@ -107,9 +107,9 @@ describe("<IntroTour />", () => {
 });
 
 describe("tour styles", () => {
-  it("fills the current step dot with primary, the graphic fill token, not the button fill", () => {
+  it("fills the current step dot with chart.primary, the graphic fill token, not the button fill", () => {
     expect(JSON.stringify(introTourRecipe.raw().dot)).toContain(
-      `"&[data-current]":{"width":"6","backgroundColor":"primary"}`,
+      `"&[data-current]":{"width":"6","backgroundColor":"chart.primary"}`,
     );
   });
 });
