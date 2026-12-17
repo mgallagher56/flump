@@ -1,11 +1,11 @@
-import { FEATURE_KEYS } from "@flump/api-contract";
+import { FEATURE_KEYS, SECTION_SWITCH_COPY, TOUR_AREA_COPY, TOUR_COPY } from "@flump/api-contract";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Platform } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";
-import { bodyField, savedFrom } from "../../testing/bodies";
+import { bodyField, bodyList, savedFrom } from "../../testing/bodies";
 import { doubleTap } from "../../testing/doubleTap";
 import { stringProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
@@ -18,7 +18,9 @@ import { onboardingProfileStates as states } from "./Onboarding.states";
 const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
 /** A backend for setup: the profile, an empty account and budget, and every write answered. */
-type SavedProfile = Readonly<Record<string, string | number | boolean | null>>;
+type SavedProfile = Readonly<
+  Record<string, string | number | boolean | null | ReadonlyArray<string>>
+>;
 
 function backend(profile: SavedProfile = states.fresh, over: Record<string, FakeRoute> = {}) {
   let saved = profile;
@@ -66,6 +68,8 @@ const type = async (label: string, text: string) => {
   await settle();
 };
 const writes = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method !== "GET");
+const profileSaves = (api: ReturnType<typeof fakeApi>) =>
+  writes(api).filter((c) => c.path === "/user-profile");
 
 beforeAll(async () => {
   await open(backend());
@@ -356,6 +360,105 @@ describe("Onboarding", () => {
     await act(async () => jest.advanceTimersByTimeAsync(60_000));
     expect(screen.getByTestId("onboarding-error")).toBeOnTheScreen();
     expect(screen.queryByTestId("onboarding")).toBeNull();
+  });
+
+  describe("the tour before set-up", () => {
+    it("comes first for someone who has not seen it, then never again once seen", async () => {
+      await open(backend(states.beforeTour));
+      expect(screen.getByTestId("intro-tour")).toBeOnTheScreen();
+      expect(screen.getByRole("header", { name: TOUR_COPY.welcome.heading })).toBeOnTheScreen();
+      expect(screen.queryByLabelText(/Setup progress/)).toBeNull();
+      await screen.unmount();
+      await open(backend(states.fresh));
+      expect(screen.queryByTestId("intro-tour")).toBeNull();
+    });
+
+    it("Skip saves the tour as seen with every switch off in one save, then shows set-up", async () => {
+      const api = backend(states.beforeTour);
+      await open(api);
+      await press(TOUR_COPY.skip);
+      expect(profileSaves(api)).toEqual([
+        expect.objectContaining({
+          method: "PATCH",
+          ifMatch: expect.any(String),
+          body: {
+            introsSeen: ["tour"],
+            // Nothing stored was the default set: written out, less Property and mortgage.
+            enabledPages: ["accounts", "budget", "debt", "savings", "pension"],
+          },
+        }),
+      ]);
+      expect(screen.queryByTestId("intro-tour")).toBeNull();
+      expect(screen.getByLabelText("Setup progress. Step 1 of 4: Income")).toBeOnTheScreen();
+    });
+
+    it("Start setting up saves the chosen switches with the tour in one save, and Finish keeps them", async () => {
+      const api = backend(states.beforeTour);
+      await open(api);
+      await press(TOUR_COPY.welcome.start);
+      for (let i = 0; i < 5; i += 1) {
+        await press(TOUR_COPY.next);
+      }
+      expect(screen.getByRole("header", { name: TOUR_COPY.switches.heading })).toBeOnTheScreen();
+      await fireEvent.press(
+        screen.getByRole("switch", { name: SECTION_SWITCH_COPY.landlord.label }),
+      );
+      await fireEvent.press(
+        screen.getByRole("switch", { name: SECTION_SWITCH_COPY.invoicing.label }),
+      );
+      await press(TOUR_COPY.switches.start);
+      expect(profileSaves(api).map((c) => c.body)).toEqual([
+        {
+          introsSeen: ["tour"],
+          enabledPages: [
+            "accounts",
+            "budget",
+            "debt",
+            "savings",
+            "pension",
+            "landlord",
+            "invoicing",
+          ],
+        },
+      ]);
+      // Set-up's Finish keeps the switches the tour saved on beside the answers' sections.
+      await press("£45,000", "radio");
+      await press("England", "radio");
+      await press("Next");
+      await press("Renting", "radio");
+      await type("Monthly rent", "1100");
+      await type("Other monthly spending (bills, food, travel, subscriptions)", "400");
+      await press("Next");
+      await press("Skip this step");
+      await press("Finish and open Home");
+      expect(bodyList(profileSaves(api)[1]?.body, "enabledPages")).toEqual(
+        expect.arrayContaining(["landlord", "invoicing"]),
+      );
+    });
+
+    it("skips closed areas, and the switches screen when every switch area is closed", async () => {
+      const api = backend(states.beforeTour, {
+        "GET /features": () => ({ features: ["pay", "budget"] }),
+      });
+      await open(api);
+      expect(screen.getByLabelText("Step 1 of 3")).toBeOnTheScreen();
+      await press(TOUR_COPY.welcome.start);
+      await press(TOUR_COPY.next);
+      expect(screen.getByRole("header", { name: TOUR_AREA_COPY.budget.heading })).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: TOUR_COPY.next })).toBeNull();
+      await press(TOUR_COPY.switches.start);
+      expect(profileSaves(api)).toHaveLength(1);
+    });
+
+    it("a refused save says so and keeps the tour", async () => {
+      const api = backend(states.beforeTour, { "PATCH /user-profile": () => fail("server", 500) });
+      await open(api);
+      await press(TOUR_COPY.skip);
+      expect(screen.getByTestId("intro-tour-error")).toHaveTextContent(
+        "We could not save that change. Nothing has changed. Try again.",
+      );
+      expect(screen.getByTestId("intro-tour")).toBeOnTheScreen();
+    });
   });
 
   describe.each(Object.entries(states))("%s", (_name, profile) => {
