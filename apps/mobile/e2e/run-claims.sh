@@ -127,7 +127,9 @@ claims_take() {
   fi
   claims_trace "$1 takeover holder='$holder' take=$([ "$taken" = 0 ] && echo yes || echo no)"
   if [ "$taken" = 0 ]; then
-    # A stale owner file stays until removed here, so no fresh claim can have replaced it.
+    # A fresh claim cannot replace a stale owner file, only follow its removal here. (Still open, as
+    # before this change: a holder that lets go, then exits, while this run checks it, after a
+    # fresh claim won the file, has that fresh claim removed.)
     if [ "$stale" = 0 ]; then rm -f "$dir/owner"; fi
     mkdir -p "$dir" 2> /dev/null || true
     if claims_create "$dir/owner" "$(claims_identity "$claims_owner")"; then
