@@ -109,7 +109,7 @@ describe("AreaPage samples (D6)", () => {
     }
   });
 
-  it("adds the Retirement plan to Savings and pension, with the MoneyHelper line word for word (D10)", () => {
+  it("adds the Retirement plan to Savings and retirement, with the MoneyHelper line word for word (D10)", () => {
     renderArea(byKey("savings-and-pension"));
     const section = screen.getByRole("region", { name: "Retirement plan" });
     expect(within(section).getByText(/^Set a retirement target of your own\./)).toBeDefined();
@@ -150,7 +150,7 @@ describe("AreaPage samples (D6)", () => {
   // hand from each page's band order:
   //   Accounts, Budget: what-you-see card, see-it canvas, more-detail card, one-picture canvas, close card
   //   Pay (no sample): what-you-see card, more-detail canvas, one-picture card, try-it canvas, close card
-  //   Savings and pension: card, see-it canvas, retirement card, more-detail canvas, one-picture card, close canvas
+  //   Savings and retirement: card, see-it canvas, retirement card, more-detail canvas, one-picture card, close canvas
   //   Debt and borrowing: card, see-it canvas, more-detail card, one-picture canvas, try-it canvas, close card
   it.each([
     ["accounts", ["card", "canvas", "card", "canvas", "card"]],

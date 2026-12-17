@@ -31,7 +31,7 @@ describe("navConfig", () => {
     expect(keys(AUTH_NAV_ROUTES)).not.toContain("forecast");
   });
 
-  it("orders the top level Budget, Tax and pay, Savings and pension, Debt and borrowing", () => {
+  it("orders the top level Budget, Tax and pay, Savings and retirement, Debt and borrowing", () => {
     // Accounts is not a menu area (owner, 12 Dec 2026): it is a drawer footer row and a top bar link.
     expect(topLevel(AUTH_NAV_ROUTES)).toEqual([
       "budget",
@@ -41,7 +41,7 @@ describe("navConfig", () => {
     ]);
   });
 
-  it("keeps Mortgage with Debt under Debt and borrowing, not under Savings and pension", () => {
+  it("keeps Mortgage with Debt under Debt and borrowing, not under Savings and retirement", () => {
     expect(group("borrowing")).toEqual(["debt", "mortgage", "mortgageEstimates"]);
     expect(group("savingsAndPension")).toEqual(["savings", "pension", "retirement"]);
   });

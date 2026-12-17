@@ -25,7 +25,7 @@ describe("HomeMoreDetail", () => {
         .map((a) => [a.textContent, a.getAttribute("href")]),
     ).toEqual([
       ["About pay in Flump", "/features/pay"],
-      ["About savings and pension in Flump", "/features/savings-and-pension"],
+      ["About savings and retirement in Flump", "/features/savings-and-pension"],
       ["About debt and borrowing in Flump", "/features/debt-and-borrowing"],
       ["About accounts in Flump", "/features/accounts"],
     ]);

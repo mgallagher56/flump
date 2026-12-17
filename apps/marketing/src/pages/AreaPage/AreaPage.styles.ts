@@ -43,7 +43,7 @@ export const setPiece = css({
   justifySelf: "center",
 });
 
-/** Retirement plan (Savings and pension only): production's words in a reading column. */
+/** Retirement plan (Savings and retirement only): production's words in a reading column. */
 export const retirementBody = css({ display: "grid", gap: "4", maxWidth: "3xl" });
 
 export const retirementText = css({ margin: 0, textStyle: "body.lg", color: "text.secondary" });

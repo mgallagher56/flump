@@ -54,7 +54,7 @@ test("L64 the first paint and the hydrated Dashboard show the same pages and che
     await page.goto("/app");
     await waitForHydration(page);
 
-    expect(server.nav).not.toContain("Savings and pension");
+    expect(server.nav).not.toContain("Savings and retirement");
     expect(server.checklist).toBe(0);
     // Effects run just after hydration; anything that changed the view would show here.
     await expect.poll(() => firstView(page)).toEqual(server);

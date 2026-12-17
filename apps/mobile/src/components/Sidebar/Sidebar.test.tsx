@@ -186,7 +186,7 @@ describe("Sidebar", () => {
     expect(group).not.toBeExpanded();
     expect(group).toBeSelected();
     expect(group).toHaveStyle({ backgroundColor: light.colors["primary.subtle"] });
-    expect(screen.getByText("Savings and pension")).toHaveStyle({ color: light.colors.primary });
+    expect(screen.getByText("Savings and retirement")).toHaveStyle({ color: light.colors.primary });
     // A closed group without the current page is not.
     expect(borrowing).not.toBeSelected();
     expect(screen.getByText("Debt and borrowing")).toHaveStyle({

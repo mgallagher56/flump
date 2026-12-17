@@ -9,7 +9,7 @@ export const appHeaderStates = {
   budgetOrbs: { title: "Budget", onOpenMenu: noop, orbArea: "budget" },
   settingsNoOrbs: { title: "Settings", onBack: noop, orbArea: "settings" },
   more: { title: "More" },
-  longTitle: { title: "Savings and pension", onOpenMenu: noop },
+  longTitle: { title: "Savings and retirement", onOpenMenu: noop },
   stacked: { title: "Pension", onBack: noop },
   /**
    * Mortgage estimates (S22 device check): the title always goes to the top of its route's page, so

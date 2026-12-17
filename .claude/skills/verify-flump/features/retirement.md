@@ -11,7 +11,7 @@ The Retirement page turns the saved plan details, the accounts that count toward
 
 ## How to get to it (user POV)
 
-- Open `/app/retirement`, or find Retirement under the `Savings and pension` menu in the primary navigation.
+- Open `/app/retirement`, or find Retirement under the `Savings and retirement` menu in the primary navigation.
 - The `Add your plan details` link in the empty headline jumps to `Your plan details`.
 
 ## Driving it with verify-flump

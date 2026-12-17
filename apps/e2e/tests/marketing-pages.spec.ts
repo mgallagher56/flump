@@ -72,7 +72,11 @@ const PAGES: ReadonlyArray<PageRow> = [
   { name: "accounts", path: "/features/accounts", h1: "Accounts and net worth" },
   { name: "budget", path: "/features/budget", h1: "Budget and breathing room" },
   { name: "pay", path: "/features/pay", h1: "Take-home pay" },
-  { name: "savings and pension", path: "/features/savings-and-pension", h1: "Savings and pension" },
+  {
+    name: "savings and retirement",
+    path: "/features/savings-and-pension",
+    h1: "Savings and retirement",
+  },
   { name: "debt and borrowing", path: "/features/debt-and-borrowing", h1: "Debt and borrowing" },
   { name: "Connect AI", path: "/features/ai-connection", h1: "Connect AI" },
 ]

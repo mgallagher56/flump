@@ -78,7 +78,7 @@ describe("HomeFAQ", () => {
   it("names the app's areas, never the retired 'forecast tools' (E16 D5-B, E42)", () => {
     const { container } = renderFaq();
     expect(container.textContent ?? "").toMatch(
-      /accounts, budget, pay, savings and pension, and debt and borrowing/,
+      /accounts, budget, pay, savings and retirement, and debt and borrowing/,
     );
     expect(container.textContent ?? "").not.toMatch(/forecast|what does flump cover/i);
   });

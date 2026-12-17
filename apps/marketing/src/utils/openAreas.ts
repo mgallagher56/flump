@@ -3,7 +3,7 @@ import type { Feature } from "./featureAreas";
 
 /**
  * The app's rollout areas behind each of the site's areas. A site area is coming soon only when
- * none of them is open: Savings and pension shows as open once either half is.
+ * none of them is open: Savings and retirement shows as open once either half is.
  */
 const AREA_FLAGS: Readonly<Record<Feature["key"], ReadonlyArray<FeatureKey>>> = {
   accounts: ["accountsList"],

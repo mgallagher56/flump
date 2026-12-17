@@ -171,7 +171,7 @@ describe("pageSwitches", () => {
 });
 
 describe("groupHolding", () => {
-  // The default pages: Savings and pension, and Debt and borrowing, are groups; Pay is one row.
+  // The default pages: Savings and retirement, and Debt and borrowing, are groups; Pay is one row.
   const entries = moreEntries(null, new Set());
 
   it("names the group a page is in", () => {

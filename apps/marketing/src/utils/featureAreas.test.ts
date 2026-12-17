@@ -15,7 +15,7 @@ describe("featureAreas (E42 S1)", () => {
       "Accounts",
       "Budget",
       "Pay",
-      "Savings and pension",
+      "Savings and retirement",
       "Debt and borrowing",
     ]);
     for (const area of MONEY_AREAS) {

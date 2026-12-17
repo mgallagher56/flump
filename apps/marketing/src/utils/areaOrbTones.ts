@@ -16,7 +16,7 @@ export const FEATURES_HERO_TONES: HeroTones = ["sky", "violet", "teal", "rose"];
 
 /**
  * Each area page's hero: its own two journey colours first. Pay and debt and borrowing are the
- * approved prototype's; accounts, budget and savings and pension have no prototype of their own and
+ * approved prototype's; accounts, budget and savings and retirement have no prototype of their own and
  * follow the same template (their journey colours first, then the two others, both sets mixed).
  */
 export const AREA_HERO_TONES: Record<

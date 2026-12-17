@@ -899,7 +899,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
     pieces: [
       underSheet(60, 26, 222, 146, 4),
       piece(10, 14, 280, 160, -2, "paper", [
-        title(P, T, "Savings and pension", 16),
+        title(P, T, "Savings and retirement", 14),
         tag(280 - S.tagInset, S.tagInset),
         ...rows(P, 260, 72, [
           { label: "Cash and savings", value: "£5,000" },
