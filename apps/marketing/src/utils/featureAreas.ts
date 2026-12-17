@@ -133,7 +133,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/savings-and-pension",
     menuDescription: "Savings, pension pots and retirement plan",
     h1: "Savings and retirement",
-    lead: "Your savings, your pension and planning for retirement, beside the rest of your figures.",
+    lead: "Your savings, pension and retirement plan, beside the rest of your figures.",
     facts: [
       "See each savings account with its interest rate (AER) and an estimate of how it could grow.",
       "Add your pension pots and what you and your employer pay in. See how a change to your contributions, including salary sacrifice, would change your take-home pay.",
