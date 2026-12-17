@@ -33,6 +33,15 @@ function introsSeenOf(profile: IntroProfile | null | undefined): Array<IntroKey>
   return seen.filter(isIntroKey).filter((key, index, all) => all.indexOf(key) === index);
 }
 
+/**
+ * Whether set-up opens on the tour: the profile carries `introsSeen` and the tour is not in it. A
+ * backend that sends no `introsSeen` could not save the tour as seen either, so set-up shows straight
+ * away rather than a tour that would never let the person through.
+ */
+export function tourDue(profile: IntroProfile | null | undefined): boolean {
+  return Array.isArray(profile?.introsSeen) && !hasSeenIntro(profile, "tour");
+}
+
 /** Whether the person has seen this intro (web's `hasSeenIntro`). */
 export function hasSeenIntro(profile: IntroProfile | null | undefined, key: IntroKey): boolean {
   return introsSeenOf(profile).includes(key);

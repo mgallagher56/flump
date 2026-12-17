@@ -6,6 +6,7 @@ import {
   openSectionSwitches,
   openTourAreas,
   pagesToSaveOnFinish,
+  tourDue,
   tourProfileUpdate,
 } from "./introProfile";
 
@@ -30,6 +31,17 @@ describe("hasSeenIntro and introsSeenWith", () => {
       "tax",
       "mortgage",
     ]);
+  });
+});
+
+describe("tourDue", () => {
+  it("is due only when the profile carries introsSeen without the tour", () => {
+    expect(tourDue({ introsSeen: [] })).toBe(true);
+    expect(tourDue({ introsSeen: ["tax"] })).toBe(true);
+    expect(tourDue({ introsSeen: ["tour"] })).toBe(false);
+    // A backend that sends no list could not save the tour as seen: set-up shows instead.
+    expect(tourDue({})).toBe(false);
+    expect(tourDue(null)).toBe(false);
   });
 });
 

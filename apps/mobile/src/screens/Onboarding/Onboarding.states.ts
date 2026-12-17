@@ -4,7 +4,13 @@
  * "Save and exit" with take-home pay and housing saved.
  */
 export const onboardingProfileStates = {
-  beforeTour: { onboardingCompleted: false, updatedAt: "2026-12-01T10:00:00.000Z" },
+  beforeTour: {
+    onboardingCompleted: false,
+    updatedAt: "2026-12-01T10:00:00.000Z",
+    introsSeen: [],
+  },
+  /** A backend from before the intro, which sends no `introsSeen` and could not save it. */
+  noIntrosField: { onboardingCompleted: false, updatedAt: "2026-12-01T10:00:00.000Z" },
   fresh: {
     onboardingCompleted: false,
     updatedAt: "2026-12-01T10:00:00.000Z",
