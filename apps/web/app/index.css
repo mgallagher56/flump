@@ -291,12 +291,15 @@ main[tabindex="-1"]:focus {
    is the sheet alone: the app's header, footer, bottom bar, the page behind the dialog and the
    dialog's own title, tick and buttons do not print, and the dialog and the elements that hold
    the sheet give up their fixed position, height cap and scrolling, so a long invoice runs on
-   over as many pages as it needs. The A4 page has no margin of its own, so the browser has no
-   room to add its own header and footer lines (date, title, address, page number); the sheet's
-   padding is the page's margin. Unlayered, so it beats the component recipes. */
+   over as many pages as it needs. The A4 page keeps its own margins, so every page (the second
+   and later of a long invoice too, in every browser) has the same white edge; the sheet has no
+   print padding. A browser may print its own header and footer lines (date, title, address, page
+   number) in those margins; the person can switch them off in the print dialog. Under forced
+   colours the sheet takes the system's Canvas and CanvasText (STYLE-GUIDE 2.7). Unlayered, so it
+   beats the component recipes. */
 @page flump-document {
   size: A4;
-  margin: 0;
+  margin: 14mm 16mm;
 }
 
 @media print {
@@ -331,5 +334,19 @@ main[tabindex="-1"]:focus {
     page: flump-document;
     width: auto !important;
     max-width: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-print-root] {
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+}
+
+@media print and (forced-colors: active) {
+  html:has([data-print-root]),
+  html:has([data-print-root]) :has([data-print-root]) {
+    background: Canvas !important;
   }
 }

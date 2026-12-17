@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
+  invoiceVatRateLabel,
   PAID_DATE_MESSAGES,
   paidDateBeforeIssueMessage,
   paidDateTaxYearLine,
@@ -246,8 +247,10 @@ describe("the mobile Invoices section and draft invoice say what web's say (S23 
       /\{selectedUnbilledEntries\.length\} selected \(\s*\{formatWorkLogHours\(draftPreviewTotals\.totalHours\)\} hrs\)/,
     );
     expect(copy.selectedEntriesLabel(2, "15.50")).toBe("2 selected (15.50 hrs)");
-    webJsx(/>\s*VAT \(\{draftPreviewTotals\.vatRatePct\}%\)\s*</);
+    // Both name the VAT row with the engine's one label (`invoiceVatRateLabel`).
+    webJsx(/\{invoiceVatRateLabel\(draftPreviewTotals\.vatRatePct\)\}/);
     expect(copy.vatRateLabel(17.5)).toBe("VAT (17.5%)");
+    expect(copy.vatRateLabel(17.5)).toBe(invoiceVatRateLabel(17.5));
     webJsx(/>\s*Payment terms: \{settings\.defaultPaymentTermsDays\} days\s*</);
     expect(copy.paymentTermsLabel(30)).toBe("Payment terms: 30 days");
     expect(copy.selectionFullLine(200)).toBe(webTemplate("A draft invoice takes up to ", ["200"]));
@@ -284,7 +287,7 @@ describe("the mobile Invoices section and draft invoice say what web's say (S23 
     expect(copy.invoiceHoursLabel(1)).toBe("Hours (1 item)");
     expect(copy.invoiceHoursLabel(2)).toBe("Hours (2 items)");
     webJsx(
-      /VAT \(\{invoice\.vatRatePct\}%\)\s*\{settings\.vatNumber \? ` · \$\{settings\.vatNumber\}` : ""\}/,
+      /\{invoiceVatRateLabel\(invoice\.vatRatePct\)\}\s*\{settings\.vatNumber \? ` · \$\{settings\.vatNumber\}` : ""\}/,
     );
     expect(copy.invoiceVatLabel(20, "GB123456789")).toBe("VAT (20%) · GB123456789");
     expect(copy.invoiceVatLabel(20, null)).toBe("VAT (20%)");
@@ -373,13 +376,15 @@ describe("the phone's invoice PDF says what web's print sheet says (S23 follow-u
       expect(webSays(words)).toBe(true);
     }
     // Web builds these two from the same words (InvoicePrintSheet).
-    expect(copy.ratePerHour("£36")).toBe("£36 per hour");
-    expect(copy.ratePerHour("£36")).toBe(
-      webTemplate("${money(model.rate.hourlyRate)} per hour", ["£36"]),
+    expect(copy.ratePerHour("£36.00")).toBe("£36.00 per hour");
+    expect(copy.ratePerHour("£36.00")).toBe(
+      webTemplate("${model.rate.hourlyRateFormatted} per hour", ["£36.00"]),
     );
     expect(copy.subtotalWithHours("15.25")).toBe("Subtotal (15.25 hours)");
     expect(copy.subtotalWithHours("15.25")).toBe(webTemplate("Subtotal (", ["15.25"]));
     expect(copy.vatRateLabel(20)).toBe("VAT (20%)");
+    // The sheet's VAT row is the print model's label, the engine's `invoiceVatRateLabel`.
+    webJsx(/\{model\.vatLabel\}/);
   });
 
   it("names the button for what it does, and the website print link has gone", async () => {

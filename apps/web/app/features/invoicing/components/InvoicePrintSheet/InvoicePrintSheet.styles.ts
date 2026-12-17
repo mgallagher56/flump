@@ -3,8 +3,8 @@ import { cva } from "@repo/ui/styled-system/css";
 /**
  * The printed invoice (layout A, "Classic"): black ink on white paper in both themes, from the
  * `material.document` tokens, so the preview shows the page as it prints. The page itself is
- * `data-print-root`: `index.css` prints it alone, on an A4 page with no browser margins, and the
- * padding here is the page's margin (repeated on each page by `boxDecorationBreak`).
+ * `data-print-root`: `index.css` prints it alone on an A4 page whose own margins (`@page
+ * flump-document`) frame every page, so the sheet drops its padding and edge in print.
  */
 export const sheet = cva({
   base: {
@@ -22,10 +22,9 @@ export const sheet = cva({
     fontVariantNumeric: "tabular-nums",
     printColorAdjust: "exact",
     _print: {
-      p: "14mm 16mm",
+      p: "0",
       borderWidth: "0",
       borderRadius: "0",
-      boxDecorationBreak: "clone",
     },
   },
 });
@@ -111,7 +110,7 @@ export const headCell = cva({
     textAlign: "left",
     pb: "2",
     pr: "3",
-    borderBottomWidth: "1.5px",
+    borderBottomWidth: "strong",
     borderBottomStyle: "solid",
     borderBottomColor: "material.document.ruleStrong",
     _last: { pr: "0" },
@@ -141,11 +140,22 @@ export const row = cva({
   base: { breakInside: "avoid" },
 });
 
-/** A line's extra detail: small grey text under its description. */
-export const lineDetail = cva({
-  base: { textStyle: "label.sm", fontWeight: "regular", color: "material.document.inkMuted" },
+/** A line's description, keeping the line breaks it was typed with, as the phone's PDF does. */
+export const description = cva({
+  base: { whiteSpace: "pre-line" },
 });
 
+/** A line's extra detail: small grey text under its description, keeping its line breaks. */
+export const lineDetail = cva({
+  base: {
+    textStyle: "label.sm",
+    fontWeight: "regular",
+    color: "material.document.inkMuted",
+    whiteSpace: "pre-line",
+  },
+});
+
+/** The subtotal, VAT and total: a description list, so each label is paired with its amount. */
 export const totals = cva({
   base: {
     display: "flex",
@@ -154,6 +164,7 @@ export const totals = cva({
     alignSelf: "flex-end",
     width: "100%",
     maxWidth: "72",
+    margin: "0",
     breakInside: "avoid",
   },
 });
@@ -179,6 +190,14 @@ export const totalRow = cva({
       },
     },
   },
+});
+
+export const totalTerm = cva({
+  base: { margin: "0" },
+});
+
+export const totalAmount = cva({
+  base: { margin: "0", textAlign: "right", fontVariantNumeric: "tabular-nums" },
 });
 
 export const payment = cva({

@@ -9,6 +9,8 @@
  * exclamation marks.
  */
 
+import { invoiceVatRateLabel } from "@flump/finance-engine/invoicing";
+
 const countFormat = new Intl.NumberFormat("en-GB");
 
 export const INVOICING_PAGE = {
@@ -63,7 +65,7 @@ export const WORK_LOG_FORM = {
   clientLabel: "Client name (optional)",
   clientHint: "Client company name",
   notesLabel: "Extra detail (optional)",
-  notesHint: "For your own records. It only shows on an invoice if you tick Show extra detail.",
+  notesHint: "For your own records. It only shows on an invoice if you choose Show extra detail.",
   hoursLabel: "Hours worked",
   rateLabel: "Hourly rate (£)",
   defaultRateNotSet: "Default rate: Not set.",
@@ -190,7 +192,8 @@ export const createDraftInvoiceTitle = (nextInvoiceNumber: string) =>
   `Create invoice ${nextInvoiceNumber}`;
 export const selectedEntriesLabel = (count: number, formattedHours: string) =>
   `${count} selected (${formattedHours} hrs)`;
-export const vatRateLabel = (vatRatePct: number) => `VAT (${vatRatePct}%)`;
+/** "VAT (20%)": the engine's one VAT label, shared with web (`invoiceVatRateLabel`). */
+export const vatRateLabel = (vatRatePct: number) => invoiceVatRateLabel(vatRatePct);
 export const paymentTermsLabel = (days: number) => `Payment terms: ${days} days`;
 /** The selection stopped at the contract's limit (the number comes from the engine). */
 export const selectionFullLine = (max: number) =>
@@ -252,7 +255,7 @@ export const INVOICE_PDF = {
   extraDetailHint: "Prints each entry's extra detail in small text under its description.",
 } as const;
 
-/** The rate shown once, when every line bills it: "£36 per hour". */
+/** The rate shown once, when every line bills it: "£36.00 per hour" (pence, as on every invoice). */
 export const ratePerHour = (formattedRate: string) => `${formattedRate} per hour`;
 /** The subtotal with the invoice's hours: "Subtotal (15.25 hours)". */
 export const subtotalWithHours = (formattedHours: string) => `Subtotal (${formattedHours} hours)`;
@@ -268,7 +271,7 @@ export const META_SEPARATOR = " · ";
 export const invoiceHoursLabel = (lineCount: number) =>
   `Hours (${lineCount} ${lineCount === 1 ? "item" : "items"})`;
 export const invoiceVatLabel = (vatRatePct: number | null, vatNumber: string | null) =>
-  `VAT (${vatRatePct}%)${vatNumber ? ` · ${vatNumber}` : ""}`;
+  `${vatRatePct === null ? "VAT" : invoiceVatRateLabel(vatRatePct)}${vatNumber ? ` · ${vatNumber}` : ""}`;
 export const invoiceNotesText = (notes: string) => `Notes: ${notes}`;
 
 export const INVOICE_EDIT_FORM = {

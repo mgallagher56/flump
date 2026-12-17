@@ -22,7 +22,7 @@ const headers = (canvasElement: HTMLElement) =>
 export const Light: Story = {
   play: async ({ canvasElement }) => {
     await expect(headers(canvasElement)).toEqual(["Date", "Description", "Hours", "Amount"]);
-    await expect(within(canvasElement).getByText("£36 per hour")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("£36.00 per hour")).toBeInTheDocument();
   },
 };
 

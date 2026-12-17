@@ -22,6 +22,7 @@ import {
   filterWorkLogEntries,
   formatWorkLogHours,
   hasFieldErrors,
+  invoiceVatRateLabel,
   invoicingMoneyFractionDigits,
   isWorkLogEntryLocked,
   isWorkLogSelectionFull,
@@ -1226,7 +1227,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 <div className={numericValue()}>{settings.vatNumber ?? "Not set"}</div>
               </div>
               <div>
-                <div className={fieldHelper()}>VAT ({draftPreviewTotals.vatRatePct}%)</div>
+                <div className={fieldHelper()}>
+                  {invoiceVatRateLabel(draftPreviewTotals.vatRatePct)}
+                </div>
                 <div className={numericValue()}>{money(draftPreviewTotals.vatAmount)}</div>
               </div>
             </>
@@ -1434,7 +1437,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           <FormField
             id="work-log-notes"
             label="Extra detail (optional)"
-            hint="For your own records. It only shows on an invoice if you tick Show extra detail."
+            hint="For your own records. It only shows on an invoice if you choose Show extra detail."
             error={addWorkLogErrors.notes}
             className={fullRowField()}
           >
@@ -1688,7 +1691,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     <>
                       <div>
                         <div className={fieldHelper()}>
-                          VAT ({invoice.vatRatePct}%)
+                          {invoiceVatRateLabel(invoice.vatRatePct)}
                           {settings.vatNumber ? ` · ${settings.vatNumber}` : ""}
                         </div>
                         <div className={numericValue()}>{money(invoice.vatAmount)}</div>

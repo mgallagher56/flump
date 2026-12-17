@@ -11,6 +11,9 @@ export * from "./motion.js";
 export * from "./typography.js";
 
 export const colors = {
+  // Pure white paper: printed documents only (`material.document.paper`). The apps' light
+  // surfaces never use it (they are the off-white mint.950).
+  paper: { white: { value: "#ffffff" } },
   // Core Brand
   indigo: {
     50: { value: "#eef2ff" },
@@ -184,6 +187,15 @@ export const radii = {
   xl: { value: "16px" }, // Bento cards
   "2xl": { value: "24px" }, // Section trays
   full: { value: "9999px" }, // Pill badges
+} as const;
+
+/**
+ * Border widths: `hairline` for a rule or a card edge, `strong` for the heavier rule under a
+ * table's headings (the printed invoice's header row).
+ */
+export const borderWidths = {
+  hairline: { value: "1px" },
+  strong: { value: "1.5px" },
 } as const;
 
 export const shadows = {
@@ -473,15 +485,17 @@ export const semanticTokens = {
         // Faint ruled lines: the text colour at 2.5%.
         rule: { value: { base: "rgba(15, 42, 42, 0.025)", _dark: "rgba(241, 238, 232, 0.025)" } },
       },
-      // A printed document (the invoice print sheet): the same black ink on white paper in both
-      // themes, because a printed page is always paper whatever the app's theme. ink and inkMuted
-      // clear 4.5:1 on paper (contrast.ts); rule is a hairline, strong the heavier table rule.
+      // A printed document (the invoice print sheet, the phone's invoice PDF): the same near-black
+      // ink on white paper in both themes, because a printed page is always paper whatever the
+      // app's theme (STYLE-GUIDE 2.7). Printed documents only, never app UI. Each is a palette
+      // reference, so it follows the palette: ink and inkMuted clear 4.5:1 on paper (contrast.ts);
+      // rule is a hairline, ruleStrong the heavier table rule.
       document: {
-        paper: { value: { base: "#ffffff", _dark: "#ffffff" } },
-        ink: { value: { base: "#0f172a", _dark: "#0f172a" } },
-        inkMuted: { value: { base: "#475569", _dark: "#475569" } },
-        rule: { value: { base: "#e2e8f0", _dark: "#e2e8f0" } },
-        ruleStrong: { value: { base: "#0f172a", _dark: "#0f172a" } },
+        paper: { value: { base: "{colors.paper.white}", _dark: "{colors.paper.white}" } },
+        ink: { value: { base: "{colors.slate.900}", _dark: "{colors.slate.900}" } },
+        inkMuted: { value: { base: "{colors.slate.600}", _dark: "{colors.slate.600}" } },
+        rule: { value: { base: "{colors.slate.200}", _dark: "{colors.slate.200}" } },
+        ruleStrong: { value: { base: "{colors.slate.900}", _dark: "{colors.slate.900}" } },
       },
       // The stamp (G5; STYLE-GUIDE 7): the pressed paper seal behind every icon tile glyph and the
       // small disc behind inline glyphs, as the approved prototype draws them. Paper is the seal's

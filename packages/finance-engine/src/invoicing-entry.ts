@@ -30,6 +30,8 @@ export {
   buildCreateInvoiceRequest,
   buildCreateWorkLogRequest,
   buildInvoicePrintModel,
+  formatInvoicePrintMoney,
+  invoiceVatRateLabel,
   buildInvoicesCsvExport,
   buildInvoicingKpiItems,
   buildUpdateInvoiceRequest,

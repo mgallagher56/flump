@@ -40,12 +40,37 @@ describe("InvoicePrintDialog", () => {
     expect(screen.queryByTestId("invoice-print-detail-e1")).toBeNull();
   });
 
-  it("says so when no entry has extra detail", () => {
+  it("says so, and cannot be ticked, when no entry has extra detail", () => {
     renderDialog({
       ...oneRateInvoice,
       entries: oneRateInvoice.entries.map((entry) => ({ ...entry, notes: null })),
     });
     expect(screen.getByText("None of the entries on this invoice has extra detail.")).toBeTruthy();
+    const tick = screen.getByRole<HTMLInputElement>("checkbox", { name: /Show extra detail/ });
+    expect(tick.disabled).toBe(true);
+  });
+
+  it("can be ticked when an entry has extra detail", () => {
+    renderDialog();
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: /Show extra detail/ }).disabled,
+    ).toBe(false);
+  });
+
+  it("starts unticked again when the page closes it without Close", () => {
+    const { dialog, view } = renderDialog();
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /Show extra detail/ }));
+    // The page sets the invoice to none (as after printing or a route change), then reopens it.
+    view.rerender(
+      <InvoicePrintDialog invoice={null} settings={sampleSettings} onClose={vi.fn()} />,
+    );
+    view.rerender(
+      <InvoicePrintDialog invoice={oneRateInvoice} settings={sampleSettings} onClose={vi.fn()} />,
+    );
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: /Show extra detail/ }).checked,
+    ).toBe(false);
+    expect(screen.queryByTestId("invoice-print-detail-e1")).toBeNull();
   });
 
   it("prints only from its own button, and closes from Close", () => {

@@ -40,6 +40,8 @@ import {
   invoiceRateDisplay,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
+  invoiceVatRateLabel,
+  formatInvoicePrintMoney,
   isValidOptionalVatRateText,
   isWorkLogEntryBilled,
   isWorkLogEntryLocked,
@@ -1344,18 +1346,25 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
             hoursWorked: 5,
             hoursFormatted: "5.00",
             hourlyRate: 80,
+            hourlyRateFormatted: "£80.00",
             amount: 400,
+            amountFormatted: "£400.00",
           },
         ],
-        rate: { kind: "single", hourlyRate: 80 },
+        rate: { kind: "single", hourlyRate: 80, hourlyRateFormatted: "£80.00" },
         hasExtraDetail: false,
         // The invoice's stored total hours (makeInvoice's 10), not a sum of the lines.
         totalHoursFormatted: "10.00",
         subtotal: 400,
         showVat: true,
         vatRatePct: 20,
+        vatLabel: "VAT (20%)",
         vatAmount: 80,
         total: 480,
+        // Whole pounds still print with pence on an invoice.
+        subtotalFormatted: "£400.00",
+        vatAmountFormatted: "£80.00",
+        totalFormatted: "£480.00",
         notes: "BACS",
       });
 
@@ -1394,7 +1403,11 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
     it("shows the rate once when every line bills the same rate", () => {
       // Three lines at £36 an hour: one rate, so no Rate column.
       const lines = [{ hourlyRate: 36 }, { hourlyRate: 36 }, { hourlyRate: 36.0 }];
-      expect(invoiceRateDisplay(lines)).toEqual({ kind: "single", hourlyRate: 36 });
+      expect(invoiceRateDisplay(lines)).toEqual({
+        kind: "single",
+        hourlyRate: 36,
+        hourlyRateFormatted: "£36.00",
+      });
     });
 
     it("adds a Rate column when any line's rate differs by a penny", () => {
@@ -1413,6 +1426,7 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(invoiceRateDisplay([{ hourlyRate: 36 }, { hourlyRate: 36.004 }])).toEqual({
         kind: "single",
         hourlyRate: 36,
+        hourlyRateFormatted: "£36.00",
       });
     });
 
@@ -1443,6 +1457,68 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
           baseSettings,
         ),
       ).toMatchObject({ rate: { kind: "none" }, totalHoursFormatted: null });
+    });
+  });
+
+  describe("print model: money with pence and the VAT label", () => {
+    it("prints every figure with pence, whole pounds included", () => {
+      expect(formatInvoicePrintMoney(36)).toBe("£36.00");
+      expect(formatInvoicePrintMoney(0)).toBe("£0.00");
+      expect(formatInvoicePrintMoney(1250.5)).toBe("£1,250.50");
+      expect(formatInvoicePrintMoney(1_234_567.89)).toBe("£1,234,567.89");
+    });
+
+    it("rounds half-up to the penny as invoices round money", () => {
+      // 2.675 is 2.67499... in binary; invoices round it half-up to £2.68 (roundHalfUpPence).
+      expect(formatInvoicePrintMoney(2.675)).toBe("£2.68");
+      expect(formatInvoicePrintMoney(36.004)).toBe("£36.00");
+    });
+
+    it("signs a negative with a hyphen-minus and never prints minus zero", () => {
+      expect(formatInvoicePrintMoney(-5)).toBe("-£5.00");
+      expect(formatInvoicePrintMoney(-0.001)).toBe("£0.00");
+    });
+
+    it("names the VAT row with the rate formatted en-GB", () => {
+      expect(invoiceVatRateLabel(20)).toBe("VAT (20%)");
+      expect(invoiceVatRateLabel(17.5)).toBe("VAT (17.5%)");
+      expect(invoiceVatRateLabel(0)).toBe("VAT (0%)");
+      // A rate over 1,000 would group its thousands as en-GB does.
+      expect(invoiceVatRateLabel(1000)).toBe("VAT (1,000%)");
+    });
+
+    it("puts the formatted line, rate and total figures on the model", () => {
+      // 1.5 h at £36 = £54; 0.25 h at £40 = £10; subtotal £64, VAT 20% £12.80, total £76.80.
+      const model = buildInvoicePrintModel(
+        makeInvoice({
+          id: "inv-pence",
+          subtotal: 64,
+          vatRatePct: 20,
+          vatAmount: 12.8,
+          total: 76.8,
+          entries: [
+            makeWorkLog({ id: "a", hoursWorked: 1.5, hourlyRate: 36, amount: 54 }),
+            makeWorkLog({ id: "b", hoursWorked: 0.25, hourlyRate: 40, amount: 10 }),
+          ],
+        }),
+        baseSettings,
+      );
+      expect(model.lines.map((line) => [line.hourlyRateFormatted, line.amountFormatted])).toEqual([
+        ["£36.00", "£54.00"],
+        ["£40.00", "£10.00"],
+      ]);
+      expect(model).toMatchObject({
+        vatLabel: "VAT (20%)",
+        subtotalFormatted: "£64.00",
+        vatAmountFormatted: "£12.80",
+        totalFormatted: "£76.80",
+      });
+    });
+
+    it("has no VAT label when the invoice charges no VAT", () => {
+      expect(
+        buildInvoicePrintModel(makeInvoice({ id: "inv-novat", vatRatePct: null }), baseSettings),
+      ).toMatchObject({ showVat: false, vatLabel: null });
     });
   });
 
