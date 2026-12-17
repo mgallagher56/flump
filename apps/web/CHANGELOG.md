@@ -1,5 +1,78 @@
 # Changelog
 
+## [1.67.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.66.0...flump/web-v1.67.0) (2026-12-17)
+
+
+### Features ✨
+
+* **accounts:** finish the Accounts leftovers on Mortgage and Home ([938730a](https://github.com/mgallagher56/flump/commit/938730a9b641baec0d9e1099a92d65d1084b3824))
+* **features:** owner's rollout page with each area's state and review record ([aaae176](https://github.com/mgallagher56/flump/commit/aaae176747430a918fe6b971fe1c93d74ca310d9))
+* **invoicing:** invoice print preview dialog, layout A, only the invoice prints ([c3482d6](https://github.com/mgallagher56/flump/commit/c3482d6d34f599d8d2d10401d18490384daeb1c9))
+* **invoicing:** Log work and Create invoice dialogs, client and date filters, select all shown, icon edit and delete ([1136a85](https://github.com/mgallagher56/flump/commit/1136a8582c6a51be9acb1fc635b3eed998f5e75f))
+* **invoicing:** optional extra detail on work log entries ([59e688d](https://github.com/mgallagher56/flump/commit/59e688d2fe15e5db28a311289e8aeb87acfd4cf3))
+* **invoicing:** restore issued or void invoices to draft, add to Self Assessment when marked paid ([242a947](https://github.com/mgallagher56/flump/commit/242a9470b8f2e96279fdfc61fcdaa74576d36ff4))
+* landlord and invoicing section switches ([cede77b](https://github.com/mgallagher56/flump/commit/cede77ba81d1f769a4ec043dd2653c421614c3c6))
+* **mobile:** all four section switches in Settings, and Finish keeps them ([ee67bb3](https://github.com/mgallagher56/flump/commit/ee67bb39f73033d8189ba8ddf1b1b1cd921bd567))
+* **mobile:** phone setup, Home and page links follow the rollout flags ([a5f2a4d](https://github.com/mgallagher56/flump/commit/a5f2a4d03d2d4a142b6599718199bf048f1b03da))
+* **nav:** a chosen area not open yet shows as Coming soon on web and phone ([366e996](https://github.com/mgallagher56/flump/commit/366e996311b4537686c57e0d9f9b1203ce498917))
+* **nav:** rename the Savings and pension area to Savings and retirement ([2a63a20](https://github.com/mgallagher56/flump/commit/2a63a202d4476393b99383133b25d60cb6c16eff))
+* **web:** add admin-only Give this account Plus switch in Settings ([c040441](https://github.com/mgallagher56/flump/commit/c0404417fca3f1ca93636f0945e6ec55b9f0f3c2))
+* **web:** Flump Plus page, Stripe return page and billing action ([3b650e7](https://github.com/mgallagher56/flump/commit/3b650e75a105d86d7346bce59f4a5457872315df))
+* **web:** follow the rollout flags in menus, Settings, Home and closed pages ([62c4edc](https://github.com/mgallagher56/flump/commit/62c4edcbcbac9ca062a5245d8e76966efe792360))
+* **web:** intro building blocks: example picture, points and section switches ([4a0bbc0](https://github.com/mgallagher56/flump/commit/4a0bbc0beeb8834d591407bbe0e73a659342070c))
+* **web:** leave banks off the Plus page until bank connection opens ([831883a](https://github.com/mgallagher56/flump/commit/831883a65f1200b5e3f75502f035a73816337531))
+* **web:** onboarding and Home's prompts follow the rollout flags ([fcdac3e](https://github.com/mgallagher56/flump/commit/fcdac3ed02db2abafcc854aa730c2065529902e8))
+* **web:** open Self Assessment's estimate workings in a dialog ([5e4701b](https://github.com/mgallagher56/flump/commit/5e4701b39085773769ec950a68cfbc480cd85bce))
+* **web:** plan section in Settings with Manage subscription ([c107ff8](https://github.com/mgallagher56/flump/commit/c107ff8cd73f0e14ebe6f160bd564fc9b388d637))
+* **web:** Plus notes where a Plus feature or free limit is hit ([0c66c12](https://github.com/mgallagher56/flump/commit/0c66c124bbad24bdeeb41097e4874c3051be7a42))
+* **web:** section first-visit intro and How this page works components ([a67d218](https://github.com/mgallagher56/flump/commit/a67d2182685c609ebea8adba408c26b3a469e96f))
+* **web:** section intros and page help on each page ([bbb1399](https://github.com/mgallagher56/flump/commit/bbb13992e795a6de4756e2fd60e8848617ec2db2))
+* **web:** welcome tour before set-up at /app/welcome ([0256ada](https://github.com/mgallagher56/flump/commit/0256ada89484c046a703c81c009236470437704b))
+
+
+### Bug Fixes 🪲
+
+* **billing:** read the admin Plus switch state from GET /beta/admin/plus ([ac3e3d3](https://github.com/mgallagher56/flump/commit/ac3e3d3410da4331b2b91ea3ddfdacf54863ba17))
+* **ci:** pull Docker Hub images through mirror.gcr.io, gitleaks from ghcr.io ([dfc8089](https://github.com/mgallagher56/flump/commit/dfc8089784cd865680dcc78a87981d473acb3fcc))
+* **deps:** update non-major dependencies and Playwright together ([4349564](https://github.com/mgallagher56/flump/commit/43495643cda1437afe0c808b26fdcbee9bf5d553))
+* **home:** Short each month shows the shortfall with no minus, as Budget ([c27cce4](https://github.com/mgallagher56/flump/commit/c27cce48ef765fd58de11a8135a0ffc9d3b23376))
+* **home:** the short card keeps its sign for figure checks; real stand-in workings ([94f14bb](https://github.com/mgallagher56/flump/commit/94f14bb6bc28e07f6967e128a64986fc4514c0da))
+* **invoicing:** label the edit detail box, keep phone Save in reach, search the detail ([a46c2d9](https://github.com/mgallagher56/flump/commit/a46c2d984101ed66d7533851fc9ef04687b4d69d))
+* **invoicing:** Log work stops waiting once closed, waits for a running save ([4040e61](https://github.com/mgallagher56/flump/commit/4040e6194ee30640a99ed6ec98602e7437b55677))
+* **invoicing:** print preview review fixes, pence on invoices ([f010da0](https://github.com/mgallagher56/flump/commit/f010da014f9275ef489f6a59e7122584dc0e1265))
+* **invoicing:** work log dialogs bill only shown work, select all clears at the cap, delete asks first ([663280a](https://github.com/mgallagher56/flump/commit/663280a6d9df1ae05a6bc57f7fc45eb7834f0cd9))
+* **mobile:** one header band; colour theme switch moves to the menu ([28a4bf4](https://github.com/mgallagher56/flump/commit/28a4bf414674145e1999e7354c6c39745bcf642c))
+* **mobile:** Self Assessment switch words from the shared switch copy ([1090826](https://github.com/mgallagher56/flump/commit/1090826f6691d634d7037f076ddbf632abc7f4e8))
+* **mortgage:** offer the buy to let add only while the mortgage is on no property ([95449da](https://github.com/mgallagher56/flump/commit/95449dad923e79d7a090728e8f63de26b4d71496))
+* **onboarding:** review fixes for rollout flags in onboarding ([54c6df3](https://github.com/mgallagher56/flump/commit/54c6df333bcfff353327f0bf35aa1bd46f4721df))
+* **web,e2e:** tour dot uses chart.primary; seeded personas carry the intro carry-over ([1b436f4](https://github.com/mgallagher56/flump/commit/1b436f4395e1ca37ee4ae563e04e83bba11198df))
+* **web:** coming soon copy is private to its state component (knip) ([0de6cf6](https://github.com/mgallagher56/flump/commit/0de6cf63c62b63e1477f8cd0eadb009193b4d4bf))
+* **web:** hide the avatar menu, footer, Home and Imports links to closed areas ([7b15ad6](https://github.com/mgallagher56/flump/commit/7b15ad6594b07e77a31ac7725d74c15f8a942882))
+* **web:** keep the salary save's outcome apart from record saves ([21a7135](https://github.com/mgallagher56/flump/commit/21a7135f39978bcad1cf3640296fd6d7ffca4cca))
+* **web:** Plus review fixes: Stripe hosts, prompts after refusal, bfcache, claims ([831c675](https://github.com/mgallagher56/flump/commit/831c6756bb4f992f6d3471ea08f0baed9ad416f4))
+* **web:** Plus routes carry the shared CSS baseline re-set value ([c0a76f6](https://github.com/mgallagher56/flump/commit/c0a76f64aae2d5d1d73871f93890304080415b5f))
+* **web:** settings tab follows ?tab= during render, not in an effect ([72104ca](https://github.com/mgallagher56/flump/commit/72104ca45816ae5c20770548fd19f6c5d1cab8ed))
+* **web:** tour Skip saves switches off, landlord intro on first Mortgage visit ([fd8cffa](https://github.com/mgallagher56/flump/commit/fd8cffa6a21724c71c07da48714cbfbd4d6bcd8e))
+
+
+### Refactor 🔥
+
+* **web:** name the salary save outcome's callbacks in the tax page ([e85ab93](https://github.com/mgallagher56/flump/commit/e85ab93bb96a0a1b4b78da3b7e724129c20fbf3c))
+
+
+### Tests 🧪
+
+* **web:** contract fixture answers the rollout page's admin list ([1df31bf](https://github.com/mgallagher56/flump/commit/1df31bf79fd454a087e33c29549243e3143a2d47))
+* **web:** intro stories wait for the fade-in; Tax stories have seen the intro ([a2a5152](https://github.com/mgallagher56/flump/commit/a2a51525698e716004c92e01389e21eb2540c373))
+* **web:** profile fixture carries introsSeen as the backend sends it ([5ab9375](https://github.com/mgallagher56/flump/commit/5ab9375afa3386bdb3056b4def27f0792aa92657))
+* **web:** Self Assessment button count leaves out the one page help button ([978af25](https://github.com/mgallagher56/flump/commit/978af2591a113ceafd26f81cac36a230cded4eb8))
+* **web:** story screenshots for the workings button and dialog ([3c4d4b1](https://github.com/mgallagher56/flump/commit/3c4d4b14cc7ebc7f252898c42b322c37f9f42db7))
+
+
+### Miscellaneous 🙃
+
+* **web:** drop the unused REVIEW_STEP re-export (knip) ([42b130f](https://github.com/mgallagher56/flump/commit/42b130fe18e432c2c6c69e082201981b133311fa))
+
 ## [1.66.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.65.0...flump/web-v1.66.0) (2026-12-12)
 
 

@@ -1,5 +1,56 @@
 # Changelog
 
+## [1.56.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.55.0...flump/backend-v1.56.0) (2026-12-17)
+
+
+### Features ✨
+
+* **accounts:** finish the Accounts leftovers on Mortgage and Home ([938730a](https://github.com/mgallagher56/flump/commit/938730a9b641baec0d9e1099a92d65d1084b3824))
+* **api:** profile records which new-user intros were seen; shared intro copy ([009c894](https://github.com/mgallagher56/flump/commit/009c8944e14313e4cd95ea833f1c267baa0155cc))
+* **backend:** add Flump Plus Stripe billing, entitlements, paywalls and limits ([6334ee2](https://github.com/mgallagher56/flump/commit/6334ee24d300369a9670ed149d287868fbd67a68))
+* **backend:** end Plus on a lost chargeback ([9f889ae](https://github.com/mgallagher56/flump/commit/9f889ae3ee937d880a4c1d3684d9751a00936810))
+* **backend:** fold the bank, household and AI switches into rollout flags ([1fa963e](https://github.com/mgallagher56/flump/commit/1fa963ed1022be344e57abc16fa7ba9d3f05a607))
+* **backend:** turn on landlord and invoicing for profiles already using them ([b3fd710](https://github.com/mgallagher56/flump/commit/b3fd71048954eb3d22b5ca2e9678b0b33191c016))
+* **billing:** add admin-only manual Plus endpoint and audit migration ([addc71f](https://github.com/mgallagher56/flump/commit/addc71ff91c6e788260c8219d356292480f152ad))
+* **features:** owner's rollout page with each area's state and review record ([aaae176](https://github.com/mgallagher56/flump/commit/aaae176747430a918fe6b971fe1c93d74ca310d9))
+* **features:** public list of areas on for everyone, for the marketing build ([cb61efb](https://github.com/mgallagher56/flump/commit/cb61efb11149db33270e7880e27ef4b61a7d6843))
+* **imports:** bound account type changes and deletes by the months they carry ([3524936](https://github.com/mgallagher56/flump/commit/35249364ef5789269c9c3a25a294aa5df24b0542))
+* **invoicing:** restore issued or void invoices to draft, add to Self Assessment when marked paid ([242a947](https://github.com/mgallagher56/flump/commit/242a9470b8f2e96279fdfc61fcdaa74576d36ff4))
+
+
+### Bug Fixes 🪲
+
+* **backend:** address Flump Plus billing review findings ([c362399](https://github.com/mgallagher56/flump/commit/c36239947b30b49bd6e2a00628fb19a73f76d0b9))
+* **backend:** fail closed on any Railway host; review wording fixes ([09f6654](https://github.com/mgallagher56/flump/commit/09f6654389a41db9ad8d024a077c14638388eded))
+* **backend:** give the intros seen migration its own timestamp ([059baa0](https://github.com/mgallagher56/flump/commit/059baa09256e1f2fe7d79f7de1084ee13e149940))
+* **backend:** guard lifetime checkout grants against refunds and lost disputes ([58d50a7](https://github.com/mgallagher56/flump/commit/58d50a71364bab28cd589e906c5bd2b4ddd153aa))
+* **backend:** keep household ways out open and the bank capability answer safe ([7839839](https://github.com/mgallagher56/flump/commit/7839839afd1908aebc04e454e0b66ccc7dff104c))
+* **backend:** make Flump Plus DB specs and Semgrep pass on CI ([fd6df6d](https://github.com/mgallagher56/flump/commit/fd6df6dd50005e364ba4d3eb7541599936169aab))
+* **backend:** mark intros seen for sections already in use; retired-only lists read as defaults ([c34e3c6](https://github.com/mgallagher56/flump/commit/c34e3c615019a9b70063f69482551b33d5268722))
+* **backend:** no bank connections in production before the launch gate, allow-list included ([c137dd6](https://github.com/mgallagher56/flump/commit/c137dd68959fbfd47db724f6d589b01c947e8b8f))
+* **backend:** section switch migration takes its own timestamp ([5f1b4cf](https://github.com/mgallagher56/flump/commit/5f1b4cfc2363959ee62b9b4c4f7866f5375c0e7e))
+* **billing:** ignore an admin's manual Plus grant once they leave BETA_ADMIN_USER_IDS ([74ac41f](https://github.com/mgallagher56/flump/commit/74ac41f32f30b65264d13c3efe2b3b98da92f4f2))
+* **billing:** read the admin Plus switch state from GET /beta/admin/plus ([ac3e3d3](https://github.com/mgallagher56/flump/commit/ac3e3d3410da4331b2b91ea3ddfdacf54863ba17))
+* **ci:** pull Docker Hub images through mirror.gcr.io, gitleaks from ghcr.io ([dfc8089](https://github.com/mgallagher56/flump/commit/dfc8089784cd865680dcc78a87981d473acb3fcc))
+* **deps:** update non-major dependencies and Playwright together ([4349564](https://github.com/mgallagher56/flump/commit/43495643cda1437afe0c808b26fdcbee9bf5d553))
+* **imports:** check the account caps before staging tries any row ([7072a47](https://github.com/mgallagher56/flump/commit/7072a47b5c59d2a8e4091213a1a0076aa2f78ed6))
+* **invoicing:** an invoice restored to draft and issued again counts once toward the monthly limit ([9490474](https://github.com/mgallagher56/flump/commit/94904746cb1dda6e779edbe7397690c1aa913c16))
+* **invoicing:** restore keeps VAT rate in step, tolerates an entry already back on it; more tests ([7119237](https://github.com/mgallagher56/flump/commit/7119237055ca39ebfd84cfcfa55fcd73f57de12a))
+* **invoicing:** restoring to draft takes an invoice out of the monthly count ([7059346](https://github.com/mgallagher56/flump/commit/705934625071cbbb7bf1137e1000fd56524d48fa))
+
+
+### Documentation 📙
+
+* name the known stale DPIA references; fix a test comment ([4274b5e](https://github.com/mgallagher56/flump/commit/4274b5e110c16d7a34c4860a11f3df782f78cbac))
+
+
+### Tests 🧪
+
+* **authz:** restore to draft route in the authz matrix, B cannot restore A's invoice ([5545eff](https://github.com/mgallagher56/flump/commit/5545eff362d160be6cf29f80b53384f04e9f2683))
+* **backend:** harden billing cleanup and rate-limit tests and triage ledger ([3ee50b5](https://github.com/mgallagher56/flump/commit/3ee50b5f64907c9e2b4c329df4343d04a4eb3ee3))
+* **backend:** pin audit change-set migration lists; fix admin Plus authz test ([7d324de](https://github.com/mgallagher56/flump/commit/7d324deacfff022f070a9825a9eaeb017446ef8e))
+* **backend:** pin the per-IP override to the Stripe webhook; kill webhook survivors; document Stripe set-up ([dfa5ae7](https://github.com/mgallagher56/flump/commit/dfa5ae729370705640ee103fd6249b1922f4a53b))
+
 ## [1.55.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.54.0...flump/backend-v1.55.0) (2026-12-12)
 
 
