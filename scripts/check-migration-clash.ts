@@ -66,7 +66,10 @@ async function addedMigrationPaths(number: number): Promise<Array<string>> {
 
 function ownNumber(): number {
   if (process.argv[2] === "--pr") {
-    return Number(process.argv[3]);
+    const number = Number(process.argv[3]);
+    if (Number.isInteger(number) && number > 0) {
+      return number;
+    }
   }
   if (process.argv[2] === "--event" && process.argv[3]) {
     const event: unknown = JSON.parse(readFileSync(process.argv[3], "utf8"));
@@ -86,7 +89,15 @@ if (ownPaths.length === 0) {
   console.log("This PR adds no migration, so nothing can clash.");
   process.exit(0);
 }
-const openNumbers = (await apiList("pulls?state=open&per_page=100"))
+const openPrs: Array<Item> = [];
+for (let page = 1; ; page++) {
+  const batch = await apiList(`pulls?state=open&per_page=100&page=${page}`);
+  openPrs.push(...batch);
+  if (batch.length < 100) {
+    break;
+  }
+}
+const openNumbers = openPrs
   .map((pr) => pr.number)
   .filter((n): n is number => typeof n === "number" && n !== own);
 const others = await Promise.all(
