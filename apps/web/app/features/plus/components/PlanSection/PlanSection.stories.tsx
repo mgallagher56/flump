@@ -43,3 +43,42 @@ export const Lifetime: Story = {
 };
 
 export const PortalError: Story = { args: { manageOutcome: "failed" } };
+
+export const AdminSwitchOff: Story = {
+  args: {
+    entitlements: { plus: false, until: null, source: null },
+    adminPlus: { checked: false, pending: false, failed: false, onToggle: fn() },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByRole("switch", { name: "Give this account Plus" });
+    await expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await expect(args.adminPlus?.onToggle).toHaveBeenCalledWith(true);
+  },
+};
+
+export const AdminSwitchOffDark: Story = { ...AdminSwitchOff, globals: { theme: "dark" } };
+
+export const AdminSwitchOn: Story = {
+  args: {
+    entitlements: { plus: true, until: null, source: "manual" },
+    adminPlus: { checked: true, pending: false, failed: false, onToggle: fn() },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByRole("switch", { name: "Give this account Plus" });
+    await expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
+    await expect(args.adminPlus?.onToggle).toHaveBeenCalledWith(false);
+  },
+};
+
+export const AdminSwitchOnDark: Story = { ...AdminSwitchOn, globals: { theme: "dark" } };
+
+export const AdminSwitchError: Story = {
+  args: {
+    entitlements: { plus: false, until: null, source: null },
+    adminPlus: { checked: false, pending: false, failed: true, onToggle: fn() },
+  },
+};

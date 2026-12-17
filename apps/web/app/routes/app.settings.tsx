@@ -17,6 +17,8 @@ import { data, useLoaderData } from "react-router";
 import { apiConfig } from "~/config.server";
 import { isHouseholdIntent } from "~/features/household/household";
 import { householdAction, loadHouseholdSettings } from "~/features/household/household.server";
+import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
+import { adminPlusAction } from "~/features/plus/adminPlus.server";
 import { readEntitlements } from "~/features/plus/plus.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { deleteAccountAction } from "~/features/settings/account.server";
@@ -125,6 +127,13 @@ export const action = async (args: ActionFunctionArgs) => {
       throwRouteError(new BackendError("unauthorised", "/household"));
     }
     return householdAction(args.request, accessToken, intent, formData);
+  }
+  if (intent === ADMIN_PLUS_INTENT) {
+    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/beta/admin/plus"));
+    }
+    return adminPlusAction(accessToken, formData);
   }
   return data({ outcome: "failed" as const }, { status: 400 });
 };

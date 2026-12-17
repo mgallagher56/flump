@@ -3,7 +3,9 @@ import { KeyRound, Mail, UserPlus } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { Link } from "react-router";
+import { Link, useFetcher } from "react-router";
+import { ADMIN_PLUS_INTENT } from "~/features/plus/adminPlus";
+import type { AdminPlusActionData } from "~/features/plus/adminPlus";
 import { PlanSection } from "~/features/plus/components/PlanSection/PlanSection";
 import { useBillingSession } from "~/features/plus/useBillingSession";
 import {
@@ -128,7 +130,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, 
         </Card>
       </PageSection>
 
-      {plan === undefined ? null : <PlanSettings plan={plan} />}
+      {plan === undefined ? null : <PlanSettings isBetaAdmin={isBetaAdmin} plan={plan} />}
 
       {isBetaAdmin ? (
         <PageSection
@@ -156,10 +158,35 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, 
 };
 
 /** The plan section, wired to the billing action that opens Stripe's customer portal. */
-const PlanSettings: FC<{ plan: EntitlementsResponse | null }> = ({ plan }) => {
+const PlanSettings: FC<{ plan: EntitlementsResponse | null; isBetaAdmin: boolean }> = ({
+  plan,
+  isBetaAdmin,
+}) => {
   const billing = useBillingSession();
+  const adminPlusFetcher = useFetcher<AdminPlusActionData>();
+  const pendingEnabled = adminPlusFetcher.formData?.get("enabled");
+  const adminChecked =
+    typeof pendingEnabled === "string" ? pendingEnabled === "true" : plan?.source === "manual";
   return (
     <PlanSection
+      adminPlus={
+        isBetaAdmin
+          ? {
+              checked: adminChecked,
+              pending: adminPlusFetcher.state !== "idle",
+              failed:
+                adminPlusFetcher.state === "idle" &&
+                adminPlusFetcher.data !== undefined &&
+                !adminPlusFetcher.data.ok,
+              onToggle: (enabled) => {
+                void adminPlusFetcher.submit(
+                  { intent: ADMIN_PLUS_INTENT, enabled: String(enabled) },
+                  { method: "post" },
+                );
+              },
+            }
+          : undefined
+      }
       entitlements={plan}
       manageOutcome={billing.outcome}
       managing={billing.pending}
