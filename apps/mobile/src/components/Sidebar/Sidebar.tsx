@@ -1,14 +1,8 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import {
-  AccessibilityInfo,
-  BackHandler,
-  findNodeHandle,
-  ScrollView,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { AccessibilityInfo, BackHandler, findNodeHandle, ScrollView, View } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import { SIGN_OUT } from "../../copy/auth";
 import { APP_NAME } from "../../copy/brand";
@@ -34,6 +28,7 @@ import {
   createMenuAreaPadding,
   createStyles,
   ROW_STAMP_SIZE,
+  shouldPinFooter,
   sidebarColumnWidth,
 } from "./Sidebar.styles";
 
@@ -179,10 +174,12 @@ function Row({
  * current page starts open, and opens again when the current page moves into it. The current row
  * is announced as selected and drawn in the primary subtle fill and primary ink; closed, the group
  * holding it is drawn and announced so in its place. A tap on the current row does nothing on its
- * own page and goes back to it from a page under it. The list scrolls
- * at large text. The menu opens beside the sidebar over a scrim, at once with no animation, with a
- * screen reader's focus on its title; it closes with Close, a tap on the scrim, Android's back
- * button or the iOS escape gesture, and focus then goes back to Add.
+ * own page and goes back to it from a page under it. The footer stays pinned below the scrollable
+ * rows so Sign out stays in view when groups open; if the footer would take more than 70% of the
+ * sidebar column height (for example at large text), it drops to the end of the scroll list so the
+ * whole sidebar scrolls together. The menu opens beside the sidebar over a scrim, at once with no
+ * animation, with a screen reader's focus on its title; it closes with Close, a tap on the scrim,
+ * Android's back button or the iOS escape gesture, and focus then goes back to Add.
  */
 export function Sidebar({
   shown,
@@ -282,6 +279,18 @@ export function Sidebar({
     return { current, here: current && currentAtRoot };
   };
 
+  const [columnHeight, setColumnHeight] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
+  const onColumnLayout = useCallback((event: LayoutChangeEvent) => {
+    const next = Math.round(event.nativeEvent.layout.height);
+    setColumnHeight((prev) => (prev === next ? prev : next));
+  }, []);
+  const onFooterLayout = useCallback((event: LayoutChangeEvent) => {
+    const next = Math.round(event.nativeEvent.layout.height);
+    setFooterHeight((prev) => (prev === next ? prev : next));
+  }, []);
+  const pinFooter = shouldPinFooter(columnHeight, footerHeight);
+
   const pageRow = (
     page: Pick<MorePage, "key" | "label" | "icon" | "comingSoon">,
     inGroup: boolean,
@@ -298,6 +307,42 @@ export function Sidebar({
     />
   );
 
+  const footer = (
+    <View
+      style={pinFooter ? [styles.footer, styles.footerPinned] : styles.footer}
+      onLayout={onFooterLayout}
+      testID="sidebar-footer"
+    >
+      {footerPages.map((page) => pageRow(page, false))}
+      {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
+      <View style={styles.theme}>
+        <ThemeSwitch testID="sidebar-theme" />
+      </View>
+      <Row
+        label={trimmedName || SETTINGS.profile}
+        // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
+        accessibilityLabel={trimmedName ? `${SETTINGS.profile}, ${trimmedName}` : undefined}
+        icon="user-round"
+        {...place("profile")}
+        testID="sidebar-row-profile"
+        onPress={() => onOpen("profile")}
+      />
+      <Row
+        label={SEND_FEEDBACK}
+        icon="inbox"
+        testID="sidebar-send-feedback"
+        onPress={onSendFeedback}
+      />
+      <Row
+        label={SIGN_OUT}
+        icon="log-out"
+        accessibilityRole="button"
+        testID="sidebar-sign-out"
+        onPress={onSignOut}
+      />
+    </View>
+  );
+
   return (
     <View style={styles.frame}>
       <View
@@ -309,8 +354,18 @@ export function Sidebar({
       >
         {shown ? (
           <SafeAreaView edges={["top", "bottom", "left"]} style={styles.sidebar} testID="sidebar">
-            <View style={[styles.column, columnWidth]} testID="sidebar-column">
-              <ScrollView contentContainerStyle={styles.list} testID="sidebar-list">
+            <View
+              style={[styles.column, columnWidth]}
+              onLayout={onColumnLayout}
+              testID="sidebar-column"
+            >
+              <ScrollView
+                style={styles.scroll}
+                contentContainerStyle={
+                  pinFooter ? styles.list : [styles.list, styles.listWithFooter]
+                }
+                testID="sidebar-list"
+              >
                 <View style={styles.brand}>
                   <FlumpLogo size="sm" />
                   <Text textStyle="heading.sm">{APP_NAME}</Text>
@@ -385,39 +440,14 @@ export function Sidebar({
                     </View>
                   );
                 })}
-                <View style={styles.spacer} />
-                <View style={styles.footer}>
-                  {footerPages.map((page) => pageRow(page, false))}
-                  {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
-                  <View style={styles.theme}>
-                    <ThemeSwitch testID="sidebar-theme" />
-                  </View>
-                  <Row
-                    label={trimmedName || SETTINGS.profile}
-                    // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
-                    accessibilityLabel={
-                      trimmedName ? `${SETTINGS.profile}, ${trimmedName}` : undefined
-                    }
-                    icon="user-round"
-                    {...place("profile")}
-                    testID="sidebar-row-profile"
-                    onPress={() => onOpen("profile")}
-                  />
-                  <Row
-                    label={SEND_FEEDBACK}
-                    icon="inbox"
-                    testID="sidebar-send-feedback"
-                    onPress={onSendFeedback}
-                  />
-                  <Row
-                    label={SIGN_OUT}
-                    icon="log-out"
-                    accessibilityRole="button"
-                    testID="sidebar-sign-out"
-                    onPress={onSignOut}
-                  />
-                </View>
+                {pinFooter ? null : (
+                  <>
+                    <View style={styles.spacer} />
+                    {footer}
+                  </>
+                )}
               </ScrollView>
+              {pinFooter ? footer : null}
             </View>
           </SafeAreaView>
         ) : null}

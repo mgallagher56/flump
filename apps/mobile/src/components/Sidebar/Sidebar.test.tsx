@@ -1,5 +1,5 @@
 import { light, spacing } from "@flump/tokens/native";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { BackHandler, Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { isStyle, viewStyle } from "../../testing/styles";
@@ -8,6 +8,7 @@ import { Text } from "../Text/Text";
 import { Sidebar } from "./Sidebar";
 import type { SidebarProps } from "./Sidebar";
 import { sidebarStates } from "./Sidebar.states";
+import { shouldPinFooter } from "./Sidebar.styles";
 
 async function sidebar(props: SidebarProps) {
   const handlers = {
@@ -40,6 +41,11 @@ function columnWidth() {
 
 /** The sidebar and pages together, found even while hidden from screen readers. */
 const frame = () => screen.getByTestId("sidebar-frame", { includeHiddenElements: true });
+
+/** A React Native `onLayout` event with the given height at the default sidebar width. */
+const layoutEvent = (height: number) => ({
+  nativeEvent: { layout: { x: 0, y: 0, width: 264, height } },
+});
 
 describe("Sidebar", () => {
   beforeEach(() => jest.useRealTimers());
@@ -350,4 +356,58 @@ describe("Sidebar", () => {
     expect(screen.queryByTestId("sidebar-row-budget-badge")).toBeNull();
     expect(screen.queryByTestId("sidebar-row-takeHome-badge")).toBeNull();
   });
+
+  it("pins the footer below the scroll list by default, keeping its top hairline border", async () => {
+    await sidebar(sidebarStates.everyPage);
+    const list = screen.getByTestId("sidebar-list");
+    const column = screen.getByTestId("sidebar-column");
+    expect(within(list).queryByTestId("sidebar-sign-out")).toBeNull();
+    expect(within(list).queryByTestId("sidebar-footer")).toBeNull();
+    expect(within(column).getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-footer")).toHaveStyle({
+      borderTopWidth: StyleSheet.hairlineWidth,
+    });
+  });
+
+  it("moves the footer into the scroll list when it would take more than 70% of the column height, and pins it back when room returns", async () => {
+    await sidebar(sidebarStates.everyPage);
+
+    // Exactly 70% (700 of 1000): stays pinned below the scroll list.
+    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(1000));
+    await fireEvent(screen.getByTestId("sidebar-footer"), "layout", layoutEvent(700));
+    expect(within(screen.getByTestId("sidebar-list")).queryByTestId("sidebar-sign-out")).toBeNull();
+    expect(screen.getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+
+    // Over 70% (561 of 800): drops to the end of the scroll list.
+    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(800));
+    await fireEvent(screen.getByTestId("sidebar-footer"), "layout", layoutEvent(561));
+    expect(
+      within(screen.getByTestId("sidebar-list")).getByTestId("sidebar-sign-out"),
+    ).toBeOnTheScreen();
+
+    // Re-measuring the same height inside the list stays stable (no layout loop).
+    await fireEvent(screen.getByTestId("sidebar-footer"), "layout", layoutEvent(561));
+    expect(
+      within(screen.getByTestId("sidebar-list")).getByTestId("sidebar-sign-out"),
+    ).toBeOnTheScreen();
+
+    // More vertical room (561 of 1000): pins back below the scroll list.
+    await fireEvent(screen.getByTestId("sidebar-column"), "layout", layoutEvent(1000));
+    expect(within(screen.getByTestId("sidebar-list")).queryByTestId("sidebar-sign-out")).toBeNull();
+    expect(screen.getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [0, 0, true],
+    [1000, 0, true],
+    [0, 500, true],
+    [1000, 699, true],
+    [1000, 700, true],
+    [1000, 701, false],
+  ])(
+    "shouldPinFooter(%i, %i) is %s",
+    (columnHeight: number, footerHeight: number, expected: boolean) => {
+      expect(shouldPinFooter(columnHeight, footerHeight)).toBe(expected);
+    },
+  );
 });
