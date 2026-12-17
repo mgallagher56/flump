@@ -245,6 +245,17 @@ export const FLOWS: Array<Flow> = [
         return;
       }
       await optIn.click();
+      // Turning the section on for the first time shows its intro once (features/intro), as it
+      // would for anyone new to Self Assessment; closing it is part of the set-up too. A user left
+      // over from an earlier run may have seen it already, so it is closed only when it shows.
+      const intro = page.getByTestId("section-intro-close");
+      const shown = await intro.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false,
+      );
+      if (shown) {
+        await intro.click();
+      }
       await expect(page.getByRole("combobox", { name: "Tax year" })).toBeVisible();
     },
     async run(actor) {
