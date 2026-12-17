@@ -6,7 +6,7 @@ import homeLight from "./home-light.webp";
 
 /** What the capture shows, for a screen reader: the figures are an example household's. */
 export const APP_PHONE_ALT =
-  "The Flump app's Home screen on an Android phone, with example figures: net worth £40,000, up £811 since November, £307 left over each month and £6,000 owed.";
+  "The Flump app's Home screen on an Android phone, with example figures: net worth £40,000 including the home estimate, up £811 since November, £307 left over each month and £6,000 owed.";
 
 export const APP_PHONE_CAPTION = "Shown with example figures.";
 
