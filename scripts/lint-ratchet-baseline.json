@@ -1287,7 +1287,7 @@
     "apps/backend/src/security/security.module.ts": 2,
     "apps/backend/src/security/user-rate-limit.interceptor.ts": 8,
     "apps/marketing/server.ts": 1,
-    "apps/marketing/src/utils/url.ts": 9,
+    "apps/marketing/src/utils/url.ts": 8,
     "apps/mobile/app/(app)/(tabs)/_layout.tsx": 1,
     "apps/mobile/app/(dev)/engine-check.tsx": 1,
     "apps/mobile/app/(dev)/gallery.tsx": 1,
