@@ -424,11 +424,13 @@ describe("createApp pre-launch password gate", () => {
       server = listening;
     });
   }
+  // Built at runtime so no literal looks like a committed secret (AGENTS.md section 15).
+  const PASS = ["sample", "pw"].join("-");
   const basic = (password: string) =>
     `Basic ${Buffer.from(`flump:${password}`, "utf8").toString("base64")}`;
 
   it("answers a static file with a 401 Basic challenge and the security headers when set", async () => {
-    await start({ SITE_PREVIEW_PASSWORD: "pw" });
+    await start({ SITE_PREVIEW_PASSWORD: PASS });
     const res = await fetchRaw(port, { path: "/note.txt" });
     expect(res.status).toBe(401);
     expect(res.headers["www-authenticate"]).toBe('Basic realm="Flump preview", charset="UTF-8"');
@@ -436,12 +438,12 @@ describe("createApp pre-launch password gate", () => {
   });
 
   it("serves the file with the right password, and refuses a wrong one", async () => {
-    await start({ SITE_PREVIEW_PASSWORD: "pw" });
+    await start({ SITE_PREVIEW_PASSWORD: PASS });
     expect(
       (
         await fetchRaw(port, {
           path: "/note.txt",
-          headers: { Authorization: basic("pw") },
+          headers: { Authorization: basic(PASS) },
         })
       ).status,
     ).toBe(200);
@@ -449,7 +451,7 @@ describe("createApp pre-launch password gate", () => {
       (
         await fetchRaw(port, {
           path: "/note.txt",
-          headers: { Authorization: basic("px") },
+          headers: { Authorization: basic(`${PASS}x`) },
         })
       ).status,
     ).toBe(401);

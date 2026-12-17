@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 
 /**
  * The pre-launch password gate (owner, 17 December 2026: the site must not be public before
@@ -20,10 +20,22 @@ export const DEFAULT_PREVIEW_USER = "flump";
 /** Paths Railway's health check reaches without a password. */
 const OPEN_PATHS = new Set(["/healthz"]);
 
-const digest = (value: string): Buffer => createHash("sha256").update(value, "utf8").digest();
-
-/** Equal-time comparison: hashing first gives both sides the same length. */
-const sameText = (a: string, b: string): boolean => timingSafeEqual(digest(a), digest(b));
+/**
+ * Equal-time comparison. Both sides are padded to the same length (timingSafeEqual needs that) and
+ * the lengths are compared after, so the time depends only on the longer input, never on where
+ * the first difference is. No hashing: this compares, it never stores a password.
+ */
+function sameText(given: string, expected: string): boolean {
+  const a = Buffer.from(given, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  const length = Math.max(a.length, b.length, 1);
+  const paddedA = Buffer.alloc(length);
+  const paddedB = Buffer.alloc(length);
+  a.copy(paddedA);
+  b.copy(paddedB);
+  const contentSame = timingSafeEqual(paddedA, paddedB);
+  return contentSame && a.length === b.length;
+}
 
 function credentialsFrom(header: string | undefined): { user: string; password: string } | null {
   const match = /^Basic\s+([A-Za-z0-9+/=]+)\s*$/i.exec(header ?? "");
