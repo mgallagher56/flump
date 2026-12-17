@@ -472,10 +472,14 @@ export class InvoicingService {
         invoice.vatRatePct === null ? null : Number(invoice.vatRatePct),
       );
 
-      await this.planService.assertWithinLimit(userId, "invoices_per_month", { manager: em });
+      // An invoice counts toward the monthly limit once, at its first issue: one restored to draft
+      // keeps that issue time, so issuing it again uses no new place and is not refused at the limit.
+      if (!invoice.issuedAt) {
+        await this.planService.assertWithinLimit(userId, "invoices_per_month", { manager: em });
+        invoice.issuedAt = new Date();
+      }
 
       invoice.status = "issued";
-      invoice.issuedAt = new Date();
       invoice.subtotal = totals.subtotal;
       invoice.vatRatePct = totals.vatRatePct;
       invoice.vatAmount = totals.vatAmount;
