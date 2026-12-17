@@ -6,18 +6,19 @@ import homeLight from "./home-light.webp";
 
 /** What the capture shows, for a screen reader: the figures are an example household's. */
 export const APP_PHONE_ALT =
-  "The Flump app's Home screen on an Android phone, with example figures: net worth £231,400, up £2,575 since November, £135 left over each month and £9,600 owed.";
+  "The Flump app's Home screen on an Android phone, with example figures: net worth £40,000, up £811 since November, £307 left over each month and £6,000 owed.";
 
 export const APP_PHONE_CAPTION = "Shown with example figures.";
 
 /**
  * The real Flump app in a phone (owner, 11 Dec 2026: "higher fidelity for what the app really
  * looks like"): Home captured on a Pixel 8 from the app as built, light and dark, showing the
- * example home-owning household of the app's e2e fixtures (apps/e2e/support/personas.ts), with a
+ * site's own sample homeowner (SAMPLE_HOUSEHOLDS.homeowner, served by the phone fixture server's
+ * "sample-homeowner" scenario, so the phone shows the figures the site's samples show), with a
  * caption that says the figures are an example. The page's theme picks the capture; the other is
  * not drawn, so it is not read out. Both load at low priority rather than lazily, so the screen is
  * never blank in a capture of the page (no inline style for a background: D13, the CSP). Retake
- * both when Home's look changes.
+ * both when Home's look or the sample household changes (last taken 17 Dec 2026).
  */
 export const AppPhone: FC<{ className?: string }> = ({ className }) => (
   <figure className={className ? `${figure} ${className}` : figure} data-app-phone="">
