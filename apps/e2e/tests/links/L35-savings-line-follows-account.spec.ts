@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
+import { waitForHydration } from "../../support/page";
 import { applyPersona } from "../../support/personas";
 import { accountNamed, api, entryNamed, kpiCard } from "./budget-links.helpers";
 
@@ -20,6 +21,7 @@ test("L35 a linked savings line follows the account's monthly saving", async ({ 
   try {
     // The typed £100 row matches the account's £100, so the page offers the link. One tap links it.
     await page.goto("/app/budget");
+    await waitForHydration(page);
     const note = page.getByRole("note", { name: "About Cash ISA" });
     await expect(note).toContainText("£100 a month on Cash ISA");
     await note.getByRole("button", { name: "Link to Cash ISA" }).click();

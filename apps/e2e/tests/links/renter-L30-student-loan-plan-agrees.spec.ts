@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
+import { waitForHydration } from "../../support/page";
 import { applyPersona, RENTER } from "../../support/personas";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
@@ -71,6 +72,7 @@ test("L30 the student loan plan agrees on the account and the profile, and take-
 
     // Take-home uses the plan: a student loan deduction on the page.
     await page.goto("/app/take-home");
+    await waitForHydration(page);
     await expect(page.getByTestId("hero-figure")).toContainText(/£[\d,]+/);
     await expect(page.getByText("Pension and student loan", { exact: true })).toBeVisible();
 

@@ -5,6 +5,7 @@ import { AUTH_STATE } from "../../support/auth";
 import { backendCall } from "../../support/backend";
 import { linkSpecHeaders } from "../../support/client-address";
 import { accountsPageRow, accountsRowOnPage, listAccounts, pageApi } from "../../support/links-api";
+import { waitForHydration } from "../../support/page";
 import { applyPersona, existingUserSwitches, RENTER } from "../../support/personas";
 
 // Its own client address, so the per-address ceiling counts this file alone (client-address.ts).
@@ -110,6 +111,7 @@ test("L10 L08 L19 L20 L18 mortgages added on Accounts are what the Mortgage page
   expect(rental?.balance).toBe(235_000);
   expect(btl?.linkedAccountId).toBe(rental?.id);
   await page.goto("/app/mortgage");
+  await waitForHydration(page);
   const saved = page.locator("#mortgage-saved");
   await expect(saved).not.toContainText("£150,000");
   await page.getByRole("tab", { name: "Buy to let" }).click();
