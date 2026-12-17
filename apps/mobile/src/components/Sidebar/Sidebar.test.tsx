@@ -8,7 +8,7 @@ import { Text } from "../Text/Text";
 import { Sidebar } from "./Sidebar";
 import type { SidebarProps } from "./Sidebar";
 import { sidebarStates } from "./Sidebar.states";
-import { hasMoreBelow, shouldPinFooter } from "./Sidebar.styles";
+import { hasMoreBelow, listFadeHeight, listFadeSolidFrom, shouldPinFooter } from "./Sidebar.styles";
 
 async function sidebar(props: SidebarProps) {
   const handlers = {
@@ -497,7 +497,7 @@ describe("Sidebar", () => {
     expect(fade()).toHaveStyle({
       position: "absolute",
       bottom: 0,
-      height: spacing["8"],
+      height: spacing["12"],
     });
 
     // Scrolled to the end: the last row shows whole, unfaded.
@@ -528,4 +528,9 @@ describe("Sidebar", () => {
       expect(hasMoreBelow(viewport, content, offset)).toBe(expected);
     },
   );
+
+  it("fades over 48 points, solid over the last 16, so a row cut at the edge never shows as a strip", () => {
+    expect(listFadeHeight(spacing)).toBe(48);
+    expect(listFadeSolidFrom(spacing) * listFadeHeight(spacing)).toBeCloseTo(32);
+  });
 });

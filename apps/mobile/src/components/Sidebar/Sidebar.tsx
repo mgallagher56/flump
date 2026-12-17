@@ -30,6 +30,7 @@ import {
   createStyles,
   ROW_STAMP_SIZE,
   hasMoreBelow,
+  listFadeSolidFrom,
   shouldPinFooter,
   sidebarColumnWidth,
 } from "./Sidebar.styles";
@@ -105,7 +106,15 @@ function focus(view: ComponentRef<typeof View> | null) {
  * reads as the list going on, not as a stray strip over the pinned rows' hairline (as the tab
  * bar's edge fades). Decoration only: it takes no touches and is hidden from screen readers.
  */
-function ListEndFade({ color, style }: { color: string; style: object }) {
+function ListEndFade({
+  color,
+  solidFrom,
+  style,
+}: {
+  color: string;
+  solidFrom: number;
+  style: object;
+}) {
   const id = `sidebar-fade-${useId().replaceAll(/[^A-Za-z0-9_-]/g, "")}`;
   return (
     <View
@@ -119,6 +128,7 @@ function ListEndFade({ color, style }: { color: string; style: object }) {
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={color} stopOpacity="0" />
+            <Stop offset={solidFrom} stopColor={color} stopOpacity="1" />
             <Stop offset="1" stopColor={color} stopOpacity="1" />
           </LinearGradient>
         </Defs>
@@ -210,8 +220,8 @@ function Row({
  * stays in view when groups open (the page rows and the theme switch scroll at the end of the
  * list); if that pinned block would take more than 40% of the sidebar column height (for example
  * at large text), it drops to the end of the scroll list, after the page rows and theme switch, so
- * the whole sidebar scrolls together. While pinned, the list's foot fades over its last 32 points
- * while more of it is below (`ListEndFade`). The menu opens beside the sidebar over a scrim, at
+ * the whole sidebar scrolls together. While pinned, the list's foot fades over its last 48 points (the
+ * last 16 solid) while more of it is below (`ListEndFade`). The menu opens beside the sidebar over a scrim, at
  * once with no animation, with a screen reader's focus on its title; it closes with Close, a tap on the
  * scrim, Android's back button or the iOS escape gesture, and focus then goes back to Add.
  */
@@ -514,7 +524,11 @@ export function Sidebar({
                   </View>
                 </ScrollView>
                 {pinAccount && moreBelow ? (
-                  <ListEndFade color={theme.colors["surface.card"]} style={styles.listFade} />
+                  <ListEndFade
+                    color={theme.colors["surface.card"]}
+                    solidFrom={listFadeSolidFrom(theme.spacing)}
+                    style={styles.listFade}
+                  />
                 ) : null}
               </View>
               {pinAccount ? (
