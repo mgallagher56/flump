@@ -56,10 +56,16 @@ export const mainContent = cva({
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
         containIntrinsicSize: "auto 1176px",
       },
-      "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 992px" },
-      "@media (min-width: 64rem) and (max-width: 79.99rem)": { containIntrinsicSize: "auto 975px" },
-      "@media (min-width: 80rem) and (max-width: 95.99rem)": { containIntrinsicSize: "auto 996px" },
-      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1047px" },
+      "@media (min-width: 60rem) and (max-width: 63.99rem)": {
+        containIntrinsicSize: "auto 1021px",
+      },
+      "@media (min-width: 64rem) and (max-width: 79.99rem)": {
+        containIntrinsicSize: "auto 1003px",
+      },
+      "@media (min-width: 80rem) and (max-width: 95.99rem)": {
+        containIntrinsicSize: "auto 1025px",
+      },
+      "@media (min-width: 96rem)": { containIntrinsicSize: "auto 1076px" },
     },
     // The mobile app (9 Dec 2026; the real app in a phone, 11 Dec 2026): stacked below 48rem, the
     // phone beside the words from there. Content height (less the band's padding), measured on the

@@ -33,7 +33,7 @@ const assertFinished: Story["play"] = async ({ canvasElement }) => {
   await expect(
     canvas.getByRole("heading", { level: 1, name: "All your money. One clear picture." }),
   ).toBeVisible();
-  await expect(canvas.getByRole("link", { name: "Interactive preview" })).toBeVisible();
+  await expect(canvas.getByRole("link", { name: "Try your ballpark figures" })).toBeVisible();
   await expect(canvas.getByRole("figure", { name: "Monthly picture Example" })).toBeVisible();
   await expect(canvas.getByRole("heading", { level: 3, name: "Accounts" })).toBeVisible();
 };
