@@ -9,7 +9,7 @@
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks. The net worth choices state
  * what each one does and never suggest which is better (advice policy R1).
  */
-import { SECTION_SWITCH_COPY } from "@flump/api-contract";
+import type { SectionSwitchKey } from "@flump/api-contract";
 import { ordinalDay } from "@flump/format";
 import type { ThemePreference } from "../device/themePreference";
 import { deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device";
@@ -50,9 +50,16 @@ export const SAVE = {
   saved: "Saved",
   /** Web's `PROFILE_SAVE_FAILED` (also the net worth and check-in day errors). */
   failed: "We could not save that change. Nothing has changed. Try again.",
-  /** Web's Self Assessment error. */
-  selfAssessmentFailed:
-    "We could not change the Self Assessment section. Nothing has changed. Try again.",
+  /** Web's Sections you use errors, one per switch, each naming the switch. */
+  sectionFailed: {
+    tax: "We could not change the Self Assessment section. Nothing has changed. Try again.",
+    mortgage:
+      "We could not change the Property and mortgage section. Nothing has changed. Try again.",
+    landlord:
+      "We could not change the Landlord and buy to let section. Nothing has changed. Try again.",
+    invoicing:
+      "We could not change the Self-employed and business invoicing section. Nothing has changed. Try again.",
+  } satisfies Record<SectionSwitchKey, string>,
   /** Web's `CONFLICT_MESSAGE`: refused with 412, the saved profile read again. */
   conflict:
     "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
@@ -75,13 +82,11 @@ export const PROFILE = {
   checkInDay: "Check-in day",
   checkInDayHint: "In months with fewer days, the check-in falls on the last day of the month.",
   /**
-   * Web's "Sections you use" section and its Self Assessment switch, whose words are the shared
-   * switch copy web's switches show (SECTION_SWITCH_COPY).
+   * Web's "Sections you use" section. Its four switches show the shared switch copy
+   * (SECTION_SWITCH_COPY) through `SectionSwitchList`, as web's do.
    */
   sectionsTitle: "Sections you use",
   sectionsDescription: "Turn on extra sections for your menu and dashboard.",
-  selfAssessment: SECTION_SWITCH_COPY.tax.label,
-  selfAssessmentHint: SECTION_SWITCH_COPY.tax.description,
   /**
    * The rest of web's Profile tab that the app does not edit yet. Shown whatever the build's
    * configuration, so the page says it even when the link can only say "Open the Flump website".

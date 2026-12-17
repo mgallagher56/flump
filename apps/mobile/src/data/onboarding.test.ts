@@ -5,7 +5,7 @@ import {
   INITIAL_VALUES,
 } from "@flump/finance-engine/onboarding";
 import type { OnboardingValues } from "@flump/finance-engine/onboarding";
-import { bodyField, savedFrom } from "../testing/bodies";
+import { bodyField, bodyList, savedFrom } from "../testing/bodies";
 import { fail, fakeApi, fakePage, testQueryClient } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import { finishOnboarding, newFinishMemory, saveOnboardingDraft } from "./onboarding";
@@ -59,6 +59,27 @@ function cachedProfile(onboardingCompleted = false) {
 }
 
 describe("finishOnboarding", () => {
+  it("saves the landlord and invoicing switches as pages but never as Home sections", async () => {
+    const api = backend();
+    const v = values({ employmentType: "self-employed" });
+    const modules = [...inferModules(v), "landlord" as const];
+    await finishOnboarding(
+      api.client,
+      cachedProfile(),
+      { ...input(v), modules },
+      newFinishMemory(),
+      keys(),
+    );
+    const body = api.calls[0]?.body;
+    expect(bodyList(body, "enabledPages")).toEqual(
+      expect.arrayContaining(["tax", "invoicing", "landlord"]),
+    );
+    const widgets = bodyList(body, "dashboardWidgets");
+    expect(widgets).toContain("tax");
+    expect(widgets).not.toContain("invoicing");
+    expect(widgets).not.toContain("landlord");
+  });
+
   it("saves the engine's profile update and sections, seeds each row once, and finishes last", async () => {
     const api = backend();
     const queryClient = cachedProfile();

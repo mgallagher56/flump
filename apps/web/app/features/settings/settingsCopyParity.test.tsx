@@ -51,7 +51,7 @@ const MOBILE_COPY = new URL("../../../../mobile/src/copy/settings.ts", import.me
 type ThemePreference = "system" | "light" | "dark";
 interface MobileSettings {
   SETTINGS: Record<string, string>;
-  SAVE: Record<string, string>;
+  SAVE: Record<string, string> & { sectionFailed: Record<string, string> };
   PROFILE: Record<string, string>;
   SECURITY: Record<string, string>;
   PHONE: Record<string, string>;
@@ -92,9 +92,12 @@ describe("the mobile Settings say what web's Settings say", () => {
     expect(SAVE.failed).toBe(NET_WORTH_CHOICES_ERROR);
     expect(SAVE.failed).toBe(CHECK_IN_DAY_ERROR);
     expect(SAVE.conflict).toBe(CONFLICT_MESSAGE);
-    expect(source("./components/SectionsYouUse/SectionsYouUse.tsx")).toContain(
-      `"${SAVE.selfAssessmentFailed}"`,
-    );
+    // One failure line per section switch, each as web's Sections you use writes it.
+    const sections = source("./components/SectionsYouUse/SectionsYouUse.tsx");
+    expect(Object.keys(SAVE.sectionFailed)).toEqual(["tax", "mortgage", "landlord", "invoicing"]);
+    for (const message of Object.values(SAVE.sectionFailed)) {
+      expect(sections).toContain(`"${message}"`);
+    }
   });
 
   it("the net worth choices, word for word", async () => {
@@ -133,11 +136,17 @@ describe("the mobile Settings say what web's Settings say", () => {
     }
   });
 
-  it("the Self Assessment switch: both apps say the shared switch copy", async () => {
-    const { PROFILE } = await load();
-    // The app takes its words from the shared copy (coordinator, 16 Dec 2026).
-    expect(PROFILE.selfAssessment).toBe(SECTION_SWITCH_COPY.tax.label);
-    expect(PROFILE.selfAssessmentHint).toBe(SECTION_SWITCH_COPY.tax.description);
+  it("the section switches: both apps say the shared switch copy", async () => {
+    // The app's switches (Settings and the tour) draw the shared copy itself, as web's do
+    // (coordinator, 16 Dec 2026), so there are no app words to pin: its list reads the contract.
+    const appList = readFileSync(
+      new URL(
+        "../../../../mobile/src/components/SectionSwitchList/SectionSwitchList.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(appList).toContain("const copy = SECTION_SWITCH_COPY[key];");
     // Web's Sections you use shows the same shared copy on its Self Assessment switch.
     const markup = renderToStaticMarkup(
       createElement(SectionsYouUse, {

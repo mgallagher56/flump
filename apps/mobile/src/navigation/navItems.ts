@@ -24,6 +24,7 @@ export type StampIconName =
   | "coins"
   | "briefcase"
   | "trending-down"
+  | "trending-up"
   | "building-2"
   | "settings"
   | "bot"

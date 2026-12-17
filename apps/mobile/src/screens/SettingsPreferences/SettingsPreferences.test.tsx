@@ -1,3 +1,4 @@
+import { SECTION_SWITCH_COPY, SECTION_SWITCH_KEYS } from "@flump/api-contract";
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
@@ -43,6 +44,8 @@ const patchProfile = (profile: AppProfile, body: unknown, extra: Partial<AppProf
 
 /** Lets every read answer and the screen hear of it, inside act. */
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+/** The flags read answers after the profile's: lets both arrive. */
+const arrive = () => act(async () => jest.advanceTimersByTimeAsync(1000));
 const patches = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method === "PATCH");
 const gets = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method === "GET");
 
@@ -503,6 +506,85 @@ describe("SettingsPreferences", () => {
     expect(
       screen.getByRole("switch", { name: "Self Assessment" }).props.accessibilityState.checked,
     ).toBe(true);
+  });
+
+  it("Sections you use shows all four switches with the shared words, Property and mortgage on by default", async () => {
+    await preferencesPage(fakeApi(routes(household(OWNER))));
+    await settle();
+    const group = within(screen.getByTestId("settings-sections"));
+    const switches = group.getAllByRole("switch");
+    expect(switches.map((node) => stringProp(node, "accessibilityLabel"))).toEqual(
+      SECTION_SWITCH_KEYS.map((key) => SECTION_SWITCH_COPY[key].label),
+    );
+    expect(group.getAllByRole("switch", { checked: true })).toEqual([switches[1]]);
+    expect(group.getByText(SECTION_SWITCH_COPY.invoicing.description)).toBeOnTheScreen();
+  });
+
+  it("the landlord and invoicing switches save the page list only, keeping the defaults on", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
+    );
+    await preferencesPage(api);
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.invoicing.label }));
+    await settle();
+    expect(patches(api).map((c) => c.body)).toEqual([
+      {
+        enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "invoicing"],
+      },
+    ]);
+  });
+
+  it("switching Property and mortgage off writes the page and Home section lists", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
+    );
+    await preferencesPage(api);
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.mortgage.label }));
+    await settle();
+    const rest = ["accounts", "budget", "debt", "savings", "pension"];
+    expect(patches(api).map((c) => c.body)).toEqual([
+      { enabledPages: rest, dashboardWidgets: rest },
+    ]);
+  });
+
+  it("a refused switch save names its section", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(routes(h, { "PATCH /user-profile": () => fail("server", 500) }));
+    await preferencesPage(api);
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("switch", { name: SECTION_SWITCH_COPY.landlord.label }));
+    await settle();
+    expect(screen.getByTestId("settings-sections")).toHaveTextContent(
+      new RegExp(SAVE.sectionFailed.landlord),
+    );
+  });
+
+  it("leaves out each switch whose area is closed, and the group when all are", async () => {
+    const h = household(OWNER);
+    await preferencesPage(
+      fakeApi(routes(h, { "GET /features": () => ({ features: ["mortgage", "checkIn"] }) })),
+    );
+    await arrive();
+    expect(
+      within(screen.getByTestId("settings-sections"))
+        .getAllByRole("switch")
+        .map((node) => stringProp(node, "accessibilityLabel")),
+    ).toEqual([SECTION_SWITCH_COPY.mortgage.label, SECTION_SWITCH_COPY.landlord.label]);
+    await preferencesPage(
+      fakeApi(routes(h, { "GET /features": () => ({ features: ["checkIn"] }) })),
+    );
+    await arrive();
+    expect(screen.queryByTestId("settings-sections")).toBeNull();
   });
 
   it("restored offline: says so and sends no request", async () => {

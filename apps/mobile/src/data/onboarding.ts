@@ -16,6 +16,7 @@
  */
 import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractSchema } from "@flump/api-client";
+import { DASHBOARD_SECTION_KEYS } from "@flump/api-contract";
 import type { UpdateProfileRequest } from "@flump/api-contract";
 import { buildOnboardingSeedJobs, onboardingProfileUpdate } from "@flump/finance-engine/onboarding";
 import type {
@@ -97,6 +98,10 @@ export interface FinishMemory {
 export function newFinishMemory(): FinishMemory {
   return { seeded: new Set(), keys: new Map() };
 }
+
+/** Whether a key has a Home section: the pages do, the landlord and invoicing switches do not. */
+const isDashboardSection = (key: string): boolean =>
+  (DASHBOARD_SECTION_KEYS as ReadonlyArray<string>).includes(key);
 
 /**
  * How Finish ended. `saved`: everything, `onboardingCompleted` included. `failed`: something did
@@ -204,8 +209,9 @@ export async function finishOnboarding(
           onboardingProfileUpdate(values, summary, { firstRun: !current?.onboardingCompleted }),
         ),
         enabledPages: [...modules],
+        // Home sections are pages only: the landlord and invoicing switches have none (web's).
         // No dashboardWidgetOrder: the section order is the person's own.
-        dashboardWidgets: [...modules],
+        dashboardWidgets: modules.filter(isDashboardSection),
       },
       current?.updatedAt,
     );
