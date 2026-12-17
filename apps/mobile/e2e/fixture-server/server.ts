@@ -44,6 +44,8 @@
  *                                            at a time; a sync adds the tax record; kept until
  *                                            the next reset, counted as `invoicingWrites`
  *   PUT  /v1/snapshots/:month                bearer; applied as the backend does (fixtures.ts)
+ *   GET  /v1/account-goals                   bearer; no saved goals for any household (goals are the
+ *                                           person's own); 503 while the data is unavailable
  *   GET  /v1/retirement-plan                 bearer; the household's saved plan (owner, renter and
  *                                           pension-only), the default plan otherwise, the
  *                                           person's id in it as the backend sends it (S21)
@@ -127,6 +129,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { FEATURE_KEYS } from "@flump/api-contract";
 import {
+  AccountGoalListResponse,
   CreateAccountRequest,
   CreateBudgetEntryRequest,
   CreateFeedbackRequest,
@@ -928,6 +931,17 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return;
       }
       return handleFeedbackPost(session, req, res);
+    }
+    if (req.method === "GET" && path === "/account-goals") {
+      // Savings goals (owner, 10 December 2026) are set by the person, so no household starts
+      // with one. Without this route the Savings page showed its "could not load" state.
+      if (!invitedSession(req, res)) {
+        return;
+      }
+      if (scenario.data === "unavailable") {
+        return apiError(res, 503, "service_unavailable", "The service is not available.");
+      }
+      return json(res, 200, AccountGoalListResponse.parse({ goals: [] }));
     }
     if (req.method === "GET" && path === "/retirement-plan") {
       const session = invitedSession(req, res);

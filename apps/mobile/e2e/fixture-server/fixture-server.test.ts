@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createApiClient } from "@flump/api-client";
 import {
+  AccountGoalListResponse,
   AccountDetailListResponse,
   AccountListResponse,
   ClientPolicyResponse,
@@ -552,6 +553,15 @@ describe("rollout flags", () => {
     const res = await api("/v1/features");
     expect(res.status).toBe(200);
     expect(FeatureListResponse.parse(await res.json()).features).toEqual([...FEATURE_KEYS]);
+  });
+});
+
+describe("savings goals", () => {
+  it("serves no saved goals, so the Savings page loads rather than showing its error", async () => {
+    const api = await signedIn();
+    const res = await api("/v1/account-goals");
+    expect(res.status).toBe(200);
+    expect(AccountGoalListResponse.parse(await res.json()).goals).toEqual([]);
   });
 });
 
