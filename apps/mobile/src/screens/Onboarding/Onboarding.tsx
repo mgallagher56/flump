@@ -4,7 +4,6 @@ import {
   deriveOnboardingSummary,
   draftFromValues,
   getUkTaxYearContext,
-  inferModules,
   isInvalidAge,
   isOnboardingFieldShown,
   MODULE_LABELS,
@@ -34,6 +33,7 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { IntroTour } from "../../components/IntroTour/IntroTour";
 import { OnboardingLiveSummary } from "../../components/OnboardingLiveSummary/OnboardingLiveSummary";
 import { OnboardingStepper } from "../../components/OnboardingStepper/OnboardingStepper";
 import { OptionList } from "../../components/OptionList/OptionList";
@@ -73,7 +73,15 @@ import type { RolloutFeatures } from "../../data/features";
 import { useOnboardingWrites } from "../../data/onboarding";
 import { classifyApiError } from "../../data/problems";
 import { parseOnboardingProfile, useProfile } from "../../data/profile";
+import type { OnboardingProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import {
+  hasSeenIntro,
+  openSectionSwitches,
+  openTourAreas,
+  pagesToSaveOnFinish,
+} from "../../features/intro/introProfile";
+import { useFinishTour } from "../../features/intro/useFinishTour";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useOnboardingForm } from "../../features/onboarding/useOnboardingForm";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -167,11 +175,18 @@ export function Onboarding({
       </Screen>
     );
   }
+  const saved = parseOnboardingProfile(profile.data);
+  // The tour comes first, once (web's `setupRouteFor`): every way into set-up arrives here, so
+  // this is the one gate. Its save writes the profile query, and set-up then shows in its place.
+  if (!hasSeenIntro(saved, "tour")) {
+    return <Tour profile={saved} features={flags.features} />;
+  }
   // Answers saved with "Save and exit" come back, as web's `valuesFromProfile`.
-  const initial = valuesFromProfile(parseOnboardingProfile(profile.data));
+  const initial = valuesFromProfile(saved);
   return (
     <Flow
       initial={initial}
+      saved={saved}
       features={flags.features}
       offline={offline}
       onFinished={(destination) => {
@@ -183,14 +198,39 @@ export function Onboarding({
   );
 }
 
+/** The tour before set-up, its areas and switches the ones open to this person (rollout flags). */
+function Tour({
+  profile,
+  features,
+}: {
+  profile: OnboardingProfile | null;
+  features: RolloutFeatures;
+}) {
+  const { skip, start, saving, error } = useFinishTour(profile);
+  return (
+    <IntroTour
+      areas={openTourAreas(features)}
+      switches={openSectionSwitches(features)}
+      onSkip={skip}
+      onStart={start}
+      saving={saving}
+      error={error}
+      edges={EDGES}
+    />
+  );
+}
+
 function Flow({
   initial,
+  saved,
   features,
   offline,
   onFinished,
   onSavedAndExit,
 }: {
   initial: OnboardingValues;
+  /** The saved profile: the switches the tour saved stay on at Finish. */
+  saved: OnboardingProfile | null;
   /** The areas open to this person; null (unknown) counts every area as open. */
   features: RolloutFeatures;
   offline: boolean;
@@ -213,7 +253,8 @@ function Flow({
   const { step } = form;
   const values = withoutClosedAreaAnswers(form.values, isAreaOn);
   const summary = deriveOnboardingSummary(values);
-  const modules = inferModules(values);
+  // The answers' sections, with the switches chosen in the tour kept on (web's).
+  const modules = pagesToSaveOnFinish(values, saved);
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
   const writes = useOnboardingWrites();
   const screenRef = useRef<ScreenHandle>(null);
