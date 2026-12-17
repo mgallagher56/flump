@@ -16,7 +16,8 @@ Change a rule in `AGENTS.md` or `working_rules.md`, never in a copy.
 ~/.opencode/bin/opencode run -m anthropic/claude-opus-5-5 "<short brief>"
 ```
 
-- Pick the model by `AGENTS.md` section 6, which has the full tiers and the work that stays on opus however small (money and tax, auth and security, privacy, migrations). In short: `claude-opus-5-5` for code, tests, docs and all review, `claude-sonnet-5-5` for mechanical work with an exact spec. Effort stays at medium or below.
+- Default for coding: `anthropic/claude-sonnet-5-5`, set in `opencode.json` (owner, 17 December 2026). Claude plans and orchestrates; opencode executes the plan. Reviews are not coding: they stay on `claude-opus-5-5`. For work `AGENTS.md` section 6 keeps on opus however small, ask the coordinator before using the default.
+- Otherwise pick the model by `AGENTS.md` section 6, which has the full tiers and the work that stays on opus however small (money and tax, auth and security, privacy, migrations). In short: `claude-opus-5-5` for code, tests, docs and all review, `claude-sonnet-5-5` for mechanical work with an exact spec. Effort stays at medium or below.
 - Run it from a worktree on a fresh branch from `origin/main`. Do not use `--auto`; approve what it asks for.
 - Briefs are short and name files and line ranges, not contents (section 8).
 
