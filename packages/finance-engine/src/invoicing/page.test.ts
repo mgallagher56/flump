@@ -585,6 +585,7 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         hoursWorked: 2.5,
         hourlyRate: 90,
         clientName: "Acme Ltd",
+        notes: null,
         incomeSource: "self-employed",
       });
 
@@ -618,6 +619,47 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         hoursWorked: 4,
         hourlyRate: 75,
       });
+    });
+
+    it("finds an entry by words in its extra detail", () => {
+      const entries = [
+        {
+          id: "a",
+          invoiceId: null,
+          description: "Review",
+          clientName: null,
+          notes: "Checkout bug",
+        },
+        { id: "b", invoiceId: null, description: "Build", clientName: null, notes: null },
+      ];
+      expect(filterWorkLogEntries(entries, "all", "checkout").map((e) => e.id)).toEqual(["a"]);
+    });
+
+    it("carries the optional extra detail on work log adds and edits", () => {
+      const add = {
+        date: "2026-11-21",
+        description: "API audit",
+        hoursText: "1",
+        hourlyRateText: "90",
+        clientName: "",
+      };
+      expect(buildCreateWorkLogRequest({ ...add, notes: "  Line one\nLine two  " })?.notes).toBe(
+        "Line one\nLine two",
+      );
+      expect(buildCreateWorkLogRequest({ ...add, notes: "   " })?.notes).toBeNull();
+
+      const edit = { description: "Fix", hoursText: "1", hourlyRateText: "50" };
+      // Left out, the saved detail is left as it is; empty clears it.
+      expect(buildUpdateWorkLogRequest(edit)).not.toHaveProperty("notes");
+      expect(buildUpdateWorkLogRequest({ ...edit, notes: "" })?.notes).toBeNull();
+      expect(buildUpdateWorkLogRequest({ ...edit, notes: " Kept " })?.notes).toBe("Kept");
+
+      const tooLong = "x".repeat(2001);
+      expect(validateWorkLogFields({ ...edit, notes: tooLong }).notes).toBe(
+        INVOICING_FIELD_MESSAGES.workNotesTooLong,
+      );
+      expect(buildCreateWorkLogRequest({ ...add, notes: tooLong })).toBeNull();
+      expect(validateWorkLogFields({ ...edit, notes: "x".repeat(2000) }).notes).toBeUndefined();
     });
 
     it("builds create and update draft invoice requests", () => {

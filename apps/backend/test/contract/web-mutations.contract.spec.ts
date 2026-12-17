@@ -362,6 +362,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           expect((await send("patch", "/user-profile", { quickActions })).status).toBe(400);
         }
       });
+
+      // Intro for new users (Marc, 16 Dec 2026): nothing seen until set; the list replaces the last.
+      it("stores the intros seen, empty until set, and refuses unknown or repeated keys", async () => {
+        expect((await get("/user-profile")).body.introsSeen).toEqual([]);
+        expect2xx(
+          await send("patch", "/user-profile", { introsSeen: ["tour", "landlord"] }),
+          "PATCH /user-profile (intros seen)",
+        );
+        expect((await get("/user-profile")).body.introsSeen).toEqual(["tour", "landlord"]);
+        expect2xx(
+          await send("patch", "/user-profile", { introsSeen: [] }),
+          "PATCH /user-profile (no intros seen)",
+        );
+        expect((await get("/user-profile")).body.introsSeen).toEqual([]);
+        for (const introsSeen of [["tour", "tour"], ["welcome"], null]) {
+          expect((await send("patch", "/user-profile", { introsSeen })).status).toBe(400);
+        }
+      });
     });
 
     describe("accounts", () => {

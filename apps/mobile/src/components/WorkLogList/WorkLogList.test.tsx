@@ -59,6 +59,18 @@ describe("WorkLogList", () => {
     expect(serialized).not.toContain(light.colors["status.danger.solid"]);
   });
 
+  it("shows an entry's extra detail under its description and reads it with the row", async () => {
+    await renderList(workLogListStates.withNotes);
+    const [withNotes, without] = workLogListStates.withNotes.entries;
+    expect(screen.getByTestId(`work-log-list-notes-${withNotes?.id}`)).toHaveTextContent(
+      "Checked every form. Fixed two labels.",
+    );
+    expect(
+      screen.getByTestId(`work-log-list-details-${withNotes?.id}`).props.accessibilityLabel,
+    ).toContain("Checked every form.");
+    expect(screen.queryByTestId(`work-log-list-notes-${without?.id}`)).toBeNull();
+  });
+
   it("applies billed filter and search text, and shows web empty line when nothing matches", async () => {
     await renderList({
       ...workLogListStates.mixedRows,

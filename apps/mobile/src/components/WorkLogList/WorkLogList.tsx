@@ -119,6 +119,7 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
       const spoken = [
         entry.description,
         status,
+        entry.notes || null,
         `${WORK_LOG_LIST.dateHeading}: ${date}`,
         `${WORK_LOG_LIST.clientHeading}: ${client}`,
         rowNotes([hours, rate, amount])?.replaceAll(" · ", ", "),
@@ -150,6 +151,11 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
                 testID={`${testID}-status-${entry.id}`}
               />
             </View>
+            {entry.notes ? (
+              <Text textStyle="body.sm" color="secondary" testID={`${testID}-notes-${entry.id}`}>
+                {entry.notes}
+              </Text>
+            ) : null}
             <View style={styles.meta}>
               <Text textStyle="body.sm" color="secondary" tabular>
                 {`${WORK_LOG_LIST.dateHeading}: ${date}`}

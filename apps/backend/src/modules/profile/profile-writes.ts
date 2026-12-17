@@ -10,6 +10,7 @@ import {
   moneyOrNull,
   oneOfOrNull,
   phoneTabsOrNull,
+  introsSeenList,
   quickActionsOrNull,
   studentLoanPlansOrNull,
 } from "./profile-view";
@@ -138,6 +139,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   }
   if (body.quickActions !== undefined) {
     profile.quickActions = quickActionsOrNull(body.quickActions);
+  }
+  if (body.introsSeen !== undefined) {
+    profile.introsSeen = introsSeenList(body.introsSeen);
   }
   if (body.studentLoanPlans !== undefined) {
     profile.studentLoanPlans = studentLoanPlansOrNull(body.studentLoanPlans);

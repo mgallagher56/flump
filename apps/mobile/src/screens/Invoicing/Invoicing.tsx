@@ -472,6 +472,7 @@ function WorkLogOnly({
       : editing && !isWorkLogEntryLocked(editing)
         ? {
             description: editing.description,
+            notes: editing.notes ?? "",
             hoursText: String(editing.hoursWorked),
             hourlyRateText: String(editing.hourlyRate),
           }
@@ -960,6 +961,7 @@ function Ready({
       : editingEntry
         ? {
             description: editingEntry.description,
+            notes: editingEntry.notes ?? "",
             hoursText: String(editingEntry.hoursWorked),
             hourlyRateText: String(editingEntry.hourlyRate),
           }

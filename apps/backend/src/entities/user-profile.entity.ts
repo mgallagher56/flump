@@ -259,6 +259,14 @@ export class UserProfile {
   quickActions: Array<string> | null;
 
   /**
+   * The intro for new users (Marc, 16 Dec 2026): the intros the person has seen, as keys from
+   * INTRO_KEYS (@flump/api-contract): `tour` and one per optional section. App state shared by
+   * web and phone so each intro shows once.
+   */
+  @Column({ name: "intros_seen", type: "text", array: true, default: () => "'{}'" })
+  introsSeen: Array<string>;
+
+  /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().
    */
