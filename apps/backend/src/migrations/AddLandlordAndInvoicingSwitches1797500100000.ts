@@ -87,8 +87,8 @@ export const MARK_INTROS_SEEN_SQL = `WITH changed AS (
 )
 SELECT count(*)::int AS changed FROM changed`;
 
-export class AddLandlordAndInvoicingSwitches1797500000000 implements MigrationInterface {
-  name = "AddLandlordAndInvoicingSwitches1797500000000";
+export class AddLandlordAndInvoicingSwitches1797500100000 implements MigrationInterface {
+  name = "AddLandlordAndInvoicingSwitches1797500100000";
 
   private readonly logger = new Logger("AddLandlordAndInvoicingSwitches");
 

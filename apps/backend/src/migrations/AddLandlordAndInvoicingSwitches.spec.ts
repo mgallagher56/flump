@@ -1,11 +1,11 @@
 import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
-  AddLandlordAndInvoicingSwitches1797500000000,
+  AddLandlordAndInvoicingSwitches1797500100000,
   MARK_INTROS_SEEN_SQL,
   TURN_ON_INVOICING_SQL,
   TURN_ON_LANDLORD_SQL,
-} from "./AddLandlordAndInvoicingSwitches1797500000000";
+} from "./AddLandlordAndInvoicingSwitches1797500100000";
 
 /** A query runner whose migrations table records this migration or not. */
 function runner(recorded: boolean) {
@@ -33,10 +33,10 @@ function runner(recorded: boolean) {
 
 const sqlOf = (query: ReturnType<typeof vi.fn>) => query.mock.calls.map(([sql]) => String(sql));
 
-describe("AddLandlordAndInvoicingSwitches1797500000000", () => {
+describe("AddLandlordAndInvoicingSwitches1797500100000", () => {
   it("up takes the lock and a lock timeout, turns on invoicing, then landlord, then marks intros", async () => {
     const { query, qr } = runner(false);
-    await new AddLandlordAndInvoicingSwitches1797500000000().up(qr);
+    await new AddLandlordAndInvoicingSwitches1797500100000().up(qr);
     const sql = sqlOf(query);
     expect(sql.slice(0, 4)).toEqual([
       "SET LOCAL statement_timeout = 0",
@@ -102,7 +102,7 @@ describe("AddLandlordAndInvoicingSwitches1797500000000", () => {
 
   it("up changes nothing when another instance has already recorded it", async () => {
     const { query, qr } = runner(true);
-    await new AddLandlordAndInvoicingSwitches1797500000000().up(qr);
+    await new AddLandlordAndInvoicingSwitches1797500100000().up(qr);
     expect(sqlOf(query)).not.toContain(TURN_ON_INVOICING_SQL);
     expect(sqlOf(query)).not.toContain(TURN_ON_LANDLORD_SQL);
     expect(sqlOf(query)).not.toContain(MARK_INTROS_SEEN_SQL);
@@ -110,7 +110,7 @@ describe("AddLandlordAndInvoicingSwitches1797500000000", () => {
 
   it("down removes nothing: an added key cannot be told from one chosen since", async () => {
     const { query, qr } = runner(false);
-    await new AddLandlordAndInvoicingSwitches1797500000000().down(qr);
+    await new AddLandlordAndInvoicingSwitches1797500100000().down(qr);
     expect(query).not.toHaveBeenCalled();
   });
 });

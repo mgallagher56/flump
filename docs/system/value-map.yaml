@@ -2749,7 +2749,7 @@ facts:
       "Choose what shows here"; empty means the default order, and sections it does not name go
       at the end. The list also holds two section switches that are not pages (Marc, 16 Dec
       2026): landlord shows the offers to add buy to let, and invoicing alone shows Work log and
-      invoicing. Both are opt-in; migration AddLandlordAndInvoicingSwitches1797500000000 turned
+      invoicing. Both are opt-in; migration AddLandlordAndInvoicingSwitches1797500100000 turned
       them on for the profiles that already used them.
 
   - id: setup-checklist
