@@ -52,6 +52,14 @@ export function shouldPinFooter(columnHeight: number, footerHeight: number): boo
   return footerHeight <= columnHeight * PINNED_FOOTER_MAX_RATIO;
 }
 
+/**
+ * Whether a scroll list `viewport` high, holding `content`, scrolled to `offset`, has more below
+ * its visible part (a point's slack for rounding).
+ */
+export function hasMoreBelow(viewport: number, content: number, offset: number): boolean {
+  return viewport > 0 && content - (offset + viewport) > 1;
+}
+
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     frame: { flex: 1 },
@@ -109,6 +117,14 @@ export const createStyles = (theme: Theme) =>
     footerPinned: {
       marginHorizontal: theme.spacing["3"],
       paddingBottom: theme.spacing["5"],
+    },
+    // The scroll list's foot over the pinned rows while more of it is below (`ListEndFade`).
+    listFade: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: theme.spacing["8"],
     },
     // The colour theme switch at the foot, its words in line with the rows' stamps.
     theme: {

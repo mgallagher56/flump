@@ -1,9 +1,10 @@
 import type { QuickActionKey } from "@flump/api-contract";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { AccessibilityInfo, BackHandler, findNodeHandle, ScrollView, View } from "react-native";
-import type { LayoutChangeEvent } from "react-native";
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SIGN_OUT } from "../../copy/auth";
 import { APP_NAME } from "../../copy/brand";
 import { COMING_SOON_TAG, SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
@@ -28,6 +29,7 @@ import {
   createMenuAreaPadding,
   createStyles,
   ROW_STAMP_SIZE,
+  hasMoreBelow,
   shouldPinFooter,
   sidebarColumnWidth,
 } from "./Sidebar.styles";
@@ -95,6 +97,35 @@ function focus(view: ComponentRef<typeof View> | null) {
   } else {
     AccessibilityInfo.sendAccessibilityEvent(view, "focus");
   }
+}
+
+/**
+ * The cue at the foot of the scroll list, over its last points above the pinned rows, while more
+ * of the list is below: the rows fade into the sidebar's face, so a row cut at the list's edge
+ * reads as the list going on, not as a stray strip over the pinned rows' hairline (as the tab
+ * bar's edge fades). Decoration only: it takes no touches and is hidden from screen readers.
+ */
+function ListEndFade({ color, style }: { color: string; style: object }) {
+  const id = `sidebar-fade-${useId().replaceAll(/[^A-Za-z0-9_-]/g, "")}`;
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={style}
+      testID="sidebar-list-fade"
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity="0" />
+            <Stop offset="1" stopColor={color} stopOpacity="1" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
 }
 
 interface RowProps {
@@ -179,8 +210,9 @@ function Row({
  * stays in view when groups open (the page rows and the theme switch scroll at the end of the
  * list); if that pinned block would take more than 40% of the sidebar column height (for example
  * at large text), it drops to the end of the scroll list, after the page rows and theme switch, so
- * the whole sidebar scrolls together. The menu opens beside the sidebar over a scrim, at once with
- * no animation, with a screen reader's focus on its title; it closes with Close, a tap on the
+ * the whole sidebar scrolls together. While pinned, the list's foot fades over its last 32 points
+ * while more of it is below (`ListEndFade`). The menu opens beside the sidebar over a scrim, at
+ * once with no animation, with a screen reader's focus on its title; it closes with Close, a tap on the
  * scrim, Android's back button or the iOS escape gesture, and focus then goes back to Add.
  */
 export function Sidebar({
@@ -293,6 +325,36 @@ export function Sidebar({
   }, []);
   const pinAccount = shouldPinFooter(columnHeight, accountHeight);
 
+  // Whether the scroll list runs on below its visible part: then its foot fades (`ListEndFade`).
+  const listSize = useRef({ viewport: 0, content: 0, offset: 0 });
+  const [moreBelow, setMoreBelow] = useState(false);
+  const syncMoreBelow = useCallback(() => {
+    const { viewport, content, offset } = listSize.current;
+    const next = hasMoreBelow(viewport, content, offset);
+    setMoreBelow((prev) => (prev === next ? prev : next));
+  }, []);
+  const onListLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      listSize.current.viewport = event.nativeEvent.layout.height;
+      syncMoreBelow();
+    },
+    [syncMoreBelow],
+  );
+  const onListContentSize = useCallback(
+    (_width: number, height: number) => {
+      listSize.current.content = height;
+      syncMoreBelow();
+    },
+    [syncMoreBelow],
+  );
+  const onListScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      listSize.current.offset = event.nativeEvent.contentOffset.y;
+      syncMoreBelow();
+    },
+    [syncMoreBelow],
+  );
+
   const pageRow = (
     page: Pick<MorePage, "key" | "label" | "icon" | "comingSoon">,
     inGroup: boolean,
@@ -354,95 +416,107 @@ export function Sidebar({
               onLayout={onColumnLayout}
               testID="sidebar-column"
             >
-              <ScrollView
-                style={styles.scroll}
-                contentContainerStyle={styles.list}
-                testID="sidebar-list"
-              >
-                <View style={styles.brand}>
-                  <FlumpLogo size="sm" />
-                  <Text textStyle="heading.sm">{APP_NAME}</Text>
-                </View>
-                {offered ? (
-                  <Button
-                    ref={addRef}
-                    label={SIDEBAR.add}
-                    accessibilityState={{ expanded: open }}
-                    style={styles.add}
-                    testID="sidebar-add"
-                    onPress={() => (open ? dismiss() : setMenuOpen(true))}
-                  />
-                ) : null}
-                <Row
-                  label={HOME_TAB_ITEM.label}
-                  icon={HOME_TAB_ITEM.icon}
-                  {...place("home")}
-                  testID="sidebar-row-home"
-                  onPress={() => onOpen("home")}
-                />
-                {entries.map((entry) => {
-                  if (entry.kind === "row") {
-                    return (
-                      <Row
-                        key={entry.key}
-                        label={entry.label}
-                        icon={entry.icon}
-                        comingSoon={entry.comingSoon}
-                        {...place(entry.pageKey)}
-                        testID={`sidebar-row-${entry.pageKey}`}
-                        onPress={() => onOpen(entry.pageKey)}
-                      />
-                    );
-                  }
-                  const groupOpen = openGroups.has(entry.key);
-                  // Closed over the current page, the heading is marked in its place, as the row
-                  // would be, so the current page always shows.
-                  const holdsCurrent = !groupOpen && entry.key === currentGroup;
-                  const icon: IconName =
-                    MORE_GROUPS.find((group) => group.key === entry.key)?.icon ?? "folder";
-                  return (
-                    <View key={entry.key}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: groupOpen, selected: holdsCurrent }}
-                        testID={`sidebar-group-${entry.key}`}
-                        style={({ pressed }) => [
-                          styles.row,
-                          holdsCurrent ? styles.rowCurrent : pressed ? styles.rowPressed : null,
-                        ]}
-                        onPress={() => toggleGroup(entry.key)}
-                      >
-                        <IconTile
-                          name={icon}
-                          tone={holdsCurrent ? "neutral" : "teal"}
-                          size={ROW_STAMP_SIZE}
-                          testID={`sidebar-group-${entry.key}-tile`}
-                        />
-                        <Text
-                          textStyle="label.md"
-                          wholeWords
-                          style={[styles.label, holdsCurrent ? styles.labelCurrent : null]}
-                        >
-                          {entry.label}
-                        </Text>
-                        <View style={groupOpen ? styles.chevronOpen : styles.chevron}>
-                          <Icon name="chevron-right" color="secondary" />
-                        </View>
-                      </Pressable>
-                      {groupOpen ? entry.pages.map((page) => pageRow(page, true)) : null}
-                    </View>
-                  );
-                })}
-                <View style={styles.spacer} />
-                <View style={styles.footer} testID="sidebar-footer">
-                  {footerPages.map((page) => pageRow(page, false))}
-                  {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
-                  <View style={styles.theme}>
-                    <ThemeSwitch testID="sidebar-theme" />
+              <View style={styles.scroll}>
+                <ScrollView
+                  style={styles.scroll}
+                  contentContainerStyle={styles.list}
+                  scrollEventThrottle={16}
+                  onLayout={onListLayout}
+                  onContentSizeChange={onListContentSize}
+                  onScroll={onListScroll}
+                  testID="sidebar-list"
+                >
+                  <View style={styles.brand}>
+                    <FlumpLogo size="sm" />
+                    <Text textStyle="heading.sm">{APP_NAME}</Text>
                   </View>
-                  {pinAccount ? null : accountRows}
-                </View>
-              </ScrollView>
+                  {offered ? (
+                    <Button
+                      ref={addRef}
+                      label={SIDEBAR.add}
+                      accessibilityState={{ expanded: open }}
+                      style={styles.add}
+                      testID="sidebar-add"
+                      onPress={() => (open ? dismiss() : setMenuOpen(true))}
+                    />
+                  ) : null}
+                  <Row
+                    label={HOME_TAB_ITEM.label}
+                    icon={HOME_TAB_ITEM.icon}
+                    {...place("home")}
+                    testID="sidebar-row-home"
+                    onPress={() => onOpen("home")}
+                  />
+                  {entries.map((entry) => {
+                    if (entry.kind === "row") {
+                      return (
+                        <Row
+                          key={entry.key}
+                          label={entry.label}
+                          icon={entry.icon}
+                          comingSoon={entry.comingSoon}
+                          {...place(entry.pageKey)}
+                          testID={`sidebar-row-${entry.pageKey}`}
+                          onPress={() => onOpen(entry.pageKey)}
+                        />
+                      );
+                    }
+                    const groupOpen = openGroups.has(entry.key);
+                    // Closed over the current page, the heading is marked in its place, as the row
+                    // would be, so the current page always shows.
+                    const holdsCurrent = !groupOpen && entry.key === currentGroup;
+                    const icon: IconName =
+                      MORE_GROUPS.find((group) => group.key === entry.key)?.icon ?? "folder";
+                    return (
+                      <View key={entry.key}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{
+                            expanded: groupOpen,
+                            selected: holdsCurrent,
+                          }}
+                          testID={`sidebar-group-${entry.key}`}
+                          style={({ pressed }) => [
+                            styles.row,
+                            holdsCurrent ? styles.rowCurrent : pressed ? styles.rowPressed : null,
+                          ]}
+                          onPress={() => toggleGroup(entry.key)}
+                        >
+                          <IconTile
+                            name={icon}
+                            tone={holdsCurrent ? "neutral" : "teal"}
+                            size={ROW_STAMP_SIZE}
+                            testID={`sidebar-group-${entry.key}-tile`}
+                          />
+                          <Text
+                            textStyle="label.md"
+                            wholeWords
+                            style={[styles.label, holdsCurrent ? styles.labelCurrent : null]}
+                          >
+                            {entry.label}
+                          </Text>
+                          <View style={groupOpen ? styles.chevronOpen : styles.chevron}>
+                            <Icon name="chevron-right" color="secondary" />
+                          </View>
+                        </Pressable>
+                        {groupOpen ? entry.pages.map((page) => pageRow(page, true)) : null}
+                      </View>
+                    );
+                  })}
+                  <View style={styles.spacer} />
+                  <View style={styles.footer} testID="sidebar-footer">
+                    {footerPages.map((page) => pageRow(page, false))}
+                    {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
+                    <View style={styles.theme}>
+                      <ThemeSwitch testID="sidebar-theme" />
+                    </View>
+                    {pinAccount ? null : accountRows}
+                  </View>
+                </ScrollView>
+                {pinAccount && moreBelow ? (
+                  <ListEndFade color={theme.colors["surface.card"]} style={styles.listFade} />
+                ) : null}
+              </View>
               {pinAccount ? (
                 <View style={[styles.footer, styles.footerPinned]} testID="sidebar-pinned">
                   {accountRows}
