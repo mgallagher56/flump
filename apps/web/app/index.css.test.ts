@@ -105,9 +105,14 @@ describe("apps/web index.css", () => {
     );
   });
 
-  it("prints a print root alone, on an A4 page with no margin for the browser's header and footer", () => {
-    // Unlayered, so the hiding beats every component recipe.
-    expect(unlayered).toMatch(/@page flump-document\s*\{\s*size:\s*A4;\s*margin:\s*0;\s*\}/);
+  it("prints a print root alone, on A4 pages that each keep their own margins", () => {
+    // Unlayered, so the hiding beats every component recipe. The margins are the page's own, so
+    // the second and later pages of a long invoice keep them too (Safari ignored the sheet's
+    // padding past the first page).
+    expect(unlayered).toMatch(
+      /@page flump-document\s*\{\s*size:\s*A4;\s*margin:\s*14mm 16mm;\s*\}/,
+    );
+    expect(unlayered).not.toMatch(/@page flump-document\s*\{[^}]*margin:\s*0;/);
     expect(unlayered).toContain(
       "html:has([data-print-root])\n    :is(body *):not([data-print-root], [data-print-root] *, :has([data-print-root])) {\n    display: none !important;",
     );
@@ -116,5 +121,14 @@ describe("apps/web index.css", () => {
       /html:has\(\[data-print-root\]\) :has\(\[data-print-root\]\) \{\s*page: flump-document;\s*position: static !important;[^}]*max-height: none !important;\s*overflow: visible !important;/,
     );
     expect(unlayered).toMatch(/\[data-print-root\] \{\s*page: flump-document;/);
+  });
+
+  it("gives the print root the system's Canvas and CanvasText in forced colours", () => {
+    expect(unlayered).toMatch(
+      /@media \(forced-colors: active\) \{\s*\[data-print-root\] \{\s*background: Canvas !important;\s*color: CanvasText !important;/,
+    );
+    expect(unlayered).toMatch(
+      /@media print and \(forced-colors: active\) \{\s*html:has\(\[data-print-root\]\),\s*html:has\(\[data-print-root\]\) :has\(\[data-print-root\]\) \{\s*background: Canvas !important;/,
+    );
   });
 });

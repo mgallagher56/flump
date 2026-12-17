@@ -1,11 +1,11 @@
-import { invoicingMoneyFractionDigits } from "@flump/finance-engine/invoicing";
 import type { InvoicePrintModel, InvoiceStatus } from "@flump/finance-engine/invoicing";
-import { formatDate, formatMoney } from "@repo/ui";
+import { formatDate } from "@repo/ui";
 import type { FC } from "react";
 import {
   businessName,
   cell,
   clientName,
+  description,
   details,
   facts,
   factValue,
@@ -22,8 +22,10 @@ import {
   stack,
   table,
   titleBlock,
+  totalAmount,
   totalRow,
   totals,
+  totalTerm,
 } from "./InvoicePrintSheet.styles";
 
 export interface InvoicePrintSheetProps {
@@ -39,9 +41,6 @@ const STATUS_LABELS: Record<InvoiceStatus, string> = {
 };
 
 const displayDate = (iso: string) => formatDate(iso, { placeholder: iso });
-
-const money = (value: number) =>
-  formatMoney(value, { fractionDigits: invoicingMoneyFractionDigits(value) }).text;
 
 /** "Amount paid" once paid; otherwise what the client owes. */
 const amountLabel = (status: InvoiceStatus) => (status === "paid" ? "Amount paid" : "Amount due");
@@ -69,7 +68,8 @@ const Fact: FC<FactProps> = ({ term, value, id }) => (
 /**
  * One invoice as it prints (owner's layout A, "Classic"): business details and the invoice number,
  * the client with the dates and amount due, the line table, the totals and the payment details.
- * The hourly rate shows once when every line shares it and as a column when they differ
+ * Every figure shows pounds and pence, as the engine formats it for web and phone alike
+ * (`formatInvoicePrintMoney`). The hourly rate shows once when every line shares it and as a column when they differ
  * (`invoiceRateDisplay`); a line's extra detail shows under its description only when the model
  * carries it. Marked `data-print-root`, so printing the page prints this alone (`index.css`).
  */
@@ -113,11 +113,11 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
           {model.rate.kind === "single" ? (
             <Fact
               term="Rate"
-              value={`${money(model.rate.hourlyRate)} per hour`}
+              value={`${model.rate.hourlyRateFormatted} per hour`}
               id="invoice-print-rate"
             />
           ) : null}
-          <Fact term={amountLabel(model.status)} value={money(model.total)} />
+          <Fact term={amountLabel(model.status)} value={model.totalFormatted} />
         </dl>
       </div>
 
@@ -148,7 +148,7 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
             <tr key={line.id} className={row()}>
               <td className={cell({ quiet: true, nowrap: true })}>{displayDate(line.date)}</td>
               <td className={cell()}>
-                <div>{line.description}</div>
+                <div className={description()}>{line.description}</div>
                 {line.detail ? (
                   <div
                     className={lineDetail()}
@@ -161,30 +161,30 @@ export const InvoicePrintSheet: FC<InvoicePrintSheetProps> = ({ model }) => {
               </td>
               <td className={cell({ quiet: true, numeric: true })}>{line.hoursFormatted}</td>
               {rateColumn ? (
-                <td className={cell({ quiet: true, numeric: true })}>{money(line.hourlyRate)}</td>
+                <td className={cell({ quiet: true, numeric: true })}>{line.hourlyRateFormatted}</td>
               ) : null}
-              <td className={cell({ numeric: true })}>{money(line.amount)}</td>
+              <td className={cell({ numeric: true })}>{line.amountFormatted}</td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      <div className={totals()}>
+      <dl className={totals()} id="invoice-print-totals" data-testid="invoice-print-totals">
         <div className={totalRow()}>
-          <span>{subtotalLabel(model.totalHoursFormatted)}</span>
-          <span>{money(model.subtotal)}</span>
+          <dt className={totalTerm()}>{subtotalLabel(model.totalHoursFormatted)}</dt>
+          <dd className={totalAmount()}>{model.subtotalFormatted}</dd>
         </div>
-        {model.showVat ? (
+        {model.vatLabel ? (
           <div className={totalRow()}>
-            <span>VAT ({model.vatRatePct}%)</span>
-            <span>{money(model.vatAmount)}</span>
+            <dt className={totalTerm()}>{model.vatLabel}</dt>
+            <dd className={totalAmount()}>{model.vatAmountFormatted}</dd>
           </div>
         ) : null}
         <div className={totalRow({ grand: true })}>
-          <span>{totalLabel(model.status)}</span>
-          <span>{money(model.total)}</span>
+          <dt className={totalTerm()}>{totalLabel(model.status)}</dt>
+          <dd className={totalAmount()}>{model.totalFormatted}</dd>
         </div>
-      </div>
+      </dl>
 
       {model.notes ? (
         <div className={payment()}>

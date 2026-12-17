@@ -1,6 +1,6 @@
 import { buildInvoicePrintModel } from "@flump/finance-engine/invoicing";
 import type { InvoicePrintModel, InvoicingPageInvoice } from "@flump/finance-engine/invoicing";
-import { buildInvoicePdfHtml, escapeHtml } from "./invoicePdfHtml";
+import { buildInvoicePdfHtml, documentColour, escapeHtml } from "./invoicePdfHtml";
 
 const INVOICE: InvoicingPageInvoice = {
   id: "i1",
@@ -64,7 +64,7 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
     expect(html.trimEnd().endsWith("</html>")).toBe(true);
   });
 
-  it("holds exactly web's print sheet, in its order, with money and dates formatted as the app does", () => {
+  it("holds exactly web's print sheet, in its order, with pence on every figure and dates as the app shows them", () => {
     const html = buildInvoicePdfHtml(buildInvoicePrintModel(INVOICE, SETTINGS));
     expect(text(html)).toBe(
       [
@@ -83,7 +83,8 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
         "Amount paid £1,200.60",
         // £80 and £80.20: mixed rates, so a Rate column and no single rate.
         "Date Description Hours Rate Amount",
-        "1 Oct 2026 Discovery workshop 10.00 £80 £800",
+        // Whole pounds print with pence on an invoice, as on web's sheet.
+        "1 Oct 2026 Discovery workshop 10.00 £80.00 £800.00",
         "2 Oct 2026 Follow-up 2.50 £80.20 £200.50",
         // 10.00 + 2.50 = 12.50 hours.
         "Subtotal (12.50 hours) £1,000.50",
@@ -132,9 +133,9 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
       entries: INVOICE.entries.map((entry) => ({ ...entry, hourlyRate: 80 })),
     };
     const page = text(buildInvoicePdfHtml(buildInvoicePrintModel(oneRate, SETTINGS)));
-    expect(page).toContain("Paid date 20 Nov 2026 Rate £80 per hour Amount paid");
+    expect(page).toContain("Paid date 20 Nov 2026 Rate £80.00 per hour Amount paid");
     expect(page).toContain(
-      "Date Description Hours Amount 1 Oct 2026 Discovery workshop 10.00 £800",
+      "Date Description Hours Amount 1 Oct 2026 Discovery workshop 10.00 £800.00",
     );
   });
 
@@ -160,6 +161,34 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
     expect(html).toContain("color: #0f172a; background: #ffffff;");
   });
 
+  it("pairs each total's label with its amount in a description list", () => {
+    const html = buildInvoicePdfHtml(buildInvoicePrintModel(INVOICE, SETTINGS));
+    expect(html).toContain(
+      [
+        '<dl class="totals">',
+        '<div class="total-row"><dt>Subtotal (12.50 hours)</dt><dd class="num">£1,000.50</dd></div>',
+        '<div class="total-row"><dt>VAT (20%)</dt><dd class="num">£200.10</dd></div>',
+        '<div class="total-row grand"><dt>Total paid</dt><dd class="num">£1,200.60</dd></div>',
+        "</dl>",
+      ].join("\n"),
+    );
+  });
+
+  it("reads each printed document colour, and fails loudly when one is missing", () => {
+    expect(documentColour("material.document.inkMuted")).toBe("#475569");
+    expect(() => documentColour("material.document.rule", {})).toThrow(
+      "Missing printed document colour token: material.document.rule",
+    );
+    expect(() => documentColour("material.document.ink", { "material.document.ink": "" })).toThrow(
+      /material\.document\.ink/,
+    );
+  });
+
+  it("writes no undefined colour into its stylesheet", () => {
+    const html = buildInvoicePdfHtml(buildInvoicePrintModel(INVOICE, SETTINGS));
+    expect(html).not.toContain("undefined");
+  });
+
   it("escapes every typed value, so nothing typed becomes markup", () => {
     const hostile = `<script>alert("x")</script><img src=x onerror='y'>&`;
     const model: InvoicePrintModel = {
@@ -182,7 +211,9 @@ describe("buildInvoicePdfHtml (S23 follow-ups ruling 3)", () => {
           hoursWorked: 1,
           hoursFormatted: hostile,
           hourlyRate: 1,
+          hourlyRateFormatted: "£1.00",
           amount: 1,
+          amountFormatted: "£1.00",
         },
       ],
     };

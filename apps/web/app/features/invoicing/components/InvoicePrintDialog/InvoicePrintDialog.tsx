@@ -28,8 +28,10 @@ const EXTRA_DETAIL_HINT = "Prints each entry's extra detail in small text under 
 const NO_EXTRA_DETAIL_HINT = "None of the entries on this invoice has extra detail.";
 
 /**
- * The invoice as it will print, with Print / Save as PDF and Close. "Show extra detail" (off each
- * time the preview opens) adds each line's work log extra detail under its description. Printing
+ * The invoice as it will print, with Print / Save as PDF and Close. "Show extra detail" adds each
+ * line's work log extra detail under its description. It is off each time the preview opens: it
+ * resets whenever the invoice changes, to another one or to none (closed by Close, Escape or the
+ * page), and it cannot be ticked when no entry has extra detail (the hint says so). Printing
  * prints the sheet alone: it is the page's `data-print-root` (`index.css`).
  */
 export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
@@ -38,22 +40,26 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
   onClose,
   onPrint = printWindow,
 }) => {
-  // The invoice whose extra detail is ticked on, so another invoice always opens unticked.
-  const [detailFor, setDetailFor] = useState<string | null>(null);
-  const showExtraDetail = detailFor === invoice?.id;
+  const invoiceId = invoice?.id ?? null;
+  const [showExtraDetail, setShowExtraDetail] = useState(false);
+  // The invoice the tick belongs to. When the invoice changes (another one, or none because the
+  // preview closed), the tick goes back off before this render shows anything.
+  const [tickFor, setTickFor] = useState(invoiceId);
+  if (tickFor !== invoiceId) {
+    setTickFor(invoiceId);
+    setShowExtraDetail(false);
+  }
+  const showing = showExtraDetail && tickFor === invoiceId;
   const model = useMemo(
-    () => (invoice ? buildInvoicePrintModel(invoice, settings, { showExtraDetail }) : null),
-    [invoice, settings, showExtraDetail],
+    () =>
+      invoice ? buildInvoicePrintModel(invoice, settings, { showExtraDetail: showing }) : null,
+    [invoice, settings, showing],
   );
-  const close = () => {
-    setDetailFor(null);
-    onClose();
-  };
   return (
     <Dialog
       id="invoice-print-dialog"
       open={model !== null}
-      onOpenChange={(next) => (next ? undefined : close())}
+      onOpenChange={(next) => (next ? undefined : onClose())}
       title={model ? `Print invoice ${model.invoiceNumber}` : "Print invoice"}
       description="Check the invoice, then print it or save it as a PDF from the print dialog."
       size="lg"
@@ -64,7 +70,7 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
             data-testid="close-print-sheet-btn"
             type="button"
             variant="ghost"
-            onClick={close}
+            onClick={onClose}
           >
             Close
           </Button>
@@ -84,10 +90,11 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
           <Checkbox
             id="print-show-extra-detail"
             data-testid="print-show-extra-detail"
-            checked={showExtraDetail}
+            checked={showing}
+            disabled={!model.hasExtraDetail}
             label="Show extra detail"
             hint={model.hasExtraDetail ? EXTRA_DETAIL_HINT : NO_EXTRA_DETAIL_HINT}
-            onChange={(e) => setDetailFor(e.target.checked ? (invoice?.id ?? null) : null)}
+            onChange={(e) => setShowExtraDetail(e.target.checked)}
           />
           <InvoicePrintSheet model={model} />
         </div>

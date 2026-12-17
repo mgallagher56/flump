@@ -1195,7 +1195,45 @@ export interface InvoicePrintLineItem {
   hoursWorked: number;
   hoursFormatted: string;
   hourlyRate: number;
+  /** The line's rate with pence ("£36.00"), for a Rate column (`formatInvoicePrintMoney`). */
+  hourlyRateFormatted: string;
   amount: number;
+  /** The line's amount with pence ("£180.00"). */
+  amountFormatted: string;
+}
+
+let invoiceMoneyFormatter: Intl.NumberFormat | undefined;
+const invoiceMoneyFormat = () =>
+  (invoiceMoneyFormatter ??= new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }));
+
+/**
+ * Money on a printed invoice, web's print sheet and the phone's PDF alike: always pounds and pence
+ * ("£36.00", "£1,250.50"), whole pounds included, because an invoice is a document that is
+ * reconciled to the penny. Rounded half-up to the penny as invoices round money; a negative shows
+ * the hyphen-minus ("-£5.00") and anything that rounds to zero shows "£0.00". The rest of the app
+ * keeps `invoicingMoneyFractionDigits` (whole pounds when the value is whole).
+ */
+export function formatInvoicePrintMoney(value: number): string {
+  const pence = roundHalfUpPence(Math.abs(value));
+  const sign = value < 0 && pence !== 0 ? "-" : "";
+  return `${sign}${invoiceMoneyFormat().format(pence)}`;
+}
+
+let vatPercentFormatter: Intl.NumberFormat | undefined;
+const vatPercentFormat = () =>
+  (vatPercentFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }));
+
+/**
+ * The VAT row's label, shared by web (the print sheet, the draft preview, the invoice card) and
+ * the phone (its PDF and draft form): "VAT (20%)", "VAT (17.5%)". The rate is formatted en-GB.
+ */
+export function invoiceVatRateLabel(vatRatePct: number): string {
+  return `VAT (${vatPercentFormat().format(vatRatePct)}%)`;
 }
 
 /**
@@ -1204,7 +1242,7 @@ export interface InvoicePrintLineItem {
  * `none` when the invoice has no lines (a void invoice keeps no entries).
  */
 export type InvoiceRateDisplay =
-  | { kind: "single"; hourlyRate: number }
+  | { kind: "single"; hourlyRate: number; hourlyRateFormatted: string }
   | { kind: "perLine" }
   | { kind: "none" };
 
@@ -1224,7 +1262,11 @@ export function invoiceRateDisplay(
   }
   const firstPence = ratePence(first.hourlyRate);
   return lines.every((line) => ratePence(line.hourlyRate) === firstPence)
-    ? { kind: "single", hourlyRate: roundHalfUpPence(first.hourlyRate) }
+    ? {
+        kind: "single",
+        hourlyRate: roundHalfUpPence(first.hourlyRate),
+        hourlyRateFormatted: formatInvoicePrintMoney(first.hourlyRate),
+      }
     : { kind: "perLine" };
 }
 
@@ -1251,8 +1293,14 @@ export interface InvoicePrintModel {
   subtotal: number;
   showVat: boolean;
   vatRatePct: number | null;
+  /** "VAT (20%)" (`invoiceVatRateLabel`); null when the invoice charges no VAT. */
+  vatLabel: string | null;
   vatAmount: number;
   total: number;
+  /** The subtotal, VAT and total with pence (`formatInvoicePrintMoney`). */
+  subtotalFormatted: string;
+  vatAmountFormatted: string;
+  totalFormatted: string;
   notes: string | null;
 }
 
@@ -1295,8 +1343,11 @@ export function buildInvoicePrintModel(
     hoursWorked: line.hoursWorked,
     hoursFormatted: formatWorkLogHours(line.hoursWorked),
     hourlyRate: line.hourlyRate,
+    hourlyRateFormatted: formatInvoicePrintMoney(line.hourlyRate),
     amount: line.amount,
+    amountFormatted: formatInvoicePrintMoney(line.amount),
   }));
+  const vatRatePct = invoice.vatRatePct ?? null;
   return {
     invoiceNumber: invoice.invoiceNumber,
     status: invoice.status,
@@ -1316,10 +1367,14 @@ export function buildInvoicePrintModel(
     // The invoice's own hours total (`calculateInvoiceTotals`, as the invoice card shows it).
     totalHoursFormatted: lines.length > 0 ? formatWorkLogHours(invoice.totalHours) : null,
     subtotal: invoice.subtotal,
-    showVat: invoice.vatRatePct != null,
-    vatRatePct: invoice.vatRatePct ?? null,
+    showVat: vatRatePct !== null,
+    vatRatePct,
+    vatLabel: vatRatePct === null ? null : invoiceVatRateLabel(vatRatePct),
     vatAmount: invoice.vatAmount,
     total: invoice.total,
+    subtotalFormatted: formatInvoicePrintMoney(invoice.subtotal),
+    vatAmountFormatted: formatInvoicePrintMoney(invoice.vatAmount),
+    totalFormatted: formatInvoicePrintMoney(invoice.total),
     notes: invoice.notes || null,
   };
 }

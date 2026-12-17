@@ -31,8 +31,8 @@ describe("InvoicePrintSheet", () => {
   it("shows one shared rate once and drops the Rate column", () => {
     const sheet = renderSheet();
     expect(headers(sheet)).toEqual(["Date", "Description", "Hours", "Amount"]);
-    // Every line bills £36 an hour; whole pounds print without pence.
-    expect(fact(sheet, "Rate")).toBe("£36 per hour");
+    // Every line bills £36 an hour; an invoice prints whole pounds with pence.
+    expect(fact(sheet, "Rate")).toBe("£36.00 per hour");
   });
 
   it("shows a Rate column and no single rate when the lines' rates differ", () => {
@@ -40,7 +40,10 @@ describe("InvoicePrintSheet", () => {
     expect(headers(sheet)).toEqual(["Date", "Description", "Hours", "Rate", "Amount"]);
     expect(screen.queryByTestId("invoice-print-rate")).toBeNull();
     const rows = within(sheet).getAllByRole("row").slice(1);
-    expect(rows.map((row) => row.querySelectorAll("td")[3]?.textContent)).toEqual(["£36", "£39"]);
+    expect(rows.map((row) => row.querySelectorAll("td")[3]?.textContent)).toEqual([
+      "£36.00",
+      "£39.00",
+    ]);
   });
 
   it("prints descriptions only unless extra detail is asked for", () => {
@@ -63,12 +66,60 @@ describe("InvoicePrintSheet", () => {
     const sheet = renderSheet();
     // 1.50 + 3.25 + 0.25 = 5.00 hours.
     expect(within(sheet).getByText("Subtotal (5.00 hours)")).toBeTruthy();
-    expect(fact(sheet, "Amount due")).toBe("£180");
-    expect(within(sheet).getByText("Total due").nextElementSibling?.textContent).toBe("£180");
+    expect(fact(sheet, "Amount due")).toBe("£180.00");
+    expect(within(sheet).getByText("Total due").nextElementSibling?.textContent).toBe("£180.00");
     expect(within(sheet).queryByText(/^VAT \(/)).toBeNull();
     expect(within(sheet).getByText("Payment details").nextElementSibling?.textContent).toBe(
       "Bank transfer, quoting INV-0001.",
     );
+  });
+
+  it("prints every line amount and the subtotal with pence, whole pounds included", () => {
+    const sheet = renderSheet();
+    const rows = within(sheet).getAllByRole("row").slice(1);
+    // 1.50 h, 3.25 h and 0.25 h at £36: £54, £117 and £9.
+    expect(rows.map((row) => row.querySelectorAll("td")[3]?.textContent)).toEqual([
+      "£54.00",
+      "£117.00",
+      "£9.00",
+    ]);
+    expect(within(sheet).getByText("Subtotal (5.00 hours)").nextElementSibling?.textContent).toBe(
+      "£180.00",
+    );
+  });
+
+  it("pairs each total's label with its amount in a description list", () => {
+    const totals = within(renderSheet(mixedRateInvoice)).getByTestId("invoice-print-totals");
+    expect(totals.tagName).toBe("DL");
+    expect(
+      within(totals)
+        .getAllByRole("term")
+        .map((dt) => dt.textContent),
+    ).toEqual(["Subtotal (3.00 hours)", "VAT (20%)", "Total paid"]);
+    // £114 subtotal, 20% VAT £22.80, total £136.80.
+    expect(
+      within(totals)
+        .getAllByRole("definition")
+        .map((dd) => dd.textContent),
+    ).toEqual(["£114.00", "£22.80", "£136.80"]);
+  });
+
+  it("keeps the line breaks in a description and its extra detail", () => {
+    const lines = {
+      ...oneRateInvoice,
+      entries: oneRateInvoice.entries.map((line) =>
+        line.id === "e1"
+          ? { ...line, description: "Checkout fix\nPayment step", notes: "Script\nStyles" }
+          : line,
+      ),
+    };
+    const sheet = renderSheet(lines, { showExtraDetail: true });
+    const description = within(sheet).getByText(/^Checkout fix/);
+    expect(description.textContent).toBe("Checkout fix\nPayment step");
+    expect(description.className).toContain("white-space_pre-line");
+    const detail = screen.getByTestId("invoice-print-detail-e1");
+    expect(detail.textContent).toBe("Script\nStyles");
+    expect(detail.className).toContain("white-space_pre-line");
   });
 
   it("says paid on a paid invoice, with its paid date and VAT row", () => {

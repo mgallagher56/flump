@@ -1,4 +1,5 @@
 import {
+  borderWidths,
   colorSchemeConditions,
   colors,
   durations,
@@ -104,6 +105,7 @@ export const flumpPreset = {
   theme: {
     extend: {
       tokens: {
+        borderWidths,
         colors,
         fonts,
         fontSizes,

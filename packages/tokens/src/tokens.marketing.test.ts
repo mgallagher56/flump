@@ -151,6 +151,11 @@ const RESOLVED: Record<string, string> = {
   "{colors.mint.250}": "#c8dcd5",
   "{colors.dark.surface}": "#1d2128",
   "{colors.dark.border}": "#303740",
+  // The printed document's paper and slate ink and rules (material.document.*).
+  "{colors.paper.white}": "#ffffff",
+  "{colors.slate.900}": "#0f172a",
+  "{colors.slate.600}": "#475569",
+  "{colors.slate.200}": "#e2e8f0",
 };
 
 describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () => {
@@ -208,7 +213,7 @@ describe("card materials are neutral (STYLE-GUIDE 2.7: no violet or rose)", () =
 
   it("no material colour has a violet or rose hue", () => {
     // The materials today: mint.950 about 150, mint.250 about 158, dark.surface and dark.border
-    // about 216, the paper rule 180 (light) and 40 (dark).
+    // about 216, the paper rule 180 (light) and 40 (dark), the document's slate ink about 215 to 222.
     for (const [key, v] of material) {
       for (const raw of [v.base, v._dark]) {
         const colour = parseColor(RESOLVED[raw] ?? raw).rgb;
