@@ -245,6 +245,9 @@ describe("change set copy", () => {
   it("names account, balance and savings goal fields and choices as their forms do", () => {
     expect(reviewFieldLabel("account", "type")).toBe("Account type");
     expect(reviewFieldLabel("tax_record", "type")).toBe("Type");
+    // The profile's hourly rate is pay before tax; a work log entry's is the rate billed.
+    expect(reviewFieldLabel("profile_finance", "hourlyRate")).toBe("Hourly rate before tax");
+    expect(reviewFieldLabel("work_log", "hourlyRate")).toBe("Hourly rate");
     expect(reviewFieldLabel("balance", "value")).toBe("Month-end balance");
     expect(reviewFieldLabel("balance", "bankBalance")).toBe("Month-end balance (from your bank)");
     expect(
