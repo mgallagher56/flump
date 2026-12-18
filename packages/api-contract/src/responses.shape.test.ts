@@ -31,6 +31,7 @@ describe("response shapes", () => {
         "hasMortgage",
         "hasRentalIncome",
         "hasResetFinancialData",
+        "hourlyRate",
         "housingStatus",
         "id",
         "introsSeen",
@@ -45,6 +46,8 @@ describe("response shapes", () => {
         "netWorthCountsStudentLoan",
         "onboardingCompleted",
         "partnerMode",
+        "payBasis",
+        "payFrequency",
         "pensionEmployerPercent",
         "pensionPercent",
         "phoneTabs",
@@ -58,6 +61,7 @@ describe("response shapes", () => {
         "taxRegion",
         "updatedAt",
         "userId",
+        "usualHoursAWeek",
       ]
     `);
   });

@@ -7,6 +7,7 @@ import {
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
+import { payFrequencyOrMonthly } from "@flump/finance-engine";
 import { BadRequestException } from "@nestjs/common";
 import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
 import type { StudentLoanPlan } from "../../entities/user-profile.entity";
@@ -192,6 +193,16 @@ export function formatProfileRow(profile: UserProfile) {
       profile.annualSalary !== null && profile.annualSalary !== undefined
         ? Number(profile.annualSalary)
         : null,
+    payFrequency: payFrequencyOrMonthly(profile.payFrequency),
+    payBasis: profile.payBasis === "hourly" ? ("hourly" as const) : ("salary" as const),
+    hourlyRate:
+      profile.hourlyRate !== null && profile.hourlyRate !== undefined
+        ? Number(profile.hourlyRate)
+        : null,
+    usualHoursAWeek:
+      profile.usualHoursAWeek !== null && profile.usualHoursAWeek !== undefined
+        ? Number(profile.usualHoursAWeek)
+        : null,
     monthlyTakeHome:
       profile.monthlyTakeHome !== null && profile.monthlyTakeHome !== undefined
         ? Number(profile.monthlyTakeHome)
@@ -285,6 +296,10 @@ export type FinancialDataResetCounts = RemovedCounts;
 export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.employmentType = null;
   profile.annualSalary = null;
+  profile.payFrequency = "monthly";
+  profile.payBasis = "salary";
+  profile.hourlyRate = null;
+  profile.usualHoursAWeek = null;
   profile.monthlyTakeHome = null;
   profile.hasSecondIncome = false;
   profile.secondIncomeMonthly = null;
@@ -322,6 +337,10 @@ export const PROFILE_UPDATE_DEFAULTS = (userId: string): Partial<UserProfile> =>
   country: "GB",
   employmentType: null,
   annualSalary: null,
+  payFrequency: "monthly",
+  payBasis: "salary",
+  hourlyRate: null,
+  usualHoursAWeek: null,
   monthlyTakeHome: null,
   hasSecondIncome: false,
   secondIncomeMonthly: null,

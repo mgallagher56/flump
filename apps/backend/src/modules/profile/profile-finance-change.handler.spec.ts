@@ -232,6 +232,28 @@ describe("profile_finance undo snapshot", () => {
     });
   });
 
+  it("puts back the basis, rate and hours with any change to the salary, so undo keeps them in step", () => {
+    const hourly = {
+      ...prior,
+      annualSalary: 19_500,
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+      monthlyTakeHome: null,
+    };
+    // £12.50 x 20 hours x 52 = £13,000: the hours edit moved the salary too.
+    const applied = {
+      before: hourly,
+      after: { ...hourly, usualHoursAWeek: 20, annualSalary: 13_000 },
+    };
+    expect(profileFinanceHandler.editSnapshot(hourly, { usualHoursAWeek: 20 }, applied)).toEqual({
+      annualSalary: 19_500,
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+    });
+  });
+
   it("takes the plans an earlier write of the same commit gave the profile, not the staged ones", () => {
     const applied = {
       before: { ...prior, studentLoanPlans: ["PLAN_1"] },

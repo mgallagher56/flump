@@ -73,6 +73,7 @@ export * from "./uk-self-assessment.js";
 export * from "./uk-take-home.js";
 export * from "./uk-tax.js";
 export * from "./uk-tax-thresholds.js";
+export * from "./pay-frequency.js";
 export * from "./uk-tax-year.js";
 export * from "./uk-what-if.js";
 export * from "./workplace-pension.js";

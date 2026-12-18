@@ -11,7 +11,7 @@
  * figures come from the engine (`selectPayPage`, `selectPayChange`); these functions only put them
  * into words.
  */
-import type { PayThirdCard } from "@flump/finance-engine/pay";
+import type { PayDayFigures, PayFrequency, PayThirdCard } from "@flump/finance-engine/pay";
 import { formatCurrency, formatPercent } from "@flump/format";
 
 /** Whole pounds, as web's `formatCurrency`: "£2,107". */
@@ -150,6 +150,15 @@ export const PAY_DETAILS = {
   title: "Pay details",
   /** Web's `AgeAndPaySection`. */
   salary: "Yearly salary before tax",
+  /** Web's `AgeAndPaySection`: how often pay arrives and how it is set. */
+  payFrequency: "How often you are paid",
+  payBasis: "Your pay is set by",
+  hourlyRate: "Hourly rate before tax",
+  usualHours: "Usual hours a week",
+  hourlyPrompt: "Enter your rate and usual hours to work out your pay.",
+  /** Mobile only: Save with hourly pay half filled in. */
+  hourlyProblem: "Enter your hourly rate and your usual hours a week.",
+  hoursProblem: "Enter hours from 0 to 168.",
   employmentType: "Employment type",
   /** Web's `ProfileTab` "How we work out your tax". */
   taxRegion: "Where do you pay tax?",
@@ -176,6 +185,44 @@ export const PAY_DETAILS = {
   ageAndPayOnWebsite: "Your age and pay on the website",
   openPension: "Open Your pension",
 } as const;
+
+/** Web's `PAY_FREQUENCY_OPTIONS`. */
+export const PAY_FREQUENCY_OPTIONS = [
+  { value: "monthly", label: "Every month" },
+  { value: "four-weekly", label: "Every 4 weeks" },
+  { value: "fortnightly", label: "Every 2 weeks" },
+  { value: "weekly", label: "Every week" },
+] as const;
+
+/** Web's `PAY_BASIS_ITEMS`. */
+export const PAY_BASIS_OPTIONS = [
+  { value: "salary", label: "Yearly salary" },
+  { value: "hourly", label: "Hourly rate" },
+] as const;
+
+/** Web's `PER_PAY_DAY`: one pay day's figure, after the amount. */
+export const PER_PAY_DAY: Record<PayFrequency, string> = {
+  monthly: "a month",
+  "four-weekly": "every 4 weeks",
+  fortnightly: "every 2 weeks",
+  weekly: "a week",
+};
+
+/** Web's salary hint for pay that is not monthly: "£1,000 a week before tax". */
+export const salaryPerPayDay = (amount: number, frequency: PayFrequency) =>
+  `${pounds(amount)} ${PER_PAY_DAY[frequency]} before tax`;
+
+/** Web's hint under the usual hours, from the engine's yearly and pay day figures. */
+export const hourlyPayHint = (year: number, perPayDay: number, frequency: PayFrequency) =>
+  frequency === "monthly"
+    ? `${pounds(year)} a year before tax`
+    : `${pounds(year)} a year, ${pounds(perPayDay)} ${PER_PAY_DAY[frequency]}, before tax`;
+
+/** Web's `PayDayFigures` line under the hero, for pay every week, 2 weeks or 4 weeks. */
+export const payDayLine = (figures: PayDayFigures) =>
+  `Each pay day: about ${pounds(figures.takeHome)} take-home ${PER_PAY_DAY[figures.frequency]}${
+    figures.payBeforeTax === null ? "" : `, from ${pounds(figures.payBeforeTax)} before tax`
+  }.`;
 
 /** Web's `EMPLOYMENT_TYPE_OPTIONS`. */
 export const EMPLOYMENT_TYPE_OPTIONS = [

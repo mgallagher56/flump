@@ -47,7 +47,7 @@ const setup = (profile: UserProfile = SAVED, onSave = vi.fn().mockResolvedValue(
   return {
     onSave,
     year: screen.getByLabelText("Year of birth") as HTMLInputElement,
-    salary: screen.getByLabelText("Yearly salary before tax") as HTMLInputElement,
+    salary: screen.queryByLabelText("Yearly salary before tax") as HTMLInputElement,
     own: screen.getByLabelText("Your pension contribution (% of salary)") as HTMLInputElement,
     employer: screen.getByLabelText("Employer contribution (% of salary)") as HTMLInputElement,
   };
@@ -324,5 +324,74 @@ describe("parseBirthYear", () => {
     expect(parseBirthYear("1899", 2026)).toBe("invalid");
     expect(parseBirthYear("2027", 2026)).toBe("invalid");
     expect(parseBirthYear("19a0", 2026)).toBe("invalid");
+  });
+});
+
+const pickTab = (name: string) => {
+  fireEvent.mouseDown(screen.getByRole("tab", { name }));
+  fireEvent.click(screen.getByRole("tab", { name }));
+};
+
+describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
+  it("saves how often pay arrives and shows the salary per pay day", async () => {
+    const { onSave } = setup();
+    expect(screen.queryByText(/a week before tax/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("How often you are paid"), {
+      target: { value: "weekly" },
+    });
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ payFrequency: "weekly" }));
+    // £52,000 / 52 = £1,000 a week.
+    expect(screen.getByText("£1,000 a week before tax")).toBeDefined();
+  });
+
+  it("saves hourly pay only once the rate and usual hours are both in", async () => {
+    const { onSave } = setup({ ...SAVED, payFrequency: "fortnightly" });
+    pickTab("Hourly rate");
+    expect(screen.queryByLabelText("Yearly salary before tax")).toBeNull();
+    const rate = screen.getByLabelText<HTMLInputElement>("Hourly rate before tax");
+    const hours = screen.getByLabelText<HTMLInputElement>("Usual hours a week");
+    fireEvent.change(rate, { target: { value: "12.50" } });
+    fireEvent.blur(rate);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter your rate and usual hours to work out your pay.")).toBeDefined();
+    fireEvent.change(hours, { target: { value: "30" } });
+    fireEvent.blur(hours);
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        payBasis: "hourly",
+        hourlyRate: 12.5,
+        usualHoursAWeek: 30,
+      }),
+    );
+    expect(onSave).toHaveBeenCalledTimes(1);
+    // £12.50 x 30 hours x 52 = £19,500 a year; / 26 = £750 every 2 weeks.
+    expect(screen.getByText("£19,500 a year, £750 every 2 weeks, before tax")).toBeDefined();
+  });
+
+  it("goes back to a yearly salary at once, keeping the salary", async () => {
+    const { onSave } = setup({
+      ...SAVED,
+      payBasis: "hourly",
+      hourlyRate: 20,
+      usualHoursAWeek: 50,
+    });
+    expect(screen.getByLabelText<HTMLInputElement>("Hourly rate before tax").value).toBe("20");
+    pickTab("Yearly salary");
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ payBasis: "salary" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Yearly salary before tax").value).toBe(
+      "52,000",
+    );
+  });
+
+  it("switching to hourly with a saved rate and hours saves at once", async () => {
+    const { onSave } = setup({ ...SAVED, hourlyRate: 15, usualHoursAWeek: 20 });
+    pickTab("Hourly rate");
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        payBasis: "hourly",
+        hourlyRate: 15,
+        usualHoursAWeek: 20,
+      }),
+    );
   });
 });

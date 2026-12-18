@@ -4,6 +4,7 @@ import {
   UpdateChecklistResponse,
   UpdateProfileResponse,
 } from "@flump/api-contract";
+import type { PayBasis, PayFrequency } from "@flump/api-contract";
 import { useOptionalToast } from "@repo/ui";
 import { useCallback, useMemo, useRef } from "react";
 import { useRevalidator, useRouteLoaderData } from "react-router";
@@ -35,6 +36,12 @@ export interface UserProfile {
   studentLoanPlans?: Array<string> | null;
   employmentType?: "employed" | "self-employed" | "other" | null;
   annualSalary?: number | null;
+  /** How often pay arrives; an older backend sends none (monthly). */
+  payFrequency?: PayFrequency;
+  /** "hourly": the server works annualSalary out from hourlyRate and usualHoursAWeek. */
+  payBasis?: PayBasis;
+  hourlyRate?: number | null;
+  usualHoursAWeek?: number | null;
   monthlyTakeHome?: number | null;
   studentLoanPlan?: string | null;
   secondIncomeMonthly?: number | null;

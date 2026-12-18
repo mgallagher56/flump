@@ -28,6 +28,7 @@ flowchart LR
   s_profile["Profile"]
   s_picture["Engine picture (headline figures)"]
   s_mcp_read["AI read tools"]
+  s_mcp_write["AI write tools (stage an import)"]
   s_context_pack["AI context pack"]
   s_reset["Reset financial data"]
   f_salary(["Salary (yearly pay before tax)"])
@@ -54,6 +55,20 @@ flowchart LR
   f_salary -.-> s_mobile_budget
   f_salary -.-> s_mobile_mortgage_estimates
   f_salary -.-> s_mobile_onboarding
+  f_pay_frequency(["How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)"])
+  s_mobile_pay --> f_pay_frequency
+  s_profile --> f_pay_frequency
+  s_mcp_write --> f_pay_frequency
+  f_pay_frequency -.-> s_mobile_pay
+  f_pay_frequency -.-> s_take_home
+  f_pay_frequency -.-> s_profile
+  f_hourly_pay(["Hourly pay (pay basis, hourly rate and usual hours a week)"])
+  s_mobile_pay --> f_hourly_pay
+  s_profile --> f_hourly_pay
+  s_mcp_write --> f_hourly_pay
+  f_hourly_pay -.-> s_mobile_pay
+  f_hourly_pay -.-> s_profile
+  f_hourly_pay -.-> s_picture
   f_typed_take_home(["Monthly take-home pay as typed in onboarding"])
   s_onboarding --> f_typed_take_home
   s_mobile_onboarding --> f_typed_take_home
@@ -120,6 +135,15 @@ flowchart LR
   f_second_and_rental_income(["Second income and rental income on the profile"])
   f_second_and_rental_income -.-> s_picture
   f_second_and_rental_income -.-> s_context_pack
+  g_pay_day_figures{{"Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)"}}
+  f_salary ==> g_pay_day_figures
+  f_typed_take_home ==> g_pay_day_figures
+  f_pension_rates ==> g_pay_day_figures
+  f_tax_region ==> g_pay_day_figures
+  f_student_loan_plan ==> g_pay_day_figures
+  f_pay_frequency ==> g_pay_day_figures
+  g_pay_day_figures -.-> s_take_home
+  g_pay_day_figures -.-> s_mobile_pay
   g_take_home{{"Take-home pay"}}
   f_salary ==> g_take_home
   f_typed_take_home ==> g_take_home

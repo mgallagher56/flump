@@ -24542,6 +24542,18 @@
                     "hasResetFinancialData": {
                       "type": "boolean"
                     },
+                    "hourlyRate": {
+                      "anyOf": [
+                        {
+                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "housingStatus": {
                       "anyOf": [
                         {
@@ -24623,6 +24635,16 @@
                     "partnerMode": {
                       "default": false,
                       "type": "boolean"
+                    },
+                    "payBasis": {
+                      "default": "salary",
+                      "enum": ["salary", "hourly"],
+                      "type": "string"
+                    },
+                    "payFrequency": {
+                      "default": "monthly",
+                      "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
+                      "type": "string"
                     },
                     "pensionEmployerPercent": {
                       "type": ["number", "null"]
@@ -24723,6 +24745,10 @@
                     "userId": {
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "usualHoursAWeek": {
+                      "default": null,
+                      "type": ["number", "null"]
                     }
                   },
                   "required": [
@@ -24736,6 +24762,10 @@
                     "country",
                     "employmentType",
                     "annualSalary",
+                    "payFrequency",
+                    "payBasis",
+                    "hourlyRate",
+                    "usualHoursAWeek",
                     "monthlyTakeHome",
                     "secondIncomeMonthly",
                     "hasRentalIncome",
@@ -24982,6 +25012,17 @@
                   "hasRentalIncome": {
                     "type": "boolean"
                   },
+                  "hourlyRate": {
+                    "anyOf": [
+                      {
+                        "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "housingStatus": {
                     "anyOf": [
                       {
@@ -25066,6 +25107,14 @@
                   },
                   "partnerMode": {
                     "type": "boolean"
+                  },
+                  "payBasis": {
+                    "enum": ["salary", "hourly"],
+                    "type": "string"
+                  },
+                  "payFrequency": {
+                    "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
+                    "type": "string"
                   },
                   "pensionEmployerPercent": {
                     "anyOf": [
@@ -25193,6 +25242,18 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "usualHoursAWeek": {
+                    "anyOf": [
+                      {
+                        "maximum": 168,
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "type": "object"
@@ -25305,6 +25366,18 @@
                     "hasResetFinancialData": {
                       "type": "boolean"
                     },
+                    "hourlyRate": {
+                      "anyOf": [
+                        {
+                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "housingStatus": {
                       "anyOf": [
                         {
@@ -25386,6 +25459,16 @@
                     "partnerMode": {
                       "default": false,
                       "type": "boolean"
+                    },
+                    "payBasis": {
+                      "default": "salary",
+                      "enum": ["salary", "hourly"],
+                      "type": "string"
+                    },
+                    "payFrequency": {
+                      "default": "monthly",
+                      "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
+                      "type": "string"
                     },
                     "pensionEmployerPercent": {
                       "type": ["number", "null"]
@@ -25486,6 +25569,10 @@
                     "userId": {
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "usualHoursAWeek": {
+                      "default": null,
+                      "type": ["number", "null"]
                     }
                   },
                   "required": [
@@ -25499,6 +25586,10 @@
                     "country",
                     "employmentType",
                     "annualSalary",
+                    "payFrequency",
+                    "payBasis",
+                    "hourlyRate",
+                    "usualHoursAWeek",
                     "monthlyTakeHome",
                     "secondIncomeMonthly",
                     "hasRentalIncome",
@@ -25778,6 +25869,18 @@
                     "hasResetFinancialData": {
                       "type": "boolean"
                     },
+                    "hourlyRate": {
+                      "anyOf": [
+                        {
+                          "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "housingStatus": {
                       "anyOf": [
                         {
@@ -25859,6 +25962,16 @@
                     "partnerMode": {
                       "default": false,
                       "type": "boolean"
+                    },
+                    "payBasis": {
+                      "default": "salary",
+                      "enum": ["salary", "hourly"],
+                      "type": "string"
+                    },
+                    "payFrequency": {
+                      "default": "monthly",
+                      "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
+                      "type": "string"
                     },
                     "pensionEmployerPercent": {
                       "type": ["number", "null"]
@@ -25959,6 +26072,10 @@
                     "userId": {
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "usualHoursAWeek": {
+                      "default": null,
+                      "type": ["number", "null"]
                     }
                   },
                   "required": [
@@ -25972,6 +26089,10 @@
                     "country",
                     "employmentType",
                     "annualSalary",
+                    "payFrequency",
+                    "payBasis",
+                    "hourlyRate",
+                    "usualHoursAWeek",
                     "monthlyTakeHome",
                     "secondIncomeMonthly",
                     "hasRentalIncome",
@@ -26526,6 +26647,18 @@
                         "hasResetFinancialData": {
                           "type": "boolean"
                         },
+                        "hourlyRate": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "housingStatus": {
                           "anyOf": [
                             {
@@ -26607,6 +26740,16 @@
                         "partnerMode": {
                           "default": false,
                           "type": "boolean"
+                        },
+                        "payBasis": {
+                          "default": "salary",
+                          "enum": ["salary", "hourly"],
+                          "type": "string"
+                        },
+                        "payFrequency": {
+                          "default": "monthly",
+                          "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
+                          "type": "string"
                         },
                         "pensionEmployerPercent": {
                           "type": ["number", "null"]
@@ -26707,6 +26850,10 @@
                         "userId": {
                           "minLength": 1,
                           "type": "string"
+                        },
+                        "usualHoursAWeek": {
+                          "default": null,
+                          "type": ["number", "null"]
                         }
                       },
                       "required": [
@@ -26720,6 +26867,10 @@
                         "country",
                         "employmentType",
                         "annualSalary",
+                        "payFrequency",
+                        "payBasis",
+                        "hourlyRate",
+                        "usualHoursAWeek",
                         "monthlyTakeHome",
                         "secondIncomeMonthly",
                         "hasRentalIncome",
@@ -28753,6 +28904,18 @@
                         "hasResetFinancialData": {
                           "type": "boolean"
                         },
+                        "hourlyRate": {
+                          "anyOf": [
+                            {
+                              "description": "Money in pounds as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "housingStatus": {
                           "anyOf": [
                             {
@@ -28834,6 +28997,16 @@
                         "partnerMode": {
                           "default": false,
                           "type": "boolean"
+                        },
+                        "payBasis": {
+                          "default": "salary",
+                          "enum": ["salary", "hourly"],
+                          "type": "string"
+                        },
+                        "payFrequency": {
+                          "default": "monthly",
+                          "enum": ["monthly", "four-weekly", "fortnightly", "weekly"],
+                          "type": "string"
                         },
                         "pensionEmployerPercent": {
                           "type": ["number", "null"]
@@ -28934,6 +29107,10 @@
                         "userId": {
                           "minLength": 1,
                           "type": "string"
+                        },
+                        "usualHoursAWeek": {
+                          "default": null,
+                          "type": ["number", "null"]
                         }
                       },
                       "required": [
@@ -28947,6 +29124,10 @@
                         "country",
                         "employmentType",
                         "annualSalary",
+                        "payFrequency",
+                        "payBasis",
+                        "hourlyRate",
+                        "usualHoursAWeek",
                         "monthlyTakeHome",
                         "secondIncomeMonthly",
                         "hasRentalIncome",

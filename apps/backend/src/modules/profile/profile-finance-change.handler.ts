@@ -38,6 +38,10 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
   birthYear: true,
   employmentType: true,
   annualSalary: true,
+  payFrequency: true,
+  payBasis: true,
+  hourlyRate: true,
+  usualHoursAWeek: true,
   monthlyTakeHome: true,
   secondIncomeMonthly: true,
   hasRentalIncome: true,
@@ -60,6 +64,7 @@ const NoSnapshot = z.never();
 
 const MONEY_FIELDS: ReadonlySet<string> = new Set([
   "annualSalary",
+  "hourlyRate",
   "monthlyTakeHome",
   "secondIncomeMonthly",
   "rentalIncomeMonthly",
@@ -70,7 +75,15 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
   "pensionPercent",
   "pensionEmployerPercent",
   "propertyOwnershipShare",
+  "usualHoursAWeek",
 ]);
+
+/**
+ * The fields that together set the salary. An undo that puts back any of them puts back all four,
+ * so the restored salary always matches the restored basis, rate and hours (a lone salary would
+ * otherwise turn hourly pay back into a typed salary).
+ */
+const PAY_FIELDS = ["annualSalary", "payBasis", "hourlyRate", "usualHoursAWeek"] as const;
 
 /** The columns read for a change set: the financial fields and the version, nothing else. */
 const SELECT = Object.fromEntries(
@@ -86,6 +99,10 @@ function toPrior(row: UserProfile): JsonObject {
     birthYear: row.birthYear ?? null,
     employmentType: row.employmentType ?? null,
     annualSalary: numberOrNull(row.annualSalary),
+    payFrequency: row.payFrequency ?? "monthly",
+    payBasis: row.payBasis ?? "salary",
+    hourlyRate: numberOrNull(row.hourlyRate),
+    usualHoursAWeek: numberOrNull(row.usualHoursAWeek),
     monthlyTakeHome: numberOrNull(row.monthlyTakeHome),
     secondIncomeMonthly: numberOrNull(row.secondIncomeMonthly),
     hasRentalIncome: Boolean(row.hasRentalIncome),
@@ -296,6 +313,12 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     const keys = new Set<ProfileFinanceField>(editedKeys(edited));
     for (const key of PROFILE_FINANCE_FIELDS) {
       if (after && !sameValue(before[key], after[key])) {
+        keys.add(key);
+      }
+    }
+    if (PAY_FIELDS.some((key) => keys.has(key))) {
+      // Only fields the row had: a change set staged before these columns has none of them.
+      for (const key of PAY_FIELDS.filter((field) => field in before)) {
         keys.add(key);
       }
     }

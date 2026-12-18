@@ -1,3 +1,4 @@
+import type { PayBasis, PayFrequency } from "@flump/finance-engine";
 import {
   Column,
   CreateDateColumn,
@@ -58,6 +59,37 @@ export class UserProfile {
     transformer: numericTransformer,
   })
   annualSalary: number | null;
+
+  /** How often pay arrives (finance-engine PAY_FREQUENCIES). The salary stays a yearly figure. */
+  @Column({ name: "pay_frequency", type: "varchar", default: "monthly" })
+  payFrequency: PayFrequency;
+
+  /**
+   * "hourly": `annualSalary` is worked out from `hourlyRate` and `usualHoursAWeek` on every write
+   * (finance-engine `salaryFromHourlyAnswers`), never typed.
+   */
+  @Column({ name: "pay_basis", type: "varchar", default: "salary" })
+  payBasis: PayBasis;
+
+  @Column({
+    name: "hourly_rate",
+    type: "decimal",
+    precision: 12,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  hourlyRate: number | null;
+
+  @Column({
+    name: "usual_hours_a_week",
+    type: "decimal",
+    precision: 5,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  usualHoursAWeek: number | null;
 
   @Column({
     name: "monthly_take_home",

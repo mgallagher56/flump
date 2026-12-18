@@ -1,11 +1,22 @@
 import type { UpdateProfileRequest } from "@flump/api-contract";
+import {
+  amountPerPayDay,
+  annualPayFromHourlyRate,
+  MAX_HOURLY_RATE,
+  MAX_HOURS_A_WEEK,
+} from "@flump/finance-engine/pay";
+import type { PayBasis, PayFrequency } from "@flump/finance-engine/pay";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import {
   EMPLOYMENT_TYPE_OPTIONS,
   formatPlans,
+  hourlyPayHint,
+  PAY_BASIS_OPTIONS,
   PAY_DETAILS,
+  PAY_FREQUENCY_OPTIONS,
+  salaryPerPayDay,
   STUDENT_LOAN_NOT_SET,
   STUDENT_LOAN_OPTIONS,
   TAX_REGION_OPTIONS,
@@ -29,6 +40,10 @@ type Method = "" | "sacrifice" | "noSacrifice";
 /** The saved pay facts the sheet starts from. Unanswered stays null, never a stand-in. */
 export interface PayDetailsValues {
   annualSalary: number | null;
+  payFrequency: PayFrequency;
+  payBasis: PayBasis;
+  hourlyRate: number | null;
+  usualHoursAWeek: number | null;
   employmentType: EmploymentType;
   taxRegion: TaxRegion;
   /** Null is not answered ("no loan assumed"); empty is "None". */
@@ -41,6 +56,10 @@ export interface PayDetailsValues {
 export type PayDetailsUpdate = Pick<
   UpdateProfileRequest,
   | "annualSalary"
+  | "payFrequency"
+  | "payBasis"
+  | "hourlyRate"
+  | "usualHoursAWeek"
   | "employmentType"
   | "taxRegion"
   | "studentLoanPlans"
@@ -126,6 +145,16 @@ export function PayDetailsForm({
   const [salaryText, setSalaryText] = useState(() =>
     initial.annualSalary === null ? "" : String(initial.annualSalary),
   );
+  const [frequency, setFrequency] = useState<PayFrequency>(initial.payFrequency);
+  const [basis, setBasis] = useState<PayBasis>(initial.payBasis);
+  const [rate, setRate] = useState(initial.hourlyRate);
+  const [rateText, setRateText] = useState(() =>
+    initial.hourlyRate === null ? "" : String(initial.hourlyRate),
+  );
+  const [hours, setHours] = useState(initial.usualHoursAWeek);
+  const [hoursText, setHoursText] = useState(() =>
+    initial.usualHoursAWeek === null ? "" : String(initial.usualHoursAWeek),
+  );
   const [employment, setEmployment] = useState<EmploymentType>(initial.employmentType);
   const [region, setRegion] = useState<TaxRegion>(initial.taxRegion);
   const [plan, setPlan] = useState(() => planChoice(initial.studentLoanPlans));
@@ -139,8 +168,35 @@ export function PayDetailsForm({
   const [tried, setTried] = useState(false);
   const touch = (key: keyof PayDetailsUpdate) => setChanged((was) => new Set(was).add(key));
 
-  const salaryProblem = amountProblem(salary, salaryText);
+  const hourly = basis === "hourly";
+  // With hourly pay the salary is worked out from the rate and hours, so it is not checked.
+  const salaryProblem = hourly ? null : amountProblem(salary, salaryText);
   const salaryError = tried && salaryProblem ? amountProblemMessage(salaryProblem, false) : null;
+  const rateProblem = hourly ? amountProblem(rate, rateText) : null;
+  const rateBad = rateProblem !== null || (hourly && rate !== null && rate > MAX_HOURLY_RATE);
+  const hoursBad =
+    hourly &&
+    ((hours === null && hoursText.trim() !== "") || (hours !== null && hours > MAX_HOURS_A_WEEK));
+  // Hourly pay needs both: the server refuses one without the other.
+  const hourlyMissing = hourly && (rate === null || hours === null);
+  const rateError =
+    tried && rateBad
+      ? rateProblem
+        ? amountProblemMessage(rateProblem, false)
+        : PAY_DETAILS.hourlyProblem
+      : null;
+  const hoursError = tried && hoursBad ? PAY_DETAILS.hoursProblem : null;
+  const hourlyError =
+    tried && hourlyMissing && !rateBad && !hoursBad ? PAY_DETAILS.hourlyProblem : null;
+  const hourlyYear = rate !== null && hours !== null ? annualPayFromHourlyRate(rate, hours) : null;
+  const hoursHint =
+    hourlyYear === null
+      ? PAY_DETAILS.hourlyPrompt
+      : hourlyPayHint(hourlyYear, amountPerPayDay(hourlyYear, frequency), frequency);
+  const salaryHint =
+    frequency !== "monthly" && salary !== null && salary > 0
+      ? salaryPerPayDay(amountPerPayDay(salary, frequency), frequency)
+      : undefined;
   // PercentInput reads 0 to any size; the contract's bounds are 0 to 100.
   const pensionBad =
     (pension === null && pensionText.trim() !== "") || (pension !== null && pension > 100);
@@ -164,12 +220,29 @@ export function PayDetailsForm({
       return;
     }
     setTried(true);
-    if (salaryProblem || pensionBad) {
+    if (salaryProblem || pensionBad || rateBad || hoursBad || hourlyMissing) {
       return;
     }
     const update: PayDetailsUpdate = {};
-    if (changed.has("annualSalary")) {
-      update.annualSalary = salary;
+    if (changed.has("payFrequency")) {
+      update.payFrequency = frequency;
+    }
+    if (hourly) {
+      // Sent together, so the server works the salary out from this rate and these hours.
+      const hourlyChanged =
+        changed.has("payBasis") || changed.has("hourlyRate") || changed.has("usualHoursAWeek");
+      if (hourlyChanged) {
+        update.payBasis = "hourly";
+        update.hourlyRate = rate;
+        update.usualHoursAWeek = hours;
+      }
+    } else {
+      if (changed.has("payBasis")) {
+        update.payBasis = "salary";
+      }
+      if (changed.has("annualSalary")) {
+        update.annualSalary = salary;
+      }
     }
     if (changed.has("employmentType")) {
       update.employmentType = employment === "" ? null : employment;
@@ -211,18 +284,68 @@ export function PayDetailsForm({
         <InlineAlert tone="info" message={OFFLINE_EDITS.formNote} testID={`${testID}-later`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
-      <FormField label={PAY_DETAILS.salary} error={salaryError}>
-        <CurrencyInput
-          value={salary}
-          onValueChange={(value, text) => {
-            setSalary(value);
-            setSalaryText(text);
-            touch("annualSalary");
-          }}
-          accessibilityLabel={PAY_DETAILS.salary}
-          testID={`${testID}-salary`}
-        />
-      </FormField>
+      <OptionList
+        label={PAY_DETAILS.payFrequency}
+        options={PAY_FREQUENCY_OPTIONS}
+        value={frequency}
+        onChange={(value) => {
+          setFrequency(value);
+          touch("payFrequency");
+        }}
+        testID={`${testID}-frequency`}
+      />
+      <OptionList
+        label={PAY_DETAILS.payBasis}
+        options={PAY_BASIS_OPTIONS}
+        value={basis}
+        onChange={(value) => {
+          setBasis(value);
+          touch("payBasis");
+        }}
+        testID={`${testID}-basis`}
+      />
+      {hourly ? (
+        <>
+          <FormField label={PAY_DETAILS.hourlyRate} error={rateError ?? hourlyError}>
+            <CurrencyInput
+              value={rate}
+              onValueChange={(value, text) => {
+                setRate(value);
+                setRateText(text);
+                touch("hourlyRate");
+              }}
+              accessibilityLabel={PAY_DETAILS.hourlyRate}
+              testID={`${testID}-hourly-rate`}
+            />
+          </FormField>
+          <FormField label={PAY_DETAILS.usualHours} hint={hoursHint} error={hoursError}>
+            <PercentInput
+              value={hours}
+              suffix="hours"
+              onValueChange={(value, text) => {
+                setHours(value);
+                setHoursText(text);
+                touch("usualHoursAWeek");
+              }}
+              accessibilityLabel={PAY_DETAILS.usualHours}
+              testID={`${testID}-hours`}
+            />
+          </FormField>
+        </>
+      ) : (
+        <FormField label={PAY_DETAILS.salary} hint={salaryHint} error={salaryError}>
+          <CurrencyInput
+            value={salary}
+            onValueChange={(value, text) => {
+              setSalary(value);
+              setSalaryText(text);
+              touch("annualSalary");
+            }}
+            accessibilityLabel={PAY_DETAILS.salary}
+            testID={`${testID}-salary`}
+          />
+        </FormField>
+      )}
       <OptionList
         label={PAY_DETAILS.employmentType}
         options={EMPLOYMENT_TYPE_OPTIONS}
