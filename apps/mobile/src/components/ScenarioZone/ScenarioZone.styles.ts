@@ -38,7 +38,8 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       alignSelf: "flex-start",
       gap: theme.spacing["2"],
-      marginTop: theme.spacing["1"],
+      // With the header's 8 point gap this puts the button 16 points under the text, as web.
+      marginTop: theme.spacing["2"],
       paddingHorizontal: theme.spacing["3"],
       borderWidth: 1,
       borderColor: theme.colors["border.strong"],

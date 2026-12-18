@@ -260,7 +260,6 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(runway).toContain(`title="${r.title}"`);
     expect(runway).toContain(`showLabel="${r.show}"`);
     expect(runway).toContain(`intro="${r.intro}"`);
-    expect(runway).toContain(`"${r.basisSaved}"`);
     expect(runway).toContain(`"${r.basisUnsaved}"`);
     expect(runway).toContain(`"${r.summaryUnsaved}"`);
     expect(runway).toContain(`label="${r.lump}"`);

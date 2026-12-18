@@ -15,6 +15,14 @@ export const rowRoot = cva({
   },
 });
 
+export const rowBody = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4px",
+  },
+});
+
 export const rowText = cva({
   base: {
     display: "inline-flex",
@@ -25,5 +33,13 @@ export const rowText = cva({
     color: "text.primary",
     margin: 0,
     fontVariantNumeric: "tabular-nums",
+  },
+});
+
+export const rowNote = cva({
+  base: {
+    textStyle: "body.sm",
+    color: "text.secondary",
+    margin: 0,
   },
 });

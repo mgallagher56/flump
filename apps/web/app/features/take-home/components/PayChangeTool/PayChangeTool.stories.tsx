@@ -40,12 +40,15 @@ export const Rise: Story = {
 };
 
 export const Fall: Story = {
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("-£284")[0]).toBeDefined();
-    await expect(
-      canvas.queryAllByRole("button", { name: "Try this in your savings forecast" }),
-    ).toHaveLength(0);
+    const button = canvas.getAllByRole("button", { name: "Try this in your savings forecast" })[0];
+    if (!button) {
+      throw new Error("Button missing");
+    }
+    await userEvent.click(button);
+    await expect(args.onTryInSavings).toHaveBeenCalledWith(-284);
   },
   args: {
     change: -5000,

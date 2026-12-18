@@ -22,6 +22,7 @@ import {
   savingsRowBalance,
   savingsZoneSummary,
   selectRecordedReturns,
+  forecastMonthlyIn,
   selectSavingsForecast,
   selectSavingsPage,
   selectSavingsPageFromRows,
@@ -297,6 +298,43 @@ describe("How it could grow", () => {
     expect(f.projection.paidIn).toBe(3000);
     expect(f.goal).toEqual({ status: "months", months: 4 });
     expect(f.goalSearchYears).toBe(50);
+  });
+
+  it("takes a handed-over fall in take-home pay off the monthly amount", () => {
+    // 0% for 1 year: 1,000 + (200 - 50) x 12 = 2,800, paid in (200 - 50) x 12 = 1,800.
+    // Goal 2,000: (2,000 - 1,000) / 150 = 6.67, so 7 whole months.
+    const f = selectSavingsForecast(
+      { monthly: 200, rate: 0, years: 1, todaysMoney: false, goal: 2000 },
+      1000,
+      -50,
+    );
+    expect(f.projection.final).toBe(2800);
+    expect(f.projection.paidIn).toBe(1800);
+    expect(f.goal).toEqual({ status: "months", months: 7 });
+  });
+
+  it("a fall bigger than the monthly amount leaves £0 a month going in, never a draw-down", () => {
+    // 200 - 284 would be -84 a month; the forecast puts in 0, so 1,000 stays 1,000 at 0%.
+    const f = selectSavingsForecast(
+      { monthly: 200, rate: 0, years: 3, todaysMoney: false, goal: null },
+      1000,
+      -284,
+    );
+    expect(f.projection.final).toBe(1000);
+    expect(f.projection.paidIn).toBe(0);
+    expect(f.projection.flat).toBe(true);
+  });
+
+  it("forecastMonthlyIn: typed amount plus the change, floored at £0 on its edge", () => {
+    // 200 + 30 = 230; 200 - 30 = 170; 200 - 200 = 0 (the edge); 200 - 201 = -1, floored to 0.
+    expect(forecastMonthlyIn(200, 30)).toBe(230);
+    expect(forecastMonthlyIn(200, -30)).toBe(170);
+    expect(forecastMonthlyIn(200, -200)).toBe(0);
+    expect(forecastMonthlyIn(200, -201)).toBe(0);
+    // An empty monthly amount is 0: a rise is all that goes in, a fall leaves 0.
+    expect(forecastMonthlyIn(null, 75)).toBe(75);
+    expect(forecastMonthlyIn(null, -75)).toBe(0);
+    expect(forecastMonthlyIn(120)).toBe(120);
   });
 
   it("no goal above 0 means no goal line; an empty monthly amount and rate are 0", () => {

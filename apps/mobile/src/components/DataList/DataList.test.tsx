@@ -29,6 +29,34 @@ describe("DataList", () => {
     );
   });
 
+  it("a total row has a stronger line above it and semibold words; other rows keep the hairline", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <DataList {...dataListStates.withTotal} testID="l" />
+      </ThemeProvider>,
+    );
+    const heading = screen.getByText("What changes each month");
+    expect(heading.props.accessibilityRole).toBe("header");
+    expect(textStyle(heading.props.style).color).toBe(light.colors["text.primary"]);
+    expect(textStyle(screen.getByTestId("l-row-net").props.style).borderTopColor).toBe(
+      light.colors["border.strong"],
+    );
+    expect(textStyle(screen.getByText("Take-home pay").props.style).fontWeight).toBe("600");
+    expect(textStyle(screen.getByText("+£283").props.style).fontWeight).toBe("600");
+    expect(textStyle(screen.getByText("Income Tax").props.style).fontWeight).toBe("400");
+  });
+
+  it("a plain caption stays a secondary label, not a heading, so a group label never outranks its section", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <DataList {...dataListStates.withTotal} captionHeading={false} testID="l" />
+      </ThemeProvider>,
+    );
+    const caption = screen.getByText("What changes each month");
+    expect(caption.props.accessibilityRole).toBeUndefined();
+    expect(textStyle(caption.props.style).color).toBe(light.colors["text.secondary"]);
+  });
+
   it("speaks a change in words; figures are tabular in the ordinary colour", async () => {
     await render(
       <ThemeProvider scheme="light">

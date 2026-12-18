@@ -163,7 +163,9 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     const [to, opts] = navigate.mock.calls[0];
     expect(to).toBe("/app/savings#forecast");
-    expect(opts.state.payRise).toBeGreaterThan(0);
+    expect(opts.state.payChange).toBeGreaterThan(0);
+    // Only the change goes in router state: the old key is gone.
+    expect(opts.state).not.toHaveProperty("payRise");
   });
 });
 

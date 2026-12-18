@@ -90,7 +90,6 @@ interface MobileCalculators {
   PAY_RISE_PLAN_LABELS: Words;
   DEDUCTIONS: Words;
   DEDUCTION_ROWS: ReadonlyArray<{ key: string; label: string }>;
-  PAY_RISE_CHART_ON_WEBSITE: string;
   PAY_RISE_FROM_PAY: string;
   payRisePensionSentence(
     contribution: number,
@@ -337,8 +336,8 @@ describe("the mobile Calculators say what web's tools say", () => {
     );
     expect(m.payRiseAnnouncement(720, 0)).toBe(web.liveTakeHomeMessage("£720"));
     expect(m.payRiseAnnouncement(611.8, 2)).toBe(web.liveTakeHomeMessage("£611.80"));
-    // Mobile only: the chart stays on the website (ruling 5), and the line opened from Pay.
-    expect(m.PAY_RISE_CHART_ON_WEBSITE).toBe("See the chart on the website");
+    // Mobile only: the line opened from Pay. Neither app has a chart (owner, 18 December 2026).
+    expect(m).not.toHaveProperty("PAY_RISE_CHART_ON_WEBSITE");
     expect(m.PAY_RISE_FROM_PAY).toBe(
       "This starts from your saved pay details. Nothing you change here is saved.",
     );

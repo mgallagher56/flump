@@ -957,7 +957,7 @@ function Runway({ page }: { page: BudgetPageState }) {
       intro={RUNWAY.intro}
       collapsible
       showLabel={RUNWAY.show}
-      basis={setup.saved ? RUNWAY.basisSaved : RUNWAY.basisUnsaved}
+      basis={setup.saved ? undefined : RUNWAY.basisUnsaved}
       summary={
         outcome.isModified
           ? runwaySummaryModified(cover)

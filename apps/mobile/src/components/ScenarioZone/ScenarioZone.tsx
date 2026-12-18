@@ -22,8 +22,9 @@ export interface ScenarioZoneProps {
    */
   intro?: string;
   /**
-   * While open: the saved figures it starts from, from saved values only. Left out where web's
-   * zone has none (Take-home pay, S13): then no line shows while open.
+   * While open: a line that states saved figures or a condition, from saved values only (S5, owner
+   * 18 December 2026). Left out where web's zone has none, never a filler such as "Starting from
+   * your saved accounts": then no line shows while open.
    */
   basis?: string;
   /** While closed: one line in place of the basis (the starting point, or the illustration). */
@@ -71,7 +72,7 @@ export interface ScenarioZoneProps {
 /**
  * The one home for a what-if on a screen, as web's `ScenarioZone`: the dashed illustration card (no
  * fill, a dashed `border.input` edge, 24 point corners), a heading with the "Illustration, not
- * saved" chip and its dashed ring, the saved figures it starts from, the inputs, the outcome and the projection
+ * saved" chip and its dashed ring, a basis line where it states figures, the inputs, the outcome and the projection
  * notice. The inputs and the outcome always go through `SimulatorSplitLayout`: beside each other on
  * a wide page, stacked 16 apart (as the zone's own gap) anywhere else, in one tree either way, so
  * turning a tablet across 840 keeps a field's focus and words. Reset, the footer and the notice

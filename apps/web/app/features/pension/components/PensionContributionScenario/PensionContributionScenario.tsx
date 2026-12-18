@@ -58,7 +58,7 @@ export interface PensionContributionScenarioProps {
 export const PENSION_ZONE_SHOW_LABEL = "Show estimate: change your contribution";
 /** The zone's invitation under its heading, shown with or without a salary. */
 export const PENSION_ZONE_INTRO =
-  "Thinking about paying more or less into your pension? See how a different contribution would change your take-home pay.";
+  "See how a different contribution would change your take-home pay.";
 
 // Formats the pounds in the slider's helper text. The zone summary (from the engine) sits in
 // ScenarioZone's summary line, which sets tabular-nums. SliderField's helper text does not set

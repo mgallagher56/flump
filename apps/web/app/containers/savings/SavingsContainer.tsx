@@ -35,7 +35,7 @@ import {
 } from "~/features/savings/components/DepositTimeline/DepositTimeline";
 import type { DepositTimelineValues } from "~/features/savings/components/DepositTimeline/DepositTimeline";
 import { InvestmentReturns } from "~/features/savings/components/InvestmentReturns/InvestmentReturns";
-import { PayRiseScenario } from "~/features/savings/components/PayRiseScenario/PayRiseScenario";
+import { PayChangeScenario } from "~/features/savings/components/PayChangeScenario/PayChangeScenario";
 import { SavingsAccountsList } from "~/features/savings/components/SavingsAccountsList/SavingsAccountsList";
 import {
   forecastOutcomeText,
@@ -56,12 +56,13 @@ import { useUserProfile } from "~/hooks/useUserProfile";
 import { emptyWrap, toolPanel, zoneSummary } from "./SavingsContainer.styles";
 
 /**
- * Monthly pay rise handed over from Take-home pay in router state (never the URL); 0 when absent
- * or invalid.
+ * The change in monthly take-home pay handed over from Take-home pay in router state (never the
+ * URL), in whole pounds: above 0 for a rise, below 0 for less pay; 0 when absent or invalid.
  */
-export const parsePayRise = (state: unknown): number => {
-  const value = Number((state as { payRise?: unknown } | null)?.payRise);
-  return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+export const parsePayChange = (state: unknown): number => {
+  const value = Number((state as { payChange?: unknown } | null)?.payChange);
+  // `|| 0` turns a -0 (a fall of under 50p) into a plain 0.
+  return Number.isFinite(value) ? Math.round(value) || 0 : 0;
 };
 
 type Tool = "forecast" | "deposit";
@@ -96,14 +97,14 @@ const SavingsContainer: FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [tool, setTool] = useState<Tool>("forecast");
 
-  // Scenario input only: the extra monthly take-home from a pay rise modelled on Take-home pay
-  // (arrives in router state). It feeds the forecast, never the saved figures above it.
+  // Scenario input only: the change in monthly take-home from a pay change modelled on Take-home
+  // pay (arrives in router state). It feeds the forecast, never the saved figures above it.
   const location = useLocation();
-  const [payRiseMonthly, setPayRiseMonthly] = useState(() => parsePayRise(location?.state));
+  const [payChangeMonthly, setPayChangeMonthly] = useState(() => parsePayChange(location?.state));
   const navigate = useNavigate();
-  const removePayRise = () => {
-    setPayRiseMonthly(0);
-    // Clear the handed-over state so a reload does not bring the pay rise back.
+  const removePayChange = () => {
+    setPayChangeMonthly(0);
+    // Clear the handed-over state so a reload does not bring the pay change back.
     void navigate(`${location?.pathname ?? "/app/savings"}${location?.hash ?? ""}`, {
       replace: true,
       state: null,
@@ -123,9 +124,9 @@ const SavingsContainer: FC = () => {
   }, [navigate]);
 
   useEffect(() => {
-    const payRise = parsePayRise(location?.state);
-    if (payRise > 0) {
-      setPayRiseMonthly(payRise);
+    const payChange = parsePayChange(location?.state);
+    if (payChange !== 0) {
+      setPayChangeMonthly(payChange);
     }
   }, [location?.state]);
 
@@ -202,19 +203,20 @@ const SavingsContainer: FC = () => {
   );
   const deposit = useScenarioState(savedDeposit);
 
-  // A handed-over pay rise is a scenario input too: it marks the zone modified and Reset clears it.
-  const isModified = forecast.isModified || deposit.isModified || payRiseMonthly > 0;
+  // A handed-over pay change is a scenario input too: it marks the zone modified and Reset clears it.
+  const hasPayChange = payChangeMonthly !== 0;
+  const isModified = forecast.isModified || deposit.isModified || hasPayChange;
   const resetScenario = () => {
     forecast.reset();
     deposit.reset();
-    if (payRiseMonthly > 0) {
-      removePayRise();
+    if (hasPayChange) {
+      removePayChange();
     }
   };
   const announcement =
     tool === "forecast"
       ? forecast.isModified
-        ? forecastOutcomeText(forecast.values, saved.total, payRiseMonthly)
+        ? forecastOutcomeText(forecast.values, saved.total, payChangeMonthly)
         : ""
       : deposit.isModified
         ? depositOutcomeText(deposit.values)
@@ -293,22 +295,21 @@ const SavingsContainer: FC = () => {
           <InvestmentReturns accounts={accounts} accountDetails={accountDetails} />
 
           {/* Below saved figures, the model starts closed and keeps a one-line summary (UX S11).
-              A pay rise handed over from Take-home pay opens it. */}
+              A pay change handed over from Take-home pay opens it. */}
           <ScenarioZone
             announcement={announcement}
-            basis="Starting from your saved accounts."
             collapsible
-            defaultOpen={payRiseMonthly > 0}
+            defaultOpen={hasPayChange}
             footer={
               tool === "deposit" ? (
                 <Link to="/app/mortgage-estimates">See mortgage estimates</Link>
               ) : undefined
             }
-            // The anchor of /app/savings#forecast: Take-home pay's pay rise and the old Forecast
+            // The anchor of /app/savings#forecast: Take-home pay's pay change and the old Forecast
             // page land here.
             id="forecast"
             isModified={isModified}
-            intro="Saving for a holiday, a home or a rainy day? See how your savings could grow and how long a goal could take."
+            intro="See how your savings could grow and how long a goal could take."
             showLabel="Show estimate: grow your savings"
             summary={
               <span className={zoneSummary()}>
@@ -328,15 +329,16 @@ const SavingsContainer: FC = () => {
                 panels={{
                   forecast: (
                     <SavingsForecast
-                      payRise={
-                        payRiseMonthly > 0 ? (
-                          <PayRiseScenario
-                            monthlyIncrease={payRiseMonthly}
-                            onRemove={removePayRise}
+                      payChange={
+                        hasPayChange ? (
+                          <PayChangeScenario
+                            monthlyAmount={forecast.values.monthly}
+                            monthlyChange={payChangeMonthly}
+                            onRemove={removePayChange}
                           />
                         ) : undefined
                       }
-                      payRiseMonthly={payRiseMonthly}
+                      payChangeMonthly={payChangeMonthly}
                       startingBalance={saved.total}
                       values={forecast.values}
                       onChange={(key, value) => forecast.set(key, value)}

@@ -1,7 +1,7 @@
 import { ADVICE_PATTERNS } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { allCopyStrings, chartSummary, DELTA_PANEL_COPY, thresholdLabel } from "./copy";
+import { allCopyStrings, DELTA_PANEL_COPY } from "./copy";
 import { TakeHomeDeltaPanel } from "./TakeHomeDeltaPanel";
 import type { TakeHomeDeltaPanelProps } from "./TakeHomeDeltaPanel";
 
@@ -169,28 +169,6 @@ describe("TakeHomeDeltaPanel", () => {
 });
 
 describe("copy", () => {
-  it("keeps the chart summary free of the rate the headline cards already show", () => {
-    expect(chartSummary(true, "£150,000")).toBe(
-      "Each step is a threshold where more of each extra pound is deducted.",
-    );
-    expect(chartSummary(true, "£150,000")).not.toMatch(/[0-9£%]/);
-    expect(chartSummary(false, "£150,000")).toBe(
-      "Your pay is above the £150,000 the chart goes up to.",
-    );
-  });
-
-  it("labels thresholds from the data", () => {
-    expect(
-      thresholdLabel({ kind: "additionalRate", band: { name: "Additional", rate: 0.45 } }),
-    ).toBe("Additional rate (45%)");
-    expect(
-      thresholdLabel({ kind: "scottishBand", band: { name: "Intermediate", rate: 0.21 } }),
-    ).toBe("Intermediate rate (21%)");
-    expect(thresholdLabel({ kind: "studentLoan", plan: "postgrad" })).toBe(
-      "Postgraduate loan repayments start",
-    );
-  });
-
   it("has no advice wording", () => {
     const strings = allCopyStrings();
     expect(strings.length).toBeGreaterThan(50);
@@ -201,55 +179,6 @@ describe("copy", () => {
         expect(s, `${p.id}: ${s}`).not.toMatch(p.pattern);
       }
     }
-  });
-});
-
-describe("threshold labels and the copy guard list", () => {
-  const KINDS = [
-    "incomeTaxStarts",
-    "higherRate",
-    "additionalRate",
-    "taperStart",
-    "taperEnd",
-    "niPrimaryThreshold",
-    "niUpperEarningsLimit",
-    "hicbcStart",
-    "hicbcEnd",
-  ];
-
-  it("gives every threshold kind its own label, none of them the unknown-kind fallback", () => {
-    const fallback = thresholdLabel({ kind: `unknown-${Date.now()}` });
-    // The Scottish band and student loan labels without a band or plan are in the set too, so a
-    // kind that fell through to the next case would repeat one of them.
-    const all = [...KINDS, "scottishBand", "studentLoan"];
-    const labels = all.map((kind) => thresholdLabel({ kind }));
-    expect(new Set(labels).size).toBe(all.length);
-    expect(labels).not.toContain(fallback);
-    expect(typeof fallback).toBe("string");
-    expect(fallback.length).toBeGreaterThan(0);
-  });
-
-  it("reads a band rate given as a percentage as well as a fraction, to at most 2 decimals", () => {
-    // 40 is already a percentage: 40%. 0.123456 is a fraction: 12.3456%, shown to 2 places as 12.35%.
-    expect(thresholdLabel({ kind: "higherRate", band: { name: "Higher", rate: 40 } })).toContain(
-      "(40%)",
-    );
-    expect(
-      thresholdLabel({ kind: "higherRate", band: { name: "Higher", rate: 0.123456 } }),
-    ).toContain("(12.35%)");
-  });
-
-  it("feeds the copy guard every threshold label and both chart summaries", () => {
-    const strings = allCopyStrings();
-    for (const kind of KINDS) {
-      expect(strings).toContain(thresholdLabel({ kind }));
-    }
-    expect(strings).toContain(
-      thresholdLabel({ kind: "scottishBand", band: { name: "Intermediate", rate: 0.21 } }),
-    );
-    expect(strings).toContain(thresholdLabel({ kind: "studentLoan", plan: "postgrad" }));
-    expect(strings).toContain(chartSummary(true, "£150,000"));
-    expect(strings).toContain(chartSummary(false, "£150,000"));
   });
 });
 

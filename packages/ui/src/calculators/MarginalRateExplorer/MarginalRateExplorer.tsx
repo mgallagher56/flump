@@ -1,19 +1,11 @@
-import {
-  marginalRateCurve,
-  persistOnboardingSeed,
-  SUPPORTED_UK_TAX_YEARS,
-} from "@flump/finance-engine";
+import { persistOnboardingSeed, SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import type { UkIncomeScenario, UkStudentLoanPlanKey, UkTaxRegion } from "@flump/finance-engine";
 import {
   floorAtZero,
   joinStudentLoanPlans,
-  PAY_RISE_CURVE_MAX,
-  PAY_RISE_CURVE_STEP,
   PAY_RISE_EXTRA_PENSION_START,
   PAY_RISE_LIMITS,
   parseStudentLoanPlans,
-  payRiseChartThresholds,
-  payRiseCurveScenario,
   payRiseExampleValues,
   payRiseScenario,
   payRiseTool,
@@ -23,16 +15,12 @@ import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { MarginalRateChart } from "../../patterns/MarginalRateChart/MarginalRateChart";
 import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/SimulatorSplitLayout";
 import {
   asAtTaxYear,
-  chartSummary,
   EXPLORER_COPY,
   liveTakeHomeMessage,
-  STEPPED_ZONE_LABEL,
   STUDENT_LOAN_PLAN_LABELS,
-  thresholdLabel,
 } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { TakeHomeDeltaPanel } from "../../patterns/TakeHomeDeltaPanel/TakeHomeDeltaPanel";
 import { Button } from "../../primitives/Button/Button";
@@ -99,16 +87,6 @@ export interface MarginalRateExplorerProps {
     key: K,
     value: MarginalRateExplorerValues[K],
   ) => void;
-  /**
-   * Heading level for the chart and the panel titles. Defaults to h2 when `embedded` and h3
-   * otherwise; pass it to override.
-   */
-  headingLevel?: "h2" | "h3" | "h4";
-  /**
-   * Inside a tool page that already shows the title and description. The explorer has no title
-   * or intro of its own, so this only sets the section headings to h2 (page outline h1 > h2).
-   */
-  embedded?: boolean;
   /** Rendered directly under the headline result (the standalone tool's sign-up button). */
   cta?: ReactNode;
   /**
@@ -121,18 +99,18 @@ export interface MarginalRateExplorerProps {
   className?: string;
 }
 
-/** Controlled "next £1,000" explorer: what a pay rise leaves after tax, NI, student loan and the HICBC. */
+/**
+ * Controlled "next £1,000" explorer: what a pay rise leaves after tax, NI, student loan and the
+ * HICBC. No chart (owner, 18 December 2026): the outcome card and the deductions list carry it.
+ */
 export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
   values,
   onChange,
-  headingLevel,
-  embedded = false,
   cta,
   now,
   showNotice = true,
   className,
 }) => {
-  const sectionHeading = headingLevel ?? (embedded ? "h2" : "h3");
   const {
     grossPay,
     bonus,
@@ -154,38 +132,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     () => payRiseTool(values, nowTime === undefined ? undefined : new Date(nowTime)),
     [values, nowTime],
   );
-  const { refusal, workedRegion, delta, pension, plansForYear, loanLeftOut } = tool;
-
-  // The curve's shape does not depend on your own pay, so it is worked out (about 600 take-home
-  // runs) only when another input changes, never while the gross pay or bonus sliders move.
-  const curveScenario = useMemo(
-    () =>
-      payRiseCurveScenario(
-        {
-          grossPay: 0,
-          bonus: 0,
-          region: workedRegion,
-          pensionMethod,
-          pensionAmount,
-          studentLoans,
-          childBenefit,
-          children,
-          taxYear,
-          extraPension: 0,
-        },
-        workedRegion,
-      ),
-    [workedRegion, pensionMethod, pensionAmount, studentLoans, childBenefit, children, taxYear],
-  );
-  const curve = useMemo(
-    () =>
-      marginalRateCurve(curveScenario, {
-        from: 0,
-        to: PAY_RISE_CURVE_MAX,
-        step: PAY_RISE_CURVE_STEP,
-      }),
-    [curveScenario],
-  );
+  const { refusal, delta, pension, plansForYear, loanLeftOut } = tool;
 
   // Once opened, the extra pension slider stays mounted when dragged to £0 (so focus is kept). It
   // closes again when the value returns to 0 from outside, such as a scenario reset.
@@ -212,26 +159,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     onChange("studentLoans", joinStudentLoanPlans(next));
   };
 
-  const thresholds = useMemo(
-    () =>
-      payRiseChartThresholds(curve.thresholds).map((t) => ({
-        gross: t.grossAt,
-        label: thresholdLabel(t),
-      })),
-    [curve],
-  );
-  const points = useMemo(
-    () => curve.points.map((p) => ({ gross: p.gross, ratePct: p.smoothedRatePct })),
-    [curve],
-  );
-  const zones = useMemo(
-    () => curve.steppedZones.map((z) => ({ from: z.from, to: z.to, label: STEPPED_ZONE_LABEL })),
-    [curve],
-  );
-
-  const { yourGross, inRange, takeHomeDigits } = tool;
-  // No figure is in the summary when your pay is on the chart: the cards show it.
-  const summary = chartSummary(inRange, formatMoney(PAY_RISE_CURVE_MAX).text);
+  const { takeHomeDigits } = tool;
   const announcement = liveTakeHomeMessage(
     formatMoney(delta.deltaTakeHome, { fractionDigits: takeHomeDigits }).text,
   );
@@ -408,23 +336,12 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
         </p>
       ) : null}
       {cta}
-      <MarginalRateChart
-        headingLevel={sectionHeading}
-        points={points}
-        showSummary={!inRange}
-        steppedZones={zones}
-        summary={summary}
-        thresholds={thresholds}
-        title={EXPLORER_COPY.chartTitle}
-        yourPay={inRange ? yourGross : undefined}
-      />
       <TakeHomeDeltaPanel
         assumptions={pension ? pension.after.assumptions : delta.before.assumptions}
         calendarYear={tool.banner.calendarYear}
         collapseTable
         components={delta.components}
         deltaGross={delta.deltaGross}
-        headingLevel={sectionHeading}
         isFallback={tool.banner.isFallback}
         kind={tool.banner.kind}
         isUnverifiedEstimate={unverified}
@@ -487,8 +404,10 @@ export const PAY_RISE_DEFAULT_CTA = "Continue to sign up";
 
 export interface MarginalRateExplorerStandaloneProps {
   initialValues?: Partial<MarginalRateExplorerValues>;
-  headingLevel?: "h2" | "h3" | "h4";
-  /** Inside a tool page that already shows the title and description: section headings are h2. */
+  /**
+   * Passed to every tool on a tool page. The explorer has no title, intro or section heading of
+   * its own (the chart and its heading went on 18 December 2026), so it changes nothing here.
+   */
   embedded?: boolean;
   /**
    * Label of the sign-up button under the headline result. The button shows only when this or
@@ -506,8 +425,6 @@ export interface MarginalRateExplorerStandaloneProps {
 /** Holds its own state, for signed-out pages. Nothing is saved anywhere unless the visitor signs up. */
 export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandaloneProps> = ({
   initialValues,
-  headingLevel,
-  embedded = false,
   ctaText,
   onSaveAndContinue,
   persistSeed = true,
@@ -550,8 +467,6 @@ export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandalonePr
             </Button>
           ) : undefined
         }
-        embedded={embedded}
-        headingLevel={headingLevel}
         now={now}
         values={values}
         onChange={onChange}

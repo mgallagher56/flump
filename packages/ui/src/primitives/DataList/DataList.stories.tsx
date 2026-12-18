@@ -166,6 +166,30 @@ export const MixedValues: Story = {
   },
 };
 
+/** The row that sums the rows above it carries a stronger top line and a semibold label and figure. */
+export const WithTotal: Story = {
+  args: {
+    label: "What changes each month",
+    items: [
+      { id: "pay", label: "Pay before tax", value: 417, valueProps: { signDisplay: "always" } },
+      { id: "tax", label: "Income tax", value: -83, valueProps: { signDisplay: "always" } },
+      { id: "ni", label: "National Insurance", value: -33, valueProps: { signDisplay: "always" } },
+      {
+        id: "net",
+        label: "Take-home pay",
+        value: 301,
+        valueProps: { signDisplay: "always" },
+        total: true,
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(4);
+    await expect(canvas.getByText("Take-home pay")).toBeInTheDocument();
+  },
+};
+
 export const LongContent: Story = {
   args: {
     items: [

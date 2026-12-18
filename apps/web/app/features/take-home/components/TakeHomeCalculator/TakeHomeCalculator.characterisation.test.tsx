@@ -28,7 +28,7 @@ const EMPLOYED: Partial<UserProfile> = {
 };
 
 const render = (salary: number | null, overrides: Partial<UserProfile> = {}) =>
-  customRender(<TakeHomeCalculator initialSalary={salary} onApplyIncrease={vi.fn()} />, {
+  customRender(<TakeHomeCalculator initialSalary={salary} onTryInSavings={vi.fn()} />, {
     wrapper: withRootLoader({ userProfile: { ...DEFAULT_PROFILE, ...EMPLOYED, ...overrides } }),
   });
 

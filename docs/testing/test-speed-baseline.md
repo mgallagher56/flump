@@ -238,7 +238,6 @@ Slowest 20 files:
 | packages/ui/src/patterns/ConfirmDialog/ConfirmDialog.test.tsx                              | 1.0 s |
 | packages/ui/src/tokens/architecture.laws.test.ts                                           | 0.9 s |
 | packages/ui/src/calculators/MortgageVsIsaCalculator/MortgageVsIsaCalculator.test.tsx       | 0.8 s |
-| packages/ui/src/patterns/MarginalRateChart/MarginalRateChart.test.tsx                      | 0.8 s |
 | packages/ui/src/calculators/TaxTrapCalculator/TaxTrapCalculator.test.tsx                   | 0.7 s |
 | packages/ui/src/calculators/Section24Calculator/Section24Calculator.test.tsx               | 0.6 s |
 | packages/ui/src/primitives/Dialog/Dialog.test.tsx                                          | 0.6 s |

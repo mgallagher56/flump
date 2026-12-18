@@ -87,12 +87,10 @@ describe("RunwayCalculator", () => {
     // the nearest half month as 8.5. The pension is left out.
     expect(outcomeFigure()).toBe("8.5 months");
     expect(supporting("Money to draw on")).toBe("£13,000");
-    // One supporting figure: the essential spending line is gone. The basis line names what the
-    // zone starts from, without repeating a figure (UX-GUIDELINES S5).
+    // One supporting figure: the essential spending line is gone. A saved budget shows no basis
+    // line: it would only restate the zone (UX-GUIDELINES S5, owner, 18 December 2026).
     expect(results().queryByText("Essential spending to cover each month")).toBeNull();
-    expect(screen.getByTestId("runway-basis").textContent).toBe(
-      "Starting from your saved budget and accounts.",
-    );
+    expect(screen.queryByTestId("runway-basis")).toBeNull();
     // Pension and mortgage accounts are never offered.
     openMoreOptions();
     expect(screen.getByRole("switch", { name: "Main Current" })).toBeDefined();

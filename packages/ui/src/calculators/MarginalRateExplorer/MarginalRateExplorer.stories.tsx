@@ -36,7 +36,7 @@ export const Default: Story = {
   },
 };
 
-/** On a tool page: section headings are h2 and the sign-up button sits under the result. */
+/** On a tool page: no chart and no section heading, and the sign-up button sits under the result. */
 export const Embedded: Story = {
   args: {
     embedded: true,
@@ -46,12 +46,8 @@ export const Embedded: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("heading", {
-        level: 2,
-        name: "Estimated share deducted from the next £1,000, by pay",
-      }),
-    ).toBeInTheDocument();
+    await expect(canvas.queryAllByRole("figure")).toHaveLength(0);
+    await expect(canvas.queryAllByRole("heading")).toHaveLength(0);
     // One tax year badge, at the top of the results.
     await expect(canvas.getAllByText(/^As at tax year/)).toHaveLength(1);
     await userEvent.click(canvas.getByRole("button", { name: "Interactive preview" }));

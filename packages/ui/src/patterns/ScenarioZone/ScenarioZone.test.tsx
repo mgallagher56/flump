@@ -310,7 +310,7 @@ describe("ScenarioZone", () => {
     });
 
     it("shows its intro above the summary while closed and above the basis while open", () => {
-      const intro = "Thinking about a change? See what it would mean.";
+      const intro = "See what a change would mean.";
       render(
         <ScenarioZone
           collapsible

@@ -2,7 +2,7 @@
  * The pay rise tool's rules (E12 S14): what the next £1,000 of pay leaves after Income Tax, NI,
  * student loan and the Child Benefit charge. The starting values, input limits, the student loan
  * plan list, the scenario built from the typed values, the Scottish refusal, the left-out loan
- * line, the chart's range and the pence rule for the deductions list. Also the values the tool
+ * line and the pence rule for the deductions list. Also the values the tool
  * starts from when opened from Pay (`payRiseSavedValues`). The words stay with each app's copy.
  */
 
@@ -53,10 +53,6 @@ export const PAY_RISE_LIMITS = {
 
 /** The rise the tool works out: the next £1,000 of pay. */
 export const PAY_RISE_DELTA_GROSS = 1000;
-/** The chart runs from £0 to this pay; above it your pay is off the chart. */
-export const PAY_RISE_CURVE_MAX = 150_000;
-/** The chart's step between points. */
-export const PAY_RISE_CURVE_STEP = 250;
 /** The extra pension the "Model a pension contribution" button starts at. */
 export const PAY_RISE_EXTRA_PENSION_START = 1000;
 
@@ -126,25 +122,6 @@ export function payRiseScenario(v: PayRiseValues): UkIncomeScenario {
   };
 }
 
-/**
- * The scenario the chart's curve is drawn from: pay and bonus at 0, since the curve's shape does
- * not depend on your own pay (so it is worked out again only when another input changes).
- */
-export const payRiseCurveScenario = (
-  values: PayRiseValues,
-  workedRegion: UkTaxRegion,
-): UkIncomeScenario =>
-  payRiseScenario({ ...values, grossPay: 0, bonus: 0, region: workedRegion, extraPension: 0 });
-
-/** The chart's thresholds that fall on it: from £0 to the chart's end. */
-export const payRiseChartThresholds = <T extends { grossAt: number | null }>(
-  thresholds: ReadonlyArray<T>,
-): Array<T & { grossAt: number }> =>
-  thresholds.filter(
-    (t): t is T & { grossAt: number } =>
-      t.grossAt !== null && t.grossAt >= 0 && t.grossAt <= PAY_RISE_CURVE_MAX,
-  );
-
 export interface PayRiseTool {
   year: UkTaxYear;
   banner: Omit<ToolRatesBanner, "show">;
@@ -161,9 +138,6 @@ export interface PayRiseTool {
   plansForYear: Array<UkStudentLoanPlanKey>;
   /** The line when a chosen plan has no threshold for the year and is left out. */
   loanLeftOut: string | null;
-  yourGross: number;
-  /** Your pay is on the chart (at or below its end). */
-  inRange: boolean;
   /** The take-home figure shows pence only when it has some. */
   takeHomeDigits: 0 | 2;
   unverified: boolean;
@@ -187,7 +161,6 @@ export function payRiseTool(values: PayRiseValues, now?: Date): PayRiseTool {
   )
     ? studentLoanThresholdNotPublishedNotice(year)
     : null;
-  const yourGross = delta.before.grossPay;
   return {
     year,
     banner: {
@@ -202,8 +175,6 @@ export function payRiseTool(values: PayRiseValues, now?: Date): PayRiseTool {
     pension,
     plansForYear,
     loanLeftOut,
-    yourGross,
-    inRange: yourGross <= PAY_RISE_CURVE_MAX,
     takeHomeDigits: Number.isInteger(delta.deltaTakeHome) ? 0 : 2,
     unverified: delta.before.isUnverifiedEstimate || delta.after.isUnverifiedEstimate,
   };

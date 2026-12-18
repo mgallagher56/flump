@@ -35,7 +35,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
 
   test("the hero is the take-home estimate, labelled inside the hero; the strip is pay before tax and what comes off", () => {
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={32_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     const heroText = hero(container)?.textContent ?? "";
@@ -72,7 +72,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={12_322} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={12_322} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     expect(hero(container)?.textContent).toMatch(/Monthly take-home pay.*£975(?!\d)/);
@@ -86,7 +86,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
 
   test("wires FigureWorking on hero and all 3 KPI cards", () => {
     const { getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={32_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     expect(getByRole("button", { name: "How take-home pay is worked out" })).toBeDefined();
@@ -103,7 +103,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     // (175 + 95). 3,500 - 651 - 270 = 2,579, the hero.
     vi.useFakeTimers({ now: new Date("2026-12-03T12:00:00Z"), toFake: ["Date"] });
     const { container, getByRole, findByRole } = customRender(
-      <TakeHomeCalculator initialSalary={42_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={42_000} onTryInSavings={vi.fn()} />,
       withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_2"] }),
     );
     const values = [...container.querySelectorAll("[data-kpi-value]")].map((el) => el.textContent);
@@ -142,7 +142,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     });
     try {
       const { container, getByRole } = customRender(
-        <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
+        <TakeHomeCalculator initialSalary={32_000} onTryInSavings={vi.fn()} />,
         withProfile(),
       );
       const values = [...container.querySelectorAll("[data-kpi-value]")].map(
@@ -159,7 +159,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
 
   test("includes the saved student loan in the third KPI and as its own row", () => {
     const { container, getAllByText, getByRole, getByText } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile({ studentLoanPlans: ["PLAN_2"] } as Partial<UserProfile>),
     );
     // Once, as the third KPI: no bar repeats it, and no caption repeats the label.
@@ -173,13 +173,13 @@ describe("<TakeHomeCalculator /> saved figures", () => {
 
   test("starts from salary sacrifice only when the user saved it", () => {
     const net = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     const netText = net.container.textContent;
     net.unmount();
     const sacrifice = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       // A changed employer rate marks the method as the user's own choice (not the legacy default).
       withProfile({ isSalarySacrifice: true, pensionEmployerPercent: 4 }),
     );
@@ -190,7 +190,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2028-06-01T12:00:00Z"));
     const { getByText, getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     expect(getByText(/Using 2027\/28 rates/)).toBeDefined();
@@ -206,7 +206,7 @@ describe("<TakeHomeCalculator /> empty states", () => {
     ["zero", 0],
   ])("with no saved salary (%s) shows one prompt and one button, never £0", (_l, salary) => {
     const { container, getByRole, queryByRole } = customRender(
-      <TakeHomeCalculator initialSalary={salary} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={salary} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     expect(getByRole("link", { name: "Add salary" }).getAttribute("href")).toBe(
@@ -219,7 +219,7 @@ describe("<TakeHomeCalculator /> empty states", () => {
 
   test("names the missing facts when only the pension details are unanswered", () => {
     const { container, getByText, getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile({ pensionPercent: null as unknown as number }),
     );
     // The hero's own prompt names what to add; the saved salary shows beneath, never as a hero.
@@ -242,7 +242,7 @@ const CHANGE_LABEL = "Change in pay a year, before tax";
 describe("<TakeHomeCalculator /> the scenario zone", () => {
   test("starts closed with the saved salary and take-home, then the last illustration", () => {
     const { container, getByLabelText, getByRole, queryByLabelText } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     const summary = () => container.querySelector('[data-testid="scenario-zone-summary"]');
@@ -265,7 +265,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 
   test("a fall in pay has its own summary, with no minus signs in the words", () => {
     const { container, getByLabelText, getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
@@ -278,7 +278,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 
   test("the slider runs from £50,000 less to £50,000 more, and never below the salary", () => {
     const high = customRender(
-      <TakeHomeCalculator initialSalary={80_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={80_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     openZone(high.getByRole);
@@ -287,7 +287,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     expect(slider.getAttribute("max")).toBe("50000");
     high.unmount();
     const low = customRender(
-      <TakeHomeCalculator initialSalary={20_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={20_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     openZone(low.getByRole);
@@ -298,7 +298,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
   test("a change in pay changes the outcome, never the headline, sends no request, and resets", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { container, getByLabelText, getByRole, getByText, queryByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
@@ -321,7 +321,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 
   test("lists what changes each month, from the engine's parts", () => {
     const { getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={32_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
@@ -338,22 +338,26 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     ]);
   });
 
-  test("tries a rise in the savings forecast with the monthly change, and offers none for a fall", () => {
-    const onApplyIncrease = vi.fn();
+  test("tries a rise or a fall in the savings forecast with the signed monthly change", () => {
+    const onTryInSavings = vi.fn();
     const { getByLabelText, getByRole, queryByRole } = customRender(
-      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={onApplyIncrease} />,
+      <TakeHomeCalculator initialSalary={32_000} onTryInSavings={onTryInSavings} />,
       withProfile(),
     );
     openZone(getByRole);
     fireEvent.click(getByRole("button", { name: "Try this in your savings forecast" }));
-    expect(onApplyIncrease).toHaveBeenCalledWith(283);
+    expect(onTryInSavings).toHaveBeenCalledWith(283);
     fireEvent.change(getByLabelText(CHANGE_LABEL), { target: { value: "-5000" } });
+    // The characterisation test's £5,000 fall on £32,000: £284 a month less.
+    fireEvent.click(getByRole("button", { name: "Try this in your savings forecast" }));
+    expect(onTryInSavings).toHaveBeenLastCalledWith(-284);
+    fireEvent.change(getByLabelText(CHANGE_LABEL), { target: { value: "0" } });
     expect(queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
   });
 
   test("has no 'next £1,000' tab or options, and links to the pay rise calculator for them", () => {
     const { container, getByRole, queryByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     openZone(getByRole);
@@ -369,7 +373,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 
   test("shows the 'Unverified estimate' sentence once, in the zone's one notice", () => {
     const { container, getByRole } = customRender(
-      <TakeHomeCalculator initialSalary={45_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={45_000} onTryInSavings={vi.fn()} />,
       withProfile(),
     );
     const count = () =>
@@ -383,7 +387,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
 describe("<TakeHomeCalculator /> typed take-home", () => {
   test("shows the typed take-home as entered, the parts as one prompt to add salary, and no pay-rise what-if", () => {
     const { container, getByRole, getByText, queryByRole, queryByText } = customRender(
-      <TakeHomeCalculator initialSalary={null} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={null} onTryInSavings={vi.fn()} />,
       withProfile({ annualSalary: null, monthlyTakeHome: 2500 }),
     );
     const heroText = hero(container)?.textContent ?? "";
@@ -403,7 +407,7 @@ describe("<TakeHomeCalculator /> typed take-home", () => {
 
   test("a saved salary always wins over a typed take-home", () => {
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={32_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={32_000} onTryInSavings={vi.fn()} />,
       withProfile({ monthlyTakeHome: 2500 }),
     );
     const heroText = hero(container)?.textContent ?? "";
@@ -422,7 +426,7 @@ describe("<TakeHomeCalculator /> in 2027/28 (refused rates)", () => {
   test("a Scottish taxpayer sees the refusal line in the hero, not a figure, and the salary still shows", () => {
     in2027();
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={40_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={40_000} onTryInSavings={vi.fn()} />,
       withProfile({ taxRegion: "SCOTLAND" }),
     );
     expect(container.textContent).toContain(
@@ -436,7 +440,7 @@ describe("<TakeHomeCalculator /> in 2027/28 (refused rates)", () => {
   test("a Plan 1 loan is left out and the hero says so", () => {
     in2027();
     const { container } = customRender(
-      <TakeHomeCalculator initialSalary={40_000} onApplyIncrease={vi.fn()} />,
+      <TakeHomeCalculator initialSalary={40_000} onTryInSavings={vi.fn()} />,
       withProfile({ taxRegion: "ENGLAND", studentLoanPlans: ["PLAN_1"] }),
     );
     expect(hero(container)?.textContent).toContain(

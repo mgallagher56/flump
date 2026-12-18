@@ -327,13 +327,14 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
   const zone = (
     <ScenarioZone
       announcement={isScenarioModified ? `Breathing room, ${coverLabel}` : ""}
-      // UX-GUIDELINES S5: every zone states the saved figures it starts from.
+      // UX-GUIDELINES S5: a basis line only where it states figures or a condition. Saved, it
+      // would only restate the zone, so it is left out.
       basis={
-        <span data-testid="runway-basis" id="runway-basis">
-          {saved
-            ? "Starting from your saved budget and accounts."
-            : "Starting from your budget. Breathing room shows once it has essential spending."}
-        </span>
+        saved ? undefined : (
+          <span data-testid="runway-basis" id="runway-basis">
+            Starting from your budget. Breathing room shows once it has essential spending.
+          </span>
+        )
       }
       extra={moreOptions}
       collapsible={collapsible}
@@ -341,7 +342,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       isModified={isScenarioModified}
       notice={<ProjectionNotice />}
       result={result}
-      intro="Facing redundancy, or planning time out of work? See how long your money would last with a lump sum or less spending."
+      intro="See how long your money would last with a lump sum or less spending."
       showLabel="Show estimate: redundancy pay, a spending cut"
       summary={
         <span className={zoneSummary()}>

@@ -395,15 +395,23 @@ export interface SavingsForecast {
 }
 
 /**
- * "How it could grow": the projection at the typed monthly amount plus any handed-over pay rise,
- * and the time to the goal on the same rate.
+ * What the forecast puts in each month: the typed monthly amount plus the change in monthly
+ * take-home pay handed over from Take-home pay (below £0 for less pay). Less pay comes off what
+ * you save but never below £0 a month: the forecast does not draw the savings down.
+ */
+export const forecastMonthlyIn = (monthly: number | null, payChangeMonthly = 0): number =>
+  Math.max(0, (monthly ?? 0) + payChangeMonthly);
+
+/**
+ * "How it could grow": the projection at the typed monthly amount plus any handed-over change in
+ * take-home pay (`forecastMonthlyIn`), and the time to the goal on the same rate.
  */
 export function selectSavingsForecast(
   values: SavingsForecastValues,
   starting: number,
-  payRiseMonthly = 0,
+  payChangeMonthly = 0,
 ): SavingsForecast {
-  const monthly = (values.monthly ?? 0) + payRiseMonthly;
+  const monthly = forecastMonthlyIn(values.monthly, payChangeMonthly);
   const projection = projectSavings({
     starting,
     monthly,

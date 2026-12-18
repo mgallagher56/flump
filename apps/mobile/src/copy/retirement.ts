@@ -45,8 +45,7 @@ export const ZONE = {
    */
   tryTitle: "Estimate a change",
   /** Web's zone `intro`: the invitation under the heading, open or closed. */
-  intro:
-    "Wondering when you could stop working? See how a different retirement age or contribution would change your plan.",
+  intro: "See how a different retirement age or contribution would change your plan.",
   tryShow: "Show estimate: change your plan",
   updateDetails: "Update your details",
   noticeLead: "Unverified estimate.",

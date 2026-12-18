@@ -47,7 +47,9 @@ export const scenarioZone = sva({
     header: {
       display: "flex",
       flexDirection: "column",
-      gap: "1",
+      // 8px between the title row, the intro and the basis or summary (it was 4px and read as
+      // congested); the toggle adds its own 8px, so the button sits 16px under the text.
+      gap: "2",
     },
     /** One header row: title left, "Illustration, not saved" badge right (wraps under at 375). */
     titleRow: {

@@ -69,8 +69,6 @@ export * from "./patterns/HomeLogo/HomeLogo.styles";
 // Financial Patterns
 export * from "./patterns/KpiStrip/KpiStrip";
 export * from "./patterns/KpiStrip/KpiStrip.styles";
-export * from "./patterns/MarginalRateChart/MarginalRateChart";
-export * from "./patterns/MarginalRateChart/MarginalRateChart.styles";
 export * from "./patterns/MobileBottomBar/MobileBottomBar";
 export * from "./patterns/MobileBottomBar/MobileBottomBar.styles";
 export * from "./patterns/MoneyHelperGuidance/MoneyHelperGuidance";

@@ -23,7 +23,6 @@ function defined<T>(value: T | undefined): T {
 }
 
 const DEFAULTS_2026 = { ...getMarginalRateExplorerDefaults(), taxYear: "2026/27" };
-const CHART_TITLE = "Estimated share deducted from the next £1,000, by pay";
 
 const BREAKDOWN = "Where the next £1,000 goes";
 /** The breakdown table's text; the table sits in a quiet drawer, closed by default, so open it. */
@@ -41,12 +40,11 @@ const modelPension = () => {
 };
 
 describe("MarginalRateExplorer on the tool pages", () => {
-  it("keeps the card and every threshold on the tool pages", () => {
+  it("keeps the outcome card on the tool pages", () => {
     render(<MarginalRateExplorerStandalone initialValues={{ taxYear: "2026/27" }} />);
     expect(
       screen.getByTestId("explorer-outcomes").querySelector("[data-kpi-value]"),
     ).not.toBeNull();
-    expect(screen.getAllByTestId("marginal-rate-threshold").length).toBeGreaterThan(2);
   });
 });
 
@@ -97,24 +95,17 @@ describe("MarginalRateExplorer", () => {
     expect(screen.queryByText(/^Unverified estimate\. These tax figures/)).toBeNull();
   });
 
-  it("says once, outside the chart, when the year's rules are not verified (provisional 2027/28)", () => {
+  it("says once when the year's rules are not verified (provisional 2027/28)", () => {
     // Since 24 Nov 2026 every year to 2026/27 is signed; 2027/28 is announced, not yet law.
     render(<MarginalRateExplorerStandalone initialValues={{ taxYear: "2027/28" }} />);
-    const figure = screen.getByRole("figure", { name: CHART_TITLE });
-    expect(within(figure).queryByText(/^Unverified estimate\. These tax figures/)).toBeNull();
     expect(screen.getAllByText(/^Unverified estimate\. These tax figures/)).toHaveLength(1);
   });
 
-  it("draws the chart with thresholds and your pay, with a summary that repeats no figure", () => {
+  it("draws no chart (owner, 18 December 2026)", () => {
     render(<MarginalRateExplorerStandalone initialValues={{ taxYear: "2026/27" }} />);
-    const figure = screen.getByRole("figure", { name: CHART_TITLE });
-    expect(figure.getAttribute("aria-describedby")).toBeTruthy();
-    const summaryId = figure.getAttribute("aria-describedby") ?? "";
-    expect(document.getElementById(summaryId)?.textContent).toBe(
-      "Each step is a threshold where more of each extra pound is deducted.",
-    );
-    expect(screen.getAllByTestId("marginal-rate-threshold").length).toBeGreaterThan(3);
-    expect(screen.getByTestId("marginal-rate-your-pay")).toBeDefined();
+    expect(screen.queryByRole("figure")).toBeNull();
+    expect(screen.queryByText(/share deducted from the next £1,000, by pay/i)).toBeNull();
+    expect(screen.queryByText(/Each dashed line marks a threshold/)).toBeNull();
   });
 
   it("sits in one outer card when standalone", () => {
@@ -140,9 +131,9 @@ describe("MarginalRateExplorer", () => {
     );
     const cta = screen.getByRole("button", { name: "Interactive preview" });
     const outcomes = screen.getByTestId("explorer-outcomes");
-    const figure = screen.getByRole("figure", { name: CHART_TITLE });
+    const panel = screen.getByTestId("take-home-delta-panel");
     expect(outcomes.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(cta.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(cta.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(cta);
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ annualIncome: 39_000 }));
   });
@@ -158,17 +149,14 @@ describe("MarginalRateExplorer", () => {
     ).toBeTruthy();
   });
 
-  it("uses h2 section headings when embedded, h3 otherwise, and headingLevel overrides", () => {
+  it("adds no section heading of its own, embedded or not", () => {
     const { container, unmount } = render(
       <MarginalRateExplorerStandalone embedded initialValues={{ taxYear: "2026/27" }} />,
     );
-    const levels = () =>
-      [...container.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((h) => h.tagName);
-    expect(new Set(levels())).toEqual(new Set(["H2"]));
-    expect(screen.getByRole("heading", { level: 2, name: CHART_TITLE })).toBeDefined();
+    expect(container.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
     unmount();
     render(<MarginalRateExplorerStandalone initialValues={{ taxYear: "2026/27" }} />);
-    expect(screen.getByRole("heading", { level: 3, name: CHART_TITLE })).toBeDefined();
+    expect(screen.queryAllByRole("heading")).toHaveLength(0);
   });
 
   it("shows the fallback-rates banner when today's tax year has no rates yet", () => {
@@ -221,9 +209,15 @@ describe("MarginalRateExplorer", () => {
     expect(breakdown()).toContain("Student loan");
   });
 
-  it("adds the Child Benefit charge zone when Child Benefit is on", () => {
-    render(<MarginalRateExplorerStandalone initialValues={{ childBenefit: true, children: 2 }} />);
-    expect(screen.getAllByTestId("marginal-rate-stepped-zone")).toHaveLength(1);
+  it("lists the Child Benefit charge when Child Benefit is on and pay is in its range", () => {
+    // £70,000 is between the 2026/27 charge's £60,000 start and £80,000 end, so the next £1,000
+    // carries some of the charge.
+    render(
+      <MarginalRateExplorerStandalone
+        initialValues={{ taxYear: "2026/27", grossPay: 70_000, childBenefit: true, children: 2 }}
+      />,
+    );
+    expect(breakdown()).toContain("Child Benefit charge");
   });
 
   it("drops a plan the chosen tax year does not have before it reaches the engine", () => {
@@ -286,14 +280,6 @@ describe("MarginalRateExplorer", () => {
     expect(
       within(screen.getByTestId("take-home-delta-panel")).queryByText(/As at tax year/),
     ).toBeNull();
-  });
-
-  it("keeps the chart summary for screen readers only, as the note under the chart says the same", () => {
-    render(<MarginalRateExplorerStandalone initialValues={{ taxYear: "2026/27" }} />);
-    const figure = screen.getByRole("figure", { name: CHART_TITLE });
-    const summary = document.getElementById(figure.getAttribute("aria-describedby") ?? "");
-    expect(summary?.className).not.toContain("textStyle_body.sm");
-    expect(screen.getByText(/Each dashed line marks a threshold/)).toBeDefined();
   });
 
   it("shows two inputs, with region, pension type and the extra pension under Salary and deduction options", () => {
@@ -519,10 +505,6 @@ describe("MarginalRateExplorer controls", () => {
 
 const banner = () => screen.getByTestId("tax-rates-status-banner").textContent;
 
-const line = () => screen.getByTestId("marginal-rate-line").getAttribute("points");
-
-const thresholds = () => screen.getAllByTestId("marginal-rate-threshold").map((g) => g.textContent);
-
 describe("MarginalRateExplorer results", () => {
   it("shows no pension preview when no extra pension is set", () => {
     render(<MarginalRateExplorer values={DEFAULTS_2026} onChange={vi.fn()} />);
@@ -536,18 +518,6 @@ describe("MarginalRateExplorer results", () => {
     // £49,500 to £50,270: £770 keeps 72% (20% tax, 8% NI) = £554.40.
     // £50,270 to £50,500: £230 keeps 58% (40% tax, 2% NI) = £133.40. Total £687.80.
     expect(screen.getByTestId("explorer-outcomes").textContent).toContain("£687.80");
-  });
-
-  it("counts pay of exactly £150,000 as on the chart, and more as above it", () => {
-    const above = /Your pay is above the £150,000 the chart goes up to/;
-    const { rerender } = render(
-      <MarginalRateExplorer values={{ ...DEFAULTS_2026, grossPay: 150_000 }} onChange={vi.fn()} />,
-    );
-    expect(screen.queryByText(above)).toBeNull();
-    rerender(
-      <MarginalRateExplorer values={{ ...DEFAULTS_2026, grossPay: 150_500 }} onChange={vi.fn()} />,
-    );
-    expect(screen.getByText(above)).toBeDefined();
   });
 
   it("says a plan is left out when one of two chosen plans has no threshold for the year", () => {
@@ -580,22 +550,14 @@ describe("MarginalRateExplorer results", () => {
     expect(banner()).not.toContain("not in Flump yet");
   });
 
-  it("updates the refusal and the chart when the values change", () => {
+  it("updates the refusal when the values change", () => {
     const onChange = vi.fn();
     const now = new Date("2027-05-01T12:00:00Z");
     const values = { ...DEFAULTS_2026, taxYear: "2027/28" };
     const { rerender } = render(
       <MarginalRateExplorer now={now} values={values} onChange={onChange} />,
     );
-    expect(screen.queryAllByTestId("marginal-rate-stepped-zone")).toHaveLength(0);
-    rerender(
-      <MarginalRateExplorer
-        now={now}
-        values={{ ...values, childBenefit: true, children: 2 }}
-        onChange={onChange}
-      />,
-    );
-    expect(screen.getAllByTestId("marginal-rate-stepped-zone")).toHaveLength(1);
+    expect(screen.queryByTestId("explorer-refusal")).toBeNull();
     rerender(
       <MarginalRateExplorer
         now={now}
@@ -604,20 +566,6 @@ describe("MarginalRateExplorer results", () => {
       />,
     );
     expect(screen.getByTestId("explorer-refusal")).toBeDefined();
-  });
-
-  it("redraws the chart line and thresholds when Child Benefit is turned on", () => {
-    const { rerender } = render(<MarginalRateExplorer values={DEFAULTS_2026} onChange={vi.fn()} />);
-    const beforeLine = line();
-    const beforeThresholds = thresholds();
-    rerender(
-      <MarginalRateExplorer
-        values={{ ...DEFAULTS_2026, childBenefit: true, children: 2 }}
-        onChange={vi.fn()}
-      />,
-    );
-    expect(line()).not.toBe(beforeLine);
-    expect(thresholds()).not.toEqual(beforeThresholds);
   });
 
   it("announces pence when the next £1,000 crosses a threshold", () => {
@@ -639,10 +587,5 @@ describe("MarginalRateExplorer results", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("uses h3 section headings by default", () => {
-    render(<MarginalRateExplorer values={DEFAULTS_2026} onChange={vi.fn()} />);
-    expect(screen.getByRole("heading", { level: 3, name: CHART_TITLE })).toBeDefined();
   });
 });
