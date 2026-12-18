@@ -261,9 +261,13 @@ describe("Button", () => {
 
   it("ripples on Android in the variant's colour, never when disabled", () => {
     const theme = { colors: light.colors } as Parameters<typeof rippleFor>[2];
-    expect(rippleFor("primary", false, theme)).toEqual({ color: light.colors["primary.hover"] });
+    expect(rippleFor("primary", false, theme)).toEqual({
+      color: light.colors["primary.hover"],
+      foreground: true,
+    });
     expect(rippleFor("danger", false, theme)).toEqual({
       color: light.colors["status.danger.border"],
+      foreground: true,
     });
     expect(rippleFor("primary", true, theme)).toBeUndefined();
   });

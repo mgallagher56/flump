@@ -1,5 +1,5 @@
 import type { ColorKey } from "@flump/tokens/native";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import type { FixedTextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -146,8 +146,12 @@ export function rippleFor(
   variant: ButtonVariant,
   disabled: boolean,
   theme: Theme,
-): { color: string } | undefined {
-  return disabled ? undefined : { color: theme.colors[VARIANT_COLOURS[variant].ripple] };
+): { color: string; foreground: true } | undefined {
+  // Foreground: the background's ripple mask is square and the background is not clipped to the
+  // rounded corners, so it lit them. Drawn over the face, the base style's clip keeps it rounded.
+  return disabled
+    ? undefined
+    : { color: theme.colors[VARIANT_COLOURS[variant].ripple], foreground: true };
 }
 
 export const createStyles = (theme: Theme) => {
@@ -163,6 +167,9 @@ export const createStyles = (theme: Theme) => {
       borderWidth: CONTROL_BORDER_WIDTH,
       borderColor: "transparent",
       paddingVertical: theme.spacing["2"],
+      // Android: clips the ripple, drawn over the face, to the rounded corners; the shadow is part
+      // of the background, so it stays. iOS has no ripple, and clipping there would cut the shadow.
+      ...(Platform.OS === "android" ? { overflow: "hidden" as const } : null),
     },
     sm: { paddingHorizontal: theme.spacing["4"] },
     md: { paddingHorizontal: theme.spacing["6"] },
