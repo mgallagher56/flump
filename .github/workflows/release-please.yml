@@ -19,7 +19,7 @@ jobs:
       pr_branch: ${{ steps.release.outputs.pr && fromJSON(steps.release.outputs.pr).headBranchName || '' }}
     steps:
       - id: release
-        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           target-branch: main
           # A fine-grained PAT (contents + pull requests: read and write) so the release PR
@@ -34,17 +34,23 @@ jobs:
   # release-please bumps each app's package.json version, but bun.lock records every workspace's
   # version too, so each release PR left the lockfile one release behind and the next fresh
   # `bun install` rewrote it. Refresh the lockfile on the release PR branch so it merges in step.
-  # The commit is pushed with the same PAT, so CI runs on it like on release-please's own push.
+  # The commit goes through the contents API with the same PAT (no pushing with git, no persisted
+  # checkout credentials), and as a push by the PAT it triggers CI like release-please's own.
   lockfile:
     name: 🔒 Sync bun.lock
     needs: release
     if: ${{ needs.release.outputs.pr_branch != '' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      BRANCH: ${{ needs.release.outputs.pr_branch }}
+      GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release.outputs.pr_branch }}
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
@@ -53,7 +59,8 @@ jobs:
       - name: Commit if changed
         run: |
           git diff --quiet bun.lock && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync bun.lock workspace versions" bun.lock
-          git push
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/bun.lock?ref=$BRANCH" --jq .sha)
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/bun.lock" \
+            -f message="chore: sync bun.lock workspace versions" \
+            -f branch="$BRANCH" -f sha="$sha" \
+            -f content="$(base64 -w0 bun.lock)" --jq .commit.sha
