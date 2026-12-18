@@ -317,7 +317,6 @@ const FIELD_LABEL = new Map([
   ["annualSalary", "Yearly salary before tax"],
   ["payFrequency", "How often you are paid"],
   ["payBasis", "Your pay is set by"],
-  ["hourlyRate", "Hourly rate before tax"],
   ["usualHoursAWeek", "Usual hours a week"],
   ["monthlyTakeHome", "Monthly take-home pay"],
   ["secondIncomeMonthly", "Other income each month"],
@@ -336,8 +335,14 @@ const FIELD_LABEL = new Map([
   ["monthlyOtherOutgoings", "Other monthly spending (bills, food, travel, subscriptions)"],
 ]);
 
-/** A field whose label depends on the kind of record: an account's type is its account type. */
-const KIND_FIELD_LABEL = new Map([["account", new Map([["type", "Account type"]])]]);
+/**
+ * A field whose label depends on the kind of record: an account's type is its account type, and
+ * the profile's hourly rate is pay before tax (a work log entry's rate is what is billed).
+ */
+const KIND_FIELD_LABEL = new Map([
+  ["account", new Map([["type", "Account type"]])],
+  ["profile_finance", new Map([["hourlyRate", "Hourly rate before tax"]])],
+]);
 
 export const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
 
