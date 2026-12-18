@@ -102,7 +102,7 @@ export const dialogCloseRecipe = cva({
     borderRadius: "md",
     flexShrink: 0,
     // The whole 44px target shows on hover, so the close control reads at its real size.
-    _hover: { color: "text.primary", backgroundColor: "surface.hover" },
+    _hover: { color: "text.primary", backgroundColor: "surface.subtle" },
     _focusVisible: {
       outline: "2px solid",
       outlineColor: "border.focusRing",

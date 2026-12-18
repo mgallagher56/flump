@@ -152,6 +152,11 @@ export const textAreaStyle = cva({
     borderStyle: "solid",
     borderColor: "border.input",
     textStyle: "body.md",
+    _motionSafe: {
+      transitionProperty: "border-color, background-color, box-shadow",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
+    },
     _hover: { borderColor: "border.strong" },
     _focusVisible: {
       bg: "surface.card",
@@ -485,11 +490,6 @@ export const dateRangeFieldset = cva({
   },
 });
 
-/** Read by screen readers, not shown (the date range's "Date worked" legend). */
-export const visuallyHidden = cva({
-  base: { srOnly: true },
-});
-
 /** The bounded box round the entries to pick: Select all and the count on top, the list below. */
 export const pickerPanel = cva({
   base: {
@@ -637,7 +637,7 @@ export const totalsRow = cva({
   },
 });
 
-/** The line amount and income source beside the dialog's buttons. */
+/** The line amount and income source, on their own row above the dialog's buttons. */
 export const footerNote = cva({
   base: {
     display: "flex",

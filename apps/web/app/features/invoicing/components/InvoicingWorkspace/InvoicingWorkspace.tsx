@@ -74,6 +74,7 @@ import {
   Select,
   Tabs,
   TextInput,
+  VisuallyHidden,
 } from "@repo/ui";
 import { useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
@@ -129,7 +130,6 @@ import {
   totalsGrid,
   totalsPanel,
   totalsRow,
-  visuallyHidden,
   wideField,
   workspaceStack,
 } from "./InvoicingWorkspace.styles";
@@ -259,7 +259,9 @@ const DateRangeFields: FC<DateRangeFieldsProps> = ({ idPrefix, from, onFrom, to,
   // label, so the pair lines up with the filters beside it under one label style.
   return (
     <fieldset className={dateRangeFieldset()}>
-      <legend className={visuallyHidden()}>Date worked</legend>
+      <legend>
+        <VisuallyHidden>Date worked</VisuallyHidden>
+      </legend>
       <FormField id={`${idPrefix}-from`} label="From date">
         {(field) => (
           <TextInput
@@ -1064,7 +1066,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                                 entry.clientName?.trim() || "No client set",
                                 `${formatWorkLogHours(entry.hoursWorked)} hrs`,
                               ].join(" · ")}
-                              <span className={visuallyHidden()}> · </span>
+                              <VisuallyHidden> · </VisuallyHidden>
                             </span>
                             <span className={pickerAmount()}>{money(entry.amount)}</span>
                           </span>
@@ -1266,13 +1268,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           </div>
         </div>
 
-        <FormActions
-          leading={
-            <span className={fieldHelper()}>
-              Payment terms: {settings.defaultPaymentTermsDays} days
-            </span>
-          }
-        >
+        <p className={fieldHelper()}>Payment terms: {settings.defaultPaymentTermsDays} days</p>
+
+        <FormActions>
           <Button type="button" variant="secondary" onClick={handleCloseCreateInvoice}>
             Cancel
           </Button>
@@ -1486,20 +1484,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           </FormField>
         </div>
 
-        <FormActions
-          leading={
-            <div className={footerNote()}>
-              <span
-                className={footerFigure()}
-                id="live-entry-amount"
-                data-testid="live-entry-amount"
-              >
-                Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
-              </span>
-              <span>Income source: Self-employed</span>
-            </div>
-          }
-        >
+        <div className={footerNote()}>
+          <span className={footerFigure()} id="live-entry-amount" data-testid="live-entry-amount">
+            Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
+          </span>
+          <span>Income source: Self-employed</span>
+        </div>
+
+        <FormActions>
           <Button type="button" variant="secondary" onClick={() => handleLogWorkOpenChange(false)}>
             Cancel
           </Button>
