@@ -87,9 +87,7 @@ describe("PayoffGoal", () => {
     });
     expect(screen.getByText("Paid off by December 2027")).toBeTruthy();
     expect(
-      screen.getByText(
-        "To clear it by December 2027: about £100 a month for 12 months, with about £0 in interest.",
-      ),
+      screen.getByText("To clear it by December 2027: about £100 a month for 12 months."),
     ).toBeTruthy();
     expect(
       screen.getByText("That is £50 a month more than the £50 saved as your payment."),
@@ -133,6 +131,15 @@ describe("PayoffGoal", () => {
     expect(screen.getByLabelText("Year")).toHaveProperty("value", "2027");
     await choose("June", "2029");
     expect(onChange).toHaveBeenCalledWith(saved, "2029-06-01");
+  });
+
+  it("starts a passed month's change on its own year", async () => {
+    renderGoal({ goal: goal({ targetDate: "2025-03-01" }), outcome: { status: "date-passed" } });
+    expect(
+      screen.getByText("March 2025 has passed. Pick a later month to see what it takes."),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Change month" }));
+    expect(screen.getByLabelText("Year")).toHaveProperty("value", "2025");
   });
 
   it("removes the month and says so once saved", async () => {

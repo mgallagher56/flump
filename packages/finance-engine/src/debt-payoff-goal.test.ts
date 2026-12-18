@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   canAccountTakePayoffGoal,
   isPayoffGoal,
+  PAYOFF_GOAL_MORTGAGE_NOTE,
   payoffGoalDebtFromAccount,
   payoffGoalLines,
   payoffGoalTitle,
@@ -31,6 +32,7 @@ describe("canAccountTakePayoffGoal", () => {
     expect(canAccountTakePayoffGoal("Saving")).toBe(false);
     expect(canAccountTakePayoffGoal("Current")).toBe(false);
     expect(canAccountTakePayoffGoal(undefined)).toBe(false);
+    expect(canAccountTakePayoffGoal(42)).toBe(false);
   });
 });
 
@@ -49,6 +51,28 @@ describe("isPayoffGoal", () => {
 });
 
 describe("payoffGoalDebtFromAccount", () => {
+  it("names an unnamed debt and reads a 0% end date", () => {
+    expect(
+      payoffGoalDebtFromAccount({ balance: -10, promoZeroPercentUntil: "2027-05-01" }),
+    ).toEqual({
+      id: "",
+      name: "Debt",
+      balance: 10,
+      apr: null,
+      monthlyPayment: null,
+      promoZeroPercentUntil: "2027-05-01",
+    });
+    // An empty rate is no rate; a negative payment is none saved.
+    const read = payoffGoalDebtFromAccount({
+      balance: -10,
+      interestRate: "",
+      monthlyContribution: -5,
+    });
+    expect(read.apr).toBeNull();
+    expect(read.monthlyPayment).toBeNull();
+    expect(payoffGoalDebtFromAccount({ balance: -10, interestRate: undefined }).apr).toBeNull();
+  });
+
   it("reads the whole stored debt: minus the amount owed becomes positive", () => {
     expect(
       payoffGoalDebtFromAccount({
@@ -157,16 +181,61 @@ describe("selectPayoffGoal", () => {
   });
 
   it("charges the assumed rate once a 0% deal ends and says so", () => {
-    // 0% until 1 February 2027, then the assumed 24.9% with no saved rate after it.
-    // Month 1 (January) is free; month 2 (February) is charged, so the payment is above
-    // £1,200 / 2 = £600.
+    // 0% until 1 February 2027, then the assumed 24.9% (2.075% a month) with no saved rate after.
+    // January (paid 15 Jan) is free: 1,200 - P. February is charged:
+    // (1,200 - P) x 1.02075 <= P, so P >= 1,224.90 / 2.02075 = 606.16, which is £607.
+    // Interest: (1,200 - 607) x 0.02075 = 12.30.
     const outcome = selectPayoffGoal({
       debt: debt({ promoZeroPercentUntil: "2027-02-01" }),
       targetDate: "2027-02-01",
       now: NOW,
     });
-    expect(outcome).toMatchObject({ months: 2, revertAssumed: true });
-    expect(outcome.status === "plan" && outcome.monthlyNeeded).toBeGreaterThan(600);
+    expect(outcome).toMatchObject({
+      months: 2,
+      monthlyNeeded: 607,
+      interest: 12.3,
+      revertAssumed: true,
+    });
+  });
+
+  it("keeps the 0% rate for a deal that outlasts the goal", () => {
+    // 0% until 2028: £1,200 over 2 months at 0% is £600, and no assumed rate is used.
+    expect(
+      selectPayoffGoal({
+        debt: debt({ promoZeroPercentUntil: "2028-01-01" }),
+        targetDate: "2027-02-01",
+        now: NOW,
+      }),
+    ).toMatchObject({ monthlyNeeded: 600, interest: 0, revertAssumed: false });
+  });
+
+  it("never asks less than the schedule's £5 a month", () => {
+    // £8 over 12 months is 67p a month, but the schedule pays at least £5.
+    expect(
+      selectPayoffGoal({ debt: debt({ balance: 8 }), targetDate: "2027-12-01", now: NOW }),
+    ).toMatchObject({ monthlyNeeded: 5 });
+  });
+
+  it("works out 50 years ahead and no further", () => {
+    // December 2076 is 600 months after December 2026: £1,200 / 600 = £2 a month, at the £5 floor.
+    expect(selectPayoffGoal({ debt: debt(), targetDate: "2076-12-01", now: NOW })).toMatchObject({
+      status: "plan",
+      months: 600,
+    });
+    expect(selectPayoffGoal({ debt: debt(), targetDate: "2077-01-01", now: NOW })).toEqual({
+      status: "too-far",
+    });
+  });
+
+  it("compares the payment with the saved one to the pound", () => {
+    // £1,200 at 0% over 12 months is £100. £50.40 saved rounds to £50: £50 more.
+    expect(
+      selectPayoffGoal({
+        debt: debt({ monthlyPayment: 50.4 }),
+        targetDate: "2027-12-01",
+        now: NOW,
+      }),
+    ).toMatchObject({ extraNeeded: 50 });
   });
 
   it("this month or an earlier one has passed", () => {
@@ -178,6 +247,17 @@ describe("selectPayoffGoal", () => {
     );
   });
 
+  it("counts a debt of half a penny or less as paid off", () => {
+    expect(
+      selectPayoffGoal({ debt: debt({ balance: 0.005 }), targetDate: "2027-12-01", now: NOW })
+        .status,
+    ).toBe("paid-off");
+    expect(
+      selectPayoffGoal({ debt: debt({ balance: 0.006 }), targetDate: "2027-12-01", now: NOW })
+        .status,
+    ).toBe("plan");
+  });
+
   it("needs a rate, a balance and a date", () => {
     expect(
       selectPayoffGoal({ debt: debt({ apr: null }), targetDate: "2027-12-01", now: NOW }).status,
@@ -187,6 +267,10 @@ describe("selectPayoffGoal", () => {
     ).toBe("paid-off");
     expect(selectPayoffGoal({ debt: debt(), targetDate: null, now: NOW }).status).toBe("no-date");
     expect(selectPayoffGoal({ debt: debt(), targetDate: "June", now: NOW }).status).toBe("no-date");
+    // Not a whole ISO date, or not a month of the year.
+    for (const bad of ["x2027-12-01", "2027-12-01x", "2027-13-01", "2027-00-01"]) {
+      expect(selectPayoffGoal({ debt: debt(), targetDate: bad, now: NOW }).status).toBe("no-date");
+    }
   });
 });
 
@@ -198,7 +282,7 @@ describe("payoffGoalLines", () => {
       now: NOW,
     });
     expect(payoffGoalLines(outcome, "2027-12-01", pounds)).toEqual([
-      "To clear it by December 2027: about £100 a month for 12 months, with about £0 in interest.",
+      "To clear it by December 2027: about £100 a month for 12 months.",
       "That is £50 a month more than the £50 saved as your payment.",
     ]);
   });
@@ -226,17 +310,51 @@ describe("payoffGoalLines", () => {
   it("says one month in the singular", () => {
     const outcome = selectPayoffGoal({ debt: debt(), targetDate: "2027-01-01", now: NOW });
     expect(payoffGoalLines(outcome, "2027-01-01", pounds)[0]).toBe(
-      "To clear it by January 2027: about £1,200 a month for 1 month, with about £0 in interest.",
+      "To clear it by January 2027: about £1,200 a month for 1 month.",
     );
   });
 
+  it("says the interest when there is some, and the assumed rate", () => {
+    const outcome = selectPayoffGoal({
+      debt: debt({ promoZeroPercentUntil: "2027-02-01" }),
+      targetDate: "2027-02-01",
+      now: NOW,
+    });
+    expect(payoffGoalLines(outcome, "2027-02-01", pounds)).toEqual([
+      "To clear it by February 2027: about £607 a month for 2 months, with about £12 in interest.",
+      "This assumes a rate after the 0% deal ends, as none is saved.",
+    ]);
+  });
+
+  it("says nothing about the saved payment when none is saved", () => {
+    const outcome = selectPayoffGoal({ debt: debt(), targetDate: "2027-12-01", now: NOW });
+    expect(payoffGoalLines(outcome, "2027-12-01", pounds)).toEqual([
+      "To clear it by December 2027: about £100 a month for 12 months.",
+    ]);
+  });
+
   it("says what is missing without a figure", () => {
+    expect(payoffGoalLines({ status: "paid-off" }, "2027-01-01", pounds)).toEqual([
+      "Nothing is owed on this now.",
+    ]);
+    expect(payoffGoalLines({ status: "no-date" }, null, pounds)).toEqual([
+      "Set a month to see what it takes.",
+    ]);
+    expect(payoffGoalLines({ status: "too-far" }, "2090-01-01", pounds)).toEqual([
+      "This works out months up to 50 years ahead. Pick an earlier month to see what it takes.",
+    ]);
     expect(payoffGoalLines({ status: "no-apr" }, "2027-01-01", pounds)).toEqual([
       "Add the interest rate to see the monthly payment it takes.",
     ]);
     expect(payoffGoalLines({ status: "date-passed" }, "2026-11-01", pounds)).toEqual([
       "November 2026 has passed. Pick a later month to see what it takes.",
     ]);
+  });
+
+  it("words the mortgage note as a plain fact", () => {
+    expect(PAYOFF_GOAL_MORTGAGE_NOTE).toBe(
+      "Lenders often limit how much you can overpay each year, and some charge for paying off early.",
+    );
   });
 
   it("titles the goal by its month", () => {

@@ -375,6 +375,27 @@ describe("AccountGoalService", () => {
       expect(query.mock.calls[0]?.[1]).toEqual([null, "2030-01-01", null, "g-1", "u-1"]);
     });
 
+    it("refuses making an older goal a second paid-off-by month on the debt", async () => {
+      const older = makeGoalRow({ id: "g-2", label: null });
+      const { service, txGoalRepo, query } = updateSetup(older, older, "Loan");
+      const payoffQuery = {
+        where: vi.fn(() => payoffQuery),
+        andWhere: vi.fn(() => payoffQuery),
+        getCount: vi.fn(async () => 1),
+      };
+      txGoalRepo.createQueryBuilder.mockReturnValue(payoffQuery);
+      const error: unknown = await service
+        .updateGoal("u-1", "g-2", { targetAmount: null })
+        .catch((error_: unknown) => error_);
+      if (!(error instanceof ConflictException)) {
+        throw new Error("expected a ConflictException");
+      }
+      expect(error.getResponse()).toMatchObject({ code: "goal_payoff_exists" });
+      // The goal itself is left out of the count.
+      expect(payoffQuery.andWhere).toHaveBeenCalledWith("g.id <> :exceptId", { exceptId: "g-2" });
+      expect(query).not.toHaveBeenCalled();
+    });
+
     it("lets an older goal on a debt keep its amount", async () => {
       const older = makeGoalRow({ label: null });
       const { service, query } = updateSetup(older, older, "Loan");

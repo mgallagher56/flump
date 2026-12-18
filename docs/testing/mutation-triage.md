@@ -4592,3 +4592,22 @@ Re-run at HEAD in the fix round (16 December 2026). The `"dataExportSummary"` fa
 | L134 | StringLiteral `""` (`RATE_LIMIT_SKIP = "flump:rate-limit-skip"`)          | Equivalent | Metadata key constant: `@SkipRateLimit`, the guard and the tests all read the exported name, and `""` stays distinct from `RATE_LIMIT_CLASS`.         |
 | L144 | StringLiteral `"Stryker was here!"` (`path ?? ""`; survived)              | Equivalent | A missing path becomes `"Stryker was here!"` instead of `""`; neither is `/mcp` nor starts with `/mcp/`, so `isExemptPath` returns `false` both ways. |
 | L144 | StringLiteral `"Stryker was here!"` (`.split("?")[0] ?? ""`; no coverage) | Equivalent | `String.prototype.split` always returns at least one element, so `[0]` is never `undefined` and the fallback never runs.                              |
+
+## Paid-off-by goals on debts (18 December 2026)
+
+Measured with `bunx stryker run --mutate src/debt-payoff-goal.ts` in `packages/finance-engine`: 262 faults, 244 killed, 7 timeouts, 11 not caught (below).
+
+### `src/debt-payoff-goal.ts`
+
+| Line       | Fault                                                           | Class             | Reason                                                                                                                              |
+| ---------- | --------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| L41        | StringLiteral `"Stryker was here!"` (the non-string type)       | Equivalent        | Any unknown type text categorises as "other", as `""` does, so neither takes a goal                                                 |
+| L85        | ConditionalExpression `false` (`value === undefined`)           | Equivalent        | `Number(undefined)` is NaN, which the finite check turns into null anyway                                                           |
+| L107       | ConditionalExpression `true` (`payment !== null`)               | Equivalent        | `null > 0` is false, so a missing payment is still null                                                                             |
+| L177; L193 | StringLiteral `""` (`debtType: "loan"`, strategy `"AVALANCHE"`) | Equivalent        | One debt alone: the schedule's type only splits out student loans, and the order of one debt is that debt                           |
+| L240       | ArithmeticOperator `highestApr * 1200`                          | Equivalent        | Only raises the search's upper bound, which already clears in month 1; the least clearing payment found is the same                 |
+| L292       | StringLiteral `"Stryker was here!"` (month name fallback)       | Equivalent        | Callers pass months 1 to 12 only (`payoffGoalDateMonth`, `addMonths`), so the fallback never runs                                   |
+| L302       | StringLiteral `""` (`PAYOFF_GOAL_MORTGAGE_NOTE`)                | Not worth killing | A module constant, set once at load; the wording test pins it but Stryker's per-test coverage does not rerun it for a static mutant |
+| L320       | StringLiteral `""` (`"then"`)                                   | Equivalent        | Every outcome that says the month needs a date to exist: with none, `selectPayoffGoal` answers "no-date" first                      |
+| L343       | ConditionalExpression `true` (`extraNeeded !== null`)           | Equivalent        | Inside `monthlyNow !== null`, where `extraNeeded` is always a number                                                                |
+| L347       | ConditionalExpression `true` (`else if (outcome.nowClearsBy)`)  | Equivalent        | Reached only when nothing extra is needed, so the saved payment covers the needed one and always clears it within the goal's months |

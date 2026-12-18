@@ -98,7 +98,17 @@ interface GoalSetMemo {
   before: Map<string, { total: number; onAccount: number }>;
   /** The type each account edit of the set gives its account, by account id in lower case. */
   retyped: Map<string, string>;
+  /** Month-only goal adds (a debt's paid-off-by month) read so far, by account. */
+  datedPerAccount: Map<string, number>;
+  /** For each month-only goal add, the month-only adds before it on its account. */
+  datedBefore: Map<string, number>;
 }
+
+/** A goal add of a month and no amount: on a card, loan or mortgage, its paid-off-by month. */
+const isDatedOnly = (fields: JsonObject | undefined): boolean =>
+  (fields?.targetAmount === null || fields?.targetAmount === undefined) &&
+  typeof fields?.targetDate === "string" &&
+  fields.targetDate !== "";
 
 const setMemos = new WeakMap<ChangeCall, SetMemo<GoalSetMemo>>();
 
@@ -107,7 +117,14 @@ const readGoalSet = (scope: ChangeScope, change: StagedChange) =>
     setMemos,
     scope,
     change,
-    () => ({ total: 0, perAccount: new Map(), before: new Map(), retyped: new Map() }),
+    () => ({
+      total: 0,
+      perAccount: new Map(),
+      before: new Map(),
+      retyped: new Map(),
+      datedPerAccount: new Map(),
+      datedBefore: new Map(),
+    }),
     (memo, row) => {
       const type = row.fields?.type;
       if (row.kind === "account" && row.action === "edit" && typeof type === "string") {
@@ -122,6 +139,11 @@ const readGoalSet = (scope: ChangeScope, change: StagedChange) =>
       memo.before.set(row.ref, { total: memo.total, onAccount });
       memo.total++;
       memo.perAccount.set(accountId, onAccount + 1);
+      if (isDatedOnly(row.fields)) {
+        const dated = memo.datedPerAccount.get(accountId) ?? 0;
+        memo.datedBefore.set(row.ref, dated);
+        memo.datedPerAccount.set(accountId, dated + 1);
+      }
     },
   );
 
@@ -204,12 +226,27 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     // A type change of the same account in the set to a type that takes no new goals: account
     // edits commit first, so the add would find the account no longer takes one.
     const retyped = memo.retyped.get(accountId);
+    // Made a card, loan or mortgage in the set, the account takes only a month with no amount.
+    const dated = isDatedOnly(change.fields);
     if (
       retyped !== undefined &&
-      !canAccountTakeNewGoal(retyped) &&
-      !canAccountTakePayoffGoal(retyped)
+      ((!canAccountTakeNewGoal(retyped) && !canAccountTakePayoffGoal(retyped)) ||
+        (canAccountTakePayoffGoal(retyped) && !dated))
     ) {
       return { code: "retyped_in_set", field: "accountId" };
+    }
+    // A debt holds one paid-off-by month: a second month-only add on it in the set waits.
+    if (dated && (memo.datedBefore.get(change.ref) ?? 0) > 0) {
+      const type =
+        retyped ??
+        (
+          await em
+            .getRepository(Account)
+            .findOne({ where: { id: accountId, userId }, select: { id: true, type: true } })
+        )?.type;
+      if (canAccountTakePayoffGoal(type)) {
+        return { code: "locked" };
+      }
     }
     // The caps over every goal add before this one in the set, with the goals saved now: each
     // add alone fits, but the commit saves them one after another.

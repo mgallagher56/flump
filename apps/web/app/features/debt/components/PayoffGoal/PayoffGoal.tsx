@@ -213,7 +213,11 @@ const PayoffMonthForm: FC<PayoffMonthFormProps> = ({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const ids = { month: useId(), year: useId() };
 
-  const years = Array.from({ length: YEARS_AHEAD + 1 }, (_, i) => String(today.year + i));
+  // From this year, or from a saved month's earlier year so changing a passed month starts on it.
+  const firstYear = Math.min(today.year, match ? Number(match[1]) : today.year);
+  const years = Array.from({ length: today.year + YEARS_AHEAD - firstYear + 1 }, (_, i) =>
+    String(firstYear + i),
+  );
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
