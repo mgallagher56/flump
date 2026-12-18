@@ -438,8 +438,7 @@ const SelfAssessmentPage: FC<{
               selectedYear={selectedTaxYear}
               onSelectYear={setChosenYear}
             />
-            {/* From `md` only: under it the h1's row has room for the year alone, and the same
-                action sits at the foot of the records. */}
+            {/* From `md` only: under it the same action sits at the foot of the records. */}
             {recordsInSelectedTaxYear.length > 0 ? (
               <span className={wideOnly()}>
                 <Menu

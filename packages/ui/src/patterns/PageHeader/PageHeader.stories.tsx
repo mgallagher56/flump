@@ -177,6 +177,8 @@ export const TitleAside: Story = {
   },
 };
 
+export const TitleAsideDark: Story = { ...TitleAside, globals: { theme: "dark" } };
+
 export const TitleOnly: Story = {
   args: { description: undefined, actions: undefined },
 };
@@ -306,4 +308,28 @@ export const PhoneLandscape: Story = {
 export const PhoneLandscapeDark: Story = {
   ...PhoneLandscape,
   globals: { theme: "dark" },
+};
+
+/** A phone with orbs and a title that wraps: the control stays on the first line, clear of the orbs. */
+export const TitleAsidePhoneWithOrbs: Story = {
+  args: {
+    ...withOrbsArgs,
+    title: "Your savings and retirement plan",
+    actions: undefined,
+    titleAside: TitleAside.args?.titleAside,
+  },
+  parameters: { viewport: phone375 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const heading = canvas.getByRole("heading", { level: 1 });
+    const help = canvas
+      .getByRole("button", { name: "How this page works" })
+      .getBoundingClientRect();
+    const orbs = canvasElement.querySelector("[data-orb-group]")?.getBoundingClientRect();
+    // On the title's first line, and left of the orbs.
+    await expect(help.top < heading.getBoundingClientRect().top + 40).toBe(true);
+    if (orbs) {
+      await expect(help.right <= orbs.left + 1).toBe(true);
+    }
+  },
 };

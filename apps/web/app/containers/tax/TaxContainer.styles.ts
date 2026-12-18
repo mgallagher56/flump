@@ -8,8 +8,6 @@ export const pageRoot = cva({
     width: "100%",
     minWidth: 0,
     paddingBottom: { base: "6", md: "12" },
-    // The header holds the tax year controls on the h1's row under `md` (see headerActions).
-    "& > :first-child": { position: "relative" },
     // No page-wide tabular-nums: Inter's tnum feature also widens the hyphen, so words such as
     // "Self-employed" read "Self - employed". Each figure sets tabular-nums itself (Money, KPI).
   },
@@ -30,19 +28,12 @@ export const drawers = cva({
 });
 
 /**
- * The tax year select and the year's menu, in the header's actions slot. Under `md` the slot sits
- * on the h1's row, top right (the header is the page's first child), so it does not push the
- * hero down; the select's "Tax year" label is then for screen readers only.
+ * The tax year select and the year's menu, in the header's actions slot: under `md` a row of their
+ * own below the description, as on every page. They used to sit absolutely top right on the h1's
+ * row, which kept no room for them, so a one-line title ran under the select (18 Dec 2026).
  */
 export const headerActions = cva({
-  base: {
-    display: "flex",
-    alignItems: "center",
-    gap: "2",
-    position: { base: "absolute", md: "static" },
-    top: "0",
-    right: "0",
-  },
+  base: { display: "flex", alignItems: "center", gap: "2" },
 });
 
 /** The year's menu beside the select, from `md`. */
