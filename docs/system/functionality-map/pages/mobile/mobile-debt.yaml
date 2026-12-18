@@ -3,7 +3,7 @@ app: mobile
 route: /debt
 title: Cards and loans
 auth: required
-purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances, debt-free date, pay-extra scenario and links to calculators and Budget.
+purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances (each row with its paid-off-by month when one is set), debt-free date, pay-extra scenario and links to calculators and Budget.
 route_file: apps/mobile/app/(app)/(tabs)/debt.tsx
 
 sections:
@@ -26,6 +26,8 @@ sections:
       - account-balance
       - account-type
       - card-limit-and-zero-percent-end
+      # Each debt's paid-off-by month, said on its row (18 December 2026).
+      - account-goal
       # Overdrawn current accounts, read-only, at the user's share.
       - ownership-share
 

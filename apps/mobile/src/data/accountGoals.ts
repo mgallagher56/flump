@@ -116,13 +116,15 @@ const goalBody = (values: GoalValues) =>
 /**
  * How a write ended: saved (the answer is in the cached list), conflict (412: changed somewhere
  * else, the list read again), gone (404 on a change: removed somewhere else, so taken out of the
- * list), limit (409: the most goals Flump keeps) or failed with its kind.
+ * list), limit (409: the most goals Flump keeps), exists (409: the debt already has a paid-off-by
+ * month, set on another device; the list is read again) or failed with its kind.
  */
 export type GoalWriteResult =
   | { status: "saved" }
   | { status: "conflict" }
   | { status: "gone" }
   | { status: "limit" }
+  | { status: "exists" }
   | { status: "failed"; kind: BackendErrorKind | "unknown" };
 
 const failure = (error: unknown): GoalWriteResult => {
@@ -132,6 +134,9 @@ const failure = (error: unknown): GoalWriteResult => {
     }
     if (error.status === 409 && error.code === "goal_limit_reached") {
       return { status: "limit" };
+    }
+    if (error.status === 409 && error.code === "goal_payoff_exists") {
+      return { status: "exists" };
     }
     return { status: "failed", kind: error.kind };
   }
@@ -208,7 +213,7 @@ export function useAccountGoalWrites(): AccountGoalWrites {
           return { status: "gone" } as const;
         }
         const result = failure(error);
-        if (result.status === "conflict") {
+        if (result.status === "conflict" || result.status === "exists") {
           await reread();
         }
         return result;

@@ -46,6 +46,10 @@ export interface AppAccount {
   accountSubtype?: string | null;
   ownership?: string | null;
   sharePercent?: number | null;
+  /** A debt's APR, its monthly payment and a 0% deal's end: the paid-off-by month reads them. */
+  interestRate?: number | null;
+  monthlyContribution?: number | null;
+  promoZeroPercentUntil?: string | null;
   /** The saved version, sent as `If-Match` with a balance update (E12 S8). */
   updatedAt?: string | null;
 }

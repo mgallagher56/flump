@@ -642,6 +642,73 @@ describe("AccountDetail", () => {
       expect(await screen.findByText("Goal: £0 owed.")).toBeOnTheScreen();
     });
 
+    it("a card with no month offers Set a month under Paid off by", async () => {
+      const h = household();
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals: [] }) })),
+        h.idOf("Credit card"),
+      );
+      expect(await screen.findByRole("button", { name: "Set a month" })).toBeOnTheScreen();
+      expect(screen.getByRole("header", { name: "Paid off by" })).toBeOnTheScreen();
+    });
+
+    it("a card's month with no rate saved asks for the rate, and an older goal stays below", async () => {
+      const h = household();
+      const goals = [
+        goalDto(h.idOf("Credit card"), {
+          label: null,
+          targetAmount: null,
+          targetDate: "2027-06-01",
+        }),
+        goalDto(h.idOf("Credit card"), { label: null, targetAmount: 0 }),
+      ];
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
+        h.idOf("Credit card"),
+      );
+      expect(await screen.findByText("Paid off by June 2027")).toBeOnTheScreen();
+      // The card's seed saves no rate: the engine's no-apr line, never a figure worked at 0%.
+      expect(
+        screen.getByText("Add the interest rate to see the monthly payment it takes."),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("Goal: £0 owed.")).toBeOnTheScreen();
+      // The month is not listed again among the older goals.
+      expect(screen.queryByText("Goal: by June 2027.")).toBeNull();
+    });
+
+    it("a mortgage's month shows the payment it takes and the lender note", async () => {
+      const h = household();
+      const goals = [
+        goalDto(h.idOf("Mortgage"), { label: null, targetAmount: null, targetDate: "2045-06-01" }),
+      ];
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })),
+        h.idOf("Mortgage"),
+      );
+      expect(await screen.findByText("Paid off by June 2045")).toBeOnTheScreen();
+      // November 2026 to June 2045: 18 years and 7 months, 223 payment months. The figures are
+      // the engine's, tested there by hand.
+      expect(
+        screen.getByText(/^To clear it by June 2045: about £[\d,]+ a month for 223 months/),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Lenders often limit how much you can overpay each year, and some charge for paying off early.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("a current account takes no month", async () => {
+      const h = household();
+      await detail(
+        fakeApi(routes(h, { "GET /account-goals": () => ({ goals: [] }) })),
+        h.idOf("Current account"),
+      );
+      expect(await screen.findByTestId("account-detail-hero")).toBeOnTheScreen();
+      await settle();
+      expect(screen.queryByText("Paid off by")).toBeNull();
+    });
+
     it("another type with no goals shows no goals section", async () => {
       const h = household();
       await detail(fakeApi(routes(h)), h.idOf("Current account"));

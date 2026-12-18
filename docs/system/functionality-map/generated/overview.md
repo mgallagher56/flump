@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 81 | Sections: 525 | Excluded routes: 24
+Mapped pages: 81 | Sections: 526 | Excluded routes: 24
 
 ## web
 
@@ -745,15 +745,16 @@ Mapped pages: 81 | Sections: 525 | Excluded routes: 24
 ### mobile-account-detail: Account
 
 - Route: `/accounts/:id` (auth: `required`, file: `apps/mobile/app/(app)/accounts/[id].tsx`)
-- Purpose: One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name. The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place, its balance history with the chart, its summary and every month, then a savings or investment account's goals (progress, an estimated time to reach each, savings with it spent; add, change and remove), or goals saved earlier on another type (change and remove only), then a mortgage's or debt's link to the app's Mortgage or Cards and loans page. The estimated return stays on the website and the page says so. An unknown id says so with Back to accounts. Restored offline it shows the saved figures with their age; the quick update and Edit keep a change sealed on the phone, marked "Not sent yet" until Flump has it (11 December 2026); a kept new balance shows as this London month's figure, as Flump records it, so the date line and the check-in read it as this month's; goals need a connection.
+- Purpose: One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name. The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place, its balance history with the chart, its summary and every month, then a savings or investment account's goals (progress, an estimated time to reach each, savings with it spent; add, change and remove), or on a card, loan or mortgage its paid-off-by month (set, change, remove; the monthly payment that clears it by then against the saved payment, from the engine, with the lender note on a mortgage; 18 December 2026), and goals saved earlier on another type (change and remove only), then a mortgage's or debt's link to the app's Mortgage or Cards and loans page. The estimated return stays on the website and the page says so. An unknown id says so with Back to accounts. Restored offline it shows the saved figures with their age; the quick update and Edit keep a change sealed on the phone, marked "Not sent yet" until Flump has it (11 December 2026); a kept new balance shows as this London month's figure, as Flump records it, so the date line and the check-in read it as this month's; goals need a connection.
 
-| Section                | Component                                                              | Facts read                                                                                                   | Figures                                   |
-| ---------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| `hero`                 | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-name`, `account-type`, `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices` | `account-shown-balance`                   |
-| `savings-goals`        | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx`             | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`               | `savings-goal-progress`, `savings-total`  |
-| `quick-balance-update` | `apps/mobile/src/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share`                                                                         | -                                         |
-| `balance-history`      | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx`               | `account-balance`, `balance-history`                                                                         | `account-balance-series`, `series-change` |
-| `owner-page-link`      | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-type`                                                                                               | -                                         |
+| Section                | Component                                                              | Facts read                                                                                                     | Figures                                   |
+| ---------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `hero`                 | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-name`, `account-type`, `account-balance`, `ownership-share`, `balance-history`, `net-worth-choices`   | `account-shown-balance`                   |
+| `savings-goals`        | `apps/mobile/src/components/SavingsGoals/SavingsGoals.tsx`             | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `ownership-share`                 | `savings-goal-progress`, `savings-total`  |
+| `payoff-goal`          | `apps/mobile/src/components/PayoffGoal/PayoffGoal.tsx`                 | `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end` | `debt-payoff-goal`                        |
+| `quick-balance-update` | `apps/mobile/src/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx` | `account-balance`, `ownership-share`                                                                           | -                                         |
+| `balance-history`      | `apps/mobile/src/components/ChartFigure/ChartFigure.tsx`               | `account-balance`, `balance-history`                                                                           | `account-balance-series`, `series-change` |
+| `owner-page-link`      | `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx`              | `account-type`                                                                                                 | -                                         |
 
 ### mobile-account-edit: Edit account
 
@@ -810,16 +811,16 @@ Mapped pages: 81 | Sections: 525 | Excluded routes: 24
 ### mobile-debt: Cards and loans
 
 - Route: `/debt` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/debt.tsx`)
-- Purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances, debt-free date, pay-extra scenario and links to calculators and Budget.
+- Purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances (each row with its paid-off-by month when one is set), debt-free date, pay-extra scenario and links to calculators and Budget.
 
-| Section                   | Component                                                  | Facts read                                                                                                        | Figures                                      |
-| ------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `hero-and-kpis`           | `apps/mobile/src/screens/Debt/Debt.tsx`                    | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | `total-debts`, `debt-free-date`              |
-| `list`                    | `apps/mobile/src/components/DebtList/DebtList.tsx`         | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`, `ownership-share`           | -                                            |
-| `scenario-zone`           | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries`                                     | `total-debts`, `debt-free-date`, `left-over` |
-| `compare-and-calculators` | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                 | -                                            |
-| `help`                    | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | -                                                                                                                 | -                                            |
-| `empty-state`             | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                 | -                                            |
+| Section                   | Component                                                  | Facts read                                                                                                              | Figures                                      |
+| ------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `hero-and-kpis`           | `apps/mobile/src/screens/Debt/Debt.tsx`                    | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share`       | `total-debts`, `debt-free-date`              |
+| `list`                    | `apps/mobile/src/components/DebtList/DebtList.tsx`         | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`, `account-goal`, `ownership-share` | -                                            |
+| `scenario-zone`           | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries`                                           | `total-debts`, `debt-free-date`, `left-over` |
+| `compare-and-calculators` | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                       | -                                            |
+| `help`                    | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | -                                                                                                                       | -                                            |
+| `empty-state`             | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                       | -                                            |
 
 ### mobile-invoicing: Work log and invoicing
 

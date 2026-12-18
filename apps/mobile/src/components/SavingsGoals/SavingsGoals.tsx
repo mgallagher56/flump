@@ -76,6 +76,9 @@ const failedWords = (result: GoalWriteResult): string | null => {
       return GOAL_FORM.removedElsewhere;
     case "limit":
       return GOAL_FORM.limit;
+    case "exists":
+      // Only a paid-off-by month answers this, and those are not added here.
+      return saveFailedMessage("client");
     case "failed":
       return saveFailedMessage(result.kind);
   }

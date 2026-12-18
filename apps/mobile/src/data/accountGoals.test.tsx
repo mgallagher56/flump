@@ -113,6 +113,24 @@ describe("useAccountGoalWrites", () => {
     expect(queryClient.getQueryData<Array<AppGoal>>(queryKeys.accountGoals())).toHaveLength(1);
   });
 
+  it("a 409 for a paid-off-by month already set is its own result, on an add and a change", async () => {
+    const accountId = randomUUID();
+    const id = randomUUID();
+    const { wrapper } = setUp({
+      [`POST /accounts/${accountId}/goals`]: () => fail("client", 409, "goal_payoff_exists"),
+      [`PATCH /account-goals/${id}`]: () => fail("client", 409, "goal_payoff_exists"),
+    });
+    const { result } = await renderHook(() => useAccountGoalWrites(), { wrapper });
+    let added: unknown;
+    let changed: unknown;
+    await act(async () => {
+      added = await result.current.add(accountId, values, "key-1");
+      changed = await result.current.update(id, values);
+    });
+    expect(added).toEqual({ status: "exists" });
+    expect(changed).toEqual({ status: "exists" });
+  });
+
   it("a 409 for the goal limit is its own result; any other failure keeps its kind", async () => {
     const accountId = randomUUID();
     const { wrapper } = setUp({

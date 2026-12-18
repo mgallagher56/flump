@@ -166,6 +166,8 @@ import { PayExtraTool } from "../../components/PayExtraTool/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
 import { PaymentDates } from "../../components/PaymentDates/PaymentDates";
 import { paymentDatesStates } from "../../components/PaymentDates/PaymentDates.states";
+import { PayoffGoal } from "../../components/PayoffGoal/PayoffGoal";
+import { payoffGoalStates } from "../../components/PayoffGoal/PayoffGoal.states";
 import { PensionDetails } from "../../components/PensionDetails/PensionDetails";
 import { pensionDetailsStates } from "../../components/PensionDetails/PensionDetails.states";
 import { PensionRules } from "../../components/PensionRules/PensionRules";
@@ -632,6 +634,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SavingsGoals", SavingsGoals, savingsGoalsStates),
   entry("GoalCard", GoalCard, goalCardStates),
   entry("GoalForm", GoalForm, goalFormStates),
+  entry("PayoffGoal", PayoffGoal, payoffGoalStates),
   entry("RecordedReturns", RecordedReturns, recordedReturnsStates),
   entry("SavingsWhatIf", SavingsWhatIf, savingsWhatIfStates),
   entry("PotList", PotList, potListStates),

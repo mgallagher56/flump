@@ -66,6 +66,7 @@ export {
   type PayoffGoalRecord,
   payoffGoalDebtFromAccount,
   payoffGoalLines,
+  payoffGoalMonthOf,
   payoffGoalTitle,
   selectPayoffGoal,
 } from "./debt-payoff-goal.js";
