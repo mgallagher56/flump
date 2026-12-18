@@ -134,6 +134,12 @@ export function PayoffGoal({
       done(goal ? PAYOFF_GOAL.changed : PAYOFF_GOAL.saved);
       return;
     }
+    if (result.status === "exists" || result.status === "conflict") {
+      // The month read again is the one to show: the form closes on it, so a second Save never
+      // writes over a month set on another device.
+      lastSet.current = null;
+      setFormOpen(false);
+    }
     setError(words);
   };
 

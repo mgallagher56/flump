@@ -150,6 +150,34 @@ describe("PayoffGoal", () => {
     expect(screen.getByTestId("payoff-goal-save-error")).toHaveTextContent(
       "A month is already set for this. It now shows here.",
     );
+    // The form closes, so the month read again shows and Save cannot write over it.
+    expect(screen.queryByTestId("payoff-goal-form")).toBeNull();
+  });
+
+  it("a change answered with a conflict closes the form on the latest month", async () => {
+    const writes = fakeWrites({ status: "conflict" });
+    await draw({ ...payoffGoalStates.withMonth, writes });
+    await userEvent.setup().press(screen.getByRole("button", { name: "Change month" }));
+    await choose("payoff-goal-form-month", "9");
+    await userEvent.setup().press(screen.getByRole("button", { name: "Save month" }));
+    expect(screen.getByTestId("payoff-goal-save-error")).toHaveTextContent(
+      "This month was changed somewhere else. It now shows the latest.",
+    );
+    expect(screen.queryByTestId("payoff-goal-form")).toBeNull();
+    expect(screen.getByTestId("payoff-goal-title")).toHaveTextContent("Paid off by June 2027");
+  });
+
+  it("a different month after a failed add gets a new key", async () => {
+    const writes = fakeWrites({ status: "failed", kind: "server" });
+    const makeKey = jest.fn().mockReturnValueOnce("key-1").mockReturnValueOnce("key-2");
+    await draw({ ...payoffGoalStates.noMonth, writes, makeKey });
+    await userEvent.setup().press(screen.getByRole("button", { name: "Set a month" }));
+    await choose("payoff-goal-form-month", "3");
+    await choose("payoff-goal-form-year", "2028");
+    await userEvent.setup().press(screen.getByRole("button", { name: "Save month" }));
+    await choose("payoff-goal-form-month", "4");
+    await userEvent.setup().press(screen.getByRole("button", { name: "Save month" }));
+    expect(writes.add.mock.calls.map((call) => call[2])).toEqual(["key-1", "key-2"]);
   });
 
   it("a retry of the same failed add keeps its key", async () => {
