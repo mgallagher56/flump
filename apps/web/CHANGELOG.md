@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.69.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.68.0...flump/web-v1.69.0) (2026-12-18)
+
+
+### Features ✨
+
+* **accounts:** show Home's net worth trend bars in the Accounts header ([8d98e63](https://github.com/mgallagher56/flump/commit/8d98e63ba0b5ec8f8b55019999a8e44c4686390f))
+* **debt:** paid-off-by month on cards, loans and mortgages ([ab0fbd6](https://github.com/mgallagher56/flump/commit/ab0fbd6d4c64c1a2594ed12351cc13a6f39a00cc))
+* pay estimate follow-ups and tidier Estimate a change zones ([091b519](https://github.com/mgallagher56/flump/commit/091b519824ae1a305391c1c3b5f5e7efc45d440d))
+* **pay:** hours log for people paid by the hour ([b330478](https://github.com/mgallagher56/flump/commit/b3304788dc71d62accf57d088a68d393c2558ea6))
+* **pay:** weekly, fortnightly, four-weekly and hourly pay ([8141a76](https://github.com/mgallagher56/flump/commit/8141a769a28e9646fe11f7482b4f49c5f946326b))
+
+
+### Bug Fixes 🪲
+
+* **debt:** one paid-off-by month per debt on every save path; review fixes ([c025ddd](https://github.com/mgallagher56/flump/commit/c025ddd9055fca9dda82aa343734e64f6bcbf5b1))
+* **debt:** read the goals with the picture's token, not a second session lookup ([c0c8937](https://github.com/mgallagher56/flump/commit/c0c8937ef1bb60575a034f4e1ec2983084fb77ab))
+* **imports:** keep the work log's hourly rate label; add pay story baselines ([759a9b0](https://github.com/mgallagher56/flump/commit/759a9b0cfe09ca3a237d39677f772384e26d6dc6))
+* **pay:** keep the phone's per-pay-day words private to its copy file ([eda1822](https://github.com/mgallagher56/flump/commit/eda1822b7b00f350e2b1a709c1d3df3db3b30b81))
+* **pay:** review fixes for weekly and hourly pay ([49a4227](https://github.com/mgallagher56/flump/commit/49a42277bcf8b7c61a940f351ff045ccbbf2aa34))
+* **ui:** leave the setup checklist's dismiss button hover alone ([4890898](https://github.com/mgallagher56/flump/commit/48908987b707da2f4fb089fb056f96a348d7b11d))
+* **ui:** use the shared row hover token on the remaining lists ([23f1432](https://github.com/mgallagher56/flump/commit/23f1432e992cd68ca4cd173381cbc86f5dbbc131))
+* **web:** fix the mortgage monthly payment slider's top ([05b627d](https://github.com/mgallagher56/flump/commit/05b627d7fceb1f021f03c41615a49982abb88697))
+* **web:** keep the payment slider constants private ([b85c2ff](https://github.com/mgallagher56/flump/commit/b85c2ffd5d9888a369cc04ffdf42700e8fad7fa0))
+* **web:** one menu below 1024px, and space top bar links apart ([9fb1122](https://github.com/mgallagher56/flump/commit/9fb11226a921f6c014c5944bf67eca201926b0ec))
+* **web:** review fixes for the invoicing dialogs ([1f2d537](https://github.com/mgallagher56/flump/commit/1f2d537902f26d30275b22a3b9a7cc866f0ea102))
+* **web:** rework the invoicing dialogs on the shared form, list and type styles ([b8f8014](https://github.com/mgallagher56/flump/commit/b8f80143812f77160d09241b08c7c76d965690ff))
+* **web:** space the net worth chart rows and size the forecast difference figure ([97ce61d](https://github.com/mgallagher56/flump/commit/97ce61d2c6f34446c2f733a9b1b7eee4418716bc))
+
+
+### Tests 🧪
+
+* **web:** the shared profile fixture carries the pay fields ([8e27987](https://github.com/mgallagher56/flump/commit/8e279879457bd36fdf4deb8745964133e3e49988))
+* **web:** update the account dialog snapshots for the shared close button ([47d9c25](https://github.com/mgallagher56/flump/commit/47d9c2592764e1371330f5b5047d2259e80284db))
+* **web:** update the mortgage estimates characterisation for the stepped payment slider ([c78972a](https://github.com/mgallagher56/flump/commit/c78972a622e3cff2f4d04cb7e9734fb54af2a601))
+
 ## [1.68.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.67.0...flump/web-v1.68.0) (2026-12-18)
 
 

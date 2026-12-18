@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.57.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.56.0...flump/backend-v1.57.0) (2026-12-18)
+
+
+### Features ✨
+
+* **debt:** paid-off-by month on cards, loans and mortgages ([ab0fbd6](https://github.com/mgallagher56/flump/commit/ab0fbd6d4c64c1a2594ed12351cc13a6f39a00cc))
+* **pay:** hours log for people paid by the hour ([b330478](https://github.com/mgallagher56/flump/commit/b3304788dc71d62accf57d088a68d393c2558ea6))
+* **pay:** weekly, fortnightly, four-weekly and hourly pay ([8141a76](https://github.com/mgallagher56/flump/commit/8141a769a28e9646fe11f7482b4f49c5f946326b))
+
+
+### Bug Fixes 🪲
+
+* **debt:** one paid-off-by month per debt on every save path; review fixes ([c025ddd](https://github.com/mgallagher56/flump/commit/c025ddd9055fca9dda82aa343734e64f6bcbf5b1))
+* **goals:** count earlier month-only adds for the row staging checks ([8cdd20d](https://github.com/mgallagher56/flump/commit/8cdd20db1ad37fe8d17defff844ed47f6f16de75))
+* **pay:** review fixes for weekly and hourly pay ([49a4227](https://github.com/mgallagher56/flump/commit/49a42277bcf8b7c61a940f351ff045ccbbf2aa34))
+
+
+### Tests 🧪
+
+* **authz:** the editable details now name the four pay fields ([53b60eb](https://github.com/mgallagher56/flump/commit/53b60ebb2b1650a24dea329c9e9635978d2e9fba))
+
 ## [1.56.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.55.0...flump/backend-v1.56.0) (2026-12-17)
 
 
