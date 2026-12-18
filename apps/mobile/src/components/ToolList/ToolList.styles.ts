@@ -13,7 +13,7 @@ export const createStyles = (theme: Theme) =>
     // At large text the tile and chevron sit level with the name, not the middle of a tall row.
     rowStacked: { alignItems: "flex-start" },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
-    pressed: { backgroundColor: theme.colors["surface.subtle"] },
+    pressed: { backgroundColor: theme.colors["surface.hover"] },
     // On a wide page each tool is its own card, as tall as the tallest in its row, the whole card
     // pressable.
     tileCard: { flexGrow: 1 },

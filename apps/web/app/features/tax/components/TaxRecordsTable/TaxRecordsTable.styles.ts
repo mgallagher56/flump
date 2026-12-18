@@ -110,7 +110,7 @@ export const amountUnit = cva({
 export const clickableRow = cva({
   base: {
     cursor: "pointer",
-    _hover: { backgroundColor: "surface.subtle" },
+    _hover: { backgroundColor: "surface.hover" },
   },
 });
 
