@@ -167,6 +167,12 @@ export const LogWorkDialog: Story = {
   },
 };
 
+/** The same, dark. */
+export const LogWorkDialogDark: Story = {
+  ...LogWorkDialog,
+  parameters: { themes: { themeOverride: "dark" } },
+};
+
 /** Create invoice: pick the work to bill (narrowed by client and dates), then the client details. */
 export const CreateInvoiceDialog: Story = {
   args: baseArgs,
@@ -181,6 +187,59 @@ export const CreateInvoiceDialog: Story = {
     await userEvent.type(within(dialog).getByLabelText("VAT rate (%)"), "20");
     await expect(within(dialog).getByText("VAT (20%)")).toBeInTheDocument();
   },
+};
+
+/**
+ * Ten unbilled entries, one with a description long enough to wrap, so the work list scrolls:
+ * its edge, row spacing and the meta line under each description show.
+ */
+const longListWorkLogs: Array<WorkLogEntryDto> = [
+  ...workLogsFixture,
+  ...[
+    "Quarterly reporting dashboard: rebuilt the revenue and retention charts, moved the filters into the side panel and wrote the hand-over notes for the in-house team",
+    "Accessibility review of checkout",
+    "Content model workshop",
+    "Search results page fixes",
+    "Release support",
+    "Analytics event tidy-up",
+    "Onboarding flow prototype",
+    "Performance budget check",
+  ].map((description, index): WorkLogEntryDto => ({
+    id: `22222222-2222-4222-8222-2222222222${String(10 + index)}`,
+    date: `2026-11-${String(10 + index).padStart(2, "0")}`,
+    description,
+    hoursWorked: 2 + index * 0.75,
+    hourlyRate: 75,
+    amount: (2 + index * 0.75) * 75,
+    clientName: index % 2 === 0 ? "Albion Retail Group" : "Britannia Media Ltd",
+    incomeSource: "self-employed",
+    invoiceId: null,
+    notes: null,
+    createdAt: `2026-11-${String(10 + index).padStart(2, "0")}T17:00:00.000Z`,
+    updatedAt: `2026-11-${String(10 + index).padStart(2, "0")}T17:00:00.000Z`,
+  })),
+];
+
+/** Create invoice with ten entries to pick from: the list scrolls inside its edge. */
+export const CreateInvoiceLongList: Story = {
+  args: { ...baseArgs, workLogs: longListWorkLogs },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Create invoice" }));
+    const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
+      name: /^Create invoice /,
+    });
+    const list = within(dialog).getByRole("list", { name: "Unbilled work log entries" });
+    await expect(within(list).getAllByRole("checkbox")).toHaveLength(10);
+    await userEvent.click(within(dialog).getByLabelText("Release support"));
+    await expect(within(dialog).getByTestId("invoice-pick-count")).toHaveTextContent("1 selected");
+  },
+};
+
+/** The same, dark. */
+export const CreateInvoiceLongListDark: Story = {
+  ...CreateInvoiceLongList,
+  parameters: { themes: { themeOverride: "dark" } },
 };
 
 /** Delete asks first (UX D1): nothing is sent until the confirm is accepted. */

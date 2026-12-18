@@ -231,10 +231,10 @@ const pickSomeWorkToBill = () => {
   const dialog = within(screen.getByRole("dialog", { name: /^Create invoice / }));
   expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^0 selected/);
   expect(dialog.getByLabelText<HTMLSelectElement>("Client").value).toBe("");
-  expect(dialog.getByLabelText<HTMLInputElement>("From").value).toBe("");
+  expect(dialog.getByLabelText<HTMLInputElement>("From date").value).toBe("");
   expect(dialog.getByLabelText<HTMLInputElement>("Client name").value).toBe("");
   fireEvent.change(dialog.getByLabelText("Client"), { target: { value: "Acme" } });
-  fireEvent.change(dialog.getByLabelText("From"), { target: { value: "2026-09-01" } });
+  fireEvent.change(dialog.getByLabelText("From date"), { target: { value: "2026-09-01" } });
   fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (1)" }));
   expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^1 selected/);
   return dialog;
@@ -643,7 +643,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     ]);
     fireEvent.change(client, { target: { value: "Acme" } });
     expect(rows()).toEqual(["a1", "a2"]);
-    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-08-31" } });
+    fireEvent.change(screen.getByLabelText("To date"), { target: { value: "2026-08-31" } });
     expect(rows()).toEqual(["a1"]);
 
     openCreateInvoice();
@@ -655,7 +655,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       "select-work-log-22222222-2222-4222-8222-0000000000a1",
     ]);
     // Widened in the dialog only: the list keeps its own filters.
-    fireEvent.change(dialog.getByLabelText("To"), { target: { value: "" } });
+    fireEvent.change(dialog.getByLabelText("To date"), { target: { value: "" } });
     fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (2)" }));
     fireEvent.click(dialog.getByRole("button", { name: "Create draft invoice" }));
     expect(onCreateInvoice).toHaveBeenCalledWith(
@@ -735,7 +735,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(rows()).toEqual(["a1", "a2", "c1"]);
   });
 
-  it("says when the date range runs backwards, under To, in a group named Date worked", () => {
+  it("says when the date range runs backwards, under To date, in a group named Date worked", () => {
     render(
       <InvoicingWorkspace
         settings={settingsFixture}
@@ -746,8 +746,10 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       />,
     );
     const group = screen.getByRole("group", { name: "Date worked" });
-    const to = within(group).getByLabelText("To");
-    fireEvent.change(within(group).getByLabelText("From"), { target: { value: "2026-09-10" } });
+    const to = within(group).getByLabelText("To date");
+    fireEvent.change(within(group).getByLabelText("From date"), {
+      target: { value: "2026-09-10" },
+    });
     fireEvent.change(to, { target: { value: "2026-09-10" } });
     // The same day is a range of one day.
     expect(to.getAttribute("aria-invalid")).toBeNull();
