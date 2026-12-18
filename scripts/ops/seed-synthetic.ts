@@ -74,6 +74,8 @@ export const USER_DATA_TABLES = [
   // BE-09 stored create responses for Idempotency-Key retries (they echo the rows they created).
   "idempotency_keys",
   "work_log_entries",
+  // The hours log for hourly pay (user_id is a plain column, no foreign key).
+  "pay_hours",
   "invoices",
   "invoicing_settings",
   // Before-image of the invoice-linked tax records moved to self-employed income (child of
