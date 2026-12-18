@@ -3,7 +3,7 @@ import { cx } from "../../../styled-system/css";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { moneyRecipe, notSetActionRecipe, notSetRecipe } from "./Money.styles";
 
-export type MoneySize = "kpi" | "lg" | "md" | "sm";
+export type MoneySize = "inherit" | "kpi" | "lg" | "md" | "sm";
 export type MoneyTone = "default" | "positive" | "danger" | "muted" | "onContrast" | "onHero";
 export type SignDisplay = "auto" | "always" | "never";
 

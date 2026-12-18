@@ -24,7 +24,7 @@ export interface ResultBlockProps {
   /** A few words read before the figure: "About". */
   leadIn?: ReactNode;
   /**
-   * The section's key figure, already formatted ("1.5 months", a `Money`). Null or undefined
+   * The section's key figure, already formatted ("1.5 months", or a `Money` with `size="inherit"`: any other Money size sets its own, smaller text style over the 36px). Null or undefined
    * shows `emptyPrompt` in the unset style: an unknown figure is never drawn as zero.
    */
   figure?: ReactNode;

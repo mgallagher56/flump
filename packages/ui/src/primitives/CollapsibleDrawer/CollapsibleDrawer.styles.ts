@@ -146,12 +146,12 @@ export const drawerQuietButton = cva({
   },
 });
 
-// 16px under the trigger, the same as a card's content gap, so what opens reads as its own block
+// 20px under the trigger (a card section gap), so what opens reads as its own block
 // rather than sitting on the pill (owner, 10 December 2026: "Hide details" touched its table).
 export const drawerQuietBody = cva({
   base: {
     width: "100%",
-    pt: "4",
+    pt: "5",
     overflowX: "auto",
     fontVariantNumeric: "tabular-nums",
     _motionSafe: {

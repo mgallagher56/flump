@@ -189,7 +189,7 @@ export const ForecastComparison: FC<ForecastComparisonProps> = ({
         <ResultBlock
           figure={
             <span data-figure="netWorth.forecastDifference" id="snapshot-forecast-difference">
-              <Money value={latest.size} />
+              <Money size="inherit" value={latest.size} />
             </span>
           }
           id="snapshot-forecast-result"
