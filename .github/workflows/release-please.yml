@@ -43,9 +43,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    env:
-      BRANCH: ${{ needs.release.outputs.pr_branch }}
-      GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,10 +54,14 @@ jobs:
       - name: Refresh bun.lock
         run: bun install --lockfile-only --ignore-scripts
       - name: Commit if changed
+        env:
+          BRANCH: ${{ needs.release.outputs.pr_branch }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
           git diff --quiet bun.lock && exit 0
           sha=$(gh api "repos/$GITHUB_REPOSITORY/contents/bun.lock?ref=$BRANCH" --jq .sha)
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/bun.lock" \
-            -f message="chore: sync bun.lock workspace versions" \
-            -f branch="$BRANCH" -f sha="$sha" \
-            -f content="$(base64 -w0 bun.lock)" --jq .commit.sha
+          # The body goes in on stdin: the base64 lockfile is far over the 128 KB limit on one argument.
+          base64 -w0 bun.lock \
+            | jq -Rs --arg m "chore: sync bun.lock workspace versions" --arg b "$BRANCH" --arg s "$sha" \
+              '{message:$m,branch:$b,sha:$s,content:.}' \
+            | gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/bun.lock" --input - --jq .commit.sha
