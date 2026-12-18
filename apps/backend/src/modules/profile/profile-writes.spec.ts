@@ -44,6 +44,20 @@ describe("applyProfileUpdate: how the person is paid", () => {
     expect(profile.payBasis).toBe("hourly");
   });
 
+  it("leaves a typed take-home alone on a save that does not move the hourly salary", () => {
+    const profile = profileWith({
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+      annualSalary: 19_500,
+      monthlyTakeHome: 1400,
+    });
+    applyProfileUpdate(profile, { firstName: "Sam" });
+    expect(profile.monthlyTakeHome).toBe(1400);
+    applyProfileUpdate(profile, { hourlyRate: 12.5 });
+    expect(profile.monthlyTakeHome).toBe(1400);
+  });
+
   it("refuses hourly pay without both the rate and the hours", () => {
     expect(() =>
       applyProfileUpdate(profileWith({}), { payBasis: "hourly", hourlyRate: 12.5 }),

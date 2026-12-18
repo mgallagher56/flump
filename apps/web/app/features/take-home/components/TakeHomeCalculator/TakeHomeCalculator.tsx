@@ -285,6 +285,9 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   // Content for the breakdown's one quiet "Show details" disclosure, under its table.
   const details = (
     <>
+      <PayDayFigures
+        figures={selectPayDayFigures(page.takeHome, payFrequencyOrMonthly(profile?.payFrequency))}
+      />
       <dl className={detailList()}>
         <div className={detailItem()}>
           <dt className={detailLabel()}>Share of pay not taken home</dt>
@@ -315,14 +318,6 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       <TaxRatesStatusBanner {...ratesContext} />
 
       {takeHomeHero}
-
-      <PayDayFigures
-        figures={selectPayDayFigures(
-          page.takeHome,
-          payFrequencyOrMonthly(profile?.payFrequency),
-          savedSalary > 0 ? savedSalary : null,
-        )}
-      />
 
       {/* Pay before tax, then the two parts that come off it: the first card less the other two is
           the hero, so the strip explains itself. */}

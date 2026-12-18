@@ -231,10 +231,14 @@ export function PayDetailsForm({
       // Sent together, so the server works the salary out from this rate and these hours.
       const hourlyChanged =
         changed.has("payBasis") || changed.has("hourlyRate") || changed.has("usualHoursAWeek");
-      if (hourlyChanged) {
+      if (hourlyChanged && rate !== null && hours !== null) {
         update.payBasis = "hourly";
         update.hourlyRate = rate;
         update.usualHoursAWeek = hours;
+        // The salary the server works out from them, by the same rule, so a save kept on the
+        // phone while offline shows the new salary and take-home at once (the server accepts it
+        // only when it matches).
+        update.annualSalary = annualPayFromHourlyRate(rate, hours);
       }
     } else {
       if (changed.has("payBasis")) {

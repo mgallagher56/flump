@@ -109,8 +109,9 @@ describe("<ProfileSections />", () => {
   it("renders the selects with the @repo/ui Select, never a bare native select", () => {
     const { container } = render(<ProfileSections profile={DEFAULT_PROFILE} />);
     const selects = Array.from(container.querySelectorAll("select"));
-    // Employment type, tax region and student loan plan (the check-in day is in Settings).
-    expect(selects).toHaveLength(3);
+    // Employment type, how often you are paid, tax region and student loan plan (the check-in
+    // day is in Settings).
+    expect(selects).toHaveLength(4);
     for (const select of selects) {
       // The @repo/ui Select wraps its <select> with a chevron icon; a bare one has neither.
       expect(select.parentElement?.querySelector("svg")).not.toBeNull();

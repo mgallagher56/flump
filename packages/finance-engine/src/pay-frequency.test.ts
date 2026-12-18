@@ -107,44 +107,27 @@ describe("salaryFromHourlyAnswers", () => {
   });
 });
 
-/** A take-home figure with only the parts selectPayDayFigures reads filled in. */
-const takeHomeOf = (basis: "worked-out" | "typed", annual: number) =>
-  figureKnown({ basis, annual });
+/** A take-home figure with only the part selectPayDayFigures reads filled in. */
+const takeHomeOf = (annual: number) => figureKnown({ annual });
 
 describe("selectPayDayFigures", () => {
-  it("splits a worked-out year over the pay days, in whole pounds", () => {
-    // Take-home £22,100 / 52 = £425 a week; salary £27,040 / 52 = £520 a week.
-    expect(selectPayDayFigures(takeHomeOf("worked-out", 22_100), "weekly", 27_040)).toEqual({
+  it("splits the yearly take-home over the pay days, in whole pounds", () => {
+    // £22,100 / 52 = £425 a week.
+    expect(selectPayDayFigures(takeHomeOf(22_100), "weekly")).toEqual({
       frequency: "weekly",
       payDays: 52,
       takeHome: 425,
-      payBeforeTax: 520,
     });
-    // Take-home £22,100 / 26 = £850 a fortnight; £30,000 / 26 = £1,153.85, shown as £1,154.
-    expect(selectPayDayFigures(takeHomeOf("worked-out", 22_100), "fortnightly", 30_000)).toEqual({
-      frequency: "fortnightly",
-      payDays: 26,
-      takeHome: 850,
-      payBeforeTax: 1154,
-    });
-    // Take-home £20,000 / 13 = £1,538.46, shown as £1,538.
-    expect(
-      selectPayDayFigures(takeHomeOf("worked-out", 20_000), "four-weekly", 26_000)?.takeHome,
-    ).toBe(1538);
-  });
-
-  it("has no pay before tax for a typed take-home", () => {
-    // Typed £2,000 a month = £24,000 a year; / 52 = £461.54, shown as £462.
-    expect(selectPayDayFigures(takeHomeOf("typed", 24_000), "weekly", null)).toEqual({
-      frequency: "weekly",
-      payDays: 52,
-      takeHome: 462,
-      payBeforeTax: null,
-    });
+    // £22,100 / 26 = £850 a fortnight.
+    expect(selectPayDayFigures(takeHomeOf(22_100), "fortnightly")?.takeHome).toBe(850);
+    // £20,000 / 13 = £1,538.46, shown as £1,538.
+    expect(selectPayDayFigures(takeHomeOf(20_000), "four-weekly")?.takeHome).toBe(1538);
+    // £24,000 / 52 = £461.54, shown as £462.
+    expect(selectPayDayFigures(takeHomeOf(24_000), "weekly")?.takeHome).toBe(462);
   });
 
   it("is null when paid monthly or with no take-home figure", () => {
-    expect(selectPayDayFigures(takeHomeOf("worked-out", 22_100), "monthly", 27_040)).toBeNull();
-    expect(selectPayDayFigures(figureUnknown(["annualSalary"]), "weekly", null)).toBeNull();
+    expect(selectPayDayFigures(takeHomeOf(22_100), "monthly")).toBeNull();
+    expect(selectPayDayFigures(figureUnknown(["annualSalary"]), "weekly")).toBeNull();
   });
 });

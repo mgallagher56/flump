@@ -268,6 +268,8 @@ export {
   VisuallyHidden,
   type VisuallyHiddenProps,
 } from "./primitives/VisuallyHidden/VisuallyHidden";
+export * from "./primitives/DecimalInput/DecimalInput";
+export * from "./primitives/DecimalInput/DecimalInput.styles";
 export * from "./primitives/WholeNumberInput/WholeNumberInput";
 export * from "./primitives/WholeNumberInput/WholeNumberInput.styles";
 // Page building blocks (E16 P12, P13). The templates themselves stay Storybook-only.

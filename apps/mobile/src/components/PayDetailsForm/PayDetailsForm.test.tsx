@@ -52,7 +52,7 @@ describe("PayDetailsForm", () => {
     expect(onSave).toHaveBeenCalledWith({ payFrequency: "weekly" });
   });
 
-  it("sends hourly pay as the basis, rate and hours together, never a salary", async () => {
+  it("sends hourly pay as the basis, rate and hours together, with the salary they set", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.saved, onSave });
     await user().press(screen.getByRole("radio", { name: /^Hourly rate/ }));
@@ -65,12 +65,17 @@ describe("PayDetailsForm", () => {
     ).toBeOnTheScreen();
     await user().type(screen.getByLabelText("Usual hours a week"), "30");
     // £12.50 x 30 hours x 52 = £19,500 a year.
-    expect(screen.getByText("£19,500 a year before tax")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "£19,500 a year before tax, with these hours every week of the year, paid holiday included.",
+      ),
+    ).toBeOnTheScreen();
     await user().press(screen.getByRole("button", { name: "Save details" }));
     expect(onSave).toHaveBeenCalledWith({
       payBasis: "hourly",
       hourlyRate: 12.5,
       usualHoursAWeek: 30,
+      annualSalary: 19_500,
     });
   });
 
@@ -78,12 +83,16 @@ describe("PayDetailsForm", () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.hourlyWeekly, onSave });
     // £19,500 / 52 = £375 a week.
-    expect(screen.getByText("£19,500 a year, £375 a week, before tax")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "£19,500 a year before tax, with these hours every week of the year, paid holiday included. That is £375 a week.",
+      ),
+    ).toBeOnTheScreen();
     await user().clear(screen.getByLabelText("Usual hours a week"));
     await user().type(screen.getByLabelText("Usual hours a week"), "169");
     await user().press(screen.getByRole("button", { name: "Save details" }));
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText("Enter hours from 0 to 168.")).toBeOnTheScreen();
+    expect(screen.getByText("Enter usual hours a week between 0 and 168.")).toBeOnTheScreen();
   });
 
   it("goes back to a yearly salary, sending the basis and keeping the saved salary", async () => {

@@ -199,6 +199,12 @@ export interface McpProfileDetails {
   birthYear: number | null;
   employmentType: string | null;
   annualSalary: number | null;
+  /** monthly, four-weekly, fortnightly or weekly. */
+  payFrequency: string;
+  /** salary, or hourly (the salary is then worked out from the rate and usual hours). */
+  payBasis: string;
+  hourlyRate: number | null;
+  usualHoursAWeek: number | null;
   monthlyTakeHome: number | null;
   secondIncomeMonthly: number | null;
   hasRentalIncome: boolean;

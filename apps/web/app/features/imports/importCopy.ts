@@ -13,6 +13,8 @@ import {
 } from "~/features/budget/budgetLabels";
 import {
   EMPLOYMENT_TYPE_OPTIONS,
+  PAY_BASIS_ITEMS,
+  PAY_FREQUENCY_OPTIONS,
   HOUSING_STATUS_OPTIONS,
   STUDENT_LOAN_OPTIONS,
   TAX_REGION_OPTIONS,
@@ -313,6 +315,10 @@ const FIELD_LABEL = new Map([
   ["birthYear", "Year of birth"],
   ["employmentType", "Employment type"],
   ["annualSalary", "Yearly salary before tax"],
+  ["payFrequency", "How often you are paid"],
+  ["payBasis", "Your pay is set by"],
+  ["hourlyRate", "Hourly rate before tax"],
+  ["usualHoursAWeek", "Usual hours a week"],
   ["monthlyTakeHome", "Monthly take-home pay"],
   ["secondIncomeMonthly", "Other income each month"],
   ["hasRentalIncome", "Has rental income"],
@@ -393,6 +399,8 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
     "profile_finance",
     new Map([
       ["employmentType", fromOptions(EMPLOYMENT_TYPE_OPTIONS)],
+      ["payFrequency", fromOptions(PAY_FREQUENCY_OPTIONS)],
+      ["payBasis", fromOptions(PAY_BASIS_ITEMS)],
       ["taxRegion", fromOptions(TAX_REGION_OPTIONS)],
       ["studentLoanPlans", studentLoanPlansLabel],
       ["housingStatus", fromOptions(HOUSING_STATUS_OPTIONS)],

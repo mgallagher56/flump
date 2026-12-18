@@ -7,8 +7,8 @@ const meta: Meta<typeof PayDayFigures> = {
   component: PayDayFigures,
   tags: ["visual"],
   parameters: { layout: "padded" },
-  // £27,040 a year paid weekly: £520 a week before tax, about £425 take-home.
-  args: { figures: { frequency: "weekly", payDays: 52, takeHome: 425, payBeforeTax: 520 } },
+  // Paid weekly with about £22,100 a year take-home: £425 a week.
+  args: { figures: { frequency: "weekly", payDays: 52, takeHome: 425 } },
 };
 
 export default meta;
@@ -23,9 +23,9 @@ export const Weekly: Story = {
 };
 
 export const Fortnightly: Story = {
-  args: { figures: { frequency: "fortnightly", payDays: 26, takeHome: 850, payBeforeTax: 1040 } },
+  args: { figures: { frequency: "fortnightly", payDays: 26, takeHome: 850 } },
 };
 
-export const TypedTakeHome: Story = {
-  args: { figures: { frequency: "four-weekly", payDays: 13, takeHome: 1538, payBeforeTax: null } },
+export const FourWeekly: Story = {
+  args: { figures: { frequency: "four-weekly", payDays: 13, takeHome: 1538 } },
 };

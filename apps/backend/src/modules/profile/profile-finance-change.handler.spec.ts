@@ -146,6 +146,59 @@ describe("profile_finance staging rules", () => {
   });
 });
 
+describe("profile_finance hourly pay", () => {
+  const hourly = {
+    ...prior,
+    payBasis: "hourly",
+    hourlyRate: 12.5,
+    usualHoursAWeek: 30,
+    annualSalary: 19_500,
+  };
+
+  it("refuses hourly pay at staging without a rate or usual hours, on the missing field", async () => {
+    expect(await edit({ payBasis: "hourly", usualHoursAWeek: 30 })).toEqual({
+      field: "hourlyRate",
+    });
+    expect(await edit({ payBasis: "hourly", hourlyRate: 12.5 })).toEqual({
+      field: "usualHoursAWeek",
+    });
+    expect(await edit({ payBasis: "hourly", hourlyRate: 12.5, usualHoursAWeek: 30 })).toBeNull();
+  });
+
+  it("refuses a salary sent with hourly pay unless the rate and hours set it", async () => {
+    const body = { payBasis: "hourly", hourlyRate: 12.5, usualHoursAWeek: 30 };
+    expect(await edit({ ...body, annualSalary: 25_000 })).toEqual({ field: "annualSalary" });
+    // £12.50 x 30 x 52 = £19,500.
+    expect(await edit({ ...body, annualSalary: 19_500 })).toBeNull();
+    // A different salary without a basis turns hourly pay back into a salary: allowed.
+    expect(await edit({ annualSalary: 25_000 }, hourly)).toBeNull();
+  });
+
+  it("shows the salary new hours set, and the take-home it clears", () => {
+    const view = profileFinanceHandler.project(change({ usualHoursAWeek: 20 }), {
+      ...hourly,
+      monthlyTakeHome: 1400,
+    });
+    // £12.50 x 20 x 52 = £13,000.
+    expect(view.fields).toEqual([
+      { name: "annualSalary", before: 19_500, after: 13_000, format: "money" },
+      { name: "usualHoursAWeek", before: 30, after: 20, format: "number" },
+      { name: "monthlyTakeHome", before: 1400, after: null, format: "money" },
+    ]);
+  });
+
+  it("shows hourly pay going back to a salary when a different salary is sent", () => {
+    const view = profileFinanceHandler.project(change({ annualSalary: 25_000 }), {
+      ...hourly,
+      monthlyTakeHome: null,
+    });
+    expect(view.fields).toEqual([
+      { name: "annualSalary", before: 19_500, after: 25_000, format: "money" },
+      { name: "payBasis", before: "hourly", after: "salary", format: "text" },
+    ]);
+  });
+});
+
 describe("profile_finance rules across fields, as the app's forms keep them", () => {
   it("needs the housing amount with a new answer to where the person lives", async () => {
     expect(await edit({ housingStatus: "mortgage", hasMortgage: true })).toEqual({

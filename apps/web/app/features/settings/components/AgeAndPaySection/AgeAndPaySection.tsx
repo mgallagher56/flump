@@ -18,6 +18,7 @@ import {
   Card,
   CurrencyInput,
   controlProps,
+  DecimalInput,
   FormField,
   PageSection,
   PercentInput,
@@ -351,12 +352,15 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
       : undefined;
   const hourlyYear =
     hourlyRate !== null && hours !== null ? annualPayFromHourlyRate(hourlyRate, hours) : null;
+  // One figure a sentence; the yearly figure counts the usual hours in every week, holiday too.
   const hoursHint =
     hourlyYear === null
       ? "Enter your rate and usual hours to work out your pay."
-      : payFrequency === "monthly"
-        ? `${formatPounds(hourlyYear)} a year before tax`
-        : `${formatPounds(hourlyYear)} a year, ${formatPounds(amountPerPayDay(hourlyYear, payFrequency))} ${perPayDay}, before tax`;
+      : `${formatPounds(hourlyYear)} a year before tax, with these hours every week of the year, paid holiday included.${
+          payFrequency === "monthly"
+            ? ""
+            : ` That is ${formatPounds(amountPerPayDay(hourlyYear, payFrequency))} ${perPayDay}.`
+        }`;
 
   const typedYear = parseBirthYear(yearText, currentYear);
   const ageHint =
@@ -539,8 +543,8 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
               </FormField>
               <FormField hint={hoursHint} id="usual-hours-input" label="Usual hours a week">
                 {(field) => (
-                  // A decimal field with its own unit: hours take quarters and halves (37.5).
-                  <PercentInput
+                  // Hours take quarters and halves (37.5).
+                  <DecimalInput
                     {...controlProps(field)}
                     className={numericField()}
                     data-testid="usual-hours-input"
