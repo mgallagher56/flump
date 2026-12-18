@@ -5,7 +5,7 @@ export const sectionStack = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "3",
+    gap: "5",
     minWidth: 0,
     fontVariantNumeric: "tabular-nums",
   },

@@ -5,9 +5,8 @@ export const forecastStack = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "4",
+    gap: "5",
     minWidth: 0,
-    paddingBlockStart: "2",
     fontVariantNumeric: "tabular-nums",
   },
 });
@@ -24,7 +23,8 @@ export const forecastPicker = cva({
 
 /** The difference figure with its working. */
 export const forecastFigureRow = cva({
-  base: { minWidth: 0, fontVariantNumeric: "tabular-nums" },
+  // Extra room under the card so the chart title below reads as the start of the next block.
+  base: { minWidth: 0, marginBlockEnd: "3", fontVariantNumeric: "tabular-nums" },
 });
 
 /** The drawing's box: a fixed height so recharts can measure it. */

@@ -6,8 +6,8 @@ export const tableToolbar = cva({
     display: "flex",
     flexWrap: "wrap",
     alignItems: "flex-end",
-    gap: "3",
-    marginBlockEnd: "3",
+    gap: "4",
+    marginBlockEnd: "4",
   },
 });
 

@@ -12,6 +12,8 @@ export const moneyRecipe = cva({
   },
   variants: {
     size: {
+      /** Takes the surrounding text style, for a figure inside a block that already sets one (ResultBlock). */
+      inherit: { font: "inherit" },
       kpi: { textStyle: "numeric.kpi" },
       lg: { textStyle: "numeric.lg" },
       md: { textStyle: "numeric.md" },
