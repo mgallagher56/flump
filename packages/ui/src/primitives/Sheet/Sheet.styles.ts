@@ -170,7 +170,8 @@ export const sheetCloseRecipe = cva({
     cursor: "pointer",
     borderRadius: "md",
     flexShrink: 0,
-    _hover: { color: "text.primary" },
+    // Same as the dialog close: the whole 44px target shows on hover.
+    _hover: { color: "text.primary", backgroundColor: "surface.hover" },
     _focusVisible: {
       outline: "2px solid",
       outlineColor: "border.focusRing",
