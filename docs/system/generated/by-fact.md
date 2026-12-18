@@ -9,6 +9,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | Value                                                                                                                                    | Kind   | Area        | Verdict                                   |
 | ---------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------- | ----------------------------------------- |
 | [Salary (yearly pay before tax)](#salary)                                                                                                | fact   | pay         | Duplicated (two stores that can disagree) |
+| [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](#pay-frequency)                                                | fact   | pay         | Holds                                     |
+| [Hourly pay (pay basis, hourly rate and usual hours a week)](#hourly-pay)                                                                | fact   | pay         | Holds                                     |
 | [Monthly take-home pay as typed in onboarding](#typed-take-home)                                                                         | fact   | pay         | Holds                                     |
 | [Employment type](#employment-type)                                                                                                      | fact   | pay         | Holds                                     |
 | [Workplace pension rates and how the pension is paid](#pension-rates)                                                                    | fact   | pay         | Duplicated (two stores that can disagree) |
@@ -82,6 +84,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Recorded mortgage balance against its repayment schedule, equity and savings over time](#mortgage-recorded-history)                     | figure | home        | Holds                                     |
 | [Loan to value](#loan-to-value)                                                                                                          | figure | home        | Broken                                    |
 | [Mortgage monthly payment (calculated)](#mortgage-payment)                                                                               | figure | home        | Holds                                     |
+| [Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)](#pay-day-figures)                                     | figure | pay         | Holds                                     |
 | [Take-home pay](#take-home)                                                                                                              | figure | pay         | Duplicated (two stores that can disagree) |
 | [Left over each month and budget totals](#left-over)                                                                                     | figure | budget      | Broken                                    |
 | [Safe to spend](#safe-to-spend)                                                                                                          | figure | budget      | Holds                                     |
@@ -164,6 +167,54 @@ Read by:
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 - Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (resuming an unfinished setup)
+
+### How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)
+
+<a id="pay-frequency"></a>
+
+- Id: `pay-frequency` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.pay_frequency` in `apps/backend/src/entities/user-profile.entity.ts`
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` (Edit pay details sends only the changed fields; hourly pay sends basis, rate and hours together)
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- AI write tools (stage an import): `apps/backend/src/modules/profile/profile-finance-change.handler.ts` (an agent's change set (profile_finance))
+
+Read by:
+
+- Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx`
+- Take-home: `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx` (selectPayDayFigures: take-home and pay before tax on one pay day)
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx` (the salary and hourly pay per pay day hints)
+
+### Hourly pay (pay basis, hourly rate and usual hours a week)
+
+<a id="hourly-pay"></a>
+
+- Id: `hourly-pay` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.pay_basis, hourly_rate, usual_hours_a_week` in `apps/backend/src/entities/user-profile.entity.ts`
+
+Other stores:
+
+- `user_profiles.annual_salary` [derived] in `apps/backend/src/modules/profile/profile-writes.ts` (for hourly pay every profile write saves salaryFromHourlyAnswers (rate x hours x 52) as the salary, so every salary reader stays one)
+
+Entered or changed by:
+
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` (Edit pay details sends only the changed fields; hourly pay sends basis, rate and hours together)
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- AI write tools (stage an import): `apps/backend/src/modules/profile/profile-finance-change.handler.ts` (an agent's change set (profile_finance); undo puts the salary, basis, rate and hours back together)
+
+Read by:
+
+- Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx`
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- Engine picture (headline figures): `packages/finance-engine/src/pay-frequency.ts` (salaryFromHourlyAnswers, the one rule for the salary hourly pay sets)
 
 ### Monthly take-home pay as typed in onboarding
 
@@ -358,6 +409,24 @@ Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/psa-band.ts` (selector with no caller)
 - AI context pack: `packages/finance-engine/src/profile.ts`
+
+### Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)
+
+<a id="pay-day-figures"></a>
+
+- Id: `pay-day-figures` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectPayDayFigures` in `packages/finance-engine/src/pay-frequency.ts`
+- Built from: `salary`, `typed-take-home`, `pension-rates`, `tax-region`, `student-loan-plan`, `pay-frequency`
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Take-home: `apps/web/app/features/take-home/components/PayDayFigures/PayDayFigures.tsx`
+- Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx`
 
 ### Take-home pay
 

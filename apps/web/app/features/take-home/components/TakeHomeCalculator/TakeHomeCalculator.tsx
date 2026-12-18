@@ -6,6 +6,7 @@ import {
   selectPayPage,
 } from "@flump/finance-engine";
 import type { PayThirdCard } from "@flump/finance-engine";
+import { payFrequencyOrMonthly, selectPayDayFigures } from "@flump/finance-engine";
 import {
   ButtonLink,
   DELTA_PANEL_COPY,
@@ -25,6 +26,7 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { PayChangeTool } from "../PayChangeTool/PayChangeTool";
+import { PayDayFigures } from "../PayDayFigures/PayDayFigures";
 import { TakeHomeBreakdown } from "../TakeHomeBreakdown/TakeHomeBreakdown";
 import {
   calculatorRoot,
@@ -313,6 +315,14 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       <TaxRatesStatusBanner {...ratesContext} />
 
       {takeHomeHero}
+
+      <PayDayFigures
+        figures={selectPayDayFigures(
+          page.takeHome,
+          payFrequencyOrMonthly(profile?.payFrequency),
+          savedSalary > 0 ? savedSalary : null,
+        )}
+      />
 
       {/* Pay before tax, then the two parts that come off it: the first card less the other two is
           the hero, so the strip explains itself. */}

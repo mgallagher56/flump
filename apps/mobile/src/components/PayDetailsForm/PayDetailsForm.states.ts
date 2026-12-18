@@ -4,6 +4,10 @@ const noop = () => undefined;
 
 const SAVED = {
   annualSalary: 32_000,
+  payFrequency: "monthly",
+  payBasis: "salary",
+  hourlyRate: null,
+  usualHoursAWeek: null,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -22,6 +26,10 @@ export const payDetailsFormStates = {
   notSet: {
     initial: {
       annualSalary: null,
+      payFrequency: "monthly",
+      payBasis: "salary",
+      hourlyRate: null,
+      usualHoursAWeek: null,
       employmentType: "",
       taxRegion: "",
       studentLoanPlans: null,
@@ -40,6 +48,19 @@ export const payDetailsFormStates = {
   failed: {
     initial: SAVED,
     error: "We could not save that change. Nothing has changed. Try again.",
+    onSave: noop,
+    onCancel: noop,
+  },
+  /** Paid weekly at £12.50 an hour for 30 hours: £19,500 a year, £375 a week. */
+  hourlyWeekly: {
+    initial: {
+      ...SAVED,
+      annualSalary: 19_500,
+      payFrequency: "weekly",
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+    },
     onSave: noop,
     onCancel: noop,
   },

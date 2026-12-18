@@ -182,6 +182,23 @@ describe("Pay", () => {
       expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
     });
 
+    it("paid weekly: one pay day's take-home and pay before tax under the hero", async () => {
+      await pay(fakeApi(routes(payHousehold({ ...EMPLOYEE, payFrequency: "weekly" }))));
+      expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+      // Pension 5% of £32,000 = £1,600 by net pay; tax (£30,400 - £12,570) x 20% = £3,566;
+      // NI (£32,000 - £12,570) x 8% = £1,554.40. Take-home £25,279.60, shown as £25,280 a year;
+      // / 52 = £486.15, so £486 a week. Pay before tax £32,000 / 52 = £615.38, so £615.
+      expect(screen.getByTestId("pay-day-figures")).toHaveTextContent(
+        "Each pay day: about £486 take-home a week, from £615 before tax.",
+      );
+    });
+
+    it("paid monthly: no pay day line", async () => {
+      await pay(fakeApi(routes(payHousehold())));
+      expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+      expect(screen.queryByTestId("pay-day-figures")).toBeNull();
+    });
+
     it("the hero's working, laid out line by line as web's", async () => {
       await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);

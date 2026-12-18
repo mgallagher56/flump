@@ -27,7 +27,7 @@
     },
     "apps/backend": {
       "name": "backend",
-      "version": "1.55.0",
+      "version": "1.56.0",
       "dependencies": {
         "@flump/api-contract": "workspace:*",
         "@flump/banking": "workspace:*",
@@ -75,7 +75,7 @@
     },
     "apps/marketing": {
       "name": "marketing",
-      "version": "1.50.1",
+      "version": "1.52.0",
       "dependencies": {
         "@flump/api-contract": "workspace:*",
         "@flump/business-details": "workspace:*",
@@ -170,7 +170,7 @@
     },
     "apps/web": {
       "name": "@flump/web",
-      "version": "1.66.0",
+      "version": "1.68.0",
       "dependencies": {
         "@flump/api-client": "workspace:*",
         "@flump/api-contract": "workspace:*",

@@ -1,5 +1,11 @@
-import { DEFAULT_PAY_CHANGE, payChangeMin, selectPayChange } from "@flump/finance-engine/pay";
-import type { MonthlyPayParts, PayPage } from "@flump/finance-engine/pay";
+import {
+  DEFAULT_PAY_CHANGE,
+  payChangeMin,
+  payFrequencyOrMonthly,
+  selectPayChange,
+  selectPayDayFigures,
+} from "@flump/finance-engine/pay";
+import type { MonthlyPayParts, PayDayFigures, PayPage } from "@flump/finance-engine/pay";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Linking } from "react-native";
@@ -34,6 +40,7 @@ import {
   PAY,
   PAY_DETAILS,
   PAY_PART_LABELS,
+  payDayLine,
   sharePercent,
   STRIP,
   taxEstimateNote,
@@ -227,6 +234,10 @@ interface ToastState {
 function detailsFrom(facts: PayProfile): PayDetailsValues {
   return {
     annualSalary: facts.annualSalary ?? null,
+    payFrequency: payFrequencyOrMonthly(facts.payFrequency),
+    payBasis: facts.payBasis === "hourly" ? "hourly" : "salary",
+    hourlyRate: facts.hourlyRate ?? null,
+    usualHoursAWeek: facts.usualHoursAWeek ?? null,
     employmentType: facts.employmentType ?? "",
     taxRegion: facts.taxRegion ?? "",
     studentLoanPlans: facts.studentLoanPlans ?? null,
@@ -368,6 +379,11 @@ function Ready({
     body = (
       <WorkedOut
         page={page}
+        payDay={selectPayDayFigures(
+          page.takeHome,
+          payFrequencyOrMonthly(facts.payFrequency),
+          page.savedSalary > 0 ? page.savedSalary : null,
+        )}
         state={state}
         taxYear={rates.ratesYear}
         onOpenPayCalculator={onOpenPayCalculator}
@@ -432,12 +448,15 @@ const TABLE_ORDER: ReadonlyArray<keyof MonthlyPayParts> = [
  */
 function WorkedOut({
   page,
+  payDay,
   state,
   taxYear,
   onOpenPayCalculator,
   notSent,
 }: {
   page: PayPage;
+  /** One pay day's figures for pay every week, 2 weeks or 4 weeks; null when monthly. */
+  payDay: PayDayFigures | null;
   state: WorkedOutState;
   taxYear: string;
   onOpenPayCalculator: (page: PayPage) => void;
@@ -494,6 +513,11 @@ function WorkedOut({
         status={notSent}
         testID="pay-hero"
       />
+      {payDay ? (
+        <Text textStyle="body.md" color="secondary" tabular testID="pay-day-figures">
+          {payDayLine(payDay)}
+        </Text>
+      ) : null}
       <KpiStrip
         items={[
           {

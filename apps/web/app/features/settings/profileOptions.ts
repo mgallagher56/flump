@@ -35,3 +35,25 @@ export const HOUSING_STATUS_OPTIONS = [
   { value: "own_outright", label: "Own with no mortgage" },
   { value: "living_with_family", label: "Living with family or friends" },
 ] as const;
+
+/** How often pay arrives (finance-engine PAY_FREQUENCIES). */
+export const PAY_FREQUENCY_OPTIONS = [
+  { value: "monthly", label: "Every month" },
+  { value: "four-weekly", label: "Every 4 weeks" },
+  { value: "fortnightly", label: "Every 2 weeks" },
+  { value: "weekly", label: "Every week" },
+] as const;
+
+/** One pay day's figure, after the amount: "£520 a week". Monthly pages already say "a month". */
+export const PER_PAY_DAY = {
+  monthly: "a month",
+  "four-weekly": "every 4 weeks",
+  fortnightly: "every 2 weeks",
+  weekly: "a week",
+} as const;
+
+/** How pay is set (finance-engine PAY_BASES). */
+export const PAY_BASIS_ITEMS = [
+  { value: "salary", label: "Yearly salary" },
+  { value: "hourly", label: "Hourly rate" },
+] as const;

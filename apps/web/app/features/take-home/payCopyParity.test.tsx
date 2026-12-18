@@ -2,6 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { PayDayFigures as PayDayFiguresValue, PayFrequency } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
 import { PAY_PART_LABELS } from "./components/TakeHomeBreakdown/TakeHomeBreakdown";
@@ -31,6 +32,12 @@ interface MobilePay {
   PAY_CHANGE: Words;
   PAY_DETAILS: Words;
   EMPLOYMENT_TYPE_OPTIONS: Options;
+  PAY_FREQUENCY_OPTIONS: Options;
+  PAY_BASIS_OPTIONS: Options;
+  PER_PAY_DAY: Words;
+  payDayLine(figures: PayDayFiguresValue): string;
+  salaryPerPayDay(amount: number, frequency: PayFrequency): string;
+  hourlyPayHint(year: number, perPayDay: number, frequency: PayFrequency): string;
   TAX_REGION_OPTIONS: Options;
   STUDENT_LOAN_OPTIONS: Options;
   STUDENT_LOAN_NOT_SET: string;
@@ -69,6 +76,56 @@ const expectOptions = (text: string, options: Options) => {
     expect(text).toContain(`{ value: "${value}", label: "${label}" }`);
   }
 };
+
+describe("the mobile pay details sheet asks how pay is set as web's Your age and pay does", () => {
+  it("the same labels, options and pay day words", async () => {
+    const m = await load();
+    const p = m.PAY_DETAILS;
+    for (const label of [p.payFrequency, p.hourlyRate, p.usualHours]) {
+      expect(ageAndPay).toContain(`label="${label}"`);
+    }
+    expect(ageAndPay).toContain(`const PAY_BASIS_LABEL = "${p.payBasis}";`);
+    expect(ageAndPay).toContain(`"${p.hourlyPrompt}"`);
+    expectOptions(profileOptions, m.PAY_FREQUENCY_OPTIONS);
+    expectOptions(profileOptions, m.PAY_BASIS_OPTIONS);
+    for (const [frequency, words] of Object.entries(m.PER_PAY_DAY)) {
+      expect(profileOptions).toContain(
+        `${frequency.includes("-") ? `"${frequency}"` : frequency}: "${words}"`,
+      );
+    }
+    // Web's hints, written out in its template strings.
+    expect(ageAndPay).toContain(
+      "`${formatPounds(amountPerPayDay(salary, payFrequency))} ${perPayDay} before tax`",
+    );
+    expect(m.salaryPerPayDay(1000, "weekly")).toBe("£1,000 a week before tax");
+    expect(m.hourlyPayHint(19_500, 750, "fortnightly")).toBe(
+      "£19,500 a year, £750 every 2 weeks, before tax",
+    );
+    expect(m.hourlyPayHint(19_500, 1625, "monthly")).toBe("£19,500 a year before tax");
+  });
+
+  it("the pay day line under the hero", async () => {
+    const m = await load();
+    const payDay = source("./components/PayDayFigures/PayDayFigures.tsx");
+    expect(payDay).toContain(
+      "`Each pay day: about ${formatCurrency(figures.takeHome)} take-home ${per}${beforeTax}.`",
+    );
+    expect(payDay).toContain("`, from ${formatCurrency(figures.payBeforeTax)} before tax`");
+    expect(payDay).toContain("const per = PER_PAY_DAY[figures.frequency];");
+    const figures: PayDayFiguresValue = {
+      frequency: "fortnightly",
+      payDays: 26,
+      takeHome: 850,
+      payBeforeTax: 1040,
+    };
+    expect(m.payDayLine(figures)).toBe(
+      "Each pay day: about £850 take-home every 2 weeks, from £1,040 before tax.",
+    );
+    expect(m.payDayLine({ ...figures, payBeforeTax: null })).toBe(
+      "Each pay day: about £850 take-home every 2 weeks.",
+    );
+  });
+});
 
 describe("the mobile Pay tab says what web's Take-home pay page says", () => {
   it("the page header", async () => {
@@ -192,7 +249,9 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     const p = m.PAY_DETAILS;
     expect(ageAndPay).toContain(`label="${p.salary}"`);
     expect(ageAndPay).toContain(`label="${p.employmentType}"`);
-    expect(ageAndPay).toContain('import { EMPLOYMENT_TYPE_OPTIONS } from "../../profileOptions";');
+    expect(ageAndPay).toMatch(
+      /import \{\s+EMPLOYMENT_TYPE_OPTIONS,[^}]*\} from "..\/..\/profileOptions";/,
+    );
     expect(ageAndPay).toContain("options={EMPLOYMENT_TYPE_OPTIONS}");
     expectOptions(profileOptions, m.EMPLOYMENT_TYPE_OPTIONS);
     expect(ageAndPay).toContain("label={`Your pension contribution (${unitLabel})`}");

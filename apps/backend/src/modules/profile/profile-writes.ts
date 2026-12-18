@@ -1,5 +1,12 @@
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
 import type { UpdateProfileRequest } from "@flump/api-contract";
+import {
+  MAX_HOURLY_RATE,
+  MAX_HOURS_A_WEEK,
+  PAY_BASES,
+  PAY_FREQUENCIES,
+  salaryFromHourlyAnswers,
+} from "@flump/finance-engine";
 import { BadRequestException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
@@ -45,12 +52,13 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   if (body.employmentType !== undefined) {
     profile.employmentType = body.employmentType ?? null;
   }
-  if (body.annualSalary !== undefined) {
+  const salaryWorkedOut = applyPayAnswers(profile, body);
+  if (body.annualSalary !== undefined && !salaryWorkedOut) {
     profile.annualSalary = body.annualSalary ?? null;
   }
   if (body.monthlyTakeHome !== undefined) {
     profile.monthlyTakeHome = body.monthlyTakeHome ?? null;
-  } else if (body.annualSalary !== undefined) {
+  } else if (body.annualSalary !== undefined || salaryWorkedOut) {
     // A saved salary always wins (slice 6). Old salary-mode onboarding stored a computed
     // take-home, which would otherwise come back as "the take-home you entered" once the
     // salary is cleared. Onboarding's take-home mode sends both and keeps its typed figure.
@@ -159,6 +167,87 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
     );
   }
   return wasOnboarded;
+}
+
+/**
+ * Applies how the person is paid, and for hourly pay works the yearly salary out from the rate and
+ * the usual hours (finance-engine `salaryFromHourlyAnswers`), so every page keeps reading the one
+ * salary figure. Returns whether it set the salary.
+ *
+ * A typed salary that differs from the saved one, sent without a pay basis (an older app, or a
+ * change set), means the person now gives a yearly salary: the basis turns back to "salary". The
+ * same salary sent again (a form that re-sends every field) changes nothing. Hourly pay needs both
+ * the rate and the usual hours, and a salary sent with an explicit "hourly" must match them.
+ */
+function applyPayAnswers(profile: UserProfile, body: UpdateProfileRequest): boolean {
+  if (body.payFrequency !== undefined) {
+    profile.payFrequency = oneOfOrThrow(body.payFrequency, PAY_FREQUENCIES, "payFrequency");
+  }
+  if (body.hourlyRate !== undefined) {
+    const rate = moneyOrNull(body.hourlyRate, "hourlyRate");
+    if (rate !== null && rate > MAX_HOURLY_RATE) {
+      throw new BadRequestException(`hourlyRate must be at most ${MAX_HOURLY_RATE}`);
+    }
+    profile.hourlyRate = rate;
+  }
+  if (body.usualHoursAWeek !== undefined) {
+    profile.usualHoursAWeek = hoursAWeekOrNull(body.usualHoursAWeek);
+  }
+  if (body.payBasis !== undefined) {
+    profile.payBasis = oneOfOrThrow(body.payBasis, PAY_BASES, "payBasis");
+  } else if (
+    profile.payBasis === "hourly" &&
+    body.annualSalary !== undefined &&
+    (body.annualSalary ?? null) !== profile.annualSalary
+  ) {
+    profile.payBasis = "salary";
+  }
+  if (profile.payBasis !== "hourly") {
+    return false;
+  }
+  const salary = salaryFromHourlyAnswers({
+    payBasis: profile.payBasis,
+    hourlyRate: profile.hourlyRate,
+    usualHoursAWeek: profile.usualHoursAWeek,
+  });
+  if (salary === null) {
+    throw new BadRequestException("Hourly pay needs hourlyRate and usualHoursAWeek");
+  }
+  // A salary sent with an explicit "hourly" must be the one the rate and hours set (an undo puts
+  // back all four together); any other typed salary would be silently replaced, so it is refused.
+  if (
+    body.payBasis === "hourly" &&
+    body.annualSalary !== undefined &&
+    body.annualSalary !== salary
+  ) {
+    throw new BadRequestException(
+      "annualSalary is worked out from hourlyRate and usualHoursAWeek when payBasis is hourly",
+    );
+  }
+  profile.annualSalary = salary;
+  return true;
+}
+
+function oneOfOrThrow<T extends string>(
+  value: string,
+  allowed: ReadonlyArray<T>,
+  field: string,
+): T {
+  const known = allowed.find((option) => option === value);
+  if (known === undefined) {
+    throw new BadRequestException(`${field} must be one of ${allowed.join(", ")}`);
+  }
+  return known;
+}
+
+function hoursAWeekOrNull(value: number | null): number | null {
+  if (value === null) {
+    return null;
+  }
+  if (!Number.isFinite(value) || value < 0 || value > MAX_HOURS_A_WEEK) {
+    throw new BadRequestException(`usualHoursAWeek must be 0 to ${MAX_HOURS_A_WEEK}`);
+  }
+  return value;
 }
 
 /** What a versioned profile write saved, and the profile as it was just before it. */

@@ -1010,6 +1010,87 @@ facts:
     verdict: duplicated
     findings: [BU-1, DB-5]
 
+  - id: pay-frequency
+    name: How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)
+    area: pay
+    source_of_truth:
+      { ref: user_profiles.pay_frequency, path: apps/backend/src/entities/user-profile.entity.ts }
+    writers:
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx,
+          note: "Edit pay details sends only the changed fields; hourly pay sends basis, rate and hours together",
+        }
+      - {
+          surface: profile,
+          path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
+        }
+      - {
+          surface: mcp-write,
+          path: apps/backend/src/modules/profile/profile-finance-change.handler.ts,
+          note: "an agent's change set (profile_finance)",
+        }
+    readers:
+      - { surface: mobile-pay, path: apps/mobile/src/screens/Pay/Pay.tsx }
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx,
+          note: "selectPayDayFigures: take-home and pay before tax on one pay day",
+        }
+      - {
+          surface: profile,
+          path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
+          note: "the salary and hourly pay per pay day hints",
+        }
+    links: []
+    verdict: holds
+    findings: []
+
+  - id: hourly-pay
+    name: Hourly pay (pay basis, hourly rate and usual hours a week)
+    area: pay
+    source_of_truth:
+      {
+        ref: "user_profiles.pay_basis, hourly_rate, usual_hours_a_week",
+        path: apps/backend/src/entities/user-profile.entity.ts,
+      }
+    other_stores:
+      - {
+          ref: user_profiles.annual_salary,
+          status: derived,
+          path: apps/backend/src/modules/profile/profile-writes.ts,
+          note: "for hourly pay every profile write saves salaryFromHourlyAnswers (rate x hours x 52) as the salary, so every salary reader stays one",
+        }
+    writers:
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx,
+          note: "Edit pay details sends only the changed fields; hourly pay sends basis, rate and hours together",
+        }
+      - {
+          surface: profile,
+          path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
+        }
+      - {
+          surface: mcp-write,
+          path: apps/backend/src/modules/profile/profile-finance-change.handler.ts,
+          note: "an agent's change set (profile_finance); undo puts the salary, basis, rate and hours back together",
+        }
+    readers:
+      - { surface: mobile-pay, path: apps/mobile/src/screens/Pay/Pay.tsx }
+      - {
+          surface: profile,
+          path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
+        }
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/pay-frequency.ts,
+          note: "salaryFromHourlyAnswers, the one rule for the salary hourly pay sets",
+        }
+    links: []
+    verdict: holds
+    findings: []
+
   - id: typed-take-home
     name: Monthly take-home pay as typed in onboarding
     area: pay
@@ -3502,6 +3583,21 @@ figures:
     links: [L08, L09]
     verdict: holds
     note: All paths sit in the engine. The saved payment is a separate fact (account-monthly-amount).
+
+  - id: pay-day-figures
+    name: Take-home and pay before tax on one pay day (pay every week, 2 weeks or 4 weeks)
+    area: pay
+    computed_by:
+      { function: selectPayDayFigures, path: packages/finance-engine/src/pay-frequency.ts }
+    other_paths: []
+    inputs: [salary, typed-take-home, pension-rates, tax-region, student-loan-plan, pay-frequency]
+    shown_on:
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/PayDayFigures/PayDayFigures.tsx,
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/screens/Pay/Pay.tsx }
+    verdict: holds
 
   - id: take-home
     name: Take-home pay

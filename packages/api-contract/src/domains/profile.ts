@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  hasAtMostTwoDecimals,
   IsoDateTime,
   Money,
   MoneyNonNegative,
@@ -73,6 +74,25 @@ const IntrosSeen = z
   .max(INTRO_KEYS.length)
   .refine((keys) => new Set(keys).size === keys.length, { message: "Each intro may appear once." });
 
+/** How often pay arrives (finance-engine PAY_FREQUENCIES). "four-weekly" is every 4 weeks. */
+export const PayFrequency = z.enum(["monthly", "four-weekly", "fortnightly", "weekly"]);
+export type PayFrequency = z.infer<typeof PayFrequency>;
+
+/** A set salary, or an hourly rate times the hours worked (finance-engine PAY_BASES). */
+export const PayBasis = z.enum(["salary", "hourly"]);
+export type PayBasis = z.infer<typeof PayBasis>;
+
+/** An hourly rate in pounds: up to £1,000,000 (finance-engine MAX_HOURLY_RATE). */
+export const HourlyRate = MoneyNonNegative.refine((v) => v <= 1_000_000, "at most 1,000,000");
+
+/** Hours worked in a usual week: 0 to every hour of the week, to the quarter hour or finer. */
+export const HoursAWeek = z
+  .number()
+  .finite()
+  .min(0)
+  .max(168)
+  .refine(hasAtMostTwoDecimals, "at most 2 decimal places");
+
 /** Where the person lives. Null (not answered) is never read as renting. */
 export const HousingStatus = z.enum(["renting", "mortgage", "own_outright", "living_with_family"]);
 
@@ -88,6 +108,12 @@ export const UpdateProfileRequest = z.strictObject({
   country: z.string().min(2).max(2).optional(),
   employmentType: z.enum(["employed", "self-employed", "other"]).nullish(),
   annualSalary: Money.nullish(),
+  /** How often pay arrives; the salary stays a yearly figure. */
+  payFrequency: PayFrequency.optional(),
+  /** "hourly": the salary is worked out from the hourly rate and hours, never typed. */
+  payBasis: PayBasis.optional(),
+  hourlyRate: HourlyRate.nullish(),
+  usualHoursAWeek: HoursAWeek.nullish(),
   monthlyTakeHome: Money.nullish(),
   secondIncomeMonthly: Money.nullish(),
   hasRentalIncome: z.boolean().optional(),
@@ -141,6 +167,8 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
  * - birthYear: the current age the pension, retirement and State Pension figures start from.
  * - employmentType: whether pay is taxed through PAYE or Self Assessment, and the pension pages.
  * - annualSalary: take-home pay, Income Tax, National Insurance and workplace pension figures.
+ * - payFrequency, payBasis, hourlyRate, usualHoursAWeek: how the person is paid, which sets the
+ *   salary for hourly pay and the pay day figures.
  * - monthlyTakeHome: the take-home pay the budget uses when no salary is saved.
  * - secondIncomeMonthly: other income each month, counted in the financial picture.
  * - hasRentalIncome, rentalIncomeMonthly: rental income each month, counted the same way.
@@ -164,6 +192,10 @@ export const PROFILE_FINANCE_FIELDS = [
   "birthYear",
   "employmentType",
   "annualSalary",
+  "payFrequency",
+  "payBasis",
+  "hourlyRate",
+  "usualHoursAWeek",
   "monthlyTakeHome",
   "secondIncomeMonthly",
   "hasRentalIncome",
@@ -226,6 +258,10 @@ export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
   birthYear: true,
   employmentType: true,
   annualSalary: true,
+  payFrequency: true,
+  payBasis: true,
+  hourlyRate: true,
+  usualHoursAWeek: true,
   monthlyTakeHome: true,
   secondIncomeMonthly: true,
   hasRentalIncome: true,
@@ -298,6 +334,15 @@ export const UserProfileDto = z.strictObject({
   country: z.string(),
   employmentType: z.enum(["employed", "self-employed", "other"]).nullable(),
   annualSalary: NullableAmount,
+  /** How often pay arrives. An older backend sends none: monthly, as every salary was then. */
+  payFrequency: PayFrequency.default("monthly"),
+  /**
+   * "hourly": annualSalary is worked out by the server from the hourly rate and hours. An older
+   * backend sends none: a salary, as every salary was then.
+   */
+  payBasis: PayBasis.default("salary"),
+  hourlyRate: NullableAmount.default(null),
+  usualHoursAWeek: z.number().finite().nullable().default(null),
   monthlyTakeHome: NullableAmount,
   secondIncomeMonthly: NullableAmount,
   hasRentalIncome: z.boolean(),
@@ -518,6 +563,11 @@ export const AccountExportProfile = z.strictObject({
   country: z.string(),
   employmentType: NullableText,
   annualSalary: NullableNumber,
+  // Added with weekly and hourly pay; an older backend's export has none.
+  payFrequency: z.string().default("monthly"),
+  payBasis: z.string().default("salary"),
+  hourlyRate: NullableNumber.default(null),
+  usualHoursAWeek: NullableNumber.default(null),
   monthlyTakeHome: NullableNumber,
   hasSecondIncome: z.boolean(),
   secondIncomeMonthly: NullableNumber,

@@ -10,6 +10,10 @@ import { UserProfileResponse } from "@flump/api-contract";
 
 const PayProfile = UserProfileResponse.pick({
   annualSalary: true,
+  payFrequency: true,
+  payBasis: true,
+  hourlyRate: true,
+  usualHoursAWeek: true,
   employmentType: true,
   taxRegion: true,
   studentLoanPlans: true,
