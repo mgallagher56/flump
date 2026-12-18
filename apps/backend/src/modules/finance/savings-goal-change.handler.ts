@@ -8,7 +8,7 @@ import {
   UpdateSavingsGoalChangeRequest,
   Uuid,
 } from "@flump/api-contract";
-import { canAccountTakeNewGoal } from "@flump/finance-engine";
+import { canAccountTakeNewGoal, canAccountTakePayoffGoal } from "@flump/finance-engine";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import type {
@@ -204,7 +204,11 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     // A type change of the same account in the set to a type that takes no new goals: account
     // edits commit first, so the add would find the account no longer takes one.
     const retyped = memo.retyped.get(accountId);
-    if (retyped !== undefined && !canAccountTakeNewGoal(retyped)) {
+    if (
+      retyped !== undefined &&
+      !canAccountTakeNewGoal(retyped) &&
+      !canAccountTakePayoffGoal(retyped)
+    ) {
       return { code: "retyped_in_set", field: "accountId" };
     }
     // The caps over every goal add before this one in the set, with the goals saved now: each

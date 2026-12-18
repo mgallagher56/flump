@@ -30,6 +30,22 @@ const debt = (over: Partial<DebtItem> & { id: string }): DebtItem => ({
 });
 
 describe("DebtAccountsList", () => {
+  it("links each debt to its paid-off-by month on the account page, or offers one", () => {
+    customRender(
+      <DebtAccountsList
+        {...baseProps}
+        debts={[debt({ id: "a", name: "Card" }), debt({ id: "b", name: "Loan", type: "loan" })]}
+        payoffMonths={{ b: "2028-03-01" }}
+      />,
+    );
+    const offer = screen.getByRole("link", { name: "Set a paid-off-by month for Card" });
+    expect(offer.getAttribute("href")).toBe("/app/accounts/a#payoff-goal");
+    expect(offer.textContent).toBe("Set a paid-off-by month");
+    const set = screen.getByRole("link", { name: "Loan: Paid off by March 2028" });
+    expect(set.getAttribute("href")).toBe("/app/accounts/b#payoff-goal");
+    expect(set.textContent).toBe("Paid off by March 2028");
+  });
+
   it("titles the list 'Your debts' and marks each row as a list row", () => {
     const { container } = customRender(
       <DebtAccountsList {...baseProps} debts={[debt({ id: "a" }), debt({ id: "b" })]} />,

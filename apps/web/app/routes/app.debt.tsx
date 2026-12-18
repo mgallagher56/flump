@@ -3,13 +3,15 @@ import {
   DeleteAccountResponse,
   UpdateAccountResponse,
 } from "@flump/api-contract";
-import { debtPageOverdrawnAccounts } from "@flump/finance-engine";
+import { debtPageOverdrawnAccounts, isPayoffGoal } from "@flump/finance-engine";
+import type { RawAccount } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import DebtContainer from "~/containers/debt/DebtContainer";
 import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
 import { buildDebtInputs, debtInputsFromPicture } from "~/features/debt/utils/debtInputs";
+import { loadUserGoals } from "~/features/savings/goalActions.server";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse } from "~/services/route-error.server";
@@ -144,7 +146,21 @@ export const meta: MetaFunction = () => [{ title: "Cards and loans | Flump" }];
 export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { accounts, accountDetails, userProfile, user, picture } = await loadWorkspacePicture(args);
+  const [{ accounts, accountDetails, userProfile, user, picture }, goals] = await Promise.all([
+    loadWorkspacePicture(args),
+    loadUserGoals(args),
+  ]);
+  // Each debt's paid-off-by month (owner, 18 Dec 2026), keyed by account id: the row says it and
+  // links to the account page, where it is set and worked out.
+  const typeById = new Map(
+    accounts.map((a: RawAccount): [string, unknown] => [String(a.id), a.type]),
+  );
+  const payoffMonths: Record<string, string> = {};
+  for (const goal of goals) {
+    if (goal.targetDate && isPayoffGoal(goal, typeById.get(goal.accountId))) {
+      payoffMonths[goal.accountId] = goal.targetDate;
+    }
+  }
 
   return data({
     accounts,
@@ -158,6 +174,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     overdrawnCurrentTotal: picture?.consumerDebtTotal ?? null,
     // Current accounts below zero, listed read-only in "Your debts" (owner, 10 December 2026).
     overdrawnAccounts: debtPageOverdrawnAccounts(accounts, accountDetails),
+    payoffMonths,
     user,
   });
 };

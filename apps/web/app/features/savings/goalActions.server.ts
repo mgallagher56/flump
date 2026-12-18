@@ -1,6 +1,12 @@
-import { AccountGoalResponse, DeleteAccountGoalResponse } from "@flump/api-contract";
+import {
+  AccountGoalListResponse,
+  AccountGoalResponse,
+  DeleteAccountGoalResponse,
+} from "@flump/api-contract";
+import type { LoaderFunctionArgs } from "react-router";
 import { backendFetch } from "~/services/backend-client.server";
 import { ifMatchFromForm } from "~/services/conflict";
+import { getAuthSession } from "~/utils/auth.server";
 
 /** The form intents the goal forms post, on the Savings page and the account page. */
 const GOAL_INTENTS = ["create-goal", "update-goal", "delete-goal"] as const;
@@ -57,4 +63,21 @@ export async function runGoalIntent(
     method: "DELETE",
     schema: DeleteAccountGoalResponse,
   });
+}
+
+/**
+ * The user's goals, for the Savings page and Cards and loans. A failure leaves the list empty and
+ * never blocks the page: the goals then show none, and nothing saved changes.
+ */
+export async function loadUserGoals(args: LoaderFunctionArgs) {
+  const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+  if (!accessToken) {
+    return [];
+  }
+  const response = await backendFetch("/account-goals", {
+    accessToken,
+    signal: args.request.signal,
+    schema: AccountGoalListResponse,
+  }).catch((): null => null);
+  return response?.goals ?? [];
 }

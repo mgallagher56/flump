@@ -289,6 +289,7 @@ flowchart LR
   s_account_detail --> f_account_goal
   f_account_goal -.-> s_account_detail
   f_account_goal -.-> s_savings
+  f_account_goal -.-> s_debt
   f_account_goal -.-> s_export
   f_ownership_share(["Joint ownership and the user's share of an account"])
   s_accounts --> f_ownership_share
@@ -508,6 +509,13 @@ flowchart LR
   f_ownership_share ==> g_savings_goal_progress
   g_savings_goal_progress -.-> s_savings
   g_savings_goal_progress -.-> s_account_detail
+  g_debt_payoff_goal{{"The monthly payment that clears a card, loan or mortgage by its paid-off-by month, against the saved payment"}}
+  f_account_goal ==> g_debt_payoff_goal
+  f_account_balance ==> g_debt_payoff_goal
+  f_account_rate ==> g_debt_payoff_goal
+  f_account_monthly_amount ==> g_debt_payoff_goal
+  f_card_limit_and_zero_percent_end ==> g_debt_payoff_goal
+  g_debt_payoff_goal -.-> s_account_detail
   g_isa_allowance_used{{"ISA allowance used this tax year"}}
   f_account_monthly_amount ==> g_isa_allowance_used
   g_isa_allowance_used -.-> s_savings

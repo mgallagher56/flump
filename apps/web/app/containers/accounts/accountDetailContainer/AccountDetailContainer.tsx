@@ -1,13 +1,18 @@
 import {
   ACCOUNT_SUBTYPE_LABEL,
   canAccountTakeNewGoal,
+  canAccountTakePayoffGoal,
   categorizeAccountType,
   countsTowardNetWorth,
   DEFAULT_NET_WORTH_BASIS,
   describeJointShareOfWhole,
   describeJointWholeValue,
   goalMonthOf,
+  isPayoffGoal,
+  PAYOFF_GOAL_MORTGAGE_NOTE,
+  payoffGoalDebtFromAccount,
   selectAccountBalance,
+  selectPayoffGoal,
   selectSavingsGoals,
 } from "@flump/finance-engine";
 import type { NetWorthBasis } from "@flump/finance-engine";
@@ -22,6 +27,7 @@ import { isLiabilityType } from "~/containers/accounts/utils";
 import { AccountGoalSection } from "~/features/accounts/components/AccountGoalSection/AccountGoalSection";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { QuickBalanceUpdate } from "~/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate";
+import { PayoffGoal } from "~/features/debt/components/PayoffGoal/PayoffGoal";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { SavingsGoals } from "~/features/savings/components/SavingsGoals/SavingsGoals";
 import {
@@ -171,6 +177,26 @@ const AccountDetailContainer: FC = () => {
       }),
     [accounts, account, goals, goalToday],
   );
+
+  // A card's, loan's or mortgage's paid-off-by month and what it takes (owner, 18 Dec 2026).
+  // Older goals saved on a debt with an amount stay in the section below it.
+  const takesPayoffGoal = canAccountTakePayoffGoal(account?.type);
+  const payoffGoal = takesPayoffGoal
+    ? (goals.find((g) => isPayoffGoal(g, account?.type)) ?? null)
+    : null;
+  const [payoffNow] = useState(() => new Date());
+  const payoffOutcome = useMemo(
+    () =>
+      payoffGoal && account
+        ? selectPayoffGoal({
+            debt: payoffGoalDebtFromAccount(account),
+            targetDate: payoffGoal.targetDate,
+            now: payoffNow,
+          })
+        : null,
+    [payoffGoal, account, payoffNow],
+  );
+  const otherGoals = payoffGoal ? goals.filter((g) => g.id !== payoffGoal.id) : goals;
 
   // The current month on the Europe/London clock, as the backend keys it (not the device's).
   const currentMonth = londonMonth();
@@ -324,17 +350,47 @@ const AccountDetailContainer: FC = () => {
           status={goalOutcome.status}
         />
       ) : (
-        <AccountGoalSection
-          currentBalance={current}
-          earliestRecord={earliestRecord}
-          error={goalOutcome.error}
-          goals={goals}
-          isLiability={isLiability}
-          onOpen={goalOutcome.dismiss}
-          onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
-          onSave={(goal, values) => submitGoal(goalChangeFields(goal, values))}
-          status={goalOutcome.status}
-        />
+        <>
+          {takesPayoffGoal ? (
+            <PayoffGoal
+              error={goalOutcome.error}
+              goal={payoffGoal}
+              note={account.type === "Mortgage" ? PAYOFF_GOAL_MORTGAGE_NOTE : null}
+              onChange={(goal, targetDate) =>
+                submitGoal(
+                  goalChangeFields(goal, { label: goal.label, targetAmount: null, targetDate }),
+                )
+              }
+              onOpen={goalOutcome.dismiss}
+              onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+              onSet={(targetDate) =>
+                submitGoal(
+                  goalCreateFields({
+                    accountId: String(account.id ?? ""),
+                    label: null,
+                    targetAmount: null,
+                    targetDate,
+                  }),
+                )
+              }
+              outcome={payoffOutcome}
+              pounds={roundPounds}
+              status={goalOutcome.status}
+              today={goalToday}
+            />
+          ) : null}
+          <AccountGoalSection
+            currentBalance={current}
+            earliestRecord={earliestRecord}
+            error={goalOutcome.error}
+            goals={otherGoals}
+            isLiability={isLiability}
+            onOpen={goalOutcome.dismiss}
+            onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+            onSave={(goal, values) => submitGoal(goalChangeFields(goal, values))}
+            status={goalOutcome.status}
+          />
+        </>
       )}
 
       <AccountDetails />

@@ -59,9 +59,17 @@ function createSetup({
   type = "Saving",
   onAccount = 0,
   onUser = 0,
-}: { type?: string; onAccount?: number; onUser?: number } = {}) {
+  payoffOnAccount = 0,
+}: { type?: string; onAccount?: number; onUser?: number; payoffOnAccount?: number } = {}) {
   const txAccountRepo = { findOne: vi.fn().mockResolvedValue({ id: "a-1", type }) };
+  // The paid-off-by goals already on the account (a month and no amount).
+  const payoffQuery = {
+    where: vi.fn(() => payoffQuery),
+    andWhere: vi.fn(() => payoffQuery),
+    getCount: vi.fn(async () => payoffOnAccount),
+  };
   const txGoalRepo = {
+    createQueryBuilder: vi.fn(() => payoffQuery),
     count: vi.fn(async ({ where }: { where: Record<string, string> }) =>
       "accountId" in where ? onAccount : onUser,
     ),
@@ -73,17 +81,26 @@ function createSetup({
     service: new AccountGoalService(fakeRepository<Account>(), goalRepo),
     txAccountRepo,
     txGoalRepo,
+    payoffQuery,
     query,
   };
 }
 
-/** A transaction holding `existing` (or no goal), reloaded as `reloaded` after the write. */
-function updateSetup(existing: AccountGoal | null, reloaded: AccountGoal | null = existing) {
+/**
+ * A transaction holding `existing` (or no goal), reloaded as `reloaded` after the write, on an
+ * account of `accountType`.
+ */
+function updateSetup(
+  existing: AccountGoal | null,
+  reloaded: AccountGoal | null = existing,
+  accountType = "Saving",
+) {
   const txGoalRepo = {
     findOne: vi.fn().mockResolvedValueOnce(existing).mockResolvedValueOnce(reloaded),
     createQueryBuilder: vi.fn(),
   };
-  const { goalRepo, query } = transactionalGoalRepo({}, txGoalRepo);
+  const txAccountRepo = { findOne: vi.fn().mockResolvedValue({ id: "a-1", type: accountType }) };
+  const { goalRepo, query } = transactionalGoalRepo(txAccountRepo, txGoalRepo);
   return {
     service: new AccountGoalService(fakeRepository<Account>(), goalRepo),
     txGoalRepo,
@@ -222,8 +239,8 @@ describe("AccountGoalService", () => {
       expect(txGoalRepo.save).not.toHaveBeenCalled();
     });
 
-    it("refuses a new goal on a current account, a pension or a debt", async () => {
-      for (const type of ["Current", "Pension", "Credit Card"]) {
+    it("refuses a new goal on a current account, a pension or a student loan", async () => {
+      for (const type of ["Current", "Pension", "Student Loan"]) {
         const { service, txGoalRepo } = createSetup({ type });
         const error: unknown = await service
           .createGoal("u-1", "a-1", { targetAmount: 1 })
@@ -234,6 +251,60 @@ describe("AccountGoalService", () => {
         expect(error.getResponse()).toMatchObject({ code: "goal_account_type" });
         expect(txGoalRepo.save).not.toHaveBeenCalled();
       }
+    });
+
+    it("adds a paid-off-by month to a card, a loan and a mortgage", async () => {
+      for (const type of ["Credit Card", "Loan", "Mortgage"]) {
+        const { service, txGoalRepo, payoffQuery } = createSetup({ type });
+        await service.createGoal("u-1", "a-1", { targetDate: "2027-12-01" });
+        expect(payoffQuery.where).toHaveBeenCalledWith(
+          "g.account_id = :accountId AND g.user_id = :userId",
+          { accountId: "a-1", userId: "u-1" },
+        );
+        expect(txGoalRepo.create).toHaveBeenCalledWith({
+          userId: "u-1",
+          accountId: "a-1",
+          targetAmount: null,
+          targetDate: "2027-12-01",
+          label: null,
+        });
+      }
+    });
+
+    it("refuses an amount, or no month, on a debt's goal", async () => {
+      for (const input of [
+        { targetAmount: 500, targetDate: "2027-12-01" },
+        { targetAmount: 0 },
+        { label: "Car" },
+      ]) {
+        const { service, txGoalRepo } = createSetup({ type: "Loan" });
+        const error: unknown = await service
+          .createGoal("u-1", "a-1", input)
+          .catch((error_: unknown) => error_);
+        if (!(error instanceof BadRequestException)) {
+          throw new Error(`${JSON.stringify(input)}: expected a BadRequestException`);
+        }
+        expect(error.getResponse()).toMatchObject({ code: "goal_payoff_fields" });
+        expect(txGoalRepo.save).not.toHaveBeenCalled();
+      }
+    });
+
+    it("refuses a second paid-off-by month on the same debt", async () => {
+      const { service, txGoalRepo } = createSetup({ type: "Credit Card", payoffOnAccount: 1 });
+      const error: unknown = await service
+        .createGoal("u-1", "a-1", { targetDate: "2027-12-01" })
+        .catch((error_: unknown) => error_);
+      if (!(error instanceof ConflictException)) {
+        throw new Error("expected a ConflictException");
+      }
+      expect(error.getResponse()).toMatchObject({ code: "goal_payoff_exists" });
+      expect(txGoalRepo.save).not.toHaveBeenCalled();
+    });
+
+    it("never counts paid-off-by months on a savings account", async () => {
+      const { service, payoffQuery } = createSetup({ type: "Saving", payoffOnAccount: 1 });
+      await service.createGoal("u-1", "a-1", { targetDate: "2027-12-01" });
+      expect(payoffQuery.getCount).not.toHaveBeenCalled();
     });
 
     it("refuses a goal past the per-account cap", async () => {
@@ -284,6 +355,31 @@ describe("AccountGoalService", () => {
         service.updateGoal("u-1", "g-1", { targetAmount: null, label: "" }),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(query).not.toHaveBeenCalled();
+    });
+
+    it("keeps a debt's paid-off-by goal a month with no amount", async () => {
+      const payoff = makeGoalRow({ targetAmount: null, label: null });
+      for (const input of [{ targetAmount: 400 }, { targetDate: null, label: "Car" }]) {
+        const { service, query } = updateSetup(payoff, payoff, "Mortgage");
+        const error: unknown = await service
+          .updateGoal("u-1", "g-1", input)
+          .catch((error_: unknown) => error_);
+        if (!(error instanceof BadRequestException)) {
+          throw new Error(`${JSON.stringify(input)}: expected a BadRequestException`);
+        }
+        expect(error.getResponse()).toMatchObject({ code: "goal_payoff_fields" });
+        expect(query).not.toHaveBeenCalled();
+      }
+      const { service, query } = updateSetup(payoff, payoff, "Mortgage");
+      await service.updateGoal("u-1", "g-1", { targetDate: "2030-01-01" });
+      expect(query.mock.calls[0]?.[1]).toEqual([null, "2030-01-01", null, "g-1", "u-1"]);
+    });
+
+    it("lets an older goal on a debt keep its amount", async () => {
+      const older = makeGoalRow({ label: null });
+      const { service, query } = updateSetup(older, older, "Loan");
+      await service.updateGoal("u-1", "g-1", { targetAmount: 300 });
+      expect(query.mock.calls[0]?.[1]).toEqual([300, "2027-06-01", null, "g-1", "u-1"]);
     });
 
     it("answers a stale If-Match with 412", async () => {

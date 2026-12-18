@@ -27,7 +27,28 @@ type DetailLoaderData = {
   accountDetails?: Array<LoaderDetail>;
   accounts?: Array<RawAccount>;
   basis?: { countProperty: boolean; countStudentLoan: boolean } | null;
+  goals?: Array<{
+    id: string;
+    accountId: string;
+    targetAmount: number | null;
+    targetDate: string | null;
+    label: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }>;
 };
+
+/** A goal on the loan l1: a paid-off-by month unless an amount is given. */
+const payoffGoal = (over: Partial<NonNullable<DetailLoaderData["goals"]>[number]>) => ({
+  id: "g1",
+  accountId: "l1",
+  targetAmount: null,
+  targetDate: "2030-12-01",
+  label: null,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+  ...over,
+});
 
 const mocks = vi.hoisted(() => ({
   mockFetcherSubmit: vi.fn(),
@@ -312,6 +333,72 @@ describe("<AccountDetailContainer />", () => {
     const { queryAllByText } = customRender(<AccountDetailContainer />);
     expect(queryAllByText("£1,200").length).toBeGreaterThan(0);
     expect(queryAllByText("£-1,200").length).toBe(0);
+  });
+
+  describe("paid-off-by month (owner, 18 Dec 2026)", () => {
+    beforeEach(() => mocks.mockFetcherSubmit.mockClear());
+    const loan = {
+      id: "l1",
+      name: "Car loan",
+      type: "Loan",
+      balance: -1200,
+      interestRate: 0,
+      monthlyContribution: 50,
+    };
+
+    test("sets a month on a loan as a goal with no amount", async () => {
+      mocks.mockUseLoaderData.mockReturnValue({ account: loan, accountDetails: [], goals: [] });
+      try {
+        const { getByRole, getByLabelText } = customRender(<AccountDetailContainer />);
+        await userEvent.click(getByRole("button", { name: "Set a month" }));
+        await userEvent.selectOptions(getByLabelText("Month"), "March");
+        await userEvent.selectOptions(getByLabelText("Year"), "2040");
+        await userEvent.click(getByRole("button", { name: "Save month" }));
+        expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
+          {
+            intent: "create-goal",
+            accountId: "l1",
+            label: "",
+            targetAmount: "",
+            targetDate: "2040-03-01",
+          },
+          { method: "POST" },
+        );
+      } finally {
+        mocks.mockUseLoaderData.mockReset();
+      }
+    });
+
+    test("works out the saved month and keeps an older amount goal apart", () => {
+      mocks.mockUseLoaderData.mockReturnValue({
+        account: loan,
+        accountDetails: [],
+        goals: [payoffGoal({}), payoffGoal({ id: "g2", targetAmount: 600, targetDate: null })],
+      });
+      try {
+        const { getByText, queryByRole } = customRender(<AccountDetailContainer />);
+        expect(getByText("Paid off by December 2030")).toBeTruthy();
+        // The older goal stays in its own section with its amount.
+        expect(getByText("Goal: £600 owed.")).toBeTruthy();
+        expect(queryByRole("button", { name: "Set a month" })).toBeNull();
+      } finally {
+        mocks.mockUseLoaderData.mockReset();
+      }
+    });
+
+    test("offers no month on a student loan", () => {
+      mocks.mockUseLoaderData.mockReturnValue({
+        account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
+        accountDetails: [],
+        goals: [],
+      });
+      try {
+        const { queryByRole } = customRender(<AccountDetailContainer />);
+        expect(queryByRole("button", { name: "Set a month" })).toBeNull();
+      } finally {
+        mocks.mockUseLoaderData.mockReset();
+      }
+    });
   });
 
   describe("quick balance update (E38 S2)", () => {
