@@ -68,7 +68,11 @@ describe("ScenarioZone", () => {
     expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
     await userEvent.setup().press(toggle);
     expect(screen.getByText("The inputs go here.")).toBeOnTheScreen();
-    expect(screen.getByText("Starting from your saved budget and accounts.")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Starting from your budget. Breathing room shows once it has essential spending.",
+      ),
+    ).toBeOnTheScreen();
     expect(
       screen.getByRole("button", { name: "Hide estimate" }).props.accessibilityState,
     ).toMatchObject({ expanded: true });

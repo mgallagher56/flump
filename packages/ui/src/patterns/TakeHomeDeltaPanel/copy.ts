@@ -55,54 +55,6 @@ export const STUDENT_LOAN_PLAN_LABELS = {
 
 export type StudentLoanPlanLabelKey = keyof typeof STUDENT_LOAN_PLAN_LABELS;
 
-const isPlanLabelKey = (plan: string | undefined): plan is StudentLoanPlanLabelKey =>
-  plan !== undefined && Object.hasOwn(STUDENT_LOAN_PLAN_LABELS, plan);
-
-export interface ThresholdLabelInput {
-  kind: string;
-  plan?: string;
-  band?: { name: string; rate: number };
-}
-
-const ratePct = (rate: number): string =>
-  `${(rate <= 1 ? rate * 100 : rate).toLocaleString("en-GB", { maximumFractionDigits: 2 })}%`;
-
-/** Chart label for an engine threshold. */
-export function thresholdLabel(t: ThresholdLabelInput): string {
-  switch (t.kind) {
-    case "incomeTaxStarts":
-      return "Income Tax starts";
-    case "higherRate":
-      return `Higher rate (${t.band ? ratePct(t.band.rate) : "40%"})`;
-    case "additionalRate":
-      return `Additional rate (${t.band ? ratePct(t.band.rate) : "45%"})`;
-    case "scottishBand":
-      return t.band ? `${t.band.name} rate (${ratePct(t.band.rate)})` : "Scottish rate";
-    case "taperStart":
-      return "Personal Allowance starts to reduce";
-    case "taperEnd":
-      return "Personal Allowance fully reduced";
-    case "niPrimaryThreshold":
-      return "National Insurance starts";
-    case "niUpperEarningsLimit":
-      return "National Insurance upper limit";
-    case "studentLoan": {
-      const plan =
-        (isPlanLabelKey(t.plan) ? STUDENT_LOAN_PLAN_LABELS[t.plan] : undefined) ??
-        STUDENT_LOAN_PLAN_LABELS.plan2;
-      return `${plan} repayments start`;
-    }
-    case "hicbcStart":
-      return "Child Benefit charge starts";
-    case "hicbcEnd":
-      return "Child Benefit charge reaches 100%";
-    default:
-      return "Threshold";
-  }
-}
-
-export const STEPPED_ZONE_LABEL = "Child Benefit charge, in steps";
-
 export const DELTA_PANEL_COPY = {
   heading: "The next £1,000 of pay",
   tableCaption: "Where the next £1,000 goes",
@@ -154,32 +106,10 @@ export const EXPLORER_COPY = {
   kpiNextThousand: "Estimated take-home from the next £1,000",
   kpiNextThousandSubtext: "The rest goes to tax and other deductions.",
   kpiTaxYear: "Tax year",
-  chartTitle: "Estimated share deducted from the next £1,000, by pay",
-  chartXAxis: "Pay before tax",
-  /** Drawn at the end of the line (direct label, P10.2), so the title is not repeated. */
-  chartLineLabel: "Share deducted",
-  chartThresholdsNote:
-    "Each dashed line marks a threshold, such as where higher rate Income Tax starts.",
-  yourPay: "Your pay",
-  tableGross: "Pay before tax",
-  tableRate: "Estimated share deducted from the next £1,000",
   modelPension: "Model a pension contribution",
   extraPension: "Extra pension contribution",
   defaultBasis: "No salary saved, so this uses an example: £39,000 a year before tax",
 } as const;
-
-/**
- * Chart text alternative and visible summary. With your pay on the chart it carries no figure, as
- * the headline cards already show your rate (RESCORE pay rise); above the chart's range it says so.
- */
-export function chartSummary(inRange: boolean, maxGross: string): string {
-  return inRange
-    ? "Each step is a threshold where more of each extra pound is deducted."
-    : `Your pay is above the ${maxGross} the chart goes up to.`;
-}
-
-export const thresholdTooltip = (label: string, gross: string): string =>
-  `${label}: ${gross} pay before tax`;
 
 export const liveTakeHomeMessage = (takeHome: string): string =>
   `Take-home from the next £1,000: an estimated ${takeHome}`;
@@ -200,33 +130,12 @@ export function allCopyStrings(): Array<string> {
     DELTA_TABLE_ROWS,
     ASSUMPTION_COPY,
     STUDENT_LOAN_PLAN_LABELS,
-    STEPPED_ZONE_LABEL,
     DELTA_PANEL_COPY,
     EXPLORER_COPY,
   ]);
-  for (const kind of [
-    "incomeTaxStarts",
-    "higherRate",
-    "additionalRate",
-    "taperStart",
-    "taperEnd",
-    "niPrimaryThreshold",
-    "niUpperEarningsLimit",
-    "hicbcStart",
-    "hicbcEnd",
-  ]) {
-    out.push(thresholdLabel({ kind }));
-  }
-  out.push(thresholdLabel({ kind: "scottishBand", band: { name: "Intermediate", rate: 0.21 } }));
-  for (const plan of Object.keys(STUDENT_LOAN_PLAN_LABELS)) {
-    out.push(thresholdLabel({ kind: "studentLoan", plan }));
-  }
   out.push(
     asAtTaxYear("2026/27"),
     pensionPreviewSentence("£1,000", "£550", "£1,000"),
-    chartSummary(true, "£150,000"),
-    chartSummary(false, "£150,000"),
-    thresholdTooltip("Higher rate (40%)", "£50,270"),
     liveTakeHomeMessage("£720"),
   );
   return out;

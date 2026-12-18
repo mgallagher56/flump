@@ -312,7 +312,7 @@ const WithResultBlock = () => {
   return (
     <ScenarioZone
       announcement={cut > 0 ? `About ${months} months of breathing room` : ""}
-      basis="Starting from your saved budget and accounts."
+      basis="Starting from your budget. Breathing room shows once it has essential spending."
       isModified={cut > 0}
       result={
         <ResultBlock
@@ -411,13 +411,12 @@ export const CollapsibleWithIntro: Story = {
   ...Collapsible,
   args: {
     ...Collapsible.args,
-    intro:
-      "Fixed rate ending, or thinking about overpaying? See how a new rate or an overpayment would change your mortgage.",
+    intro: "See how a new rate or an overpayment would change your mortgage.",
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId("scenario-zone-intro")).toHaveTextContent(
-      "Fixed rate ending, or thinking about overpaying?",
+      "See how a new rate or an overpayment would change your mortgage.",
     );
     await expect(canvas.getByTestId("scenario-zone-summary")).toBeInTheDocument();
   },

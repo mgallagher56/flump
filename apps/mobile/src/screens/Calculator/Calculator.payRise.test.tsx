@@ -163,7 +163,6 @@ describe("Calculator: what you keep from a pay rise", () => {
     expect(screen.queryByTestId("tool-outcome")).toBeNull();
     expect(screen.queryByTestId("projection-notice")).toBeNull();
     expect(screen.queryByTestId("pay-rise-deductions")).toBeNull();
-    expect(screen.queryByTestId("pay-rise-chart")).toBeNull();
     expect(screen.queryAllByText(/£\d/)).toHaveLength(0);
   });
 
@@ -179,9 +178,13 @@ describe("Calculator: what you keep from a pay rise", () => {
     expect(screen.getAllByTestId("projection-notice")).toHaveLength(1);
   });
 
-  it("no chart: one link to the tool's page on the website (ruling 5)", async () => {
+  it("no chart: one link, to the tool's guide on the website, as on every tool", async () => {
     await show();
-    await user().press(screen.getByRole("link", { name: "See the chart on the website" }));
+    expect(screen.queryByText("See the chart on the website")).toBeNull();
+    expect(screen.getAllByRole("link", { name: /website/ })).toHaveLength(1);
+    await user().press(
+      screen.getByRole("link", { name: "Guide and common questions on the website" }),
+    );
     expect(Linking.openURL).toHaveBeenCalledWith(GUIDE);
   });
 

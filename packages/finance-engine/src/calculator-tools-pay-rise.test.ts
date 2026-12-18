@@ -3,14 +3,10 @@ import {
   deductionRowsShown,
   hasPence,
   joinStudentLoanPlans,
-  PAY_RISE_CURVE_MAX,
-  PAY_RISE_CURVE_STEP,
   PAY_RISE_DELTA_GROSS,
   PAY_RISE_EXTRA_PENSION_START,
   PAY_RISE_LIMITS,
   parseStudentLoanPlans,
-  payRiseChartThresholds,
-  payRiseCurveScenario,
   payRiseExampleValues,
   payRiseSavedValues,
   payRiseScenario,
@@ -54,8 +50,6 @@ describe("the pay rise tool's fixed values", () => {
       extraPension: { min: 0, max: 20_000, step: 100 },
     });
     expect(PAY_RISE_DELTA_GROSS).toBe(1000);
-    expect(PAY_RISE_CURVE_MAX).toBe(150_000);
-    expect(PAY_RISE_CURVE_STEP).toBe(250);
     expect(PAY_RISE_EXTRA_PENSION_START).toBe(1000);
     expect(STUDENT_LOAN_PLAN_ORDER).toEqual(["plan1", "plan2", "plan4", "plan5", "postgrad"]);
   });
@@ -115,15 +109,6 @@ describe("payRiseScenario", () => {
     expect(resolvePayRiseYear("x")).toBe("2026/27");
     expect(resolvePayRiseYear("2024/25")).toBe("2024/25");
   });
-
-  it("draws the curve at £0 pay and bonus in the worked region", () => {
-    expect(
-      payRiseCurveScenario(
-        { ...BASE, grossPay: 51_000, bonus: 900, region: "SCOTLAND" },
-        "ENGLAND_NI_WALES",
-      ),
-    ).toEqual({ taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 0, bonus: 0 });
-  });
 });
 
 describe("payRiseTool", () => {
@@ -135,8 +120,6 @@ describe("payRiseTool", () => {
     expect(tool.delta.components.nationalInsurance).toBe(80);
     expect(tool).toMatchObject({
       year: "2026/27",
-      yourGross: 39_000,
-      inRange: true,
       takeHomeDigits: 0,
       refusal: null,
       workedRegion: "ENGLAND_NI_WALES",
@@ -205,31 +188,11 @@ describe("payRiseTool", () => {
     expect(payRiseTool({ ...BASE, region: "SCOTLAND" }, TODAY).workedRegion).toBe("SCOTLAND");
   });
 
-  it("puts pay up to £150,000 on the chart, pay and bonus together", () => {
-    expect(payRiseTool({ ...BASE, grossPay: 150_000 }, TODAY).inRange).toBe(true);
-    const off = payRiseTool({ ...BASE, grossPay: 150_000, bonus: 1 }, TODAY);
-    expect(off.yourGross).toBe(150_001);
-    expect(off.inRange).toBe(false);
-  });
-
   it("works out the extra pension only when one is set", () => {
     const tool = payRiseTool({ ...BASE, extraPension: 2500 }, TODAY);
     // Modelled as salary sacrifice: the whole £2,500 reaches the pension.
     expect(tool.pension?.deltaPensionGross).toBe(2500);
     expect(payRiseTool({ ...BASE, extraPension: 0 }, TODAY).pension).toBeNull();
-  });
-});
-
-describe("the chart's thresholds", () => {
-  it("keeps those from £0 to £150,000", () => {
-    const kept = payRiseChartThresholds([
-      { id: "a", grossAt: null },
-      { id: "b", grossAt: -1 },
-      { id: "c", grossAt: 0 },
-      { id: "d", grossAt: 150_000 },
-      { id: "e", grossAt: 150_001 },
-    ]);
-    expect(kept.map((t) => t.id)).toEqual(["c", "d"]);
   });
 });
 

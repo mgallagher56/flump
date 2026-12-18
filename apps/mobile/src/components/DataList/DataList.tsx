@@ -22,12 +22,23 @@ interface DataListRow {
   detail?: { label: string; figure: string };
   /** How the figure was given ("Calculated", "Carried forward"); nothing for a typed one. */
   note?: string | null;
+  /**
+   * The row that sums the rows above it (take-home pay under its deductions), as web's `total`: a
+   * stronger line above and a semibold label and figure.
+   */
+  total?: boolean;
 }
 
 export interface DataListProps {
   rows: ReadonlyArray<DataListRow>;
-  /** Read before the rows ("Net worth by month"), as web's table caption. */
+  /** Read before the rows ("Net worth by month"), in the secondary label style. */
   caption?: string;
+  /**
+   * The caption titles a section of its own ("What changes each month", web's h3), so it is a
+   * heading in the primary colour. Off for a caption that only names one group of a longer list
+   * ("Age 61"), which would otherwise outrank the section title above it.
+   */
+  captionHeading?: boolean;
   testID?: string;
 }
 
@@ -38,18 +49,22 @@ export interface DataListProps {
  * figure goes under the label at the label's full width, so a label never shares its line with the
  * figure and splits mid-word ("Self-em / ployed profit", S13 device check at 200% on 320 points).
  */
-export function DataList({ rows, caption, testID }: DataListProps) {
+export function DataList({ rows, caption, captionHeading = false, testID }: DataListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
-  const figure = (text: string) => (
-    <Text tabular style={stacked ? null : styles.figure}>
+  const figure = (text: string, total?: boolean) => (
+    <Text tabular style={[stacked ? null : styles.figure, total ? styles.strong : null]}>
       {text}
     </Text>
   );
   return (
     <View style={styles.base} testID={testID}>
-      {caption ? (
+      {caption && captionHeading ? (
+        <Text accessibilityRole="header" textStyle="heading.sm">
+          {caption}
+        </Text>
+      ) : caption ? (
         <Text textStyle="label.md" color="secondary">
           {caption}
         </Text>
@@ -67,13 +82,15 @@ export function DataList({ rows, caption, testID }: DataListProps) {
             ]
               .filter(Boolean)
               .join(", ")}
-            style={[styles.row, i > 0 ? styles.divided : null]}
+            style={[styles.row, i > 0 ? styles.divided : null, row.total ? styles.totalRow : null]}
             testID={testID ? `${testID}-row-${row.id}` : undefined}
           >
             <View style={styles.label} testID={testID ? `${testID}-words-${row.id}` : undefined}>
-              <Text wholeWords>{row.label}</Text>
+              <Text wholeWords style={row.total ? styles.strong : null}>
+                {row.label}
+              </Text>
               {/* Under the label, in the order a screen reader hears them. */}
-              {stacked ? figure(row.figure) : null}
+              {stacked ? figure(row.figure, row.total) : null}
               {row.detail ? (
                 <Text textStyle="body.sm" color="secondary" tabular>
                   {`${row.detail.label}: ${row.detail.figure}`}
@@ -85,7 +102,7 @@ export function DataList({ rows, caption, testID }: DataListProps) {
                 </Text>
               ) : null}
             </View>
-            {stacked ? null : figure(row.figure)}
+            {stacked ? null : figure(row.figure, row.total)}
           </View>
         ))}
       </Card>

@@ -24,7 +24,7 @@ Use a hybrid of options A and D, on the same page and the same route.
 
 - **"Your details" zone:** the heading is "Your mortgage", "Your pension" and so on. The state line reads "Saved" with the last-updated date, followed by an Edit button.
 - **Scenario zone:** the heading is "Model a change" (per page: "Model a change to your mortgage", "...your debts", "...your pension", "...your savings", "...your budget", "...your pay") and the badge reads "Illustration, not saved". Do not use em dashes.
-- **Basis line:** for example "Starting from your figures: £X at Y%, Z years left".
+- **Basis line:** only where it states figures or a condition, for example "Starting from your figures: £X at Y%, Z years left". Never a filler such as "Starting from your saved accounts" (UX-GUIDELINES S5, owner 18 December 2026).
 - **Buttons:**
   - Reset: "Reset to saved figures".
   - Cross-tool buttons: "Model this in ..."; never "Apply".
@@ -35,7 +35,7 @@ Use a hybrid of options A and D, on the same page and the same route.
 - "Your details" uses `surface.card` and `border.DEFAULT`.
 - ScenarioZone:
   - Background and outline (E16 4.4): `surface.subtle` with a 1px dashed `border` outline, so the zone is visibly lighter than the saved "Your details" card.
-  - Header: one row, the title on the left and the "Illustration, not saved" badge (a neutral `StatusBadge`, icon plus text) on the right. The basis line sits under it in `body.sm`, `text.secondary`.
+  - Header: one row, the title on the left and the "Illustration, not saved" badge (a neutral `StatusBadge`, icon plus text) on the right. Where there is a basis line (S5), it sits under it in `body.sm`, `text.secondary`.
   - Tools: `<Tabs size="sm">`, at most 3 tools, one visible at a time. Tool content sits on the zone surface with no nested card chrome or headings.
   - Footer: "Reset to saved figures", "Update your details" and the page's single `ProjectionNotice` (quiet note style), in that order.
   - Accessibility: it is a `<section aria-labelledby>`. Outcomes are announced through `LiveRegion` with the prefix "Illustration:". Never rely on colour alone.

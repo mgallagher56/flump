@@ -33,9 +33,10 @@ export interface PayChangeToolProps {
 const LONE_MINUS = /^\s*£?\s*[-\u2212]\s*£?\s*$/;
 
 /** "+£283", read as "plus £283". */
-const signedRow = (id: string, label: string, value: number) => ({
+const signedRow = (id: string, label: string, value: number, total?: boolean) => ({
   id,
   label,
+  total,
   figure: formatSignedPounds(value),
   spoken: spokenPounds(value, true),
 });
@@ -65,7 +66,7 @@ export function PayChangeTool({
         ...DEDUCTIONS.flatMap((k) =>
           payChange.parts[k] === 0 ? [] : [signedRow(k, PAY_PART_LABELS[k], payChange.parts[k])],
         ),
-        signedRow("takeHome", PAY_PART_LABELS.takeHome, payChange.parts.takeHome),
+        signedRow("takeHome", PAY_PART_LABELS.takeHome, payChange.parts.takeHome, true),
       ]
     : [];
   // Web's `PayChangeTool` split: the input on the left, the outcome and its parts on the right on
@@ -111,7 +112,12 @@ export function PayChangeTool({
         </View>
       </View>
       {rows.length > 0 ? (
-        <DataList caption={PAY_CHANGE.partsHeading} rows={rows} testID={`${testID}-parts`} />
+        <DataList
+          caption={PAY_CHANGE.partsHeading}
+          captionHeading
+          rows={rows}
+          testID={`${testID}-parts`}
+        />
       ) : null}
     </>
   );

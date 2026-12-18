@@ -24,4 +24,12 @@ export const dataListStates = {
       { id: "c", label: "Workplace pension", figure: "−£260", spoken: "down £260" },
     ],
   },
+  withTotal: {
+    caption: "What changes each month",
+    captionHeading: true,
+    rows: [
+      { id: "tax", label: "Income Tax", figure: "+£79" },
+      { id: "net", label: "Take-home pay", figure: "+£283", total: true },
+    ],
+  },
 } satisfies Record<string, DataListProps>;

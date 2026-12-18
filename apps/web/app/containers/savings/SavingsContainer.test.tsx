@@ -96,7 +96,7 @@ vi.mock("recharts", async () => {
 
 import { withFullStop } from "@flump/finance-engine";
 import { INTEREST_LABEL } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
-import SavingsContainer, { parsePayRise } from "./SavingsContainer";
+import SavingsContainer, { parsePayChange } from "./SavingsContainer";
 
 const zone = () => screen.getByRole("region", { name: "Estimate a change" });
 
@@ -167,8 +167,8 @@ describe("SavingsContainer", () => {
     expect(screen.getAllByRole("slider").length).toBeGreaterThan(0);
   });
 
-  it("opens the model straight away when a pay rise is handed over", () => {
-    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 230 } };
+  it("opens the model straight away when a pay change is handed over", () => {
+    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
     render(<SavingsContainer />);
     // Open, the same button reads "Hide estimate".
     expect(screen.queryByRole("button", { name: "Show estimate: grow your savings" })).toBeNull();
@@ -264,11 +264,14 @@ describe("SavingsContainer", () => {
     );
   });
 
-  it("parses a pay rise handed over from Take-home pay in router state", () => {
-    expect(parsePayRise({ payRise: 150.4 })).toBe(150);
-    expect(parsePayRise(null)).toBe(0);
-    expect(parsePayRise({ payRise: -5 })).toBe(0);
-    expect(parsePayRise({ payRise: "abc" })).toBe(0);
+  it("parses a pay change handed over from Take-home pay in router state, a fall too", () => {
+    expect(parsePayChange({ payChange: 150.4 })).toBe(150);
+    expect(parsePayChange({ payChange: -284.4 })).toBe(-284);
+    // Under 50p either way rounds to nothing: a plain 0, never -0.
+    expect(Object.is(parsePayChange({ payChange: -0.4 }), 0)).toBe(true);
+    expect(parsePayChange(null)).toBe(0);
+    expect(parsePayChange({ payChange: "abc" })).toBe(0);
+    expect(parsePayChange({ payChange: Number.NaN })).toBe(0);
   });
 
   describe("saved versus scenario", () => {
@@ -306,7 +309,7 @@ describe("SavingsContainer", () => {
       const { rerender } = render(<SavingsContainer />);
       openModel();
       const before = savedFacts();
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 230 } };
+      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
       rerender(<SavingsContainer />);
       expect(zone().textContent).toContain(
         "Estimated extra take-home pay from the pay rise you tried:",
@@ -318,7 +321,7 @@ describe("SavingsContainer", () => {
       expect(zone().textContent).toContain(
         "Estimated extra take-home pay from the pay rise you tried:",
       );
-      fireEvent.click(screen.getByRole("button", { name: "Remove pay rise" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove pay change" }));
       expect(
         screen.queryByText(/Estimated extra take-home pay from the pay rise you tried:/),
       ).toBeNull();
@@ -331,7 +334,7 @@ describe("SavingsContainer", () => {
     });
 
     it("counts a handed-over pay rise as a change, and Reset clears it", () => {
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 230 } };
+      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
       render(<SavingsContainer />);
       const reset = screen.getByRole("button", { name: "Reset to saved figures" });
       expect(reset.hasAttribute("disabled")).toBe(false);
@@ -537,6 +540,22 @@ describe("SavingsContainer", () => {
       expect(target().getAttribute("aria-valuenow")).toBe("25000");
     });
 
+    it("shows handed-over less pay as a removable fall taken off what you save", () => {
+      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: -284 } };
+      render(<SavingsContainer />);
+      expect(zone().textContent).toContain(
+        "Estimated fall in take-home pay from the lower pay you tried:",
+      );
+      expect(zone().textContent).toContain("£284 a month, taken off what you save");
+      expect(
+        screen.getByRole("button", { name: "Reset to saved figures" }).hasAttribute("disabled"),
+      ).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: "Remove pay change" }));
+      expect(
+        screen.queryByText(/Estimated fall in take-home pay from the lower pay you tried:/),
+      ).toBeNull();
+    });
+
     it("does not leave the page on load without the old #takehome link", () => {
       mockNavigate.mockClear();
       render(<SavingsContainer />);
@@ -547,10 +566,10 @@ describe("SavingsContainer", () => {
       mockLocation.current = {
         pathname: "/app/savings",
         hash: "#forecast",
-        state: { payRise: 230 },
+        state: { payChange: 230 },
       };
       render(<SavingsContainer />);
-      fireEvent.click(screen.getByRole("button", { name: "Remove pay rise" }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove pay change" }));
       expect(mockNavigate).toHaveBeenCalledWith("/app/savings#forecast", {
         replace: true,
         state: null,
@@ -559,7 +578,7 @@ describe("SavingsContainer", () => {
     });
 
     it("keeps a handed-over pay rise when the router state later changes without one", () => {
-      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 230 } };
+      mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 230 } };
       const { rerender } = render(<SavingsContainer />);
       expect(zone().textContent).toContain(
         "Estimated extra take-home pay from the pay rise you tried:",

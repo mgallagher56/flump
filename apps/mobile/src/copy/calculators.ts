@@ -446,11 +446,6 @@ export const DEDUCTION_ROWS = [
 ] as const;
 
 /**
- * Mobile only: the curve chart stays on the website (ruling 5), on the tool's own page there.
- */
-export const PAY_RISE_CHART_ON_WEBSITE = "See the chart on the website";
-
-/**
  * Mobile only: over the inputs when the tool is opened from Pay, which hands over the saved pay
  * details to start from (ruling 6). Nothing typed here goes back to them.
  */

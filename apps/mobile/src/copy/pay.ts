@@ -101,8 +101,7 @@ export const taxEstimateNote = (taxYear: string) =>
 export const ZONE = {
   title: "Estimate a change",
   /** Web's zone `intro`: the invitation under the heading, open or closed. */
-  intro:
-    "Thinking about a new job, a pay rise or a change in hours? See how your take-home pay would change.",
+  intro: "See how your take-home pay would change.",
   show: "Show estimate: change your pay",
   /** Web's `DELTA_PANEL_COPY.unverifiedBanner`, first in the zone's notice. */
   unverifiedBanner:

@@ -9,7 +9,7 @@ const result = createElement(Text, { tabular: true }, "About 2.7 months");
 export const scenarioZoneStates = {
   closed: {
     title: "Estimate a change",
-    basis: "Starting from your saved budget and accounts.",
+    basis: "Starting from your budget. Breathing room shows once it has essential spending.",
     summary: "Starting from your savings of £8,200 and essentials of £1,615 a month.",
     showLabel: "Show estimate: redundancy pay, a spending cut",
     collapsible: true,
@@ -18,9 +18,8 @@ export const scenarioZoneStates = {
   },
   closedWithIntro: {
     title: "Estimate a change",
-    intro:
-      "Facing redundancy, or planning time out of work? See how long your money would last with a lump sum or less spending.",
-    basis: "Starting from your saved budget and accounts.",
+    intro: "See how long your money would last with a lump sum or less spending.",
+    basis: "Starting from your budget. Breathing room shows once it has essential spending.",
     summary: "Starting from your savings of £8,200 and essentials of £1,615 a month.",
     showLabel: "Show estimate: redundancy pay, a spending cut",
     collapsible: true,
@@ -29,13 +28,13 @@ export const scenarioZoneStates = {
   },
   open: {
     title: "Estimate a change",
-    basis: "Starting from your saved budget and accounts.",
+    basis: "Starting from your budget. Breathing room shows once it has essential spending.",
     children: inputs,
     result,
   },
   modified: {
     title: "Estimate a change",
-    basis: "Starting from your saved budget and accounts.",
+    basis: "Starting from your budget. Breathing room shows once it has essential spending.",
     children: inputs,
     result,
     isModified: true,

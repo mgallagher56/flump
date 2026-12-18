@@ -30,6 +30,19 @@ export const dataListRow = cva({
   },
   variants: {
     /**
+     * The row that sums the rows above it (take-home pay under its deductions): a stronger line on
+     * top, drawn over the previous row's hairline so the two never stack, with a semibold label and
+     * figure (see `dataListLabel` and `dataListValue`).
+     */
+    total: {
+      true: {
+        marginBlockStart: "-1px",
+        borderTopWidth: "1px",
+        borderTopStyle: "solid",
+        borderTopColor: "border.strong",
+      },
+    },
+    /**
      * A row that opens something, in a list that runs to its card's edges. The words sit 16px in
      * from the edge, and hover, press and keyboard focus draw one rounded layer inset 4px from the
      * row's edges, so it never meets the card's corners and needs no
@@ -109,6 +122,7 @@ export const dataListText = cva({
 
 export const dataListLabel = cva({
   base: { color: "text.primary", fontWeight: "medium", fontSize: "md", overflowWrap: "anywhere" },
+  variants: { total: { true: { fontWeight: "semibold" } } },
 });
 
 export const dataListSecondary = cva({
@@ -125,6 +139,7 @@ export const dataListValue = cva({
     textAlign: "end",
     fontVariantNumeric: "tabular-nums",
   },
+  variants: { total: { true: { fontWeight: "semibold" } } },
 });
 
 export const dataListFooter = cva({

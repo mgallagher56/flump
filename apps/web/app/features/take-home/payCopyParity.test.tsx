@@ -244,8 +244,10 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(payChange).toContain(`helperText="${PAY_CHANGE.hint}"`);
     expect(payChange).toContain(`label="${PAY_CHANGE.result}"`);
     expect(payChange).toContain(`<span className={outcomeUnit()}>${PAY_CHANGE.unit}</span>`);
-    expect(payChange).toContain(`label="${PAY_CHANGE.partsHeading}"`);
-    expect(payChange).toContain(`<h3 className={partsHeading()}>${PAY_CHANGE.partsHeading}</h3>`);
+    // The shared Heading primitive (h3, sm, text.primary), not a faint label.md paragraph.
+    expect(payChange.replaceAll(/\s+/g, " ")).toContain(
+      `<Heading as="h3" className={partsHeading()} id="pay-change-parts" size="sm"> ${PAY_CHANGE.partsHeading} </Heading>`,
+    );
     expect(payChange).toContain(`label: "${PAY_CHANGE.payBeforeTax}"`);
   });
 

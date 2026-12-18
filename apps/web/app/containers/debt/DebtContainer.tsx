@@ -391,7 +391,7 @@ export const DebtContainer: FC = () => {
             }
             collapsible
             isModified={scenario.isModified}
-            intro="Thinking about paying more towards your debts each month? See how it would change your debt-free date."
+            intro="See how it would change your debt-free date."
             showLabel="Show estimate: pay more each month"
             summary={
               debtHeadline

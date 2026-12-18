@@ -58,7 +58,7 @@ export interface TakeHomeDeltaPanelProps {
   showTaxYearBadge?: boolean;
   /**
    * Put the deductions table in a quiet drawer (closed by default) and leave out the panel's own
-   * heading and badges, so the first view keeps to the headline and the chart (the pay rise tool).
+   * heading and badges, so the first view keeps to the headline (the pay rise tool).
    * Default false.
    */
   collapseTable?: boolean;

@@ -411,7 +411,6 @@ function WhatIf({
       intro={ZONE.intro}
       collapsible
       showLabel={ZONE.show}
-      basis={ZONE.basis}
       summary={zoneSummary(announcement, page.total, page.monthly)}
       isModified={forecastModified || depositModified}
       onReset={() => {

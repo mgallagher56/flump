@@ -84,7 +84,6 @@ import {
   overdraftAnnouncement,
   overdraftMonthLine,
   PAY_RISE,
-  PAY_RISE_CHART_ON_WEBSITE,
   PAY_RISE_FROM_PAY,
   PAY_RISE_PENSION_METHODS,
   PAY_RISE_PLAN_LABELS,
@@ -1354,11 +1353,11 @@ function payRiseStart(fromPay: PayRiseSaved | undefined): PayRiseStart {
 /**
  * Web's `MarginalRateExplorerStandalone` with `TakeHomeDeltaPanel`: take-home from the next £1,000,
  * the deductions list, the extra pension sentence and the left-out loan line, from web's examples,
- * or from the saved pay Pay hands over (ruling 6). The curve chart stays on the website (ruling 5).
+ * or from the saved pay Pay hands over (ruling 6). No chart: web has none either (owner, 18 December
+ * 2026), and the page's one website link is the guide, as on every tool.
  * Scotland in a year with no Scottish rates shows the engine's line in place of every figure.
  */
 function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
-  const { guide } = page;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Read once: the hand-over only seeds the tool, as web's `useScenarioState` seeds its values.
@@ -1595,19 +1594,6 @@ function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
       inputs={inputs}
       drawers={
         <>
-          {guide ? (
-            <View style={styles.guide}>
-              <Button
-                label={guide.exact ? PAY_RISE_CHART_ON_WEBSITE : OPEN_FLUMP_WEBSITE}
-                accessibilityLabel={websiteButtonName(guide, PAY_RISE_CHART_ON_WEBSITE)}
-                variant="link"
-                size="sm"
-                accessibilityRole="link"
-                testID="pay-rise-chart"
-                onPress={() => void Linking.openURL(guide.url)}
-              />
-            </View>
-          ) : null}
           <CollapsibleDrawer
             label={DEDUCTIONS.tableCaption}
             openLabel={DEDUCTIONS.tableCaption}

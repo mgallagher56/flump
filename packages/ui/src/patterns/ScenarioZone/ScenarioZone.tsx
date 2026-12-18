@@ -24,7 +24,7 @@ export interface ScenarioZoneProps {
   headingAs?: "h2" | "h3" | "h4";
   /**
    * One line under the heading, open or closed, naming a real-life moment the zone helps with
-   * ("Thinking about a new job, a promotion or a pay rise? See what your take-home pay would be.").
+   * ("See what your take-home pay would be with a new job or a pay rise.").
    * The same words for everyone (advice boundary R4): never picked or reworded by a figure.
    */
   intro?: string;

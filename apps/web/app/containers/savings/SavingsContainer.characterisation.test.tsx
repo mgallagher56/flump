@@ -11,7 +11,7 @@ const loader = vi.hoisted(() => ({
 interface MockLocation {
   pathname: string;
   hash: string;
-  state: { payRise?: number } | null;
+  state: { payChange?: number } | null;
 }
 
 interface MockLocationBox {
@@ -430,16 +430,37 @@ describe("How it could grow", () => {
   });
 });
 
-describe("a pay rise handed over from Take-home pay", () => {
-  it("opens the zone, says the monthly amount and adds it to the forecast", () => {
-    // 125.4 a month is kept as a whole 125 (parsePayRise), shown as it is added. The forecast
+describe("a pay change handed over from Take-home pay", () => {
+  it("opens the zone, says the monthly amount and adds a rise to the forecast", () => {
+    // 125.4 a month is kept as a whole 125 (parsePayChange), shown as it is added. The forecast
     // runs on 300 + 125 = 425 a month: 425 x 60 = 25,500 paid in.
-    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 125.4 } };
+    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: 125.4 } };
     const result = forecast(OWNER);
     expect(pageText()).toContain(
       "Estimated extra take-home pay from the pay rise you tried: £125 a month, added to what you save",
     );
     expect(result.split).toBe("You pay in£25,500Interest~£6,610");
+  });
+
+  it("takes less pay off the forecast's monthly amount", () => {
+    // 300 - 125 = 175 a month: 175 x 60 = 10,500 paid in.
+    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: -125 } };
+    const result = forecast(OWNER);
+    expect(pageText()).toContain(
+      "Estimated fall in take-home pay from the lower pay you tried: £125 a month, taken off what you save",
+    );
+    expect(result.split).toMatch(/^You pay in£10,500Interest~£/);
+    expect(pageText()).not.toContain("This is more than your monthly amount");
+  });
+
+  it("puts in nothing a month when less pay is more than the monthly amount", () => {
+    // 300 - 400 = -100 a month, floored at 0: nothing paid in, the 17,600 only earns interest.
+    mockLocation.current = { pathname: "/app/savings", hash: "", state: { payChange: -400 } };
+    const result = forecast(OWNER);
+    expect(pageText()).toContain(
+      "This is more than your monthly amount, so the estimate pays in £0 a month.",
+    );
+    expect(result.split).toMatch(/^You pay in£0Interest~£/);
   });
 });
 

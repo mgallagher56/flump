@@ -31,6 +31,11 @@ export interface DataListItem {
   valueDisplay?: ReactNode;
   /** Muted line under the figure, for example "this month". */
   valueSecondary?: ReactNode;
+  /**
+   * Opt in on the row that sums the rows above it (take-home pay under its deductions): a stronger
+   * line above and a semibold label and figure, so the result does not read as one more row.
+   */
+  total?: boolean;
 }
 
 export interface DataListProps {
@@ -41,6 +46,11 @@ export interface DataListProps {
   noun?: { one: string; other: string };
   /** Accessible name for the list. */
   label?: string;
+  /**
+   * The id of a visible heading that names the list, in place of `label`, so a screen reader
+   * hears the name once rather than from both the heading and the list.
+   */
+  labelledBy?: string;
   /** Start with every row shown. Once expanded the list does not collapse again. */
   defaultExpanded?: boolean;
   /**
@@ -60,6 +70,7 @@ export const DataList: FC<DataListProps> = ({
   limit = 8,
   noun = { one: "item", other: "items" },
   label,
+  labelledBy,
   defaultExpanded = false,
   interactive = false,
   className,
@@ -95,25 +106,31 @@ export const DataList: FC<DataListProps> = ({
 
   return (
     <div className={className}>
-      <ul aria-label={label} className={dataListRecipe()}>
+      <ul
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
+        className={dataListRecipe()}
+      >
         {visible.map((item, index) => {
           const isFirstRevealed = index === cap && overflowing;
           return (
             <li
-              className={dataListRow({ interactive })}
+              className={dataListRow({ interactive, total: item.total || undefined })}
               key={item.id}
               ref={isFirstRevealed ? firstRevealedRef : undefined}
               onBlur={focusTarget === item.id ? () => setFocusTarget(null) : undefined}
               tabIndex={focusTarget === item.id ? -1 : undefined}
             >
               <div className={dataListText()}>
-                <span className={dataListLabel()}>{item.label}</span>
+                <span className={dataListLabel({ total: item.total || undefined })}>
+                  {item.label}
+                </span>
                 {item.secondary ? (
                   <span className={dataListSecondary()}>{item.secondary}</span>
                 ) : null}
               </div>
               {item.valueDisplay !== undefined || item.value !== undefined ? (
-                <div className={dataListValue()}>
+                <div className={dataListValue({ total: item.total || undefined })}>
                   {item.valueDisplay !== undefined ? (
                     item.valueDisplay
                   ) : (

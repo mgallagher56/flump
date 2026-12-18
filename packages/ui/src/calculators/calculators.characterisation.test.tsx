@@ -267,7 +267,7 @@ const CASES: Array<Case> = [
     ),
   },
   {
-    name: "pay rise off the chart",
+    name: "pay rise above £150,000",
     element: (
       <MarginalRateExplorerStandalone
         initialValues={{ ...PAY_RISE_2026, grossPay: 160_000, bonus: -5 }}

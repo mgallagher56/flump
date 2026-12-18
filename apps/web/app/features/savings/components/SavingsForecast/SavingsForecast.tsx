@@ -85,10 +85,13 @@ export interface SavingsForecastProps {
   ) => void;
   /** Today's total across the saved accounts. */
   startingBalance: number;
-  /** Extra a month from a pay rise handed over from Take-home pay. Added to the monthly amount. */
-  payRiseMonthly?: number;
-  /** The removable pay rise row, shown above the inputs when a pay rise was handed over. */
-  payRise?: ReactNode;
+  /**
+   * The change in take-home pay a month handed over from Take-home pay: added to the monthly
+   * amount for a rise, taken off it for less pay, never below £0 (`forecastMonthlyIn`).
+   */
+  payChangeMonthly?: number;
+  /** The removable pay change row, shown above the inputs when a pay change was handed over. */
+  payChange?: ReactNode;
   /** Calendar year of "today", for the chart axis. */
   startYear?: number;
 }
@@ -110,17 +113,17 @@ const CHIP_ANCHOR_GAP = 9;
 /** Whole pounds, en-GB (P8). */
 const money = (n: number): string => pounds.format(Math.round(n));
 
-/** The engine's forecast (E12 S12): the typed monthly amount plus any handed-over pay rise. */
-const runForecast = (values: EngineForecastValues, starting: number, payRise: number) =>
-  selectSavingsForecast(values, starting, payRise);
+/** The engine's forecast (E12 S12): the typed monthly amount plus any handed-over pay change. */
+const runForecast = (values: EngineForecastValues, starting: number, payChange: number) =>
+  selectSavingsForecast(values, starting, payChange);
 
 /** The one outcome line, for the zone's announcement. */
 export function forecastOutcomeText(
   values: SavingsForecastValues,
   startingBalance: number,
-  payRiseMonthly = 0,
+  payChangeMonthly = 0,
 ): string {
-  const result = runForecast(values, startingBalance, payRiseMonthly).projection;
+  const result = runForecast(values, startingBalance, payChangeMonthly).projection;
   if (result.flat) {
     return FORECAST_PROMPT;
   }
@@ -173,13 +176,13 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
   values,
   onChange,
   startingBalance,
-  payRiseMonthly = 0,
-  payRise,
+  payChangeMonthly = 0,
+  payChange,
   startYear = new Date().getFullYear(),
 }) => {
   const forecast = useMemo(
-    () => runForecast(values, startingBalance, payRiseMonthly),
-    [values, startingBalance, payRiseMonthly],
+    () => runForecast(values, startingBalance, payChangeMonthly),
+    [values, startingBalance, payChangeMonthly],
   );
   const result = forecast.projection;
 
@@ -207,7 +210,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
 
   const controls = (
     <div className={forecastControls()}>
-      {payRise}
+      {payChange}
       <SliderField
         format="currency"
         bands={SAVINGS_MONTHLY_BANDS}

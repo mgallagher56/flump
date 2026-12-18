@@ -574,7 +574,6 @@ describe("Calculator", () => {
       </ThemeProvider>,
     );
     expect(screen.queryByTestId("calculator-guide")).toBeNull();
-    expect(screen.queryByTestId("pay-rise-chart")).toBeNull();
     expect(screen.queryByRole("link", { name: /website/ })).toBeNull();
     expect(screen.getByTestId("calculator-footer")).toBeOnTheScreen();
     expect(fetchSpy).toHaveBeenCalledTimes(0);

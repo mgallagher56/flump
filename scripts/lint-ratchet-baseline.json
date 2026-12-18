@@ -2283,7 +2283,6 @@
     "packages/ui/src/patterns/ConfirmDialog/ConfirmDialog.test.tsx": 1,
     "packages/ui/src/patterns/DashboardPreview/DashboardPreview.tsx": 1,
     "packages/ui/src/patterns/DebtBorrowingPreview/DebtBorrowingPreview.tsx": 1,
-    "packages/ui/src/patterns/MarginalRateChart/MarginalRateChart.test.tsx": 2,
     "packages/ui/src/patterns/TopBar/TopBar.test.tsx": 2,
     "packages/ui/src/primitives/CurrencyInput/CurrencyInput.test.tsx": 2,
     "packages/ui/src/primitives/DatePicker/DatePicker.test.tsx": 5,

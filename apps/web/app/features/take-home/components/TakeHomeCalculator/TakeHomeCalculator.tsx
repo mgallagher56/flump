@@ -39,7 +39,7 @@ import {
   zoneLink,
 } from "./TakeHomeCalculator.styles";
 
-/** The pay rise calculator: every other salary, bonus and pension option, with its chart. */
+/** The pay rise calculator: every other salary, bonus and pension option. */
 const CALCULATOR_HREF = "/tools/uk-pay-rise-take-home-calculator";
 const PROFILE_HREF = "/app/profile";
 /** Salary lives in the age and pay section of the Profile page. */
@@ -67,7 +67,8 @@ export interface TakeHomeCalculatorProps {
    * so the strip, breakdown and zone changed size once it arrived (phone audit P61).
    */
   profile?: UserProfile | null;
-  onApplyIncrease: (monthlyIncrease: number) => void;
+  /** Opens the savings forecast with the change in monthly take-home pay (above or below £0). */
+  onTryInSavings: (monthlyChange: number) => void;
 }
 
 /**
@@ -76,12 +77,13 @@ export interface TakeHomeCalculatorProps {
  * exists to give), the saved pay before tax and what comes off it in the strip, every part of the
  * pay behind one quiet "Show details",
  * then one ScenarioZone holding the one what-if, "Change your pay" (owner, 10 December 2026: the
- * "next £1,000" chart and its options left this page; the pay rise calculator keeps them).
+ * "next £1,000" chart and its options left this page; the pay rise calculator keeps the options,
+ * and, since 18 December 2026, no chart either).
  */
 export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   initialSalary,
   profile: savedProfile,
-  onApplyIncrease,
+  onTryInSavings,
 }) => {
   const { profile: rootProfile } = useUserProfile();
   // Loader data only (audit slice 8): the page's saved row, else the root loader's. Both reload
@@ -339,7 +341,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         id="scenario-zone"
         isModified={changeModified}
         notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}
-        intro="Thinking about a new job, a pay rise or a change in hours? See how your take-home pay would change."
+        intro="See how your take-home pay would change."
         showLabel="Show estimate: change your pay"
         summary={
           changeModified && monthly !== 0
@@ -356,7 +358,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
           min={payChangeMin(salary)}
           payChange={payChange}
           onChangeChange={setChange}
-          onTryInSavings={onApplyIncrease}
+          onTryInSavings={onTryInSavings}
         />
         {profileLink(
           "Try other salaries, bonuses and pensions in the pay rise calculator",

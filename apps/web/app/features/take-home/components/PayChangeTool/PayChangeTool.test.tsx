@@ -54,6 +54,9 @@ describe("<PayChangeTool />", () => {
   it("lists what changes each month, leaving out a part that does not change", () => {
     renderTool();
     expect(screen.getByRole("heading", { name: "What changes each month" })).toBeDefined();
+    // Named by the heading, not a second label, so a screen reader hears it once.
+    const list = screen.getByRole("list", { name: "What changes each month" });
+    expect(list.getAttribute("aria-label")).toBeNull();
     expect(rowTexts()).toEqual([
       "Pay before tax+£416",
       "Income Tax+£79",
@@ -105,18 +108,34 @@ describe("<PayChangeTool />", () => {
     expect(props.onTryInSavings).toHaveBeenCalledWith(283);
   });
 
-  it("offers no savings forecast for a fall or for no change", () => {
-    renderTool({ change: -5000, payChange: FALL });
-    expect(screen.queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
-    cleanup();
+  it("opens less pay in the savings forecast as the fall, signed, and says it comes off", () => {
+    const props = renderTool({ change: -5000, payChange: FALL });
+    // No minus sign in the words: £284 "taken off".
+    expect(
+      screen.getByText(
+        "Opens your savings forecast with this £284 a month taken off what you save. Your saved figures do not change.",
+      ),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Try this in your savings forecast" }));
+    // The forecast gets the signed change, so it can take it off.
+    expect(props.onTryInSavings).toHaveBeenCalledWith(-284);
+  });
+
+  it("offers no savings forecast for no change", () => {
     renderTool({ change: 0, payChange: null });
     expect(screen.queryByRole("button", { name: "Try this in your savings forecast" })).toBeNull();
   });
 
-  it("offers the savings forecast from the smallest rise, £1 a month", () => {
+  it("offers the savings forecast from the smallest change either way, £1 a month", () => {
     renderTool({
       change: 500,
       payChange: { ...RISE, monthly: 1, parts: { ...RISE.parts, takeHome: 1 } },
+    });
+    expect(screen.getByRole("button", { name: "Try this in your savings forecast" })).toBeDefined();
+    cleanup();
+    renderTool({
+      change: -500,
+      payChange: { ...FALL, monthly: -1, parts: { ...FALL.parts, takeHome: -1 } },
     });
     expect(screen.getByRole("button", { name: "Try this in your savings forecast" })).toBeDefined();
   });

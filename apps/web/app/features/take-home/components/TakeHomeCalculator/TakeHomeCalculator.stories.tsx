@@ -24,7 +24,7 @@ const meta: Meta<typeof TakeHomeCalculator> = {
   tags: ["visual"],
   component: TakeHomeCalculator,
   parameters: { layout: "padded", ...savedProfile({}) },
-  args: { initialSalary: 62_000, onApplyIncrease: fn() },
+  args: { initialSalary: 62_000, onTryInSavings: fn() },
 };
 
 export default meta;
@@ -47,7 +47,7 @@ export const Default: Story = {
       throw new Error("Button missing");
     }
     await userEvent.click(button);
-    await expect(args.onApplyIncrease).toHaveBeenCalled();
+    await expect(args.onTryInSavings).toHaveBeenCalled();
   },
 };
 

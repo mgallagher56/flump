@@ -3,7 +3,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { DataList } from "./DataList";
 import type { DataListItem } from "./DataList";
-import { dataListRow } from "./DataList.styles";
+import { dataListLabel, dataListRow, dataListValue } from "./DataList.styles";
+
+const labelClass = (row: HTMLElement) => row.firstElementChild?.firstElementChild?.className;
+const valueClass = (row: HTMLElement) => row.lastElementChild?.className;
 
 const makeItems = (n: number): Array<DataListItem> =>
   Array.from({ length: n }, (_, i) => ({
@@ -24,6 +27,30 @@ describe("DataList", () => {
       expect(row.className).toBe(dataListRow());
     }
     expect(dataListRow({ interactive: true })).not.toBe(dataListRow());
+  });
+
+  it("marks only the total row: a stronger top line and a semibold label and figure", () => {
+    render(
+      <DataList
+        items={[
+          { id: "tax", label: "Income tax", value: -400 },
+          { id: "net", label: "Take-home pay", value: 2600, total: true },
+        ]}
+        label="What changes"
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    const plain = domAs(rows[0], HTMLElement);
+    const total = domAs(rows[1], HTMLElement);
+    expect(plain.className).toBe(dataListRow());
+    expect(total.className).toBe(dataListRow({ total: true }));
+    expect(total.className).not.toBe(plain.className);
+    expect(labelClass(total)).toBe(dataListLabel({ total: true }));
+    expect(labelClass(plain)).toBe(dataListLabel());
+    expect(labelClass(total)).not.toBe(labelClass(plain));
+    expect(valueClass(total)).toBe(dataListValue({ total: true }));
+    expect(valueClass(plain)).toBe(dataListValue());
+    expect(valueClass(total)).not.toBe(valueClass(plain));
   });
 
   it("shows every row without a button when at or under the cap", () => {

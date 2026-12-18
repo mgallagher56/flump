@@ -33,10 +33,10 @@ const TakeHomeContainer: FC = () => {
         initialSalary={effectiveSalary}
         // The saved row from the first render.
         profile={profile}
-        onApplyIncrease={(monthlyIncrease) =>
+        onTryInSavings={(monthlyChange) =>
           // Router state, not the URL: no money values in links or history entries.
           void navigate("/app/savings#forecast", {
-            state: { payRise: Math.round(monthlyIncrease) },
+            state: { payChange: Math.round(monthlyChange) },
           })
         }
       />

@@ -608,7 +608,6 @@ export const SimulatorTemplate: FC = () => {
         announcement={
           isModified ? `debt-free in ${formatDuration(plan.months)}, last payment ${paidOff}` : ""
         }
-        basis="Starting from your saved debts and payments."
         footer={
           <a className={plainLink} href="#details">
             Update your details

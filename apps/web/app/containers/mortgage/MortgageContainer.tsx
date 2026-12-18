@@ -1171,7 +1171,7 @@ const MortgageContainer: FC = () => {
         isModified={scenario.isModified}
         notice={<ProjectionNotice />}
         open={scenarioOpen}
-        intro="Fixed rate ending, or thinking about overpaying? See how a new rate or an overpayment would change your mortgage."
+        intro="See how a new rate or an overpayment would change your mortgage."
         showLabel="Show estimate: overpay or a new rate"
         summary={
           scenarioAnnouncement
