@@ -1,5 +1,5 @@
 import { etagFor } from "@flump/api-contract";
-import { MCP_NOTICE } from "@flump/finance-engine";
+import { MCP_NOTICE, PAY_BASES, PAY_FREQUENCIES } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
@@ -22,6 +22,12 @@ const result = z.object({
       birthYear: z.number().nullable(),
       employmentType: z.enum(EMPLOYMENT_TYPES).nullable(),
       annualSalaryGbp: z.number().nullable(),
+      /** How often pay arrives. */
+      payFrequency: z.enum(PAY_FREQUENCIES),
+      /** hourly: the salary is worked out from the hourly rate and usual hours (x 52 weeks). */
+      payBasis: z.enum(PAY_BASES),
+      hourlyRateGbp: z.number().nullable(),
+      usualHoursAWeek: z.number().nullable(),
       monthlyTakeHomeGbp: z.number().nullable(),
       secondIncomeMonthlyGbp: z.number().nullable(),
       hasRentalIncome: z.boolean(),
@@ -81,6 +87,10 @@ function profileOut(p: McpProfileDetails) {
     birthYear: p.birthYear,
     employmentType: oneOf(EMPLOYMENT_TYPES, p.employmentType),
     annualSalaryGbp: money(p.annualSalary),
+    payFrequency: oneOf(PAY_FREQUENCIES, p.payFrequency) ?? "monthly",
+    payBasis: oneOf(PAY_BASES, p.payBasis) ?? "salary",
+    hourlyRateGbp: money(p.hourlyRate),
+    usualHoursAWeek: p.usualHoursAWeek,
     monthlyTakeHomeGbp: money(p.monthlyTakeHome),
     secondIncomeMonthlyGbp: money(p.secondIncomeMonthly),
     hasRentalIncome: p.hasRentalIncome,

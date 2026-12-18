@@ -158,7 +158,7 @@ export const PAY_DETAILS = {
   hourlyPrompt: "Enter your rate and usual hours to work out your pay.",
   /** Mobile only: Save with hourly pay half filled in. */
   hourlyProblem: "Enter your hourly rate and your usual hours a week.",
-  hoursProblem: "Enter hours from 0 to 168.",
+  hoursProblem: "Enter usual hours a week between 0 and 168.",
   employmentType: "Employment type",
   /** Web's `ProfileTab` "How we work out your tax". */
   taxRegion: "Where do you pay tax?",
@@ -212,17 +212,19 @@ export const PER_PAY_DAY: Record<PayFrequency, string> = {
 export const salaryPerPayDay = (amount: number, frequency: PayFrequency) =>
   `${pounds(amount)} ${PER_PAY_DAY[frequency]} before tax`;
 
-/** Web's hint under the usual hours, from the engine's yearly and pay day figures. */
+/** Web's hint under the usual hours, one figure a sentence, from the engine's figures. */
 export const hourlyPayHint = (year: number, perPayDay: number, frequency: PayFrequency) =>
-  frequency === "monthly"
-    ? `${pounds(year)} a year before tax`
-    : `${pounds(year)} a year, ${pounds(perPayDay)} ${PER_PAY_DAY[frequency]}, before tax`;
+  `${pounds(year)} a year before tax, with these hours every week of the year, paid holiday included.${
+    frequency === "monthly" ? "" : ` That is ${pounds(perPayDay)} ${PER_PAY_DAY[frequency]}.`
+  }`;
 
-/** Web's `PayDayFigures` line under the hero, for pay every week, 2 weeks or 4 weeks. */
+/** Web's `PayDayFigures` line in the take-home details, for pay every week, 2 weeks or 4 weeks. */
 export const payDayLine = (figures: PayDayFigures) =>
-  `Each pay day: about ${pounds(figures.takeHome)} take-home ${PER_PAY_DAY[figures.frequency]}${
-    figures.payBeforeTax === null ? "" : `, from ${pounds(figures.payBeforeTax)} before tax`
-  }.`;
+  `Each pay day: about ${pounds(figures.takeHome)} take-home ${PER_PAY_DAY[figures.frequency]}.`;
+
+/** Web's `PAY_DAY_AVERAGE_NOTE`. */
+export const PAY_DAY_AVERAGE_NOTE =
+  "Some months have an extra pay day, so the monthly figures are for an average month.";
 
 /** Web's `EMPLOYMENT_TYPE_OPTIONS`. */
 export const EMPLOYMENT_TYPE_OPTIONS = [

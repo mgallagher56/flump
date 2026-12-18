@@ -88,37 +88,28 @@ export function salaryFromHourlyAnswers(answers: {
   return annualPayFromHourlyRate(answers.hourlyRate, answers.usualHoursAWeek);
 }
 
-/** What arrives on one pay day, for someone not paid monthly. Whole pounds, as the monthly figures. */
+/** What one pay day brings, for someone not paid monthly. Whole pounds, as the monthly figures. */
 export interface PayDayFigures {
   frequency: Exclude<PayFrequency, "monthly">;
   /** Pay days a year: 13, 26 or 52. */
   payDays: number;
   /** The estimated take-home pay on one pay day: the yearly take-home over the pay days. */
   takeHome: number;
-  /** Pay before tax on one pay day, or null when take-home was typed (no salary saved). */
-  payBeforeTax: number | null;
 }
 
 /**
- * Take-home and pay before tax on one pay day, for the Pay page on web and phone. Null when the
- * person is paid monthly (the page's monthly figures already are pay day figures) or there is no
- * take-home figure. The yearly take-home is split evenly: payroll works tax out pay day by pay day,
- * so a real payslip can differ by a few pounds.
+ * Take-home pay on one pay day, for the Pay page on web and phone. Null when the person is paid
+ * monthly (the page's monthly figures already are pay day figures) or there is no take-home
+ * figure. The yearly take-home is split evenly: payroll works tax out pay day by pay day, so a real
+ * payslip can differ by a few pounds.
  */
 export function selectPayDayFigures(
-  takeHome: Figure<Pick<TakeHome, "basis" | "annual">>,
+  takeHome: Figure<Pick<TakeHome, "annual">>,
   frequency: PayFrequency,
-  annualSalary: number | null,
 ): PayDayFigures | null {
   if (frequency === "monthly" || !isFigureKnown(takeHome)) {
     return null;
   }
   const payDays = PAY_DAYS_A_YEAR[frequency];
-  const salary = takeHome.value.basis === "worked-out" ? annualSalary : null;
-  return {
-    frequency,
-    payDays,
-    takeHome: Math.round(takeHome.value.annual / payDays),
-    payBeforeTax: salary !== null && salary > 0 ? Math.round(salary / payDays) : null,
-  };
+  return { frequency, payDays, takeHome: Math.round(takeHome.value.annual / payDays) };
 }

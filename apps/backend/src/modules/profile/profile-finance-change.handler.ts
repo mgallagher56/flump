@@ -6,6 +6,7 @@ import {
   UpdateProfileRequest,
 } from "@flump/api-contract";
 import type { ProfileFinanceField } from "@flump/api-contract";
+import { salaryFromHourlyAnswers } from "@flump/finance-engine";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { z } from "zod";
 import type {
@@ -234,6 +235,104 @@ function crossFieldRefusal(
   return null;
 }
 
+/** Pay as the profile write would leave it after an edit. */
+interface PayAfterEdit {
+  basis: "salary" | "hourly";
+  /** For hourly pay, the salary the rate and hours set; null when one is missing. */
+  hourlySalary: number | null;
+}
+
+const numberValue = (value: JsonValue): number | null => (typeof value === "number" ? value : null);
+
+/**
+ * How the profile write (`applyPayAnswers`) would set pay after this edit: the basis, and for
+ * hourly pay the salary the rate and hours set (null when one of them is missing). A different
+ * salary sent without a basis to someone on hourly pay turns them back to a salary.
+ */
+function payAfterEdit(
+  fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
+  prior: JsonObject,
+): PayAfterEdit {
+  const typedSalaryEndsHourly =
+    fields.payBasis === undefined &&
+    prior.payBasis === "hourly" &&
+    fields.annualSalary !== undefined &&
+    !sameValue(fields.annualSalary, prior.annualSalary);
+  const hourlyAfter =
+    fields.payBasis === undefined
+      ? prior.payBasis === "hourly" && !typedSalaryEndsHourly
+      : fields.payBasis === "hourly";
+  const basis = hourlyAfter ? "hourly" : "salary";
+  const hourlySalary =
+    basis === "hourly"
+      ? salaryFromHourlyAnswers({
+          payBasis: "hourly",
+          hourlyRate: numberValue(merged(fields, prior, "hourlyRate")),
+          usualHoursAWeek: numberValue(merged(fields, prior, "usualHoursAWeek")),
+        })
+      : null;
+  return { basis, hourlySalary };
+}
+
+const touchesPay = (fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>) =>
+  PAY_FIELDS.some((key) => fields[key] !== undefined);
+
+/**
+ * The profile write's pay rules, checked at staging so a bad edit is refused on its own field
+ * rather than failing at commit: hourly pay needs a rate and usual hours, and a salary sent with
+ * an explicit hourly basis must be the one they set.
+ */
+function payRefusal(
+  fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
+  prior: JsonObject,
+): FieldsRefusal | null {
+  if (!touchesPay(fields)) {
+    return null;
+  }
+  const { basis, hourlySalary } = payAfterEdit(fields, prior);
+  if (basis !== "hourly") {
+    return null;
+  }
+  if (hourlySalary === null) {
+    return {
+      field: merged(fields, prior, "hourlyRate") === null ? "hourlyRate" : "usualHoursAWeek",
+    };
+  }
+  if (fields.payBasis === "hourly" && fields.annualSalary !== undefined) {
+    return sameValue(fields.annualSalary, hourlySalary) ? null : { field: "annualSalary" };
+  }
+  return null;
+}
+
+/**
+ * The values the write changes besides those sent, for the review: for hourly pay the salary the
+ * rate and hours set (and the typed take-home it clears), and the basis a typed salary turns back.
+ */
+function payDerivedValues(
+  fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,
+  prior: JsonObject,
+): Partial<Record<ProfileFinanceField, JsonValue>> {
+  if (!touchesPay(fields)) {
+    return {};
+  }
+  const { basis, hourlySalary } = payAfterEdit(fields, prior);
+  const derived: Partial<Record<ProfileFinanceField, JsonValue>> = {};
+  if (fields.payBasis === undefined && basis !== (prior.payBasis ?? "salary")) {
+    derived.payBasis = basis;
+  }
+  if (
+    hourlySalary !== null &&
+    fields.annualSalary === undefined &&
+    !sameValue(hourlySalary, prior.annualSalary)
+  ) {
+    derived.annualSalary = hourlySalary;
+    if (fields.monthlyTakeHome === undefined) {
+      derived.monthlyTakeHome = null;
+    }
+  }
+  return derived;
+}
+
 export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   kind: "profile_finance",
   shortIdKind: null,
@@ -284,7 +383,7 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     if (typeof fields.birthYear === "number" && fields.birthYear > new Date().getUTCFullYear()) {
       return { field: "birthYear" };
     }
-    return crossFieldRefusal(fields, prior);
+    return payRefusal(fields, prior) ?? crossFieldRefusal(fields, prior);
   },
 
   async findDuplicate() {
@@ -360,15 +459,24 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   project(change: StagedChange, current: JsonObject | null) {
     const fields = change.fields ?? {};
     const before = current ?? change.prior ?? {};
-    const shown = new Set<ProfileFinanceField>([...editedKeys(fields), ...derivedKeys(fields)]);
+    const derivedPay = payDerivedValues(fields, before);
+    const shown = new Set<ProfileFinanceField>([
+      ...editedKeys(fields),
+      ...derivedKeys(fields),
+      ...PROFILE_FINANCE_FIELDS.filter((key) => key in derivedPay),
+    ]);
     const rows: Array<ReviewField> = [];
     for (const name of PROFILE_FINANCE_FIELDS) {
       if (!shown.has(name)) {
         continue;
       }
       // A take-home figure the salary clears is shown only when there is one to clear.
-      const after = name in fields ? fields[name] : null;
-      if (!(name in fields) && reviewValue(name, before[name]) === null) {
+      const after = name in fields ? fields[name] : (derivedPay[name] ?? null);
+      if (
+        !(name in fields) &&
+        (derivedPay[name] ?? null) === null &&
+        reviewValue(name, before[name]) === null
+      ) {
         continue;
       }
       rows.push({

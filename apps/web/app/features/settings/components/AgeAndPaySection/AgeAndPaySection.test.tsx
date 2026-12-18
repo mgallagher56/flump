@@ -365,7 +365,11 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
     );
     expect(onSave).toHaveBeenCalledTimes(1);
     // £12.50 x 30 hours x 52 = £19,500 a year; / 26 = £750 every 2 weeks.
-    expect(screen.getByText("£19,500 a year, £750 every 2 weeks, before tax")).toBeDefined();
+    expect(
+      screen.getByText(
+        "£19,500 a year before tax, with these hours every week of the year, paid holiday included. That is £750 every 2 weeks.",
+      ),
+    ).toBeDefined();
   });
 
   it("goes back to a yearly salary at once, keeping the salary", async () => {

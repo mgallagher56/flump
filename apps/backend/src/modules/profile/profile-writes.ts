@@ -52,13 +52,16 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   if (body.employmentType !== undefined) {
     profile.employmentType = body.employmentType ?? null;
   }
-  const salaryWorkedOut = applyPayAnswers(profile, body);
-  if (body.annualSalary !== undefined && !salaryWorkedOut) {
+  const salaryBefore = profile.annualSalary;
+  const hourly = applyPayAnswers(profile, body);
+  if (body.annualSalary !== undefined && !hourly) {
     profile.annualSalary = body.annualSalary ?? null;
   }
+  // Hourly pay that moved the salary counts as a saved salary; an unrelated save leaves it be.
+  const hourlySalaryMoved = hourly && profile.annualSalary !== salaryBefore;
   if (body.monthlyTakeHome !== undefined) {
     profile.monthlyTakeHome = body.monthlyTakeHome ?? null;
-  } else if (body.annualSalary !== undefined || salaryWorkedOut) {
+  } else if (body.annualSalary !== undefined || hourlySalaryMoved) {
     // A saved salary always wins (slice 6). Old salary-mode onboarding stored a computed
     // take-home, which would otherwise come back as "the take-home you entered" once the
     // salary is cleared. Onboarding's take-home mode sends both and keeps its typed figure.
@@ -172,7 +175,7 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
 /**
  * Applies how the person is paid, and for hourly pay works the yearly salary out from the rate and
  * the usual hours (finance-engine `salaryFromHourlyAnswers`), so every page keeps reading the one
- * salary figure. Returns whether it set the salary.
+ * salary figure. Returns whether pay is hourly (the salary is then the one it set).
  *
  * A typed salary that differs from the saved one, sent without a pay basis (an older app, or a
  * change set), means the person now gives a yearly salary: the basis turns back to "salary". The

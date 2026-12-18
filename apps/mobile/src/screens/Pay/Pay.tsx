@@ -40,6 +40,7 @@ import {
   PAY,
   PAY_DETAILS,
   PAY_PART_LABELS,
+  PAY_DAY_AVERAGE_NOTE,
   payDayLine,
   sharePercent,
   STRIP,
@@ -379,11 +380,7 @@ function Ready({
     body = (
       <WorkedOut
         page={page}
-        payDay={selectPayDayFigures(
-          page.takeHome,
-          payFrequencyOrMonthly(facts.payFrequency),
-          page.savedSalary > 0 ? page.savedSalary : null,
-        )}
+        payDay={selectPayDayFigures(page.takeHome, payFrequencyOrMonthly(facts.payFrequency))}
         state={state}
         taxYear={rates.ratesYear}
         onOpenPayCalculator={onOpenPayCalculator}
@@ -513,11 +510,6 @@ function WorkedOut({
         status={notSent}
         testID="pay-hero"
       />
-      {payDay ? (
-        <Text textStyle="body.md" color="secondary" tabular testID="pay-day-figures">
-          {payDayLine(payDay)}
-        </Text>
-      ) : null}
       <KpiStrip
         items={[
           {
@@ -542,6 +534,16 @@ function WorkedOut({
           }))}
           testID="pay-parts"
         />
+        {payDay ? (
+          <>
+            <Text textStyle="body.md" tabular testID="pay-day-figures">
+              {payDayLine(payDay)}
+            </Text>
+            <Text textStyle="body.sm" color="secondary" testID="pay-day-note">
+              {PAY_DAY_AVERAGE_NOTE}
+            </Text>
+          </>
+        ) : null}
         <DataList
           rows={[
             {

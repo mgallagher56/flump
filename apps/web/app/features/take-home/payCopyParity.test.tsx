@@ -36,6 +36,7 @@ interface MobilePay {
   PAY_BASIS_OPTIONS: Options;
   PER_PAY_DAY: Words;
   payDayLine(figures: PayDayFiguresValue): string;
+  PAY_DAY_AVERAGE_NOTE: string;
   salaryPerPayDay(amount: number, frequency: PayFrequency): string;
   hourlyPayHint(year: number, perPayDay: number, frequency: PayFrequency): string;
   TAX_REGION_OPTIONS: Options;
@@ -98,32 +99,31 @@ describe("the mobile pay details sheet asks how pay is set as web's Your age and
       "`${formatPounds(amountPerPayDay(salary, payFrequency))} ${perPayDay} before tax`",
     );
     expect(m.salaryPerPayDay(1000, "weekly")).toBe("£1,000 a week before tax");
-    expect(m.hourlyPayHint(19_500, 750, "fortnightly")).toBe(
-      "£19,500 a year, £750 every 2 weeks, before tax",
+    // Web's hint, with the same words around the figures.
+    expect(ageAndPay).toContain(
+      "a year before tax, with these hours every week of the year, paid holiday included.",
     );
-    expect(m.hourlyPayHint(19_500, 1625, "monthly")).toBe("£19,500 a year before tax");
+    expect(ageAndPay).toContain(
+      "` That is ${formatPounds(amountPerPayDay(hourlyYear, payFrequency))} ${perPayDay}.`",
+    );
+    expect(m.hourlyPayHint(19_500, 750, "fortnightly")).toBe(
+      "£19,500 a year before tax, with these hours every week of the year, paid holiday included. That is £750 every 2 weeks.",
+    );
+    expect(m.hourlyPayHint(19_500, 1625, "monthly")).toBe(
+      "£19,500 a year before tax, with these hours every week of the year, paid holiday included.",
+    );
   });
 
-  it("the pay day line under the hero", async () => {
+  it("the pay day line in the take-home details", async () => {
     const m = await load();
     const payDay = source("./components/PayDayFigures/PayDayFigures.tsx");
     expect(payDay).toContain(
-      "`Each pay day: about ${formatCurrency(figures.takeHome)} take-home ${per}${beforeTax}.`",
+      "`Each pay day: about ${formatCurrency(figures.takeHome)} take-home ${per}.`",
     );
-    expect(payDay).toContain("`, from ${formatCurrency(figures.payBeforeTax)} before tax`");
     expect(payDay).toContain("const per = PER_PAY_DAY[figures.frequency];");
-    const figures: PayDayFiguresValue = {
-      frequency: "fortnightly",
-      payDays: 26,
-      takeHome: 850,
-      payBeforeTax: 1040,
-    };
-    expect(m.payDayLine(figures)).toBe(
-      "Each pay day: about £850 take-home every 2 weeks, from £1,040 before tax.",
-    );
-    expect(m.payDayLine({ ...figures, payBeforeTax: null })).toBe(
-      "Each pay day: about £850 take-home every 2 weeks.",
-    );
+    expect(payDay).toContain(`"${m.PAY_DAY_AVERAGE_NOTE}"`);
+    const figures: PayDayFiguresValue = { frequency: "fortnightly", payDays: 26, takeHome: 850 };
+    expect(m.payDayLine(figures)).toBe("Each pay day: about £850 take-home every 2 weeks.");
   });
 });
 
