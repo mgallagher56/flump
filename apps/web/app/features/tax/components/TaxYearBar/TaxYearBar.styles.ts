@@ -5,8 +5,8 @@ export const bar = cva({
 });
 
 /**
- * Under `md` the select sits on the h1's row, so its "Tax year" label is for screen readers only
- * there (the select shows the year, such as 2026/27); from `md` it is shown.
+ * Under `md` the "Tax year" label is for screen readers only, to keep the header's controls on one
+ * short row (the select shows the year, such as 2026/27); from `md` it is shown.
  */
 export const label = cva({
   base: {

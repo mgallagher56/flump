@@ -28,6 +28,21 @@ describe("PageHeader Pattern", () => {
     expect(container.querySelector("header")?.hasAttribute("data-title-gap")).toBe(false);
   });
 
+  it("puts a title aside after the h1, outside it, and adds no row without one", () => {
+    const { container, rerender } = render(
+      <PageHeader title="Budget" titleAside={<button type="button">How this page works</button>} />,
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Budget" });
+    const help = screen.getByRole("button", { name: "How this page works" });
+    expect(heading.contains(help)).toBe(false);
+    const row = heading.parentElement;
+    expect(row?.contains(help)).toBe(true);
+    expect(row?.firstElementChild).toBe(heading);
+    rerender(<PageHeader title="Budget" />);
+    expect(container.querySelector("h1")?.parentElement?.tagName).toBe("DIV");
+    expect(container.querySelector("h1")?.parentElement?.children).toHaveLength(1);
+  });
+
   it("renders title, subtitle, and action slot", () => {
     render(
       <PageHeader

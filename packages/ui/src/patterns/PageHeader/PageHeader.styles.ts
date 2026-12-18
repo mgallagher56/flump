@@ -92,19 +92,43 @@ export const pageHeaderTitle = cva({
 
 /**
  * The h1 with a small control at its end, such as the page's help (18 Dec 2026): one line, so the
- * control takes no row of its own. Joins the header's flex line below md as the h1 alone does.
+ * control takes no row of its own. Joins the header's flex line below md as the h1 alone does. With
+ * orbs the row, not the h1, stops 112px short of the edge, so the control stays beside the title's
+ * last word and clear of the orbs.
  */
 export const pageHeaderTitleRow = cva({
   base: {
     display: "flex",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: "2",
     order: 1,
     flex: { base: "1 1 auto", md: "initial" },
     minWidth: 0,
     // The h1 keeps its own `order: 1` (for the header's wrapping line); inside this row it would
     // then follow the aside, so put it back first and the aside after the title.
-    "& > h1": { flex: "0 1 auto", order: 0 },
+    "& > h1": { flex: "0 1 auto", order: 0, paddingRight: "0" },
+  },
+  variants: {
+    withOrbs: {
+      true: { paddingRight: { base: "112px", md: "0" }, [LARGE_TEXT_PHONE]: { paddingRight: "0" } },
+      false: {},
+    },
+  },
+  defaultVariants: { withOrbs: false },
+});
+
+/**
+ * Holds the control one title line tall, in the title's type, so it lines up with the first line
+ * when the title wraps.
+ */
+export const pageHeaderTitleAside = cva({
+  base: {
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+    textStyle: "pageTitle",
+    height: "1lh",
+    [SHORT_VIEWPORT]: { textStyle: "heading.lg" },
   },
 });
 

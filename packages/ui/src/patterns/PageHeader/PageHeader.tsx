@@ -13,6 +13,7 @@ import {
   pageHeaderOrbs,
   pageHeaderText,
   pageHeaderTitle,
+  pageHeaderTitleAside,
   pageHeaderTitleRow,
 } from "./PageHeader.styles";
 
@@ -93,9 +94,9 @@ export const PageHeader: FC<PageHeaderProps> = ({
       {orbArea ? <OrbGroup area={orbArea} className={pageHeaderOrbs()} /> : null}
       <div className={pageHeaderText()}>
         {titleAside ? (
-          <div className={pageHeaderTitleRow()}>
+          <div className={pageHeaderTitleRow({ withOrbs })}>
             <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
-            {titleAside}
+            <span className={pageHeaderTitleAside()}>{titleAside}</span>
           </div>
         ) : (
           <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
