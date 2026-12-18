@@ -173,6 +173,27 @@ describe("Debt", () => {
       expect(props.onEditDebt).toHaveBeenCalledWith(h.idOf("Credit card"));
     });
 
+    it("a debt's row says its paid-off-by month, as web's row", async () => {
+      const h = renterHousehold();
+      const goals = [
+        {
+          id: "6f1d2c3b-0a4e-4b5f-8c6d-7e8f9a0b1c2d",
+          accountId: h.idOf("Credit card"),
+          label: null,
+          targetAmount: null,
+          targetDate: "2027-06-01",
+          createdAt: "2026-11-01T00:00:00.000Z",
+          updatedAt: "2026-11-01T00:00:00.000Z",
+        },
+      ];
+      await debt(fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })));
+      expect(
+        await screen.findByRole("link", {
+          name: "Credit card, Credit card, Rate not added, Paid off by June 2027, £1,800",
+        }),
+      ).toBeOnTheScreen();
+    });
+
     it("shows the prototype's sections in its order", async () => {
       await debt(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);

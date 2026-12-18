@@ -7,9 +7,19 @@ import {
   describeJointShareOfWhole,
   describeJointWholeHistory,
 } from "@flump/finance-engine/accounts";
+import {
+  canAccountTakePayoffGoal,
+  isPayoffGoal,
+  PAYOFF_GOAL_MORTGAGE_NOTE,
+  payoffGoalDebtFromAccount,
+  payoffGoalLines,
+  payoffGoalMonthOf,
+  payoffGoalTitle,
+  selectPayoffGoal,
+} from "@flump/finance-engine/debt";
 import { canAccountTakeNewGoal, goalTitle } from "@flump/finance-engine/savings";
 import * as Crypto from "expo-crypto";
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -20,6 +30,7 @@ import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { PayoffGoal } from "../../components/PayoffGoal/PayoffGoal";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate";
 import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { Screen } from "../../components/Screen/Screen";
@@ -43,6 +54,7 @@ import {
 } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { payoffPounds } from "../../copy/payoffGoal";
 import { legacyGoalLine, legacyProgressLine, legacyReachedLine } from "../../copy/savingsGoals";
 import { useAccountGoalWrites, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useAccountWrites } from "../../data/accountWrites";
@@ -425,8 +437,21 @@ function AccountGoals({
   const goals = useSavingsGoals({ offline, now });
   const writes = useAccountGoalWrites();
   const savings = canAccountTakeNewGoal(type);
-  const records =
+  const takesPayoff = canAccountTakePayoffGoal(type);
+  // The London month the paid-off-by month counts from, read once per screen.
+  const [payoffNow] = useState(now);
+  const onAccount =
     goals.status === "ready" ? goals.records.filter((goal) => goal.accountId === accountId) : [];
+  const payoff = takesPayoff ? (onAccount.find((goal) => isPayoffGoal(goal, type)) ?? null) : null;
+  const records = payoff ? onAccount.filter((goal) => goal.id !== payoff.id) : onAccount;
+  // A few hundred months' schedule at most, worked out once per render of this section.
+  const outcome = payoff
+    ? selectPayoffGoal({
+        debt: payoffGoalDebtFromAccount(detail.account),
+        targetDate: payoff.targetDate,
+        now: payoffNow,
+      })
+    : null;
   if (savings) {
     return (
       <SavingsGoals
@@ -459,7 +484,7 @@ function AccountGoals({
     first ? { value: first.value, month: first.month } : null,
     owed,
   );
-  return (
+  const legacyGoals = (
     <SavingsGoals
       status="ready"
       legacy
@@ -483,6 +508,30 @@ function AccountGoals({
       checkAmount={check}
       testID="account-goals"
     />
+  );
+  if (!takesPayoff) {
+    return legacyGoals;
+  }
+  // A card, loan or mortgage (owner, 18 Dec 2026): its paid-off-by month, as web's `PayoffGoal`,
+  // then any older goal saved there.
+  return (
+    <>
+      <PayoffGoal
+        status={goals.status}
+        goal={payoff}
+        title={payoff ? payoffGoalTitle(payoff.targetDate) : null}
+        lines={payoff && outcome ? payoffGoalLines(outcome, payoff.targetDate, payoffPounds) : []}
+        note={type === "Mortgage" && outcome?.status === "plan" ? PAYOFF_GOAL_MORTGAGE_NOTE : null}
+        today={payoffGoalMonthOf(payoffNow)}
+        accountId={accountId}
+        offline={offline}
+        writes={writes}
+        makeKey={Crypto.randomUUID}
+        onRetry={goals.status === "error" ? goals.retry : undefined}
+        testID="account-payoff-goal"
+      />
+      {legacyGoals}
+    </>
   );
 }
 

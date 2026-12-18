@@ -1,4 +1,9 @@
-import { compareAvalancheAndSnowball, debtScenarioOutcome } from "@flump/finance-engine/debt";
+import {
+  compareAvalancheAndSnowball,
+  debtScenarioOutcome,
+  isPayoffGoal,
+  payoffGoalTitle,
+} from "@flump/finance-engine/debt";
 import type { PayoffOrder } from "@flump/finance-engine/debt";
 import { useContext, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, View } from "react-native";
@@ -36,6 +41,7 @@ import {
   zoneSummaryModified,
   zoneSummarySaved,
 } from "../../copy/debt";
+import { useAccountGoalsQuery } from "../../data/accountGoals";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -235,6 +241,7 @@ function Ready({
   // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
+  const payoffMonths = usePayoffMonths(offline);
   // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
   // With no debts the empty state's own button is the way in, so there is none, as on web.
   usePageActions(
@@ -333,7 +340,10 @@ function Ready({
           debts={page.debts.map((debt) => ({
             id: debt.id,
             name: debt.name,
-            detail: debtRowDetail(debt),
+            // Web's row says the paid-off-by month too (owner, 18 Dec 2026); set on the account page.
+            detail: [debtRowDetail(debt), payoffMonths.get(debt.id) ?? null]
+              .filter(Boolean)
+              .join(" · "),
             // The engine's amount owed, already positive.
             balance: debt.balance ?? 0,
           }))}
@@ -451,4 +461,25 @@ function PayExtra({
       />
     </ScenarioZone>
   );
+}
+
+/**
+ * Each debt's paid-off-by month in words ("Paid off by June 2027"), by account id, as web's Cards
+ * and loans rows show it. A failed or offline read shows none: the rows read the same without it.
+ */
+function usePayoffMonths(offline: boolean): ReadonlyMap<string, string> {
+  const goals = useAccountGoalsQuery({ enabled: !offline });
+  const { accounts } = useCheckInQueries();
+  const rows = goals.data;
+  const list = accounts.data;
+  return useMemo(() => {
+    const types = new Map((list ?? []).map((account) => [account.id, account.type]));
+    const months = new Map<string, string>();
+    for (const goal of rows ?? []) {
+      if (isPayoffGoal(goal, types.get(goal.accountId))) {
+        months.set(goal.accountId, payoffGoalTitle(goal.targetDate));
+      }
+    }
+    return months;
+  }, [rows, list]);
 }

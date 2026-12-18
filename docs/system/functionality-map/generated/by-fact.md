@@ -11,6 +11,7 @@
 | `account-balance`                 | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `account-balance`                 | `mobile.mobile-account-detail.balance-history`                    | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-balance`                 | `mobile.mobile-account-detail.hero`                               | mobile/mobile-account-detail         | `/accounts/:id`                |
+| `account-balance`                 | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-balance`                 | `mobile.mobile-account-detail.quick-balance-update`               | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-balance`                 | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-balance`                 | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
@@ -114,7 +115,9 @@
 | `account-balance`                 | `web.self-assessment-source.calculated-figures`                   | web/self-assessment-source           | `/app/self-assessment/:source` |
 | `account-balance`                 | `web.self-assessment.calculated-figures`                          | web/self-assessment                  | `/app/self-assessment`         |
 | `account-balance`                 | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
+| `account-goal`                    | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-goal`                    | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
+| `account-goal`                    | `mobile.mobile-debt.list`                                         | mobile/mobile-debt                   | `/debt`                        |
 | `account-goal`                    | `mobile.mobile-savings.savings-goals`                             | mobile/mobile-savings                | `/savings`                     |
 | `account-goal`                    | `web.account-detail.goal-section`                                 | web/account-detail                   | `/app/accounts/:account`       |
 | `account-goal`                    | `web.account-detail.payoff-goal`                                  | web/account-detail                   | `/app/accounts/:account`       |
@@ -122,6 +125,7 @@
 | `account-goal`                    | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
 | `account-goal`                    | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `account-monthly-amount`          | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
+| `account-monthly-amount`          | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-monthly-amount`          | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-monthly-amount`          | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `account-monthly-amount`          | `mobile.mobile-budget.overview`                                   | mobile/mobile-budget                 | `/budget`                      |
@@ -206,6 +210,7 @@
 | `account-name`                    | `web.savings.savings-goals`                                       | web/savings                          | `/app/savings`                 |
 | `account-name`                    | `web.self-assessment.sources-panel`                               | web/self-assessment                  | `/app/self-assessment`         |
 | `account-rate`                    | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
+| `account-rate`                    | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-rate`                    | `mobile.mobile-account-detail.savings-goals`                      | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `account-rate`                    | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `account-rate`                    | `mobile.mobile-debt.hero-and-kpis`                                | mobile/mobile-debt                   | `/debt`                        |
@@ -384,6 +389,7 @@
 | `buy-to-let-rent`                 | `mobile.mobile-mortgage.btl-overview`                             | mobile/mobile-mortgage               | `/mortgage`                    |
 | `buy-to-let-rent`                 | `web.mortgage.btl-overview`                                       | web/mortgage                         | `/app/mortgage`                |
 | `card-limit-and-zero-percent-end` | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
+| `card-limit-and-zero-percent-end` | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `card-limit-and-zero-percent-end` | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `card-limit-and-zero-percent-end` | `mobile.mobile-debt.hero-and-kpis`                                | mobile/mobile-debt                   | `/debt`                        |
 | `card-limit-and-zero-percent-end` | `mobile.mobile-debt.list`                                         | mobile/mobile-debt                   | `/debt`                        |
@@ -915,6 +921,7 @@
 | `debt-free-date`                    | `web.debt.scenario-zone`                                          | web/debt                        | `/app/debt`                    |
 | `debt-page`                         | `web.debt.hero-and-kpis`                                          | web/debt                        | `/app/debt`                    |
 | `debt-page`                         | `web.debt.scenario-zone`                                          | web/debt                        | `/app/debt`                    |
+| `debt-payoff-goal`                  | `mobile.mobile-account-detail.payoff-goal`                        | mobile/mobile-account-detail    | `/accounts/:id`                |
 | `debt-payoff-goal`                  | `web.account-detail.payoff-goal`                                  | web/account-detail              | `/app/accounts/:account`       |
 | `debts-over-time`                   | `web.history.debts-over-time`                                     | web/history                     | `/app/accounts/history`        |
 | `estimated-tax`                     | `mobile.mobile-more-page.self-assessment-calculation-sheet`       | mobile/mobile-more-page         | `/page/:key`                   |
