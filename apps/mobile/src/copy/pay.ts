@@ -201,7 +201,7 @@ export const PAY_BASIS_OPTIONS = [
 ] as const;
 
 /** Web's `PER_PAY_DAY`: one pay day's figure, after the amount. */
-export const PER_PAY_DAY: Record<PayFrequency, string> = {
+const PER_PAY_DAY: Record<PayFrequency, string> = {
   monthly: "a month",
   "four-weekly": "every 4 weeks",
   fortnightly: "every 2 weeks",

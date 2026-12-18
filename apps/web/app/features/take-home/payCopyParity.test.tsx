@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { PayDayFigures as PayDayFiguresValue, PayFrequency } from "@flump/finance-engine";
+import { payFrequencyOrMonthly } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
 import { PAY_PART_LABELS } from "./components/TakeHomeBreakdown/TakeHomeBreakdown";
@@ -34,7 +35,6 @@ interface MobilePay {
   EMPLOYMENT_TYPE_OPTIONS: Options;
   PAY_FREQUENCY_OPTIONS: Options;
   PAY_BASIS_OPTIONS: Options;
-  PER_PAY_DAY: Words;
   payDayLine(figures: PayDayFiguresValue): string;
   PAY_DAY_AVERAGE_NOTE: string;
   salaryPerPayDay(amount: number, frequency: PayFrequency): string;
@@ -89,7 +89,12 @@ describe("the mobile pay details sheet asks how pay is set as web's Your age and
     expect(ageAndPay).toContain(`"${p.hourlyPrompt}"`);
     expectOptions(profileOptions, m.PAY_FREQUENCY_OPTIONS);
     expectOptions(profileOptions, m.PAY_BASIS_OPTIONS);
-    for (const [frequency, words] of Object.entries(m.PER_PAY_DAY)) {
+    // The phone's per-pay-day words, read through the one hint that says them.
+    for (const { value: frequency } of m.PAY_FREQUENCY_OPTIONS) {
+      const words = m
+        .salaryPerPayDay(1, payFrequencyOrMonthly(frequency))
+        .replace(/^£1 /, "")
+        .replace(/ before tax$/, "");
       expect(profileOptions).toContain(
         `${frequency.includes("-") ? `"${frequency}"` : frequency}: "${words}"`,
       );
