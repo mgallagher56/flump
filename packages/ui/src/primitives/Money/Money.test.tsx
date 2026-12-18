@@ -101,6 +101,11 @@ describe("Money", () => {
     expect(container.firstElementChild?.className).toContain("textStyle_numeric.kpi");
   });
 
+  it("size inherit sets no text style of its own, so a parent's style shows", () => {
+    const { container } = render(<Money size="inherit" value={5} />);
+    expect(container.firstElementChild?.className).not.toContain("textStyle_numeric");
+  });
+
   it("applies tabular-nums via the recipe class", () => {
     const { container } = render(<Money size="kpi" value={5} />);
     expect(container.firstElementChild?.className).toContain("fv-num_tabular-nums");

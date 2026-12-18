@@ -26,6 +26,10 @@ const Gallery = () => (
     <Money size="kpi" value={1_234_567} />
     <span className={caption}>lg</span>
     <Money size="lg" value={42_850} />
+    <span className={caption}>inherit (takes the surrounding text style)</span>
+    <span className={css({ textStyle: "numeric.result" })}>
+      <Money size="inherit" value={12_698} />
+    </span>
     <span className={caption}>md with pence</span>
     <Money fractionDigits={2} size="md" value={1234.5} />
     <span className={caption}>sm negative</span>
