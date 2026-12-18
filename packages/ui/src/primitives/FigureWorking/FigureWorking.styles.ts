@@ -73,12 +73,16 @@ export const figureWorkingBodyRecipe = cva({
   },
 });
 
-/** One line per amount: sign, what it is, amount, with the amounts lined up on the right. */
+/**
+ * One line per amount: sign, what it is, amount, with the amounts lined up on the right. Each
+ * line sizes its own columns. They are not shared (subgrid) because the answer's amount can be a
+ * phrase ("About 1 year 1 month"): in a shared column it set the width for every line and
+ * squeezed the labels above it into wrapping while the popover had room to spare.
+ */
 export const figureWorkingRowsRecipe = cva({
   base: {
-    display: "grid",
-    gridTemplateColumns: "1.25em minmax(0, 1fr) auto",
-    columnGap: "2",
+    display: "flex",
+    flexDirection: "column",
     rowGap: "1.5",
     margin: "0",
     padding: "0",
@@ -91,14 +95,9 @@ export const figureWorkingRowsRecipe = cva({
 export const figureWorkingRowRecipe = cva({
   base: {
     display: "grid",
-    gridColumn: "1 / -1",
-    gridTemplateColumns: "subgrid",
+    gridTemplateColumns: "1.25em minmax(0, 1fr) auto",
+    columnGap: "2",
     alignItems: "baseline",
-    // Without subgrid each line takes the list's own three columns, so it still reads in a line.
-    "@supports not (grid-template-columns: subgrid)": {
-      gridTemplateColumns: "1.25em minmax(0, 1fr) auto",
-      columnGap: "2",
-    },
   },
   variants: {
     result: {
