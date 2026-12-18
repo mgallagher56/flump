@@ -55,8 +55,8 @@ export interface LoanFromPaymentToolProps {
  * A fixed range. The top must never follow the value: a top of twice the value kept the thumb at
  * halfway however far it was dragged, while the value (and the loan estimate) grew without limit.
  */
-export const PAYMENT_SLIDER_MAX = 10_000;
-export const PAYMENT_SLIDER_BANDS = [
+const PAYMENT_SLIDER_MAX = 10_000;
+const PAYMENT_SLIDER_BANDS = [
   { upTo: 2000, step: 25 },
   { upTo: PAYMENT_SLIDER_MAX, step: 100 },
 ] as const;
