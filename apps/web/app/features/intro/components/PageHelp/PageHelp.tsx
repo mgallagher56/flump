@@ -34,7 +34,7 @@ export const PageHelp: FC<PageHelpProps> = ({ page }) => {
   return (
     <>
       {/* Quiet and small (Marc, 18 Dec 2026): most people open it once or twice. The name stays
-          for assistive tech and as the pointer's tooltip. */}
+          for assistive tech, and is the tooltip once the Tooltip primitive renders one. */}
       <IconButton
         aria-haspopup="dialog"
         data-testid="page-help-button"
@@ -42,7 +42,7 @@ export const PageHelp: FC<PageHelpProps> = ({ page }) => {
         label={PAGE_HELP_BUTTON}
         onClick={() => setOpen(true)}
         size="sm"
-        title={PAGE_HELP_BUTTON}
+        tooltip={PAGE_HELP_BUTTON}
         variant="ghost"
       >
         <Icon icon={Info} size="sm" />

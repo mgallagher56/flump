@@ -7,10 +7,9 @@ describe("<PageHelp />", () => {
   it("opens the page's help from the button, and Close closes it", () => {
     render(<PageHelp page="budget" />);
     expect(screen.queryByRole("dialog")).toBeNull();
-    // A small icon button: its name is for assistive tech and the pointer's tooltip.
+    // A small icon button: its name is for assistive tech.
     const button = screen.getByRole("button", { name: "How this page works" });
     expect(button.textContent?.trim()).toBe("");
-    expect(button.getAttribute("title")).toBe("How this page works");
     fireEvent.click(button);
     const dialog = screen.getByRole("dialog", { name: "How Budget works" });
     expect(dialog.textContent).toContain("Ballpark figures are fine to start");
