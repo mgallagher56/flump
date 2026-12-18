@@ -173,4 +173,26 @@ describe("LoanFromPaymentTool", () => {
     expect(screen.getByLabelText("Deposit")).not.toBeNull();
     expect(screen.getByLabelText("Other buying costs")).not.toBeNull();
   });
+
+  it("keeps the monthly payment slider's top fixed whatever the payment is", () => {
+    const tops = [1000, 4000, 9000].map((monthlyPaymentGbp) => {
+      const { unmount } = render(
+        <LoanFromPaymentTool
+          annualRatePct={4.5}
+          buyingCostsGbp={null}
+          depositGbp={null}
+          monthlyPaymentGbp={monthlyPaymentGbp}
+          referenceDate={new Date("2026-11-21T00:00:00Z")}
+          termYears={25}
+          {...noop}
+        />,
+      );
+      const slider = screen.getByRole("slider", { name: "Monthly payment" });
+      const top = slider.getAttribute("aria-valuemax");
+      expect(slider.getAttribute("aria-valuenow")).toBe(String(monthlyPaymentGbp));
+      unmount();
+      return top;
+    });
+    expect(tops).toEqual(["10000", "10000", "10000"]);
+  });
 });

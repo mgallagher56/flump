@@ -51,6 +51,16 @@ export interface LoanFromPaymentToolProps {
   referenceDate?: Date;
 }
 
+/**
+ * A fixed range. The top must never follow the value: a top of twice the value kept the thumb at
+ * halfway however far it was dragged, while the value (and the loan estimate) grew without limit.
+ */
+export const PAYMENT_SLIDER_MAX = 10_000;
+export const PAYMENT_SLIDER_BANDS = [
+  { upTo: 2000, step: 25 },
+  { upTo: PAYMENT_SLIDER_MAX, step: 100 },
+] as const;
+
 const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
 const PROMPTS: Record<LoanFromPaymentPrompt, string> = {
@@ -113,8 +123,6 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
         ? "No default rate above 90% loan to value. Enter an interest rate."
         : "Assumption: one rate for the whole term.";
 
-  const paymentSliderMax = Math.max(5000, Math.ceil((monthlyPaymentGbp ?? 1500) / 500) * 1000);
-
   const figureText = view.figure ? estimateSpanText(view.figure, wholePoundsText) : null;
 
   const row = view.depositRow;
@@ -135,9 +143,9 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
       <SliderField
         format="currency"
         label="Monthly payment"
-        max={paymentSliderMax}
+        bands={PAYMENT_SLIDER_BANDS}
+        max={PAYMENT_SLIDER_MAX}
         min={0}
-        step={25}
         value={monthlyPaymentGbp}
         onChange={(v) => onMonthlyPaymentChange(v)}
         onClear={() => onMonthlyPaymentChange(null)}
