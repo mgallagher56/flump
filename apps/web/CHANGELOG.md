@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.68.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.67.0...flump/web-v1.68.0) (2026-12-18)
+
+
+### Features ✨
+
+* move Flump's public addresses and mailboxes to flump.io ([716593b](https://github.com/mgallagher56/flump/commit/716593b39e069c1132dee17522c42944b0bbbd5a))
+* pre-launch password gate for the marketing site and web app ([9cf7490](https://github.com/mgallagher56/flump/commit/9cf74905fc552907235602506b14e0c6c5bc7abf))
+
+
+### Bug Fixes 🪲
+
+* compare the preview password without hashing it ([067e5c5](https://github.com/mgallagher56/flump/commit/067e5c5ba6749eac0fe82975b99977a90d5bed6c))
+
+
+### Miscellaneous 🙃
+
+* keep the preview gate code inside the lint ratchet ([fad3195](https://github.com/mgallagher56/flump/commit/fad31953403cd099f837d6cf2846590bd7d11590))
+
 ## [1.67.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.66.0...flump/web-v1.67.0) (2026-12-17)
 
 
