@@ -163,6 +163,14 @@ const AccountDetailContainer: FC = () => {
     goalOutcome.begin();
     void goalFetcher.submit(definedFields(fields), { method: "POST" });
   };
+  // The paid-off-by month saves on its own fetcher, so its saved line and errors never show in
+  // the older goals' section below it, nor theirs in it.
+  const payoffFetcher = useFetcher();
+  const payoffSave = useFetcherOutcome(payoffFetcher);
+  const submitPayoff = (fields: Record<string, string | undefined>) => {
+    payoffSave.begin();
+    void payoffFetcher.submit(definedFields(fields), { method: "POST" });
+  };
   const roundPounds = (value: number) => formatCurrency(Math.round(value));
   // This account's goals against the savings total; the loader lists the user's accounts for a
   // savings account, and without the list (a failed read) only this account counts.
@@ -353,18 +361,18 @@ const AccountDetailContainer: FC = () => {
         <>
           {takesPayoffGoal ? (
             <PayoffGoal
-              error={goalOutcome.error}
+              error={payoffSave.error}
               goal={payoffGoal}
               note={account.type === "Mortgage" ? PAYOFF_GOAL_MORTGAGE_NOTE : null}
               onChange={(goal, targetDate) =>
-                submitGoal(
+                submitPayoff(
                   goalChangeFields(goal, { label: goal.label, targetAmount: null, targetDate }),
                 )
               }
-              onOpen={goalOutcome.dismiss}
-              onRemove={(goal) => submitGoal({ intent: "delete-goal", goalId: goal.id })}
+              onOpen={payoffSave.dismiss}
+              onRemove={(goal) => submitPayoff({ intent: "delete-goal", goalId: goal.id })}
               onSet={(targetDate) =>
-                submitGoal(
+                submitPayoff(
                   goalCreateFields({
                     accountId: String(account.id ?? ""),
                     label: null,
@@ -375,7 +383,7 @@ const AccountDetailContainer: FC = () => {
               }
               outcome={payoffOutcome}
               pounds={roundPounds}
-              status={goalOutcome.status}
+              status={payoffSave.status}
               today={goalToday}
             />
           ) : null}

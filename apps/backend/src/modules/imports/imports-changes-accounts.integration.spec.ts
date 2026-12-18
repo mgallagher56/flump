@@ -1371,6 +1371,47 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ]);
       });
 
+      it("holds a debt to one paid-off-by month in the set, and a debt made in the set to months", async () => {
+        const now = new Date();
+        const loan = await insertAccount(OWNER_ID, { type: "Loan", balance: -1000 });
+        const saver = await insertAccount(OWNER_ID, { name: "Becomes a card" });
+        const staged = await stage(
+          "payoff-in-set",
+          [
+            {
+              ref: "p1",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: loan.id, targetDate: "2028-01-01" },
+            },
+            {
+              ref: "p2",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: loan.id, targetDate: "2029-01-01" },
+            },
+            edit("t", saver, { type: "Credit Card" }),
+            {
+              ref: "a",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: saver.id, targetAmount: 5 },
+            },
+            {
+              ref: "m",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: saver.id, targetDate: "2028-06-01" },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "p2", code: "locked" },
+          { ref: "a", code: "retyped_in_set", field: "accountId" },
+        ]);
+      });
+
       it("refuses a balance on an account the set deletes, whatever the id's case", async () => {
         const now = new Date();
         const saver = await insertAccount(OWNER_ID);

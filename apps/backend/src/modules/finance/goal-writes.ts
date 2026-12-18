@@ -61,6 +61,26 @@ export function newGoalFields(input: AccountGoalRequest) {
 
 const goalNotFound = () => new NotFoundException("Goal not found");
 
+/** Whether these fields make a paid-off-by goal's shape: a month and no amount. */
+const isPayoffShape = (fields: { targetAmount: number | null; targetDate: string | null }) =>
+  fields.targetAmount === null && fields.targetDate !== null;
+
+/** The paid-off-by goals on one of the user's accounts, leaving out `exceptId`. */
+function countPayoffGoals(em: EntityManager, userId: string, accountId: string, exceptId?: string) {
+  const query = em
+    .getRepository(AccountGoal)
+    .createQueryBuilder("g")
+    .where("g.account_id = :accountId AND g.user_id = :userId", { accountId, userId })
+    .andWhere("g.target_amount IS NULL AND g.target_date IS NOT NULL");
+  return (exceptId ? query.andWhere("g.id <> :exceptId", { exceptId }) : query).getCount();
+}
+
+const payoffExists = () =>
+  new ConflictException({
+    code: "goal_payoff_exists",
+    message: "This account already has a paid-off-by month. Change that one instead.",
+  });
+
 /**
  * A paid-off-by goal (owner, 18 Dec 2026) is a month and no amount: clearing the whole balance is
  * the amount. Refused with 400 `goal_payoff_fields` otherwise.
@@ -119,16 +139,8 @@ export async function createGoalIn(
   if (payoff) {
     assertPayoffFields(fields);
     // One paid-off-by month per debt. A goal saved on it earlier with an amount is another kind.
-    const dated = await goalRepo
-      .createQueryBuilder("g")
-      .where("g.account_id = :accountId AND g.user_id = :userId", { accountId, userId })
-      .andWhere("g.target_amount IS NULL AND g.target_date IS NOT NULL")
-      .getCount();
-    if (dated > 0) {
-      throw new ConflictException({
-        code: "goal_payoff_exists",
-        message: "This account already has a paid-off-by month. Change that one instead.",
-      });
+    if ((await countPayoffGoals(em, userId, accountId)) > 0) {
+      throw payoffExists();
     }
   }
 
@@ -189,15 +201,20 @@ export async function updateGoalIn(
   if (!hasAnyField(next)) {
     throw emptyGoal();
   }
-  // A paid-off-by goal stays one: a month and no amount. An older goal on a debt with an amount
-  // keeps the rules it was saved under.
-  if (existing.targetAmount === null && existing.targetDate !== null) {
+  // On a debt, a paid-off-by goal stays one (a month and no amount), and an older goal with an
+  // amount keeps the rules it was saved under unless it becomes the debt's one paid-off-by goal.
+  const wasPayoff = isPayoffShape(existing);
+  if (wasPayoff || isPayoffShape(next)) {
     const account = await em.getRepository(Account).findOne({
       where: { id: existing.accountId, userId },
       select: { id: true, type: true },
     });
     if (account && canAccountTakePayoffGoal(account.type)) {
-      assertPayoffFields(next);
+      if (wasPayoff) {
+        assertPayoffFields(next);
+      } else if ((await countPayoffGoals(em, userId, existing.accountId, existing.id)) > 0) {
+        throw payoffExists();
+      }
     }
   }
 
@@ -290,10 +307,18 @@ export async function restoreGoalIn(
   await lockUserGoals(em, userId);
   const account = await em.getRepository(Account).findOne({
     where: { id: restore.accountId, userId },
-    select: { id: true },
+    select: { id: true, type: true },
     lock: { mode: "pessimistic_write" },
   });
   if (!account) {
+    return "kept";
+  }
+  // A debt holds one paid-off-by month: one set since keeps its place.
+  if (
+    isPayoffShape(restore) &&
+    canAccountTakePayoffGoal(account.type) &&
+    (await countPayoffGoals(em, userId, restore.accountId)) > 0
+  ) {
     return "kept";
   }
   // The caps of the form hold for a goal put back too: one added since may have taken the place.

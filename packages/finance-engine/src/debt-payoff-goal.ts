@@ -116,6 +116,8 @@ export type PayoffGoalOutcome =
   | { status: "no-date" }
   /** The goal's month is this month or earlier: no payment months are left to work it out. */
   | { status: "date-passed" }
+  /** The goal's month is more than `PAYOFF_GOAL_MAX_MONTHS` away: not worked out. */
+  | { status: "too-far" }
   /** No rate saved: working it out at 0% would understate the payment. */
   | { status: "no-apr" }
   | {
@@ -139,7 +141,10 @@ export type PayoffGoalOutcome =
       revertAssumed: boolean;
     };
 
-/** The UK (Europe/London) month of `now`. */
+/**
+ * The UK (Europe/London) month of `now`. The same as savings-goals.ts `goalMonthOf`, kept here so
+ * the Debt entry does not bundle the savings goal module (Metro keeps every export it imports).
+ */
 export function payoffGoalMonthOf(now: Date): PayoffGoalMonth {
   const [year, month] = getUkCalendarDateNumbers(now);
   return { year, month };
@@ -214,12 +219,12 @@ export function selectPayoffGoal(input: {
   if (!(debt.balance > 0.005)) {
     return { status: "paid-off" };
   }
-  const months = Math.min(
-    PAYOFF_GOAL_MAX_MONTHS,
-    monthIndex(target) - monthIndex(payoffGoalMonthOf(now)),
-  );
+  const months = monthIndex(target) - monthIndex(payoffGoalMonthOf(now));
   if (months < 1) {
     return { status: "date-passed" };
+  }
+  if (months > PAYOFF_GOAL_MAX_MONTHS) {
+    return { status: "too-far" };
   }
   if (debt.apr === null) {
     return { status: "no-apr" };
@@ -243,6 +248,7 @@ export function selectPayoffGoal(input: {
   }
   const needed = runPayments(debt, apr, high, now, months);
 
+  // A saved payment under £5 runs at the schedule's £5 floor, as on the Debt page.
   const monthlyNow = debt.monthlyPayment;
   let nowClearsBy: PayoffGoalMonth | null = null;
   if (monthlyNow !== null) {
@@ -256,7 +262,8 @@ export function selectPayoffGoal(input: {
     monthlyNeeded: high,
     interest: needed.interest,
     monthlyNow,
-    extraNeeded: monthlyNow === null ? null : Math.max(0, Math.ceil(high - monthlyNow)),
+    // Against the saved payment to the pound, as the words show it.
+    extraNeeded: monthlyNow === null ? null : Math.max(0, high - Math.round(monthlyNow)),
     nowClearsBy,
     revertAssumed: needed.revertAssumed,
   };
@@ -318,13 +325,19 @@ export function payoffGoalLines(
       return ["Set a month to see what it takes."];
     case "date-passed":
       return [`${when} has passed. Pick a later month to see what it takes.`];
+    case "too-far":
+      return [
+        `This works out months up to ${PAYOFF_GOAL_MAX_MONTHS / 12} years ahead. Pick an earlier month to see what it takes.`,
+      ];
     case "no-apr":
       return ["Add the interest rate to see the monthly payment it takes."];
     case "plan": {
+      const interest = Math.round(outcome.interest);
+      const span = `${outcome.months} ${outcome.months === 1 ? "month" : "months"}`;
       const lines = [
-        `To clear it by ${when}: about ${pounds(outcome.monthlyNeeded)} a month for ${outcome.months} ${
-          outcome.months === 1 ? "month" : "months"
-        }, with about ${pounds(Math.round(outcome.interest))} in interest.`,
+        interest > 0
+          ? `To clear it by ${when}: about ${pounds(outcome.monthlyNeeded)} a month for ${span}, with about ${pounds(interest)} in interest.`
+          : `To clear it by ${when}: about ${pounds(outcome.monthlyNeeded)} a month for ${span}.`,
       ];
       if (outcome.monthlyNow !== null) {
         if (outcome.extraNeeded !== null && outcome.extraNeeded > 0) {
