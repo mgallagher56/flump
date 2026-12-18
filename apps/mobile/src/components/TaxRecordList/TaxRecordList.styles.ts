@@ -14,7 +14,7 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["density.rowPadY"],
     },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
-    pressed: { backgroundColor: theme.colors["surface.subtle"] },
+    pressed: { backgroundColor: theme.colors["surface.hover"] },
     // The name and category wrap at large text rather than clip.
     label: { flex: 1, gap: theme.spacing["1"] },
     amount: { alignItems: "flex-end" },

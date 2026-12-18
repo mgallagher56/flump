@@ -23,7 +23,7 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing["3"],
     },
-    pressed: { backgroundColor: theme.colors["surface.subtle"] },
+    pressed: { backgroundColor: theme.colors["surface.hover"] },
     // The row whose pane is shown, as the sidebar's current place.
     selected: { backgroundColor: theme.colors["primary.subtle"] },
     // Pressed while selected: still the selected fill, dimmed, so the press is felt.

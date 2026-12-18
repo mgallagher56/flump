@@ -22,7 +22,7 @@ export const rowLink = cva({
     color: "inherit",
     textDecoration: "none",
     borderRadius: "md",
-    _hover: { backgroundColor: "surface.subtle" },
+    _hover: { backgroundColor: "surface.hover" },
     _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
   },
 });

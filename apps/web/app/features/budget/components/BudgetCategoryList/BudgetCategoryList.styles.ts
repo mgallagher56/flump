@@ -37,7 +37,7 @@ export const categoryList = sva({
       borderRadius: "md",
       color: "text.primary",
       textDecoration: "none",
-      _hover: { backgroundColor: "surface.subtle" },
+      _hover: { backgroundColor: "surface.hover" },
       _focusVisible: {
         outline: "2px solid",
         outlineColor: "border.focusRing",
