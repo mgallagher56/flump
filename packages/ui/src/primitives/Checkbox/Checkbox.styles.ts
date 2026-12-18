@@ -86,7 +86,9 @@ export const checkboxRecipe = sva({
       textStyle: "body.sm",
       color: "text.secondary",
       margin: 0,
-      pl: "touch",
+      // `touch` is a sizes token, not a spacing one: a bare "touch" here resolved to no value and
+      // left the hint at the row's left edge, under the box. The reference keeps it under the label.
+      pl: "{sizes.touch}",
       mt: "-1.5",
       pb: "2",
     },

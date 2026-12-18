@@ -1,7 +1,9 @@
+import { sizes } from "@flump/tokens";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Checkbox } from "./Checkbox";
+import { checkboxRecipe } from "./Checkbox.styles";
 
 describe("Checkbox", () => {
   it("is a real checkbox named by its label", () => {
@@ -84,5 +86,22 @@ describe("Checkbox defaults and ids", () => {
     const ref = createRef<HTMLInputElement>();
     render(<Checkbox label="Ref" ref={ref} />);
     expect(ref.current).toBe(screen.getByRole("checkbox"));
+  });
+});
+
+describe("Checkbox hint alignment", () => {
+  const slots = checkboxRecipe.raw();
+
+  it("starts the label text one touch column in: the box and its side margins make 44px", () => {
+    // Box 22px with 11px either side: 11 + 22 + 11 = 44px, the sizes.touch value.
+    expect(slots.box.width).toBe("22px");
+    expect(slots.box.mx).toBe("11px");
+    expect(sizes.touch.value).toBe("44px");
+  });
+
+  it("indents the hint by the touch size token, so it sits under the label, not the box", () => {
+    // `touch` is only on the sizes scale. A bare "touch" on padding resolved to no value (0px in
+    // the browser), which put the hint under the box at the row's left edge.
+    expect(slots.hint.pl).toBe("{sizes.touch}");
   });
 });
