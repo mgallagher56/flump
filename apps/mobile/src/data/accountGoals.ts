@@ -183,10 +183,16 @@ export function useAccountGoalWrites(): AccountGoalWrites {
         await setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
         return { status: "saved" } as const;
       } catch (error) {
+        const result = failure(error);
+        if (result.status === "exists") {
+          // Another device set the debt's month first: read it before the screen says it shows.
+          await reread();
+          return result;
+        }
         // A POST that lost its answer may still have landed: read the list again so it shows if
         // it did. Not awaited, so the sheet says the add failed at once.
         void reread();
-        return failure(error);
+        return result;
       }
     },
     [api, setRows, reread],
