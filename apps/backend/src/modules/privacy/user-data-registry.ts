@@ -21,6 +21,7 @@ import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
+import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -523,6 +524,26 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         linkKind: "budget-entry-link-kind",
         linkAccountId: "budget-entry-link-account",
       },
+      notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+    },
+  }),
+  table({
+    entity: PayHoursEntry,
+    key: "payHours",
+    deleteOnErasure: true,
+    export: {
+      shape: "rows",
+      columns: ["id", "periodStart", "periodEnd", "hours", "createdAt", "updatedAt"],
+      excluded: { userId: USER_ID_IN_ENVELOPE },
+      orderBy: ["id"],
+      batchSize: 500,
+    },
+    reset: {
+      kind: "financial-clear",
+      reason: "hours worked set hourly pay, which is financial data",
+    },
+    valueMap: {
+      facts: { periodStart: "hours-log", periodEnd: "hours-log", hours: "hours-log" },
       notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
     },
   }),
@@ -1124,6 +1145,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "payBasis",
         "hourlyRate",
         "usualHoursAWeek",
+        "loggedHoursAWeek",
         "monthlyTakeHome",
         "hasSecondIncome",
         "secondIncomeMonthly",
@@ -1184,6 +1206,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         payBasis: "hourly-pay",
         hourlyRate: "hourly-pay",
         usualHoursAWeek: "hourly-pay",
+        loggedHoursAWeek: "hours-log",
         monthlyTakeHome: "typed-take-home",
         hasSecondIncome: "second-and-rental-income",
         secondIncomeMonthly: "second-and-rental-income",

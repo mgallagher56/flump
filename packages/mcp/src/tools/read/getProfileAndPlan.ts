@@ -24,10 +24,14 @@ const result = z.object({
       annualSalaryGbp: z.number().nullable(),
       /** How often pay arrives. */
       payFrequency: z.enum(PAY_FREQUENCIES),
-      /** hourly: the salary is worked out from the hourly rate and usual hours (x 52 weeks). */
+      /**
+       * hourly: the salary is worked out from the hourly rate and the hours (x 52 weeks): the
+       * hours log average when there is one, otherwise the usual hours.
+       */
       payBasis: z.enum(PAY_BASES),
       hourlyRateGbp: z.number().nullable(),
       usualHoursAWeek: z.number().nullable(),
+      loggedHoursAWeek: z.number().nullable(),
       monthlyTakeHomeGbp: z.number().nullable(),
       secondIncomeMonthlyGbp: z.number().nullable(),
       hasRentalIncome: z.boolean(),
@@ -91,6 +95,7 @@ function profileOut(p: McpProfileDetails) {
     payBasis: oneOf(PAY_BASES, p.payBasis) ?? "salary",
     hourlyRateGbp: money(p.hourlyRate),
     usualHoursAWeek: p.usualHoursAWeek,
+    loggedHoursAWeek: p.loggedHoursAWeek ?? null,
     monthlyTakeHomeGbp: money(p.monthlyTakeHome),
     secondIncomeMonthlyGbp: money(p.secondIncomeMonthly),
     hasRentalIncome: p.hasRentalIncome,

@@ -212,8 +212,16 @@ export const salaryPerPayDay = (amount: number, frequency: PayFrequency) =>
   `${pounds(amount)} ${PER_PAY_DAY[frequency]} before tax`;
 
 /** Web's hint under the usual hours, one figure a sentence, from the engine's figures. */
-export const hourlyPayHint = (year: number, perPayDay: number, frequency: PayFrequency) =>
-  `${pounds(year)} a year before tax, with these hours every week of the year, paid holiday included.${
+/** Which hours the yearly hint counts: the usual hours, or the hours log average. */
+const HOURS_WORDS = { usual: "these hours", logged: "the average hours you logged" } as const;
+
+export const hourlyPayHint = (
+  year: number,
+  perPayDay: number,
+  frequency: PayFrequency,
+  fromLog = false,
+) =>
+  `${pounds(year)} a year before tax, with ${fromLog ? HOURS_WORDS.logged : HOURS_WORDS.usual} every week of the year, paid holiday included.${
     frequency === "monthly" ? "" : ` That is ${pounds(perPayDay)} ${PER_PAY_DAY[frequency]}.`
   }`;
 
@@ -258,3 +266,55 @@ export const formatPlans = (plans: ReadonlyArray<string>) =>
   plans
     .map((plan) => (plan === "POSTGRAD" ? "Postgraduate loan" : plan.replace("PLAN_", "Plan ")))
     .join(" and ");
+
+const hoursText = (hours: number) =>
+  `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(hours)} ${hours === 1 ? "hour" : "hours"}`;
+
+/** Web's `HoursLog` on the Pay page: the hours log for people paid by the hour. */
+export const HOURS_LOG = {
+  title: "Hours you worked",
+  description:
+    "Log the hours you work each week or month. Your pay uses the average of the last 13 weeks you logged.",
+  kindLabel: "Log hours for",
+  firstDay: "First day",
+  month: "Month",
+  hoursWorked: "Hours worked",
+  add: "Log hours",
+  show: "Show logged hours",
+  remove: "Remove",
+  dayProblem: "Enter the first day of the week.",
+  weekNotEnded: "Pick a week that has ended. Log hours once the week is over.",
+  hoursProblem: "Enter hours worked.",
+  loadFailed: "Your logged hours did not load. Try again later.",
+  overlap: "These dates overlap hours you already logged.",
+  saveFailed: "Your hours were not saved. Try again.",
+  removeFailed: "Those hours were not removed. Try again.",
+  removeMessage: "Your pay will be worked out again from the hours left in your log.",
+  removeConfirm: "Remove hours",
+  needsConnection: "Logging hours needs a connection.",
+} as const;
+
+export const HOURS_KIND_OPTIONS = [
+  { value: "week", label: "A week" },
+  { value: "month", label: "A month" },
+] as const;
+
+/** Web's `hoursLogSummaryText`: what the pay figures read, one figure in one sentence. */
+export const hoursLogSummary = (loggedHoursAWeek: number | null, usualHoursAWeek: number | null) =>
+  loggedHoursAWeek !== null
+    ? `Your pay is worked out from ${hoursText(loggedHoursAWeek)} a week, the average of the hours you logged.`
+    : usualHoursAWeek !== null
+      ? `Your pay is worked out from your usual ${hoursText(usualHoursAWeek)} a week until you log some hours.`
+      : "Log your hours to see your pay.";
+
+/** Web's over-the-limit hours error: a stretch holds at most 24 hours for each of its days. */
+export const hoursOverProblem = (max: number) => `Enter hours worked between 0 and ${max}.`;
+
+/** A logged stretch's hours, as web's list shows them. */
+export const loggedHours = (hours: number) => hoursText(hours);
+
+/** The remove button's name, as web's ("Remove hours for 7 Dec to 13 Dec 2026"). */
+export const removeHoursLabel = (name: string) => `Remove hours for ${name}`;
+
+/** The remove confirmation's title, as web's. */
+export const removeHoursTitle = (name: string) => `Remove hours for ${name}?`;

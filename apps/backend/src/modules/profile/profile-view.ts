@@ -203,6 +203,10 @@ export function formatProfileRow(profile: UserProfile) {
       profile.usualHoursAWeek !== null && profile.usualHoursAWeek !== undefined
         ? Number(profile.usualHoursAWeek)
         : null,
+    loggedHoursAWeek:
+      profile.loggedHoursAWeek !== null && profile.loggedHoursAWeek !== undefined
+        ? Number(profile.loggedHoursAWeek)
+        : null,
     monthlyTakeHome:
       profile.monthlyTakeHome !== null && profile.monthlyTakeHome !== undefined
         ? Number(profile.monthlyTakeHome)
@@ -300,6 +304,8 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.payBasis = "salary";
   profile.hourlyRate = null;
   profile.usualHoursAWeek = null;
+  // The reset deletes every pay_hours row (USER_DATA_REGISTRY), so the average goes with them.
+  profile.loggedHoursAWeek = null;
   profile.monthlyTakeHome = null;
   profile.hasSecondIncome = false;
   profile.secondIncomeMonthly = null;
@@ -341,6 +347,7 @@ export const PROFILE_UPDATE_DEFAULTS = (userId: string): Partial<UserProfile> =>
   payBasis: "salary",
   hourlyRate: null,
   usualHoursAWeek: null,
+  loggedHoursAWeek: null,
   monthlyTakeHome: null,
   hasSecondIncome: false,
   secondIncomeMonthly: null,

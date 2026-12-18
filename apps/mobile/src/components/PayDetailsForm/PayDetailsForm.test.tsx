@@ -79,6 +79,31 @@ describe("PayDetailsForm", () => {
     });
   });
 
+  it("with an hours log, works the salary out from the logged average, as the server does", async () => {
+    const onSave = jest.fn();
+    await draw({
+      ...payDetailsFormStates.saved,
+      initial: { ...payDetailsFormStates.saved.initial, loggedHoursAWeek: 25 },
+      onSave,
+    });
+    await user().press(screen.getByRole("radio", { name: /^Hourly rate/ }));
+    await user().type(screen.getByLabelText("Hourly rate before tax"), "12.50");
+    await user().type(screen.getByLabelText("Usual hours a week"), "30");
+    // £12.50 x 25 logged hours x 52 = £16,250 (the usual 30 hours would be £19,500).
+    expect(
+      screen.getByText(
+        "£16,250 a year before tax, with the average hours you logged every week of the year, paid holiday included.",
+      ),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+      annualSalary: 16_250,
+    });
+  });
+
   it("refuses hours past a whole week", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.hourlyWeekly, onSave });

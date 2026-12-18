@@ -4578,3 +4578,13 @@ Measured with `bunx stryker run --mutate src/debt-payoff-goal.ts` in `packages/f
 | L320       | StringLiteral `""` (`"then"`)                                   | Equivalent        | Every outcome that says the month needs a date to exist: with none, `selectPayoffGoal` answers "no-date" first                      |
 | L343       | ConditionalExpression `true` (`extraNeeded !== null`)           | Equivalent        | Inside `monthlyNow !== null`, where `extraNeeded` is always a number                                                                |
 | L347       | ConditionalExpression `true` (`else if (outcome.nowClearsBy)`)  | Equivalent        | Reached only when nothing extra is needed, so the saved payment covers the needed one and always clears it within the goal's months |
+
+## Hours log for hourly pay (18 December 2026)
+
+`src/pay-frequency.ts` after the hours log engine (averageLoggedHoursAWeek, hoursStretch, finishedMonthStarts, latestWeekStart, stretchHasEnded, formatHoursStretch): 175 faults, 160 killed, 0 survived, 2 no coverage, 13 errors (98.77%).
+
+#### `src/pay-frequency.ts`
+
+| Line | Fault                                                                   | Class      | Reason                                                                                                                                                         |
+| ---- | ----------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L207 | StringLiteral `"Stryker was here!"` (two, NoCo, destructuring defaults) | Equivalent | `monthStretch` reads an ISO date (`YYYY-MM-DD`, checked by the contract), so `split("-")` always gives a year and a month and the `""` defaults are never used |

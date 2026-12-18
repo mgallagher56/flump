@@ -1,6 +1,5 @@
 import {
   amountPerPayDay,
-  annualPayFromHourlyRate,
   contributionMonthlyFromPercent,
   contributionMonthlyHint,
   contributionPercentFromMonthly,
@@ -9,6 +8,7 @@ import {
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
   payFrequencyOrMonthly,
+  salaryFromHourlyAnswers,
   savedPensionRate,
 } from "@flump/finance-engine";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine";
@@ -100,6 +100,9 @@ interface AgeAndPayValues {
 
 const PAY_BASIS_LABEL = "Your pay is set by";
 
+/** Which hours the yearly hint counts: the usual hours, or the hours log average (Pay page). */
+const HOURS_WORDS = { usual: "these hours", logged: "the average hours you logged" } as const;
+
 const valuesFromProfile = (profile: UserProfile): AgeAndPayValues => ({
   birthYear: profile.birthYear ?? null,
   employmentType: profile.employmentType ?? null,
@@ -140,6 +143,15 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
 
   const currentYear = ukCalendarYear(now);
   const initial = valuesFromProfile(profile);
+  // The hours log average (Pay page) the server uses over the usual hours; null with no log.
+  const loggedHours = profile.loggedHoursAWeek ?? null;
+  const hourlyYearFor = (rate: number, usual: number): number =>
+    salaryFromHourlyAnswers({
+      payBasis: "hourly",
+      hourlyRate: rate,
+      usualHoursAWeek: usual,
+      loggedHoursAWeek: loggedHours,
+    }) ?? 0;
   const saved = useRef<AgeAndPayValues>(initial);
   const [yearText, setYearText] = useState(initial.birthYear?.toString() ?? "");
   const [employmentType, setEmploymentType] = useState<EmploymentType | null>(
@@ -261,7 +273,8 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
 
   /**
    * Hourly pay saves once both the rate and the usual hours are in: the server then works the
-   * yearly salary out from them (finance-engine `annualPayFromHourlyRate`), and the same sum here
+   * yearly salary out from them, or from the hours log average when there is one (finance-engine
+   * `salaryFromHourlyAnswers`), and the same rule here
    * keeps the salary the pension fields use in step. A half-filled pair waits, nothing is saved.
    */
   const commitHourly = (basis: PayBasis = payBasis) => {
@@ -281,7 +294,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
         payBasis: "hourly",
         hourlyRate: rate,
         usualHoursAWeek: weekHours,
-        annualSalary: annualPayFromHourlyRate(rate, weekHours),
+        annualSalary: hourlyYearFor(rate, weekHours),
       },
       { payBasis: "hourly", hourlyRate: rate, usualHoursAWeek: weekHours },
     );
@@ -351,12 +364,12 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
       ? `${formatPounds(amountPerPayDay(salary, payFrequency))} ${perPayDay} before tax`
       : undefined;
   const hourlyYear =
-    hourlyRate !== null && hours !== null ? annualPayFromHourlyRate(hourlyRate, hours) : null;
-  // One figure a sentence; the yearly figure counts the usual hours in every week, holiday too.
+    hourlyRate !== null && hours !== null ? hourlyYearFor(hourlyRate, hours) : null;
+  // One figure a sentence; the yearly figure counts the hours in every week, holiday too.
   const hoursHint =
     hourlyYear === null
       ? "Enter your rate and usual hours to work out your pay."
-      : `${formatPounds(hourlyYear)} a year before tax, with these hours every week of the year, paid holiday included.${
+      : `${formatPounds(hourlyYear)} a year before tax, with ${loggedHours === null ? HOURS_WORDS.usual : HOURS_WORDS.logged} every week of the year, paid holiday included.${
           payFrequency === "monthly"
             ? ""
             : ` That is ${formatPounds(amountPerPayDay(hourlyYear, payFrequency))} ${perPayDay}.`

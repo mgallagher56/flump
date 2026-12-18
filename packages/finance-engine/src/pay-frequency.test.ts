@@ -3,6 +3,13 @@ import {
   amountPerPayDay,
   annualFromPayDay,
   annualPayFromHourlyRate,
+  averageLoggedHoursAWeek,
+  daysInPeriod,
+  formatHoursStretch,
+  hoursStretch,
+  finishedMonthStarts,
+  latestWeekStart,
+  stretchHasEnded,
   PAY_DAYS_A_YEAR,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
@@ -94,6 +101,27 @@ describe("salaryFromHourlyAnswers", () => {
     ).toBe(15_600);
   });
 
+  it("uses the logged average over the usual hours when there is one", () => {
+    // £15 x 24 logged hours x 52 = £18,720 (usual 20 hours would give £15,600).
+    expect(
+      salaryFromHourlyAnswers({
+        payBasis: "hourly",
+        hourlyRate: 15,
+        usualHoursAWeek: 20,
+        loggedHoursAWeek: 24,
+      }),
+    ).toBe(18_720);
+    // No log: back to the usual hours, £15 x 20 x 52 = £15,600.
+    expect(
+      salaryFromHourlyAnswers({
+        payBasis: "hourly",
+        hourlyRate: 15,
+        usualHoursAWeek: 20,
+        loggedHoursAWeek: null,
+      }),
+    ).toBe(15_600);
+  });
+
   it("sets nothing for a salary basis, or with the rate or hours missing", () => {
     expect(
       salaryFromHourlyAnswers({ payBasis: "salary", hourlyRate: 15, usualHoursAWeek: 20 }),
@@ -129,5 +157,167 @@ describe("selectPayDayFigures", () => {
   it("is null when paid monthly or with no take-home figure", () => {
     expect(selectPayDayFigures(takeHomeOf(22_100), "monthly")).toBeNull();
     expect(selectPayDayFigures(figureUnknown(["annualSalary"]), "weekly")).toBeNull();
+  });
+});
+
+describe("daysInPeriod", () => {
+  it("counts both ends", () => {
+    // Monday 5 Jan to Sunday 11 Jan 2026: 7 days.
+    expect(daysInPeriod("2026-01-05", "2026-01-11")).toBe(7);
+    // One day on its own: 1.
+    expect(daysInPeriod("2026-01-05", "2026-01-05")).toBe(1);
+    // February 2028 has 29 days.
+    expect(daysInPeriod("2028-02-01", "2028-02-29")).toBe(29);
+  });
+
+  it("gives 0 for an end before the start or a date that does not read", () => {
+    expect(daysInPeriod("2026-01-06", "2026-01-05")).toBe(0);
+    expect(daysInPeriod("not a date", "2026-01-05")).toBe(0);
+    expect(daysInPeriod("2026-01-05", "nope")).toBe(0);
+  });
+});
+
+/** A logged week starting on the given Monday. */
+const week = (start: string, end: string, hours: number) => ({
+  periodStart: start,
+  periodEnd: end,
+  hours,
+});
+
+describe("averageLoggedHoursAWeek", () => {
+  it("gives null with no logs", () => {
+    expect(averageLoggedHoursAWeek([])).toBeNull();
+  });
+
+  it("averages weeks by their days", () => {
+    // 30 + 40 hours over 14 days = 5 a day; x 7 = 35 hours a week.
+    expect(
+      averageLoggedHoursAWeek([
+        week("2026-01-05", "2026-01-11", 30),
+        week("2026-01-12", "2026-01-18", 40),
+      ]),
+    ).toBe(35);
+  });
+
+  it("weighs a month by its days", () => {
+    // January 2026: 31 days, 124 hours = 4 a day; x 7 = 28. Plus a week of 42 hours (6 a day):
+    // 166 hours over 38 days = 4.368421 a day; x 7 = 30.578947, to 2 places 30.58.
+    expect(
+      averageLoggedHoursAWeek([
+        { periodStart: "2026-01-01", periodEnd: "2026-01-31", hours: 124 },
+        week("2026-02-02", "2026-02-08", 42),
+      ]),
+    ).toBe(30.58);
+  });
+
+  it("stops once the newest logs cover 13 weeks, counting the log that crosses whole", () => {
+    // 14 weeks: the oldest (2026-01-05) had 70 hours, the 13 newer ones 20 each. The 13 newest
+    // weeks cover 91 days, so the oldest is left out: 260 / 91 x 7 = 20.
+    const logs = [week("2026-01-05", "2026-01-11", 70)];
+    for (let i = 1; i <= 13; i += 1) {
+      const start = new Date(Date.UTC(2026, 0, 5 + 7 * i));
+      const end = new Date(Date.UTC(2026, 0, 11 + 7 * i));
+      logs.push(week(start.toISOString().slice(0, 10), end.toISOString().slice(0, 10), 20));
+    }
+    expect(averageLoggedHoursAWeek(logs)).toBe(20);
+    // With only 12 newer weeks (84 days) the oldest still counts: (240 + 70) / 91 x 7 = 23.846,
+    // to 2 places 23.85.
+    expect(averageLoggedHoursAWeek(logs.slice(0, 13))).toBe(23.85);
+  });
+
+  it("reads newest first whatever order the logs come in", () => {
+    // Same 14 weeks as above, reversed: still 20.
+    const logs = [week("2026-01-05", "2026-01-11", 70)];
+    for (let i = 1; i <= 13; i += 1) {
+      const start = new Date(Date.UTC(2026, 0, 5 + 7 * i));
+      const end = new Date(Date.UTC(2026, 0, 11 + 7 * i));
+      logs.push(week(start.toISOString().slice(0, 10), end.toISOString().slice(0, 10), 20));
+    }
+    expect(averageLoggedHoursAWeek([...logs].reverse())).toBe(20);
+  });
+
+  it("skips a log whose dates do not read and counts negative hours as none", () => {
+    // The broken log is skipped; the week of -5 hours counts as 0: 35 / 14 x 7 = 17.5.
+    expect(
+      averageLoggedHoursAWeek([
+        week("2026-01-12", "2026-01-05", 99),
+        week("2026-01-05", "2026-01-11", 35),
+        week("2026-01-12", "2026-01-18", -5),
+      ]),
+    ).toBe(17.5);
+  });
+});
+
+describe("hoursStretch", () => {
+  it("runs a week 7 days from the day picked, across a month and a year end", () => {
+    expect(hoursStretch("week", "2026-12-07")).toEqual({
+      periodStart: "2026-12-07",
+      periodEnd: "2026-12-13",
+    });
+    expect(hoursStretch("week", "2026-12-28")).toEqual({
+      periodStart: "2026-12-28",
+      periodEnd: "2027-01-03",
+    });
+  });
+
+  it("takes the whole calendar month a day falls in", () => {
+    expect(hoursStretch("month", "2026-12-18")).toEqual({
+      periodStart: "2026-12-01",
+      periodEnd: "2026-12-31",
+    });
+    // 2028 is a leap year: 29 days in February.
+    expect(hoursStretch("month", "2028-02-10")).toEqual({
+      periodStart: "2028-02-01",
+      periodEnd: "2028-02-29",
+    });
+    expect(hoursStretch("month", "2027-02-10").periodEnd).toBe("2027-02-28");
+  });
+});
+
+describe("finishedMonthStarts", () => {
+  it("lists the months that have ended, newest first, across a year end", () => {
+    expect(finishedMonthStarts("2027-02-14", 4)).toEqual([
+      "2027-01-01",
+      "2026-12-01",
+      "2026-11-01",
+      "2026-10-01",
+    ]);
+    expect(finishedMonthStarts("2027-02-14", 0)).toEqual([]);
+  });
+
+  it("offers this month on its last day", () => {
+    expect(finishedMonthStarts("2027-02-28", 2)).toEqual(["2027-02-01", "2027-01-01"]);
+    expect(finishedMonthStarts("2026-12-31", 1)).toEqual(["2026-12-01"]);
+  });
+});
+
+describe("latestWeekStart and stretchHasEnded", () => {
+  it("a week ending today starts six days before, across a month end", () => {
+    expect(latestWeekStart("2027-01-03")).toBe("2026-12-28");
+  });
+
+  it("a stretch has ended when its last day is today or before", () => {
+    expect(
+      stretchHasEnded({ periodStart: "2026-12-28", periodEnd: "2027-01-03" }, "2027-01-03"),
+    ).toBe(true);
+    expect(
+      stretchHasEnded({ periodStart: "2026-12-29", periodEnd: "2027-01-04" }, "2027-01-03"),
+    ).toBe(false);
+  });
+});
+
+describe("formatHoursStretch", () => {
+  it("names a whole month by its name", () => {
+    expect(formatHoursStretch("2026-12-01", "2026-12-31")).toBe("December 2026");
+  });
+
+  it("names a week by its first and last day, the year once in the same year", () => {
+    expect(formatHoursStretch("2026-12-07", "2026-12-13")).toBe("7 Dec to 13 Dec 2026");
+    expect(formatHoursStretch("2026-12-28", "2027-01-03")).toBe("28 Dec 2026 to 3 Jan 2027");
+  });
+
+  it("does not call a part month a month", () => {
+    expect(formatHoursStretch("2026-12-01", "2026-12-07")).toBe("1 Dec to 7 Dec 2026");
+    expect(formatHoursStretch("2026-12-25", "2026-12-31")).toBe("25 Dec to 31 Dec 2026");
   });
 });

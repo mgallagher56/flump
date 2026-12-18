@@ -30,6 +30,7 @@ import { ImportBatch } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
+import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -267,6 +268,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       }),
     );
     await m.save(
+      m.create(PayHoursEntry, {
+        userId,
+        periodStart: "2026-05-04",
+        periodEnd: "2026-05-10",
+        hours: 30,
+      }),
+    );
+    await m.save(
       m.create(TaxRecord, {
         userId,
         type: "expense",
@@ -374,6 +383,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         userId,
         firstName: `${label}First`,
         annualSalary: 50_000,
+        // The hours log's average, kept on the profile: a reset clears it with the log.
+        loggedHoursAWeek: 30,
         taxRegion: "SCOTLAND",
         birthYear: 1990,
         monthlyHousingCost: 900,
@@ -1321,6 +1332,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       transactions: 0,
       user_profiles: 1,
       work_log_entries: 0,
+      pay_hours: 0,
       // A note sent about the app is not financial data: a reset keeps it.
       feedback_reports: 1,
     });
@@ -1328,6 +1340,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(profile).toMatchObject({
       firstName: "AFirst",
       annualSalary: null,
+      loggedHoursAWeek: null,
       taxRegion: null,
       birthYear: null,
       monthlyHousingCost: null,

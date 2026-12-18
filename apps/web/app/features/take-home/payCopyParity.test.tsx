@@ -7,6 +7,15 @@ import { payFrequencyOrMonthly } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
 import { PAY_PART_LABELS } from "./components/TakeHomeBreakdown/TakeHomeBreakdown";
+import {
+  HOURS_KIND_OPTIONS,
+  HOURS_LOG,
+  hoursLogSummaryText,
+  hoursOverProblem,
+  hoursText,
+  removeHoursLabel,
+  removeHoursTitle,
+} from "./hoursLogCopy";
 
 /**
  * The mobile Pay tab says what web's Take-home pay page says (E12 S13, plan 9.10d). The app keeps
@@ -38,7 +47,12 @@ interface MobilePay {
   payDayLine(figures: PayDayFiguresValue): string;
   PAY_DAY_AVERAGE_NOTE: string;
   salaryPerPayDay(amount: number, frequency: PayFrequency): string;
-  hourlyPayHint(year: number, perPayDay: number, frequency: PayFrequency): string;
+  hourlyPayHint(
+    year: number,
+    perPayDay: number,
+    frequency: PayFrequency,
+    fromLog?: boolean,
+  ): string;
   TAX_REGION_OPTIONS: Options;
   STUDENT_LOAN_OPTIONS: Options;
   STUDENT_LOAN_NOT_SET: string;
@@ -49,6 +63,13 @@ interface MobilePay {
   zoneSummaryModified(change: number, monthly: number): string;
   zoneAnnouncement(monthly: number): string;
   formatPlans(plans: ReadonlyArray<string>): string;
+  HOURS_LOG: Words;
+  HOURS_KIND_OPTIONS: Options;
+  hoursLogSummary(loggedHoursAWeek: number | null, usualHoursAWeek: number | null): string;
+  hoursOverProblem(max: number): string;
+  loggedHours(hours: number): string;
+  removeHoursLabel(name: string): string;
+  removeHoursTitle(name: string): string;
 }
 
 const load = async (): Promise<MobilePay> => {
@@ -106,7 +127,10 @@ describe("the mobile pay details sheet asks how pay is set as web's Your age and
     expect(m.salaryPerPayDay(1000, "weekly")).toBe("£1,000 a week before tax");
     // Web's hint, with the same words around the figures.
     expect(ageAndPay).toContain(
-      "a year before tax, with these hours every week of the year, paid holiday included.",
+      "a year before tax, with ${loggedHours === null ? HOURS_WORDS.usual : HOURS_WORDS.logged} every week of the year, paid holiday included.",
+    );
+    expect(ageAndPay).toContain(
+      'const HOURS_WORDS = { usual: "these hours", logged: "the average hours you logged" } as const;',
     );
     expect(ageAndPay).toContain(
       "` That is ${formatPounds(amountPerPayDay(hourlyYear, payFrequency))} ${perPayDay}.`",
@@ -116,6 +140,9 @@ describe("the mobile pay details sheet asks how pay is set as web's Your age and
     );
     expect(m.hourlyPayHint(19_500, 1625, "monthly")).toBe(
       "£19,500 a year before tax, with these hours every week of the year, paid holiday included.",
+    );
+    expect(m.hourlyPayHint(19_500, 1625, "monthly", true)).toBe(
+      "£19,500 a year before tax, with the average hours you logged every week of the year, paid holiday included.",
     );
   });
 
@@ -292,5 +319,27 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(pensionDetails).toContain(`${p.cancel}\n`);
     // The rate's check is the account forms' own words, already pinned to web.
     expect(accountRate).toContain(`rate: "${p.pensionProblem}"`);
+  });
+});
+
+describe("hours log copy parity", () => {
+  it("the phone's hours log uses web's words", async () => {
+    const m = await load();
+    expect(m.HOURS_LOG).toEqual(HOURS_LOG);
+    expect(m.HOURS_KIND_OPTIONS).toEqual(HOURS_KIND_OPTIONS);
+    for (const [logged, usual] of [
+      [30.25, 20],
+      [null, 1],
+      [null, 37.5],
+      [null, null],
+    ] as const) {
+      expect(m.hoursLogSummary(logged, usual)).toBe(hoursLogSummaryText(logged, usual));
+    }
+    for (const hours of [0, 1, 7.5, 40.25]) {
+      expect(m.loggedHours(hours)).toBe(hoursText(hours));
+    }
+    expect(m.hoursOverProblem(720)).toBe(hoursOverProblem(720));
+    expect(m.removeHoursLabel("November 2026")).toBe(removeHoursLabel("November 2026"));
+    expect(m.removeHoursTitle("November 2026")).toBe(removeHoursTitle("November 2026"));
   });
 });

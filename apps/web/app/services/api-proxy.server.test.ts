@@ -72,6 +72,8 @@ describe("allow-list", () => {
         "PATCH /user-profile/checklist",
         "POST /user-profile/send-password-reset",
         "POST /user-profile/reset-financial-data",
+        "GET,POST /user-profile/pay-hours",
+        "DELETE /user-profile/pay-hours/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
         "GET,POST /budget-entries",
         "PATCH,DELETE /budget-entries/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
         "POST /budget-entries/categories",
@@ -105,6 +107,8 @@ describe("allow-list", () => {
     ["GET", `/mcp-tokens/${UUID}/activity`],
     ["POST", `/imports/${UUID}/delete`],
     ["DELETE", "/mcp-tokens/not-a-uuid"],
+    ["DELETE", "/user-profile/pay-hours/not-a-uuid"],
+    ["DELETE", "/user-profile/pay-hours"],
   ])("refuses %s %s", (method, path) => {
     expect(matchAllowList(method, path)).toBe(false);
   });
@@ -114,6 +118,9 @@ describe("allow-list", () => {
     ["PATCH", "/user-profile/checklist"],
     ["POST", "/user-profile/send-password-reset"],
     ["POST", "/user-profile/reset-financial-data"],
+    ["GET", "/user-profile/pay-hours"],
+    ["POST", "/user-profile/pay-hours"],
+    ["DELETE", `/user-profile/pay-hours/${UUID}`],
     ["GET", "/budget-entries"],
     ["POST", "/budget-entries"],
     ["PATCH", `/budget-entries/${UUID}`],

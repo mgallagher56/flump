@@ -91,6 +91,21 @@ export class UserProfile {
   })
   usualHoursAWeek: number | null;
 
+  /**
+   * The average hours a week from the hours log (`pay_hours`), worked out by finance-engine
+   * `averageLoggedHoursAWeek` whenever a log row is added or removed; null with no log. Hourly
+   * pay uses it over `usualHoursAWeek`. Derived, never typed.
+   */
+  @Column({
+    name: "logged_hours_a_week",
+    type: "decimal",
+    precision: 5,
+    scale: 2,
+    nullable: true,
+    transformer: numericTransformer,
+  })
+  loggedHoursAWeek: number | null;
+
   @Column({
     name: "monthly_take_home",
     type: "decimal",

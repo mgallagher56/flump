@@ -11,6 +11,7 @@ const profileWith = (fields: Partial<UserProfile>): UserProfile =>
     payBasis: "salary",
     hourlyRate: null,
     usualHoursAWeek: null,
+    loggedHoursAWeek: null,
     ...fields,
   });
 
@@ -29,6 +30,26 @@ describe("applyProfileUpdate: how the person is paid", () => {
     expect(profile.annualSalary).toBe(19_500);
     expect(profile.payBasis).toBe("hourly");
     expect(profile.monthlyTakeHome).toBeNull();
+  });
+
+  it("uses the hours log average over the usual hours for a new rate", () => {
+    const profile = profileWith({
+      payBasis: "hourly",
+      hourlyRate: 12.5,
+      usualHoursAWeek: 30,
+      loggedHoursAWeek: 25,
+      annualSalary: 16_250,
+    });
+    applyProfileUpdate(profile, { hourlyRate: 14 });
+    // £14 x 25 logged hours x 52 = £18,200 (the usual 30 hours would give £21,840).
+    expect(profile.annualSalary).toBe(18_200);
+  });
+
+  it("still needs the usual hours for hourly pay when there is a log", () => {
+    const profile = profileWith({ loggedHoursAWeek: 25 });
+    expect(() => applyProfileUpdate(profile, { payBasis: "hourly", hourlyRate: 14 })).toThrow(
+      BadRequestException,
+    );
   });
 
   it("works the salary out again when an hourly person changes their hours", () => {
@@ -67,15 +88,17 @@ describe("applyProfileUpdate: how the person is paid", () => {
     ).toThrow(BadRequestException);
   });
 
-  it("refuses a salary with an explicit hourly basis unless the rate and hours set it", () => {
+  it("works the salary out with an explicit hourly basis whatever salary is sent with it", () => {
     const body = { payBasis: "hourly" as const, hourlyRate: 12.5, usualHoursAWeek: 30 };
-    expect(() => applyProfileUpdate(profileWith({}), { ...body, annualSalary: 25_000 })).toThrow(
-      BadRequestException,
-    );
-    // An undo puts all four back together: £12.50 x 30 x 52 = £19,500 matches.
+    // An undo puts all four back together, and the log may have moved since: the rate and hours
+    // as they stand now set it. £12.50 x 30 x 52 = £19,500.
     const profile = profileWith({});
-    applyProfileUpdate(profile, { ...body, annualSalary: 19_500 });
+    applyProfileUpdate(profile, { ...body, annualSalary: 25_000 });
     expect(profile.annualSalary).toBe(19_500);
+    // With 32 logged hours a week: £12.50 x 32 x 52 = £20,800, not the £19,500 the undo held.
+    const logged = profileWith({ loggedHoursAWeek: 32 });
+    applyProfileUpdate(logged, { ...body, annualSalary: 19_500 });
+    expect(logged.annualSalary).toBe(20_800);
   });
 
   it("turns hourly pay back into a salary when a different salary is typed without a basis", () => {

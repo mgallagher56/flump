@@ -30,6 +30,7 @@ flowchart LR
   s_mcp_read["AI read tools"]
   s_mcp_write["AI write tools (stage an import)"]
   s_context_pack["AI context pack"]
+  s_export["Data export and erasure"]
   s_reset["Reset financial data"]
   f_salary(["Salary (yearly pay before tax)"])
   s_onboarding --> f_salary
@@ -69,6 +70,14 @@ flowchart LR
   f_hourly_pay -.-> s_mobile_pay
   f_hourly_pay -.-> s_profile
   f_hourly_pay -.-> s_picture
+  f_hours_log(["Hours log for hourly pay (weeks or months of hours worked)"])
+  s_take_home --> f_hours_log
+  s_mobile_pay --> f_hours_log
+  f_hours_log -.-> s_take_home
+  f_hours_log -.-> s_mobile_pay
+  f_hours_log -.-> s_picture
+  f_hours_log -.-> s_export
+  f_hours_log -.-> s_mcp_read
   f_typed_take_home(["Monthly take-home pay as typed in onboarding"])
   s_onboarding --> f_typed_take_home
   s_mobile_onboarding --> f_typed_take_home

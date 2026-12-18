@@ -212,21 +212,15 @@ function applyPayAnswers(profile: UserProfile, body: UpdateProfileRequest): bool
     payBasis: profile.payBasis,
     hourlyRate: profile.hourlyRate,
     usualHoursAWeek: profile.usualHoursAWeek,
+    loggedHoursAWeek: profile.loggedHoursAWeek,
   });
-  if (salary === null) {
+  if (salary === null || profile.usualHoursAWeek === null) {
     throw new BadRequestException("Hourly pay needs hourlyRate and usualHoursAWeek");
   }
-  // A salary sent with an explicit "hourly" must be the one the rate and hours set (an undo puts
-  // back all four together); any other typed salary would be silently replaced, so it is refused.
-  if (
-    body.payBasis === "hourly" &&
-    body.annualSalary !== undefined &&
-    body.annualSalary !== salary
-  ) {
-    throw new BadRequestException(
-      "annualSalary is worked out from hourlyRate and usualHoursAWeek when payBasis is hourly",
-    );
-  }
+  // With hourly pay the salary is always the one the rate and hours set here, from the hours log
+  // as it stands now. A salary sent alongside an explicit "hourly" (an undo puts back all four pay
+  // fields together, and an older client sends the figure it showed) is a copy of that derived
+  // value, possibly stale since the log moved, so it is not checked against it.
   profile.annualSalary = salary;
   return true;
 }

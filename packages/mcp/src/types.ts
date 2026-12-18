@@ -205,6 +205,8 @@ export interface McpProfileDetails {
   payBasis: string;
   hourlyRate: number | null;
   usualHoursAWeek: number | null;
+  /** The average hours a week from the hours log; hourly pay uses it over the usual hours. */
+  loggedHoursAWeek?: number | null;
   monthlyTakeHome: number | null;
   secondIncomeMonthly: number | null;
   hasRentalIncome: boolean;

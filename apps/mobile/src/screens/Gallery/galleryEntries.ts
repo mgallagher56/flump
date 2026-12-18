@@ -82,6 +82,8 @@ import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmou
 import { hideAmountsSettingStates } from "../../components/HideAmountsSetting/HideAmountsSetting.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
 import { homeEquityLineStates } from "../../components/HomeEquityLine/HomeEquityLine.states";
+import { HoursLog } from "../../components/HoursLog/HoursLog";
+import { hoursLogStates } from "../../components/HoursLog/HoursLog.states";
 import { HousingRoomDetails } from "../../components/HousingRoomDetails/HousingRoomDetails";
 import { housingRoomDetailsStates } from "../../components/HousingRoomDetails/HousingRoomDetails.states";
 import { Icon } from "../../components/Icon/Icon";
@@ -630,6 +632,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("StampDutyEstimate", StampDutyEstimate, stampDutyEstimateStates),
   entry("PayChangeTool", PayChangeTool, payChangeToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
+  entry("HoursLog", HoursLog, hoursLogStates),
   entry("SavingsList", SavingsList, savingsListStates),
   entry("SavingsGoals", SavingsGoals, savingsGoalsStates),
   entry("GoalCard", GoalCard, goalCardStates),

@@ -913,6 +913,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         "housingStatus",
         "isSalarySacrifice",
         "isSalarySacrificeEmployerNi",
+        "loggedHoursAWeek",
         "monthlyHousingCost",
         "monthlyOtherOutgoings",
         "monthlyTakeHome",

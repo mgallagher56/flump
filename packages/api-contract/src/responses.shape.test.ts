@@ -38,6 +38,7 @@ describe("response shapes", () => {
         "isSalarySacrifice",
         "isSalarySacrificeEmployerNi",
         "lastName",
+        "loggedHoursAWeek",
         "monthlyHousingCost",
         "monthlyOtherOutgoings",
         "monthlyTakeHome",

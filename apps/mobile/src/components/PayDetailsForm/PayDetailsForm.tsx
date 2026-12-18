@@ -4,6 +4,7 @@ import {
   annualPayFromHourlyRate,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
+  salaryFromHourlyAnswers,
 } from "@flump/finance-engine/pay";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine/pay";
 import { useMemo, useState } from "react";
@@ -44,6 +45,8 @@ export interface PayDetailsValues {
   payBasis: PayBasis;
   hourlyRate: number | null;
   usualHoursAWeek: number | null;
+  /** The hours log average (Pay page); hourly pay uses it over the usual hours. */
+  loggedHoursAWeek?: number | null;
   employmentType: EmploymentType;
   taxRegion: TaxRegion;
   /** Null is not answered ("no loan assumed"); empty is "None". */
@@ -188,11 +191,25 @@ export function PayDetailsForm({
   const hoursError = tried && hoursBad ? PAY_DETAILS.hoursProblem : null;
   const hourlyError =
     tried && hourlyMissing && !rateBad && !hoursBad ? PAY_DETAILS.hourlyProblem : null;
-  const hourlyYear = rate !== null && hours !== null ? annualPayFromHourlyRate(rate, hours) : null;
+  // The server's rule: the hours log average over the usual hours when there is one.
+  const logged = initial.loggedHoursAWeek ?? null;
+  const yearFor = (r: number, h: number) =>
+    salaryFromHourlyAnswers({
+      payBasis: "hourly",
+      hourlyRate: r,
+      usualHoursAWeek: h,
+      loggedHoursAWeek: logged,
+    }) ?? annualPayFromHourlyRate(r, h);
+  const hourlyYear = rate !== null && hours !== null ? yearFor(rate, hours) : null;
   const hoursHint =
     hourlyYear === null
       ? PAY_DETAILS.hourlyPrompt
-      : hourlyPayHint(hourlyYear, amountPerPayDay(hourlyYear, frequency), frequency);
+      : hourlyPayHint(
+          hourlyYear,
+          amountPerPayDay(hourlyYear, frequency),
+          frequency,
+          logged !== null,
+        );
   const salaryHint =
     frequency !== "monthly" && salary !== null && salary > 0
       ? salaryPerPayDay(amountPerPayDay(salary, frequency), frequency)
@@ -236,9 +253,10 @@ export function PayDetailsForm({
         update.hourlyRate = rate;
         update.usualHoursAWeek = hours;
         // The salary the server works out from them, by the same rule, so a save kept on the
-        // phone while offline shows the new salary and take-home at once (the server accepts it
-        // only when it matches).
-        update.annualSalary = annualPayFromHourlyRate(rate, hours);
+        // phone while offline shows the new salary and take-home at once. The server works it out
+        // again from the hours log as it stands when the save lands, so a figure gone stale since
+        // (hours logged on another device) is replaced, not refused.
+        update.annualSalary = yearFor(rate, hours);
       }
     } else {
       if (changed.has("payBasis")) {

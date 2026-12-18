@@ -38,10 +38,23 @@ export {
 export { type Figure, isFigureKnown } from "./picture/figure.js";
 export type { MissingKey, ProfileFacts, StoredProfile } from "./picture/input.js";
 export type { MonthlyPayParts, TakeHome } from "./picture/selectors/take-home.js";
-export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
+export {
+  getUkCalendarDate,
+  getUkTaxYearContext,
+  type UkTaxYearContext,
+} from "./uk-tax-year-calendar.js";
 export {
   amountPerPayDay,
   annualPayFromHourlyRate,
+  averageLoggedHoursAWeek,
+  daysInPeriod,
+  formatHoursStretch,
+  formatMonthStart,
+  type HoursStretch,
+  hoursStretch,
+  type HoursStretchKind,
+  HOURS_LOG_WINDOW_DAYS,
+  type LoggedHours,
   MAX_HOURLY_RATE,
   MAX_HOURS_A_WEEK,
   PAY_FREQUENCIES,
@@ -49,5 +62,9 @@ export {
   type PayDayFigures,
   type PayFrequency,
   payFrequencyOrMonthly,
+  finishedMonthStarts,
+  latestWeekStart,
+  stretchHasEnded,
+  salaryFromHourlyAnswers,
   selectPayDayFigures,
 } from "./pay-frequency.js";

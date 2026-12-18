@@ -4870,6 +4870,12 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "isSalarySacrificeEmployerNi": {
                       "type": "boolean",
                     },
+                    "loggedHoursAWeek": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
                     "monthlyHousingCostGbp": {
                       "type": [
                         "number",
@@ -4986,6 +4992,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "payBasis",
                     "hourlyRateGbp",
                     "usualHoursAWeek",
+                    "loggedHoursAWeek",
                     "monthlyTakeHomeGbp",
                     "secondIncomeMonthlyGbp",
                     "hasRentalIncome",

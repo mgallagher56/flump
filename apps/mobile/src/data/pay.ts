@@ -14,6 +14,7 @@ const PayProfile = UserProfileResponse.pick({
   payBasis: true,
   hourlyRate: true,
   usualHoursAWeek: true,
+  loggedHoursAWeek: true,
   employmentType: true,
   taxRegion: true,
   studentLoanPlans: true,

@@ -53,6 +53,9 @@ export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["PATCH"], pattern: "/user-profile/checklist" },
   { methods: ["POST"], pattern: "/user-profile/send-password-reset" },
   { methods: ["POST"], pattern: "/user-profile/reset-financial-data" },
+  // The hours log for hourly pay (take-home page).
+  { methods: ["GET", "POST"], pattern: "/user-profile/pay-hours" },
+  { methods: ["DELETE"], pattern: `/user-profile/pay-hours/${UUID}` },
   { methods: ["GET", "POST"], pattern: "/budget-entries" },
   { methods: ["PATCH", "DELETE"], pattern: `/budget-entries/${UUID}` },
   { methods: ["POST"], pattern: "/budget-entries/categories" },

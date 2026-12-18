@@ -123,6 +123,7 @@ export const EXPORT_SECTION_KIND: Record<AccountExportKey, "data" | "bookkeeping
   feedbackReports: "data",
   billingCustomer: "bookkeeping",
   entitlementGrants: "bookkeeping",
+  payHours: "data",
 };
 
 /**

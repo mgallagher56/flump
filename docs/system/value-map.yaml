@@ -1091,6 +1091,52 @@ facts:
     verdict: holds
     findings: []
 
+  - id: hours-log
+    name: Hours log for hourly pay (weeks or months of hours worked)
+    area: pay
+    source_of_truth:
+      {
+        ref: "pay_hours.period_start, period_end, hours",
+        path: apps/backend/src/entities/pay-hours-entry.entity.ts,
+      }
+    other_stores:
+      - {
+          ref: user_profiles.logged_hours_a_week,
+          status: derived,
+          path: apps/backend/src/modules/profile/pay-hours.service.ts,
+          note: "averageLoggedHoursAWeek over the newest stretches covering 13 weeks, saved with each add or remove; hourly pay uses it over usual_hours_a_week, and the same write saves the salary it sets",
+        }
+    writers:
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/HoursLog/HoursLog.tsx,
+        }
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/components/HoursLog/HoursLog.tsx,
+          note: "online only; not in the offline cache",
+        }
+    readers:
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/HoursLog/HoursLog.tsx,
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/components/HoursLog/HoursLog.tsx }
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/pay-frequency.ts,
+          note: "averageLoggedHoursAWeek and salaryFromHourlyAnswers, the one rule for the hours hourly pay counts",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/getProfileAndPlan.ts,
+          note: "the logged average only (loggedHoursAWeek)",
+        }
+    links: []
+    verdict: holds
+    findings: []
+
   - id: typed-take-home
     name: Monthly take-home pay as typed in onboarding
     area: pay

@@ -197,6 +197,63 @@ describe("Pay", () => {
       );
     });
 
+    it("paid by the hour: the hours log shows, and a logged week reads the profile again", async () => {
+      // £15 x 20 usual hours x 52 = £15,600.
+      const hourly = payHousehold({
+        ...EMPLOYEE,
+        payBasis: "hourly",
+        hourlyRate: 15,
+        usualHoursAWeek: 20,
+        annualSalary: 15_600,
+      });
+      const added = {
+        entries: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            periodStart: "2026-12-01",
+            periodEnd: "2026-12-31",
+            hours: 124,
+            createdAt: "2026-12-18T09:00:00.000Z",
+            updatedAt: "2026-12-18T09:00:00.000Z",
+          },
+        ],
+        // 124 hours over December's 31 days x 7 = 28.
+        loggedHoursAWeek: 28,
+      };
+      const api = fakeApi(
+        routes(hourly, {
+          "GET /user-profile/pay-hours": () => ({ entries: [], loggedHoursAWeek: null }),
+          "POST /user-profile/pay-hours": () => added,
+        }),
+      );
+      await pay(api);
+      expect(await screen.findByText("Hours you worked")).toBeOnTheScreen();
+      expect(
+        await screen.findByText(
+          "Your pay is worked out from your usual 20 hours a week until you log some hours.",
+        ),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("radio", { name: /^A month/ }));
+      await user().type(screen.getByLabelText("Hours worked"), "124");
+      await user().press(screen.getByRole("button", { name: "Log hours" }));
+      await settle();
+      expect(
+        await screen.findByText(
+          "Your pay is worked out from 28 hours a week, the average of the hours you logged.",
+        ),
+      ).toBeOnTheScreen();
+      const reads = api.calls.filter((c) => c.method === "GET" && c.path === "/user-profile");
+      expect(reads.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it("paid a salary: no hours log and no read of it", async () => {
+      const api = fakeApi(routes(payHousehold()));
+      await pay(api);
+      expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
+      expect(screen.queryByText("Hours you worked")).toBeNull();
+      expect(api.calls.some((c) => c.path === "/user-profile/pay-hours")).toBe(false);
+    });
+
     it("paid monthly: no pay day line", async () => {
       await pay(fakeApi(routes(payHousehold())));
       expect(await screen.findByLabelText(HERO)).toBeOnTheScreen();
