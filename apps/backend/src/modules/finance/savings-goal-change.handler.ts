@@ -235,8 +235,11 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
     ) {
       return { code: "retyped_in_set", field: "accountId" };
     }
-    // A debt holds one paid-off-by month: a second month-only add on it in the set waits.
-    if (dated && (memo.datedBefore.get(change.ref) ?? 0) > 0) {
+    // A debt holds one paid-off-by month: a second month-only add on it in the set waits. The row
+    // staging checks is not in the memo yet, so every month-only add read so far is before it.
+    const datedEarlier =
+      memo.datedBefore.get(change.ref) ?? memo.datedPerAccount.get(accountId) ?? 0;
+    if (dated && datedEarlier > 0) {
       const type =
         retyped ??
         (
