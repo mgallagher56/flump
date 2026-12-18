@@ -16,6 +16,7 @@ jobs:
     outputs:
       paths_released: ${{ steps.release.outputs.paths_released }}
       releases_created: ${{ steps.release.outputs.releases_created }}
+      pr_branch: ${{ steps.release.outputs.pr && fromJSON(steps.release.outputs.pr).headBranchName || '' }}
     steps:
       - id: release
         uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
@@ -29,3 +30,30 @@ jobs:
         env:
           RELEASE_PLEASE_CONTEXT: ${{ toJson(steps.release.outputs) }}
         run: echo "$RELEASE_PLEASE_CONTEXT"
+
+  # release-please bumps each app's package.json version, but bun.lock records every workspace's
+  # version too, so each release PR left the lockfile one release behind and the next fresh
+  # `bun install` rewrote it. Refresh the lockfile on the release PR branch so it merges in step.
+  # The commit is pushed with the same PAT, so CI runs on it like on release-please's own push.
+  lockfile:
+    name: 🔒 Sync bun.lock
+    needs: release
+    if: ${{ needs.release.outputs.pr_branch != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.pr_branch }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Refresh bun.lock
+        run: bun install --lockfile-only --ignore-scripts
+      - name: Commit if changed
+        run: |
+          git diff --quiet bun.lock && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: sync bun.lock workspace versions" bun.lock
+          git push
