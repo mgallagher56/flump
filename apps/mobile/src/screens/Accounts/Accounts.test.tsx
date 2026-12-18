@@ -92,7 +92,7 @@ describe("Accounts", () => {
     expect(screen.queryByTestId("accounts-not-counted")).toBeNull();
   });
 
-  it("draws Home's trend bars in the hero, a tap naming a month's figure", async () => {
+  it("draws Home's trend bars in the hero (the component's own tests cover a tap)", async () => {
     await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     const hero = await screen.findByTestId("accounts-hero");
     expect(within(hero).getByTestId("accounts-net-worth-trend")).toBeOnTheScreen();

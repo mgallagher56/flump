@@ -38,11 +38,12 @@ const history = (h: ReturnType<typeof household>, latestCompletedMonth = "2026-1
 };
 
 describe("the accounts list (acceptance 1)", () => {
-  it("carries Home's trend bars for the hero: the recorded months, the last the latest", () => {
+  it("carries Home's trend bars for the hero, ending on the hero's figure", () => {
     const l = list(personaHousehold(HOMEOWNER));
     const bars = l.trend?.bars ?? [];
     expect(bars.length).toBeGreaterThan(0);
-    expect(bars.at(-1)?.latest).toBe(true);
+    // The last bar is the hero's own figure, on the same basis (no mixed bases).
+    expect(bars.at(-1)?.netWorth).toBe(l.netWorth);
     // Never before the first recorded month: the figure shows alone.
     const { accounts } = rowsOf(personaHousehold(HOMEOWNER));
     expect(buildAccountsList(accounts, [], BASIS, MONTH, null)?.trend).toBeNull();
