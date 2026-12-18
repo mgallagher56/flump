@@ -303,6 +303,14 @@ export class UserProfileService implements ProfileLifecycle {
       const removed = (result: { affected?: number | null } | undefined): number =>
         result?.affected ?? 0;
       const counts: FinancialDataResetCounts = {};
+      // The profile row is locked first, as every write that hangs off it locks it (the hours
+      // log's add and remove): one in flight finishes before the deletes below, so its row is
+      // seen and removed rather than committed after them.
+      const profileRepo = repoFor(UserProfile) as Repository<UserProfile>;
+      let profile = await profileRepo.findOne({
+        where: { userId },
+        lock: { mode: "pessimistic_write" },
+      });
       // Every registry table marked financial-clear or revoke (M-PRIV1), in deletion order. The
       // profile is the exception: its row stays and its financial fields are cleared below.
       for (const t of USER_DATA_REGISTRY) {
@@ -326,8 +334,6 @@ export class UserProfileService implements ProfileLifecycle {
         counts[t.key] = removed(await repo.delete({ userId }));
       }
 
-      const profileRepo = repoFor(UserProfile) as Repository<UserProfile>;
-      let profile = await profileRepo.findOne({ where: { userId } });
       if (!profile) {
         profile = profileRepo.create({ userId });
       } else {

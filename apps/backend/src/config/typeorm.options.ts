@@ -26,6 +26,7 @@ import { ImportBatch } from "../entities/import-batch.entity";
 import { Invoice } from "../entities/invoice.entity";
 import { InvoicingSettings } from "../entities/invoicing-settings.entity";
 import { McpToken } from "../entities/mcp-token.entity";
+import { PayHoursEntry } from "../entities/pay-hours-entry.entity";
 import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
@@ -64,6 +65,7 @@ export const ENTITIES: Array<Function> = [
   BetaMember,
   InvoicingSettings,
   WorkLogEntry,
+  PayHoursEntry,
   Invoice,
   Household,
   HouseholdMember,

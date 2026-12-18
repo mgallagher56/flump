@@ -26,6 +26,7 @@ const profile = {
   payBasis: "salary",
   hourlyRate: null,
   usualHoursAWeek: null,
+  loggedHoursAWeek: null,
   monthlyTakeHome: 2750.5,
   secondIncomeMonthly: null,
   hasRentalIncome: false,

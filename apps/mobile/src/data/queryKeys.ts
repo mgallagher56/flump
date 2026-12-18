@@ -29,6 +29,8 @@ export const queryKeys = {
   workLogs: () => [...all, "work-logs"] as const,
   /** Not in the offline cache (S23 ruling 6): client details stay off the device. */
   invoices: () => [...all, "invoices"] as const,
+  /** Not in the offline cache: the hours log is read and changed online only. */
+  payHours: () => [...all, "pay-hours"] as const,
   /** Not in the offline cache: goal labels are names the backend encrypts. */
   accountGoals: () => [...all, "account-goals"] as const,
 };

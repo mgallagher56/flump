@@ -42,6 +42,8 @@ export interface UserProfile {
   payBasis?: PayBasis;
   hourlyRate?: number | null;
   usualHoursAWeek?: number | null;
+  /** The hours log average (worked out by the server); hourly pay uses it over usual hours. */
+  loggedHoursAWeek?: number | null;
   monthlyTakeHome?: number | null;
   studentLoanPlan?: string | null;
   secondIncomeMonthly?: number | null;

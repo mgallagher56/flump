@@ -1,7 +1,8 @@
 import { PROFILE_FINANCE_FIELDS, UpdateProfileRequest } from "@flump/api-contract";
-import type { EntityManager } from "typeorm";
+import type { EntityManager, FindOneOptions } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import type { JsonObject, StagedChange } from "../../entities/import-batch.entity";
+import type { UserProfile } from "../../entities/user-profile.entity";
 import { accountHandler } from "../finance/account-change.handler";
 import { profileFinanceHandler } from "./profile-finance-change.handler";
 
@@ -172,6 +173,43 @@ describe("profile_finance hourly pay", () => {
     expect(await edit({ ...body, annualSalary: 19_500 })).toBeNull();
     // A different salary without a basis turns hourly pay back into a salary: allowed.
     expect(await edit({ annualSalary: 25_000 }, hourly)).toBeNull();
+  });
+
+  it("reads the hours log's average at staging, so the salary checked is the one saved", async () => {
+    // A stored row the way Postgres gives it (decimals as strings), read through the handler's
+    // own select: the logged average must be among the columns it reads.
+    let selected: FindOneOptions<UserProfile>["select"] = {};
+    const stored = new Map<string, unknown>(
+      Object.entries({
+        ...hourly,
+        annualSalary: "20800.00",
+        hourlyRate: "12.50",
+        usualHoursAWeek: "30.00",
+        loggedHoursAWeek: "32.00",
+        updatedAt: new Date("2026-12-18T09:00:00Z"),
+      }),
+    );
+    // Like `em` above: an object with only the one method the read uses.
+    const reader: EntityManager = Object.assign(Object.create(null), {
+      getRepository: () => ({
+        findOne: async (options: FindOneOptions<UserProfile>) => {
+          selected = options.select;
+          return Object.fromEntries(
+            Object.keys(options.select ?? {}).map((key) => [key, stored.get(key)]),
+          );
+        },
+      }),
+    });
+    const loaded = await profileFinanceHandler.loadForStage(reader, "user-1", "user-1");
+    expect(selected).toMatchObject({ loggedHoursAWeek: true });
+    expect(loaded?.prior.loggedHoursAWeek).toBe(32);
+    // £12.50 x 32 logged hours x 52 = £20,800: the logged figure passes, the usual-hours one not.
+    const body = { payBasis: "hourly", hourlyRate: 12.5, usualHoursAWeek: 30 };
+    const before = loaded?.prior ?? prior;
+    expect(await edit({ ...body, annualSalary: 20_800 }, before)).toBeNull();
+    expect(await edit({ ...body, annualSalary: 19_500 }, before)).toEqual({
+      field: "annualSalary",
+    });
   });
 
   it("shows the salary new hours set, and the take-home it clears", () => {

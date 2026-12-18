@@ -1,9 +1,11 @@
 import "reflect-metadata";
+import { randomUUID } from "node:crypto";
 import { AccountExportDocument, TermsStatusResponse } from "@flump/api-contract";
 import { In } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Account } from "../../src/entities/account.entity";
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
+import { PayHoursEntry } from "../../src/entities/pay-hours-entry.entity";
 import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { TermsAcceptance } from "../../src/entities/terms-acceptance.entity";
 import { UserProfile } from "../../src/entities/user-profile.entity";
@@ -49,6 +51,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   let profileAId: string;
 
   const profiles = () => h.dataSource.getRepository(UserProfile);
+  const hours = () => h.dataSource.getRepository(PayHoursEntry);
   const accounts = () => h.dataSource.getRepository(Account);
   const budget = () => h.dataSource.getRepository(BudgetEntry);
   const auditRowsFor = async (userId: string): Promise<number> => {
@@ -221,6 +224,18 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
         path: "/user-profile/terms-acceptance",
         body: NEWEST,
       },
+      { key: "GET /user-profile/pay-hours", method: "get", path: "/user-profile/pay-hours" },
+      {
+        key: "POST /user-profile/pay-hours",
+        method: "post",
+        path: "/user-profile/pay-hours",
+        body: { periodStart: "2026-11-02", periodEnd: "2026-11-08", hours: 30 },
+      },
+      {
+        key: "DELETE /user-profile/pay-hours/:id",
+        method: "delete",
+        path: `/user-profile/pay-hours/${randomUUID()}`,
+      },
     ];
 
     it.each(routes.map((r) => [r.key, r] as const))(
@@ -367,6 +382,56 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     ).toEqual(["connect-bank"]);
     await expectProfileAUntouched();
     ran("PATCH /user-profile/checklist");
+  });
+
+  describe("the hours log", () => {
+    const week = { periodStart: "2026-11-02", periodEnd: "2026-11-08", hours: 30 };
+
+    it("GET /user-profile/pay-hours: each caller sees only their own stretches", async () => {
+      expect((await h.call("post", "/user-profile/pay-hours", h.tokens.a, week)).status).toBe(201);
+      const a = await h.call("get", "/user-profile/pay-hours", h.tokens.a);
+      expect(a.status).toBe(200);
+      expect(a.body.entries).toHaveLength(1);
+      const b = await h.call("get", "/user-profile/pay-hours", h.tokens.b);
+      expect(b.status).toBe(200);
+      expect(b.body).toEqual({ entries: [], loggedHoursAWeek: null });
+      ran("GET /user-profile/pay-hours");
+    });
+
+    it("POST /user-profile/pay-hours: B's probe body is rejected; B's stretch is B's only", async () => {
+      expect((await h.call("post", "/user-profile/pay-hours", h.tokens.a, week)).status).toBe(201);
+      expectProbeRejected(
+        await h.call("post", "/user-profile/pay-hours", h.tokens.b, {
+          ...probeBody(profileAId),
+          ...week,
+        }),
+      );
+      // B needs a profile first, as everyone does (the first GET makes it).
+      expect((await h.call("get", "/user-profile", h.tokens.b)).status).toBe(200);
+      // The same dates as A's: no overlap across people.
+      const b = await h.call("post", "/user-profile/pay-hours", h.tokens.b, { ...week, hours: 12 });
+      expect(b.status).toBe(201);
+      expect(await hours().countBy({ userId: USER_A })).toBe(1);
+      expect(await hours().countBy({ userId: USER_B })).toBe(1);
+      // A's average stays A's: 30 hours over 7 days x 7 = 30.
+      expect(Number((await profiles().findOneByOrFail({ userId: USER_A })).loggedHoursAWeek)).toBe(
+        30,
+      );
+      ran("POST /user-profile/pay-hours");
+    });
+
+    it("DELETE /user-profile/pay-hours/:id: B removing A's stretch is a 404 and A's stays", async () => {
+      const a = await h.call("post", "/user-profile/pay-hours", h.tokens.a, week);
+      const id: string = a.body.entries[0].id;
+      const res = await h.call("delete", `/user-profile/pay-hours/${id}`, h.tokens.b);
+      expect(res.status).toBe(404);
+      expect(await hours().countBy({ id })).toBe(1);
+      expect((await h.call("delete", `/user-profile/pay-hours/${id}`, h.tokens.a)).status).toBe(
+        200,
+      );
+      expect(await hours().countBy({ id })).toBe(0);
+      ran("DELETE /user-profile/pay-hours/:id");
+    });
   });
 
   it("POST /user-profile/reset-financial-data: B's reset wipes only B's data", async () => {

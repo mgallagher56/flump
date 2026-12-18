@@ -86,9 +86,12 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
  */
 const PAY_FIELDS = ["annualSalary", "payBasis", "hourlyRate", "usualHoursAWeek"] as const;
 
-/** The columns read for a change set: the financial fields and the version, nothing else. */
+/**
+ * The columns read for a change set: the financial fields, the hours log's average (read, never
+ * edited here, so hourly pay works out the salary the write will save) and the version.
+ */
 const SELECT = Object.fromEntries(
-  [...PROFILE_FINANCE_FIELDS, "id", "updatedAt"].map((key) => [key, true]),
+  [...PROFILE_FINANCE_FIELDS, "loggedHoursAWeek", "id", "updatedAt"].map((key) => [key, true]),
 ) as FindOptionsSelect<UserProfile>;
 
 const numberOrNull = (value: unknown): number | null =>
@@ -104,6 +107,8 @@ function toPrior(row: UserProfile): JsonObject {
     payBasis: row.payBasis ?? "salary",
     hourlyRate: numberOrNull(row.hourlyRate),
     usualHoursAWeek: numberOrNull(row.usualHoursAWeek),
+    // Derived from the hours log, never edited here; read so hourly pay works out the same salary.
+    loggedHoursAWeek: numberOrNull(row.loggedHoursAWeek),
     monthlyTakeHome: numberOrNull(row.monthlyTakeHome),
     secondIncomeMonthly: numberOrNull(row.secondIncomeMonthly),
     hasRentalIncome: Boolean(row.hasRentalIncome),
@@ -269,6 +274,7 @@ function payAfterEdit(
           payBasis: "hourly",
           hourlyRate: numberValue(merged(fields, prior, "hourlyRate")),
           usualHoursAWeek: numberValue(merged(fields, prior, "usualHoursAWeek")),
+          loggedHoursAWeek: numberValue(prior.loggedHoursAWeek ?? null),
         })
       : null;
   return { basis, hourlySalary };
@@ -279,8 +285,9 @@ const touchesPay = (fields: Readonly<Partial<Record<ProfileFinanceField, JsonVal
 
 /**
  * The profile write's pay rules, checked at staging so a bad edit is refused on its own field
- * rather than failing at commit: hourly pay needs a rate and usual hours, and a salary sent with
- * an explicit hourly basis must be the one they set.
+ * rather than failing at commit: hourly pay needs a rate and usual hours. A salary an agent sends
+ * with an explicit hourly basis must be the one they set (the write would replace any other), so
+ * the agent hears its figure was wrong instead of seeing a different one saved.
  */
 function payRefusal(
   fields: Readonly<Partial<Record<ProfileFinanceField, JsonValue>>>,

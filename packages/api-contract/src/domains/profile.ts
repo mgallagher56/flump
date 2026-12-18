@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   hasAtMostTwoDecimals,
+  IsoDate,
   IsoDateTime,
   Money,
   MoneyNonNegative,
@@ -92,6 +93,68 @@ export const HoursAWeek = z
   .min(0)
   .max(168)
   .refine(hasAtMostTwoDecimals, "at most 2 decimal places");
+
+/**
+ * One stretch in the hours log: a week or a month of hours worked, for hourly pay. Both ends are
+ * counted; a stretch is at most 31 days, and at most every hour of those days.
+ */
+export const PAY_HOURS_MAX_DAYS = 31;
+
+const payHoursDays = (start: string, end: string): number =>
+  Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1;
+
+/** The earliest day a logged stretch may start: well before anyone's current pay. */
+export const PAY_HOURS_EARLIEST = "2000-01-01";
+export const CreatePayHoursRequest = z
+  .strictObject({
+    /** Not before PAY_HOURS_EARLIEST; the server also refuses a stretch that ends after today. */
+    periodStart: IsoDate.refine((day) => day >= PAY_HOURS_EARLIEST, {
+      message: `periodStart must be on or after ${PAY_HOURS_EARLIEST}`,
+    }),
+    periodEnd: IsoDate,
+    hours: z
+      .number()
+      .finite()
+      .min(0)
+      .max(24 * PAY_HOURS_MAX_DAYS)
+      .refine(hasAtMostTwoDecimals, "at most 2 decimal places"),
+  })
+  .refine((v) => v.periodEnd >= v.periodStart, {
+    message: "periodEnd must be on or after periodStart",
+    path: ["periodEnd"],
+  })
+  .refine((v) => payHoursDays(v.periodStart, v.periodEnd) <= PAY_HOURS_MAX_DAYS, {
+    message: `a stretch is at most ${PAY_HOURS_MAX_DAYS} days`,
+    path: ["periodEnd"],
+  })
+  .refine((v) => v.hours <= 24 * payHoursDays(v.periodStart, v.periodEnd), {
+    message: "hours must fit in the days of the stretch",
+    path: ["hours"],
+  });
+export type CreatePayHoursRequest = z.infer<typeof CreatePayHoursRequest>;
+
+export const PayHoursEntryDto = z.strictObject({
+  id: Uuid,
+  periodStart: IsoDate,
+  periodEnd: IsoDate,
+  hours: z.number().finite(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type PayHoursEntryDto = z.infer<typeof PayHoursEntryDto>;
+
+/** GET /user-profile/pay-hours: the newest stretches first, at most PAY_HOURS_LIST_LIMIT. */
+export const PAY_HOURS_LIST_LIMIT = 60;
+export const PayHoursListResponse = z.strictObject({
+  entries: z.array(PayHoursEntryDto),
+  /** The average the salary uses (finance-engine averageLoggedHoursAWeek); null with no log. */
+  loggedHoursAWeek: z.number().finite().nullable(),
+});
+export type PayHoursListResponse = z.infer<typeof PayHoursListResponse>;
+
+/** POST and DELETE answer with the list as it now stands, so a screen redraws from one reply. */
+export const PayHoursChangeResponse = PayHoursListResponse;
+export type PayHoursChangeResponse = PayHoursListResponse;
 
 /** Where the person lives. Null (not answered) is never read as renting. */
 export const HousingStatus = z.enum(["renting", "mortgage", "own_outright", "living_with_family"]);
@@ -343,6 +406,11 @@ export const UserProfileDto = z.strictObject({
   payBasis: PayBasis.default("salary"),
   hourlyRate: NullableAmount.default(null),
   usualHoursAWeek: z.number().finite().nullable().default(null),
+  /**
+   * The average hours a week from the hours log (worked out by the server when a log is saved or
+   * removed); hourly pay uses it over usualHoursAWeek. An older backend has no log: null.
+   */
+  loggedHoursAWeek: z.number().finite().nullable().default(null),
   monthlyTakeHome: NullableAmount,
   secondIncomeMonthly: NullableAmount,
   hasRentalIncome: z.boolean(),
@@ -568,6 +636,7 @@ export const AccountExportProfile = z.strictObject({
   payBasis: z.string().default("salary"),
   hourlyRate: NullableNumber.default(null),
   usualHoursAWeek: NullableNumber.default(null),
+  loggedHoursAWeek: NullableNumber.default(null),
   monthlyTakeHome: NullableNumber,
   hasSecondIncome: z.boolean(),
   secondIncomeMonthly: NullableNumber,
@@ -889,6 +958,16 @@ export const AccountExportWorkLogEntry = z.strictObject({
 });
 export type AccountExportWorkLogEntry = z.infer<typeof AccountExportWorkLogEntry>;
 
+export const AccountExportPayHoursEntry = z.strictObject({
+  id: z.string().uuid(),
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  hours: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AccountExportPayHoursEntry = z.infer<typeof AccountExportPayHoursEntry>;
+
 export const AccountExportInvoice = z.strictObject({
   id: z.string().uuid(),
   invoiceNumber: z.string(),
@@ -986,6 +1065,8 @@ export const AccountExportDocument = z.strictObject({
   billingCustomer: AccountExportBillingCustomer.nullable().default(null),
   /** Added 16 Dec 2026 for Flump Plus billing; empty against an older backend. */
   entitlementGrants: z.array(AccountExportEntitlementGrant).default([]),
+  /** Added 18 Dec 2026 with the hours log; empty against an older backend. */
+  payHours: z.array(AccountExportPayHoursEntry).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -1034,4 +1115,5 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   feedbackReports: AccountExportFeedbackReport,
   billingCustomer: AccountExportBillingCustomer,
   entitlementGrants: AccountExportEntitlementGrant,
+  payHours: AccountExportPayHoursEntry,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

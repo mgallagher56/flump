@@ -132,6 +132,9 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   // Lives in authz.user-profile.spec.ts: like the password reset it acts only on the caller.
   "POST /session/sign-out": userProfile,
   "POST /user-profile/reset-financial-data": userProfile,
+  "GET /user-profile/pay-hours": userProfile,
+  "POST /user-profile/pay-hours": userProfile,
+  "DELETE /user-profile/pay-hours/:id": userProfile,
   "PATCH /user-profile/checklist": userProfile,
   "DELETE /user-profile": userProfile,
   "GET /user-profile/export": userProfile,

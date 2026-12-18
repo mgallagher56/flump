@@ -11,6 +11,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Salary (yearly pay before tax)](#salary)                                                                                                | fact   | pay         | Duplicated (two stores that can disagree) |
 | [How often pay arrives (monthly, every 4 weeks, every 2 weeks or weekly)](#pay-frequency)                                                | fact   | pay         | Holds                                     |
 | [Hourly pay (pay basis, hourly rate and usual hours a week)](#hourly-pay)                                                                | fact   | pay         | Holds                                     |
+| [Hours log for hourly pay (weeks or months of hours worked)](#hours-log)                                                                 | fact   | pay         | Holds                                     |
 | [Monthly take-home pay as typed in onboarding](#typed-take-home)                                                                         | fact   | pay         | Holds                                     |
 | [Employment type](#employment-type)                                                                                                      | fact   | pay         | Holds                                     |
 | [Workplace pension rates and how the pension is paid](#pension-rates)                                                                    | fact   | pay         | Duplicated (two stores that can disagree) |
@@ -215,6 +216,31 @@ Read by:
 - Mobile app Pay: `apps/mobile/src/screens/Pay/Pay.tsx`
 - Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
 - Engine picture (headline figures): `packages/finance-engine/src/pay-frequency.ts` (salaryFromHourlyAnswers, the one rule for the salary hourly pay sets)
+
+### Hours log for hourly pay (weeks or months of hours worked)
+
+<a id="hours-log"></a>
+
+- Id: `hours-log` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `pay_hours.period_start, period_end, hours` in `apps/backend/src/entities/pay-hours-entry.entity.ts`
+
+Other stores:
+
+- `user_profiles.logged_hours_a_week` [derived] in `apps/backend/src/modules/profile/pay-hours.service.ts` (averageLoggedHoursAWeek over the newest stretches covering 13 weeks, saved with each add or remove; hourly pay uses it over usual_hours_a_week, and the same write saves the salary it sets)
+
+Entered or changed by:
+
+- Take-home: `apps/web/app/features/take-home/components/HoursLog/HoursLog.tsx`
+- Mobile app Pay: `apps/mobile/src/components/HoursLog/HoursLog.tsx` (online only; not in the offline cache)
+
+Read by:
+
+- Take-home: `apps/web/app/features/take-home/components/HoursLog/HoursLog.tsx`
+- Mobile app Pay: `apps/mobile/src/components/HoursLog/HoursLog.tsx`
+- Engine picture (headline figures): `packages/finance-engine/src/pay-frequency.ts` (averageLoggedHoursAWeek and salaryFromHourlyAnswers, the one rule for the hours hourly pay counts)
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+- AI read tools: `packages/mcp/src/tools/read/getProfileAndPlan.ts` (the logged average only (loggedHoursAWeek))
 
 ### Monthly take-home pay as typed in onboarding
 

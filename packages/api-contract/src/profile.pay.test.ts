@@ -3,6 +3,7 @@ import { PAY_BASES, PAY_FREQUENCIES } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
   AgentUpdateProfileFinanceRequest,
+  CreatePayHoursRequest,
   PayBasis,
   PayFrequency,
   UpdateProfileRequest,
@@ -44,5 +45,49 @@ describe("hourly rate limit", () => {
     expect(MAX_HOURLY_RATE).toBe(1_000_000);
     expect(UpdateProfileRequest.safeParse({ hourlyRate: 1_000_000 }).success).toBe(true);
     expect(UpdateProfileRequest.safeParse({ hourlyRate: 1_000_000.01 }).success).toBe(false);
+  });
+});
+
+describe("CreatePayHoursRequest", () => {
+  const week = { periodStart: "2026-12-07", periodEnd: "2026-12-13", hours: 37.5 };
+
+  it("takes a week or a month of hours", () => {
+    expect(CreatePayHoursRequest.safeParse(week).success).toBe(true);
+    expect(
+      CreatePayHoursRequest.safeParse({
+        periodStart: "2026-12-01",
+        periodEnd: "2026-12-31",
+        hours: 160,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("refuses an end before the start", () => {
+    expect(CreatePayHoursRequest.safeParse({ ...week, periodEnd: "2026-12-06" }).success).toBe(
+      false,
+    );
+    // The same day is a 1-day stretch.
+    expect(
+      CreatePayHoursRequest.safeParse({ ...week, periodEnd: "2026-12-07", hours: 8 }).success,
+    ).toBe(true);
+  });
+
+  it("refuses a stretch over 31 days", () => {
+    // 1 Dec to 1 Jan is 32 days.
+    expect(
+      CreatePayHoursRequest.safeParse({
+        ...week,
+        periodStart: "2026-12-01",
+        periodEnd: "2027-01-01",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("refuses more hours than the days hold", () => {
+    // 7 days x 24 = 168 hours.
+    expect(CreatePayHoursRequest.safeParse({ ...week, hours: 168 }).success).toBe(true);
+    expect(CreatePayHoursRequest.safeParse({ ...week, hours: 168.01 }).success).toBe(false);
+    expect(CreatePayHoursRequest.safeParse({ ...week, hours: -1 }).success).toBe(false);
+    expect(CreatePayHoursRequest.safeParse({ ...week, hours: 1.005 }).success).toBe(false);
   });
 });

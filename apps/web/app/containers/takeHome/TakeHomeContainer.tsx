@@ -1,9 +1,12 @@
+import { getUkCalendarDate } from "@flump/finance-engine";
 import { PageBody, PageHeader } from "@repo/ui";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData, useNavigate } from "react-router";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
+import { HoursLog } from "~/features/take-home/components/HoursLog/HoursLog";
 import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator";
+import { usePayHours } from "~/features/take-home/usePayHours";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.take-home";
 import { salaryProfileFirst } from "~/utils/profileFirst";
@@ -40,7 +43,27 @@ const TakeHomeContainer: FC = () => {
           })
         }
       />
+      {profile?.payBasis === "hourly" ? (
+        <HoursLogSection usualHoursAWeek={profile.usualHoursAWeek ?? null} />
+      ) : null}
     </PageBody>
+  );
+};
+
+/** The hours log, for people paid by the hour: it loads only for them. */
+const HoursLogSection: FC<{ usualHoursAWeek: number | null }> = ({ usualHoursAWeek }) => {
+  const { list, loadError, add, remove } = usePayHours();
+  // Today in London, read once: the newest month the log offers.
+  const [today] = useState(() => getUkCalendarDate(new Date()));
+  return (
+    <HoursLog
+      list={list}
+      loadError={loadError}
+      today={today}
+      usualHoursAWeek={usualHoursAWeek}
+      onAdd={add}
+      onRemove={remove}
+    />
   );
 };
 

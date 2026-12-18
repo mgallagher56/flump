@@ -63,6 +63,8 @@ export {
 export {
   AcceptTermsResponse,
   DeleteUserResponse,
+  PayHoursChangeResponse,
+  PayHoursListResponse,
   ResetFinancialDataResponse,
   SendPasswordResetResponse,
   TermsStatusResponse,

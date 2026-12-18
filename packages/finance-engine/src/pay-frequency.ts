@@ -70,22 +70,80 @@ export function payFrequencyOrMonthly(value: unknown): PayFrequency {
 }
 
 /**
+ * How much of the hours log the average reads: the most recent logs, by date, until they cover
+ * 13 weeks (91 days). A quarter smooths out a short or long week, and older logs drop out as
+ * newer ones come in. It counts logged days, not days on the calendar: the salary is stored, so
+ * an average that moved with today's date would go stale between saves. With gaps in the log,
+ * the newest logs still set the pay, however old.
+ */
+export const HOURS_LOG_WINDOW_DAYS = 91;
+
+/** One logged stretch of work: a week or a month, its first and last day (ISO dates) and the hours. */
+export interface LoggedHours {
+  periodStart: string;
+  periodEnd: string;
+  hours: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Days in a logged stretch, both ends counted; 0 when the dates do not read as dates. */
+export function daysInPeriod(periodStart: string, periodEnd: string): number {
+  const start = Date.parse(`${periodStart}T00:00:00Z`);
+  const end = Date.parse(`${periodEnd}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+    return 0;
+  }
+  return Math.round((end - start) / DAY_MS) + 1;
+}
+
+/**
+ * The average hours a week across the most recent logs, newest first, until they cover
+ * HOURS_LOG_WINDOW_DAYS (the log that crosses the line counts whole). Hours over days times 7, to
+ * 2 decimal places, so a month counts by its days and a short month weighs less. Null with no logs.
+ */
+export function averageLoggedHoursAWeek(logs: ReadonlyArray<LoggedHours>): number | null {
+  const newestFirst = [...logs].sort((a, b) => b.periodEnd.localeCompare(a.periodEnd));
+  let days = 0;
+  let hours = 0;
+  for (const log of newestFirst) {
+    if (days >= HOURS_LOG_WINDOW_DAYS) {
+      break;
+    }
+    const logDays = daysInPeriod(log.periodStart, log.periodEnd);
+    if (logDays === 0 || !Number.isFinite(log.hours)) {
+      continue;
+    }
+    days += logDays;
+    hours += Math.max(0, log.hours);
+  }
+  if (days === 0) {
+    return null;
+  }
+  // roundPence rounds to 2 decimal places, the same places hours are saved with.
+  return roundPence((hours / days) * 7);
+}
+
+/**
  * The yearly salary a profile's hourly answers set, or null when they do not set one: the basis is
- * a salary, or the rate or the usual hours are missing. The profile write saves this into
- * `annual_salary`, so every page keeps reading the one salary figure.
+ * a salary, or the rate or the hours are missing. The hours are the average from the hours log when
+ * there is one, otherwise the usual hours. The profile write saves this into `annual_salary`, so
+ * every page keeps reading the one salary figure.
  */
 export function salaryFromHourlyAnswers(answers: {
   payBasis: PayBasis;
   hourlyRate: number | null;
   usualHoursAWeek: number | null;
+  loggedHoursAWeek?: number | null;
 }): number | null {
   if (answers.payBasis !== "hourly") {
     return null;
   }
-  if (answers.hourlyRate === null || answers.usualHoursAWeek === null) {
+  const hoursAWeek = answers.loggedHoursAWeek ?? answers.usualHoursAWeek;
+  if (answers.hourlyRate === null || hoursAWeek === null) {
     return null;
   }
-  return annualPayFromHourlyRate(answers.hourlyRate, answers.usualHoursAWeek);
+  return annualPayFromHourlyRate(answers.hourlyRate, hoursAWeek);
 }
 
 /** What one pay day brings, for someone not paid monthly. Whole pounds, as the monthly figures. */
@@ -112,4 +170,105 @@ export function selectPayDayFigures(
   }
   const payDays = PAY_DAYS_A_YEAR[frequency];
   return { frequency, payDays, takeHome: Math.round(takeHome.value.annual / payDays) };
+}
+
+/** A logged stretch is a week (7 days from its first day) or a calendar month. */
+export type HoursStretchKind = "week" | "month";
+
+/** A stretch's first and last day, ISO dates, both counted. */
+export interface HoursStretch {
+  periodStart: string;
+  periodEnd: string;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** An ISO date from a UTC midnight, by its UTC calendar fields (never the device clock). */
+const isoDay = (ms: number): string => {
+  const d = new Date(ms);
+
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+};
+const utcMs = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
+
+/**
+ * The first and last day of a stretch to log: a week runs 7 days from the day picked; a month is
+ * the calendar month the day falls in. ISO dates in, ISO dates out, on the calendar only (no clock).
+ */
+export function hoursStretch(kind: HoursStretchKind, day: string): HoursStretch {
+  if (kind === "week") {
+    return { periodStart: day, periodEnd: isoDay(utcMs(day) + 6 * DAY_MS) };
+  }
+  return monthStretch(day);
+}
+
+/** The calendar month holding `day` (an ISO date), from its first day to its last. */
+function monthStretch(day: string): HoursStretch {
+  const [year = "", month = ""] = day.split("-");
+  const first = `${year}-${month}-01`;
+  const next = new Date(utcMs(first));
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  return { periodStart: first, periodEnd: isoDay(next.getTime() - DAY_MS) };
+}
+
+/**
+ * The first days of the months that have ended by `today` (an ISO date), newest first: this month
+ * only on its last day. The hours log takes only hours already worked, so a month still under way
+ * is never offered (its hours so far over all its days would pull the pay down).
+ */
+export function finishedMonthStarts(today: string, count: number): Array<string> {
+  const current = monthStretch(today);
+  const start = new Date(utcMs(current.periodStart));
+  const skip = current.periodEnd === today ? 0 : 1;
+  return Array.from({ length: Math.max(0, count) }, (_, i) => {
+    const d = new Date(start.getTime());
+    d.setUTCMonth(d.getUTCMonth() - i - skip);
+    return isoDay(d.getTime());
+  });
+}
+
+/** The latest first day of a week that has ended by `today` (an ISO date): six days before it. */
+export function latestWeekStart(today: string): string {
+  return isoDay(utcMs(today) - 6 * DAY_MS);
+}
+
+/** True when a stretch has ended by `today` (ISO dates): the server refuses one still to come. */
+export function stretchHasEnded(stretch: HoursStretch, today: string): boolean {
+  return stretch.periodEnd <= today;
+}
+
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** A month's name and year, as the hours log names it ("December 2026"). */
+export function formatMonthStart(periodStart: string): string {
+  return MONTH_YEAR.format(utcMs(periodStart));
+}
+
+/**
+ * A stretch's name in the hours log, the same on web and phone: "December 2026" for a whole
+ * calendar month, otherwise "7 Dec to 13 Dec 2026" (the year once when both ends share it).
+ */
+export function formatHoursStretch(periodStart: string, periodEnd: string): string {
+  const whole = monthStretch(periodStart);
+  if (whole.periodStart === periodStart && whole.periodEnd === periodEnd) {
+    return formatMonthStart(periodStart);
+  }
+  const sameYear = periodStart.slice(0, 4) === periodEnd.slice(0, 4);
+  const from = (sameYear ? DAY_MONTH : DAY_MONTH_YEAR).format(utcMs(periodStart));
+  return `${from} to ${DAY_MONTH_YEAR.format(utcMs(periodEnd))}`;
 }

@@ -6,6 +6,7 @@ import {
   selectPayDayFigures,
 } from "@flump/finance-engine/pay";
 import type { MonthlyPayParts, PayDayFigures, PayPage } from "@flump/finance-engine/pay";
+import { getUkCalendarDate } from "@flump/finance-engine/pay";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Linking } from "react-native";
@@ -15,6 +16,7 @@ import { DataList } from "../../components/DataList/DataList";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { HoursLog } from "../../components/HoursLog/HoursLog";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
 import { PayChangeTool } from "../../components/PayChangeTool/PayChangeTool";
@@ -37,6 +39,7 @@ import {
   DETAILS,
   HERO,
   missingFactsPrompt,
+  HOURS_LOG,
   PAY,
   PAY_DETAILS,
   PAY_PART_LABELS,
@@ -56,6 +59,7 @@ import { PROFILE_ROW } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext } from "../../data/OutboxProvider";
 import { PAY_PROFILE_FIELDS } from "../../data/pay";
 import type { PayProfile } from "../../data/pay";
+import { isHoursOverlap, usePayHoursChanges, usePayHoursList } from "../../data/payHours";
 import { useProfile, useSaveProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { usePayData } from "../../features/pay/usePayData";
@@ -239,12 +243,46 @@ function detailsFrom(facts: PayProfile): PayDetailsValues {
     payBasis: facts.payBasis === "hourly" ? "hourly" : "salary",
     hourlyRate: facts.hourlyRate ?? null,
     usualHoursAWeek: facts.usualHoursAWeek ?? null,
+    loggedHoursAWeek: facts.loggedHoursAWeek ?? null,
     employmentType: facts.employmentType ?? "",
     taxRegion: facts.taxRegion ?? "",
     studentLoanPlans: facts.studentLoanPlans ?? null,
     pensionPercent: facts.pensionPercent ?? null,
     isSalarySacrifice: facts.isSalarySacrifice ?? null,
   };
+}
+
+/** The answer is in the query cache; the log only waits for it. */
+const NOTHING_BACK = (): void => undefined;
+
+/** The hours log, for people paid by the hour: it reads only for them, and only online. */
+function HoursLogSection({
+  offline,
+  usualHoursAWeek,
+}: {
+  offline: boolean;
+  usualHoursAWeek: number | null;
+}) {
+  const list = usePayHoursList(!offline);
+  const { add, remove } = usePayHoursChanges();
+  const [today] = useState(() => getUkCalendarDate(new Date()));
+  return (
+    <HoursLog
+      list={list.data ?? null}
+      loadError={list.error && !list.data ? HOURS_LOG.loadFailed : null}
+      usualHoursAWeek={usualHoursAWeek}
+      today={today}
+      offline={offline}
+      onAdd={(input) =>
+        add.mutateAsync(input).then(NOTHING_BACK, (error: unknown) => {
+          throw new Error(isHoursOverlap(error) ? HOURS_LOG.overlap : HOURS_LOG.saveFailed, {
+            cause: error,
+          });
+        })
+      }
+      onRemove={(id) => remove.mutateAsync(id).then(NOTHING_BACK)}
+    />
+  );
 }
 
 function Ready({
@@ -404,6 +442,9 @@ function Ready({
       ) : null}
       {state.kind === "workedOut" ? <TaxRatesStatusBanner rates={rates} /> : null}
       {body}
+      {facts.payBasis === "hourly" ? (
+        <HoursLogSection offline={shellOffline} usualHoursAWeek={facts.usualHoursAWeek ?? null} />
+      ) : null}
       <DetailsSheet
         visible={sheetOpen}
         initial={detailsFrom(facts)}

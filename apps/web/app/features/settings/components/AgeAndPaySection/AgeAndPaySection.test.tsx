@@ -398,4 +398,20 @@ describe("<AgeAndPaySection /> pay frequency and hourly pay", () => {
       }),
     );
   });
+
+  it("with an hours log, the yearly hint counts the logged average", () => {
+    setup({
+      ...SAVED,
+      payBasis: "hourly",
+      hourlyRate: 15,
+      usualHoursAWeek: 20,
+      loggedHoursAWeek: 25,
+    });
+    // £15 x 25 logged hours x 52 = £19,500 (the usual 20 hours would be £15,600).
+    expect(
+      screen.getByText(
+        "£19,500 a year before tax, with the average hours you logged every week of the year, paid holiday included.",
+      ),
+    ).toBeDefined();
+  });
 });

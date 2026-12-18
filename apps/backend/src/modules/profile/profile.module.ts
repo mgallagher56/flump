@@ -16,6 +16,8 @@ import { IdentityModule } from "../../identity/identity.module";
 import { BankingModule } from "../banking/banking.module";
 import { PrivacyModule } from "../privacy/privacy.module";
 import { AuthGateService } from "./auth-gate.service";
+import { PayHoursController } from "./pay-hours.controller";
+import { PayHoursService } from "./pay-hours.service";
 import { TermsAcceptanceService } from "./terms-acceptance.service";
 import { UserProfileController } from "./user-profile.controller";
 import { UserProfileService } from "./user-profile.service";
@@ -40,10 +42,11 @@ import { UserProfileService } from "./user-profile.service";
     IdentityModule,
     PrivacyModule,
   ],
-  controllers: [UserProfileController],
+  controllers: [UserProfileController, PayHoursController],
   providers: [
     UserProfileService,
     TermsAcceptanceService,
+    PayHoursService,
     // The AuthGate: the erased-account, beta membership and terms questions of every signed-in
     // request (the AuthGuard, resolved lazily from the whole app) and of every AI connection token
     // (McpTokenService), in one database round trip.

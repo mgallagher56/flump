@@ -96,6 +96,7 @@ describe("HTTP success status", () => {
         "invoicing.createInvoice",
         "invoicing.createWorkLog",
         "mcpTokens.create",
+        "profile.createPayHours",
         "tax.bulkCreate",
         "tax.create",
       ].sort(),
