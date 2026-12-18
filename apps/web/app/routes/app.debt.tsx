@@ -146,10 +146,10 @@ export const meta: MetaFunction = () => [{ title: "Cards and loans | Flump" }];
 export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const [{ accounts, accountDetails, userProfile, user, picture }, goals] = await Promise.all([
-    loadWorkspacePicture(args),
-    loadUserGoals(args),
-  ]);
+  const { accounts, accountDetails, userProfile, user, picture, accessToken } =
+    await loadWorkspacePicture(args);
+  // With the token the picture was read with, so the session is looked up once.
+  const goals = await loadUserGoals(accessToken, args.request.signal);
   // Each debt's paid-off-by month (owner, 18 Dec 2026), keyed by account id: the row says it and
   // links to the account page, where it is set and worked out.
   const typeById = new Map(

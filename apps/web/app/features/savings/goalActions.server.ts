@@ -3,10 +3,8 @@ import {
   AccountGoalResponse,
   DeleteAccountGoalResponse,
 } from "@flump/api-contract";
-import type { LoaderFunctionArgs } from "react-router";
 import { backendFetch } from "~/services/backend-client.server";
 import { ifMatchFromForm } from "~/services/conflict";
-import { getAuthSession } from "~/utils/auth.server";
 
 /** The form intents the goal forms post, on the Savings page and the account page. */
 const GOAL_INTENTS = ["create-goal", "update-goal", "delete-goal"] as const;
@@ -66,17 +64,20 @@ export async function runGoalIntent(
 }
 
 /**
- * The user's goals, for the Savings page and Cards and loans. A failure leaves the list empty and
- * never blocks the page: the goals then show none, and nothing saved changes.
+ * The user's goals, for the Savings page and Cards and loans, read with a token the loader already
+ * has. With no token, or on a failure, the list is empty and never blocks the page: the goals then
+ * show none, and nothing saved changes.
  */
-export async function loadUserGoals(args: LoaderFunctionArgs) {
-  const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+export async function loadUserGoals(
+  accessToken: string | null | undefined,
+  signal: AbortSignal,
+): Promise<AccountGoalListResponse["goals"]> {
   if (!accessToken) {
     return [];
   }
   const response = await backendFetch("/account-goals", {
     accessToken,
-    signal: args.request.signal,
+    signal,
     schema: AccountGoalListResponse,
   }).catch((): null => null);
   return response?.goals ?? [];
