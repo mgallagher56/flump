@@ -1246,6 +1246,8 @@ Shown on:
 
 - Dashboard: `apps/web/app/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars.tsx`
 - Mobile app Home: `apps/mobile/src/components/NetWorthTrendBars/NetWorthTrendBars.tsx`
+- Accounts: `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx` (the same bars beside the net worth figure in the Accounts header; built in the Accounts loader)
+- Mobile app Accounts: `apps/mobile/src/screens/Accounts/Accounts.tsx` (the same bars in the Accounts hero; built in buildAccountsList)
 
 ## Area: home
 

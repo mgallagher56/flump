@@ -1,5 +1,5 @@
 import { useContext, useMemo } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup/AccountGroup";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { Button } from "../../components/Button/Button";
@@ -7,7 +7,13 @@ import { DocumentPicture } from "../../components/DocumentPicture/DocumentPictur
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { asideWidth } from "../../components/HeroFigure/HeroFigure.styles";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
+import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
+import {
+  TREND_PLOT_HEIGHT,
+  trendFillHeight,
+} from "../../components/NetWorthTrendBars/NetWorthTrendBars.styles";
 import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
@@ -152,7 +158,9 @@ function Body({
   // balance's sign away, so it is left out while amounts are hidden.
   const hidden = useAmountsHidden();
   const waiting = useWaitingRows();
-  const { wide } = usePageLayout();
+  const layout = usePageLayout();
+  const { wide } = layout;
+  const { fontScale } = useWindowDimensions();
   if (state.status === "error") {
     // Never "No accounts yet", an empty list or £0; out of step never blames the connection.
     return (
@@ -175,6 +183,14 @@ function Body({
         value={null}
         loading
         loadingLabel={ACCOUNTS.loading}
+        // Room for the trend bars, as Home's skeleton keeps it, so the hero does not grow when
+        // they arrive. On a wide page, the height the filling bars take in the aside's width.
+        loadingSlotHeight={
+          wide
+            ? trendFillHeight(theme, asideWidth(theme, layout, fontScale), fontScale)
+            : TREND_PLOT_HEIGHT
+        }
+        loadingSlotAside
         testID="accounts-loading"
       />
     ) : null;
@@ -238,6 +254,13 @@ function Body({
         label={ACCOUNTS.heroLabel}
         value={list.netWorth}
         working={list.workings.netWorth}
+        // Home's trend bars (Trello backlog, 18 Dec 2026): a tap names a month and its figure.
+        // Under the figure on a phone, beside it and larger on a wide page, as on Home.
+        aside={
+          list.trend ? (
+            <NetWorthTrendBars trend={list.trend} fill={wide} testID="accounts-net-worth-trend" />
+          ) : null
+        }
         testID="accounts-hero"
       />
       {/* Web's netWorthAfter: the basis line and the history link side by side when they fit,

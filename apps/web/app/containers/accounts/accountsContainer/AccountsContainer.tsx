@@ -52,6 +52,7 @@ const AccountsContainer: FC = () => {
     accountDetails = [],
     userProfile = null,
     netWorth = null,
+    netWorthTrend = null,
     latestCheckInMonth = null,
   } = useLoaderData<typeof loader>();
   const { partnerMode, enabledPages } = useSavedProfile();
@@ -149,6 +150,7 @@ const AccountsContainer: FC = () => {
         <AccountsGroupList
           leftOut={netWorth.leftOut}
           netWorth={netWorth.netWorth}
+          netWorthTrend={netWorthTrend}
           pageActions={pageActions}
           profileHomeValue={
             (userProfile as { homeValue?: number | string | null } | null)?.homeValue != null

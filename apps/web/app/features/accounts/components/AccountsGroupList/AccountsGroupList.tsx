@@ -8,6 +8,7 @@ import {
 import type {
   FigureWorking as FigureWorkingModel,
   NetWorthLeftOut,
+  NetWorthTrend,
   NetWorthWorkings,
 } from "@flump/finance-engine";
 import {
@@ -38,6 +39,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
+import { NetWorthTrendBars } from "~/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars";
 import type { AccountRow } from "../../accountRows";
 import { NetWorthBasisLine } from "../NetWorthBasisLine/NetWorthBasisLine";
 import { basisLink } from "../NetWorthBasisLine/NetWorthBasisLine.styles";
@@ -90,6 +92,11 @@ export interface AccountsGroupListProps {
   /** Everything owed that counts in net worth under the user's choices. */
   totalOwe: number;
   netWorth: number;
+  /**
+   * Net worth at the recorded months, from `selectNetWorthTrend` (the same bars as Home's hero).
+   * Null or left out: the figure alone, as before the first check-in.
+   */
+  netWorthTrend?: NetWorthTrend | null;
   /** What net worth leaves out under the user's choices (`NetWorthTotals.leftOut`). */
   leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** Rendered under the net worth figure, for example the phone's check-in button. */
@@ -303,6 +310,7 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
   totalOwn,
   totalOwe,
   netWorth,
+  netWorthTrend = null,
   leftOut,
   afterNetWorth,
   pageActions,
@@ -327,6 +335,13 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
           label={ACCOUNTS_LIST_COPY.heroLabel}
           value={netWorth}
           working={workings?.netWorth}
+          // The same trend bars as Home's hero (Trello backlog, 18 Dec 2026): the recorded months
+          // and today, each value on hover, tap or focus. None before the first recorded month.
+          aside={
+            netWorthTrend ? (
+              <NetWorthTrendBars id="accounts-net-worth-trend" trend={netWorthTrend} />
+            ) : undefined
+          }
         />
         <div className={netWorthAfter()}>
           <div className={netWorthLinks()}>

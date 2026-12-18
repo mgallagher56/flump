@@ -50,7 +50,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/mobile/src/features/accounts/useAccountsData.ts`
 - Writes: none
 - Reads: [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Value of a property](by-fact.md#home-value), [Account type and kind](by-fact.md#account-type), [Net worth choices (count the home, count the student loan)](by-fact.md#net-worth-choices), [Check-in day of the month](by-fact.md#check-in-day), [Account name](by-fact.md#account-name)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups)
+- Shows figures: [Net worth today](by-fact.md#net-worth), [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups), [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
 
 ## Mobile app Account page
 
@@ -170,7 +170,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/routes/app.accounts._index.tsx`
 - Writes: [Student loan plan](by-fact.md#student-loan-plan), [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Interest rate on an account](by-fact.md#account-rate), [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](by-fact.md#account-monthly-amount), [Credit limit (or arranged overdraft limit) and 0% end date](by-fact.md#card-limit-and-zero-percent-end), [Mortgage term left and fix end date](by-fact.md#mortgage-term-and-fix-end), [Value of a property](by-fact.md#home-value), [Whether a property is the home or a rental](by-fact.md#property-kind), [Which property a mortgage is on](by-fact.md#mortgage-property-link), [How a mortgage is repaid](by-fact.md#repayment-type), [Buy-to-let mortgage balance, rate and type](by-fact.md#buy-to-let-mortgage), [Account type and kind](by-fact.md#account-type), [Estimated yearly return on an investment account](by-fact.md#investment-return), [Share of a rental property, as used for tax](by-fact.md#rental-share-for-tax), [Account name](by-fact.md#account-name)
 - Reads: [Account balance today](by-fact.md#account-balance), [Joint ownership and the user's share of an account](by-fact.md#ownership-share), [Value of a property](by-fact.md#home-value), [Partner mode toggle](by-fact.md#partner-mode), [Account name](by-fact.md#account-name)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups)
+- Shows figures: [Net worth today](by-fact.md#net-worth), [An account's balance as shown, and its change since last month](by-fact.md#account-shown-balance), [What you own, what you owe and what is not counted, by account](by-fact.md#account-groups), [Net worth trend bars (recent months)](by-fact.md#net-worth-trend)
 
 ## Account page
 

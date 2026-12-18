@@ -38,6 +38,16 @@ const history = (h: ReturnType<typeof household>, latestCompletedMonth = "2026-1
 };
 
 describe("the accounts list (acceptance 1)", () => {
+  it("carries Home's trend bars for the hero: the recorded months, the last the latest", () => {
+    const l = list(personaHousehold(HOMEOWNER));
+    const bars = l.trend?.bars ?? [];
+    expect(bars.length).toBeGreaterThan(0);
+    expect(bars.at(-1)?.latest).toBe(true);
+    // Never before the first recorded month: the figure shows alone.
+    const { accounts } = rowsOf(personaHousehold(HOMEOWNER));
+    expect(buildAccountsList(accounts, [], BASIS, MONTH, null)?.trend).toBeNull();
+  });
+
   it("the home owner: own £427,000, owe £195,600, net worth £231,400, in web's type order", () => {
     const l = list(personaHousehold(HOMEOWNER));
     // Own 3,400 + 7,600 + 10,000 + 310,000 + 96,000 = 427,000.

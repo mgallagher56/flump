@@ -530,6 +530,8 @@ flowchart LR
   f_net_worth_choices ==> g_net_worth_trend
   g_net_worth_trend -.-> s_dashboard
   g_net_worth_trend -.-> s_mobile_home
+  g_net_worth_trend -.-> s_accounts
+  g_net_worth_trend -.-> s_mobile_accounts
 ```
 
 ## home
