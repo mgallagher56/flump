@@ -871,9 +871,9 @@ const MortgageContainer: FC = () => {
         sections={MORTGAGE_PAGE_INTROS}
       />
       <PageHeader
+        titleAside={<PageHelp page="mortgage" />}
         actions={
           <>
-            <PageHelp page="mortgage" />
             <Button
               size="sm"
               variant="outline"

@@ -381,7 +381,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     <PageBody>
       <PageHeader
         title="Your retirement"
-        actions={<PageHelp page="retirement" />}
+        titleAside={<PageHelp page="retirement" />}
         subtitle={page.subtitle}
       />
 

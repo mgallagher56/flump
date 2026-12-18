@@ -607,9 +607,9 @@ const BudgetContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
+        titleAside={<PageHelp page="budget" />}
         actions={
           <>
-            <PageHelp page="budget" />
             {view === "editing" ? (
               <Button
                 data-testid="finish-editing-btn"

@@ -301,7 +301,7 @@ export const DebtContainer: FC = () => {
   ];
   const header = (
     <PageHeader
-      actions={<PageHelp page="debt" />}
+      titleAside={<PageHelp page="debt" />}
       // With no debts the empty state holds the one "Add a debt" button.
       pageActions={hasDebts ? pageActions : undefined}
       description={

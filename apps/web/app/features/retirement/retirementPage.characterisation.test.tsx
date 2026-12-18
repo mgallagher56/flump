@@ -497,7 +497,6 @@ const EXPECTED = {
   "owner.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income from age 62",
     "P Unverified estimate",
     "P ~£24,800",
@@ -711,7 +710,6 @@ const EXPECTED = {
   "renterRefused.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, before tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income before tax from age 66",
     "P Unverified estimate",
     "P ~£21,700",
@@ -902,7 +900,6 @@ const EXPECTED = {
   "pensionOnly.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income from age 60",
     "P Unverified estimate",
     "P ~£19,500",
@@ -1063,7 +1060,6 @@ const EXPECTED = {
   "salaryNotSet.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income from age 65",
     "P Unverified estimate",
     "P ~£953",
@@ -1270,7 +1266,6 @@ const EXPECTED = {
   "noBirthYear.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income in retirement",
     "P Not set",
     "P To see an estimate, add your year of birth, your retirement age and how long your money should last.",
@@ -1347,7 +1342,6 @@ const EXPECTED = {
   "noAges.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income in retirement",
     "P Not set",
     "P To see an estimate, add your retirement age and how long your money should last.",
@@ -1424,7 +1418,6 @@ const EXPECTED = {
   "fractionalBirthYear.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income in retirement",
     "P Not set",
     "P To see an estimate, add your year of birth.",
@@ -1501,7 +1494,6 @@ const EXPECTED = {
   "failed.page": [
     "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
-    "BUTTON How this page works",
     "P Estimated yearly income in retirement",
     "P Not set",
     "P The estimate cannot be worked out from your saved details. Check your plan details below.",

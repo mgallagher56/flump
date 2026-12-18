@@ -469,7 +469,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   return (
     <PageBody data-testid="dashboard-page" id="dashboard-page">
       <PageHeader
-        actions={<PageHelp page="home" />}
+        titleAside={<PageHelp page="home" />}
         className={dashboardHeader()}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-goals"

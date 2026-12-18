@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
-import { Button } from "../../primitives/Button/Button";
+import { Button, IconButton } from "../../primitives/Button/Button";
 import { domAs } from "../../testing";
 import { PageHeader } from "./PageHeader";
 import { SHORT_VIEWPORT } from "./PageHeader.styles";
@@ -152,6 +152,28 @@ export const SampleDataBadge: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("Sample data")).toBeInTheDocument();
+  },
+};
+
+/** A small control on the title's line (the app's page help icon, 18 Dec 2026): no row of its own. */
+export const TitleAside: Story = {
+  args: {
+    title: "Budget",
+    description: "Your income, spending and how long your money lasts.",
+    actions: undefined,
+    titleAside: (
+      <IconButton label="How this page works" size="sm">
+        <span aria-hidden="true">i</span>
+      </IconButton>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const heading = canvas.getByRole("heading", { level: 1, name: "Budget" });
+    const help = canvas.getByRole("button", { name: "How this page works" });
+    // Beside the heading, not inside it.
+    await expect(heading.contains(help)).toBe(false);
+    await expect(heading.parentElement?.contains(help)).toBe(true);
   },
 };
 

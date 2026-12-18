@@ -427,12 +427,12 @@ const SelfAssessmentPage: FC<{
         sections={TAX_INTRO}
       />
       <PageHeader
+        titleAside={<PageHelp page="tax" />}
         illustration="empty-accounts"
         title={PAGE_TITLE}
         subtitle="Income outside PAYE, its expenses and an estimated tax bill for each tax year."
         actions={
           <div className={headerActions()}>
-            <PageHelp page="tax" />
             <TaxYearBar
               years={availableYears}
               selectedYear={selectedTaxYear}

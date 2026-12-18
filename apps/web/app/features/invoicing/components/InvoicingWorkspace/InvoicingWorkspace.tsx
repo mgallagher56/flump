@@ -2174,7 +2174,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
       <div className={workspaceStack()} id="invoicing-workspace" data-testid="invoicing-workspace">
         <PageHeader
-          actions={<PageHelp page="invoicing" />}
+          titleAside={<PageHelp page="invoicing" />}
           title="Work log and invoicing"
           subtitle="Log self-employed hours, build numbered invoices, and track payments by UK tax year."
         />
