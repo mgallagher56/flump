@@ -909,12 +909,15 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         "employmentType",
         "hasMortgage",
         "hasRentalIncome",
+        "hourlyRate",
         "housingStatus",
         "isSalarySacrifice",
         "isSalarySacrificeEmployerNi",
         "monthlyHousingCost",
         "monthlyOtherOutgoings",
         "monthlyTakeHome",
+        "payBasis",
+        "payFrequency",
         "pensionEmployerPercent",
         "pensionPercent",
         "propertyOwnershipShare",
@@ -923,6 +926,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         "studentLoanPlans",
         "taxRegion",
         "updatedAt",
+        "usualHoursAWeek",
       ]);
       expect(JSON.stringify(mine)).not.toMatch(/Ada|Lovelace|Bea/);
       // A has no plan: the default one, with no version; B's plan never comes back.
