@@ -35,7 +35,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   const { profile } = useUserProfile();
   const features = useRolloutFeatures();
   const { pathname } = useLocation();
-  // Below the nav breakpoint (phones) the top bar always keeps its menu button, beside the bottom
+  // Below navWide (phones and tablets) the top bar keeps its menu button, beside the phone's bottom
   // bar where that shows (owner ruling 2026-11-14): both open the same drawer.
   const { isMobileDrawerOpen, setMobileDrawerOpen } = useResponsive();
   const [localDrawerOpen, setLocalDrawerOpen] = useState(false);
@@ -103,7 +103,10 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         logo={<HomeLogo renderLink={renderHomeLogoLink} />}
         menuControls="mobile-nav-drawer"
         menuExpanded={drawerOpen}
-        // Tablets keep the menu button: the groups live in the drawer until navWide.
+        // One menu at each width, never two (owner, 18 Dec 2026): below navWide the menu button
+        // and its drawer hold every page and the inline links wait for navWide, where every group
+        // fits. Links beside a menu button left the drawer's pages easy to miss, as on marketing (P72).
+        linksFrom="wide"
         menuBelow="wide"
         menuLabel="Open navigation menu"
         navLabel="Primary"

@@ -51,8 +51,10 @@ export const topBarInner = cva({
   base: {
     display: "flex",
     alignItems: "center",
-    // Tablets (navInline up to navWide) get the compact desktop bar so it fits at 768px.
-    gap: { base: "3", _navWide: "5" },
+    // Tablets (navInline up to navWide) get the compact bar: a bar that shows its links there
+    // (`linksFrom="inline"`) still fits at 768px. From navWide 16px, not 20: with 6px between the
+    // links the web bar at 1280px (Flump name, three-way theme switch, labelled actions) needs it.
+    gap: { base: "3", _navWide: "4" },
     // Below the nav breakpoint the 44px menu button sets the height. The floor is the px touch
     // size, not a rem step, so at large text the bar does not grow past its content (P19).
     minHeight: { base: "touch", _navInline: "18" },
@@ -84,7 +86,7 @@ export const topBarNav = cva({
     display: { base: "none", _navInline: "block" },
     flex: "1",
     minWidth: 0,
-    marginLeft: { base: "3", _navInline: "1", _navWide: "3" },
+    marginLeft: { base: "3", _navInline: "1", _navWide: "2" },
   },
   variants: {
     // Where the inline links start: `wide` keeps them in the menu on tablets too (P72).
@@ -100,9 +102,11 @@ export const topBarList = cva({
   base: {
     display: "flex",
     alignItems: "center",
-    // The links' own padding spaces them; a small gap keeps hover fills apart. The gap, not the
-    // padding, is what gives way so every bar fits at 768px and 1024px with no label shortened.
-    gap: "0.5",
+    // The links' own padding spaces their words; the gap keeps one link's hover fill clear of the
+    // current link's fill beside it (owner, 18 Dec 2026: 2px read as touching). Both sites show
+    // links only from navWide, so the gap no longer gives way to fit 768px (see topBarInner for
+    // what keeps the web bar fitting at 1280px).
+    gap: "1.5",
     flexWrap: "nowrap",
     listStyle: "none",
     padding: "0",

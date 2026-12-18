@@ -3,7 +3,7 @@ import { HomeLogo, IconTile, NavDrawer } from "@repo/ui";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
-import { navLabel, TABLET_INLINE_KEYS } from "~/components/navigation/buildNavManifest";
+import { navLabel } from "~/components/navigation/buildNavManifest";
 import ComingSoonTag from "~/components/navigation/ComingSoonTag/ComingSoonTag";
 import {
   ACCOUNTS_ROUTE,
@@ -98,35 +98,19 @@ export function withoutBarPages(
   });
 }
 
-const inlineOnTablet = (route: NavRouteItem) => TABLET_INLINE_KEYS.has(route.key);
-
 /**
- * The signed-in drawer serves phones (beside the bottom bar) and tablets (beside the inline top
- * bar, with no bottom bar), and the person's phone tabs can differ from the tablet's inline pages.
- * So it lists every page either width needs and says where each is left out: below the nav
- * breakpoint where the phone bar shows it, from it where the tablet top bar shows it inline. A page
- * both show is left out altogether. With the default tabs it differs from `withoutBarPages` only in keeping Savings in the markup
- * for tablets, hidden below the nav breakpoint.
+ * The signed-in drawer serves phones (beside the bottom bar) and tablets, where it is the only menu:
+ * below navWide the top bar shows no page links, so nothing waits in a second place to be missed
+ * (owner, 18 Dec 2026). So it lists Home and every page, and leaves out below the nav breakpoint
+ * only what the person's phone bar shows; a group whose every page is a tab hides there too. On
+ * phones this lists what `withoutBarPages` lists.
  */
 export function drawerLayout(routes: Array<NavRouteItem>, barRoutes: ReadonlySet<string>) {
-  const listed = routes.flatMap((route) => {
-    if (!route.children) {
-      return inBar(barRoutes, route) && inlineOnTablet(route) ? [] : [route];
-    }
-    if (!inlineOnTablet(route)) {
-      return [route];
-    }
-    const children = route.children.filter((child) => !inBar(barRoutes, child));
-    return children.length === 0 ? [] : [{ ...route, children }];
-  });
   const hideAt = (item: NavRouteItem): DrawerHide | undefined => {
-    if (inlineOnTablet(item)) {
-      return "navInline";
-    }
     const pages = item.children ?? [item];
     return pages.every((page) => inBar(barRoutes, page)) ? "navCollapsed" : undefined;
   };
-  return { routes: listed, hideAt };
+  return { routes: [HOME_NAV_ROUTE, ...routes], hideAt };
 }
 
 /** Footer rows the header shows from the nav breakpoint up (the Accounts link by the avatar). */
@@ -230,8 +214,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
           // The bottom bar shows only when signed in; signed out the drawer is the only nav.
           signedInDrawer ? signedInDrawer.routes : [HOME_NAV_ROUTE]
         }
-        // Signed in, the drawer leaves out what the phone bar or the tablet top bar shows, at that
-        // width.
+        // Signed in, the drawer leaves out what the phone bar shows, on phones only.
         hideAt={signedInDrawer?.hideAt}
         variant="mobile"
         onNavigate={onClose}

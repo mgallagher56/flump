@@ -195,12 +195,13 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(screen.queryByRole("button", { name: "logOut" })).toBeNull();
   });
 
-  test("signed in, leaves out the bottom bar's pages (owner ruling: no second list)", () => {
+  test("signed in, lists Home and every page, as tablets have no other menu", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    // Savings stays in the markup for tablets, where its group is in the menu; phones hide it.
-    for (const href of ["/", "/app/budget", "/app/take-home"]) {
-      expect(hrefs).not.toContain(href);
+    // Below navWide the drawer is the only menu. The phone bar's pages hide below the nav
+    // breakpoint (see drawerLayout), so phones still get no second list.
+    for (const href of ["/", "/app/budget", "/app/take-home", "/app/savings", "/app/debt"]) {
+      expect(hrefs).toContain(href);
     }
     // Accounts is listed once, as the first footer row, not as a page group.
     expect(hrefs.filter((href) => href === "/app/accounts")).toHaveLength(1);
@@ -338,20 +339,25 @@ const layoutFor = (profile: PhoneBarProfile) => {
 };
 
 describe("drawerLayout: the signed-in drawer beside the person's phone tabs", () => {
-  it("with the default tabs lists what the phone drawer lists, plus Savings for tablets", () => {
-    // Bar: Budget, Pay, Savings. Budget and Pay are inline on tablets too, so they leave the drawer.
-    // Savings is a tab but its group is in the tablet menu, so it stays there and hides on phones.
+  it("with the default tabs lists Home and every page, hiding the bar's pages on phones only", () => {
+    // Bar: Home, Budget, Pay, Savings (Pay is one page until Self Assessment or invoicing is on).
+    // Below navWide the drawer is the only menu, so tablets see
+    // every page; phones see what the bar does not show.
     expect(layoutFor({ phoneTabs: null, enabledPages: [] })).toEqual([
+      ["home", "navCollapsed", []],
+      ["budget", "navCollapsed", []],
+      ["taxAndPay", "navCollapsed", []],
       ["savingsAndPension", "shown", ["savings:navCollapsed", "pension:shown", "retirement:shown"]],
       ["borrowing", "shown", ["debt:shown", "mortgage:shown", "mortgageEstimates:shown"]],
     ]);
   });
 
-  it("a picked page leaves the phone drawer but stays in the tablet drawer", () => {
-    // Bar: Pension, Debt, Budget. Pay leaves the bar: inline on tablets, so it shows in the drawer
-    // on phones only. Pension and Debt hide on phones only. Budget is in both bars.
+  it("a picked page hides on phones only; a page that left the bar shows on phones again", () => {
+    // Bar: Pension, Debt, Budget. Pay left the bar, so it shows on phones too.
     expect(layoutFor({ phoneTabs: ["pension", "debt", "budget"], enabledPages: [] })).toEqual([
-      ["taxAndPay", "navInline", []],
+      ["home", "navCollapsed", []],
+      ["budget", "navCollapsed", []],
+      ["taxAndPay", "shown", []],
       ["savingsAndPension", "shown", ["savings:shown", "pension:navCollapsed", "retirement:shown"]],
       ["borrowing", "shown", ["debt:navCollapsed", "mortgage:shown", "mortgageEstimates:shown"]],
     ]);
@@ -366,7 +372,7 @@ describe("drawerLayout: the signed-in drawer beside the person's phone tabs", ()
     ]);
   });
 
-  it("Tax as a tab: Self Assessment leaves the drawer, as the tablet's Pay group holds it", () => {
+  it("Tax as a tab: Self Assessment hides on phones, Pay's other pages show", () => {
     // The invoicing switch brings Work log and invoicing into Pay.
     const layout = layoutFor({
       phoneTabs: ["tax", "accounts", "budget"],
@@ -374,10 +380,35 @@ describe("drawerLayout: the signed-in drawer beside the person's phone tabs", ()
     });
     expect(layout.find(([key]) => key === "taxAndPay")).toEqual([
       "taxAndPay",
-      "navInline",
-      // Pay left the phone bar, so Take-home pay shows on phones under the group heading.
-      ["takeHome:shown", "invoicing:shown"],
+      "shown",
+      ["takeHome:shown", "tax:navCollapsed", "invoicing:shown"],
     ]);
+  });
+
+  it("on phones lists exactly what withoutBarPages lists", () => {
+    for (const phoneTabs of [
+      null,
+      ["pension", "debt", "budget"],
+      ["tax", "accounts", "budget"],
+    ] as const) {
+      const profile = { phoneTabs: phoneTabs === null ? null : [...phoneTabs], enabledPages: [] };
+      const routes = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled);
+      const bar = barRoutesOf(bottomBarTabs(profile));
+      const { routes: listed, hideAt } = drawerLayout(routes, bar);
+      const onPhones = listed.flatMap((route) => {
+        if (hideAt(route)) {
+          return [];
+        }
+        const children = route.children?.filter((child) => !hideAt(child));
+        return [
+          route.children ? `${route.key}(${children?.map((c) => c.key).join(",")})` : route.key,
+        ];
+      });
+      const expected = withoutBarPages(routes, bar).map((route) =>
+        route.children ? `${route.key}(${route.children.map((c) => c.key).join(",")})` : route.key,
+      );
+      expect(onPhones).toEqual(expected);
+    }
   });
 });
 

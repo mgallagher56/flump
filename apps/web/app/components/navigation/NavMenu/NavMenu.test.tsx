@@ -139,7 +139,7 @@ describe("<NavMenu />", () => {
     expect(screen.getByText("pension")).toBeDefined();
   });
 
-  it("mobile variant: hides a group from navInline when the tablet top bar shows it inline", () => {
+  it("mobile variant: hides a group from navInline when hideAt says so", () => {
     customRender(
       <NavMenu
         hideAt={(item) => (item.key === "wealth" ? "navInline" : undefined)}
