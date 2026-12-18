@@ -8,7 +8,8 @@ import { waitForHydration } from "../support/page";
  * "Debt and borrowing" (owner ruling 2026-11-15) fits the navigation without truncation or
  * wrapping: the desktop top bar at 1024 and 1280 wide, the tablet menu at 768 and the phone drawer
  * at 320 wide. Every top bar link has at least 12px each side of its text (owner report
- * 2026-11-18), and "Home" is a nav item at every width (owner ruling).
+ * 2026-11-18), and "Home" is a nav item at every width (owner ruling). Below 1024 the menu is the
+ * only one: no inline links beside it (owner, 18 Dec 2026).
  */
 const LABEL = "Debt and borrowing";
 /** The page inside the group is "Cards and loans" (owner wording, 18 November 2026). */
@@ -130,7 +131,19 @@ test.describe("the Debt and borrowing nav label fits", () => {
     });
   }
 
-  for (const width of [768, 1023, 1024, 1280]) {
+  for (const width of [768, 1023]) {
+    test(`top bar at ${width} wide: one menu, no inline links beside it`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      await waitForHydration(page);
+      const header = page.locator("header").first();
+      await expect(header.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
+      await expect(header.locator('nav[aria-label="Primary"]')).toBeHidden();
+      await expectNoPageOverflow(page);
+    });
+  }
+
+  for (const width of [1024, 1280]) {
     test(`top bar at ${width} wide: Home is a nav item and every link has room inside its fill`, async ({
       page,
     }) => {
@@ -187,39 +200,30 @@ test.describe("the Debt and borrowing nav label fits", () => {
     expect(fit.lines).toBe(1);
     expect(fit.clipped).toBe(false);
     expect(fit.ellipsis).toBe(false);
-    // "Pay" and its pages are inline in the tablet bar, so the drawer does not list them again.
-    await expect(drawer.getByText("Pay", { exact: true })).toBeHidden();
+    // The drawer is the only menu at this width, so it lists Home and Pay too.
+    await expect(drawer.getByRole("link", { name: "Home", exact: true })).toBeVisible();
+    await expect(drawer.locator('a[href="/app/take-home"]')).toBeVisible();
   });
 
-  test("tablet at 768 wide: every destination is in the top bar, its menus or the drawer", async ({
+  test("tablet at 768 wide: every destination is in the drawer or the header's Accounts link", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 800 });
     await page.goto("/app/accounts");
     await waitForHydration(page);
-    const nav = page.locator("header").first().locator('nav[aria-label="Primary"]');
-    const reachable = new Set(await visibleHrefs(nav));
+    const reachable = new Set<string>();
     // Accounts is the header's own link by the account menu, not a menu item (owner, 12 Dec 2026).
     const accountsLink = page.locator("header").first().locator("#header-accounts-link");
     await expect(accountsLink).toBeVisible();
     reachable.add((await accountsLink.getAttribute("href")) ?? "");
-    // Open each group shown inline and collect its pages.
-    const groups = nav.locator("li > button");
-    for (let i = 0; i < (await groups.count()); i += 1) {
-      const group = groups.nth(i);
-      if (!(await group.isVisible())) {
-        continue;
-      }
-      await group.click();
-      for (const href of await visibleHrefs(nav)) {
-        reachable.add(href);
-      }
-      await page.keyboard.press("Escape");
-    }
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     const drawer = page.locator('[data-testid="mobile-nav-drawer"]');
     await expect(drawer).toBeVisible();
-    for (const href of await visibleHrefs(drawer)) {
+    const inDrawer = await visibleHrefs(drawer);
+    // One menu, each page once (the logo's home link aside).
+    const pages = inDrawer.filter((href, i) => !(href === "/" && inDrawer.indexOf("/") === i));
+    expect(new Set(pages).size, "a page listed twice in the drawer").toBe(pages.length);
+    for (const href of inDrawer) {
       reachable.add(href);
     }
     const paths = new Set([...reachable].map((href) => href.split(/[?#]/)[0]));

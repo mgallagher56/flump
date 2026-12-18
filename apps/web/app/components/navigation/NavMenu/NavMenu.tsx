@@ -36,8 +36,9 @@ interface NavMenuProps {
   variant?: "desktop" | "mobile";
   onNavigate?: () => void;
   /**
-   * Mobile variant: where a group or row is left out, so nothing is listed twice. "navInline" for
-   * one the tablet top bar shows inline; "navCollapsed" for one the phone bottom bar shows.
+   * Mobile variant: where a group or row is left out, so nothing is listed twice. "navCollapsed" for
+   * one the phone bottom bar shows; "navInline" for one shown elsewhere from the nav breakpoint (the
+   * web drawer uses it only for footer rows, as the header's Accounts link).
    */
   hideAt?: (item: NavRouteItem) => DrawerHide | undefined;
 }

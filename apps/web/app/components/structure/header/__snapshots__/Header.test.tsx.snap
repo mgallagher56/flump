@@ -9,7 +9,7 @@ exports[`<Header /> > renders as expected by default 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_5 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
+        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -25,10 +25,10 @@ exports[`<Header /> > renders as expected by default 1`] = `
         </div>
         <nav
           aria-label="Primary"
-          class="d_none navInline:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_3"
+          class="d_none navInline:d_none navWide:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_2"
         >
           <ul
-            class="d_flex ai_center gap_0.5 flex-wrap_nowrap li-s_none p_0 m_0"
+            class="d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
           >
             <li
               class="pos_relative flex-sh_0"
@@ -689,7 +689,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_5 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
+        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -705,10 +705,10 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
         </div>
         <nav
           aria-label="Primary"
-          class="d_none navInline:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_3"
+          class="d_none navInline:d_none navWide:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_2"
         >
           <ul
-            class="d_flex ai_center gap_0.5 flex-wrap_nowrap li-s_none p_0 m_0"
+            class="d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
           >
             <li
               class="pos_relative flex-sh_0"
@@ -1030,7 +1030,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
               </a>
             </li>
             <li
-              class="pos_relative flex-sh_0 d_none navWide:d_list-item"
+              class="pos_relative flex-sh_0"
             >
               <button
                 aria-expanded="false"
@@ -1164,7 +1164,7 @@ exports[`<Header /> > renders correctly when user logged in 1`] = `
               </button>
             </li>
             <li
-              class="pos_relative flex-sh_0 d_none navWide:d_list-item"
+              class="pos_relative flex-sh_0"
             >
               <button
                 aria-expanded="false"
@@ -1966,7 +1966,7 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
       data-top-bar=""
     >
       <div
-        class="d_flex ai_center gap_3 navWide:gap_5 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
+        class="d_flex ai_center gap_3 navWide:gap_4 min-h_touch navInline:min-h_18 px_4 navInline:px_6 navWide:px_10 py_2 max-w_1536px mx_auto"
       >
         <div
           class="d_inline-flex ai_center flex-sh_0"
@@ -1982,10 +1982,10 @@ exports[`<Header /> > renders without ColorModeSwitch 1`] = `
         </div>
         <nav
           aria-label="Primary"
-          class="d_none navInline:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_3"
+          class="d_none navInline:d_none navWide:d_block flex_1 min-w_0 ml_3 navInline:ml_1 navWide:ml_2"
         >
           <ul
-            class="d_flex ai_center gap_0.5 flex-wrap_nowrap li-s_none p_0 m_0"
+            class="d_flex ai_center gap_1.5 flex-wrap_nowrap li-s_none p_0 m_0"
           >
             <li
               class="pos_relative flex-sh_0"

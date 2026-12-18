@@ -39,22 +39,21 @@ describe("buildNavManifest", () => {
     expect(savings?.href).toBe("/app/savings");
   });
 
-  it("signed in: Home shows at every width; on tablets only the bottom bar's pages are inline", () => {
+  it("signed in: Home leads and no item is held back to wide screens", () => {
     const items = buildNavManifest({
       ...base,
       signedIn: true,
       enabledPages: ["accounts", "budget", "savings", "pension", "debt", "mortgage"],
     });
-    const inlineOnTablets = items.filter((i) => !i.wideOnly).map((i) => i.key);
-    expect(items[0]?.key).toBe("home");
-    expect(items[0]?.wideOnly).toBeFalsy();
-    // The default bar is Home, Budget, Pay and Savings. Savings sits in a group of three, so the
-    // group stays in the menu on tablets.
-    expect(inlineOnTablets).toEqual(["home", "budget", "taxAndPay"]);
-    expect(items.filter((i) => i.wideOnly).map((i) => i.key)).toEqual([
+    // The links show together from navWide; below that the drawer holds them all (one menu).
+    expect(items.map((i) => i.key)).toEqual([
+      "home",
+      "budget",
+      "taxAndPay",
       "savingsAndPension",
       "borrowing",
     ]);
+    expect(items.some((i) => i.wideOnly)).toBe(false);
   });
 
   it("tags a chosen page whose area is not open yet, and only that page, Coming soon", () => {

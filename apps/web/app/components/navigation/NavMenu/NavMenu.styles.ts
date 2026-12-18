@@ -10,7 +10,7 @@ export const mobileMenuContainer = cva({
 });
 
 /**
- * Where a drawer group or row is left out: "navInline" for one the tablet top bar shows inline,
+ * Where a drawer group or row is left out: "navInline" for one the header shows from the nav breakpoint,
  * "navCollapsed" for one the phone bottom bar already shows (a tab the person picked).
  */
 const drawerHide = {

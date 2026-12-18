@@ -11,8 +11,8 @@ export const NAV_BREAKPOINT = "48rem";
 
 /**
  * Width from which the inline navigation has room for its full form (link icons, the three-way
- * theme switch). Between `NAV_BREAKPOINT` and this width (tablets) the inline navigation is compact
- * so it fits at 768px without wrapping. Equal to Panda's `lg` (64rem = 1024px). Use it through the
+ * theme switch). Both sites show their inline links only from here: between `NAV_BREAKPOINT` and
+ * this width (tablets) the bar has the menu button alone, so there is one menu. Equal to Panda's `lg` (64rem = 1024px). Use it through the
  * `navWide` condition (`_navWide`), never a raw `lg` in the header.
  */
 export const NAV_WIDE_BREAKPOINT = "64rem";
