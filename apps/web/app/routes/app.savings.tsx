@@ -126,7 +126,7 @@ export const shouldRevalidate = revalidateOnConflict;
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const [{ accounts, accountDetails, userProfile, budgetEntries, user, picture }, goals] =
-    await Promise.all([loadWorkspacePicture(args), loadUserGoals(args)]);
+    await Promise.all([loadWorkspacePicture(args), savingsGoals(args)]);
 
   return data({
     accounts,
@@ -143,6 +143,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
     goals,
   });
 };
+
+/** The user's goals, read alongside the picture with the request's own session. */
+async function savingsGoals(args: LoaderFunctionArgs) {
+  const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+  return loadUserGoals(accessToken, args.request.signal);
+}
 
 const SavingsRoute = (): ReactElement => {
   return <SavingsContainer />;
