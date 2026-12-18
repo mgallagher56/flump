@@ -61,7 +61,16 @@ export const formGrid = cva({
   base: {
     display: "grid",
     gridTemplateColumns: { base: "1fr", md: "repeat(3, minmax(0, 1fr))" },
-    gap: "4",
+    columnGap: "4",
+    rowGap: "5",
+    alignItems: "start",
+  },
+});
+
+/** A field that spans two columns of `formGrid` from md (Log work's description). */
+export const wideField = cva({
+  base: {
+    md: { gridColumn: "span 2" },
   },
 });
 
@@ -73,25 +82,31 @@ export const fieldGroup = cva({
   },
 });
 
+/** FormField's label (label.md, semibold, primary), for the few labels FormField cannot wrap. */
 export const fieldLabel = cva({
   base: {
-    fontSize: "sm",
-    fontWeight: "medium",
-    color: "text.secondary",
+    textStyle: "label.md",
+    fontWeight: "semibold",
+    color: "text.primary",
   },
 });
 
+/** FormField's hint size and colour, for lines under a figure or a field. */
 export const fieldHelper = cva({
   base: {
-    fontSize: "xs",
-    color: "text.muted",
+    textStyle: "body.sm",
+    color: "text.secondary",
     fontVariantNumeric: "tabular-nums",
   },
 });
 
+/**
+ * The error line under an inline edit field FormField does not wrap: FormField's size, in
+ * primary ink (red stays inside the allow-listed primitives, judgement check).
+ */
 export const fieldError = cva({
   base: {
-    fontSize: "xs",
+    textStyle: "body.sm",
     fontWeight: "semibold",
     color: "text.primary",
   },
@@ -118,22 +133,29 @@ export const textInputStyle = cva({
   },
 });
 
-/** The extra detail box: a text input that grows downwards for a few lines. */
+/**
+ * The extra detail box: a text input that grows downwards for a few lines. Drawn as the shared
+ * TextInput (fill, border, radius, body text and focus ring), which has no multi-line form.
+ */
 export const textAreaStyle = cva({
   base: {
+    display: "block",
     width: "full",
-    minHeight: "20",
+    minHeight: "24",
     resize: "vertical",
-    px: "3",
-    py: "2",
-    borderRadius: "md",
-    bg: "surface.canvas",
+    px: "density.controlPadX",
+    py: "density.controlPadY",
+    borderRadius: "lg",
+    bg: "surface.subtle",
     color: "text.primary",
-    borderWidth: "1px",
+    borderWidth: "1.5px",
     borderStyle: "solid",
     borderColor: "border.input",
-    fontSize: "sm",
+    textStyle: "body.md",
+    _hover: { borderColor: "border.strong" },
     _focusVisible: {
+      bg: "surface.card",
+      borderColor: "border.focusRing",
       outline: "2px solid",
       outlineColor: "border.focusRing",
       outlineOffset: "1px",
@@ -242,14 +264,20 @@ export const secondaryButton = cva({
   },
 });
 
+/**
+ * The filters over a list: every field a FormField with one label style, the controls on one
+ * row. Each field takes an equal share; the date range (two fields) takes two.
+ */
 export const filterBar = cva({
   base: {
     display: "flex",
     flexWrap: "wrap",
-    alignItems: "flex-end",
+    alignItems: "flex-start",
     justifyContent: "flex-start",
-    gap: "3",
-    p: "3",
+    gap: "4",
+    p: "4",
+    "& > *": { flexGrow: 1, flexShrink: 1, flexBasis: "36", minWidth: "0" },
+    "& > fieldset": { flexGrow: 2, flexBasis: "72" },
     borderRadius: "lg",
     bg: "surface.subtle",
     borderWidth: "1px",
@@ -411,67 +439,222 @@ export const sectionActions = cva({
   },
 });
 
-/** A form inside a dialog: its parts one under another. */
+/** A form inside a dialog: its sections one under another, 24px apart. */
 export const dialogForm = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "4",
+    gap: "6",
   },
 });
 
-/** Create invoice's "Work to bill": the filters, Select all shown and the entries to pick. */
-export const pickerToolbar = cva({
+/** Create invoice's "Work to bill": the filters, then the list of entries to pick. */
+export const pickerSection = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "3",
-    minWidth: "0",
-    borderWidth: "0",
-    p: "0",
-    m: "0",
-  },
-});
-
-/** A From and To pair under its "Date worked" legend, laid out as the filters beside it. */
-export const dateRangeFieldset = cva({
-  base: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    gap: "3",
+    gap: "4",
     minWidth: "0",
     borderWidth: "0",
     p: "0",
     m: "0",
     "& > legend": {
-      mb: "1.5",
+      p: "0",
+      mb: "3",
+      textStyle: "heading.sm",
+      color: "text.primary",
     },
   },
 });
 
-/** The unbilled entries to pick, one per row with a line between, scrolling past ten or so. */
+/**
+ * The From date and To date pair: a group named "Date worked" for assistive technology, laid out
+ * as two more filters so all the controls share one row and one label style.
+ */
+export const dateRangeFieldset = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    gap: "4",
+    minWidth: "0",
+    borderWidth: "0",
+    p: "0",
+    m: "0",
+    "& > div": { flexGrow: 1, flexShrink: 1, flexBasis: "32", minWidth: "0" },
+  },
+});
+
+/** Read by screen readers, not shown (the date range's "Date worked" legend). */
+export const visuallyHidden = cva({
+  base: { srOnly: true },
+});
+
+/** The bounded box round the entries to pick: Select all and the count on top, the list below. */
+export const pickerPanel = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    minWidth: "0",
+    overflow: "hidden",
+    borderRadius: "lg",
+    bg: "surface.card",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    // The inputs' edge colour: a clear bound in light and dark.
+    borderColor: "border.input",
+  },
+});
+
+/** Select all shown on the left, the selected count on the right, over the list's top edge. */
+export const pickerHeader = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: "4",
+    pl: "3",
+    pr: "4",
+    bg: "surface.subtle",
+    borderBottomWidth: "1px",
+    borderBottomStyle: "solid",
+    borderBottomColor: "border",
+  },
+});
+
+/** The selected count: readable body text, figures in tabular numbers. */
+export const pickerCount = cva({
+  base: {
+    m: "0",
+    textStyle: "body.sm",
+    color: "text.secondary",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+/**
+ * The unbilled entries to pick, one per row with a line between. It scrolls past about five
+ * rows; a shade at the top or bottom edge shows there is more that way (the cover strips scroll
+ * with the rows and hide the shade at either end).
+ */
 export const pickerList = cva({
   base: {
     listStyle: "none",
     m: "0",
     p: "0",
-    maxHeight: "96",
+    maxHeight: "80",
     overflowY: "auto",
-    borderRadius: "lg",
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: "border.subtle",
-    // Each row's hint carries a date, hours and an amount.
+    overscrollBehavior: "contain",
+    bgColor: "surface.card",
+    backgroundImage:
+      "linear-gradient(token(colors.surface.card) 40%, transparent), linear-gradient(transparent, token(colors.surface.card) 60%), linear-gradient(token(colors.border.strong), transparent), linear-gradient(transparent, token(colors.border.strong))",
+    backgroundPosition: "top, bottom, top, bottom",
+    backgroundRepeat: "no-repeat",
+    backgroundSize:
+      "100% token(spacing.10), 100% token(spacing.10), 100% token(spacing.3), 100% token(spacing.3)",
+    backgroundAttachment: "local, local, scroll, scroll",
     "& > li": {
-      px: "3",
+      pl: "3",
+      pr: "4",
       py: "1",
-      fontVariantNumeric: "tabular-nums",
     },
     "& > li + li": {
       borderTopWidth: "1px",
       borderTopStyle: "solid",
       borderTopColor: "border.subtle",
     },
+  },
+});
+
+/** One entry's meta under its description: date, client and hours, the amount on the right. */
+export const pickerMeta = cva({
+  base: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    columnGap: "4",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+export const pickerAmount = cva({
+  base: {
+    textStyle: "numeric.sm",
+    color: "text.primary",
+    whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+/** The draft's totals, right-aligned as on an invoice: Subtotal, any VAT rows, then Total. */
+export const totalsPanel = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "2",
+    alignSelf: { base: "stretch", sm: "flex-end" },
+    width: { base: "full", sm: "sm" },
+    p: "4",
+    borderRadius: "lg",
+    bg: "surface.subtle",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderColor: "border.subtle",
+    fontVariantNumeric: "tabular-nums",
+  },
+});
+
+export const totalsRow = cva({
+  base: {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: "4",
+    textStyle: "body.sm",
+    color: "text.secondary",
+    fontVariantNumeric: "tabular-nums",
+    "& > :last-child": {
+      textStyle: "numeric.sm",
+      color: "text.primary",
+      textAlign: "right",
+    },
+  },
+  variants: {
+    total: {
+      true: {
+        mt: "1",
+        pt: "3",
+        borderTopWidth: "1px",
+        borderTopStyle: "solid",
+        borderTopColor: "border",
+        textStyle: "label.md",
+        fontWeight: "semibold",
+        color: "text.primary",
+        "& > :last-child": { textStyle: "numeric.md", fontWeight: "semibold" },
+      },
+    },
+  },
+});
+
+/** The line amount and income source beside the dialog's buttons. */
+export const footerNote = cva({
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.5",
+    textStyle: "body.sm",
+    color: "text.secondary",
+    // No tabular-nums on the words: Inter's tnum widens the hyphen in "Self-employed" (R2-8).
+    // The figure above carries its own (footerFigure).
+  },
+});
+
+export const footerFigure = cva({
+  base: {
+    textStyle: "numeric.md",
+    fontWeight: "semibold",
+    color: "text.primary",
+    fontVariantNumeric: "tabular-nums",
   },
 });

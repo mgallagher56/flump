@@ -55,12 +55,14 @@ import type {
 } from "@flump/finance-engine/invoicing";
 import { Pencil, Plus, RotateCcw, Trash2 } from "@flump/icons/web";
 import {
+  Button,
   Checkbox,
   CollapsibleDrawer,
   ConfirmDialog,
   Dialog,
   formatDate,
   formatMoney,
+  FormActions,
   FormField,
   Icon,
   IconButton,
@@ -71,6 +73,7 @@ import {
   PageHeader,
   Select,
   Tabs,
+  TextInput,
 } from "@repo/ui";
 import { useMemo, useRef, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
@@ -99,8 +102,15 @@ import {
   fullRowField,
   invoiceCard,
   invoiceCardList,
+  footerFigure,
+  footerNote,
+  pickerAmount,
+  pickerCount,
+  pickerHeader,
   pickerList,
-  pickerToolbar,
+  pickerMeta,
+  pickerPanel,
+  pickerSection,
   numericValue,
   primaryButton,
   secondaryButton,
@@ -117,6 +127,10 @@ import {
   textAreaStyle,
   textInputStyle,
   totalsGrid,
+  totalsPanel,
+  totalsRow,
+  visuallyHidden,
+  wideField,
   workspaceStack,
 } from "./InvoicingWorkspace.styles";
 
@@ -214,20 +228,24 @@ const ClientFilterField: FC<{
   choices: WorkLogClientChoices;
   onChange: (next: string) => void;
 }> = ({ id, value, choices, onChange }) => (
-  <div className={fieldGroup()}>
-    <label className={fieldLabel()} htmlFor={id}>
-      Client
-    </label>
-    <Select id={id} data-testid={id} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value={WORK_LOG_ALL_CLIENTS}>All clients</option>
-      {choices.clients.map((name) => (
-        <option key={name} value={name}>
-          {name}
-        </option>
-      ))}
-      {choices.hasNoClient ? <option value={WORK_LOG_NO_CLIENT}>No client set</option> : null}
-    </Select>
-  </div>
+  <FormField id={id} label="Client">
+    {(field) => (
+      <Select
+        id={field.id}
+        data-testid={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value={WORK_LOG_ALL_CLIENTS}>All clients</option>
+        {choices.clients.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+        {choices.hasNoClient ? <option value={WORK_LOG_NO_CLIENT}>No client set</option> : null}
+      </Select>
+    )}
+  </FormField>
 );
 
 /**
@@ -237,45 +255,41 @@ const ClientFilterField: FC<{
 const DateRangeFields: FC<DateRangeFieldsProps> = ({ idPrefix, from, onFrom, to, onTo }) => {
   // ISO dates compare as text.
   const reversed = from !== "" && to !== "" && from > to;
-  const errorId = `${idPrefix}-to-error`;
+  // The legend names the group for assistive technology; each field says "date" in its own
+  // label, so the pair lines up with the filters beside it under one label style.
   return (
     <fieldset className={dateRangeFieldset()}>
-      <legend className={fieldLabel()}>Date worked</legend>
-      <div className={fieldGroup()}>
-        <label className={fieldLabel()} htmlFor={`${idPrefix}-from`}>
-          From
-        </label>
-        <input
-          id={`${idPrefix}-from`}
-          data-testid={`${idPrefix}-from`}
-          type="date"
-          className={textInputStyle()}
-          value={from}
-          max={to || undefined}
-          onChange={(e) => onFrom(e.target.value)}
-        />
-      </div>
-      <div className={fieldGroup()}>
-        <label className={fieldLabel()} htmlFor={`${idPrefix}-to`}>
-          To
-        </label>
-        <input
-          id={`${idPrefix}-to`}
-          data-testid={`${idPrefix}-to`}
-          type="date"
-          className={textInputStyle()}
-          value={to}
-          min={from || undefined}
-          aria-invalid={reversed || undefined}
-          aria-describedby={reversed ? errorId : undefined}
-          onChange={(e) => onTo(e.target.value)}
-        />
-        {reversed ? (
-          <span id={errorId} data-testid={errorId} role="alert" className={fieldError()}>
-            {REVERSED_RANGE_LINE}
-          </span>
-        ) : null}
-      </div>
+      <legend className={visuallyHidden()}>Date worked</legend>
+      <FormField id={`${idPrefix}-from`} label="From date">
+        {(field) => (
+          <TextInput
+            id={field.id}
+            data-testid={`${idPrefix}-from`}
+            type="date"
+            value={from}
+            max={to || undefined}
+            onChange={(e) => onFrom(e.target.value)}
+          />
+        )}
+      </FormField>
+      <FormField
+        id={`${idPrefix}-to`}
+        label="To date"
+        error={reversed ? REVERSED_RANGE_LINE : undefined}
+      >
+        {(field) => (
+          <TextInput
+            id={field.id}
+            data-testid={`${idPrefix}-to`}
+            type="date"
+            value={to}
+            min={from || undefined}
+            invalid={field.invalid}
+            aria-describedby={field.describedBy}
+            onChange={(e) => onTo(e.target.value)}
+          />
+        )}
+      </FormField>
     </fieldset>
   );
 };
@@ -988,8 +1002,8 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         noValidate
         onSubmit={handleCreateInvoiceSubmit}
       >
-        <fieldset className={pickerToolbar()}>
-          <legend className={fieldLabel()}>Work to bill</legend>
+        <fieldset className={pickerSection()}>
+          <legend>Work to bill</legend>
           <div className={filterBar()}>
             <ClientFilterField
               id="invoice-pick-client"
@@ -1005,53 +1019,64 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               onTo={setPickTo}
             />
           </div>
-          <Checkbox
-            id="select-all-shown"
-            data-testid="select-all-shown"
-            checked={shownSelection === "all"}
-            indeterminate={shownSelection === "some"}
-            disabled={pickerIds.length === 0}
-            label={`Select all shown (${pickerIds.length})`}
-            onChange={() =>
-              setSelectedEntryIds(toggleAllShownWorkLogSelection(liveSelectedIds, pickerIds))
-            }
-          />
-          {pickerEntries.length === 0 ? (
-            <div className={emptyBox()}>No unbilled work log entries match these filters.</div>
-          ) : (
-            <ul className={pickerList()} aria-label="Unbilled work log entries">
-              {pickerEntries.map((entry) => {
-                const isSelected = liveSelectedIds.includes(entry.id);
-                return (
-                  <li key={entry.id}>
-                    <Checkbox
-                      checked={isSelected}
-                      disabled={selectionFull && !isSelected}
-                      data-testid={`select-work-log-${entry.id}`}
-                      id={`select-work-log-${entry.id}`}
-                      label={entry.description}
-                      hint={[
-                        formatDisplayDate(entry.date),
-                        entry.clientName?.trim() || "No client set",
-                        `${formatWorkLogHours(entry.hoursWorked)} hrs`,
-                        money(entry.amount),
-                      ].join(" · ")}
-                      onChange={() => handleToggleSelectEntry(entry.id)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <p
-            className={fieldHelper()}
-            aria-live="polite"
-            id="invoice-pick-count"
-            data-testid="invoice-pick-count"
-          >
-            {selectedUnbilledEntries.length} selected (
-            {formatWorkLogHours(draftPreviewTotals.totalHours)} hrs)
-          </p>
+          <div className={pickerPanel()}>
+            <div className={pickerHeader()}>
+              <Checkbox
+                id="select-all-shown"
+                data-testid="select-all-shown"
+                checked={shownSelection === "all"}
+                indeterminate={shownSelection === "some"}
+                disabled={pickerIds.length === 0}
+                label={`Select all shown (${pickerIds.length})`}
+                onChange={() =>
+                  setSelectedEntryIds(toggleAllShownWorkLogSelection(liveSelectedIds, pickerIds))
+                }
+              />
+              <p
+                className={pickerCount()}
+                aria-live="polite"
+                id="invoice-pick-count"
+                data-testid="invoice-pick-count"
+              >
+                {selectedUnbilledEntries.length} selected (
+                {formatWorkLogHours(draftPreviewTotals.totalHours)} hrs)
+              </p>
+            </div>
+            {pickerEntries.length === 0 ? (
+              <div className={emptyBox()}>No unbilled work log entries match these filters.</div>
+            ) : (
+              <ul className={pickerList()} aria-label="Unbilled work log entries">
+                {pickerEntries.map((entry) => {
+                  const isSelected = liveSelectedIds.includes(entry.id);
+                  return (
+                    <li key={entry.id}>
+                      <Checkbox
+                        checked={isSelected}
+                        disabled={selectionFull && !isSelected}
+                        data-testid={`select-work-log-${entry.id}`}
+                        id={`select-work-log-${entry.id}`}
+                        label={entry.description}
+                        hint={
+                          <span className={pickerMeta()}>
+                            <span>
+                              {[
+                                formatDisplayDate(entry.date),
+                                entry.clientName?.trim() || "No client set",
+                                `${formatWorkLogHours(entry.hoursWorked)} hrs`,
+                              ].join(" · ")}
+                              <span className={visuallyHidden()}> · </span>
+                            </span>
+                            <span className={pickerAmount()}>{money(entry.amount)}</span>
+                          </span>
+                        }
+                        onChange={() => handleToggleSelectEntry(entry.id)}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </fieldset>
         {selectionFull ? (
           <p
@@ -1071,13 +1096,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             required
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="invoice-client-name"
                 type="text"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 placeholder="Client company name"
                 value={newClientName}
                 onChange={(e) => {
@@ -1101,13 +1125,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             error={createInvoiceErrors.clientEmail}
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="invoice-client-email"
                 type="email"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 placeholder="accounts@client.example"
                 value={newClientEmail}
                 onChange={(e) => {
@@ -1123,20 +1146,19 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             )}
           </FormField>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="invoice-issue-date">
-              Issue date
-            </label>
-            <input
-              id="invoice-issue-date"
-              data-testid="invoice-issue-date"
-              type="date"
-              className={textInputStyle()}
-              value={newIssueDate}
-              onChange={(e) => setNewIssueDate(e.target.value)}
-              required
-            />
-          </div>
+          <FormField id="invoice-issue-date" label="Issue date" required>
+            {(field) => (
+              <TextInput
+                id={field.id}
+                data-testid="invoice-issue-date"
+                type="date"
+                aria-describedby={field.describedBy}
+                value={newIssueDate}
+                onChange={(e) => setNewIssueDate(e.target.value)}
+                required={field.required}
+              />
+            )}
+          </FormField>
 
           <FormField
             id="invoice-client-address"
@@ -1144,13 +1166,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             error={createInvoiceErrors.clientAddress}
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="invoice-client-address"
                 type="text"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 placeholder="Client street address and postcode"
                 value={newClientAddress}
                 onChange={(e) => {
@@ -1173,14 +1194,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             error={createInvoiceErrors.vatRate}
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="invoice-vat-rate"
                 type="text"
                 inputMode="decimal"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 value={newVatRateText}
                 onChange={(e) => {
                   setNewVatRateText(e.target.value);
@@ -1201,13 +1221,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             error={createInvoiceErrors.notes}
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="invoice-notes"
                 type="text"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 placeholder="Payment terms and bank reference"
                 value={newNotes}
                 onChange={(e) => {
@@ -1224,50 +1243,48 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           </FormField>
         </div>
 
-        <div className={totalsGrid()} id="draft-invoice-totals" data-testid="draft-invoice-totals">
-          <div>
-            <div className={fieldHelper()}>Subtotal</div>
-            <div className={numericValue()}>{money(draftPreviewTotals.subtotal)}</div>
+        <div className={totalsPanel()} id="draft-invoice-totals" data-testid="draft-invoice-totals">
+          <div className={totalsRow()}>
+            <span>Subtotal</span>
+            <span>{money(draftPreviewTotals.subtotal)}</span>
           </div>
           {shouldShowDraftVatRow(draftPreviewTotals) ? (
             <>
-              <div>
-                <div className={fieldHelper()}>VAT number</div>
-                <div className={numericValue()}>{settings.vatNumber ?? "Not set"}</div>
+              <div className={totalsRow()}>
+                <span>VAT number</span>
+                <span>{settings.vatNumber ?? "Not set"}</span>
               </div>
-              <div>
-                <div className={fieldHelper()}>
-                  {invoiceVatRateLabel(draftPreviewTotals.vatRatePct)}
-                </div>
-                <div className={numericValue()}>{money(draftPreviewTotals.vatAmount)}</div>
+              <div className={totalsRow()}>
+                <span>{invoiceVatRateLabel(draftPreviewTotals.vatRatePct)}</span>
+                <span>{money(draftPreviewTotals.vatAmount)}</span>
               </div>
             </>
           ) : null}
-          <div>
-            <div className={fieldHelper()}>Total</div>
-            <div className={numericValue()}>{money(draftPreviewTotals.total)}</div>
+          <div className={totalsRow({ total: true })}>
+            <span>Total</span>
+            <span>{money(draftPreviewTotals.total)}</span>
           </div>
         </div>
 
-        <div className={actionRow()}>
-          <span className={fieldHelper()}>
-            Payment terms: {settings.defaultPaymentTermsDays} days
-          </span>
-          <div className={buttonGroup()}>
-            <button type="button" className={secondaryButton()} onClick={handleCloseCreateInvoice}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              id="create-draft-invoice-btn"
-              data-testid="create-draft-invoice-btn"
-              className={primaryButton()}
-              disabled={selectedUnbilledEntries.length === 0 || isSubmitting}
-            >
-              Create draft invoice
-            </button>
-          </div>
-        </div>
+        <FormActions
+          leading={
+            <span className={fieldHelper()}>
+              Payment terms: {settings.defaultPaymentTermsDays} days
+            </span>
+          }
+        >
+          <Button type="button" variant="secondary" onClick={handleCloseCreateInvoice}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            id="create-draft-invoice-btn"
+            data-testid="create-draft-invoice-btn"
+            disabled={selectedUnbilledEntries.length === 0 || isSubmitting}
+          >
+            Create draft invoice
+          </Button>
+        </FormActions>
       </form>
     </Dialog>
   );
@@ -1297,13 +1314,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <div className={formGrid()}>
           <FormField id="work-log-date" label="Date worked" error={addWorkLogErrors.date} required>
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="work-log-date"
                 type="date"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 value={entryDate}
                 onChange={(e) => {
                   setEntryDate(e.target.value);
@@ -1324,16 +1340,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             label="Work description"
             error={addWorkLogErrors.description}
             required
+            className={wideField()}
           >
             {(field) => (
-              <input
+              <TextInput
                 ref={workDescriptionRef}
                 id={field.id}
                 data-testid="work-log-description"
                 type="text"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 placeholder="Design review or development sprint"
                 value={entryDescription}
                 onChange={(e) => {
@@ -1356,13 +1372,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             error={addWorkLogErrors.clientName}
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="work-log-client"
                 type="text"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 placeholder="Client company name"
                 value={entryClientName}
                 onChange={(e) => {
@@ -1385,14 +1400,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             required
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="work-log-hours"
                 type="text"
                 inputMode="decimal"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 value={entryHours}
                 onChange={(e) => {
                   setEntryHours(e.target.value);
@@ -1420,14 +1434,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             required
           >
             {(field) => (
-              <input
+              <TextInput
                 id={field.id}
                 data-testid="work-log-rate"
                 type="text"
                 inputMode="decimal"
-                aria-invalid={field.invalid || undefined}
+                invalid={field.invalid}
                 aria-describedby={field.describedBy}
-                className={textInputStyle()}
                 value={entryRate}
                 onChange={(e) => {
                   setEntryRate(e.target.value);
@@ -1473,32 +1486,32 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           </FormField>
         </div>
 
-        <div className={actionRow()}>
-          <div className={buttonGroup()}>
-            <span className={numericValue()} id="live-entry-amount" data-testid="live-entry-amount">
-              Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
-            </span>
-            <span className={fieldHelper()}>Income source: Self-employed</span>
-          </div>
-          <div className={buttonGroup()}>
-            <button
-              type="button"
-              className={secondaryButton()}
-              onClick={() => handleLogWorkOpenChange(false)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              id="submit-work-log-btn"
-              data-testid="submit-work-log-btn"
-              className={primaryButton()}
-              disabled={isSubmitting}
-            >
-              Add work entry
-            </button>
-          </div>
-        </div>
+        <FormActions
+          leading={
+            <div className={footerNote()}>
+              <span
+                className={footerFigure()}
+                id="live-entry-amount"
+                data-testid="live-entry-amount"
+              >
+                Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
+              </span>
+              <span>Income source: Self-employed</span>
+            </div>
+          }
+        >
+          <Button type="button" variant="secondary" onClick={() => handleLogWorkOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            id="submit-work-log-btn"
+            data-testid="submit-work-log-btn"
+            disabled={isSubmitting}
+          >
+            Add work entry
+          </Button>
+        </FormActions>
       </form>
     </Dialog>
   );
@@ -1545,41 +1558,38 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           </div>
         </div>
         <div className={filterBar()}>
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-filter-status">
-              Filter entries
-            </label>
-            <Select
-              id="work-log-filter-status"
-              data-testid="work-log-filter-status"
-              value={billedFilter}
-              onChange={(e) => {
-                const filter = oneOf(WORK_LOG_BILLED_FILTERS, e.target.value);
-                if (filter) {
-                  setBilledFilter(filter);
-                }
-              }}
-            >
-              <option value="all">All entries</option>
-              <option value="unbilled">Unbilled entries</option>
-              <option value="billed">Billed entries</option>
-            </Select>
-          </div>
+          <FormField id="work-log-filter-status" label="Filter entries">
+            {(field) => (
+              <Select
+                id={field.id}
+                data-testid="work-log-filter-status"
+                value={billedFilter}
+                onChange={(e) => {
+                  const filter = oneOf(WORK_LOG_BILLED_FILTERS, e.target.value);
+                  if (filter) {
+                    setBilledFilter(filter);
+                  }
+                }}
+              >
+                <option value="all">All entries</option>
+                <option value="unbilled">Unbilled entries</option>
+                <option value="billed">Billed entries</option>
+              </Select>
+            )}
+          </FormField>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-search">
-              Search description or client
-            </label>
-            <input
-              id="work-log-search"
-              data-testid="work-log-search"
-              type="text"
-              className={textInputStyle()}
-              placeholder="Filter by keyword"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-            />
-          </div>
+          <FormField id="work-log-search" label="Search description or client">
+            {(field) => (
+              <TextInput
+                id={field.id}
+                data-testid="work-log-search"
+                type="text"
+                placeholder="Filter by keyword"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+            )}
+          </FormField>
 
           <ClientFilterField
             id="work-log-filter-client"

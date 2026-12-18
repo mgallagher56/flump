@@ -69,7 +69,7 @@ export const InvoicePrintDialog: FC<InvoicePrintDialogProps> = ({
             id="close-print-sheet-btn"
             data-testid="close-print-sheet-btn"
             type="button"
-            variant="ghost"
+            variant="secondary"
             onClick={onClose}
           >
             Close
