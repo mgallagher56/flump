@@ -237,6 +237,12 @@ const pickSomeWorkToBill = () => {
   fireEvent.change(dialog.getByLabelText("From date"), { target: { value: "2026-09-01" } });
   fireEvent.click(dialog.getByRole("checkbox", { name: "Select all shown (1)" }));
   expect(dialog.getByTestId("invoice-pick-count").textContent).toMatch(/^1 selected/);
+  // Each entry reads its date, client, hours and amount as one hint, the amount after a spoken " · ".
+  const entry = within(dialog.getByRole("list", { name: "Unbilled work log entries" })).getByRole(
+    "checkbox",
+  );
+  const hintId = entry.getAttribute("aria-describedby") ?? "";
+  expect(document.getElementById(hintId)?.textContent).toMatch(/ · Acme · [\d.]+ hrs · £[\d,.]+$/);
   return dialog;
 };
 
