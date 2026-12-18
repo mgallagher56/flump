@@ -98,7 +98,7 @@ export const Sheet: FC<SheetProps> = ({
             </div>
             <RadixDialog.Close asChild>
               <button type="button" aria-label={closeLabel} className={sheetCloseRecipe()}>
-                <Icon icon={X} size="sm" />
+                <Icon icon={X} size="lg" />
               </button>
             </RadixDialog.Close>
           </div>

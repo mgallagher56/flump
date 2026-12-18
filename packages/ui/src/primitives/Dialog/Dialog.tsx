@@ -117,7 +117,7 @@ export const Dialog: FC<DialogProps> = ({
               </div>
               <RadixDialog.Close asChild>
                 <button type="button" aria-label={closeLabel} className={dialogCloseRecipe()}>
-                  <Icon icon={X} size="sm" />
+                  <Icon icon={X} size="lg" />
                 </button>
               </RadixDialog.Close>
             </div>
