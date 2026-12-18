@@ -1,3 +1,4 @@
+import { payoffGoalTitle } from "@flump/finance-engine";
 import type { DebtItem, OverdrawnCurrentAccount } from "@flump/finance-engine";
 import { CreditCard, Pencil } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, Icon, PageSection } from "@repo/ui";
@@ -14,6 +15,7 @@ import {
   listCard,
   listReset,
   listSubtitle,
+  payoffLink,
   rowDetail,
   rowFigures,
   rowItem,
@@ -40,6 +42,11 @@ export interface DebtAccountsListProps {
    * here, and not in the payoff plan; their amount is in the total above.
    */
   overdrawnAccounts?: ReadonlyArray<OverdrawnCurrentAccount>;
+  /**
+   * Each debt's paid-off-by month ('YYYY-MM-DD'), keyed by id (owner, 18 Dec 2026). A row says it,
+   * or offers to set one, linking to the account page where it is set and worked out.
+   */
+  payoffMonths?: Readonly<Record<string, string>>;
   /** The page's main action, on this section's heading from md (button placement option B). */
   pageActions?: ReadonlyArray<PageAction>;
   className?: string;
@@ -88,6 +95,7 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
   onEditingIdChange,
   partnerMode = false,
   overdrawnAccounts = [],
+  payoffMonths = {},
   pageActions,
   className,
 }) => {
@@ -127,6 +135,20 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
                 </>
               ) : null}
             </span>
+            <Link
+              aria-label={
+                payoffMonths[debt.id]
+                  ? `${debt.name}: ${payoffGoalTitle(payoffMonths[debt.id])}`
+                  : `Set a paid-off-by month for ${debt.name}`
+              }
+              className={payoffLink}
+              data-payoff-link={debt.id}
+              to={`/app/accounts/${encodeURIComponent(debt.id)}#payoff-goal`}
+            >
+              {payoffMonths[debt.id]
+                ? payoffGoalTitle(payoffMonths[debt.id])
+                : "Set a paid-off-by month"}
+            </Link>
           </div>
           <div className={rowFigures}>
             <span className={balanceFigure}>{formatCurrency(Math.abs(debt.balance ?? 0))}</span>

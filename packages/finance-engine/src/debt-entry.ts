@@ -53,3 +53,19 @@ export type {
   PayoffResult,
   PromoRevertAssumption,
 } from "./types.js";
+export {
+  canAccountTakePayoffGoal,
+  formatPayoffGoalMonth,
+  isPayoffGoal,
+  PAYOFF_GOAL_MAX_MONTHS,
+  PAYOFF_GOAL_MORTGAGE_NOTE,
+  type PayoffGoalDebt,
+  type PayoffGoalMonth,
+  type PayoffGoalOutcome,
+  type PayoffGoalPounds,
+  type PayoffGoalRecord,
+  payoffGoalDebtFromAccount,
+  payoffGoalLines,
+  payoffGoalTitle,
+  selectPayoffGoal,
+} from "./debt-payoff-goal.js";

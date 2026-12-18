@@ -89,6 +89,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Savings total and saved each month](#savings-total)                                                                                     | figure | accounts    | Duplicated (two stores that can disagree) |
 | [Savings interest over the next 12 months](#savings-interest)                                                                            | figure | accounts    | Holds                                     |
 | [A savings goal's progress, estimated time to reach it and savings with it spent](#savings-goal-progress)                                | figure | accounts    | Holds                                     |
+| [The monthly payment that clears a card, loan or mortgage by its paid-off-by month, against the saved payment](#debt-payoff-goal)        | figure | accounts    | Holds                                     |
 | [ISA allowance used this tax year](#isa-allowance-used)                                                                                  | figure | accounts    | Holds                                     |
 | [Estimated Self Assessment tax](#estimated-tax)                                                                                          | figure | tax         | Holds                                     |
 | [Where the Personal Allowance is set (non-savings, savings, dividends)](#personal-allowance-allocation)                                  | figure | tax         | Holds                                     |
@@ -617,12 +618,13 @@ Other stores:
 
 Entered or changed by:
 
-- Account page: `apps/backend/src/modules/finance/account-goal.service.ts` (POST /accounts/:id/goals (savings and investment accounts only), PATCH and DELETE /account-goals/:id; optional target_amount, target_date and label)
+- Account page: `apps/backend/src/modules/finance/account-goal.service.ts` (POST /accounts/:id/goals (savings and investment accounts; cards, loans and mortgages take one paid-off-by goal, a target_date and no amount), PATCH and DELETE /account-goals/:id; optional target_amount, target_date and label)
 
 Read by:
 
 - Account page: `apps/web/app/routes/app.accounts.$account.tsx` (GET /accounts/:id/goals in the account detail loader)
 - Savings: `apps/web/app/routes/app.savings.tsx` (GET /account-goals; progress, time to reach and savings after spending from selectSavingsGoals)
+- Debt: `apps/web/app/routes/app.debt.tsx` (GET /account-goals; each debt's paid-off-by month, linked from its row)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Joint ownership and the user's share of an account
@@ -1169,6 +1171,23 @@ Other code paths that compute it:
 Shown on:
 
 - Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
+- Account page: `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`
+
+### The monthly payment that clears a card, loan or mortgage by its paid-off-by month, against the saved payment
+
+<a id="debt-payoff-goal"></a>
+
+- Id: `debt-payoff-goal` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectPayoffGoal` in `packages/finance-engine/src/debt-payoff-goal.ts`
+- Built from: `account-goal`, `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
 - Account page: `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx`
 
 ### ISA allowance used this tax year

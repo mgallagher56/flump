@@ -76,3 +76,19 @@ export const editLabel = cva({
 });
 
 export const drawerWrap = css({ marginTop: "8px" });
+
+/** A row's paid-off-by month, or the offer to set one: a link to the account page. */
+export const payoffLink = css({
+  width: "fit-content",
+  fontSize: "sm",
+  color: "text.secondary",
+  textDecoration: "underline",
+  textUnderlineOffset: "3px",
+  _hover: { color: "text.primary" },
+  _focusVisible: {
+    outline: "2px solid",
+    outlineColor: "border.focusRing",
+    outlineOffset: "2px",
+    borderRadius: "sm",
+  },
+});

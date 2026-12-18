@@ -14,6 +14,7 @@ export * from "./class4-annual-maximum-note.js";
 export * from "./check-in-day.js";
 export * from "./compliance/advice-lexicon.js";
 export * from "./debt-page.js";
+export * from "./debt-payoff-goal.js";
 export * from "./debt-payoff.js";
 export * from "./deposit-timeline.js";
 export * from "./disclaimers.js";

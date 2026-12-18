@@ -1478,7 +1478,7 @@ facts:
       - {
           surface: account-detail,
           path: apps/backend/src/modules/finance/account-goal.service.ts,
-          note: "POST /accounts/:id/goals (savings and investment accounts only), PATCH and DELETE /account-goals/:id; optional target_amount, target_date and label",
+          note: "POST /accounts/:id/goals (savings and investment accounts; cards, loans and mortgages take one paid-off-by goal, a target_date and no amount), PATCH and DELETE /account-goals/:id; optional target_amount, target_date and label",
         }
     readers:
       - {
@@ -1490,6 +1490,11 @@ facts:
           surface: savings,
           path: apps/web/app/routes/app.savings.tsx,
           note: "GET /account-goals; progress, time to reach and savings after spending from selectSavingsGoals",
+        }
+      - {
+          surface: debt,
+          path: apps/web/app/routes/app.debt.tsx,
+          note: "GET /account-goals; each debt's paid-off-by month, linked from its row",
         }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     links: []
@@ -3724,6 +3729,27 @@ figures:
     inputs: [account-goal, account-balance, account-rate, account-monthly-amount, ownership-share]
     shown_on:
       - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
+      - {
+          surface: account-detail,
+          path: apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx,
+        }
+    links: []
+    verdict: holds
+
+  - id: debt-payoff-goal
+    name: The monthly payment that clears a card, loan or mortgage by its paid-off-by month, against the saved payment
+    area: accounts
+    computed_by:
+      { function: selectPayoffGoal, path: packages/finance-engine/src/debt-payoff-goal.ts }
+    inputs:
+      [
+        account-goal,
+        account-balance,
+        account-rate,
+        account-monthly-amount,
+        card-limit-and-zero-percent-end,
+      ]
+    shown_on:
       - {
           surface: account-detail,
           path: apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx,

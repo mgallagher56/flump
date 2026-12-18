@@ -100,6 +100,9 @@ export const DebtContainer: FC = () => {
   // each linking to its account.
   const overdrawnAccounts: ReadonlyArray<OverdrawnCurrentAccount> =
     useLoaderData<typeof loader>()?.overdrawnAccounts ?? [];
+  // Each debt's paid-off-by month, keyed by account id (the loader's).
+  const payoffMonths: Readonly<Record<string, string>> =
+    useLoaderData<typeof loader>()?.payoffMonths ?? {};
 
   // Scenario state: container memory only (shared hook). It never reaches the hero, the KPI
   // strip, the saved list, the URL, storage or the network, and it starts at £0.
@@ -345,6 +348,7 @@ export const DebtContainer: FC = () => {
             partnerMode={partnerMode}
             debts={debts}
             overdrawnAccounts={overdrawnAccounts}
+            payoffMonths={payoffMonths}
             editingId={editingId}
             onDeleteDebt={(id) => setConfirmDeleteId(id)}
             onEditingIdChange={setEditingId}
