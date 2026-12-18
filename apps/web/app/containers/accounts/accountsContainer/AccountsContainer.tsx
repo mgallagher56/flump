@@ -138,7 +138,7 @@ const AccountsContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
-        actions={<PageHelp page="accounts" />}
+        titleAside={<PageHelp page="accounts" />}
         pageActions={hasAccounts && netWorth ? pageActions : undefined}
         description="Everything you own and owe, in one place."
         // The page icon, empty or filled in; the empty state below has none, so one is in view.

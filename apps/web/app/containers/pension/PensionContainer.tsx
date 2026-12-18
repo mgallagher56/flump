@@ -167,7 +167,7 @@ const PensionContainer: FC = () => {
     return (
       <PageBody>
         <PageHeader
-          actions={<PageHelp page="pension" />}
+          titleAside={<PageHelp page="pension" />}
           illustration="empty-pension"
           title="Your pension"
         />
@@ -190,7 +190,7 @@ const PensionContainer: FC = () => {
   return (
     <PageBody>
       <PageHeader
-        actions={<PageHelp page="pension" />}
+        titleAside={<PageHelp page="pension" />}
         pageActions={pageActions}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-pension"

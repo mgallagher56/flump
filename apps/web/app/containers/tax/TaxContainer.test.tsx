@@ -213,8 +213,8 @@ const pickFromMenu = async (
  */
 const firstViewButtons = () => {
   const buttons = screen.getAllByRole("button");
-  expect(buttons.filter((b) => b.textContent?.trim() === PAGE_HELP_BUTTON)).toHaveLength(1);
-  return buttons.filter((b) => b.textContent?.trim() !== PAGE_HELP_BUTTON);
+  expect(buttons.filter((b) => b.getAttribute("aria-label") === PAGE_HELP_BUTTON)).toHaveLength(1);
+  return buttons.filter((b) => b.getAttribute("aria-label") !== PAGE_HELP_BUTTON);
 };
 
 const lastPayload = () => mockSubmit.mock.calls.at(-1)?.[0] as Record<string, unknown>;

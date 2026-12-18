@@ -7,12 +7,16 @@ describe("<PageHelp />", () => {
   it("opens the page's help from the button, and Close closes it", () => {
     render(<PageHelp page="budget" />);
     expect(screen.queryByRole("dialog")).toBeNull();
-    const button = screen.getByTestId("page-help-button");
-    expect(button.textContent).toBe("How this page works");
+    // A small icon button: its name is for assistive tech and the pointer's tooltip.
+    const button = screen.getByRole("button", { name: "How this page works" });
+    expect(button.textContent?.trim()).toBe("");
+    expect(button.getAttribute("title")).toBe("How this page works");
     fireEvent.click(button);
     const dialog = screen.getByRole("dialog", { name: "How Budget works" });
     expect(dialog.textContent).toContain("Ballpark figures are fine to start");
-    expect(dialog.textContent).toContain("Open this again from How this page works.");
+    expect(dialog.textContent).toContain(
+      "Open this again from the info button at the top of this page.",
+    );
     expect(screen.getByTestId("intro-chip").textContent).toBe("Budget");
     // The area's example with its note.
     expect(dialog.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull();
@@ -20,11 +24,12 @@ describe("<PageHelp />", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("shows a section page's stamp and name, and Home's stamp with no chip", () => {
+  it("keeps a page with no example to one column: a section's chip, Home's heading alone", () => {
     const { unmount } = render(<PageHelp page="tax" />);
     fireEvent.click(screen.getByTestId("page-help-button"));
     expect(screen.getByTestId("intro-chip").textContent).toBe("Self Assessment");
-    expect(screen.getByRole("dialog").querySelector("[data-intro-tiles]")).not.toBeNull();
+    // No large stamp filling half the dialog (Marc, 18 Dec 2026): the chip carries the icon.
+    expect(screen.getByRole("dialog").querySelector("[data-intro-tiles]")).toBeNull();
     unmount();
     render(<PageHelp page="home" />);
     fireEvent.click(screen.getByTestId("page-help-button"));

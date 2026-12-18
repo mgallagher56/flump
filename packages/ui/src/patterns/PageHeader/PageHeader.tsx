@@ -13,6 +13,7 @@ import {
   pageHeaderOrbs,
   pageHeaderText,
   pageHeaderTitle,
+  pageHeaderTitleRow,
 } from "./PageHeader.styles";
 
 export interface PageHeaderProps {
@@ -40,6 +41,11 @@ export interface PageHeaderProps {
    */
   badge?: ReactNode;
   /**
+   * A small control at the end of the title line, such as the page's "How this page works" icon
+   * (18 Dec 2026). Keep it to one icon button: it sits on the h1's line, never inside the heading.
+   */
+  titleAside?: ReactNode;
+  /**
    * The area whose orbs sit top right (A4). Omit to use the area the app shell provides; outside
    * the app (no area) there are none, and Settings never has them.
    */
@@ -65,6 +71,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
   actions,
   pageActions,
   badge,
+  titleAside,
   orbs,
   illustration,
   className,
@@ -85,7 +92,14 @@ export const PageHeader: FC<PageHeaderProps> = ({
     >
       {orbArea ? <OrbGroup area={orbArea} className={pageHeaderOrbs()} /> : null}
       <div className={pageHeaderText()}>
-        <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
+        {titleAside ? (
+          <div className={pageHeaderTitleRow()}>
+            <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
+            {titleAside}
+          </div>
+        ) : (
+          <h1 className={pageHeaderTitle({ withOrbs })}>{title}</h1>
+        )}
         {text && <p className={pageHeaderDescription()}>{text}</p>}
       </div>
       {(badge || actions) && (

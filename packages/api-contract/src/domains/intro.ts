@@ -210,7 +210,7 @@ export interface PageHelpCopy {
 }
 
 export const PAGE_HELP_BUTTON = "How this page works";
-export const PAGE_HELP_NOTE = "Open this again from How this page works.";
+export const PAGE_HELP_NOTE = "Open this again from the info button at the top of this page.";
 
 export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
   home: {

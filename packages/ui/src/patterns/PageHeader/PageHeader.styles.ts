@@ -90,6 +90,24 @@ export const pageHeaderTitle = cva({
   defaultVariants: { withOrbs: false },
 });
 
+/**
+ * The h1 with a small control at its end, such as the page's help (18 Dec 2026): one line, so the
+ * control takes no row of its own. Joins the header's flex line below md as the h1 alone does.
+ */
+export const pageHeaderTitleRow = cva({
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "2",
+    order: 1,
+    flex: { base: "1 1 auto", md: "initial" },
+    minWidth: 0,
+    // The h1 keeps its own `order: 1` (for the header's wrapping line); inside this row it would
+    // then follow the aside, so put it back first and the aside after the title.
+    "& > h1": { flex: "0 1 auto", order: 0 },
+  },
+});
+
 export const pageHeaderDescription = cva({
   base: {
     textStyle: "body.lg",

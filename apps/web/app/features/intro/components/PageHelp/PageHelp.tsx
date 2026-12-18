@@ -6,10 +6,10 @@ import {
 } from "@flump/api-contract";
 import type { PageHelpKey } from "@flump/api-contract";
 import { Info } from "@flump/icons/web";
-import { Button, Dialog, Icon } from "@repo/ui";
+import { Button, Dialog, Icon, IconButton } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { PAGE_HELP_VISUAL, pageHelpChip, SECTION_SWITCH_TILE } from "../../introVisuals";
+import { PAGE_HELP_VISUAL, pageHelpChip } from "../../introVisuals";
 import { IntroPicture } from "../IntroPicture/IntroPicture";
 import { IntroPoints } from "../IntroPoints/IntroPoints";
 import { pageHelpRecipe } from "./PageHelp.styles";
@@ -28,35 +28,32 @@ export const PageHelp: FC<PageHelpProps> = ({ page }) => {
   const [open, setOpen] = useState(false);
   const copy = PAGE_HELP_COPY[page];
   const visual = PAGE_HELP_VISUAL[page];
-  const picture =
-    visual.kind === "area" ? (
-      <IntroPicture area={visual.area} />
-    ) : (
-      <IntroPicture
-        tiles={[visual.kind === "section" ? SECTION_SWITCH_TILE[visual.section] : visual.tile]}
-      />
-    );
+  // Only an area's example picture earns room; a page with none keeps one narrow column, its icon in
+  // the chip (Marc, 18 Dec 2026: the half-empty two-column panel).
+  const picture = visual.kind === "area" ? <IntroPicture area={visual.area} /> : null;
   return (
     <>
-      <Button
+      {/* Quiet and small (Marc, 18 Dec 2026): most people open it once or twice. The name stays
+          for assistive tech and as the pointer's tooltip. */}
+      <IconButton
         aria-haspopup="dialog"
         data-testid="page-help-button"
         id="page-help-button"
+        label={PAGE_HELP_BUTTON}
         onClick={() => setOpen(true)}
         size="sm"
-        type="button"
-        variant="secondary"
+        title={PAGE_HELP_BUTTON}
+        variant="ghost"
       >
         <Icon icon={Info} size="sm" />
-        {PAGE_HELP_BUTTON}
-      </Button>
+      </IconButton>
       <Dialog
         className={classes.dialog}
         hideTitle
         id={`page-help-${page}`}
         onOpenChange={setOpen}
         open={open}
-        size="lg"
+        size="md"
         title={copy.heading}
       >
         <div className={classes.body}>

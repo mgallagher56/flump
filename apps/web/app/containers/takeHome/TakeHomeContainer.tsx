@@ -25,7 +25,7 @@ const TakeHomeContainer: FC = () => {
   return (
     <PageBody className={pageRoot()} data-testid="take-home-page" id="take-home-page">
       <PageHeader
-        actions={<PageHelp page="pay" />}
+        titleAside={<PageHelp page="pay" />}
         description="What you take home each month, and what a change in pay would do to it."
         title="Take-home pay"
       />
