@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.52.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.51.0...flump/marketing-v1.52.0) (2026-12-18)
+
+
+### Features ✨
+
+* move Flump's public addresses and mailboxes to flump.io ([716593b](https://github.com/mgallagher56/flump/commit/716593b39e069c1132dee17522c42944b0bbbd5a))
+* pre-launch password gate for the marketing site and web app ([9cf7490](https://github.com/mgallagher56/flump/commit/9cf74905fc552907235602506b14e0c6c5bc7abf))
+
+
+### Bug Fixes 🪲
+
+* **marketing:** retry the open-areas read while the backend release goes live ([f668c93](https://github.com/mgallagher56/flump/commit/f668c939aaea2e0b95d2626f80077de4e541f0ba))
+* **marketing:** use the timers promise sleep for the open-areas retry ([e7c4fbd](https://github.com/mgallagher56/flump/commit/e7c4fbd31700782b8d0a341bcf1bb647ff5b3fd6))
+
 ## [1.51.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.50.1...flump/marketing-v1.51.0) (2026-12-17)
 
 
