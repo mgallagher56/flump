@@ -1,3 +1,4 @@
+import { selectNetWorthTrend } from "@flump/finance-engine";
 import { dataListRowLink } from "@repo/ui";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
@@ -31,6 +32,26 @@ const row = (over: Partial<AccountRow>): AccountRow => ({
 const props = { totalOwn: 0, totalOwe: 0, netWorth: 0, leftOut: [] };
 
 describe("<AccountsGroupList />", () => {
+  test("draws Home's trend bars beside net worth, and none before the first check-in", () => {
+    const trend = selectNetWorthTrend(
+      [
+        { month: "2026-10", netWorth: 900, allCarried: false },
+        { month: "2026-11", netWorth: 1100, allCarried: false },
+      ],
+      { now: { month: "2026-12", netWorth: 1200 } },
+    );
+    const { getByTestId, getByText, rerender, queryByTestId } = customRender(
+      <AccountsGroupList {...props} netWorthTrend={trend} rows={[row({})]} />,
+    );
+    // Inside the hero card, so it reads as part of the figure.
+    expect(
+      getByTestId("accounts-net-worth").contains(getByTestId("accounts-net-worth-trend")),
+    ).toBe(true);
+    expect(getByText("Net worth at your last 2 monthly check-ins, oldest first.")).toBeDefined();
+    rerender(<AccountsGroupList {...props} netWorthTrend={null} rows={[row({})]} />);
+    expect(queryByTestId("accounts-net-worth-trend")).toBeNull();
+  });
+
   test("leaves the page's one section gap below the hero, as Home does (P35)", () => {
     const { getByTestId } = customRender(
       <AccountsGroupList {...props} afterNetWorth={<span>after</span>} rows={[row({})]} />,

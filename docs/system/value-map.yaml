@@ -4217,6 +4217,16 @@ figures:
           surface: mobile-home,
           path: apps/mobile/src/components/NetWorthTrendBars/NetWorthTrendBars.tsx,
         }
+      - {
+          surface: accounts,
+          path: apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx,
+          note: "the same bars beside the net worth figure in the Accounts header; built in the Accounts loader",
+        }
+      - {
+          surface: mobile-accounts,
+          path: apps/mobile/src/screens/Accounts/Accounts.tsx,
+          note: "the same bars in the Accounts hero; built in buildAccountsList",
+        }
     links: [L74]
     verdict: not-checked
     note: "Over the saved net worth series (selectSavedNetWorthSeries), so the latest bar is net worth today. Added after the audit; not checked by it."

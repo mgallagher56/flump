@@ -1,3 +1,4 @@
+import { selectNetWorthTrend } from "@flump/finance-engine";
 import type { NetWorthWorkings } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -164,3 +165,27 @@ export const WithWorking: Story = {
 };
 
 export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
+
+/** The header's trend bars (Trello backlog, 18 Dec 2026): Home's bars beside the figure. */
+const headerTrend = selectNetWorthTrend(
+  [
+    { month: "2026-07", netWorth: -171_200, allCarried: false },
+    { month: "2026-08", netWorth: -170_400, allCarried: false },
+    { month: "2026-09", netWorth: -169_900, allCarried: false },
+    { month: "2026-10", netWorth: -169_100, allCarried: false },
+    { month: "2026-11", netWorth: -168_300, allCarried: false },
+  ],
+  { now: { month: "2026-12", netWorth: -167_790 } },
+);
+
+export const WithTrend: Story = {
+  args: { netWorthTrend: headerTrend },
+  globals: { theme: "light" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trend = canvas.getByTestId("accounts-net-worth-trend");
+    await expect(within(trend).getByText(/last 5 monthly check-ins/)).toBeDefined();
+  },
+};
+
+export const WithTrendDark: Story = { ...WithTrend, globals: { theme: "dark" } };

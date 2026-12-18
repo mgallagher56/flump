@@ -290,6 +290,7 @@
 | `balance-history`                 | `mobile.check-in.summary`                                         | mobile/check-in                      | `/check-in`                    |
 | `balance-history`                 | `mobile.mobile-account-detail.balance-history`                    | mobile/mobile-account-detail         | `/accounts/:id`                |
 | `balance-history`                 | `mobile.mobile-account-detail.hero`                               | mobile/mobile-account-detail         | `/accounts/:id`                |
+| `balance-history`                 | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
 | `balance-history`                 | `mobile.mobile-more-page.retirement-scenario-zone`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `balance-history`                 | `mobile.mobile-more-page.savings-recorded-returns`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `balance-history`                 | `mobile.mobile-net-worth-history.changes-by-account`              | mobile/mobile-net-worth-history      | `/accounts/history`            |
@@ -303,6 +304,7 @@
 | `balance-history`                 | `web.account-detail.goal-section`                                 | web/account-detail                   | `/app/accounts/:account`       |
 | `balance-history`                 | `web.account-detail.hero`                                         | web/account-detail                   | `/app/accounts/:account`       |
 | `balance-history`                 | `web.accounts.check-in-sheet`                                     | web/accounts                         | `/app/accounts`                |
+| `balance-history`                 | `web.accounts.net-worth-summary`                                  | web/accounts                         | `/app/accounts`                |
 | `balance-history`                 | `web.budget.breathing-room-basis`                                 | web/budget                           | `/app/budget`                  |
 | `balance-history`                 | `web.dashboard.check-in-row`                                      | web/dashboard                        | `/`                            |
 | `balance-history`                 | `web.dashboard.hero`                                              | web/dashboard                        | `/`                            |
@@ -1007,6 +1009,8 @@
 | `net-worth-over-time`               | `web.history.csv-download`                                        | web/history                     | `/app/accounts/history`        |
 | `net-worth-over-time`               | `web.history.hero`                                                | web/history                     | `/app/accounts/history`        |
 | `net-worth-over-time`               | `web.history.history-chart`                                       | web/history                     | `/app/accounts/history`        |
+| `net-worth-trend`                   | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts          | `/accounts`                    |
+| `net-worth-trend`                   | `web.accounts.net-worth-summary`                                  | web/accounts                    | `/app/accounts`                |
 | `pension-going-in`                  | `mobile.mobile-more-page.pension-hero-and-kpis`                   | mobile/mobile-more-page         | `/page/:key`                   |
 | `pension-going-in`                  | `mobile.mobile-more-page.pension-rules`                           | mobile/mobile-more-page         | `/page/:key`                   |
 | `pension-going-in`                  | `mobile.mobile-more-page.pension-scenario-zone`                   | mobile/mobile-more-page         | `/page/:key`                   |

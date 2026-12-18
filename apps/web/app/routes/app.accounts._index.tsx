@@ -9,13 +9,14 @@ import {
   SyncBankConnectionResponse,
   UpdateAccountResponse,
 } from "@flump/api-contract";
-import { accountRequestFrom } from "@flump/finance-engine";
+import { accountRequestFrom, selectNetWorthTrend } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import AccountsContainer from "~/containers/accounts/accountsContainer/AccountsContainer";
 import { plusPromptResponse } from "~/features/plus/plus.server";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
+import { buildSnapshotHistory, londonMonth } from "~/features/snapshot/snapshotModel";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
@@ -213,6 +214,22 @@ export const loader = async (args: LoaderFunctionArgs) => {
       bankConnectionsEnabled = false;
     }
   }
+  // The header's trend bars, built as Home's are: the recorded months under the same net worth
+  // choices as today's figure, then today's figure when this month has no check-in yet. Null with
+  // no recorded month, so the header shows the figure alone.
+  const netWorthTotals = picture?.netWorth ?? null;
+  const currentMonth = londonMonth();
+  const netWorthTrend = netWorthTotals
+    ? selectNetWorthTrend(
+        buildSnapshotHistory(
+          Array.isArray(accounts) ? accounts : [],
+          Array.isArray(accountDetails) ? accountDetails : [],
+          currentMonth,
+          netWorthTotals.basis,
+        ).series,
+        { now: { month: currentMonth, netWorth: netWorthTotals.netWorth } },
+      )
+    : null;
   // The profile carries the user's own home estimate, which net worth counts (E16 D3).
   return data({
     accounts,
@@ -222,7 +239,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     user,
     userProfile,
     // Net worth from the shared picture (audit slice 3); only this part leaves the server.
-    netWorth: picture?.netWorth ?? null,
+    netWorth: netWorthTotals,
+    netWorthTrend,
     // The latest finished check-in, so the check-in sheet opens on its summary only then.
     latestCheckInMonth: latestCheckInMonth ?? null,
   });

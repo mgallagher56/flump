@@ -29,10 +29,11 @@ import type {
 } from "@flump/finance-engine/accounts";
 import { countsTowardNetWorth, nextCheckInDate } from "@flump/finance-engine/check-in";
 import type { NetWorthBasis } from "@flump/finance-engine/check-in";
-import type { NetWorthTotals } from "@flump/finance-engine/net-worth";
+import type { NetWorthTotals, NetWorthTrend } from "@flump/finance-engine/net-worth";
 import {
   PortfolioSnapshot,
   selectNetWorth,
+  selectNetWorthTrend,
   selectSavedNetWorthSeries,
 } from "@flump/finance-engine/net-worth";
 
@@ -80,6 +81,11 @@ export interface AccountsList {
   totalOwe: number;
   /** The engine's workings for the three figures, from the same calculation (W5). */
   workings: NetWorthTotals["workings"];
+  /**
+   * The hero's trend bars, as Home's (web's Accounts loader builds the same): the recorded months
+   * and today's figure when this month has no check-in yet. Null before the first recorded month.
+   */
+  trend: NetWorthTrend | null;
   /** What the basis line says is left out (web's `basisLeftOut`). */
   leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** A net worth choice applies to these accounts, so "Change what counts" is offered. */
@@ -163,6 +169,9 @@ export function buildAccountsList(
     totalOwn: totals.totalAssets,
     totalOwe: totals.totalLiabilities,
     workings: totals.workings,
+    trend: selectNetWorthTrend(selectSavedNetWorthSeries(accounts, details, currentMonth, basis), {
+      now: { month: currentMonth, netWorth: totals.netWorth },
+    }),
     leftOut: hasHome
       ? totals.leftOut.filter((item) => item !== "homeValueMissing")
       : totals.leftOut,

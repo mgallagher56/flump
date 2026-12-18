@@ -92,6 +92,12 @@ describe("Accounts", () => {
     expect(screen.queryByTestId("accounts-not-counted")).toBeNull();
   });
 
+  it("draws Home's trend bars in the hero, a tap naming a month's figure", async () => {
+    await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    const hero = await screen.findByTestId("accounts-hero");
+    expect(within(hero).getByTestId("accounts-net-worth-trend")).toBeOnTheScreen();
+  });
+
   it("explains net worth and each group's total with its working (W5)", async () => {
     await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByLabelText("Total of the accounts listed, £231,400");

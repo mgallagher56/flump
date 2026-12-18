@@ -3,7 +3,7 @@ app: web
 route: /app/accounts
 title: Your accounts
 auth: required
-purpose: View net worth across all saved accounts grouped into what you own, what you owe and what is not counted, add new accounts, open individual account pages or net worth history, and run the monthly check-in.
+purpose: View net worth across all saved accounts, with Home's trend bars of net worth at the recorded months (and today) beside the figure from the first check-in, grouped into what you own, what you owe and what is not counted, add new accounts, open individual account pages or net worth history, and run the monthly check-in.
 route_file: apps/web/app/routes/app.accounts._index.tsx
 
 sections:
@@ -17,8 +17,10 @@ sections:
       - ownership-share
       - net-worth-choices
       - home-value
+      - balance-history
     figures_shown:
       - net-worth
+      - net-worth-trend
 
   - id: accounts-lists
     component: apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx
