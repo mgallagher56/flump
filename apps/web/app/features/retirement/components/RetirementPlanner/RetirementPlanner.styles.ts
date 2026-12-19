@@ -72,9 +72,13 @@ export const fieldLabel = cva({
 });
 
 /**
- * A row of pressed or unpressed choice buttons. 12px between them, wrapped or not, and 12px to a
- * control after it (the field group's 6px gap is for a label and its own control).
+ * The yearly target's "choose one": 12px to the figure or budget lines after it (the field group's
+ * 6px gap is for a label and its own control).
  */
+export const targetChoice = cva({
+  base: { marginBottom: "1.5" },
+});
+
 export const budgetLinesList = cva({
   base: {
     display: "flex",
