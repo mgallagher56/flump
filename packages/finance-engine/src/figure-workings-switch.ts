@@ -22,3 +22,19 @@ export const OMITTED_FIGURE_WORKING: FigureWorking = {
   figureLabel: "",
   sentence: "",
 };
+
+/**
+ * `globalThis.__FLUMP_OMIT_RULE_SOURCE_LINKS__` is replaced with `true` by a bundle that never
+ * links to a rule's GOV.UK or legislation page (the marketing site's Vite `define`). Nothing sets
+ * it anywhere else, so in the web app, mobile, the backend and tests every link is built.
+ */
+type WithRuleSourceLinksFlag = typeof globalThis & { __FLUMP_OMIT_RULE_SOURCE_LINKS__?: boolean };
+
+/**
+ * Whether the rule sources registry (uk-rule-sources.ts) carries its page links. Each link is
+ * written as `RULE_SOURCE_LINKS_BUILT ? "https://..." : ""`, so where the flag is replaced with
+ * `true` the minifier drops the URLs and every link is "". Statuses and notes never depend on it,
+ * so the figures and their unverified flags are the same either way.
+ */
+export const RULE_SOURCE_LINKS_BUILT: boolean =
+  (globalThis as WithRuleSourceLinksFlag).__FLUMP_OMIT_RULE_SOURCE_LINKS__ !== true;

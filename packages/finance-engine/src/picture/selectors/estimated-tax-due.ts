@@ -27,10 +27,18 @@ export interface EstimatedTaxDue {
   /**
    * The parts the estimate is made of, in whole pounds: total Income Tax, Class 4 National
    * Insurance, and the tax already taken through PAYE. Set whether or not anything is left to pay.
+   * All 0 in a bundle that omits workings (FIGURE_WORKINGS_BUILT), where nothing reads them.
    */
   parts: { incomeTax: number; class4Ni: number; paidThroughPaye: number };
   working: FigureWorking;
 }
+
+/** Stands in for the parts in a bundle that omits workings (the marketing site). Never read there. */
+const OMITTED_TAX_PARTS: EstimatedTaxDue["parts"] = {
+  incomeTax: 0,
+  class4Ni: 0,
+  paidThroughPaye: 0,
+};
 
 type SumWorking = Extract<FigureWorking, { kind: "sum" }>;
 
@@ -94,11 +102,15 @@ export function selectEstimatedTaxDue(
       amount,
       taxYear,
       untaxedIncome: Math.round(untaxedIncome * 100) / 100,
-      parts: {
-        incomeTax: Math.round(result.totalIncomeTaxDue),
-        class4Ni: Math.round(result.totalNIDue),
-        paidThroughPaye: Math.round(result.payeTaxDue),
-      },
+      // Only the in-app AI questions read the parts (ask/figure-pack.ts), and only where workings
+      // are built, so the marketing build leaves them out with the workings.
+      parts: FIGURE_WORKINGS_BUILT
+        ? {
+            incomeTax: Math.round(result.totalIncomeTaxDue),
+            class4Ni: Math.round(result.totalNIDue),
+            paidThroughPaye: Math.round(result.payeTaxDue),
+          }
+        : OMITTED_TAX_PARTS,
       working: FIGURE_WORKINGS_BUILT
         ? estimatedTaxDueWorking(result, taxYear, inputs.options.region, untaxedIncome)
         : OMITTED_FIGURE_WORKING,

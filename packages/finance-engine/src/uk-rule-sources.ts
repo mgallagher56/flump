@@ -12,6 +12,7 @@
  * Imports only types, so there is no cycle with uk-tax-year.ts.
  */
 
+import { RULE_SOURCE_LINKS_BUILT } from "./figure-workings-switch.js";
 import { PROVISIONAL_UK_TAX_YEARS, SUPPORTED_UK_TAX_YEARS } from "./types.js";
 import type { UkProvisionalTaxYear, UkTaxYear } from "./types.js";
 
@@ -43,7 +44,10 @@ export type UkRuleKey =
 export type UkRuleStatus = "verified" | "unverified" | "announced";
 
 export interface UkRuleSource {
-  /** Primary page. Always https://www.gov.uk/, gov.scot, revenue.scot, gov.wales or legislation.gov.uk. */
+  /**
+   * Primary page. Always https://www.gov.uk/, gov.scot, revenue.scot, gov.wales or legislation.gov.uk,
+   * except "" in a bundle that omits rule source links (RULE_SOURCE_LINKS_BUILT).
+   */
   url: string;
   /** Further pages the figure group also rests on. */
   additionalUrls?: ReadonlyArray<string>;
@@ -80,35 +84,45 @@ export const UK_RULE_KEYS: ReadonlyArray<UkRuleKey> = [
   "paymentsOnAccount",
 ];
 
-const INCOME_TAX_PAST =
-  "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past";
-const INCOME_TAX_RATES = "https://www.gov.uk/income-tax-rates";
-const NIC_RATES =
-  "https://www.gov.uk/government/publications/rates-and-allowances-national-insurance-contributions/rates-and-allowances-national-insurance-contributions";
-const ADJUSTED_NET_INCOME = "https://www.gov.uk/guidance/adjusted-net-income";
-const TAX_ON_DIVIDENDS = "https://www.gov.uk/tax-on-dividends";
+const INCOME_TAX_PAST = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past"
+  : "";
+const INCOME_TAX_RATES = RULE_SOURCE_LINKS_BUILT ? "https://www.gov.uk/income-tax-rates" : "";
+const NIC_RATES = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/rates-and-allowances-national-insurance-contributions/rates-and-allowances-national-insurance-contributions"
+  : "";
+const ADJUSTED_NET_INCOME = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/guidance/adjusted-net-income"
+  : "";
+const TAX_ON_DIVIDENDS = RULE_SOURCE_LINKS_BUILT ? "https://www.gov.uk/tax-on-dividends" : "";
 // Read 2026-11-14: "up to GBP1,000 each tax year" for property or trading income; current guidance, no year named.
-const TRADING_PROPERTY_ALLOWANCES =
-  "https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income";
+const TRADING_PROPERTY_ALLOWANCES = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income"
+  : "";
 // Read 2026-11-14: no payments on account when the last bill was less than GBP1,000 or more than 80% of the
 // tax owed was already deducted; each payment is half the previous bill, due 31 January and 31 July.
-const PAYMENTS_ON_ACCOUNT =
-  "https://www.gov.uk/understand-self-assessment-bill/payments-on-account";
-const GIFT_AID = "https://www.gov.uk/donating-to-charity/gift-aid";
+const PAYMENTS_ON_ACCOUNT = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/understand-self-assessment-bill/payments-on-account"
+  : "";
+const GIFT_AID = RULE_SOURCE_LINKS_BUILT ? "https://www.gov.uk/donating-to-charity/gift-aid" : "";
 // Current guidance, no tax year named: PSA 1,000 / 500 / 0.
-const PSA = "https://www.gov.uk/apply-tax-free-interest-on-savings/how-much-is-tax-free";
+const PSA = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/apply-tax-free-interest-on-savings/how-much-is-tax-free"
+  : "";
 // HMRC per-year table, checked 2026-11-13: 40,000 for 2020/21 to 2022/23, 60,000 from 2023/24.
-const ANNUAL_ALLOWANCE =
-  "https://www.gov.uk/government/publications/rates-and-allowances-pension-schemes/pension-schemes-rates";
+const ANNUAL_ALLOWANCE = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/rates-and-allowances-pension-schemes/pension-schemes-rates"
+  : "";
 // Page text read for E25-T1: "In the 2026 to 2027 tax year, the maximum you can save in ISAs is £20,000".
-const ISA = "https://www.gov.uk/individual-savings-accounts";
+const ISA = RULE_SOURCE_LINKS_BUILT ? "https://www.gov.uk/individual-savings-accounts" : "";
 
 // High Income Child Benefit Charge. The page states both regimes: over 50,000 and 1% per 100 for tax years
 // up to and including 2023 to 2024; over 60,000 and 1% per 200 from 2024 to 2025 (read for E25-T2, 2026-11-13).
-const HICBC_PAGE = "https://www.gov.uk/child-benefit-tax-charge";
+const HICBC_PAGE = RULE_SOURCE_LINKS_BUILT ? "https://www.gov.uk/child-benefit-tax-charge" : "";
 // Weekly rates table (E25-T2, 2026-11-13): 2025 to 2026 26.05 / 17.25; 2026 to 2027 27.05 / 17.90.
-const CHILD_BENEFIT_RATES =
-  "https://www.gov.uk/government/publications/rates-and-allowances-tax-credits-child-benefit-and-guardians-allowance/tax-credits-child-benefit-and-guardians-allowance";
+const CHILD_BENEFIT_RATES = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/rates-and-allowances-tax-credits-child-benefit-and-guardians-allowance/tax-credits-child-benefit-and-guardians-allowance"
+  : "";
 /** A supported year whose rates are law (every supported year except the provisional ones). */
 type UkLawYear = Exclude<UkTaxYear, UkProvisionalTaxYear>;
 
@@ -118,19 +132,19 @@ type UkLawYear = Exclude<UkTaxYear, UkProvisionalTaxYear>;
 // force on the first Monday on or after 6 April, the first week whose Monday is in the tax year.
 const CHILD_BENEFIT_INSTRUMENTS: Record<UkLawYear, string> = {
   // SI 2020/298 reg 5: 20.70 -> 21.05, 13.70 -> 13.95, in force 6 April 2020.
-  "2020/21": "https://www.legislation.gov.uk/uksi/2020/298/made",
+  "2020/21": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2020/298/made" : "",
   // SI 2021/156 reg 5: 21.05 -> 21.15, 13.95 -> 14.00, in force 12 April 2021.
-  "2021/22": "https://www.legislation.gov.uk/uksi/2021/156/made",
+  "2021/22": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2021/156/made" : "",
   // SI 2022/231 reg 5: 21.15 -> 21.80, 14.00 -> 14.45, in force 11 April 2022.
-  "2022/23": "https://www.legislation.gov.uk/uksi/2022/231/made",
+  "2022/23": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2022/231/made" : "",
   // SI 2023/237 reg 5: 21.80 -> 24.00, 14.45 -> 15.90, in force 10 April 2023.
-  "2023/24": "https://www.legislation.gov.uk/uksi/2023/237/made",
+  "2023/24": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2023/237/made" : "",
   // SI 2024/247 reg 5: 24.00 -> 25.60, 15.90 -> 16.95, in force 8 April 2024.
-  "2024/25": "https://www.legislation.gov.uk/uksi/2024/247/made",
+  "2024/25": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2024/247/made" : "",
   // SI 2025/292 art 2: 25.60 -> 26.05, 16.95 -> 17.25, in force 7 April 2025.
-  "2025/26": "https://www.legislation.gov.uk/uksi/2025/292/made",
+  "2025/26": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2025/292/made" : "",
   // SI 2026/232 art 2: 26.05 -> 27.05, 17.25 -> 17.90, in force 6 April 2026.
-  "2026/27": "https://www.legislation.gov.uk/uksi/2026/232/made",
+  "2026/27": RULE_SOURCE_LINKS_BUILT ? "https://www.legislation.gov.uk/uksi/2026/232/made" : "",
 };
 
 function childBenefitSource(year: UkLawYear): UkRuleSource {
@@ -151,7 +165,9 @@ const PRE_2023: ReadonlySet<UkTaxYear> = new Set<UkTaxYear>(["2020/21", "2021/22
 
 function employerPage(year: UkTaxYear): string {
   const [a, b] = year.split("/");
-  return `https://www.gov.uk/guidance/rates-and-thresholds-for-employers-${a}-to-${(a?.slice(0, 2) ?? "20") + b}`;
+  return RULE_SOURCE_LINKS_BUILT
+    ? `https://www.gov.uk/guidance/rates-and-thresholds-for-employers-${a}-to-${(a?.slice(0, 2) ?? "20") + b}`
+    : "";
 }
 
 const verified = (url: string, additionalUrls?: ReadonlyArray<string>): UkRuleSource =>
@@ -175,11 +191,19 @@ const NOTE_NI_2022_23 =
 const NOTE_NI_2023_24 =
   "Class 1 main rate 11.5% is printed on the GOV.UK 2023 to 2024 employer page as the directors' whole-year rate; applying it to ordinary employees (12% to 5 Jan 2024, then 10%) is an approximation";
 
-const NEW_SP_WHAT_YOULL_GET = "https://www.gov.uk/new-state-pension/what-youll-get";
-const NEW_SP_ELIGIBILITY = "https://www.gov.uk/new-state-pension/eligibility";
-const STATE_PENSION_AGE_PAGE = "https://www.gov.uk/state-pension-age";
+const NEW_SP_WHAT_YOULL_GET = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/new-state-pension/what-youll-get"
+  : "";
+const NEW_SP_ELIGIBILITY = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/new-state-pension/eligibility"
+  : "";
+const STATE_PENSION_AGE_PAGE = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/state-pension-age"
+  : "";
 const benefitRatesPage = (range: string) =>
-  `https://www.gov.uk/government/publications/benefit-and-pension-rates-${range}`;
+  RULE_SOURCE_LINKS_BUILT
+    ? `https://www.gov.uk/government/publications/benefit-and-pension-rates-${range}`
+    : "";
 
 /** Years with a full new State Pension rate. 2027/28 is announced but not yet a supported tax year. */
 export const UK_STATE_PENSION_YEARS = [
@@ -249,11 +273,19 @@ export const UK_STATE_PENSION_RULE_SOURCES = {
  * - Wales LTT: Welsh Revenue Authority / GOV.WALES main residential rates (from 10 October 2022)
  */
 export const UK_PROPERTY_TRANSACTION_TAX_SOURCES = {
-  sdlt: verified("https://www.gov.uk/stamp-duty-land-tax/residential-property-rates"),
-  lbtt: verified(
-    "https://www.revenue.scot/taxes/land-buildings-transaction-tax/residential-property",
+  sdlt: verified(
+    RULE_SOURCE_LINKS_BUILT
+      ? "https://www.gov.uk/stamp-duty-land-tax/residential-property-rates"
+      : "",
   ),
-  ltt: verified("https://www.gov.wales/land-transaction-tax-rates-and-bands"),
+  lbtt: verified(
+    RULE_SOURCE_LINKS_BUILT
+      ? "https://www.revenue.scot/taxes/land-buildings-transaction-tax/residential-property"
+      : "",
+  ),
+  ltt: verified(
+    RULE_SOURCE_LINKS_BUILT ? "https://www.gov.wales/land-transaction-tax-rates-and-bands" : "",
+  ),
 } as const satisfies Record<"sdlt" | "lbtt" | "ltt", UkRuleSource>;
 
 /**
@@ -262,12 +294,25 @@ export const UK_PROPERTY_TRANSACTION_TAX_SOURCES = {
  * Confirmed by fable-decider on 2026-11-25.
  */
 export const MTD_INCOME_TAX_SOURCES = {
-  thresholds: verified("https://www.legislation.gov.uk/uksi/2026/336/regulation/27/made", [
-    "https://www.legislation.gov.uk/uksi/2026/336/regulation/23/made",
-    "https://www.legislation.gov.uk/uksi/2026/336/regulation/26/made",
-    "https://www.gov.uk/guidance/check-if-youre-eligible-for-making-tax-digital-for-income-tax",
-    "https://www.gov.uk/guidance/work-out-your-qualifying-income-for-making-tax-digital-for-income-tax",
-  ]),
+  thresholds: verified(
+    RULE_SOURCE_LINKS_BUILT
+      ? "https://www.legislation.gov.uk/uksi/2026/336/regulation/27/made"
+      : "",
+    [
+      RULE_SOURCE_LINKS_BUILT
+        ? "https://www.legislation.gov.uk/uksi/2026/336/regulation/23/made"
+        : "",
+      RULE_SOURCE_LINKS_BUILT
+        ? "https://www.legislation.gov.uk/uksi/2026/336/regulation/26/made"
+        : "",
+      RULE_SOURCE_LINKS_BUILT
+        ? "https://www.gov.uk/guidance/check-if-youre-eligible-for-making-tax-digital-for-income-tax"
+        : "",
+      RULE_SOURCE_LINKS_BUILT
+        ? "https://www.gov.uk/guidance/work-out-your-qualifying-income-for-making-tax-digital-for-income-tax"
+        : "",
+    ],
+  ),
 } as const satisfies Record<"thresholds", UkRuleSource>;
 
 function buildYear(year: UkLawYear): UkRuleSources {
@@ -394,18 +439,25 @@ const announced = (
 // All read 2026-11-19.
 // Finance Act 2026 (c. 11), Royal Assent 18 March 2026.
 const FA_2026 = (section: number) =>
-  `https://www.legislation.gov.uk/ukpga/2026/11/section/${section}/enacted`;
-const FA_2026_SCH_1 = "https://www.legislation.gov.uk/ukpga/2026/11/schedule/1/enacted";
+  RULE_SOURCE_LINKS_BUILT
+    ? `https://www.legislation.gov.uk/ukpga/2026/11/section/${section}/enacted`
+    : "";
+const FA_2026_SCH_1 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.legislation.gov.uk/ukpga/2026/11/schedule/1/enacted"
+  : "";
 // Budget 2026 (28 October 2026) overview of tax legislation and rates, updated 5 November 2026.
-const OOTLAR_2026 =
-  "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/budget-2026-overview-of-tax-legislation-and-rates-ootlar";
-const OOTLAR_2026_ANNEX_A =
-  "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances";
+const OOTLAR_2026 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/budget-2026-overview-of-tax-legislation-and-rates-ootlar"
+  : "";
+const OOTLAR_2026_ANNEX_A = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances"
+  : "";
 // Finance Bill 2026-27 (bills.parliament.uk/bills/4316) was at Commons second reading on 19 November
 // 2026. Named in the notes, not linked: every registry URL is on gov.uk or legislation.gov.uk.
 // DfE and Welsh Government, 12 November 2026: Plan 2, Plan 3 and Plan 5 thresholds for 2027/28.
-const STUDENT_LOAN_THRESHOLDS_2027_28 =
-  "https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement";
+const STUDENT_LOAN_THRESHOLDS_2027_28 = RULE_SOURCE_LINKS_BUILT
+  ? "https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement"
+  : "";
 
 const NOTE_CURRENT_GUIDANCE = (what: string, verb: "is" | "are" = "is") =>
   `${what} ${verb} only confirmed as current guidance, not for this year`;
