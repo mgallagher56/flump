@@ -120,6 +120,8 @@ export const SWEEP_SETS: Array<SweepSet> = [
     pages: [
       page("/tools"),
       ...toolPages(""),
+      page("/learn"),
+      page("/learn/understanding-debt"),
       page("/nope-404"),
       page("/signup"),
       // Last: with the test-only dev session, /login signs the context in.

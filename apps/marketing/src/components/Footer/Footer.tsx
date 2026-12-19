@@ -51,7 +51,7 @@ export const Footer: FC = () => {
             { key: "mobile-app", label: MOBILE_APP.navLabel, href: MOBILE_APP.path },
             { key: "preview", label: "Interactive preview", href: "/preview" },
             { key: "pricing", label: "Pricing", href: "/pricing" },
-            // The money guides live in the web app beside the calculators, one home for both.
+            // The money guides' one home is the web app, as the calculators' is (feature review, 9 Dec 2026).
             { key: "learn", label: "Money guides", href: `${appUrl}/learn`, external: true },
           ],
         },

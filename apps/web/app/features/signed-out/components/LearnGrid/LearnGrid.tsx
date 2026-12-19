@@ -5,8 +5,13 @@ import { LEARN_ICONS } from "@repo/ui/learn/icons";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
-import { toolsGrid } from "../ToolsGrid/ToolsGrid.styles";
-import { tileCard, tileCta, tileLink, tileTitle } from "../ToolTile/ToolTile.styles";
+import {
+  learnGrid,
+  learnTileCard,
+  learnTileCta,
+  learnTileLink,
+  learnTileTitle,
+} from "./LearnGrid.styles";
 
 export interface LearnGridProps {
   guides?: ReadonlyArray<LearnGuideEntry>;
@@ -17,25 +22,25 @@ export interface LearnGridProps {
  * is featured and nothing is ordered by the reader's situation (advice boundary R4).
  */
 export const LearnGrid: FC<LearnGridProps> = ({ guides = LEARN_GUIDES }) => (
-  <ul aria-label="Money guides" className={toolsGrid()}>
+  <ul aria-label="Money guides" className={learnGrid()}>
     {guides.map((guide) => (
       <li key={guide.slug}>
-        <RouterLink className={tileLink()} to={`/learn/${guide.slug}`}>
+        <RouterLink className={learnTileLink()} to={`/learn/${guide.slug}`}>
           <Card
             as="article"
-            className={tileCard()}
+            className={learnTileCard()}
             elevation="interactive"
             grain="standard"
             padding="lg"
           >
             <IconTile domain={guide.domain} icon={LEARN_ICONS[guide.icon]} />
-            <Heading as="h2" className={tileTitle()} size="md">
+            <Heading as="h2" className={learnTileTitle()} size="md">
               {guide.title}
             </Heading>
             <Text color="secondary" textStyle="body.sm">
               {guide.description}
             </Text>
-            <span className={tileCta()}>
+            <span className={learnTileCta()}>
               Read the guide <Icon icon={ArrowRight} size="sm" />
             </span>
           </Card>

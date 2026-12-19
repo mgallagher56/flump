@@ -9,6 +9,8 @@ import type { FC } from "react";
 import { Link as RouterLink, redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage/SignedOutPage";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { isFeatureOn } from "~/utils/rollout";
 
 const renderLink: ToolBreadcrumbsRenderLink & LearnGuideRenderLink = (
   href,
@@ -44,6 +46,8 @@ export const loader = ({ params, request }: LoaderFunctionArgs) => {
 /** One money guide: back to all guides, h1 and one line, then the guide itself. */
 export const LearnGuidePage: FC = () => {
   const { guide } = useLoaderData<typeof loader>();
+  // A calculator link would land on "Coming soon" while that area is not open to this person.
+  const showCalculators = isFeatureOn(useRolloutFeatures(), "calculators");
   return (
     <SignedOutPage>
       <ToolBreadcrumbs
@@ -53,7 +57,7 @@ export const LearnGuidePage: FC = () => {
         title={guide.title}
       />
       <PageHeader description={guide.description} title={guide.title} />
-      <LearnGuide guide={guide} renderLink={renderLink} />
+      <LearnGuide guide={guide} renderLink={renderLink} showCalculators={showCalculators} />
     </SignedOutPage>
   );
 };

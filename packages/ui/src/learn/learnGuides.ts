@@ -227,7 +227,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
           "Overdraft: borrowing from your current account up to an arranged limit, charged interest by the day.",
           "Car finance: hire purchase and personal contract purchase (PCP) spread the cost of a car. With PCP, a larger final payment is due to keep the car at the end.",
           "Buy now, pay later: a purchase split into instalments, often with no interest if every instalment is paid on time.",
-          "Payday and short-term loans: in the UK, interest and fees are capped at 0.8% a day, and the total cost cannot be more than the amount borrowed.",
+          "Payday and short-term loans: in the UK, interest and fees are capped at 0.8% of the amount borrowed a day. The total cost cannot be more than the amount borrowed.",
         ],
       },
       {
@@ -418,7 +418,7 @@ const ENTRIES: Readonly<Record<LearnSlug, Omit<LearnGuideEntry, "slug">>> = {
         heading: "Workplace pensions",
         body: [
           "Employers must enrol most employees aged 22 up to State Pension age who earn more than £10,000 a year into a workplace pension. You can choose to leave it, which usually means the employer stops paying in too.",
-          "The legal minimum is 8% of earnings between set limits. At least 3% comes from the employer. Some employers pay more.",
+          "The legal minimum is 8% of earnings between set limits. At least 3% of earnings comes from the employer. Some employers pay more.",
         ],
       },
       {

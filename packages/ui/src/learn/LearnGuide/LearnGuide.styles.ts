@@ -10,7 +10,12 @@ export const learnSection = cva({
 });
 
 export const learnParagraph = cva({
-  base: { textStyle: "body.md", color: "text.secondary", margin: 0 },
+  base: {
+    textStyle: "body.md",
+    color: "text.secondary",
+    margin: 0,
+    fontVariantNumeric: "tabular-nums",
+  },
 });
 
 export const learnPoints = cva({
@@ -23,6 +28,7 @@ export const learnPoints = cva({
     listStyleType: "disc",
     textStyle: "body.md",
     color: "text.secondary",
+    fontVariantNumeric: "tabular-nums",
     "& li::marker": { color: "text.secondary" },
   },
 });
@@ -33,7 +39,7 @@ export const learnRelated = cva({
     display: "flex",
     flexDirection: "column",
     gap: "3",
-    p: { base: "16px", md: "20px" },
+    p: { base: "4", md: "5" },
     borderRadius: "2xl",
     borderWidth: "1px",
     borderStyle: "solid",
@@ -66,5 +72,10 @@ export const learnSrOnly = cva({ base: { srOnly: true } });
 
 /** The guidance line and the month it was checked, at the foot of the guide. */
 export const learnNotice = cva({
-  base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
+  base: {
+    textStyle: "body.sm",
+    color: "text.secondary",
+    margin: 0,
+    fontVariantNumeric: "tabular-nums",
+  },
 });

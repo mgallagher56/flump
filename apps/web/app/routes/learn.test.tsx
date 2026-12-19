@@ -2,6 +2,7 @@ import { getLearnGuide, LEARN_GUIDES, LEARN_NOTICE, LEARN_SLUGS } from "@repo/ui
 import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { guideMeta, LearnGuidePage, loader } from "./learn.$slug";
 import LearnIndex, { LEARN_INDEX_META } from "./learn._index";
 
@@ -80,6 +81,19 @@ describe("money guides routes", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: guide.sections[0]?.heading }),
     ).toBeDefined();
+  });
+
+  it("leaves out calculator links while the calculators area is not open to this person", () => {
+    vi.mocked(useLoaderData).mockReturnValue(load("costs-that-build-up"));
+    const { unmount } = render(<LearnGuidePage />);
+    expect(screen.getByRole("region", { name: "Calculators for this topic" })).toBeDefined();
+    unmount();
+    render(
+      <RolloutFeaturesContext.Provider value={["pay", "budget"]}>
+        <LearnGuidePage />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(screen.queryByRole("region", { name: "Calculators for this topic" })).toBeNull();
   });
 
   it("answers 404 for a slug that is not a guide", () => {

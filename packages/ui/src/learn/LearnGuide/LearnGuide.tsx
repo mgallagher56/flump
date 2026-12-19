@@ -29,6 +29,8 @@ export type LearnGuideRenderLink = (
 export interface LearnGuideProps {
   guide: LearnGuideEntry;
   renderLink?: LearnGuideRenderLink;
+  /** False while the calculators area is not open to this person (rollout flags): no links to it. */
+  showCalculators?: boolean;
 }
 
 const defaultRenderLink: LearnGuideRenderLink = (href, className, children) => (
@@ -43,7 +45,11 @@ const defaultRenderLink: LearnGuideRenderLink = (href, className, children) => (
  * the guidance notice with the month the guide was checked. All of it is in the server-rendered
  * HTML, open, with no script. The same words for every reader (advice boundary R4).
  */
-export const LearnGuide: FC<LearnGuideProps> = ({ guide, renderLink = defaultRenderLink }) => {
+export const LearnGuide: FC<LearnGuideProps> = ({
+  guide,
+  renderLink = defaultRenderLink,
+  showCalculators = true,
+}) => {
   const links = guide.links ?? [];
   return (
     <article className={learnRoot()} data-learn-guide={guide.slug}>
@@ -72,7 +78,7 @@ export const LearnGuide: FC<LearnGuideProps> = ({ guide, renderLink = defaultRen
         </section>
       ))}
 
-      {guide.tools.length > 0 && (
+      {showCalculators && guide.tools.length > 0 && (
         <section aria-labelledby="learn-calculators-title" className={learnRelated()}>
           <Heading as="h2" id="learn-calculators-title" size="sm">
             Calculators for this topic
