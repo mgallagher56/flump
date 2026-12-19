@@ -12,6 +12,8 @@ import {
 import { accountFitsBudgetLink, isBudgetAccountLink } from "@flump/finance-engine";
 import { Not } from "typeorm";
 import { z } from "zod";
+import { matchedPlaces, revertAddsInBatch } from "../../changes/batch-writes";
+import { ChangeBatchFallback, ChangeBatchRefusal } from "../../changes/change-handler";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
 import { Account } from "../../entities/account.entity";
@@ -19,8 +21,11 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import {
   budgetShareFor,
+  createBudgetEntriesIn,
   createBudgetEntryIn,
+  deleteAddedBudgetEntriesIn,
   deleteBudgetEntryIn,
+  newUnlinkedBudgetEntryRow,
   updateBudgetEntryIn,
 } from "./budget-writes";
 
@@ -211,6 +216,28 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     });
   },
 
+  async findDuplicates(em, userId, adds) {
+    // findDuplicate for every add in one read: the adds' places that match a line.
+    if (adds.length === 0) {
+      return [];
+    }
+    const found: Array<{ n: string }> = await em.query(
+      `SELECT DISTINCT "i"."n"
+         FROM unnest($2::text[], $3::boolean[], $4::text[])
+              WITH ORDINALITY AS "i"("category", "is_income", "name", "n")
+         JOIN "budget_entries" "b"
+           ON "b"."user_id" = $1 AND "b"."category" = "i"."category"
+          AND "b"."is_income" = "i"."is_income" AND lower(btrim("b"."name")) = "i"."name"`,
+      [
+        userId,
+        adds.map((add) => add.category),
+        adds.map((add) => add.isIncome ?? false),
+        adds.map((add) => add.name.trim().toLowerCase()),
+      ],
+    );
+    return matchedPlaces(adds.length, found);
+  },
+
   async findDuplicate(em, userId, fields) {
     // Same category and income flag, and the same name ignoring case and spaces.
     const count = await em
@@ -227,6 +254,52 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
   async applyAdd(em, userId, fields) {
     const saved = await createBudgetEntryIn(em, userId, fields);
     return { id: saved.id, updatedAt: saved.updatedAt };
+  },
+
+  async applyAdds(em, userId, adds) {
+    // A line with no link reads no other row: built here by the form's own rules and saved in one
+    // INSERT a thousand lines (a change set can hold 5,000). A line linked to take-home pay or
+    // housing (one of each per user, so two at most) reads the user's other linked lines: saved
+    // one at a time, in order, as applyAdd saves it. The batch's unlinked lines are never read by
+    // those checks, so saving them after changes nothing. A refusal names the first change in
+    // order the one-at-a-time commit would refuse.
+    const out: Array<{ id: string; updatedAt: Date }> = [];
+    const unlinked: Array<{ at: number; row: ReturnType<typeof newUnlinkedBudgetEntryRow> }> = [];
+    for (const [at, { fields }] of adds.entries()) {
+      try {
+        if (fields.linkKind) {
+          const saved = await createBudgetEntryIn(em, userId, fields);
+          out[at] = { id: saved.id, updatedAt: saved.updatedAt };
+        } else {
+          unlinked.push({ at, row: newUnlinkedBudgetEntryRow(userId, fields) });
+        }
+      } catch (error) {
+        throw new ChangeBatchRefusal(at, error);
+      }
+    }
+    const inserted = await createBudgetEntriesIn(
+      em,
+      unlinked.map((line) => line.row),
+    );
+    for (const [i, line] of unlinked.entries()) {
+      const saved = inserted[i];
+      if (!saved) {
+        throw new Error("A budget line of the batch was not inserted");
+      }
+      out[line.at] = saved;
+    }
+    return out;
+  },
+
+  // Only adds undo in a batch (deleteAddedBudgetEntriesIn); edits and deletes one at a time.
+  revertsInBatch: ["add"],
+
+  async revertBatch(em, userId, entries) {
+    return revertAddsInBatch(
+      entries,
+      (adds) => deleteAddedBudgetEntriesIn(em, userId, adds),
+      () => new ChangeBatchFallback("A budget batch undo takes adds only"),
+    );
   },
 
   async applyEdit(em, userId, id, fields, expected) {

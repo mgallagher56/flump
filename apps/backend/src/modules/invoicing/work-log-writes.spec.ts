@@ -69,7 +69,7 @@ describe("createWorkLogsIn", () => {
   it("fails when a row of the batch is not returned", async () => {
     const { em } = reversingManager(true);
     await expect(createWorkLogsIn(em, OWNER, inputs.slice(0, 1))).rejects.toThrow(
-      "A work log entry of the batch was not inserted",
+      "A row of the batch was not inserted",
     );
   });
 });

@@ -11,6 +11,7 @@ import { calculateWorkLogAmount } from "@flump/finance-engine/invoicing";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { matchedPlaces, revertAddsInBatch } from "../../changes/batch-writes";
 import { ChangeBatchFallback } from "../../changes/change-handler";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
@@ -224,6 +225,29 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
     return count > 0;
   },
 
+  async findDuplicates(em, userId, adds) {
+    // findDuplicate for every add in one read: the adds' places that match an entry.
+    if (adds.length === 0) {
+      return [];
+    }
+    const found: Array<{ n: string }> = await em.query(
+      `SELECT DISTINCT "i"."n"
+         FROM unnest($2::date[], $3::numeric[], $4::numeric[], $5::text[])
+              WITH ORDINALITY AS "i"("date", "hours", "rate", "description", "n")
+         JOIN "work_log_entries" "w"
+           ON "w"."user_id" = $1 AND "w"."date" = "i"."date" AND "w"."hours_worked" = "i"."hours"
+          AND "w"."hourly_rate" = "i"."rate" AND btrim("w"."description") = "i"."description"`,
+      [
+        userId,
+        adds.map((add) => add.date),
+        adds.map((add) => add.hoursWorked),
+        adds.map((add) => add.hourlyRate),
+        adds.map((add) => add.description.trim()),
+      ],
+    );
+    return matchedPlaces(adds.length, found);
+  },
+
   async applyAdd(em, userId, fields) {
     const saved = await createWorkLogIn(em, userId, fields);
     return { id: saved.id, updatedAt: saved.updatedAt };
@@ -242,19 +266,11 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
   revertsInBatch: ["add"],
 
   async revertBatch(em, userId, entries) {
-    if (entries.some(({ entry }) => entry.action !== "add")) {
-      throw new ChangeBatchFallback("A work log batch undo takes adds only");
-    }
-    // An add with no version written is kept, as one at a time (revertOne) keeps it.
-    const removable = entries.flatMap(({ entry, written }) =>
-      written ? [{ id: entry.targetId, written }] : [],
+    return revertAddsInBatch(
+      entries,
+      (adds) => deleteAddedWorkLogsIn(em, userId, adds),
+      () => new ChangeBatchFallback("A work log batch undo takes adds only"),
     );
-    const removed = await deleteAddedWorkLogsIn(em, userId, removable);
-    let at = 0;
-    return entries.map(({ written }) => ({
-      outcome: written && removed[at++] ? "removed" : "kept",
-      moved: [],
-    }));
   },
 
   async applyEdit(em, userId, id, fields, expected) {

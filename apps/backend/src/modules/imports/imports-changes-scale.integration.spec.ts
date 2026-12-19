@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { etagFor } from "@flump/api-contract";
+import { BUDGET_HOUSING_CATEGORY } from "@flump/finance-engine";
 import { BadRequestException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { Logger } from "typeorm";
@@ -14,7 +15,12 @@ import { discoverMigrations } from "../../testing/discoverMigrations";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { accountMonths, monthScalingAccountIds } from "./changes/account-months";
-import { applyChanges, revertChanges, validateChanges } from "./changes/changes.service-helpers";
+import {
+  applyChanges,
+  previewChanges,
+  revertChanges,
+  validateChanges,
+} from "./changes/changes.service-helpers";
 import { lockUser } from "./import-helpers";
 import { ImportsService } from "./imports.service";
 import { ACCOUNT_CHANGE_MONTHS_CAP, MAX_ACCOUNT_CHANGE_MONTHS } from "./imports.types";
@@ -51,6 +57,52 @@ class QueryCounter implements Logger {
   logMigration() {}
   log() {}
 }
+
+/**
+ * `rows` Self Assessment record adds and as many budget line adds, staged alternating (as an
+ * agent adding a year's records and the budget lines they feed would). The first record is
+ * annual, so the batch derives its end date as the form does, and two budget lines take
+ * take-home pay and housing, which read the user's other lines.
+ */
+const seedTaxBudget = (rows: number): Array<StagedRow> =>
+  Array.from({ length: rows }, (_, i): Array<StagedRow> => [
+    {
+      ref: `t${i}`,
+      kind: "tax_record",
+      action: "add",
+      fields: {
+        type: "expense",
+        source: "self-employed",
+        category: "office_costs",
+        name: `Receipt ${i}`,
+        amount: 10 + (i % 90),
+        date: "2026-06-01",
+        ...(i === 0 && { frequency: "annual" }),
+      },
+    },
+    {
+      ref: `b${i}`,
+      kind: "budget_entry",
+      action: "add",
+      fields:
+        i === 0
+          ? {
+              category: "Income",
+              name: "Pay",
+              amount: 0,
+              isIncome: true,
+              linkKind: "take_home",
+            }
+          : i === 1
+            ? {
+                category: BUDGET_HOUSING_CATEGORY,
+                name: "Rent",
+                amount: 0,
+                linkKind: "housing",
+              }
+            : { category: "Groceries", name: `Line ${i}`, amount: 5 + (i % 40) },
+    },
+  ]).flat();
 
 interface Measured<T> {
   result: T;
@@ -321,6 +373,63 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(alternating.balances).toBe(300);
       expect(alternating.commit.queries).toBe(together.commit.queries);
       expect(alternating.undo.queries).toBe(together.undo.queries);
+    });
+
+    /** Stages, reviews, commits and undoes `rows` tax adds and `rows` budget adds. */
+    const runTaxBudget = async (rows: number) => {
+      const userId = `owner-tax-budget-${rows}`;
+      const input = seedTaxBudget(rows);
+      const staging = await measure(userId, async (m) => {
+        const { accepted, errors } = await validateChanges(
+          CHANGE_HANDLERS_FOR_TESTS,
+          m,
+          userId,
+          [],
+          input,
+        );
+        expect(errors).toEqual([]);
+        return accepted;
+      });
+      const review = await measure(userId, (m) =>
+        previewChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
+      );
+      expect(review.result.every((row) => row.status === "ready")).toBe(true);
+      expect(review.result.some((row) => row.possibleDuplicate)).toBe(false);
+      const commit = await measure(userId, (m) =>
+        applyChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, staging.result),
+      );
+      const undo = await measure(userId, (m) =>
+        revertChanges(CHANGE_HANDLERS_FOR_TESTS, m, userId, commit.result),
+      );
+      expect(undo.result).toEqual({ restored: 0, removed: rows * 2, kept: 0 });
+      const [left] = await ds.query(
+        `SELECT (SELECT count(*) FROM tax_records WHERE user_id = $1)::int AS "tax",
+                (SELECT count(*) FROM budget_entries WHERE user_id = $1)::int AS "budget"`,
+        [userId],
+      );
+      expect(left).toEqual({ tax: 0, budget: 0 });
+      return { staging, review, commit, undo };
+    };
+
+    const reportTaxBudget = (figures: Awaited<ReturnType<typeof runTaxBudget>>) =>
+      `stage ${figures.staging.queries} queries ${figures.staging.ms} ms; ` +
+      `review ${figures.review.queries} queries ${figures.review.ms} ms; ` +
+      `commit ${figures.commit.queries} queries ${figures.commit.ms} ms; ` +
+      `undo ${figures.undo.queries} queries ${figures.undo.ms} ms`;
+
+    it("reviews, commits and undoes 1,000 tax and budget adds in as many queries as 100", async () => {
+      const small = await runTaxBudget(100);
+      const large = await runTaxBudget(1000);
+      // Both kinds' adds read and write in batches: ten times the rows, not one more query.
+      expect(large.staging.queries).toBe(small.staging.queries);
+      expect(large.review.queries).toBe(small.review.queries);
+      expect(large.commit.queries).toBe(small.commit.queries);
+      expect(large.undo.queries).toBe(small.undo.queries);
+    });
+
+    it.runIf(BENCH)("measures 2,500 tax adds interleaved with 2,500 budget adds", async () => {
+      const figures = await runTaxBudget(2500);
+      process.stderr.write(`CHANGE_SET_BENCH tax and budget adds ${reportTaxBudget(figures)}\n`);
     });
 
     it.runIf(BENCH)(
