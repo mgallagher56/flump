@@ -1,5 +1,4 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
 import type { NetWorthBasis } from "../../net-worth-basis.js";
 import type { RawAccount, RawAccountDetail } from "../../portfolio.js";
 import type { TaxRecord } from "../../tax-calculator.js";
@@ -7,20 +6,11 @@ import type { UkTaxRegion } from "../../types.js";
 import type { FigureProvenance } from "../figure.js";
 import type { MissingKey, ProfileFacts } from "../input.js";
 
-/**
- * The personas' saved net worth choices: the defaults, with pensions counted (each persona has
- * turned the pension choice on; the app leaves pensions out by default since 19 December 2026).
- */
-export const PERSONA_NET_WORTH_BASIS: Readonly<NetWorthBasis> = Object.freeze({
-  ...DEFAULT_NET_WORTH_BASIS,
-  countPension: true,
-});
-
 /** The rows one persona feeds into the financial picture (E23 section 9.1). Data only. */
 export interface PersonaFixture {
   profile: ProfileFacts;
   /**
-   * What net worth counts. Personas use PERSONA_NET_WORTH_BASIS: the defaults with pensions
+   * What net worth counts. Personas use NET_WORTH_BASIS_WITH_PENSION: the defaults with pensions
    * counted, the choice each persona has saved, so the hand-worked figures stay as written.
    */
   netWorthBasis: NetWorthBasis;

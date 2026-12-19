@@ -1,10 +1,10 @@
+import { NET_WORTH_BASIS_WITH_PENSION } from "../../../net-worth-basis.js";
 import { budgetEntry } from "../builders.js";
-import { PERSONA_NET_WORTH_BASIS } from "../types.js";
 import type { PersonaFixture } from "../types.js";
 
 /** P1 Sam: 29, GBP 38,000 PAYE, Plan 2 student loan, renting in England. */
 export const sam: PersonaFixture = {
-  netWorthBasis: PERSONA_NET_WORTH_BASIS,
+  netWorthBasis: NET_WORTH_BASIS_WITH_PENSION,
   profile: {
     annualSalary: 38_000,
     employmentType: "employed",

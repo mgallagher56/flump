@@ -1,10 +1,10 @@
+import { NET_WORTH_BASIS_WITH_PENSION } from "../../../net-worth-basis.js";
 import { budgetEntry } from "../builders.js";
-import { PERSONA_NET_WORTH_BASIS } from "../types.js";
 import type { PersonaFixture } from "../types.js";
 
 /** P2 Priya: GBP 112,000, 8% salary sacrifice, repayment mortgage, two children. */
 export const priya: PersonaFixture = {
-  netWorthBasis: PERSONA_NET_WORTH_BASIS,
+  netWorthBasis: NET_WORTH_BASIS_WITH_PENSION,
   profile: {
     annualSalary: 112_000,
     employmentType: "employed",
